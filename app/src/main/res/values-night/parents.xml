@@ -1,0 +1,5 @@
+<resources>
+    <style name="BranchSurfaceParent" parent="@android:style/Theme.Material.NoActionBar"/>
+    <style name="BranchDialogParent" parent="@android:style/Theme.Material.Dialog.Alert"/>
+    <bool name="pb_light_bars">false</bool>
+</resources>

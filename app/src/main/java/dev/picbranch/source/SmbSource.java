@@ -1,0 +1,184 @@
+package dev.picbranch.source;
+
+import com.hierynomus.msdtyp.AccessMask;
+import com.hierynomus.msfscc.FileAttributes;
+import com.hierynomus.msfscc.fileinformation.FileIdBothDirectoryInformation;
+import com.hierynomus.mssmb2.SMB2CreateDisposition;
+import com.hierynomus.mssmb2.SMB2CreateOptions;
+import com.hierynomus.mssmb2.SMB2ShareAccess;
+import com.hierynomus.mssmb2.SMBApiException;
+import com.hierynomus.protocol.transport.PacketHandlers;
+import com.hierynomus.protocol.transport.PacketReceiver;
+import com.hierynomus.protocol.transport.TransportException;
+import com.hierynomus.smb.SMBPacketData;
+import com.hierynomus.smbj.SMBClient;
+import com.hierynomus.smbj.SmbConfig;
+import com.hierynomus.smbj.auth.AuthenticationContext;
+import com.hierynomus.smbj.connection.Connection;
+import com.hierynomus.smbj.share.Directory;
+import com.hierynomus.smbj.share.DiskShare;
+import com.hierynomus.smbj.share.File;
+import com.hierynomus.smbj.transport.tcp.direct.DirectTcpTransport;
+import dev.picbranch.core.Cancel;
+import dev.picbranch.core.Entry;
+import dev.picbranch.core.Sink;
+import dev.picbranch.core.Source;
+import dev.picbranch.core.SourceUnavailableException;
+import java.io.FilterInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.concurrent.TimeUnit;
+
+final class SmbSource implements Source {
+    private final SmbEndpoint endpoint;
+    private final SMBClient client;
+    private Connection connection;
+    private DiskShare share;
+    private boolean closed;
+    private volatile boolean unavailable;
+
+    SmbSource(SmbEndpoint endpoint, SmbConfig config) {
+        this.endpoint = endpoint;
+        this.client = new SMBClient(config);
+    }
+
+    static SmbConfig.Builder config() {
+        return SmbConfig.builder().withTimeout(12, TimeUnit.SECONDS)
+                .withEncryptData(true).withDirectoryLeasingEnabled(false)
+                .withTransportLayerFactory((handlers, config) -> {
+                    // SMBJ's background reader reports TransportException to pending requests.
+                    // Adapt decoder failures at that same boundary before they reach Android's
+                    // process-wide uncaught exception handler.
+                    PacketReceiver<SMBPacketData<?>> receiver = new PacketReceiver<>() {
+                        public void handle(SMBPacketData<?> packet) throws TransportException {
+                            try {
+                                handlers.getReceiver().handle(packet);
+                            } catch (RuntimeException e) {
+                                throw new TransportException("Unsupported SMB response");
+                            }
+                        }
+                        public void handleError(Throwable error) { handlers.getReceiver().handleError(error); }
+                    };
+                    return new DirectTcpTransport<>(config.getSocketFactory(), config.getSoTimeout(),
+                            new PacketHandlers<>(handlers.getSerializer(), receiver, handlers.getPacketFactory()));
+                });
+    }
+
+    @Override public String root() { return ""; }
+
+    private synchronized DiskShare share() throws IOException {
+        if (closed || unavailable) throw new SourceUnavailableException("共享已断开，请重新打开");
+        if (share != null) {
+            if(connection.isConnected() && share.isConnected())return share;
+            unavailable=true;
+            throw new SourceUnavailableException("共享已断开，请重新打开");
+        }
+        AuthenticationContext auth = new AuthenticationContext(endpoint.username, endpoint.password, endpoint.domain);
+        try {
+            client.close();
+            connection = client.connect(endpoint.host, endpoint.port);
+            share = (DiskShare) connection.authenticate(auth).connectShare(endpoint.share);
+            return share;
+        } catch (IOException | RuntimeException e) {
+            client.close();
+            share = null;
+            unavailable=true;
+            throw new SourceUnavailableException(failure(e).getMessage());
+        } finally {
+            Arrays.fill(auth.getPassword(), '\0'); // DFS is disabled; no delegated session needs these.
+        }
+    }
+
+    private IOException failure(Exception e) {
+        if (e instanceof SMBApiException) {
+            // Numeric status identifies authentication and permission failures without exposing paths or identities.
+            long status = ((SMBApiException) e).getStatusCode();
+            String message = "SMB 请求失败（0x" + Long.toHexString(status) + "）";
+            return switch ((int) status) {
+                case 0xc00000c9, 0xc0000203, 0xc000020c, 0xc000035c -> {unavailable=true;yield new SourceUnavailableException(message);}
+                default -> new IOException(message);
+            };
+        }
+        unavailable=true;
+        return new SourceUnavailableException("无法读取 SMB 共享，请检查网络并重新打开");
+    }
+
+    @Override public void list(String id, Sink sink, Cancel cancel) throws IOException {
+        cancel.check();
+        String remote = endpoint.remote(id);
+        boolean incomplete = false;
+        try (Directory dir = share().openDirectory(remote, EnumSet.of(AccessMask.FILE_LIST_DIRECTORY),
+                null, SMB2ShareAccess.ALL, SMB2CreateDisposition.FILE_OPEN, null)) {
+            for (FileIdBothDirectoryInformation item : dir) {
+                cancel.check();
+                String name = item.getFileName();
+                if (".".equals(name) || "..".equals(name)) continue;
+                if (!SmbEndpoint.validName(name)) {
+                    incomplete = true;
+                    continue;
+                }
+                long attrs = item.getFileAttributes();
+                boolean directory = (attrs & FileAttributes.FILE_ATTRIBUTE_DIRECTORY.getValue()) != 0;
+                if ((attrs & FileAttributes.FILE_ATTRIBUTE_REPARSE_POINT.getValue()) != 0) {
+                    // Following a junction can leave the chosen root, or return to an ancestor.
+                    incomplete = true;
+                    continue;
+                }
+                String child = id.isEmpty() ? name : id + "/" + name;
+                sink.accept(new Entry(child, name, "", directory, item.getEndOfFile(),
+                        item.getLastWriteTime().toEpochMillis()));
+            }
+            cancel.check();
+        } catch (RuntimeException e) {
+            throw failure(e);
+        }
+        if (incomplete) throw new IOException("目录包含无法安全遍历的条目");
+    }
+
+    @Override public InputStream open(String id) throws IOException {
+        String remote = endpoint.remote(id);
+        try {
+            File handle = share().openFile(remote, EnumSet.of(AccessMask.FILE_READ_DATA),
+                    null, SMB2ShareAccess.ALL, SMB2CreateDisposition.FILE_OPEN, null);
+            return new FilterInputStream(handle.getInputStream()) {
+                private boolean released;
+
+                @Override public int read() throws IOException {
+                    try { return in.read(); } catch (RuntimeException | IOException e) { throw failure(e); }
+                }
+
+                @Override public int read(byte[] b, int off, int len) throws IOException {
+                    try { return in.read(b, off, len); } catch (RuntimeException | IOException e) { throw failure(e); }
+                }
+
+                @Override public void close() throws IOException {
+                    if (released) return;
+                    released = true;
+                    try {
+                        try { super.close(); } finally { handle.close(); }
+                    } catch (RuntimeException e) { throw failure(e); }
+                }
+            };
+        } catch (RuntimeException e) {
+            throw failure(e);
+        }
+    }
+
+    @Override public void deleteFile(String id) throws IOException {
+        if(id.isEmpty())throw new IOException("不能删除共享根目录");
+        String remote=endpoint.remote(id);
+        try(File handle=share().openFile(remote,EnumSet.of(AccessMask.DELETE),null,SMB2ShareAccess.ALL,
+                SMB2CreateDisposition.FILE_OPEN,EnumSet.of(SMB2CreateOptions.FILE_OPEN_REPARSE_POINT))){
+            handle.deleteOnClose();
+        }catch(RuntimeException failure){throw failure(failure);}
+    }
+
+    @Override public synchronized void close() {
+        closed = true;
+        endpoint.close();
+        client.close();
+        share = null;
+    }
+}

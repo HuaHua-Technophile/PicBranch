@@ -1,0 +1,5 @@
+<resources>
+    <item name="pb_font_watch" type="id"/>
+    <item name="pb_font_state" type="id"/>
+    <item name="pb_home_background" type="id"/>
+</resources>

@@ -1,0 +1,378 @@
+package dev.picbranch;
+
+import static org.junit.Assert.*;
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Matrix;
+import android.graphics.Rect;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.MotionEvent;
+import android.view.Window;
+import android.view.WindowInsetsController;
+import android.view.inspector.WindowInspector;
+import android.widget.EditText;
+import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.TextView;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.filters.SdkSuppress;
+import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.viewpager2.widget.ViewPager2;
+import dev.picbranch.core.Cancel;
+import dev.picbranch.core.Entry;
+import dev.picbranch.core.Sink;
+import dev.picbranch.core.Source;
+import dev.picbranch.index.Index;
+import dev.picbranch.ui.GalleryActivity;
+import dev.picbranch.ui.UiImageFixture;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+/** External runner selects the system night mode. This class never changes that setting. */
+@RunWith(AndroidJUnit4.class)
+public final class ThemeDeviceTest {
+    @org.junit.Rule public final dev.picbranch.DisplayPrefsRule displayPrefs = new dev.picbranch.DisplayPrefsRule();
+    private static final int LIGHT_BACKGROUND = 0xfff6f7f1, LIGHT_TEXT = 0xff192f28;
+    private static final int DARK_BACKGROUND = Color.BLACK, DARK_TEXT = 0xfff2f4f0;
+    private final Instrumentation ins = InstrumentationRegistry.getInstrumentation();
+    private final Bundle args = InstrumentationRegistry.getArguments();
+
+    @Test public void homeFollowsSystemAndKeepsItsActions() throws Exception {
+        DeviceUi.foreground();
+        Intent explicit = new Intent(ins.getTargetContext(),MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try (ActivityScenario<MainActivity> screen = ActivityScenario.launch(explicit)) {
+            await(screen,"首页第一帧",5000,a -> content(a).isLaidOut() && a.hasWindowFocus());
+            screen.onActivity(a -> {
+                boolean dark = expectedMode(a);
+                assertBackground(content(a), dark);
+                TextView title = text(content(a), "图枝");
+                assertEquals(dark ? DARK_TEXT : LIGHT_TEXT, title.getCurrentTextColor());
+                View add=icon(content(a), "添加连接");
+                for(String label:new String[]{"缩略图画册","位置索引","首页显示","设置"}){
+                    ImageButton action=(ImageButton)icon(content(a),label);
+                    assertSame(add.getParent(),action.getParent());
+                    assertEquals(add.getTop(),action.getTop());
+                    assertTrue(action.getDrawable().getIntrinsicWidth()<action.getWidth()/2);
+                }
+                assertSystemBars(a.getWindow(), dark);
+            });
+        }
+    }
+
+    @Test @SdkSuppress(minSdkVersion = 29)
+    public void smbDialogRestoresFieldsAndUsesSystemPalette() throws Exception {
+        DeviceUi.foreground();
+        try (ActivityScenario<MainActivity> screen = ActivityScenario.launch(MainActivity.class)) {
+            boolean[] night = new boolean[1];
+            screen.onActivity(a -> {
+                night[0] = expectedMode(a);
+                assertTrue(icon(content(a), "添加连接").performClick());
+            });
+            await(screen, "连接方式", 5000, a -> {
+                for (View root : WindowInspector.getGlobalWindowViews()) {
+                    View smb = find(root, v -> v.isShown()
+                            && "连接 SMB 共享，访问电脑或 NAS 上的共享目录".equals(v.getContentDescription()));
+                    if (smb != null) return smb.performClick();
+                }
+                return false;
+            });
+            await(screen, "SMB 表单", 5000, a -> dialog() != null);
+            screen.onActivity(a -> {
+                assertDialog(night[0]);
+                field(dialog(), "服务器地址").setText("theme-fixture.invalid");
+                field(dialog(), "密码").setText("temporary-form-only");
+            });
+            if ("dialog".equals(args.getString("watchTheme"))) {
+                announce("dialog", night[0]);
+                await(screen, "外部系统切换并重建表单", 35_000, a -> night(a) != night[0] && dialog() != null);
+                night[0] = !night[0];
+            } else {
+                screen.recreate();
+                await(screen, "重建 SMB 表单", 6000, a -> dialog() != null);
+            }
+            screen.onActivity(a -> {
+                assertDialog(night[0]);
+                assertEquals("theme-fixture.invalid", field(dialog(),"服务器地址").getText().toString());
+                assertTrue("密码不得跨重建回填", field(dialog(),"密码").getText().length() == 0);
+                assertTrue(text(dialog(),"取消").performClick());
+                assertBackground(content(a), night[0]);
+            });
+        }
+    }
+
+    @Test public void gridAndViewerFollowSystemAcrossRecreation() throws Exception {
+        DeviceUi.foreground();
+        Context context = ins.getTargetContext();
+        String key = "theme-test." + UUID.randomUUID();
+        try (Index fixture = new Index(context)) {
+            UiImageFixture.install(context,key,new AtomicReference<>(UiImageFixture.png(0xff2d8158,96,64)));
+            seed(fixture,key);
+            Intent intent = new Intent(context, GalleryActivity.class).putExtra("key",key)
+                    .putExtra("label","主题测试相册").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try (ActivityScenario<GalleryActivity> screen = ActivityScenario.launch(intent)) {
+                await(screen, "第二个网格缩略项", 8000, a -> tile(a,1) != null
+                        && "打开 叶片.png".equals(tile(a,1).getContentDescription()));
+                boolean[] dark = new boolean[1];
+                screen.onActivity(a -> {
+                    dark[0] = expectedMode(a);
+                    assertBackground(content(a),dark[0]);
+                    assertBackground(grid(a),dark[0]);
+                    TextView caption = text(tile(a,1),"叶片.png");
+                    assertEquals(dark[0] ? DARK_TEXT : LIGHT_TEXT, caption.getCurrentTextColor());
+                    assertEquals(dark[0] ? DARK_BACKGROUND : Color.WHITE, surface(caption));
+                    text(content(a),"主题测试相册");
+                    assertSystemBars(a.getWindow(),dark[0]);
+                    assertTrue(tile(a,1).performClick());
+                });
+                await(screen,"看图及工具栏",6000,a -> {
+                    View handle=find(content(a),v -> v.isShown()
+                            && "显示看图工具".equals(v.getContentDescription()));
+                    if (handle!=null) handle.performClick();
+                    return selected(a);
+                });
+                await(screen,"96×64 原图",5000,a -> zoom(a) > .98f);
+                screen.onActivity(a -> assertViewer(a,dark[0]));
+                screen.onActivity(a -> tap(photo(a)));
+                SystemClock.sleep(65);
+                screen.onActivity(a -> tap(photo(a)));
+                await(screen,"双击放大",4000,a -> zoom(a) > 2.2f);
+                if ("viewer".equals(args.getString("watchTheme"))) {
+                    announce("viewer",dark[0]);
+                    await(screen, "外部系统切换并恢复看图", 35_000, a -> night(a) != dark[0] && selected(a));
+                    dark[0] = !dark[0];
+                } else if ("1".equals(args.getString("rotateTheme"))) {
+                    int[] previous = new int[1];
+                    screen.onActivity(a -> {
+                        previous[0] = a.getResources().getConfiguration().orientation;
+                        a.setRequestedOrientation(previous[0] == Configuration.ORIENTATION_PORTRAIT
+                                ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                    });
+                    await(screen,"Activity 旋转",8000, a ->
+                            a.getResources().getConfiguration().orientation != previous[0] && selected(a));
+                } else {
+                    screen.recreate();
+                    await(screen,"重建看图页", 6000, ThemeDeviceTest::selected);
+                }
+                await(screen,"新配置保留图片与放大倍率",6000,a -> selected(a) && zoom(a) > 2.2f);
+                screen.onActivity(a -> {
+                    assertViewer(a,dark[0]);
+                    a.onBackPressed();
+                });
+                await(screen, "返回第二个网格项", 5000, a -> grid(a).isShown()
+                        && tile(a,1) != null && tile(a,1).isShown());
+                screen.onActivity(a -> {
+                    assertBackground(grid(a),dark[0]);
+                    assertSystemBars(a.getWindow(),dark[0]);
+                });
+            } finally { fixture.clear(key); }
+        }
+    }
+
+    private void announce(String where, boolean fromDark) {
+        Bundle status = new Bundle();
+        status.putString(Instrumentation.REPORT_KEY_STREAMRESULT,
+                "\nTHEME_SWITCH_READY " + where + " " + (fromDark ? "black-to-light" : "light-to-black") + "\n");
+        ins.sendStatus(2,status);
+    }
+    private static void seed(Index index, String key) throws IOException {
+        Source source = new Source() {
+            public String root() { return "root"; }
+            public void list(String id, Sink sink, Cancel cancel) throws IOException {
+                sink.accept(new Entry("first","枝条.png","image/png",false,100,10));
+                sink.accept(new Entry("second","叶片.png","image/png",false,110,20));
+            }
+            public InputStream open(String id) { throw new AssertionError(); }
+            public void close() {}
+        };
+        index.scan(key,source,() -> {},() -> {});
+    }
+    private boolean expectedMode(Activity activity) {
+        boolean dark = night(activity);
+        String expected = args.getString("theme", "");
+        if (!expected.isEmpty()) {
+            assertTrue("theme must be light or black", expected.equals("black") || expected.equals("light"));
+            assertEquals("Activity 实际 uiMode", expected.equals("black"), dark);
+        }
+        return dark;
+    }
+    private static boolean night(Activity a) {
+        return (a.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+    }
+    private static void assertSystemBars(Window window, boolean dark) {
+        boolean lightStatus, lightNav;
+        if (Build.VERSION.SDK_INT >= 30) {
+            int flags = window.getInsetsController().getSystemBarsAppearance();
+            lightStatus = (flags & WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS) != 0;
+            lightNav = (flags & WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS) != 0;
+        } else {
+            int flags = window.getDecorView().getSystemUiVisibility();
+            lightStatus = (flags & View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) != 0;
+            lightNav = (flags & View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) != 0;
+        }
+        assertEquals("状态栏图标",!dark,lightStatus);
+        assertEquals("导航栏图标",!dark,lightNav);
+        for (int color : new int[]{window.getStatusBarColor(),window.getNavigationBarColor()}) {
+            if (Color.alpha(color) == 255) assertEquals("不透明系统栏底色",
+                    dark ? DARK_BACKGROUND : LIGHT_BACKGROUND, color);
+        }
+    }
+    private static void assertViewer(GalleryActivity a, boolean dark) {
+        assertBackground(content(a),dark);
+        assertBackground(pager(a),dark);
+        TextView title = text(content(a),"叶片.png");
+        assertEquals(dark ? DARK_TEXT : LIGHT_TEXT, title.getCurrentTextColor());
+        assertBackground(title,dark);
+        TextView count = text(content(a),"2 / 2");
+        assertBackground(count,dark);
+        assertEquals(dark ? DARK_TEXT : LIGHT_TEXT,count.getCurrentTextColor());
+        text(content(a),"上一张"); text(content(a),"下一张");
+        assertSystemBars(a.getWindow(),dark);
+    }
+    @android.annotation.TargetApi(29)
+    private static void assertDialog(boolean dark) {
+        View root = dialog();
+        assertNotNull(root);
+        TextView label = text(root,"服务器地址");
+        assertEquals("表单标签色",dark ? DARK_TEXT : LIGHT_TEXT,label.getCurrentTextColor());
+        int background = surface(label);
+        if (dark) assertEquals("表单纯黑底",DARK_BACKGROUND,background);
+        else assertTrue("表单亮底",Color.luminance(background) >= .85f);
+        for (String name : new String[]{"用户名","密码","共享名称","端口"}) {
+            EditText input = field(root,name);
+            float luminance = Color.luminance(input.getCurrentTextColor());
+            assertTrue("表单输入字色 " + name, dark ? luminance > .6f : luminance < .2f);
+        }
+        text(root,"连接 SMB 共享"); text(root,"取消"); text(root,"打开目录");
+    }
+    private static int surface(View view) {
+        for (View v=view; v!=null; v = v.getParent() instanceof View ? (View)v.getParent() : null) {
+            Drawable bg = v.getBackground();
+            if (bg == null) continue;
+            Rect bounds = bg.getBounds();
+            if (bounds.isEmpty()) continue;
+            Bitmap one=Bitmap.createBitmap(1,1,Bitmap.Config.ARGB_8888);
+            Canvas canvas=new Canvas(one);
+            canvas.translate(-bounds.centerX(),-bounds.centerY());
+            bg.draw(canvas);
+            int pixel=one.getPixel(0,0);
+            one.recycle();
+            if (Color.alpha(pixel)==255) return pixel;
+        }
+        return Color.TRANSPARENT;
+    }
+    private static void assertBackground(View v, boolean dark) {
+        assertEquals("布局背景 " + v.getClass().getSimpleName(),dark ? DARK_BACKGROUND : LIGHT_BACKGROUND,surface(v));
+    }
+    private static boolean selected(GalleryActivity a) {
+        ViewPager2 p=pager(a);
+        return p!=null && p.isShown() && p.getCurrentItem()==1
+                && find(content(a),v -> v instanceof TextView && v.isShown()
+                    && "叶片.png".contentEquals(((TextView)v).getText()))!=null;
+    }
+    private static View content(Activity a) {
+        return ((ViewGroup)a.findViewById(android.R.id.content)).getChildAt(0);
+    }
+    private static RecyclerView grid(GalleryActivity a) {
+        return (RecyclerView)find(content(a),v -> v instanceof RecyclerView && "图片网格".equals(v.getContentDescription()));
+    }
+    private static View tile(GalleryActivity a,int position) {
+        RecyclerView g=grid(a);
+        RecyclerView.ViewHolder h=g==null ? null : g.findViewHolderForAdapterPosition(position);
+        return h==null ? null : h.itemView;
+    }
+    private static ViewPager2 pager(GalleryActivity a) {
+        return (ViewPager2)find(content(a),v -> v instanceof ViewPager2);
+    }
+    private static ImageView photo(GalleryActivity a) {
+        ViewPager2 p=pager(a);
+        if (p==null || !p.isShown()) return null;
+        RecyclerView inner=(RecyclerView)p.getChildAt(0);
+        RecyclerView.ViewHolder holder=inner.findViewHolderForAdapterPosition(p.getCurrentItem());
+        return holder==null ? null : (ImageView)find(holder.itemView,v -> v instanceof ImageView);
+    }
+    private static float zoom(GalleryActivity a) {
+        ImageView v=photo(a);
+        if (v==null || !(v.getDrawable() instanceof BitmapDrawable)) return 0;
+        BitmapDrawable d=(BitmapDrawable)v.getDrawable();
+        if (d.getBitmap().getWidth()!=96 || d.getBitmap().getHeight()!=64) return 0;
+        float scale=Math.min(v.getWidth()/(float)d.getIntrinsicWidth(), v.getHeight()/(float)d.getIntrinsicHeight());
+        float[] matrix=new float[9]; v.getImageMatrix().getValues(matrix);
+        return scale<=0 ? 0 : matrix[Matrix.MSCALE_X]/scale;
+    }
+    private static void tap(ImageView view) {
+        long time=SystemClock.uptimeMillis();
+        for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+            MotionEvent event=MotionEvent.obtain(time,time,action,view.getWidth()*.5f,view.getHeight()*.5f,0);
+            try { view.dispatchTouchEvent(event); } finally { event.recycle(); }
+        }
+    }
+    @android.annotation.TargetApi(29)
+    private static View dialog() {
+        for (View root : WindowInspector.getGlobalWindowViews()) {
+            if (root.isShown() && root.isLaidOut() && find(root,v -> v instanceof EditText
+                    && v.isLaidOut() && "服务器地址".equals(v.getContentDescription()))!=null)
+                return root;
+        }
+        return null;
+    }
+    private static EditText field(View root,String label) {
+        EditText input=(EditText)find(root,v -> v instanceof EditText && label.equals(v.getContentDescription()));
+        assertNotNull("输入项 " + label,input);
+        return input;
+    }
+    private static TextView text(View root,String value) {
+        TextView t=(TextView)find(root,v -> v instanceof TextView && v.isShown()
+                && value.contentEquals(((TextView)v).getText()));
+        assertNotNull("界面文案 " + value,t);
+        return t;
+    }
+    private static View icon(View root,String label) {
+        View button=find(root,v -> v instanceof ImageButton && v.isShown() && label.equals(v.getContentDescription()));
+        assertNotNull(label,button);
+        assertTrue(button.isEnabled());
+        return button;
+    }
+    private static View find(View root, Predicate<View> check) {
+        if (root == null) return null;
+        if (check.test(root)) return root;
+        if (root instanceof ViewGroup) {
+            ViewGroup group=(ViewGroup)root;
+            for (int i=0;i<group.getChildCount();i++) {
+                View match=find(group.getChildAt(i),check);
+                if (match!=null) return match;
+            }
+        }
+        return null;
+    }
+    private static <A extends Activity> void await(ActivityScenario<A> screen,String what,long timeout,Predicate<A> done) {
+        long until=SystemClock.uptimeMillis()+timeout;
+        boolean[] ok={false};
+        while (SystemClock.uptimeMillis()<until) {
+            screen.onActivity(a -> ok[0]=done.test(a));
+            if (ok[0]) return;
+            SystemClock.sleep(35);
+        }
+        fail("等待超时 " + what);
+    }
+}

@@ -1,0 +1,273 @@
+package dev.picbranch.source;
+
+import android.app.RecoverableSecurityException;
+import android.content.ContentResolver;
+import android.content.ContentUris;
+import android.content.IntentSender;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.MediaStore;
+import dev.picbranch.core.Cancel;
+import dev.picbranch.core.Entry;
+import dev.picbranch.core.Sink;
+import dev.picbranch.core.Source;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/** MediaStore owns this index. Every page comes from the provider under the caller's current grant. */
+public final class MediaAlbumSource implements Source {
+    private static final String ID="_id", NAME="_display_name", MIME="mime_type", SIZE="_size",
+            MODIFIED="date_modified", BUCKET="bucket_id", TITLE="bucket_display_name", REL="relative_path",
+            DATA="_data", VOLUME="volume_name";
+    private static final String[] ITEM={ID,NAME,MIME,SIZE,MODIFIED};
+    private static final String IMAGES="mime_type IN ('image/jpeg','image/png','image/gif','image/bmp',"
+            +"'image/x-ms-bmp','image/webp','image/heic','image/heif','image/avif')";
+    private final ContentResolver resolver;
+    private final String volume, bucket, directory;
+    private final Uri collection;
+
+    MediaAlbumSource(ContentResolver resolver, String key) throws IOException {
+        this.resolver=resolver;
+        try {
+            String decoded=new String(Base64.getUrlDecoder().decode(key.substring(6)),StandardCharsets.UTF_8);
+            String[] parts=decoded.split("\u0000",-1);
+            if (parts.length!=3 || parts[0].isEmpty() || parts[0].contains("/")) throw new IllegalArgumentException();
+            volume=parts[0];bucket=parts[1];directory=parts[2];
+        } catch (RuntimeException invalid) { throw new IOException("系统相册标识无效"); }
+        collection=Build.VERSION.SDK_INT>=29?MediaStore.Images.Media.getContentUri(volume):MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+    }
+
+    public static boolean isMedia(String key) {return key!=null && key.startsWith("media.");}
+    static String key(String volume,String bucket,String directory) {
+        String value=volume+'\0'+bucket+'\0'+directory;
+        return "media."+Base64.getUrlEncoder().withoutPadding().encodeToString(value.getBytes(StandardCharsets.UTF_8));
+    }
+    private static String name(String path) {
+        String trimmed=path.endsWith("/")?path.substring(0,path.length()-1):path;
+        return trimmed.substring(trimmed.lastIndexOf('/')+1);
+    }
+    String label() {String value=name(directory);return value.isEmpty()?"系统相册":value;}
+    String displayLocation() {
+        String path=Build.VERSION.SDK_INT>=29 ? directory :
+                legacyLocation(directory,android.os.Environment.getExternalStorageDirectory().getAbsolutePath())[1];
+        return path.isEmpty() ? volume : volume+" / "+path;
+    }
+    private static String visibleSelection() {
+        return IMAGES+(Build.VERSION.SDK_INT>=29?" AND is_pending=0":"")
+                +(Build.VERSION.SDK_INT>=30?" AND is_trashed=0":"");
+    }
+    private static String str(Cursor c,int i) {return c.isNull(i)?"":c.getString(i);}
+    private static Entry entry(Cursor c,Uri collection) {
+        return new Entry(ContentUris.withAppendedId(collection,c.getLong(0)).toString(),str(c,1),str(c,2),
+                false,c.isNull(3)?-1:c.getLong(3),c.isNull(4)?-1:c.getLong(4)*1000L);
+    }
+
+    private static final class Summary {
+        final String key,label,volume,directory;
+        final Entry cover;
+        int count;
+        Summary(String key,String label,String volume,String directory,Entry cover) {
+            this.key=key;this.label=label;this.volume=volume;this.directory=directory;this.cover=cover;
+        }
+    }
+    static String[] legacyLocation(String directory,String primary) {
+        if(directory.equals(primary)||directory.startsWith(primary+"/")){
+            return new String[]{"external_primary",directory.equals(primary)?"":directory.substring(primary.length()+1)};
+        }
+        for(String mount:new String[]{"/storage/","/mnt/media_rw/"})if(directory.startsWith(mount)){
+            int end=directory.indexOf('/',mount.length());
+            String vol=directory.substring(mount.length(),end<0?directory.length():end);
+            if(!vol.isEmpty()&&!vol.equals("emulated")&&!vol.equals("self"))
+                return new String[]{vol.toLowerCase(Locale.ROOT),end<0?"":directory.substring(end+1)};
+        }
+        return new String[]{"external",directory};
+    }
+    static List<SystemAlbum> albums(ContentResolver resolver,String testPath) throws IOException {
+        boolean volumes=Build.VERSION.SDK_INT>=29;
+        String primary=volumes?"":android.os.Environment.getExternalStorageDirectory().getAbsolutePath();
+        List<String> cols=new ArrayList<>(Arrays.asList(ITEM));
+        cols.add(BUCKET);cols.add(TITLE);cols.add(volumes?REL:DATA);
+        if(volumes)cols.add(VOLUME);
+        String selection=visibleSelection();
+        String[] args=null;
+        if(testPath!=null) {selection+=" AND relative_path=?";args=new String[]{testPath};}
+        Map<String,Summary> found=new LinkedHashMap<>();
+        try (Cursor c=resolver.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,cols.toArray(new String[0]),
+                selection,args,ID+" DESC")) {
+            if(c==null)throw new IOException("无法读取系统相册");
+            // Consecutive rows often share the same album. Avoid encoding the same key per image.
+            String lastVolume=null,lastBucket=null,lastDir=null;
+            Summary last=null;
+            while(c.moveToNext()) {
+                String b=str(c,5),dir=str(c,7),vol=volumes?str(c,8):"external",relative=dir;
+                if(!volumes){
+                    int slash=dir.lastIndexOf('/');dir=slash<0?"":dir.substring(0,slash);
+                    String[] location=legacyLocation(dir,primary);vol=location[0];relative=location[1];
+                }
+                if(vol.isEmpty())continue;
+                if(last==null||!vol.equals(lastVolume)||!b.equals(lastBucket)||!dir.equals(lastDir)){
+                    String k=key(vol,b,dir);
+                    last=found.get(k);
+                    if(last==null){
+                        String title=str(c,6);
+                        if(title.isEmpty())title=name(dir);
+                        last=new Summary(k,title.isEmpty()?"系统相册":title,vol,relative,
+                                entry(c,volumes?MediaStore.Images.Media.getContentUri(vol):MediaStore.Images.Media.EXTERNAL_CONTENT_URI));
+                        found.put(k,last);
+                    }
+                    lastVolume=vol;lastBucket=b;lastDir=dir;
+                }
+                last.count++;
+            }
+        } catch(RuntimeException denied) {throw new IOException("无法读取系统相册，请检查照片权限");}
+        List<SystemAlbum> albums=new ArrayList<>(found.size());
+        for(Summary s:found.values())albums.add(new SystemAlbum(s.key,s.label,s.volume,s.directory,s.count,s.cover));
+        albums.sort(Comparator.comparing((SystemAlbum a)->a.label,String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(a->a.volume).thenComparing(a->a.key));
+        return albums;
+    }
+
+    private String albumSelection(List<String> args) {
+        StringBuilder sql=new StringBuilder(visibleSelection());
+        if(bucket.isEmpty())sql.append(" AND (bucket_id IS NULL OR bucket_id='')");
+        else {sql.append(" AND bucket_id=?");args.add(bucket);}
+        if(Build.VERSION.SDK_INT>=29){
+            if(directory.isEmpty())sql.append(" AND (relative_path IS NULL OR relative_path='')");
+            else {sql.append(" AND relative_path=?");args.add(directory);}
+        } else if(!directory.isEmpty()){
+            String escaped=directory.replace("\\","\\\\").replace("%","\\%").replace("_","\\_")+"/";
+            sql.append(" AND _data LIKE ? ESCAPE '\\' AND _data NOT LIKE ? ESCAPE '\\'");
+            args.add(escaped+"%"); args.add(escaped+"%/%");
+        }
+        return sql.toString();
+    }
+
+    private Cursor query(String[] projection,String condition,String arg,int offset,int limit) throws IOException {
+        List<String> args=new ArrayList<>();
+        String selection=albumSelection(args);
+        if(condition!=null){selection+=" AND "+condition;args.add(arg);}
+        Bundle params=new Bundle();
+        params.putString(ContentResolver.QUERY_ARG_SQL_SELECTION,selection);
+        params.putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS,args.toArray(new String[0]));
+        params.putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER,ID+" DESC");
+        return pageCursor(resolver,collection,projection,params,offset,limit,Build.VERSION.SDK_INT>=30);
+    }
+    static Cursor pageCursor(ContentResolver resolver,Uri collection,String[] projection,Bundle params,
+                             int offset,int limit,boolean supportsPaging)throws IOException{
+        if(limit>=0 && supportsPaging) {
+            params.putInt(ContentResolver.QUERY_ARG_LIMIT,limit);
+            params.putInt(ContentResolver.QUERY_ARG_OFFSET,offset);
+        }
+        Cursor c=null;
+        try {
+            c=resolver.query(collection,projection,params,null);
+            if(c==null)throw new IOException("系统相册无响应");
+            if(offset>0 && limit>=0 && !supportsPaging){
+                c.moveToPosition(offset-1);
+            }else if(offset>0 && limit>=0){
+                String[] honored=c.getExtras().getStringArray(ContentResolver.EXTRA_HONORED_ARGS);
+                if(honored==null||!Arrays.asList(honored).contains(ContentResolver.QUERY_ARG_OFFSET)){
+                    c.close();
+                    params.remove(ContentResolver.QUERY_ARG_LIMIT);
+                    params.remove(ContentResolver.QUERY_ARG_OFFSET);
+                    c=resolver.query(collection,projection,params,null);
+                    if(c==null)throw new IOException("系统相册无响应");
+                    c.moveToPosition(offset-1);
+                }
+            }
+            return c;
+        } catch(RuntimeException failure) {
+            if(c!=null)c.close();
+            throw new IOException("无法读取系统相册，请检查照片权限");
+        }
+    }
+    public int count() throws IOException {
+        try(Cursor c=query(new String[]{ID},null,null,0,-1)){return c.getCount();}
+        catch(RuntimeException changed){throw new IOException("系统相册已变化，请刷新");}
+    }
+    public List<Entry> page(int offset,int limit) throws IOException {
+        if(offset<0||limit<0)throw new IllegalArgumentException("无效分页");
+        if(limit==0)return Collections.emptyList();
+        List<Entry> list=new ArrayList<>(Math.min(96,limit));
+        try(Cursor c=query(ITEM,null,null,offset,limit)){
+            while(list.size()<limit&&c.moveToNext())list.add(entry(c,collection));
+        }catch(RuntimeException changed){throw new IOException("系统相册已变化，请刷新");}
+        return list;
+    }
+    private long rowId(String id) throws IOException {
+        try {
+            long n=ContentUris.parseId(Uri.parse(id));
+            if(n<0||!ContentUris.withAppendedId(collection,n).toString().equals(id))throw new IllegalArgumentException();
+            return n;
+        } catch(RuntimeException bad){throw new IOException("图片不属于此媒体卷");}
+    }
+    private Entry lookup(String id) throws IOException {
+        long n=rowId(id);
+        try(Cursor c=query(ITEM,ID+"=?",Long.toString(n),0,-1)){
+            return c.moveToFirst()?entry(c,collection):null;
+        }catch(RuntimeException changed){throw new IOException("照片已变化或无权查看");}
+    }
+    public int position(String id) throws IOException {
+        Entry item=lookup(id);
+        if(item==null)return -1;
+        try(Cursor c=query(new String[]{ID},ID+">?",Long.toString(rowId(id)),0,-1)){return c.getCount();}
+        catch(RuntimeException changed){throw new IOException("系统相册已变化，请刷新");}
+    }
+    public String displayPath(String id) throws IOException {
+        Entry item=lookup(id);
+        if(item==null)return "";
+        String path=directory;
+        if(Build.VERSION.SDK_INT<29)path=legacyLocation(path,android.os.Environment.getExternalStorageDirectory().getAbsolutePath())[1];
+        return path.isEmpty()?item.name:path+(path.endsWith("/")?"":"/")+item.name;
+    }
+    @Override public String root(){return "";}
+    @Override public void list(String dir,Sink sink,Cancel cancel) throws IOException {
+        if(!dir.isEmpty())throw new IOException("相册目录无效");
+        try(Cursor c=query(ITEM,null,null,0,-1)){
+            while(c.moveToNext()){cancel.check();sink.accept(entry(c,collection));}
+        }
+    }
+    @Override public InputStream open(String id) throws IOException {
+        if(lookup(id)==null)throw new IOException("照片不在当前授权的相册内");
+        try{
+            InputStream in=resolver.openInputStream(Uri.parse(id));
+            if(in==null)throw new IOException("无法打开照片");
+            return in;
+        }catch(SecurityException|IllegalArgumentException|java.io.FileNotFoundException e){throw new IOException("无法打开照片");}
+    }
+    IntentSender deleteConfirmed(String id) throws IOException {
+        if(lookup(id)==null)throw new IOException("照片不在当前授权的相册内");
+        Uri item=Uri.parse(id);
+        try {
+            if(Build.VERSION.SDK_INT>=30)return MediaStore.createDeleteRequest(resolver,Collections.singleton(item)).getIntentSender();
+            if(resolver.delete(item,null,null)!=1)throw new IOException("系统未删除该照片");
+            return null;
+        } catch(SecurityException denied) {
+            if(Build.VERSION.SDK_INT==29 && denied instanceof RecoverableSecurityException)
+                return ((RecoverableSecurityException)denied).getUserAction().getActionIntent().getIntentSender();
+            throw new IOException("需要照片删除授权");
+        } catch(IllegalArgumentException unavailable){throw new IOException("系统未接受删除请求");}
+    }
+    void finishDelete(String id) throws IOException {
+        Uri item=ContentUris.withAppendedId(collection,rowId(id));
+        if(Build.VERSION.SDK_INT==29){
+            if(lookup(id)==null)throw new IOException("该照片已变化或不在当前授权范围");
+            try{if(resolver.delete(item,null,null)!=1)throw new IOException("系统未删除该照片");}
+            catch(RuntimeException denied){throw new IOException("系统未授权删除该照片");}
+        }
+        if(lookup(id)!=null)throw new IOException("该照片仍在相册中");
+    }
+    @Override public void close(){}
+}

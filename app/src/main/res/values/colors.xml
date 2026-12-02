@@ -1,0 +1,16 @@
+<resources>
+    <color name="pb_background">#F6F7F1</color>
+    <color name="pb_surface">#FFFFFF</color>
+    <color name="pb_text">#192F28</color>
+    <color name="pb_secondary">#4C6057</color>
+    <color name="pb_accent">#225D47</color>
+    <color name="pb_on_accent">#FFFFFF</color>
+    <color name="pb_soft">#DCE9DE</color>
+    <color name="pb_divider">#B3C3B9</color>
+    <color name="pb_placeholder">#DBE3DC</color>
+    <color name="pb_viewer">#F6F7F1</color>
+    <color name="pb_on_viewer">#192F28</color>
+    <color name="pb_scrim">#CA10221C</color>
+    <color name="pb_ripple">#33296750</color>
+    <color name="pb_home_tint">#E3EEE4</color>
+</resources>

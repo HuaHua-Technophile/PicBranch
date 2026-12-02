@@ -1,0 +1,132 @@
+package dev.picbranch;
+
+import static org.junit.Assert.*;
+import android.content.Context;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inspector.WindowInspector;
+import android.widget.ListView;
+import android.widget.SeekBar;
+import android.widget.Switch;
+import android.widget.TextView;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.core.app.ApplicationProvider;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.filters.SdkSuppress;
+import java.util.function.Predicate;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+@RunWith(AndroidJUnit4.class)
+@SdkSuppress(minSdkVersion = 29)
+public class SettingsDeviceTest {
+    @org.junit.Rule public final dev.picbranch.DisplayPrefsRule displayPrefs = new dev.picbranch.DisplayPrefsRule();
+    @Test public void modeChoicesSaveAndAdjustmentsResetOnScreen() throws Exception {
+        Context c=ApplicationProvider.getApplicationContext();
+        Prefs p=new Prefs(c);
+        int priorThreads=p.scanThreads(); String priorFit=p.fit();
+        boolean priorTap=p.tapTurn(), negative=p.negative(), mono=p.monochrome();
+        int hue=p.hue(), brightness=p.brightness();
+        DeviceUi.foreground();
+        try (ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)) {
+            choose(screen,"扫描并发数","3 个工作线程");
+            choose(screen,"默认缩放","填满并裁切");
+            screen.onActivity(a -> {
+                Switch taps=(Switch)text(a.getWindow().getDecorView(),"点按两侧翻页");
+                assertNotNull(taps); taps.performClick();
+            });
+            screen.recreate();
+            screen.onActivity(a -> {
+                View root=a.getWindow().getDecorView();
+                assertNotNull(text(root,"3 个工作线程")); assertNotNull(text(root,"填满并裁切"));
+                assertEquals(!priorTap,((Switch)text(root,"点按两侧翻页")).isChecked());
+                assertEquals(3,new Prefs(a).scanThreads()); assertEquals("cover",new Prefs(a).fit());
+                clickRow(root,"图像调整");
+            });
+            await(screen,"调色面板",() -> dialog(root -> text(root,"负片")!=null)!=null);
+            screen.onActivity(a -> {
+                View root=dialog(v -> text(v,"负片")!=null);
+                assertTrue(text(root,"恢复原色").performClick());
+                // CompoundButton toggles before delegating to View.performClick.
+                // A false return is valid when no separate click listener is registered.
+                Switch inverse=(Switch)text(root,"负片"), gray=(Switch)text(root,"黑白");
+                inverse.performClick(); gray.performClick();
+                assertTrue("负片开关",inverse.isChecked()); assertTrue("黑白开关",gray.isChecked());
+                ((SeekBar)find(root,v -> "色调".equals(v.getContentDescription()))).setProgress(270);
+                ((SeekBar)find(root,v -> "亮度".equals(v.getContentDescription()))).setProgress(125);
+                assertTrue(p.negative()); assertTrue(p.monochrome());
+                assertEquals(90,p.hue()); assertEquals(25,p.brightness());
+            });
+            screen.recreate();
+            await(screen,"调色面板随重建恢复",() -> dialog(root -> text(root,"负片")!=null)!=null);
+            screen.onActivity(a -> {
+                View root=dialog(v -> text(v,"负片")!=null);
+                assertTrue(((Switch)text(root,"负片")).isChecked());
+                assertTrue(((Switch)text(root,"黑白")).isChecked());
+                assertNotNull(text(root,"90°")); assertNotNull(text(root,"25%"));
+                assertTrue(text(root,"恢复原色").performClick());
+                assertNull(p.colorFilter());
+                assertTrue(text(root,"完成").performClick());
+                assertNotNull(text(a.getWindow().getDecorView(),"原色"));
+            });
+        } finally {
+            p.setScanThreads(priorThreads); p.setFit(priorFit); p.setTapTurn(priorTap);
+            p.setNegative(negative); p.setMonochrome(mono); p.setHue(hue); p.setBrightness(brightness);
+        }
+    }
+
+    private static void choose(ActivityScenario<SettingsActivity> screen,String setting,String option) {
+        screen.onActivity(a -> clickRow(a.getWindow().getDecorView(),setting));
+        await(screen,setting,() -> dialog(v -> find(v,t -> t instanceof ListView)!=null)!=null);
+        screen.onActivity(a -> {
+            View root=dialog(v -> find(v,t -> t instanceof ListView)!=null);
+            ListView options=(ListView)find(root,t -> t instanceof ListView);
+            for (int i=0; i<options.getCount(); i++) {
+                if (option.equals(options.getItemAtPosition(i))) {
+                    View child=options.getChildAt(i-options.getFirstVisiblePosition());
+                    assertTrue(options.performItemClick(child,i,options.getItemIdAtPosition(i)));
+                    return;
+                }
+            }
+            fail("找不到选项 "+option);
+        });
+    }
+    private static void clickRow(View root,String label) {
+        View v=text(root,label);
+        assertNotNull(label,v);
+        while (!v.isClickable() && v.getParent() instanceof View) v=(View)v.getParent();
+        assertTrue(label,v.performClick());
+    }
+    private static View dialog(Predicate<View> match) {
+        for (View root : WindowInspector.getGlobalWindowViews())
+            if (root.isShown() && root.isLaidOut() && match.test(root)) return root;
+        return null;
+    }
+    private static TextView text(View v,String value) {
+        return (TextView)find(v, child -> child instanceof TextView
+                && value.contentEquals(((TextView)child).getText()));
+    }
+    private static View find(View v,Predicate<View> match) {
+        if (v==null || match.test(v)) return v;
+        if (v instanceof ViewGroup) {
+            ViewGroup group=(ViewGroup)v;
+            for (int i=0;i<group.getChildCount();i++) {
+                View result=find(group.getChildAt(i),match);
+                if (result!=null) return result;
+            }
+        }
+        return null;
+    }
+    private static void await(ActivityScenario<SettingsActivity> screen,String name,
+                              java.util.function.BooleanSupplier present) {
+        long until=SystemClock.uptimeMillis()+5000;
+        boolean[] ok={false};
+        while (SystemClock.uptimeMillis()<until) {
+            screen.onActivity(a -> ok[0]=present.getAsBoolean());
+            if (ok[0]) return;
+            SystemClock.sleep(32);
+        }
+        fail("界面超时 "+name);
+    }
+}

@@ -1,0 +1,377 @@
+package dev.picbranch;
+
+import android.os.Handler;
+import android.content.IntentSender;
+import android.os.Looper;
+import android.os.SystemClock;
+import dev.picbranch.core.Entry;
+import dev.picbranch.core.Source;
+import dev.picbranch.core.SourceUnavailableException;
+import dev.picbranch.index.Index;
+import dev.picbranch.source.Sources;
+import dev.picbranch.source.MediaAlbumSource;
+import dev.picbranch.source.SystemAlbum;
+import java.io.FilterInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InterruptedIOException;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Collections;
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArraySet;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.ExecutionException;
+import java.util.function.IntSupplier;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/** Owns scans across Activity recreation. The single writer never performs image reads. */
+public final class Catalog {
+    public static final class State {
+        public final int count;
+        public final String status;
+        public final boolean scanning;
+        public final long revision, generation;
+
+        State(int count, String status, boolean scanning, long revision, long generation) {
+            this.count = count;
+            this.status = status;
+            this.scanning = scanning;
+            this.revision = revision;
+            this.generation = generation;
+        }
+    }
+
+    private static final class Run {
+        final String key;
+        final long generation;
+        volatile boolean cancelled;
+        volatile Source source;
+        long lastCountUpdate;
+        Run(String key, long generation) { this.key = key; this.generation = generation; }
+        void check() throws InterruptedIOException {
+            if (cancelled) throw new InterruptedIOException("扫描已取消");
+        }
+    }
+
+    private final Sources sources;
+    private final Index index;
+    private final ExecutorService writer = Executors.newSingleThreadExecutor();
+    private final ExecutorService closer = Executors.newCachedThreadPool();
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final CopyOnWriteArraySet<Runnable> listeners = new CopyOnWriteArraySet<>();
+    private final CopyOnWriteArraySet<Runnable> libraryListeners = new CopyOnWriteArraySet<>();
+    private final AtomicBoolean notificationPending = new AtomicBoolean();
+    private final Map<String, State> states = new HashMap<>();
+    private final Map<String, Run> runs = new HashMap<>();
+    private Run active;
+    private long generation = UUID.randomUUID().getMostSignificantBits();
+    private long revision;
+    private final IntSupplier scanThreads;
+    private final PhotoEpochs epochs;
+    private final ReadingProgress reading;
+    private String currentKey;
+    private final Runnable updateMedia=()->{
+        synchronized(this){if(MediaAlbumSource.isMedia(currentKey))refresh(currentKey);}
+        for(Runnable listener:libraryListeners) listener.run();
+    };
+
+    Catalog(Sources sources, Index index,IntSupplier threads,PhotoEpochs epochs,ReadingProgress reading) {
+        this.sources=sources;this.index=index;this.scanThreads=threads;this.epochs=epochs;this.reading=reading;
+        sources.onMediaChanged(()->{main.removeCallbacks(updateMedia);main.postDelayed(updateMedia,180);});
+    }
+    public synchronized State state(String key) { return states.get(key); }
+    /** Unversioned album covers share the same process-local monotonic clock as gallery refreshes. */
+    public synchronized long nextCoverGeneration(){return ++generation;}
+    public void listen(Runnable callback) { listeners.add(callback); }
+    public void unlisten(Runnable callback) { listeners.remove(callback); }
+    public void listenLibrary(Runnable callback){libraryListeners.add(callback);}
+    public void unlistenLibrary(Runnable callback){libraryListeners.remove(callback);}
+
+    public synchronized void enter(String key) {
+        if (active != null && active.key.equals(key) && !active.cancelled) return;
+        refresh(key);
+    }
+
+    public synchronized void refresh(String key) {
+        if (active != null) stop(active);
+        // A new connection sees current credentials and recovers after a transport loss.
+        retireReader();
+        Run run = new Run(key, ++generation);
+        currentKey=key;
+        active = run;
+        runs.put(key, run);
+        State prior = states.get(key);
+        publish(run, prior == null || MediaAlbumSource.isMedia(key) ? 0 : prior.count, "正在读取索引", true);
+        writer.execute(() -> scan(run));
+    }
+
+    public synchronized void cancel(String key) {
+        Run run = runs.get(key);
+        if (run != null) stop(run);
+    }
+
+    private void stop(Run run) {
+        if (run.cancelled) return;
+        run.cancelled = true;
+        Source source = run.source;
+        if (source != null) closer.execute(() -> closeQuietly(source));
+        State cached = states.get(run.key);
+        publish(run, cached == null ? 0 : cached.count, "正在取消扫描", true);
+    }
+
+    private void scan(Run run) {
+        String status = "扫描完成";
+        int count = 0;
+        boolean media=MediaAlbumSource.isMedia(run.key);
+        try {
+            run.check();
+            if(media) {
+                count=media(run.key).count();
+                return;
+            }
+            count = index.count(run.key);
+            publish(run, count, "正在扫描", true);
+            try (Source source = sources.connect(run.key)) {
+                run.source = source;
+                run.check();
+                index.scan(run.key, source, run::check, () -> {
+                    long now = SystemClock.elapsedRealtime();
+                    if (run.lastCountUpdate != 0 && now - run.lastCountUpdate < 120) return;
+                    run.lastCountUpdate = now;
+                    publish(run, index.count(run.key), "正在扫描", true);
+                },scanThreads.getAsInt());
+            } finally { run.source = null; }
+        } catch (IOException | RuntimeException e) {
+            status = "扫描未完成，请检查连接或授权后刷新";
+        } finally {
+            try { if(!media)count = index.count(run.key); }
+            catch (RuntimeException ignored) { status = "无法读取本机索引"; }
+            synchronized (this) {
+                if (run.cancelled) status = "扫描已取消，结果可能不完整";
+                publish(run, count, status, false);
+                runs.remove(run.key, run);
+                if (active == run) active = null;
+            }
+        }
+    }
+
+    private synchronized void publish(Run run, int count, String message, boolean scanning) {
+        if (runs.get(run.key) != run) return;
+        states.put(run.key, new State(count, message, scanning, ++revision, run.generation));
+        notifyListeners();
+    }
+    private void notifyListeners() {
+        if (notificationPending.compareAndSet(false, true)) main.post(() -> {
+            notificationPending.set(false);
+            for (Runnable listener : listeners) listener.run();
+        });
+    }
+
+    private MediaAlbumSource media(String key) throws IOException {
+        if(sources.libraryAccess()==Sources.LibraryAccess.NONE)throw new SourceUnavailableException("没有照片访问权限");
+        return sources.media(key);
+    }
+    public List<Entry> page(String key, int offset, int limit) {
+        if(MediaAlbumSource.isMedia(key))try{return media(key).page(offset,limit);}catch(IOException e){return Collections.emptyList();}
+        return index.page(key,offset,limit);
+    }
+    public int position(String key, String id) {
+        if(id==null)return -1;
+        if(MediaAlbumSource.isMedia(key))try{return media(key).position(id);}catch(IOException e){return -1;}
+        return index.position(key,id);
+    }
+    public int indexedCount(String key) {
+        if(MediaAlbumSource.isMedia(key))try{return media(key).count();}catch(IOException e){return 0;}
+        return index.count(key);
+    }
+    public List<Entry> children(String key, String parent, int offset, int limit) {
+        if(MediaAlbumSource.isMedia(key))return parent==null?page(key,offset,limit):Collections.emptyList();
+        return index.children(key,parent,offset,limit);
+    }
+    public int childCount(String key,String parent){
+        if(MediaAlbumSource.isMedia(key))return parent==null?indexedCount(key):0;
+        return index.childCount(key,parent);
+    }
+    public int childPosition(String key,String parent,String id,boolean folder){
+        if(id==null)return -1;
+        if(MediaAlbumSource.isMedia(key))return parent==null&&!folder?position(key,id):-1;
+        return index.childPosition(key,parent,id,folder);
+    }
+    public String displayPath(String key,String fileId) {
+        if(fileId==null)return "";
+        if(MediaAlbumSource.isMedia(key))try{return media(key).displayPath(fileId);}catch(IOException e){return "";}
+        return index.displayPath(key,fileId);
+    }
+    public int adjacentFolder(String key,String fileId,int direction) {
+        return MediaAlbumSource.isMedia(key)?-1:index.adjacentFolder(key,fileId,direction);
+    }
+    public static final class AlbumTarget {
+        public final String key,label,id;
+        public final int position;
+        AlbumTarget(SystemAlbum album,Entry picture,int position){
+            this.key=album.key;this.label=album.label;this.id=picture.id;this.position=position;
+        }
+    }
+    public AlbumTarget adjacentSystemAlbum(String key,int direction){
+        if(!MediaAlbumSource.isMedia(key))return null;
+        try{
+            List<SystemAlbum> albums=sources.systemAlbums();
+            for(int i=0;i<albums.size();i++)if(albums.get(i).key.equals(key)){
+                int step=direction<0?-1:1;
+                for(int j=i+step;j>=0 && j<albums.size();j+=step){
+                    SystemAlbum candidate=albums.get(j);
+                    MediaAlbumSource source=media(candidate.key);
+                    int pos=direction<0?source.count()-1:0;
+                    if(pos<0)continue;
+                    List<Entry> page=source.page(pos,1);
+                    if(!page.isEmpty())return new AlbumTarget(candidate,page.get(0),pos);
+                }
+                break;
+            }
+        }catch(IOException unavailable){return null;}
+        return null;
+    }
+    public int folderBoundary(String key,String fileId,int direction) {
+        if(MediaAlbumSource.isMedia(key))return position(key,fileId)<0?-1:direction<0?0:indexedCount(key)-1;
+        return index.folderBoundary(key,fileId,direction);
+    }
+    public int neighborInFolder(String key,String fileId,int direction) {
+        if(MediaAlbumSource.isMedia(key)){
+            int at=position(key,fileId),to=at+(direction<0?-1:1);
+            return at>=0 && to>=0 && to<indexedCount(key)?to:-1;
+        }
+        return index.neighborInFolder(key,fileId,direction);
+    }
+
+    /** Call on an I/O thread after the app's confirmation for this particular image. */
+    public IntentSender deleteConfirmed(String key,String imageId) throws IOException {
+        if(imageId==null||(!MediaAlbumSource.isMedia(key)&&index.position(key,imageId)<0))
+            throw new IOException("该图片已不在索引中");
+        IntentSender consent=sources.deleteConfirmed(key,imageId);
+        if(consent==null)afterDelete(key,imageId);
+        return consent;
+    }
+    /** Call only after RESULT_OK from the sender returned by deleteConfirmed. */
+    public void finishSystemDelete(String key,String imageId) throws IOException {
+        sources.finishSystemDelete(key,imageId);
+        afterDelete(key,imageId);
+    }
+    private void afterDelete(String key,String id) throws IOException {
+        epochs.removed(key,id);
+        reading.forgetIfCurrent(key,id);
+        Future<?> task;
+        synchronized(this){
+            Run run=runs.get(key);
+            if(run!=null){stop(run);runs.remove(key);if(active==run)active=null;}
+            retireReader();
+            sources.invalidateSystemAlbums();
+            task=writer.submit(()->{
+                if(!MediaAlbumSource.isMedia(key))index.removeImage(key,id);
+                int count=indexedCount(key);
+                synchronized(this){
+                    if(!runs.containsKey(key)){
+                        boolean complete=MediaAlbumSource.isMedia(key)||index.isComplete(key);
+                        states.put(key,new State(count,complete?"扫描完成":"索引未完整，已删除图片",false,++revision,++generation));
+                        notifyListeners();
+                    }
+                }
+            });
+        }
+        await(task);
+    }
+    public void clearIndex() throws IOException {
+        Future<?> task;
+        synchronized(this){
+            for(Run run:new ArrayList<>(runs.values())) if(!MediaAlbumSource.isMedia(run.key)){
+                stop(run);runs.remove(run.key);if(active==run)active=null;
+            }
+            if(!MediaAlbumSource.isMedia(currentKey)){currentKey=null;retireReader();}
+            sources.invalidateSystemAlbums();
+            task=writer.submit(()->{
+                index.clearAll();
+                synchronized(this){
+                    for(String key:new ArrayList<>(states.keySet()))if(!MediaAlbumSource.isMedia(key)&&!runs.containsKey(key)){
+                        states.put(key,new State(0,"应用索引已清除",false,++revision,++generation));
+                    }
+                    notifyListeners();
+                }
+            });
+        }
+        await(task);
+    }
+    private static void await(Future<?> operation) throws IOException {
+        try{operation.get();}
+        catch(InterruptedException stop){Thread.currentThread().interrupt();throw new InterruptedIOException("操作被中断");}
+        catch(ExecutionException failure){throw new IOException("本机索引更新失败");}
+    }
+
+    private static final class Reader {
+        final String key;
+        final Source source;
+        int leases;
+        boolean retired;
+        Reader(String key, Source source) { this.key = key; this.source = source; }
+    }
+    private final Object readerLock = new Object();
+    private Reader reader;
+
+    private void retireReader() {
+        synchronized (readerLock) {
+            if (reader == null) return;
+            Reader old = reader;
+            reader = null;
+            old.retired = true;
+            if (old.leases == 0) closer.execute(() -> closeQuietly(old.source));
+        }
+    }
+
+    private Reader acquire(String key) throws IOException {
+        synchronized (readerLock) {
+            if (reader != null && reader.key.equals(key)) { reader.leases++; return reader; }
+        }
+        // Decrypting a source record can block. Keep it outside locks shared with the UI.
+        Source candidate = sources.connect(key);
+        synchronized (readerLock) {
+            if (reader == null || !reader.key.equals(key)) {
+                retireReader();
+                reader = new Reader(key, candidate);
+            } else closer.execute(() -> closeQuietly(candidate));
+            reader.leases++;
+            return reader;
+        }
+    }
+
+    private void release(Reader owner) {
+        synchronized (readerLock) {
+            if (--owner.leases == 0 && owner.retired) closer.execute(() -> closeQuietly(owner.source));
+        }
+    }
+
+    public InputStream open(String key, String id) throws IOException {
+        Reader owner = acquire(key);
+        try {
+            return new FilterInputStream(owner.source.open(id)) {
+                private final AtomicBoolean released = new AtomicBoolean();
+                @Override public void close() throws IOException {
+                    if (!released.compareAndSet(false, true)) return;
+                    try { super.close(); } finally { release(owner); }
+                }
+            };
+        } catch (IOException | RuntimeException failure) {
+            if(failure instanceof SourceUnavailableException){
+                synchronized(readerLock){if(reader==owner)retireReader();}
+            }
+            release(owner);
+            throw failure;
+        }
+    }
+
+    private static void closeQuietly(Source source) {
+        try { source.close(); } catch (IOException | RuntimeException ignored) { }
+    }
+}

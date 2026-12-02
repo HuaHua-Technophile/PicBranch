@@ -1,0 +1,111 @@
+package dev.picbranch.source;
+
+import android.content.ContentResolver;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.CancellationSignal;
+import android.provider.DocumentsContract;
+import android.provider.DocumentsContract.Document;
+
+import dev.picbranch.core.Cancel;
+import dev.picbranch.core.Entry;
+import dev.picbranch.core.Sink;
+import dev.picbranch.core.Source;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.HashSet;
+import java.util.Set;
+
+final class LocalSource implements Source {
+    private static final String[] COLUMNS = {Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME,
+            Document.COLUMN_MIME_TYPE, Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED};
+    private final ContentResolver resolver;
+    private final Uri tree;
+    private final Set<CancellationSignal> queries = new HashSet<>();
+    private boolean closed;
+
+    LocalSource(ContentResolver resolver, Uri tree) {
+        this.resolver = resolver;
+        this.tree = tree;
+    }
+
+    @Override public String root() {
+        return DocumentsContract.getTreeDocumentId(tree);
+    }
+
+    @Override public void list(String directory, Sink sink, Cancel cancel) throws IOException {
+        cancel.check();
+        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, directory);
+        CancellationSignal signal = new CancellationSignal();
+        synchronized (this) {
+            if (closed) throw new IOException("目录已关闭");
+            queries.add(signal);
+        }
+        try (Cursor cursor = resolver.query(children, COLUMNS, null, null, null, signal)) {
+            if (cursor == null) throw new IOException("无法读取目录");
+            boolean incomplete = false;
+            while (cursor.moveToNext()) {
+                cancel.check();
+                String id = cursor.getString(0);
+                String name = cursor.getString(1);
+                String mime = cursor.getString(2);
+                if (id == null || name == null) {
+                    incomplete = true;
+                    continue;
+                }
+                if (mime == null) { incomplete = true; mime = ""; }
+                sink.accept(new Entry(id, name, mime, Document.MIME_TYPE_DIR.equals(mime),
+                        cursor.isNull(3) ? -1 : cursor.getLong(3), cursor.isNull(4) ? -1 : cursor.getLong(4)));
+            }
+            if (incomplete || cursor.getExtras().getBoolean(DocumentsContract.EXTRA_LOADING)
+                    || cursor.getExtras().containsKey(DocumentsContract.EXTRA_ERROR)) {
+                throw new IOException("文件提供方仅返回了部分目录内容，请稍后刷新");
+            }
+            cancel.check();
+        } catch (RuntimeException e) {
+            throw new IOException("无法读取目录，请检查授权");
+        } finally {
+            synchronized (this) { queries.remove(signal); }
+        }
+    }
+
+    @Override public InputStream open(String id) throws IOException {
+        synchronized (this) {
+            if (closed) throw new IOException("目录已关闭");
+        }
+        try {
+            InputStream in = resolver.openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree, id));
+            if (in == null) throw new IOException("无法读取图片");
+            return in;
+        } catch (RuntimeException | java.io.FileNotFoundException e) {
+            throw new IOException("无法读取图片，请检查文件或目录授权");
+        }
+    }
+
+    @Override public void deleteFile(String id) throws IOException {
+        if(root().equals(id))throw new IOException("不能删除来源目录");
+        Uri document=DocumentsContract.buildDocumentUriUsingTree(tree,id);
+        try {
+            boolean writable=resolver.getPersistedUriPermissions().stream()
+                    .anyMatch(p->tree.equals(p.getUri())&&p.isWritePermission());
+            if(!writable)throw new IOException("此文件夹仅获读取授权，请重新选择并授予写入权限");
+            deleteDocumentChecked(resolver,document);
+        }catch(RuntimeException failure){throw new IOException("无法删除图片，请检查文件或授权");}
+    }
+    static void deleteDocumentChecked(ContentResolver resolver,Uri document)throws IOException {
+        try(Cursor c=resolver.query(document,new String[]{Document.COLUMN_MIME_TYPE,Document.COLUMN_FLAGS},null,null,null)){
+            if(c==null||!c.moveToFirst()||c.isNull(0)||Document.MIME_TYPE_DIR.equals(c.getString(0))
+                    ||(c.getInt(1)&Document.FLAG_SUPPORTS_DELETE)==0)throw new IOException("文件提供方不允许删除此项");
+        }
+        if(!DocumentsContract.deleteDocument(resolver,document))throw new IOException("文件提供方未删除此项");
+    }
+
+    @Override public void close() {
+        CancellationSignal[] pending;
+        synchronized (this) {
+            closed = true;
+            pending = queries.toArray(new CancellationSignal[0]);
+        }
+        for (CancellationSignal signal : pending) signal.cancel();
+    }
+}

@@ -1,0 +1,5 @@
+<resources>
+    <style name="BranchTheme" parent="BranchThemeBase">
+        <item name="android:windowLightNavigationBar">@bool/pb_light_bars</item>
+    </style>
+</resources>

@@ -1,0 +1,109 @@
+package dev.picbranch;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Typeface;
+import android.net.Uri;
+import android.text.method.PasswordTransformationMethod;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.widget.TextView;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.UUID;
+
+/** Typeface choice belongs to this app; user-selected files are copied once under its private storage. */
+public final class UiFonts {
+    private UiFonts(){}
+    private static final long LIMIT=32L*1024*1024;
+    private static Typeface current;
+    private static String loaded;
+    private static SharedPreferences prefs(Context c){return c.getSharedPreferences("interface-font",Context.MODE_PRIVATE);}
+    public static String choice(Context c){return prefs(c).getString("choice","system");}
+    static boolean hasCustom(Context c){return custom(c).isFile();}
+    private static File custom(Context c){
+        return new File(c.getFilesDir(),prefs(c).getString("file","unused-font"));
+    }
+    static void select(Context c,String option){
+        if(!option.equals("system") && !option.equals("serif") && !option.equals("monospace") &&
+                !(option.equals("custom")&&hasCustom(c))) return;
+        prefs(c).edit().putString("choice",option).apply();
+    }
+    static void importFont(Context c,Uri uri) throws IOException {
+        File file=new File(c.getFilesDir(),"font-"+UUID.randomUUID()+".ttf");
+        boolean installed=false;
+        try {
+            try(InputStream in=c.getContentResolver().openInputStream(uri);FileOutputStream out=new FileOutputStream(file)){
+                if(in==null)throw new IOException("无法打开字体文件");
+                byte[] buffer=new byte[16384];int n;long total=0;
+                while((n=in.read(buffer))!=-1){
+                    if((total+=n)>LIMIT)throw new IOException("字体超过 32 MiB");
+                    out.write(buffer,0,n);
+                }
+            }
+            try(java.io.DataInputStream stream=new java.io.DataInputStream(new FileInputStream(file))){
+                int magic=stream.readInt();
+                if(magic!=0x00010000 && magic!=0x4F54544F && magic!=0x74746366 && magic!=0x74727565)
+                    throw new IOException("请选择 TTF、OTF 或 TTC 字体");
+            }
+            Typeface parsed=new Typeface.Builder(file).build();
+            if(parsed==null)throw new IOException("无法解析字体");
+            synchronized(UiFonts.class){
+                File old=custom(c);
+                if(!prefs(c).edit().putString("file",file.getName()).putString("choice","custom").commit())
+                    throw new IOException("字体未能保存");
+                installed=true; loaded=null;
+                if(old.getName().startsWith("font-") && !old.equals(file))old.delete();
+            }
+        } finally {if(!installed)file.delete();}
+    }
+    private static synchronized Typeface face(Context c,String name){
+        if(!name.equals(loaded)){
+            current=name.equals("system")?null:name.equals("custom")?new Typeface.Builder(custom(c)).build():
+                    Typeface.create(name,Typeface.NORMAL);
+            loaded=name;
+        }
+        return current;
+    }
+    private static final class Stamp {Typeface original,applied;String key;}
+    private static void apply(View v,Typeface face,String key){
+        if(v instanceof TextView){
+            TextView text=(TextView)v;
+            if(text.getTransformationMethod() instanceof PasswordTransformationMethod)return;
+            Stamp stamp=(Stamp)v.getTag(R.id.pb_font_state);
+            if(stamp==null && face==null)return;
+            if(stamp==null){stamp=new Stamp();v.setTag(R.id.pb_font_state,stamp);}
+            Typeface before=text.getTypeface();
+            if(stamp.applied!=before || stamp.key==null)stamp.original=before;
+            if(key.equals(stamp.key) && before==stamp.applied)return;
+            stamp.key=key;
+            stamp.applied=face==null?stamp.original:Typeface.create(face,stamp.original==null?Typeface.NORMAL:stamp.original.getStyle());
+            if(before!=stamp.applied)text.setTypeface(stamp.applied);
+        }else if(v instanceof ViewGroup){
+            ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++)apply(g.getChildAt(i),face,key);
+        }
+    }
+    public static void watch(Window w){
+        if(w==null)return;
+        View root=w.getDecorView();
+        if(root.getTag(R.id.pb_font_watch)!=null)return;
+        Runnable update=new Runnable(){
+            boolean previouslyCustom;
+            public void run(){
+                String name=choice(root.getContext());boolean custom=!name.equals("system");
+                if(custom || previouslyCustom)apply(root,face(root.getContext(),name),
+                        custom && name.equals("custom")?custom(root.getContext()).getName():name);
+                previouslyCustom=custom;
+            }
+        };
+        root.setTag(R.id.pb_font_watch,update);
+        root.getViewTreeObserver().addOnGlobalLayoutListener(update::run);root.post(update);
+    }
+    static void refresh(Window window){
+        watch(window);((Runnable)window.getDecorView().getTag(R.id.pb_font_watch)).run();
+    }
+}

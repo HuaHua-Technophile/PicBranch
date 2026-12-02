@@ -1,0 +1,231 @@
+package dev.picbranch.ui;
+
+import android.content.Context;
+import android.graphics.Matrix;
+import android.graphics.drawable.Drawable;
+import android.view.GestureDetector;
+import android.view.MotionEvent;
+import android.view.ScaleGestureDetector;
+import android.widget.ImageView;
+import dev.picbranch.render.RenderOptions;
+import dev.picbranch.render.PictureSurface;
+
+/** Pans within the image first. An outward single-finger drag at an edge goes to the pager. */
+final class ZoomImage extends ImageView {
+    private final Matrix transform = new Matrix();
+    private final GestureDetector gestures;
+    private final ScaleGestureDetector pinch;
+    private float zoom = 1, centerX, centerY;
+    private boolean pinching;
+    private boolean tracking;
+    private Runnable released;
+    private String fit = "contain";
+    private int angle;
+    private java.util.function.Consumer<Float> tap;
+    interface Taps { void tap(float x,float y,boolean doubleTap); }
+    private Taps gesturesForReader;
+    private java.util.function.IntConsumer pageSwipe;
+    private float downX,downY;
+    private boolean multi, consumedPan, pendingAnchor;
+    private final PictureSurface surface;
+    private RenderOptions options;
+    private android.graphics.ColorFilter baseFilter, effectiveFilter;
+    private boolean flipX,flipY;
+    private float initialZoom=1;
+    private int initialAnchor=4;
+
+    ZoomImage(Context context) {
+        super(context);
+        surface=new PictureSurface(this);
+        options=new RenderOptions(context);
+        setScaleType(ScaleType.MATRIX);
+        setClickable(true);
+        gestures = new GestureDetector(context, new GestureDetector.SimpleOnGestureListener() {
+            @Override public boolean onDown(MotionEvent e) { return true; }
+            @Override public boolean onDoubleTap(MotionEvent e) {
+                if(gesturesForReader!=null)gesturesForReader.tap(e.getX()/Math.max(1,getWidth()),e.getY()/Math.max(1,getHeight()),true);
+                else zoomAt(e.getX()/Math.max(1,getWidth()),e.getY()/Math.max(1,getHeight()));
+                return true;
+            }
+            @Override public boolean onSingleTapConfirmed(MotionEvent e) {
+                if(gesturesForReader!=null)gesturesForReader.tap(e.getX()/Math.max(1,getWidth()),e.getY()/Math.max(1,getHeight()),false);
+                else if (tap != null) tap.accept(e.getX()/Math.max(1f,getWidth()));
+                return performClick();
+            }
+            @Override public boolean onScroll(MotionEvent a, MotionEvent b, float dx, float dy) {
+                if (pinching || b.getPointerCount() > 1) return true;
+                float scaledW = drawnWidth(), scaledH = drawnHeight();
+                if (scaledW <= 0 || scaledH <= 0) {
+                    getParent().requestDisallowInterceptTouchEvent(false);
+                    return true;
+                }
+                float previousX = centerX;
+                centerX -= dx / scaledW;
+                centerY -= dy / scaledH;
+                applyTransform();
+                if(Math.abs(centerX-previousX)*scaledW>1)consumedPan=true;
+                if (Math.abs(dx) >= Math.abs(dy) && Math.abs(centerX - previousX) * scaledW < 0.5f) {
+                    getParent().requestDisallowInterceptTouchEvent(false);
+                }
+                return true;
+            }
+        });
+        pinch = new ScaleGestureDetector(context, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            @Override public boolean onScaleBegin(ScaleGestureDetector detector) {
+                pinching = true;
+                getParent().requestDisallowInterceptTouchEvent(true);
+                return true;
+            }
+            @Override public boolean onScale(ScaleGestureDetector detector) {
+                zoomTo(zoom * detector.getScaleFactor(), detector.getFocusX(), detector.getFocusY());
+                return true;
+            }
+        });
+        pinch.setQuickScaleEnabled(false);
+    }
+
+    @Override public boolean onTouchEvent(MotionEvent event) {
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            tracking=true;
+            pinching = false;
+            multi=false;consumedPan=false;downX=event.getX();downY=event.getY();
+            // Give the pager the first horizontal movement at fit-to-screen scale.
+            // Handing it over after GestureDetector consumes the drag can lose a short swipe.
+            getParent().requestDisallowInterceptTouchEvent(zoom > 1.001f || drawnWidth()>getWidth()+1);
+        } else if (action == MotionEvent.ACTION_POINTER_DOWN) {
+            multi=true;
+            getParent().requestDisallowInterceptTouchEvent(true);
+        }
+        pinch.onTouchEvent(event);
+        gestures.onTouchEvent(event);
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            tracking=false;
+            if(action==MotionEvent.ACTION_UP && pageSwipe!=null && !multi && !pinching && !consumedPan){
+                float dx=event.getX()-downX,dy=event.getY()-downY;
+                if(Math.abs(dx)>Math.max(36*getResources().getDisplayMetrics().density,getWidth()*.10f)
+                        && Math.abs(dx)>Math.abs(dy)*1.35f)pageSwipe.accept(dx<0?1:-1);
+            }
+            pinching = false;
+            getParent().requestDisallowInterceptTouchEvent(false);
+            invalidate();
+            if (released!=null) released.run();
+        }
+        return true;
+    }
+
+    void onTap(java.util.function.Consumer<Float> listener) { tap=listener; }
+    void onGesture(Taps listener){gesturesForReader=listener;}
+    void onPageSwipe(java.util.function.IntConsumer handler){pageSwipe=handler;}
+    void zoomAt(float x,float y){zoomTo(Math.abs(zoom-initialZoom)<.05f?Math.min(8,initialZoom*2.5f):initialZoom,
+            x*getWidth(),y*getHeight());}
+    boolean isTracking() { return tracking; }
+    void onReleased(Runnable listener) { released=listener; }
+
+    void render(String nextFit, int degrees, android.graphics.ColorFilter filter) {
+        if (!fit.equals(nextFit) || degrees!=angle) {
+            fit=nextFit;
+            angle=degrees;
+            resetPosition();
+        }
+        baseFilter=filter;
+        effectiveFilter=options==null?filter:options.colorFilter(filter);
+        setColorFilter(effectiveFilter);
+        applyTransform();
+    }
+    void applyOptions(RenderOptions p){
+        options=p;flipX=p.flipX();flipY=p.flipY();
+        float z=p.fixedScale()?p.zoomPercent()/100f:1;
+        int anchor=p.fixedPosition()?p.anchor():4;
+        if(initialZoom!=z || initialAnchor!=anchor){initialZoom=z;initialAnchor=anchor;resetPosition();}
+        effectiveFilter=p.colorFilter(baseFilter);setColorFilter(effectiveFilter);applyTransform();invalidate();
+    }
+    private void resetPosition(){zoom=initialZoom;centerX=0;centerY=0;pendingAnchor=true;}
+
+    private boolean swapped() { return angle==90 || angle==270; }
+    private float dimension(boolean x) {
+        Drawable d = getDrawable();
+        return d==null ? 0 : x!=swapped() ? d.getIntrinsicWidth() : d.getIntrinsicHeight();
+    }
+    private float baseScale(boolean x) {
+        float w=dimension(true), h=dimension(false);
+        if (w<=0 || h<=0 || getWidth()<=0 || getHeight()<=0) return 0;
+        float sx=getWidth()/w, sy=getHeight()/h;
+        switch (fit) {
+            case "cover": return Math.max(sx,sy);
+            case "stretch": return x?sx:sy;
+            case "width": return sx;
+            case "height": return sy;
+            default: return Math.min(sx,sy);
+        }
+    }
+    private float drawnWidth() { return dimension(true)*baseScale(true)*zoom; }
+    private float drawnHeight() { return dimension(false)*baseScale(false)*zoom; }
+
+    private void zoomTo(float next, float x, float y) {
+        float w = drawnWidth(), h = drawnHeight();
+        if (w <= 0 || h <= 0) return;
+        next = Math.max(Math.min(initialZoom,1), Math.min(Math.max(6,initialZoom*2), next));
+        float delta = zoom / next - 1f;
+        centerX += (x - getWidth() * 0.5f) * delta / w;
+        centerY += (y - getHeight() * 0.5f) * delta / h;
+        zoom = next;
+        applyTransform();
+    }
+
+    float[] snapshot() { return new float[]{zoom, centerX, centerY}; }
+    void restore(float[] state) {
+        if(state==null){resetPosition();applyTransform();return;}
+        pendingAnchor=false;
+        zoom = Math.max(.1f, Math.min(16, state[0]));
+        centerX = state == null ? 0 : state[1];
+        centerY = state == null ? 0 : state[2];
+        applyTransform();
+    }
+
+    private void applyTransform() {
+        if (transform == null || fit==null) return;
+        float sx=baseScale(true)*zoom, sy=baseScale(false)*zoom;
+        if (sx<=0 || sy<=0) return;
+        float w = drawnWidth(), h = drawnHeight();
+        boolean anchored=initialAnchor!=4;
+        float dx=(w-getWidth())/(2*w),dy=(h-getHeight())/(2*h);
+        if(pendingAnchor){centerX=dx*(1-initialAnchor%3);centerY=dy*(1-initialAnchor/3);pendingAnchor=false;}
+        float boundX = anchored?Math.abs(dx):Math.max(0,dx);
+        float boundY = anchored?Math.abs(dy):Math.max(0,dy);
+        centerX = Math.max(-boundX, Math.min(boundX, centerX));
+        centerY = Math.max(-boundY, Math.min(boundY, centerY));
+        Drawable d=getDrawable();
+        transform.setTranslate(-d.getIntrinsicWidth()*.5f,-d.getIntrinsicHeight()*.5f);
+        transform.postRotate(angle);
+        transform.postScale(flipX?-sx:sx,flipY?-sy:sy);
+        transform.postTranslate(getWidth()*.5f+centerX*w,getHeight()*.5f+centerY*h);
+        setImageMatrix(transform);
+    }
+    @Override public void setImageDrawable(Drawable drawable) {
+        if(surface!=null && getDrawable()!=drawable)surface.clear();
+        super.setImageDrawable(drawable);
+        applyTransform();
+    }
+    @Override protected void onDraw(android.graphics.Canvas canvas){
+        if(options==null || surface==null || !surface.draw(canvas,getDrawable(),getImageMatrix(),options,effectiveFilter,tracking))super.onDraw(canvas);
+    }
+    @Override protected void onDetachedFromWindow(){if(surface!=null)surface.clear();super.onDetachedFromWindow();}
+    int recommendedWindowMode(){
+        if(options==null || !isHardwareAccelerated() || !(getDrawable() instanceof android.graphics.drawable.BitmapDrawable)
+                || getDisplay()==null)return android.content.pm.ActivityInfo.COLOR_MODE_DEFAULT;
+        android.graphics.Bitmap b=((android.graphics.drawable.BitmapDrawable)getDrawable()).getBitmap();
+        if(android.os.Build.VERSION.SDK_INT>=34 && options.hdr() && b.hasGainmap() && getDisplay().isHdr()
+                && options.gamma()==100 && effectiveFilter==null && options.sampling().equals("linear") && options.filter().equals("none"))
+            return android.content.pm.ActivityInfo.COLOR_MODE_HDR;
+        if(options.wide() && b.getColorSpace()!=null && b.getColorSpace().isWideGamut() && getDisplay().isWideColorGamut()
+                && getResources().getConfiguration().isScreenWideColorGamut())
+            return android.content.pm.ActivityInfo.COLOR_MODE_WIDE_COLOR_GAMUT;
+        return android.content.pm.ActivityInfo.COLOR_MODE_DEFAULT;
+    }
+    @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+        super.onSizeChanged(w, h, oldW, oldH);
+        applyTransform();
+    }
+    @Override public boolean performClick() { super.performClick(); return true; }
+}

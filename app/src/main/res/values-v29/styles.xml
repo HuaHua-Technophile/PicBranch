@@ -1,0 +1,9 @@
+<resources>
+    <style name="BranchTheme" parent="BranchThemeBase">
+        <item name="android:windowLightNavigationBar">@bool/pb_light_bars</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+    <style name="BranchDialog" parent="BranchDialogBase">
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>

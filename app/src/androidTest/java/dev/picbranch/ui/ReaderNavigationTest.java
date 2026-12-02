@@ -1,0 +1,226 @@
+package dev.picbranch.ui;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inspector.WindowInspector;
+import android.widget.ListView;
+import android.widget.TextView;
+import androidx.lifecycle.Lifecycle;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.filters.SdkSuppress;
+import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.viewpager2.widget.ViewPager2;
+import dev.picbranch.DeviceUi;
+import dev.picbranch.ReadingProgress;
+import dev.picbranch.core.Cancel;
+import dev.picbranch.core.Entry;
+import dev.picbranch.core.Sink;
+import dev.picbranch.core.Source;
+import dev.picbranch.index.Index;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import static org.junit.Assert.*;
+
+@RunWith(AndroidJUnit4.class)
+@SdkSuppress(minSdkVersion=29)
+public final class ReaderNavigationTest {
+    private Context context;
+    private SharedPreferences raw;
+    private Map<String,?> previous;
+    private ReaderOptions options;
+    private ReadingProgress marks;
+    private String key;
+    private Index index;
+    @Before public void start() throws Exception {
+        context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        raw=context.getSharedPreferences("reader-controls",Context.MODE_PRIVATE);
+        previous=new HashMap<>(raw.getAll());raw.edit().clear().commit();
+        options=new ReaderOptions(context);options.put("film",true);options.put("seek",true);
+        options.put("transition","none");options.put("seconds",1);
+        String rawKey=UUID.randomUUID().toString();key="nav-test."+rawKey;
+        index=new Index(context);marks=new ReadingProgress(context);
+        UiImageFixture.install(context,key,new AtomicReference<>(UiImageFixture.png(0xff547885,480,300)));
+        seed(false);seed(true);
+    }
+    @After public void end() {
+        if(index!=null){index.clear(key);index.close();}
+        if(marks!=null && key!=null)marks.clear(key);
+        if(raw!=null && previous!=null){
+            SharedPreferences.Editor ed=raw.edit().clear();previous.forEach((k,v)->{
+                if(v instanceof Boolean)ed.putBoolean(k,(boolean)v);
+                else if(v instanceof Number)ed.putInt(k,((Number)v).intValue());
+                else if(v instanceof String)ed.putString(k,(String)v);
+            });ed.commit();
+        }
+    }
+    private void seed(boolean extra)throws IOException {
+        index.scan(key,new Source(){
+            public String root(){return "";}
+            public void list(String id,Sink s,Cancel cancel)throws IOException{
+                if(id.isEmpty()){s.accept(new Entry("A","甲","",true,0,0));s.accept(new Entry("B","乙","",true,0,0));return;}
+                for(int i=0;i<16;i++)s.accept(new Entry(id+i,id+i+".png","image/png",false,981,2));
+                if(extra && id.equals("A"))s.accept(new Entry("A16","追加.png","image/png",false,981,2));
+            }
+            public InputStream open(String id){throw new AssertionError();}
+            public void close(){}
+        },()->{},()->{});
+    }
+    private ActivityScenario<GalleryActivity> open(String id){
+        try { DeviceUi.foreground(); }
+        catch(IOException e){throw new AssertionError("无法进入前台测试窗口",e);}
+        return ActivityScenario.launch(new Intent(context,GalleryActivity.class).putExtra("key",key)
+            .putExtra("label","导航夹具").putExtra("openId",id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    }
+    private static void waitFor(ActivityScenario<GalleryActivity> s,Predicate<GalleryActivity> condition){GalleryDeviceTest.waitFor(s,condition);}
+    private static View find(View root,Predicate<View> match){
+        if(root==null || match.test(root))return root;
+        if(root instanceof ViewGroup){ViewGroup g=(ViewGroup)root;for(int i=0;i<g.getChildCount();i++){
+            View v=find(g.getChildAt(i),match);if(v!=null)return v;
+        }}return null;
+    }
+    private static View label(GalleryActivity a,String value){
+        return find(a.getWindow().getDecorView(),v->v.isShown() && (value.equals(v.getContentDescription())
+            || v instanceof TextView && value.equals(((TextView)v).getText().toString())));
+    }
+    private void assertMark(ActivityScenario<GalleryActivity> s,String id){
+        waitFor(s,a->{
+            ReadingProgress.Mark m=marks.get(key);
+            if(m==null || !m.id.equals(id) || m.total!=33)return false;
+            ViewPager2 pager=GalleryDeviceTest.pager(a);
+            RecyclerView list;
+            if(pager.isShown()){
+                if(pager.getCurrentItem()!=m.position)return false;
+                list=(RecyclerView)pager.getChildAt(0);
+            }else list=(RecyclerView)label(a,"连续阅读");
+            if(list==null)return false;
+            RecyclerView.ViewHolder holder=list.findViewHolderForAdapterPosition(m.position);
+            return holder!=null && holder.itemView.getGlobalVisibleRect(new android.graphics.Rect()) &&
+                find(holder.itemView,v->v instanceof ZoomImage && ((ZoomImage)v).getDrawable()!=null)!=null;
+        });
+    }
+    private static void press(ActivityScenario<GalleryActivity> s,String label){
+        waitFor(s,a->{
+            View target=label(a,label);
+            if(target!=null)return target.performClick();
+            View handle=label(a,"显示看图工具");
+            if(handle!=null)handle.performClick();
+            return false;
+        });
+    }
+    private static void dialogEntry(ActivityScenario<GalleryActivity> s,String item){
+        waitFor(s,a->{
+            for(View r:WindowInspector.getGlobalWindowViews()){
+                ListView list=(ListView)find(r,v->v instanceof ListView && v.isShown());
+                if(list==null)continue;
+                for(int j=0;j<list.getCount();j++)if(item.equals(list.getItemAtPosition(j)))
+                    return list.performItemClick(list.getChildAt(j-list.getFirstVisiblePosition()),j,list.getItemIdAtPosition(j));
+            }return false;
+        });
+    }
+    private void settings(ActivityScenario<GalleryActivity> s,Runnable change){
+        s.moveToState(Lifecycle.State.CREATED);change.run();s.moveToState(Lifecycle.State.RESUMED);
+    }
+    @Test public void previousAndNextBothDrawAndHistoryCanExtendBackwards(){
+        options.put("random",true);
+        assertEquals("draw",options.text("randomBack","draw"));
+        try(ActivityScenario<GalleryActivity> s=open("A0")){
+            assertMark(s,"A0");java.util.Set<String> visited=new java.util.HashSet<>();visited.add("A0");
+            for(String direction:new String[]{"上一张","下一张","上一张","下一张","上一张"}){
+                String before=marks.get(key).id;press(s,direction);
+                waitFor(s,a->{ReadingProgress.Mark m=marks.get(key);return m!=null && !before.equals(m.id);});
+                String after=marks.get(key).id;assertTrue("抽到本轮已见图片",visited.add(after));assertMark(s,after);
+            }
+        }
+        options.put("randomBack","history");
+        try(ActivityScenario<GalleryActivity> s=open("A0")){
+            assertMark(s,"A0");press(s,"上一张");
+            waitFor(s,a->{ReadingProgress.Mark m=marks.get(key);return m!=null&&!m.id.equals("A0");});
+            String earlier=marks.get(key).id;assertMark(s,earlier);
+            press(s,"下一张");assertMark(s,"A0");press(s,"上一张");assertMark(s,earlier);
+        }
+    }
+    @Test public void folderHistoryLoopAndTimedSequentialSlide(){
+        options.put("boundary","folder");
+        try(ActivityScenario<GalleryActivity> s=open("A15")){
+            assertMark(s,"A15");
+            press(s,"显示看图工具");
+            waitFor(s,a->label(a,"接触印样带")!=null && label(a,"图片进度")!=null);
+            press(s,"下一张");assertMark(s,"A16"); // appended at slot 32
+            press(s,"下一张");assertMark(s,"B0");  // real next directory, not slot+1
+            press(s,"上一张");assertMark(s,"A16");
+            settings(s,()->options.put("boundary","wrap"));press(s,"下一张");assertMark(s,"A0");
+            press(s,"上一张");assertMark(s,"A16");
+            settings(s,()->{options.put("random",true);options.put("randomBack","history");});
+            press(s,"下一张");
+            waitFor(s,a->{ReadingProgress.Mark m=marks.get(key);return m!=null&&!m.id.equals("A16");});
+            String chosen=marks.get(key).id;
+            press(s,"上一张");assertMark(s,"A16");press(s,"下一张");assertMark(s,chosen);
+            settings(s,()->{options.put("slideRandom",false);options.put("slideLoop",true);});
+            int ordinal=marks.get(key).position, next=(ordinal+1)%33;
+            String expected=index.page(key,next,1).get(0).id;
+            press(s,"显示与旋转");dialogEntry(s,"播放幻灯片");assertMark(s,expected);
+            waitFor(s,a->{
+                View bar=label(a,"幻灯片播放进度"),seek=label(a,"图片进度");
+                if(bar==null || seek==null || !bar.isLaidOut())return false;
+                View chrome=(View)seek.getParent();
+                int[] playbackAt=new int[2],controlsAt=new int[2];
+                bar.getLocationInWindow(playbackAt);chrome.getLocationInWindow(controlsAt);
+                return playbackAt[1]+bar.getHeight()<=controlsAt[1]+1;
+            });
+            press(s,"显示与旋转");dialogEntry(s,"暂停幻灯片");
+            String stopped=marks.get(key).id;SystemClock.sleep(1150);
+            assertEquals(stopped,marks.get(key).id);
+        }
+    }
+    @Test public void continuousAxesCanRestBetweenImagesAndKeepTheBookmark(){
+        options.put("flow","vertical");
+        try(ActivityScenario<GalleryActivity> s=open("A9")){
+            assertMark(s,"A9");
+            for(String axis:new String[]{"vertical","horizontal"}){
+                settings(s,()->options.put("flow",axis));
+                waitFor(s,a->label(a,"连续阅读")!=null && !GalleryDeviceTest.pager(a).isShown());
+                s.onActivity(a->{
+                    assertNull("分页阅读器不得持有隐藏大图",GalleryDeviceTest.pager(a).getAdapter());
+                    RecyclerView r=(RecyclerView)label(a,"连续阅读");
+                    LinearLayoutManager lm=(LinearLayoutManager)r.getLayoutManager();
+                    assertEquals(axis.equals("vertical")?RecyclerView.VERTICAL:RecyclerView.HORIZONTAL,lm.getOrientation());
+                    int delta=axis.equals("vertical")?Math.max(1,r.getHeight()/3):Math.max(1,r.getWidth()/2);
+                    r.scrollBy(axis.equals("vertical")?0:delta,axis.equals("vertical")?delta:0);
+                });
+                waitFor(s,a->{
+                    RecyclerView r=(RecyclerView)label(a,"连续阅读");
+                    LinearLayoutManager lm=(LinearLayoutManager)r.getLayoutManager();
+                    int first=lm.findFirstVisibleItemPosition();View row=lm.findViewByPosition(first);
+                    return row!=null && (axis.equals("vertical")?row.getTop():row.getLeft())<0 &&
+                        lm.findLastVisibleItemPosition()>first && r.getScrollState()==RecyclerView.SCROLL_STATE_IDLE;
+                });
+                ReadingProgress.Mark before=marks.get(key);s.recreate();assertMark(s,before.id);
+            }
+            ReadingProgress.Mark before=marks.get(key);
+            settings(s,()->options.put("flow","pages"));
+            waitFor(s,a->GalleryDeviceTest.pager(a).isShown() && GalleryDeviceTest.pager(a).getAdapter()!=null);
+            assertMark(s,before.id);
+            s.onActivity(a->{
+                RecyclerView hidden=(RecyclerView)find(a.getWindow().getDecorView(),v->"连续阅读".equals(v.getContentDescription()));
+                assertNull("隐藏长卷未释放大图",hidden.getAdapter());a.onBackPressed();
+            });
+            waitFor(s,a->GalleryDeviceTest.pager(a).getAdapter()==null && !GalleryDeviceTest.pager(a).isShown());
+        }
+    }
+}

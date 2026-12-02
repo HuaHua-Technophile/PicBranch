@@ -1,0 +1,179 @@
+package dev.picbranch.ui;
+
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.RectF;
+import android.os.SystemClock;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.SeekBar;
+import androidx.lifecycle.Lifecycle;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.viewpager2.widget.ViewPager2;
+import dev.picbranch.DeviceUi;
+import dev.picbranch.Prefs;
+import dev.picbranch.core.Cancel;
+import dev.picbranch.core.Entry;
+import dev.picbranch.core.Sink;
+import dev.picbranch.core.Source;
+import dev.picbranch.index.Index;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import static org.junit.Assert.*;
+
+@RunWith(AndroidJUnit4.class)
+public final class ReadingToolsTest {
+    @org.junit.Rule public final dev.picbranch.DisplayPrefsRule displayPrefs = new dev.picbranch.DisplayPrefsRule();
+    @Test public void fourTransformsAndSourceDimensions() throws Exception {
+        Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        byte[] file=UiImageFixture.png(0xff559977,480,240);
+        assertArrayEquals(new int[]{480,240},OriginalSize.measure(context,new ByteArrayInputStream(file)));
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(()->{
+            ZoomImage image=new ZoomImage(context);
+            image.layout(0,0,300,300);
+            Bitmap decoded=Bitmap.createBitmap(200,100,Bitmap.Config.ARGB_8888);
+            decoded.setDensity(context.getResources().getDisplayMetrics().densityDpi);
+            image.setImageBitmap(decoded);
+            size(image,"contain",0,300,150);
+            size(image,"cover",0,600,300);
+            size(image,"stretch",0,300,300);
+            size(image,"width",0,300,150);
+            size(image,"height",0,600,300);
+            size(image,"contain",270,150,300);
+            image.setImageDrawable(null); decoded.recycle();
+        });
+    }
+    private static void size(ZoomImage i,String mode,int rotation,int w,int h) {
+        i.render(mode,rotation,null);
+        RectF r=new RectF(0,0,i.getDrawable().getIntrinsicWidth(),i.getDrawable().getIntrinsicHeight());
+        i.getImageMatrix().mapRect(r);
+        assertEquals(mode,w,r.width(),.05);
+        assertEquals(mode,h,r.height(),.05);
+        assertEquals(150,r.centerX(),.05);
+        assertEquals(150,r.centerY(),.05);
+    }
+
+    @Test public void directOpenTapsStripSeekAndList() throws Exception {
+        Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        DeviceUi.foreground();
+        Prefs prefs=new Prefs(context);
+        String oldGrid=prefs.grid(),oldViewer=prefs.viewer(),oldFit=prefs.fit();
+        boolean oldTap=prefs.tapTurn();
+        String key="reading-test."+UUID.randomUUID();
+        try (Index index=new Index(context)) {
+            seed(context,index,key);
+            prefs.setGrid("grid"); prefs.setViewer("immersive"); prefs.setFit("contain"); prefs.setTapTurn(true);
+            Intent launch=new Intent(context,GalleryActivity.class).putExtra("key",key)
+                .putExtra("openId","id93").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try (ActivityScenario<GalleryActivity> screen=ActivityScenario.launch(launch)) {
+                waitFor(screen,a->photo(a,93)!=null && shown(a,"显示看图工具")!=null);
+                screen.onActivity(a->tap(photo(a,93),.88f));
+                waitFor(screen,a->photo(a,94)!=null);
+                screen.onActivity(a->tap(photo(a,94),.5f));
+                waitFor(screen,a->shown(a,"显示与旋转")!=null);
+                changePrefs(screen,()->{ prefs.setViewer("filmstrip"); prefs.setTapTurn(false); });
+                waitFor(screen,a->shown(a,"接触印样带")!=null && photo(a,94)!=null);
+                screen.onActivity(a->tap(photo(a,94),.9f));
+                waitFor(screen,a->photo(a,94)!=null && shown(a,"显示看图工具")!=null);
+                screen.onActivity(a->shown(a,"显示看图工具").performClick());
+                waitFor(screen,a->{
+                    RecyclerView strip=(RecyclerView)shown(a,"接触印样带");
+                    RecyclerView.ViewHolder item=strip==null?null:strip.findViewHolderForAdapterPosition(93);
+                    return item!=null && item.itemView.performClick();
+                });
+                waitFor(screen,a->photo(a,93)!=null);
+                changePrefs(screen,()->prefs.setViewer("seek"));
+                waitFor(screen,a->shown(a,"图片进度") instanceof SeekBar);
+                screen.onActivity(a->{
+                    SeekBar seek=(SeekBar)shown(a,"图片进度");
+                    int p=seek.getPaddingLeft()+Math.round((seek.getWidth()-seek.getPaddingLeft()-seek.getPaddingRight())*.25f);
+                    tap(seek,p/(float)seek.getWidth());
+                });
+                waitFor(screen,a->{
+                    int selected=GalleryDeviceTest.pager(a).getCurrentItem();
+                    return selected>=36 && selected<=43 && photo(a,selected)!=null;
+                });
+                int[] selected={0};
+                screen.onActivity(a->{ selected[0]=GalleryDeviceTest.pager(a).getCurrentItem(); a.onBackPressed(); });
+                waitFor(screen,a->shown(a,"切换为文件列表")!=null && shown(a,"切换为文件列表").performClick());
+                try {
+                    waitFor(screen,a->{
+                        RecyclerView list=(RecyclerView)shown(a,"图片列表");
+                        return list!=null && list.findViewHolderForAdapterPosition(selected[0])!=null;
+                    });
+                } catch (AssertionError e) {
+                    String[] detail={"列表未显示"};
+                    screen.onActivity(a->{
+                        RecyclerView list=(RecyclerView)shown(a,"图片列表");
+                        if(list==null)return;
+                        androidx.recyclerview.widget.GridLayoutManager lm=(androidx.recyclerview.widget.GridLayoutManager)list.getLayoutManager();
+                        detail[0]="selected="+selected[0]+" first="+lm.findFirstVisibleItemPosition()+" last="+lm.findLastVisibleItemPosition()
+                            +" span="+lm.getSpanCount()+" count="+list.getAdapter().getItemCount();
+                    });
+                    throw new AssertionError("布局切换后的锚点 "+detail[0],e);
+                }
+                screen.recreate();
+                waitFor(screen,a->shown(a,"图片列表")!=null && !GalleryDeviceTest.pager(a).isShown());
+            }
+        } finally {
+            prefs.setGrid(oldGrid); prefs.setViewer(oldViewer); prefs.setFit(oldFit); prefs.setTapTurn(oldTap);
+            try (Index db=new Index(context)) { db.clear(key); }
+        }
+    }
+    private static void seed(Context c,Index index,String key) throws Exception {
+        UiImageFixture.install(c,key,new AtomicReference<>(UiImageFixture.png(0xff226644,480,240)));
+        index.scan(key,new Source() {
+            public String root(){return "";}
+            public void list(String id,Sink sink,Cancel cancel) throws IOException{
+                for(int i=0;i<160;i++) sink.accept(new Entry("id"+i,i+".png","image/png",false,155,12));
+            }
+            public InputStream open(String id){throw new AssertionError();}
+            public void close(){}
+        },()->{},()->{});
+    }
+    private static void changePrefs(ActivityScenario<GalleryActivity> screen,Runnable change) {
+        screen.moveToState(Lifecycle.State.CREATED); change.run(); screen.moveToState(Lifecycle.State.RESUMED);
+    }
+    private static ZoomImage photo(GalleryActivity a,int index) {
+        ViewPager2 p=GalleryDeviceTest.pager(a);
+        if(p==null || !p.isShown() || p.getCurrentItem()!=index || p.getScrollState()!=ViewPager2.SCROLL_STATE_IDLE) return null;
+        RecyclerView.ViewHolder h=((RecyclerView)p.getChildAt(0)).findViewHolderForAdapterPosition(index);
+        if(h==null) return null;
+        ZoomImage image=(ZoomImage)find(h.itemView,v->v instanceof ZoomImage);
+        return image!=null && image.getDrawable()!=null?image:null;
+    }
+    private static void tap(View v,float fraction) {
+        long now=SystemClock.uptimeMillis();
+        for(int event:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP}) {
+            MotionEvent e=MotionEvent.obtain(now,now+(event==MotionEvent.ACTION_UP?35:0),event,v.getWidth()*fraction,v.getHeight()*.5f,0);
+            v.dispatchTouchEvent(e); e.recycle();
+        }
+    }
+    private static View shown(GalleryActivity a,String label) {
+        return find(a.getWindow().getDecorView(),v->v.isShown() && label.equals(v.getContentDescription()));
+    }
+    private static View find(View root,Predicate<View> check) {
+        if(check.test(root)) return root;
+        if(root instanceof ViewGroup) {
+            ViewGroup group=(ViewGroup)root;
+            for(int i=0;i<group.getChildCount();i++) {
+                View v=find(group.getChildAt(i),check); if(v!=null) return v;
+            }
+        }
+        return null;
+    }
+    private static void waitFor(ActivityScenario<GalleryActivity> screen,Predicate<GalleryActivity> check) {
+        GalleryDeviceTest.waitFor(screen,check);
+    }
+}

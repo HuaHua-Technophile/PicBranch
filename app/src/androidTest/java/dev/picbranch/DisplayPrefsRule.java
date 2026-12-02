@@ -1,0 +1,73 @@
+package dev.picbranch;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import androidx.test.platform.app.InstrumentationRegistry;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import org.junit.rules.TestRule;
+import org.junit.runner.Description;
+import org.junit.runners.model.Statement;
+import static org.junit.Assert.assertTrue;
+
+/** Serializes instrumented UI cases that depend on or change global display preferences. */
+public final class DisplayPrefsRule implements TestRule {
+    private static final Object GATE=new Object();
+    private static final String[] KEYS={"home","grid","viewer","fit","orientation","tapTurn",
+            "rememberRotation","negative","monochrome","hue","brightness","homeShowLast","homeShowName",
+            "homeShowLocation","homeShowCount","homeCrop","homeColumns","homeShape","homeBackdrop","homeBackdropColor"};
+
+    @Override public Statement apply(Statement test, Description description) {
+        return new Statement() {
+            @Override public void evaluate() throws Throwable {
+                synchronized (GATE) {
+                    Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
+                    SharedPreferences prefs=app.getSharedPreferences("display-preferences",Context.MODE_PRIVATE);
+                    Map<String,?> before=prefs.getAll();
+                    SharedPreferences render=app.getSharedPreferences("picture-render",Context.MODE_PRIVATE);
+                    SharedPreferences reader=app.getSharedPreferences("reader-controls",Context.MODE_PRIVATE);
+                    Map<String,?> oldRender=render.getAll(),oldReader=reader.getAll();
+                    try {
+                        assertTrue(render.edit().clear().commit());assertTrue(reader.edit().clear().commit());
+                        // Existing real albums may have saved rotations. Their records remain intact.
+                        assertTrue("未能预置测试显示设置",prefs.edit()
+                                .putString("home","albums").putString("grid","grid")
+                                .putBoolean("homeShowLast",true).putBoolean("homeShowName",true)
+                                .putBoolean("homeShowLocation",true).putBoolean("homeShowCount",true)
+                                .putBoolean("homeCrop",true).putInt("homeColumns",2).putString("homeShape","1:1")
+                                .putString("homeBackdrop","theme").putInt("homeBackdropColor",0xff000000)
+                                .putString("viewer","immersive").putString("fit","contain")
+                                .putString("orientation","auto").putBoolean("tapTurn",true)
+                                .putBoolean("rememberRotation",false).putBoolean("negative",false)
+                                .putBoolean("monochrome",false).putInt("hue",0).putInt("brightness",0)
+                                .commit());
+                        test.evaluate();
+                    } finally {
+                        restoreAll(render,oldRender);restoreAll(reader,oldReader);
+                        SharedPreferences.Editor restore=prefs.edit();
+                        for (String key : KEYS) restoreValue(restore,key,before.get(key));
+                        assertTrue("未能恢复测试前的显示设置",restore.commit());
+                    }
+                }
+            }
+        };
+    }
+    private static void restoreAll(SharedPreferences prefs,Map<String,?> values) {
+        SharedPreferences.Editor edit=prefs.edit().clear();for(Map.Entry<String,?> e:values.entrySet())
+            restoreValue(edit,e.getKey(),e.getValue());
+        assertTrue(edit.commit());
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void restoreValue(SharedPreferences.Editor editor,String key,Object value) {
+        if (value==null) editor.remove(key);
+        else if (value instanceof String) editor.putString(key,(String)value);
+        else if (value instanceof Boolean) editor.putBoolean(key,(Boolean)value);
+        else if (value instanceof Integer) editor.putInt(key,(Integer)value);
+        else if (value instanceof Long) editor.putLong(key,(Long)value);
+        else if (value instanceof Float) editor.putFloat(key,(Float)value);
+        else if (value instanceof Set) editor.putStringSet(key,new HashSet<>((Set<String>)value));
+        else throw new AssertionError("Unexpected preference type for "+key);
+    }
+}

@@ -1,0 +1,279 @@
+package dev.picbranch.ui;
+
+import static org.junit.Assert.*;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.drawable.BitmapDrawable;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.PixelCopy;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+import androidx.lifecycle.Lifecycle;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.viewpager2.widget.ViewPager2;
+import dev.picbranch.App;
+import dev.picbranch.Catalog;
+import dev.picbranch.DeviceUi;
+import dev.picbranch.DisplayPrefsRule;
+import dev.picbranch.core.Cancel;
+import dev.picbranch.core.Entry;
+import dev.picbranch.core.Sink;
+import dev.picbranch.core.Source;
+import dev.picbranch.index.Index;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+/** All geometry is measured on the actual, attached controls and the real decoded image. */
+@RunWith(AndroidJUnit4.class)
+public final class ViewerOverlayTest {
+    @Rule public final DisplayPrefsRule visualDefaults=new DisplayPrefsRule();
+    private final Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+    private final String key="overlay."+UUID.randomUUID();
+    private final ReaderOptions options=new ReaderOptions(context);
+    private static final int IMAGE_W=80, IMAGE_H=120;
+    private static final int BASE=0xff28665b, LEFT=0xffce7330, RIGHT=0xff465fb1;
+    private Index index;
+
+    @Before public void fixture() throws Exception {
+        options.put("film",true); options.put("seek",true);
+        options.put("caption",false); options.put("transition","none");
+        Bitmap bmp=Bitmap.createBitmap(IMAGE_W,IMAGE_H,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(bmp); canvas.drawColor(BASE); Paint paint=new Paint();
+        paint.setColor(LEFT);canvas.drawRect(8,30,30,90,paint);
+        paint.setColor(RIGHT);canvas.drawRect(50,30,72,90,paint);
+        ByteArrayOutputStream png=new ByteArrayOutputStream();
+        assertTrue(bmp.compress(Bitmap.CompressFormat.PNG,100,png));bmp.recycle();
+        UiImageFixture.install(context,key,new AtomicReference<>(png.toByteArray()));
+        index=new Index(context);
+        index.scan(key,new Source(){
+            public String root(){return "";}
+            public void list(String dir,Sink sink,Cancel cancel)throws IOException {
+                for(int i=0;i<6;i++)sink.accept(new Entry("f"+i,"页"+i+".png","image/png",false,png.size(),3));
+            }
+            public InputStream open(String id){throw new AssertionError();}
+            public void close(){}
+        },()->{},()->{});
+    }
+    @After public void cleanup(){
+        if(index!=null){index.clear(key);index.close();}
+        new dev.picbranch.ReadingProgress(context).clear(key);
+    }
+    private ActivityScenario<GalleryActivity> open(boolean deep,boolean explorer)throws Exception {
+        DeviceUi.foreground();
+        Intent intent=new Intent(context,GalleryActivity.class).putExtra("key",key).putExtra("label","覆盖验证")
+                .putExtra("fromExplorer",explorer).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if(deep)intent.putExtra("openId","f2");
+        return ActivityScenario.launch(intent);
+    }
+
+    @Test public void directOpenAndRotationLeavePhotoUnderBothOverlays()throws Exception{
+        try(ActivityScenario<GalleryActivity> screen=open(true,false)){
+            ready(screen,false);assertHidden(screen);
+            Geometry hidden=measure(screen,false);
+            assertPagedFit(hidden);assertMarkers(screen,hidden);
+            reveal(screen);
+            stable(screen,hidden,false);assertMarkers(screen,hidden);
+            Geometry shown=measure(screen,false);
+            android.os.Bundle observed=new android.os.Bundle();
+            observed.putString(android.app.Instrumentation.REPORT_KEY_STREAMRESULT,
+                    "\nsource=80x120 hiddenCanvas="+hidden.surface.toShortString()+
+                    " shownCanvas="+shown.surface.toShortString()+" hiddenPhoto="+hidden.photo.toShortString()+
+                    " shownPhoto="+shown.photo.toShortString()+"\n");
+            InstrumentationRegistry.getInstrumentation().sendStatus(0,observed);
+            int oldOrientation=context.getResources().getConfiguration().orientation;
+            int next=oldOrientation==Configuration.ORIENTATION_PORTRAIT
+                    ?ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE:ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+            screen.onActivity(a->a.setRequestedOrientation(next));
+            GalleryDeviceTest.waitFor(screen,a->a.getResources().getConfiguration().orientation!=oldOrientation
+                    && actualPhoto(a,false)!=null && visible(a,"接触印样带")!=null && visible(a,"图片进度")!=null);
+            Geometry rotated=measure(screen,false);assertPagedFit(rotated);
+            // Resume the same picture with tools already open. A center tap hides them.
+            screen.onActivity(a->singleCenterTap(actualPhoto(a,false)));
+            GalleryDeviceTest.waitFor(screen,a->visible(a,"接触印样带")==null && visible(a,"图片进度")==null);
+            stable(screen,rotated,false);assertMarkers(screen,rotated);
+        }
+    }
+
+    @Test public void gridSelectionAndBothContinuousAxesKeepRowsInPlace()throws Exception{
+        for(String axis:new String[]{"vertical","horizontal"}){
+            options.put("flow",axis);
+            try(ActivityScenario<GalleryActivity> screen=open(false,false)){
+                GalleryDeviceTest.waitFor(screen,a->{
+                    RecyclerView g=GalleryDeviceTest.grid(a);
+                    if(g==null || !g.isShown())return false;
+                    RecyclerView.ViewHolder tile=g.findViewHolderForAdapterPosition(2);
+                    return tile!=null && "打开 页2.png".equals(tile.itemView.getContentDescription()) && tile.itemView.performClick();
+                });
+                ready(screen,true);assertHidden(screen);
+                Geometry before=measure(screen,true);
+                assertEquals(before.window,before.surface);
+                reveal(screen);stable(screen,before,true);
+                screen.recreate();
+                ready(screen,true);
+                screen.onActivity(a->{assertNotNull(visible(a,"接触印样带"));assertNotNull(visible(a,"图片进度"));});
+            }
+        }
+    }
+    @Test public void explorerReusesExistingIndexAndBackFinishesReader()throws Exception{
+        Catalog catalog=App.get(context).catalog();
+        catalog.enter(key);
+        long until=SystemClock.uptimeMillis()+6000;Catalog.State existing;
+        do{existing=catalog.state(key);if(existing!=null&&!existing.scanning)break;SystemClock.sleep(20);}
+        while(SystemClock.uptimeMillis()<until);
+        assertNotNull(existing);assertEquals(6,existing.count);assertFalse(existing.scanning);
+        long generation=existing.generation;
+        try(ActivityScenario<GalleryActivity> screen=open(true,true)){
+            ready(screen,false);assertHidden(screen);assertEquals(generation,catalog.state(key).generation);
+            screen.onActivity(GalleryActivity::onBackPressed);
+            awaitClosed(screen);
+        }
+    }
+    @Test public void confirmedLossOfExplorerSelectionReturnsToCallingFolder()throws Exception{
+        try(ActivityScenario<GalleryActivity> screen=open(true,true)){
+            ready(screen,false);
+            // Keep one sibling so a stale ordinal could still point to the wrong image.
+            index.scan(key,new Source(){
+                public String root(){return "";}
+                public void list(String dir,Sink sink,Cancel cancel)throws IOException{
+                    sink.accept(new Entry("f0","页0.png","image/png",false,10,3));
+                }
+                public InputStream open(String id){throw new AssertionError();}
+                public void close(){}
+            },()->{},()->{});
+            App.get(context).catalog().refresh(key);
+            awaitClosed(screen);
+        }
+    }
+    private static void awaitClosed(ActivityScenario<GalleryActivity> screen){
+        long until=SystemClock.uptimeMillis()+5000;
+        while(screen.getState()!=Lifecycle.State.DESTROYED && SystemClock.uptimeMillis()<until)SystemClock.sleep(30);
+        assertEquals("资源管理器入口应直接结束阅读页",Lifecycle.State.DESTROYED,screen.getState());
+    }
+    private static void reveal(ActivityScenario<GalleryActivity> screen){
+        screen.onActivity(a->assertTrue(visible(a,"显示看图工具").performClick()));
+        GalleryDeviceTest.waitFor(screen,a->visible(a,"接触印样带")!=null && visible(a,"图片进度")!=null
+                && visible(a,"上一张")!=null && visible(a,"下一张")!=null && visible(a,"显示与旋转")!=null);
+        // Include the platform's show-system-bars inset animation in the comparison.
+        SystemClock.sleep(430);
+    }
+    private static void assertHidden(ActivityScenario<GalleryActivity> screen){
+        screen.onActivity(a->{
+            for(String control:new String[]{"接触印样带","图片进度","上一张","下一张","显示与旋转"})
+                assertNull("首次打开应收起 "+control,visible(a,control));
+        });
+    }
+    private static void singleCenterTap(View view){
+        long now=SystemClock.uptimeMillis();
+        for(int action:new int[]{android.view.MotionEvent.ACTION_DOWN,android.view.MotionEvent.ACTION_UP}){
+            android.view.MotionEvent e=android.view.MotionEvent.obtain(now,now+(action==0?0:35),action,
+                    view.getWidth()*.5f,view.getHeight()*.5f,0);
+            try{view.dispatchTouchEvent(e);}finally{e.recycle();}
+        }
+    }
+    private static void ready(ActivityScenario<GalleryActivity> screen,boolean continuous){
+        GalleryDeviceTest.waitFor(screen,a->actualPhoto(a,continuous)!=null);
+    }
+    private static View visible(GalleryActivity a,String label){
+        return find(a.getWindow().getDecorView(),v->v.isShown() && (label.equals(v.getContentDescription())
+                || v instanceof TextView && label.contentEquals(((TextView)v).getText())));
+    }
+    private static View find(View v,Predicate<View> predicate){
+        if(v==null||predicate.test(v))return v;
+        if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){
+            View result=find(g.getChildAt(i),predicate);if(result!=null)return result;}
+        return null;
+    }
+    private static ZoomImage actualPhoto(GalleryActivity a,boolean continuous){
+        RecyclerView list;
+        if(continuous){list=(RecyclerView)visible(a,"连续阅读");if(list==null)return null;}
+        else{
+            ViewPager2 pager=GalleryDeviceTest.pager(a);
+            if(pager==null||!pager.isShown()||pager.getCurrentItem()!=2)return null;
+            list=(RecyclerView)pager.getChildAt(0);
+        }
+        RecyclerView.ViewHolder h=list.findViewHolderForAdapterPosition(2);
+        if(h==null)return null;
+        ZoomImage v=(ZoomImage)find(h.itemView,child->child instanceof ZoomImage);
+        if(v==null || !v.isLaidOut() || !(v.getDrawable() instanceof BitmapDrawable d))return null;
+        return d.getBitmap().getWidth()==IMAGE_W && d.getBitmap().getHeight()==IMAGE_H?v:null;
+    }
+    private static Rect bounds(View v){
+        int[] at=new int[2];v.getLocationInWindow(at);
+        return new Rect(at[0],at[1],at[0]+v.getWidth(),at[1]+v.getHeight());
+    }
+    private static final class Geometry {
+        final Rect window,surface,view;
+        final RectF photo;
+        Geometry(GalleryActivity a,boolean continuous){
+            window=bounds(a.getWindow().getDecorView());
+            surface=bounds(continuous?visible(a,"连续阅读"):GalleryDeviceTest.pager(a));
+            ZoomImage image=actualPhoto(a,continuous);assertNotNull(image);
+            view=bounds(image);photo=new RectF(0,0,image.getDrawable().getIntrinsicWidth(),image.getDrawable().getIntrinsicHeight());
+            image.getImageMatrix().mapRect(photo);photo.offset(view.left,view.top);
+        }
+    }
+    private static Geometry measure(ActivityScenario<GalleryActivity> s,boolean stream){
+        Geometry[] result={null};s.onActivity(a->result[0]=new Geometry(a,stream));return result[0];
+    }
+    private static void stable(ActivityScenario<GalleryActivity> s,Geometry before,boolean stream){
+        Geometry after=measure(s,stream);
+        assertEquals("应用窗口",before.window,after.window);assertEquals("阅读画布",before.surface,after.surface);
+        assertEquals("原图视图",before.view,after.view);
+        assertEquals(before.photo.left,after.photo.left,0.05f);assertEquals(before.photo.top,after.photo.top,0.05f);
+        assertEquals(before.photo.right,after.photo.right,0.05f);assertEquals(before.photo.bottom,after.photo.bottom,0.05f);
+    }
+    private static void assertPagedFit(Geometry g){
+        assertEquals(g.window,g.surface);assertEquals(g.window,g.view);
+        float fit=Math.min(g.window.width()/(float)IMAGE_W,g.window.height()/(float)IMAGE_H);
+        assertTrue("夹具应该放大小图",fit>1);
+        assertEquals(IMAGE_W*fit,g.photo.width(),.1f);assertEquals(IMAGE_H*fit,g.photo.height(),.1f);
+        assertEquals(g.window.exactCenterX(),g.photo.centerX(),.1f);assertEquals(g.window.exactCenterY(),g.photo.centerY(),.1f);
+    }
+    private static void assertMarkers(ActivityScenario<GalleryActivity> s,Geometry g)throws Exception{
+        int y=(int)g.photo.centerY();int[] expected={LEFT,BASE,RIGHT};
+        for(int i=0;i<3;i++){
+            int x=Math.round(g.photo.left+g.photo.width()*(20+i*20)/IMAGE_W);
+            long until=SystemClock.uptimeMillis()+4000;int actual=0;
+            do{
+                Bitmap one=Bitmap.createBitmap(1,1,Bitmap.Config.ARGB_8888);CountDownLatch done=new CountDownLatch(1);
+                int[] status={-1};
+                s.onActivity(a->PixelCopy.request(a.getWindow(),new Rect(x-1,y-1,x+2,y+2),one,
+                        code->{status[0]=code;done.countDown();},new Handler(Looper.getMainLooper())));
+                assertTrue(done.await(1200,TimeUnit.MILLISECONDS));actual=one.getPixel(0,0);one.recycle();
+                if(status[0]==PixelCopy.SUCCESS && near(expected[i],actual))break;
+                SystemClock.sleep(32);
+            }while(SystemClock.uptimeMillis()<until);
+            assertTrue("窗口像素 "+x+","+y+" expected="+Integer.toHexString(expected[i])+" actual="+Integer.toHexString(actual),
+                    near(expected[i],actual));
+        }
+    }
+    private static boolean near(int a,int b){
+        return Math.abs(Color.red(a)-Color.red(b))<=6 && Math.abs(Color.green(a)-Color.green(b))<=6
+                && Math.abs(Color.blue(a)-Color.blue(b))<=6;
+    }
+}

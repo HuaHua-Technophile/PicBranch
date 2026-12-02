@@ -1,0 +1,131 @@
+package dev.picbranch.ui;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.drawable.BitmapDrawable;
+import android.os.SystemClock;
+import android.widget.ImageView;
+import androidx.test.core.app.ApplicationProvider;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import com.bumptech.glide.Glide;
+import dev.picbranch.core.Entry;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import static org.junit.Assert.*;
+
+@RunWith(AndroidJUnit4.class)
+public final class PreviewVersionTest {
+    @org.junit.Before public void keepDecodeWorkersActive() throws Exception {
+        dev.picbranch.DeviceUi.foreground();
+    }
+    @Test public void offlineUnversionedPreviewSurvivesNewGenerationAndNewBytesReplaceIt() {
+        Context context = ApplicationProvider.getApplicationContext();
+        String key = "preview.test." + UUID.randomUUID();
+        Entry e = new Entry("a/图.png", "图.png", "image/png", false, 1000, -1);
+        AtomicReference<byte[]> bytes = new AtomicReference<>(UiImageFixture.png(Color.RED,8192,96));
+        UiImageFixture.install(context,key,bytes);
+        AtomicReference<ImageView> image = new AtomicReference<>();
+        try (PreviewVersions disk = new PreviewVersions(context)) {
+            PhotoRequests.Photo first = new PhotoRequests.Photo(key,e,101);
+            String identity = PreviewVersions.identity(first,PhotoRequests.THUMB_SIZE,PhotoRequests.THUMB_SIZE,true);
+            show(context,image,first);
+            awaitColor(image,Color.RED);
+            assertBitmapSize(image,256,256);
+            waitForVersion(disk,identity,101L);
+
+            bytes.set(null);
+            show(context,image,new PhotoRequests.Photo(key,e,102));
+            awaitColor(image,Color.RED);
+            assertEquals(Long.valueOf(101),disk.find(identity));
+
+            bytes.set(UiImageFixture.png(Color.GREEN,8192,96));
+            show(context,image,new PhotoRequests.Photo(key,e,103));
+            awaitColor(image,Color.GREEN);
+            waitForVersion(disk,identity,103L);
+            bytes.set(null);
+            show(context,image,new PhotoRequests.Photo(key,e,104));
+            awaitColor(image,Color.GREEN);
+
+            // A full-size render keeps small sources at their actual pixel count even in a large viewport.
+            bytes.set(UiImageFixture.png(Color.BLUE,640,480));
+            PhotoRequests.Photo full = new PhotoRequests.Photo(key,e,105);
+            int[] dimensions = PhotoRequests.displaySize(1600,1100,Runtime.getRuntime().maxMemory());
+            String fullIdentity = PreviewVersions.identity(full,dimensions[0],dimensions[1],false);
+            showFull(context,image,full);
+            awaitColor(image,Color.BLUE);
+            assertBitmapSize(image,640,480);
+            waitForVersion(disk,fullIdentity,105L);
+            bytes.set(null);
+            showFull(context,image,new PhotoRequests.Photo(key,e,106));
+            awaitColor(image,Color.BLUE);
+            assertBitmapSize(image,640,480);
+        } finally {
+            onMain(() -> { if (image.get() != null) Glide.with(context).clear(image.get()); });
+        }
+    }
+    @Test public void thumbnailDecodeBoundsCoverBothPanoramaAxesAndKeepOrdinaryFraming() {
+        for (int[] dims : new int[][]{{8192,96},{96,8192},{24000,50},{50,24000}}) {
+            float scale=PhotoRequests.ThumbDecode.INSTANCE.getScaleFactor(dims[0],dims[1],256,256);
+            assertTrue(scale > 0 && scale <= 1);
+            assertEquals(1024f, Math.max(dims[0],dims[1])*scale,.1f);
+        }
+        assertEquals(256f/480f,PhotoRequests.ThumbDecode.INSTANCE.getScaleFactor(640,480,256,256),.0001f);
+        assertEquals(1f,PhotoRequests.ThumbDecode.INSTANCE.getScaleFactor(32,32,256,256),.0001f);
+    }
+
+    private static void show(Context context,AtomicReference<ImageView> image,PhotoRequests.Photo photo) {
+        onMain(() -> {
+            if (image.get() != null) Glide.with(context).clear(image.get());
+            Glide.get(context).clearMemory();
+            image.set(new ImageView(context));
+            PhotoRequests.thumbnail(Glide.with(context),photo).into(image.get());
+        });
+    }
+    private static void showFull(Context context,AtomicReference<ImageView> image,PhotoRequests.Photo photo) {
+        onMain(() -> {
+            if (image.get() != null) Glide.with(context).clear(image.get());
+            Glide.get(context).clearMemory();
+            image.set(new ImageView(context));
+            PhotoRequests.full(Glide.with(context),photo,image.get(),1600,1100,null);
+        });
+    }
+    private static void assertBitmapSize(AtomicReference<ImageView> image, int w, int h) {
+        onMain(() -> {
+            Bitmap bitmap=((BitmapDrawable)image.get().getDrawable()).getBitmap();
+            assertEquals(w, bitmap.getWidth());
+            assertEquals(h, bitmap.getHeight());
+        });
+    }
+    private static void awaitColor(AtomicReference<ImageView> image,int color) {
+        long end = SystemClock.uptimeMillis() + 6000;
+        boolean[] match = {false};
+        while (SystemClock.uptimeMillis() < end) {
+            onMain(() -> {
+                if (!(image.get().getDrawable() instanceof BitmapDrawable)) return;
+                Bitmap b = ((BitmapDrawable)image.get().getDrawable()).getBitmap();
+                Bitmap copy = b.copy(Bitmap.Config.ARGB_8888,false);
+                int actual = copy.getPixel(copy.getWidth()/2,copy.getHeight()/2);
+                match[0] = Math.abs(Color.red(actual)-Color.red(color)) <= 4
+                    && Math.abs(Color.green(actual)-Color.green(color)) <= 4
+                    && Math.abs(Color.blue(actual)-Color.blue(color)) <= 4;
+                copy.recycle();
+            });
+            if (match[0]) return;
+            SystemClock.sleep(30);
+        }
+        fail("Cached or refreshed image did not reach the target");
+    }
+    private static void waitForVersion(PreviewVersions disk,String id,long generation) {
+        long end = SystemClock.uptimeMillis() + 6000;
+        while (SystemClock.uptimeMillis() < end) {
+            if (Long.valueOf(generation).equals(disk.find(id))) return;
+            SystemClock.sleep(25);
+        }
+        fail("Successful rendition was not recorded");
+    }
+    private static void onMain(Runnable r) { InstrumentationRegistry.getInstrumentation().runOnMainSync(r); }
+}

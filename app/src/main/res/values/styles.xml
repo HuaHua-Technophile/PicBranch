@@ -1,0 +1,25 @@
+<resources>
+    <style name="BranchSurfaceParent" parent="@android:style/Theme.Material.Light.NoActionBar"/>
+    <style name="BranchDialogParent" parent="@android:style/Theme.Material.Light.Dialog.Alert"/>
+    <bool name="pb_light_bars">true</bool>
+    <style name="BranchTheme" parent="BranchThemeBase"/>
+    <style name="BranchDialog" parent="BranchDialogBase"/>
+    <style name="BranchThemeBase" parent="BranchSurfaceParent">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">@color/pb_accent</item>
+        <item name="android:colorBackground">@color/pb_background</item>
+        <item name="android:windowLightStatusBar">@bool/pb_light_bars</item>
+        <item name="android:statusBarColor">@color/pb_background</item>
+        <item name="android:windowBackground">@color/pb_background</item>
+        <item name="android:navigationBarColor">@color/pb_background</item>
+        <item name="android:alertDialogTheme">@style/BranchDialog</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+    <style name="BranchDialogBase" parent="BranchDialogParent">
+        <item name="android:colorAccent">@color/pb_accent</item>
+        <item name="android:colorBackground">@color/pb_surface</item>
+        <item name="android:colorBackgroundFloating">@color/pb_surface</item>
+        <item name="android:textColorPrimary">@color/pb_text</item>
+        <item name="android:textColorSecondary">@color/pb_secondary</item>
+    </style>
+</resources>

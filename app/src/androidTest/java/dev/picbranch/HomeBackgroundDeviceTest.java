@@ -1,0 +1,176 @@
+package dev.picbranch;
+
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.drawable.BitmapDrawable;
+import android.net.Uri;
+import android.os.Build;
+import android.os.SystemClock;
+import android.provider.MediaStore;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inspector.WindowInspector;
+import android.widget.ImageView;
+import android.widget.TextView;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.filters.SdkSuppress;
+import androidx.test.platform.app.InstrumentationRegistry;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
+import org.junit.Assume;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+@SdkSuppress(minSdkVersion = 29)
+public final class HomeBackgroundDeviceTest {
+    @Test public void settingsImportsReplacesAndResetsThePersistedHomeBackground() throws Exception {
+        Instrumentation ins = InstrumentationRegistry.getInstrumentation();
+        Context context = ins.getTargetContext();
+        HomeBackground background = App.get(context).homeBackground();
+        Assume.assumeFalse("Keep the device's existing background", background.hasImage());
+        File red = photo(context, Color.RED);
+        File blue = photo(context, Color.BLUE);
+        File corrupt = File.createTempFile("background-corrupt-", ".png", context.getCacheDir());
+        DeviceUi.foreground();
+        Intent homeIntent = new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Intent settingsIntent = new Intent(context, SettingsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            try (ActivityScenario<SettingsActivity> settings = ActivityScenario.launch(settingsIntent)) {
+                settings.onActivity(a -> {
+                    View row = text(a.getWindow().getDecorView(), "自定义背景");
+                    assertNotNull(row);
+                    assertTrue(((View) row.getParent()).performClick());
+                });
+                importFromPicker(ins, settings, red, "选择图片", true);
+                settings.recreate();
+                await("red preview after recreation", () -> {
+                    View root = dialog();
+                    return root != null && find(root, v -> hasColor(v, true)) != null;
+                });
+                importFromPicker(ins, settings, blue, "更换图片", false);
+            }
+            assertTrue(red.delete());
+            assertTrue(blue.delete());
+            assertTrue("a fresh store reads the persisted copy", new HomeBackground(context).hasImage());
+            DeviceUi.foreground();
+            try (ActivityScenario<MainActivity> home = ActivityScenario.launch(homeIntent)) {
+                await("imported file on home", () -> hasColor(homeView(), false));
+                home.onActivity(a -> background.select(Uri.fromFile(corrupt)));
+                await("invalid image rejected", () -> !background.busy());
+                await("previous image retained", () -> hasColor(homeView(), false));
+            }
+            DeviceUi.foreground();
+            try (ActivityScenario<SettingsActivity> settings = ActivityScenario.launch(settingsIntent)) {
+                settings.onActivity(a -> {
+                    View row = text(a.getWindow().getDecorView(), "自定义背景");
+                    assertNotNull(row);
+                    assertTrue(((View) row.getParent()).performClick());
+                });
+                await("reset action", () -> text(dialog(), "恢复默认") != null);
+                settings.onActivity(a -> assertTrue(text(dialog(), "恢复默认").performClick()));
+                await("default background", () -> !background.hasImage() && !background.busy());
+                assertFalse(new HomeBackground(context).hasImage());
+            }
+            DeviceUi.foreground();
+            try (ActivityScenario<MainActivity> home = ActivityScenario.launch(homeIntent)) {
+                home.onActivity(a -> {
+                    ImageView view = a.findViewById(R.id.pb_home_background);
+                    assertNull(view.getDrawable());
+                });
+            }
+        } finally {
+            await("pending import", () -> !background.busy());
+            ins.runOnMainSync(() -> { if (background.hasImage()) background.reset(); });
+            await("cleanup", () -> !background.busy());
+            red.delete();
+            blue.delete();
+            corrupt.delete();
+        }
+    }
+
+    private static void importFromPicker(Instrumentation ins, ActivityScenario<SettingsActivity> settings,
+                                         File file, String label, boolean red) throws Exception {
+        IntentFilter picker = new IntentFilter(Build.VERSION.SDK_INT >= 33
+                ? MediaStore.ACTION_PICK_IMAGES : Intent.ACTION_OPEN_DOCUMENT);
+        picker.addDataType("image/*");
+        picker.addCategory(Intent.CATEGORY_OPENABLE);
+        Intent result = new Intent().setData(Uri.fromFile(file));
+        Instrumentation.ActivityMonitor monitor = ins.addMonitor(picker,
+                new Instrumentation.ActivityResult(Activity.RESULT_OK, result), true);
+        try {
+            await(label, () -> text(dialog(), label) != null);
+            settings.onActivity(a -> assertTrue(text(dialog(), label).performClick()));
+            await("selected preview", () -> find(dialog(), v -> hasColor(v, red)) != null);
+            assertEquals(1, monitor.getHits());
+        } finally {
+            ins.removeMonitor(monitor);
+        }
+    }
+
+    private static File photo(Context context, int color) throws Exception {
+        File file = File.createTempFile("background-fixture-", ".png", context.getCacheDir());
+        Bitmap bitmap = Bitmap.createBitmap(120, 90, Bitmap.Config.ARGB_8888);
+        bitmap.eraseColor(color);
+        try (FileOutputStream output = new FileOutputStream(file)) {
+            assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output));
+        } finally {
+            bitmap.recycle();
+        }
+        return file;
+    }
+
+    private static boolean hasColor(View view, boolean red) {
+        if (!(view instanceof ImageView image) || !(image.getDrawable() instanceof BitmapDrawable drawable)) return false;
+        Bitmap bitmap = drawable.getBitmap();
+        int color = bitmap.getPixel(bitmap.getWidth()/2, bitmap.getHeight()/2);
+        return red ? Color.red(color)>200 && Color.blue(color)<40 : Color.blue(color)>200 && Color.red(color)<40;
+    }
+
+    private static View homeView() {
+        for (View root : WindowInspector.getGlobalWindowViews()) {
+            View image = root.findViewById(R.id.pb_home_background);
+            if (image != null && image.isShown()) return image;
+        }
+        return null;
+    }
+
+    private static View dialog() {
+        for (View root : WindowInspector.getGlobalWindowViews())
+            if (root.isShown() && text(root, "首页背景") != null) return root;
+        return null;
+    }
+
+    private static View text(View root, String label) {
+        return find(root, v -> v.isShown() && v instanceof TextView t && label.contentEquals(t.getText()));
+    }
+
+    private static View find(View root, Predicate<View> predicate) {
+        if (root == null || predicate.test(root)) return root;
+        if (root instanceof ViewGroup group) {
+            for (int i=0;i<group.getChildCount();i++) {
+                View match = find(group.getChildAt(i), predicate);
+                if (match != null) return match;
+            }
+        }
+        return null;
+    }
+
+    private static void await(String step, BooleanSupplier done) {
+        Instrumentation ins = InstrumentationRegistry.getInstrumentation();
+        long deadline = SystemClock.uptimeMillis()+8000;
+        boolean[] ready = {false};
+        while (SystemClock.uptimeMillis()<deadline) {
+            ins.runOnMainSync(() -> ready[0]=done.getAsBoolean());
+            if (ready[0]) return;
+            SystemClock.sleep(40);
+        }
+        fail("未完成 "+step);
+    }
+}

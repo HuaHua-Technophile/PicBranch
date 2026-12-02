@@ -1,0 +1,14 @@
+package dev.picbranch.source;
+
+import dev.picbranch.core.Entry;
+
+/** One Android MediaStore bucket on a particular storage volume. */
+public final class SystemAlbum {
+    public final String key, label, volume, directory;
+    public final int count;
+    public final Entry cover;
+
+    SystemAlbum(String key, String label, String volume,String directory,int count, Entry cover) {
+        this.key=key; this.label=label; this.volume=volume; this.directory=directory;this.count=count; this.cover=cover;
+    }
+}

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>图枝 · 五套全局布局</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="studio-bar"><a class="wordmark" href="#main">图枝<span>PicBranch</span></a><span>Android 应用架构评审</span><a href="#credits">影像出处 ↗</a></header>
+  <main id="main" class="studio">
+    <aside class="studio-side">
+      <h1>五套全局布局</h1>
+      <p>切换方案，从首页开始浏览同一组照片。</p>
+      <nav id="plans" aria-label="切换应用架构"></nav>
+      <div class="device-switch"><span>预览设备</span><div id="devices" role="group" aria-label="预览设备"><button data-device="phone">手机</button><button data-device="tablet">平板</button></div></div>
+    </aside>
+    <section class="bench" aria-label="可交互的应用原型">
+      <div class="bench-head"><div><span id="kind"></span><h2 id="current-name"></h2></div><button data-action="restart" class="outside-button">回到此方案首页 ↺</button></div>
+      <div class="apparatus"><div id="app" role="region" aria-label="图枝应用预览"></div></div>
+      <div class="bench-notes"><div><h3>当前路径</h3><p id="route"></p></div><div><h3>体验任务</h3><p id="brief"></p></div></div>
+    </section>
+  </main>
+  <footer class="foot"><details id="credits"><summary>样片与原型说明</summary><p>12 张档案影像来自 NASA。来源、目录、文件名与任务为本地演示数据。所有显示调整只作用于预览。</p><div id="image-credits"></div></details></footer>
+  <script src="../content.js"></script><script src="views.js"></script><script src="app.js"></script>
+</body></html>

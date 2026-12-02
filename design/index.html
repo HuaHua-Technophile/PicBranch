@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>图枝 · 五套图库布局</title><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="screens.css"></head>
+<body><div class="shell" data-device="phone" data-scheme="gallery" data-theme="auto">
+<header class="mast"><div class="brand"><svg width="32" height="32" viewBox="0 0 48 48" aria-hidden="true"><path fill="#21473d" d="M8,0h32q8,0 8,8v32q0,8 -8,8h-32q-8,0 -8,-8v-32q0,-8 8,-8"/><path fill="none" stroke="#f2d597" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M13,34L31,16M21,26v-10M25,22h10"/></svg><strong>图枝</strong><span class="bar"></span><span>界面设计评审</span></div><a href="#sources-list">影像出处 ↘</a></header>
+<main class="workspace"><aside class="sidebar"><h1>图库布局</h1><p class="intro">用同一组照片，体验五种浏览方式。</p>
+<nav id="scheme" aria-label="布局方案">
+<button data-scheme="gallery"><span class="navglyph">▣</span><span><b>满幅画廊</b><small>沉浸浏览</small></span></button>
+<button data-scheme="folders"><span class="navglyph">▤</span><span><b>目录索引</b><small>按路径辨认同名图</small></span></button>
+<button data-scheme="journal"><span class="navglyph">◷</span><span><b>拍摄手记</b><small>沿时间回看</small></span></button>
+<button data-scheme="proof"><span class="navglyph">▦</span><span><b>接触印样</b><small>密集选片</small></span></button>
+<button data-scheme="desk"><span class="navglyph">◧</span><span><b>双栏工作台</b><small>选片与详情并排</small></span></button></nav>
+<div class="selection-note"><b>设计范围</b><p>五套均为交互原型。图枝 1.1 安装包已实现跟随系统的亮色与纯黑主题。</p></div></aside>
+<section class="review" aria-label="布局预览"><header class="review-head"><div><h2 id="name">满幅画廊</h2><p id="intent"></p></div>
+<div class="controls"><div id="device" class="seg" aria-label="设备"><button data-device="phone">手机</button><button data-device="tablet">平板</button></div>
+<div id="theme" class="seg" aria-label="预览外观"><button data-theme="auto">系统</button><button data-theme="light">亮色</button><button data-theme="dark">纯黑</button></div></div></header>
+<div class="bench"><div class="viewport" aria-label="图枝应用原型"><div class="stage"></div></div></div>
+<div class="context"><div><h3>体验任务</h3><p id="task"></p></div><div><h3>设计取舍</h3><p id="trade"></p></div></div>
+</section></main>
+<footer id="sources-list"><details><summary>样片与来源</summary><p>摄影资料来自 NASA Image and Video Library。以下图像用于离线界面评审，目录与文件名为演示数据，日期采用档案记录日期。</p><div id="credits"></div><a href="https://www.nasa.gov/nasa-brand-center/images-and-media/">NASA 图像使用说明 ↗</a></details></footer>
+</div><script src="content.js"></script><script src="screens.js"></script><script src="grids.js"></script><script src="prototype.js"></script></body></html>

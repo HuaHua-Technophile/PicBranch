@@ -1,0 +1,1319 @@
+package dev.picbranch.ui;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.os.Bundle;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.SeekBar;
+import android.widget.TextView;
+import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.graphics.Insets;
+import androidx.viewpager2.widget.ViewPager2;
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.RequestManager;
+import com.bumptech.glide.load.DataSource;
+import com.bumptech.glide.load.engine.GlideException;
+import com.bumptech.glide.request.RequestListener;
+import com.bumptech.glide.request.target.Target;
+import dev.picbranch.App;
+import dev.picbranch.Appearance;
+import dev.picbranch.Catalog;
+import dev.picbranch.R;
+import dev.picbranch.Prefs;
+import dev.picbranch.SettingsActivity;
+import dev.picbranch.ReadingProgress;
+import dev.picbranch.render.RenderOptions;
+import dev.picbranch.render.RenderSettings;
+import dev.picbranch.core.Entry;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public final class GalleryActivity extends Activity {
+    private String key, sourceName, currentId;
+    private Catalog catalog;
+    private Catalog.State state;
+    private PageWindow rows;
+    private RequestManager images;
+    private final Runnable changes = this::update;
+    private final ExecutorService lookups = Executors.newSingleThreadExecutor();
+    private GridLayoutManager layout;
+    private RecyclerView grid;
+    private ViewPager2 pager;
+    private GridAdapter tiles;
+    private ViewerAdapter pages;
+    private ViewerAdapter continuousPages;
+    private RecyclerView stream;
+    private int streamIndex,streamOffset;
+    private int detachedIndex;
+    private boolean attachingReader;
+    private boolean streamPinned;
+    private String flow="pages";
+    private ReaderOptions readerOptions;
+    private RenderOptions renderOptions;
+    private ReadingProgress marks;
+    private ReaderPlayback playback;
+    private String decodeKey,recordedId;
+    private String appliedTransition;
+    private Boolean keptAwake;
+    private int recordedPosition=-1,recordedTotal;
+    private boolean moving,foreground;
+    private String captionId,captionPath;
+    private long captionRevision=-1;
+    private TextView caption;
+    private ProgressBar slideProgress;
+    private AlertDialog readerDialog,renderDialog,menuDialog,deleteDialog;
+    private String pendingDeleteKey,pendingDeleteId;
+    private boolean deleting;
+    private boolean reopenReader,reopenRender;
+    private boolean mediaPaused;
+    private static final int DELETE_SYSTEM=713, DELETE_PERMISSION=714;
+    private static final class Session {
+        final android.util.LruCache<String,Integer> angles=new android.util.LruCache<>(128);
+        final RandomReading random=new RandomReading();
+        final PendingDelete deletion=new PendingDelete();
+    }
+    private Session session;
+    private boolean resumeSlideshow;
+    private TextView title, subhead, empty, pageCount;
+    private Button action, prior, next;
+    private Button layoutChoice, adjust, toolHandle;
+    private LinearLayout navigation;
+    private RecyclerView film;
+    private FilmAdapter frames;
+    private SeekBar seek;
+    private boolean listMode, toolsVisible, draggingSeek;
+    private boolean reopenAdjustment;
+    private AlertDialog adjustmentDialog;
+    private boolean updateAfterGesture;
+    private int filmSelected=-1;
+    private Boolean lastHidden;
+    private Prefs prefs;
+    private OriginalSize dimensions;
+    private android.util.LruCache<String,Integer> sessionAngles;
+    private android.graphics.ColorFilter adjustment;
+    private String appliedOrientation, readingMode, fitMode;
+    private String requestedId;
+    private long lastOpenLookup=-1;
+    private boolean openLookup;
+    private int requestedPosition=-1;
+    private ProgressBar progress;
+    private LinearLayout topChrome, header, controls;
+    private FrameLayout root, gridPane;
+    private Insets controlsInsets = Insets.NONE;
+    private Boolean appliedViewerStyle;
+    private FrameLayout panel;
+    private boolean viewer, destroyed;
+    private boolean fromExplorer;
+    private int resolveVersion, userSelection;
+    private Saved waiting;
+    private Saved returnedPhoto;
+    private String zoomId;
+    private float[] savedZoom;
+    private PredictiveBack systemBack;
+
+    @android.annotation.TargetApi(33)
+    private static final class PredictiveBack {
+        final android.window.OnBackInvokedDispatcher dispatcher;
+        final android.window.OnBackInvokedCallback callback;
+        boolean enabled;
+        PredictiveBack(GalleryActivity activity) {
+            dispatcher = activity.getOnBackInvokedDispatcher();
+            callback = activity::onBackPressed;
+        }
+        void setEnabled(boolean active) {
+            if (enabled == active) return;
+            enabled = active;
+            if (active) dispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
+            else dispatcher.unregisterOnBackInvokedCallback(callback);
+        }
+    }
+
+    @Override protected void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        key = getIntent().getStringExtra("key");
+        fromExplorer = getIntent().getBooleanExtra("fromExplorer", false);
+        if (key == null || key.isEmpty()) { finish(); return; }
+        catalog = App.get(this).catalog();
+        prefs=new Prefs(this);
+        readerOptions=new ReaderOptions(this);
+        renderOptions=new RenderOptions(this);
+        decodeKey=renderOptions.decodeKey();
+        marks=new ReadingProgress(this);
+        flow=readerOptions.flow();
+        dimensions=new OriginalSize(this,catalog);
+        Object retained=getLastNonConfigurationInstance();
+        session=retained instanceof Session?(Session)retained:new Session();
+        if(saved!=null && retained==null)session.random.restore(saved.getStringArrayList("randomIds"),saved.getInt("randomCursor",-1));
+        sessionAngles=session.angles;
+        playback=new ReaderPlayback(this,key,catalog,readerOptions,new ReaderPlayback.Host() {
+            public int index(){return readerIndex();}
+            public int count(){return rows.count;}
+            public Entry selected(){return rows.peek(readerIndex());}
+            public boolean viewing(){return viewer && !destroyed;}
+            public void jump(int index,boolean smooth){go(index,smooth);}
+            public void openAlbum(Catalog.AlbumTarget album){
+                startActivity(new Intent(GalleryActivity.this,GalleryActivity.class).putExtra("key",album.key)
+                    .putExtra("label",album.label).putExtra("openId",album.id)
+                    .putExtra("fromExplorer",fromExplorer));
+                finish();
+            }
+            public void playbackUi(boolean running,int value){
+                if(slideProgress==null)return;
+                slideProgress.setVisibility(running && viewer && readerOptions.flag("slideProgress",true)?View.VISIBLE:View.GONE);
+                slideProgress.setProgress(value);
+                positionBottomOverlays();
+            }
+        },lookups,session.random);
+        listMode="list".equals(prefs.grid());
+        readingMode=prefs.viewer(); fitMode=prefs.fit(); adjustment=prefs.colorFilter();
+        toolsVisible=saved!=null && saved.getBoolean("toolsVisible");
+        reopenAdjustment=saved!=null && saved.getBoolean("adjustmentOpen");
+        if(saved!=null){
+            streamOffset=saved.getInt("streamOffset");streamIndex=saved.getInt("viewIndex");detachedIndex=streamIndex;
+            if(retained!=null || !saved.getBoolean("deleteInFlight")){
+                pendingDeleteKey=saved.getString("deleteKey");pendingDeleteId=saved.getString("deleteId");
+            }
+            resumeSlideshow=saved.getBoolean("sliding");
+            reopenReader=saved.getBoolean("readerDialog");reopenRender=saved.getBoolean("renderDialog");
+        }
+        appliedOrientation=saved==null?null:saved.getString("orientationPref");
+        requestedId=saved==null?getIntent().getStringExtra("openId"):saved.getString("pendingOpen");
+        if (saved!=null && saved.getString("angleId")!=null)
+            sessionAngles.put(saved.getString("angleId"),saved.getInt("angle"));
+        sourceName = getIntent().getStringExtra("label");
+        if (sourceName == null) {
+            sourceName = "图库";
+            lookups.execute(() -> {
+                String label = App.get(this).sources().label(key);
+                runOnUiThread(() -> { if (!destroyed) { sourceName = label; refreshChrome(); } });
+            });
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 33) systemBack = new PredictiveBack(this);
+        PhotoRequests.install(this);
+        images = Glide.with(this);
+        rows = new PageWindow(catalog, key, this::pageLoaded);
+        waiting = saved == null ? null : new Saved(saved);
+        viewer = waiting != null && waiting.viewer;
+        if (saved != null) { zoomId = saved.getString("zoomId"); savedZoom = saved.getFloatArray("zoom"); }
+        build();
+        catalog.listen(changes);
+        if(key.startsWith("media."))catalog.refresh(key);
+        else if (catalog.state(key) == null || saved == null && !fromExplorer) catalog.enter(key);
+        update();
+    }
+
+    private int dp(float value) { return Math.round(getResources().getDisplayMetrics().density * value); }
+
+    @Override public Object onRetainNonConfigurationInstance() { return session; }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (prefs==null || rows==null) return;
+        foreground=true;playback.foreground(true);
+        session.deletion.attach((source,id,sender,failed)->{
+            deleting=false;
+            if(!source.equals(key))return;
+            pendingDeleteKey=source;pendingDeleteId=id;
+            if(failed){finishDelete("未能删除，请检查此来源的写入授权");return;}
+            if(sender==null){finishDelete("图片已删除");return;}
+            try{startIntentSenderForResult(sender,DELETE_SYSTEM,null,0,0,0);}
+            catch(android.content.IntentSender.SendIntentException ex){finishDelete("无法启动系统删除确认");}
+        });
+        if(mediaPaused && key.startsWith("media.")){
+            mediaPaused=false;
+            if(waiting==null && requestedId==null && rows.count>0)waiting=capture();
+            recordedId=null;rows.invalidate(); rows.count=0; state=null;
+            tiles.notifyDataSetChanged();pages.notifyDataSetChanged();continuousPages.notifyDataSetChanged();frames.notifyDataSetChanged();
+            catalog.refresh(key);
+        }
+        String desired=prefs.orientation();
+        if (!desired.equals(appliedOrientation)) {
+            appliedOrientation=desired;
+            int orientation=desired.equals("portrait")?ActivityInfo.SCREEN_ORIENTATION_PORTRAIT:
+                desired.equals("landscape")?ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE:ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+            if (getRequestedOrientation()!=orientation) setRequestedOrientation(orientation);
+        }
+        applyPreferences();
+    }
+    @Override protected void onPause() {
+        foreground=false;
+        if(session!=null)session.deletion.detach();
+        if(playback!=null)playback.foreground(false);
+        mediaPaused=true;
+        super.onPause();
+    }
+    @Override public void onWindowFocusChanged(boolean focus) {super.onWindowFocusChanged(focus);if(playback!=null)playback.focus(focus);}
+
+    private void applyPreferences() {
+        boolean nextList="list".equals(prefs.grid());
+        if (nextList!=listMode) {
+            Saved anchor=returnedPhoto!=null?returnedPhoto:waiting==null?capture():waiting;
+            listMode=nextList;
+            layout.setSpanCount(columns());
+            tiles.notifyDataSetChanged();
+            if (rows.count>0) resolve(anchor);
+        }
+        String mode=prefs.viewer();
+        if (!mode.equals(readingMode)) {
+            readingMode=mode; filmSelected=-1;
+        }
+        fitMode=prefs.fit();
+        adjustment=prefs.colorFilter();
+        String nextFlow=readerOptions.flow();
+        if(!nextFlow.equals(flow)){
+            int index=readerIndex();saveCurrentZoom();flow=nextFlow;streamOffset=0;
+            ((LinearLayoutManager)stream.getLayoutManager()).setOrientation(flow.equals("horizontal")?RecyclerView.HORIZONTAL:RecyclerView.VERTICAL);
+            setReaderPosition(index,false,0);
+        }
+        updateTransition();
+        String nextKey=renderOptions.decodeKey();
+        if(!nextKey.equals(decodeKey)){
+            decodeKey=nextKey;root.post(()->{
+                if(destroyed)return;
+                tiles.notifyDataSetChanged();frames.notifyDataSetChanged();
+                if(pager.getAdapter()!=null)pages.notifyDataSetChanged();
+                if(stream.getAdapter()!=null)continuousPages.notifyDataSetChanged();
+            });
+        }
+        applyToPages();
+        refreshChrome();
+    }
+
+    private boolean continuous(){return !"pages".equals(flow);}
+    private int readerIndex(){return continuous()?streamIndex:pager.getAdapter()==null?detachedIndex:pager.getCurrentItem();}
+    private RecyclerView readerList(){return continuous()?stream:(RecyclerView)pager.getChildAt(0);}
+    private void setReaderPosition(int index,boolean smooth,int offset) {
+        if(rows.count==0)return;
+        index=Math.max(0,Math.min(rows.count-1,index));
+        if(continuous()){
+            streamPinned=true;streamIndex=index;streamOffset=offset;
+            ((LinearLayoutManager)stream.getLayoutManager()).scrollToPositionWithOffset(index,offset);
+        } else {
+            detachedIndex=index;
+            if(pager.getAdapter()!=null)pager.setCurrentItem(index,smooth && !readerOptions.transition().equals("none"));
+        }
+    }
+    private void mountReader(boolean displayPage) {
+        if(attachingReader)return;
+        boolean paged=displayPage && !continuous(), longForm=displayPage && continuous();
+        if((pager.getAdapter()!=null)==paged && (stream.getAdapter()!=null)==longForm)return;
+        RecyclerView inner=(RecyclerView)pager.getChildAt(0);
+        if(inner.isComputingLayout() || stream.isComputingLayout()){
+            root.post(()->{if(!destroyed)refreshChrome();});return;
+        }
+        attachingReader=true;
+        try {
+            if(!paged && pager.getAdapter()!=null){
+                detachedIndex=pager.getCurrentItem();pager.setAdapter(null);inner.getRecycledViewPool().clear();
+            }
+            if(!longForm && stream.getAdapter()!=null){
+                stream.setAdapter(null);stream.getRecycledViewPool().clear();
+            }
+            if(paged && pager.getAdapter()==null){
+                int selected=detachedIndex;pager.setAdapter(pages);setReaderPosition(selected,false,0);
+            }
+            if(longForm && stream.getAdapter()==null){
+                stream.setAdapter(continuousPages);setReaderPosition(streamIndex,false,streamOffset);
+            }
+        } finally {attachingReader=false;}
+    }
+    private void updateTransition() {
+        String transition=readerOptions.transition();
+        boolean nativeSwipe=!readerOptions.random() && readerOptions.boundary().equals("none") && !transition.equals("none");
+        if(pager.isUserInputEnabled()!=nativeSwipe)pager.setUserInputEnabled(nativeSwipe);
+        if(transition.equals(appliedTransition))return;
+        appliedTransition=transition;
+        pager.setPageTransformer((v,p)->{
+            float a=Math.min(1,Math.abs(p));
+            v.setAlpha(transition.equals("fade")?1-a:1);
+            v.setRotationY(transition.equals("flip")?-85*p:0);
+            v.setCameraDistance(dp(6500));
+            v.setTranslationX(transition.equals("fade")?-p*v.getWidth():0);
+        });
+    }
+
+    private int columns() {
+        if (listMode) return 1;
+        return Math.max(1,Math.min(16,(grid.getWidth()-grid.getPaddingLeft()-grid.getPaddingRight())/dp(108)));
+    }
+
+    private TextView text(float sp, int colorResource) {
+        TextView t = new TextView(this);
+        t.setTextSize(sp);
+        t.setTextColor(getColor(colorResource));
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setSingleLine();
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        return t;
+    }
+
+    private Button button(String label, Runnable click) {
+        Button b = new Button(this, null, android.R.attr.borderlessButtonStyle);
+        b.setAllCaps(false);
+        b.setText(label);
+        b.setTextColor(new ColorStateList(new int[][]{{-android.R.attr.state_enabled},{}},
+            new int[]{getColor(R.color.pb_secondary),getColor(R.color.pb_accent)}));
+        b.setMinWidth(dp(48)); b.setMinimumWidth(dp(48));
+        b.setMinimumHeight(dp(48)); b.setMinHeight(dp(48));
+        b.setPadding(dp(10), 0, dp(10), 0);
+        b.setOnClickListener(v -> click.run());
+        return b;
+    }
+
+    private void build() {
+        WindowCompat.setDecorFitsSystemWindows(getWindow(),false);
+        if (android.os.Build.VERSION.SDK_INT>=28) {
+            WindowManager.LayoutParams attrs=getWindow().getAttributes();
+            attrs.layoutInDisplayCutoutMode=android.os.Build.VERSION.SDK_INT>=30
+                    ?WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                    :WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(attrs);
+        }
+        root = new FrameLayout(this);
+        root.setBackgroundColor(getColor(R.color.pb_background));
+        ViewCompat.setOnApplyWindowInsetsListener(root,(v,i) -> {
+            controlsInsets=i.getInsets(WindowInsetsCompat.Type.systemBars()|WindowInsetsCompat.Type.displayCutout());
+            positionChrome();
+            return i;
+        });
+        panel = new FrameLayout(this);
+        root.addView(panel,-1,-1);
+        gridPane = new FrameLayout(this);
+        panel.addView(gridPane,-1,-1);
+        topChrome = new LinearLayout(this);
+        topChrome.setOrientation(LinearLayout.VERTICAL);
+        topChrome.setClickable(true);
+        header = new LinearLayout(this);
+        header.setPadding(dp(4), dp(3), dp(6), dp(3));
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        Button back = button("‹", this::onBackPressed);
+        back.setTextSize(32); back.setContentDescription("返回");
+        header.addView(back, dp(48), dp(52));
+        LinearLayout heading = new LinearLayout(this);
+        heading.setOrientation(LinearLayout.VERTICAL);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        title = text(21, R.color.pb_text);
+        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        subhead = text(12, R.color.pb_secondary);
+        heading.addView(title); heading.addView(subhead);
+        header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
+        action = button("刷新", () -> { if (state != null && state.scanning) catalog.cancel(key); else catalog.refresh(key); });
+        layoutChoice=button("列表",this::changeLayout);
+        header.addView(layoutChoice);
+        adjust=button("调节",this::adjustments);
+        header.addView(adjust);
+        header.addView(action);
+        topChrome.addView(header, -1, -2);
+        progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progress.setIndeterminate(true);
+        progress.setIndeterminateTintList(ColorStateList.valueOf(getColor(R.color.pb_accent)));
+        topChrome.addView(progress, -1, dp(3));
+        grid = new RecyclerView(this);
+        grid.setBackgroundColor(getColor(R.color.pb_background));
+        grid.setContentDescription("图片网格");
+        grid.setPadding(dp(3), dp(2), dp(3), dp(4));
+        grid.setClipToPadding(false);
+        grid.setItemAnimator(null);
+        layout = new GridLayoutManager(this, listMode?1:3);
+        grid.setLayoutManager(layout);
+        tiles = new GridAdapter();
+        grid.setAdapter(tiles);
+        grid.addOnLayoutChangeListener((v,l,t,r,b,oldL,oldT,oldR,oldB) -> {
+            int columns = columns();
+            if (columns != layout.getSpanCount()) {
+                grid.post(() -> { if (!destroyed && columns()!=layout.getSpanCount()) layout.setSpanCount(columns()); });
+            }
+        });
+        grid.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override public void onScrollStateChanged(RecyclerView r, int s) {
+                if (s == RecyclerView.SCROLL_STATE_DRAGGING) abandonRestore();
+            }
+        });
+        gridPane.addView(grid);
+        empty = text(16, R.color.pb_secondary);
+        empty.setPadding(dp(24), 0, dp(24), 0);
+        empty.setSingleLine(false);
+        empty.setGravity(Gravity.CENTER);
+        panel.addView(empty);
+
+        pager = new ViewPager2(this);
+        pager.setBackgroundColor(getColor(R.color.pb_viewer));
+        pages = new ViewerAdapter(false);
+        pager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
+            @Override public void onPageSelected(int index) {
+                if(continuous() || attachingReader || !viewer || pager.getAdapter()==null || index!=pager.getCurrentItem())return;
+                detachedIndex=index;
+                Entry entry = rows.peek(index);
+                currentId = entry == null ? null : entry.id;
+                refreshChrome();
+                if (viewer) pager.post(()->{ if(!destroyed) applyToPages(); });
+            }
+            @Override public void onPageScrollStateChanged(int s) {
+                if (s == ViewPager2.SCROLL_STATE_DRAGGING) abandonRestore();
+                if(s==ViewPager2.SCROLL_STATE_IDLE && !continuous())recordVisible();
+            }
+        });
+        panel.addView(pager);
+        stream=new RecyclerView(this);
+        stream.setContentDescription("连续阅读");
+        stream.setBackgroundColor(getColor(R.color.pb_viewer));
+        stream.setItemAnimator(null);
+        stream.setLayoutManager(new LinearLayoutManager(this,flow.equals("horizontal")?RecyclerView.HORIZONTAL:RecyclerView.VERTICAL,false));
+        continuousPages=new ViewerAdapter(true);
+        stream.addOnScrollListener(new RecyclerView.OnScrollListener(){
+            public void onScrollStateChanged(RecyclerView r,int state){
+                if(!continuous() || !viewer)return;
+                if(state==RecyclerView.SCROLL_STATE_DRAGGING){streamPinned=false;abandonRestore();}
+                if(state==RecyclerView.SCROLL_STATE_IDLE){updateStreamPosition();recordVisible();}
+            }
+            public void onScrolled(RecyclerView r,int dx,int dy){
+                if((dx!=0 || dy!=0) && !moving)streamPinned=false;
+                if(continuous() && viewer && !moving)updateStreamPosition();
+            }
+        });
+        panel.addView(stream);
+        caption=text(12,R.color.pb_text);
+        caption.setSingleLine(false);caption.setMaxLines(3);
+        caption.setBackgroundColor(getColor(R.color.pb_surface));caption.setPadding(dp(8),dp(4),dp(8),dp(4));
+        panel.addView(caption,new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.START));
+        slideProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        slideProgress.setContentDescription("幻灯片播放进度");
+        slideProgress.setIndeterminate(false);slideProgress.setMax(1000);slideProgress.setVisibility(View.GONE);
+        slideProgress.setProgressTintList(ColorStateList.valueOf(getColor(R.color.pb_accent)));
+        panel.addView(slideProgress,new FrameLayout.LayoutParams(-1,dp(4),Gravity.BOTTOM));
+        toolHandle=button("工具",this::toggleTools);
+        toolHandle.setContentDescription("显示看图工具");
+        toolHandle.setBackgroundColor(getColor(R.color.pb_surface));
+        FrameLayout.LayoutParams handleParams=new FrameLayout.LayoutParams(-2,dp(48),Gravity.END|Gravity.TOP);
+        handleParams.setMargins(dp(8),dp(8),dp(8),0);
+        panel.addView(toolHandle,handleParams);
+        navigation = new LinearLayout(this);
+        navigation.setOrientation(LinearLayout.VERTICAL);
+        navigation.setClickable(true);
+        navigation.setBackgroundColor(getColor(R.color.pb_viewer));
+        film=new RecyclerView(this);
+        film.setContentDescription("接触印样带");
+        film.setItemAnimator(null);
+        film.setLayoutManager(new LinearLayoutManager(this,RecyclerView.HORIZONTAL,false));
+        frames=new FilmAdapter();
+        film.setAdapter(frames);
+        navigation.addView(film,-1,dp(63));
+        seek=new SeekBar(this);
+        seek.setContentDescription("图片进度");
+        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onStartTrackingTouch(SeekBar bar) { draggingSeek=true; }
+            public void onProgressChanged(SeekBar bar,int value,boolean fromUser) {
+                if (!fromUser) return;
+                if (draggingSeek) pageCount.setText((value+1)+" / "+rows.count);
+                else go(value,false);
+            }
+            public void onStopTrackingTouch(SeekBar bar) { draggingSeek=false; go(bar.getProgress(),false); }
+        });
+        navigation.addView(seek,-1,dp(48));
+        controls = new LinearLayout(this);
+        controls.setBackgroundColor(Color.TRANSPARENT);
+        controls.setPadding(dp(8), 0, dp(8), 0);
+        controls.setGravity(Gravity.CENTER_VERTICAL);
+        prior = button("上一张", () -> move(-1));
+        next = button("下一张", () -> move(1));
+        pageCount = text(14, R.color.pb_on_viewer);
+        pageCount.setGravity(Gravity.CENTER);
+        controls.addView(prior);
+        controls.addView(pageCount, new LinearLayout.LayoutParams(0, dp(48), 1));
+        controls.addView(next);
+        navigation.addView(controls, -1, -2);
+        root.addView(topChrome,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
+        root.addView(navigation,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
+        topChrome.addOnLayoutChangeListener((v,l,t,r,b,oldL,oldT,oldR,oldB)->positionGrid());
+        navigation.addOnLayoutChangeListener((v,l,t,r,b,oldL,oldT,oldR,oldB)->positionBottomOverlays());
+        setContentView(root);
+        refreshChrome();
+    }
+
+    // Image coordinates are independent of system-bar visibility and chrome height.
+    // The grid and interactive overlays alone reserve space for system controls.
+    private void positionChrome() {
+        Insets i=controlsInsets;
+        topChrome.setPadding(i.left,i.top,i.right,0);
+        navigation.setPadding(i.left,0,i.right,i.bottom);
+        margins(toolHandle,i.left+dp(8),i.top+dp(8),i.right+dp(8),0);
+        positionBottomOverlays();
+        positionGrid();
+    }
+    private void positionBottomOverlays() {
+        if(navigation==null || slideProgress==null)return;
+        Insets i=controlsInsets;
+        int bottom=navigation.getVisibility()==View.VISIBLE?Math.max(i.bottom,navigation.getHeight()):i.bottom;
+        margins(slideProgress,i.left,0,i.right,bottom);
+        margins(caption,i.left,0,i.right,bottom+(slideProgress.getVisibility()==View.VISIBLE?dp(4):0));
+    }
+    private void positionGrid() {
+        if(gridPane.getVisibility()!=View.VISIBLE)return;
+        margins(gridPane,controlsInsets.left,topChrome.getHeight(),controlsInsets.right,controlsInsets.bottom);
+    }
+    private static void margins(View view,int left,int top,int right,int bottom) {
+        FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)view.getLayoutParams();
+        if(p.leftMargin==left && p.topMargin==top && p.rightMargin==right && p.bottomMargin==bottom)return;
+        p.setMargins(left,top,right,bottom);
+        view.setLayoutParams(p);
+    }
+
+    private void abandonRestore() { userSelection++; waiting = null; returnedPhoto=null; }
+    private void move(int step) {
+        playback.step(step,false);
+    }
+    private void go(int index, boolean smooth) {
+        if (index<0 || index>=rows.count) return;
+        abandonRestore();moving=true;
+        try {setReaderPosition(index,smooth,0);} finally {moving=false;}
+        refreshChrome();
+        readerList().post(this::recordVisible);
+    }
+
+    private void toggleTools() { toolsVisible=!toolsVisible; refreshChrome(); applyToPages(); }
+    private void adjustments() {
+        if (adjustmentDialog!=null || !viewer) return;
+        adjustmentDialog=SettingsActivity.showAdjustments(this,prefs,this::applyPreferences,()->adjustmentDialog=null);
+    }
+    private void changeLayout() {
+        if (!viewer) { prefs.setGrid(listMode?"grid":"list"); applyPreferences(); return; }
+        menuDialog=new AlertDialog.Builder(this).setTitle("看图工具").setItems(
+            new String[]{"阅读与导航","默认缩放","向左旋转 90°","向右旋转 90°","应用设置",
+                playback.playing()?"暂停幻灯片":"播放幻灯片","高级画质","删除这张图片"},(d,i)->{
+                switch(i) {
+                    case 0 -> showReaderSettings();
+                    case 1 -> choice("默认缩放",new String[]{"适应图","填满并裁切","拉伸全屏","宽度占满","高度占满"},
+                            new String[]{"contain","cover","stretch","width","height"},fitMode,prefs::setFit);
+                    case 2,3 -> rotate(i==2?-90:90);
+                    case 4 -> startActivity(new Intent(this,SettingsActivity.class));
+                    case 5 -> {playback.toggle();refreshChrome();}
+                    case 6 -> showRenderSettings();
+                    case 7 -> confirmDelete();
+                }
+            }).show();
+        dev.picbranch.UiFonts.watch(menuDialog.getWindow());
+    }
+    private void showReaderSettings(){
+        if(readerDialog!=null && readerDialog.isShowing())return;
+        readerDialog=ReaderSettings.show(this,readerOptions,()->{applyPreferences();playback.refreshTimer();});
+    }
+    private void showRenderSettings(){
+        if(renderDialog!=null && renderDialog.isShowing())return;
+        renderDialog=RenderSettings.show(this,renderOptions,this::applyPreferences);
+    }
+    private void choice(String title,String[] names,String[] values,String current,java.util.function.Consumer<String> save) {
+        menuDialog=new AlertDialog.Builder(this).setTitle(title).setSingleChoiceItems(names,java.util.Arrays.asList(values).indexOf(current),
+            (dialog,which)-> { save.accept(values[which]); dialog.dismiss(); applyPreferences(); }).show();
+        dev.picbranch.UiFonts.watch(menuDialog.getWindow());
+    }
+    private int angle(String id) {
+        if (id==null) return 0;
+        if (prefs.rememberRotation()) return prefs.rotation(key,id);
+        Integer local=sessionAngles.get(id); return local==null?0:local;
+    }
+    private void rotate(int delta) {
+        Entry e=rows.peek(readerIndex());
+        if (e==null) return;
+        int next=(angle(e.id)+delta+360)%360;
+        sessionAngles.put(e.id,next);
+        if (prefs.rememberRotation()) prefs.setRotation(key,e.id,next);
+        applyToPages();
+    }
+    private void applyToPages() {
+        if (pager==null) return;
+        RecyclerView inner=readerList();
+        if(inner==null)return;
+        for (int i=0;i<inner.getChildCount();i++) {
+            RecyclerView.ViewHolder holder=inner.getChildViewHolder(inner.getChildAt(i));
+            if (holder instanceof FullHolder) stylePage((FullHolder)holder);
+        }
+    }
+    private void updateStreamPosition() {
+        if(!viewer || !continuous() || moving || streamPinned || rows.count==0)return;
+        LinearLayoutManager lm=(LinearLayoutManager)stream.getLayoutManager();
+        int index=lm.findFirstVisibleItemPosition();
+        if(index<0 || index>=rows.count)return;
+        boolean horizontal=flow.equals("horizontal");
+        if(!(horizontal?stream.canScrollHorizontally(1):stream.canScrollVertically(1)) &&
+            (horizontal?stream.canScrollHorizontally(-1):stream.canScrollVertically(-1))) {
+            int last=lm.findLastVisibleItemPosition(); if(last>=index)index=last;
+        }
+        View v=lm.findViewByPosition(index);
+        streamOffset=v==null?0:horizontal?lm.getDecoratedLeft(v):lm.getDecoratedTop(v);
+        if(streamIndex!=index) {
+            streamIndex=index;Entry e=rows.peek(index);currentId=e==null?null:e.id;
+            refreshChrome();stream.post(()->{if(!destroyed)applyToPages();});
+        }
+    }
+    private void recordVisible() {
+        if(!foreground || destroyed || !viewer || moving || requestedId!=null || waiting!=null || rows.count==0)return;
+        int index=readerIndex();Entry e=rows.peek(index);
+        if(e==null || !readerList().isShown() || readerList().getScrollState()!=RecyclerView.SCROLL_STATE_IDLE)return;
+        RecyclerView.ViewHolder holder=readerList().findViewHolderForAdapterPosition(index);
+        if(!(holder instanceof FullHolder))return;
+        FullHolder h=(FullHolder)holder;
+        if(!e.id.equals(h.id) || h.image.getDrawable()==null)return;
+        currentId=e.id;playback.selected(e);
+        if(resumeSlideshow){resumeSlideshow=false;if(!playback.playing())playback.toggle();}
+        if(!e.id.equals(recordedId)||recordedPosition!=index||recordedTotal!=rows.count){
+            boolean newPhoto=!e.id.equals(recordedId);
+            recordedId=e.id;recordedPosition=index;recordedTotal=rows.count;marks.record(key,e.id,index,rows.count);
+            if(newPhoto && playback.playing())playback.refreshTimer();
+        }
+        int color=h.image.recommendedWindowMode();
+        if(getWindow().getColorMode()!=color)getWindow().setColorMode(color);
+        updateCaption();
+    }
+    private void updateCaption() {
+        if(caption==null || !viewer || toolsVisible || !readerOptions.caption() || state==null){if(caption!=null)caption.setVisibility(View.GONE);return;}
+        int index=readerIndex();Entry e=rows.peek(index);
+        if(e==null){caption.setVisibility(View.GONE);return;}
+        String format=readerOptions.template();
+        if(format.contains("${pathname}") && (!e.id.equals(captionId)||captionRevision!=state.generation)){
+            String want=e.id;long version=state.generation;captionId=want;captionRevision=version;captionPath=null;
+            lookups.execute(()->{
+                String result;try{result=catalog.displayPath(key,want);}catch(RuntimeException unavailable){result="";}
+                String path=result;
+                runOnUiThread(()->{if(!destroyed && want.equals(captionId) && captionRevision==version){
+                    captionPath=path.isEmpty()?null:key.startsWith("media.")?path:sourceName+"/"+path;updateCaption();
+                }});
+            });
+        }
+        RecyclerView.ViewHolder holder=readerList().findViewHolderForAdapterPosition(index);
+        FullHolder h=holder instanceof FullHolder?(FullHolder)holder:null;
+        int w=h!=null && e.id.equals(h.id)?h.pixelW:0, height=h!=null&&e.id.equals(h.id)?h.pixelH:0;
+        String text=ReaderCaption.fill(format,readerOptions.separator(),e.parentName==null?sourceName:e.parentName,
+            e.name,e.id.equals(captionId)?captionPath:null,index+1,rows.count,w,height,e.size);
+        caption.setText(text);caption.setVisibility(text.isEmpty()?View.GONE:View.VISIBLE);
+    }
+    private void confirmDelete() {
+        Entry e=rows.peek(readerIndex());
+        if(e==null || deleting || session.deletion.busy() || pendingDeleteId!=null)return;
+        playback.stop();
+        deleteDialog=new AlertDialog.Builder(this).setTitle("删除原文件？")
+            .setMessage("将从原位置删除「"+e.name+"」。删除后可能无法恢复。")
+            .setNegativeButton("取消",null).setPositiveButton("删除",(d,i)->{
+                pendingDeleteKey=key;pendingDeleteId=e.id;
+                if(key.startsWith("media.") && android.os.Build.VERSION.SDK_INT<29 &&
+                    checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+                    requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE},DELETE_PERMISSION);
+                }else deleteTarget(false);
+            }).show();
+        dev.picbranch.UiFonts.watch(deleteDialog.getWindow());
+    }
+    private void deleteTarget(boolean finishSystem) {
+        if(deleting || pendingDeleteId==null || !key.equals(pendingDeleteKey))return;
+        deleting=true;
+        session.deletion.start(catalog,pendingDeleteKey,pendingDeleteId,finishSystem);
+    }
+    private void finishDelete(String message){
+        pendingDeleteKey=null;pendingDeleteId=null;deleting=false;
+        android.widget.Toast.makeText(this,message,android.widget.Toast.LENGTH_SHORT).show();
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data) {
+        super.onActivityResult(request,result,data);
+        if(request==DELETE_SYSTEM){if(result==RESULT_OK)deleteTarget(true);else finishDelete("已取消删除");}
+    }
+    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] grants){
+        super.onRequestPermissionsResult(request,permissions,grants);
+        if(request==DELETE_PERMISSION){if(grants.length>0 && grants[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)deleteTarget(false);else finishDelete("没有授予删除权限");}
+    }
+    private void stylePage(FullHolder h) {
+        if (h.id==null) return;
+        h.image.render(fitMode,angle(h.id),adjustment);
+        h.image.applyOptions(renderOptions);
+        h.image.onPageSwipe(h.longPage||pager.isUserInputEnabled()?null:dir->move(dir));
+        boolean captionSize=readerOptions.caption() && !toolsVisible &&
+            (readerOptions.template().contains("${width}") || readerOptions.template().contains("${height}"));
+        if (!captionSize || state==null || !viewer || h.entry==null ||
+                h.getBindingAdapterPosition()!=readerIndex() || h.longPage!=continuous()) return;
+        String version=new PhotoRequests.Photo(key,h.entry,state.generation).signature+" "+decodeKey;
+        if (version.equals(h.measured) || version.equals(h.measuring) || h.failedAt==state.revision) return;
+        h.measuring=version;
+        Object request=new Object(); h.request=request;
+        long revision=state.revision;
+        dimensions.read(key,h.entry,state.generation,(w,height,verified) -> {
+            if (destroyed || h.request!=request) return;
+            h.measuring=null;
+            if(w<0) return;
+            if (verified) h.measured=version;
+            else h.failedAt=revision;
+            if (w>0 && height>0) {h.pixelW=w;h.pixelH=height;updateCaption();}
+        });
+    }
+
+    private void update() {
+        if (destroyed) return;
+        Catalog.State latest = catalog.state(key);
+        if (latest == null || (state != null && state.revision == latest.revision &&
+            state.generation == latest.generation && state.count == latest.count &&
+            state.scanning == latest.scanning && state.status.equals(latest.status))) return;
+        int oldCount = rows.count;
+        boolean reordered = state != null && ((state.scanning && !latest.scanning) ||
+            state.count > latest.count || state.generation != latest.generation);
+        if(reordered && viewer) {
+            RecyclerView inner=readerList();
+            for(int i=0;i<inner.getChildCount();i++){
+                RecyclerView.ViewHolder current=inner.getChildViewHolder(inner.getChildAt(i));
+                if(current instanceof FullHolder && ((FullHolder)current).image.isTracking()) {
+                    // Continuous reading may put the finger on an adjacent partially visible photo.
+                    updateAfterGesture=true; return;
+                }
+            }
+        }
+        updateAfterGesture=false;
+        Saved anchor = waiting;
+        if (reordered) {
+            if (anchor == null) anchor = capture();
+            saveCurrentZoom();
+        }
+        state = latest;
+        rows.count = latest.count;
+        if (reordered) {
+            rows.invalidate();
+            tiles.notifyDataSetChanged(); pages.notifyDataSetChanged(); continuousPages.notifyDataSetChanged(); frames.notifyDataSetChanged();
+        } else if (latest.count > oldCount) {
+            tiles.notifyItemRangeInserted(oldCount, latest.count - oldCount);
+            pages.notifyItemRangeInserted(oldCount, latest.count - oldCount);
+            continuousPages.notifyItemRangeInserted(oldCount,latest.count-oldCount);
+            frames.notifyItemRangeInserted(oldCount,latest.count-oldCount);
+        }
+        if (anchor != null && rows.count > 0) {
+            if (reordered || waiting != anchor || !restoring) resolve(anchor);
+        } else if (rows.count == 0 && !latest.scanning) {
+            if(fromExplorer){
+                leaveExplorerReader("该来源当前没有可查看的图片");
+                return;
+            }
+            viewer = false; currentId = null;waiting=null;restoring=false;
+        }
+        refreshChrome();
+        findRequested();
+    }
+
+    /** An opaque deep link can arrive before its directory has been scanned. Only open an exact match. */
+    private void findRequested() {
+        if (requestedId==null || state==null || openLookup || lastOpenLookup==state.revision) return;
+        final String id=requestedId; final long revision=state.revision;
+        openLookup=true; lastOpenLookup=revision; requestedPosition=-1;
+        lookups.execute(()->{
+            int index=catalog.position(key,id);
+            runOnUiThread(()->{
+                if (destroyed) return;
+                openLookup=false;
+                if (!id.equals(requestedId)) return;
+                if (state.revision!=revision) { findRequested(); return; }
+                if (index>=0 && index<rows.count) {
+                    requestedPosition=index;
+                    openRequestedRow();
+                } else if (!state.scanning) {
+                    requestedId=null;
+                    if(fromExplorer)leaveExplorerReader("该图片已移除或访问权限已变更");
+                    else{
+                        android.widget.Toast.makeText(this,"当前目录已找不到该图片",android.widget.Toast.LENGTH_SHORT).show();
+                        refreshChrome();
+                    }
+                }
+            });
+        });
+    }
+
+    private void openRequestedRow() {
+        if (requestedId==null || requestedPosition<0 || state==null || lastOpenLookup!=state.revision) return;
+        Entry row=rows.get(requestedPosition);
+        // The two background queries can straddle a pruning transaction. A later catalog
+        // revision resolves the identity again; do not display another file in the meantime.
+        if (row!=null && requestedId.equals(row.id)) showPage(requestedPosition);
+    }
+
+    private void refreshChrome() {
+        if (pager == null || controls == null) return;
+        int n = rows.count;
+        boolean displayPage = viewer && n > 0;
+        boolean opening = !displayPage && (requestedId!=null || viewer && (state==null || state.scanning));
+        boolean reading = displayPage || opening;
+        mountReader(displayPage);
+        if(displayPage && reopenReader){reopenReader=false;root.post(()->{if(!destroyed && viewer)showReaderSettings();});}
+        if(displayPage && reopenRender){reopenRender=false;root.post(()->{if(!destroyed && viewer)showRenderSettings();});}
+        if (displayPage && reopenAdjustment) {
+            root.post(()->{ if(reopenAdjustment && !destroyed && !isFinishing() && viewer) {
+                reopenAdjustment=false; adjustments();
+            }});
+        }
+        if (appliedViewerStyle == null || appliedViewerStyle != reading) {
+            appliedViewerStyle = reading;
+            int paper=getColor(reading ? R.color.pb_viewer : R.color.pb_background);
+            int overlay=Color.argb(226,Color.red(paper),Color.green(paper),Color.blue(paper));
+            root.setBackgroundColor(paper);
+            topChrome.setBackgroundColor(reading ? overlay : getColor(R.color.pb_surface));
+            navigation.setBackgroundColor(overlay);
+            title.setTextColor(getColor(reading ? R.color.pb_on_viewer : R.color.pb_text));
+            Appearance.systemBars(this, reading);
+            if(reading){
+                getWindow().setStatusBarColor(Color.TRANSPARENT);
+                getWindow().setNavigationBarColor(Color.TRANSPARENT);
+            }else{
+                if(playback.playing())playback.stop();
+                if(getWindow().getColorMode()!=android.content.pm.ActivityInfo.COLOR_MODE_DEFAULT)
+                    getWindow().setColorMode(android.content.pm.ActivityInfo.COLOR_MODE_DEFAULT);
+            }
+        }
+        if (systemBack != null) systemBack.setEnabled(displayPage);
+        gridPane.setVisibility(reading ? View.GONE : View.VISIBLE);
+        if(!reading)positionGrid();
+        pager.setVisibility(displayPage&&!continuous()?View.VISIBLE:View.GONE);
+        stream.setVisibility(displayPage&&continuous()?View.VISIBLE:View.GONE);
+        boolean keep=displayPage && !readerOptions.flag("sleep",true);
+        if(keptAwake==null || keptAwake!=keep){
+            keptAwake=keep;
+            if(keep)getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
+        boolean hidden=opening || displayPage && !toolsVisible;
+        if (lastHidden==null || lastHidden!=hidden) {
+            lastHidden=hidden;
+            WindowInsetsControllerCompat bars=WindowCompat.getInsetsController(getWindow(),root);
+            bars.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            if (hidden) bars.hide(WindowInsetsCompat.Type.systemBars()); else bars.show(WindowInsetsCompat.Type.systemBars());
+            root.requestApplyInsets();
+        }
+        topChrome.setVisibility(hidden?View.GONE:View.VISIBLE);
+        toolHandle.setVisibility(displayPage && hidden?View.VISIBLE:View.GONE);
+        action.setVisibility(displayPage?View.GONE:View.VISIBLE);
+        adjust.setVisibility(displayPage?View.VISIBLE:View.GONE);
+        layoutChoice.setText(displayPage?"显示":listMode?"网格":"列表");
+        layoutChoice.setContentDescription(displayPage?"显示与旋转":listMode?"切换为缩略图网格":"切换为文件列表");
+        navigation.setVisibility(displayPage&&!hidden?View.VISIBLE:View.GONE);
+        positionBottomOverlays();
+        grid.setContentDescription(listMode?"图片列表":"图片网格");
+        film.setVisibility(readerOptions.film()?View.VISIBLE:View.GONE);
+        seek.setVisibility(readerOptions.seek()?View.VISIBLE:View.GONE);
+        empty.setVisibility(n == 0 || opening ? View.VISIBLE : View.GONE);
+        boolean scanning = state != null && state.scanning;
+        progress.setVisibility(hidden?View.GONE:scanning?View.VISIBLE:View.INVISIBLE);
+        String status = state == null ? "读取索引中" : state.status;
+        int index = readerIndex();
+        Entry selected = displayPage ? rows.peek(index) : null;
+        title.setText(displayPage && selected != null ? selected.name : sourceName);
+        subhead.setText((displayPage ? sourceName + "  ·  " : n + " 张图片  ·  ") + status);
+        empty.setText(opening ? "正在打开图片…" : scanning ? "正在查找目录及子目录中的图片…" : status + "\n当前索引中没有图片");
+        action.setText(scanning ? "取消" : "刷新");
+        action.setContentDescription(scanning ? "取消扫描" : "刷新目录");
+        if (!draggingSeek) {
+            seek.setMax(Math.max(0,n-1)); seek.setProgress(index);
+            pageCount.setText(n == 0 ? "" : (index + 1) + " / " + n);
+        }
+        if (displayPage && !hidden && readerOptions.film() && filmSelected!=index) {
+            int old=filmSelected; filmSelected=index;
+            film.post(()->{
+                if(destroyed || filmSelected!=index || index>=rows.count) return;
+                if(old>=0 && old<rows.count) frames.notifyItemChanged(old,"selection");
+                frames.notifyItemChanged(index,"selection");
+                ((LinearLayoutManager)film.getLayoutManager()).scrollToPositionWithOffset(index,Math.max(0,(film.getWidth()-dp(76))/2));
+            });
+        }
+        boolean boundary=!readerOptions.boundary().equals("none") || readerOptions.random();
+        prior.setEnabled(n>1 && (boundary || index>0)); next.setEnabled(n>1 && (boundary || index+1<n));
+        updateCaption();
+    }
+
+    private void pageLoaded(int first, int size) {
+        if (destroyed) return;
+        tiles.notifyItemRangeChanged(first, size);
+        pages.notifyItemRangeChanged(first, size);
+        continuousPages.notifyItemRangeChanged(first,size);
+        frames.notifyItemRangeChanged(first,size);
+        if(requestedId!=null && requestedPosition>=first && requestedPosition<first+size) openRequestedRow();
+        int i = readerIndex();
+        if (viewer && first <= i && i < first + size) {
+            Entry entry = rows.peek(i);
+            if (entry != null) currentId = entry.id;
+            refreshChrome();
+        }
+    }
+
+    private void showPage(int index) {
+        if (index < 0 || index >= rows.count) return;
+        requestedId=null;
+        toolsVisible=false;
+        filmSelected=-1;
+        abandonRestore(); viewer = true;
+        Entry e = rows.get(index);
+        currentId = e == null ? null : e.id;
+        moving=true;
+        try{setReaderPosition(index,false,0);}finally{moving=false;}
+        refreshChrome();
+        readerList().post(this::recordVisible);
+    }
+
+    @Override public void onBackPressed() {
+        if(fromExplorer){finish();return;}
+        if (viewer && rows != null) {
+            abandonRestore(); viewer = false;
+            toolsVisible=false;
+            playback.stop();
+            getWindow().setColorMode(android.content.pm.ActivityInfo.COLOR_MODE_DEFAULT);
+            int index = readerIndex();
+            Entry selected=rows.peek(index);
+            // A list can display fewer entries than the corresponding grid. Keep the
+            // returned photo as anchor until a user scroll selects another area.
+            returnedPhoto=new Saved(false,selected==null?currentId:selected.id,index,0,null,0);
+            refreshChrome();
+            int first = layout.findFirstCompletelyVisibleItemPosition();
+            int last = layout.findLastCompletelyVisibleItemPosition();
+            if (index < first || index > last) layout.scrollToPositionWithOffset(index, 0);
+        } else super.onBackPressed();
+    }
+
+    private void leaveExplorerReader(String message) {
+        if(!isFinishing() && !destroyed){
+            android.widget.Toast.makeText(this,message,android.widget.Toast.LENGTH_SHORT).show();
+            finish();
+        }
+    }
+
+    private static final class Saved {
+        final boolean viewer;
+        final String gridId, viewId;
+        final int gridIndex, viewIndex, offset;
+        Saved(boolean viewer, String gridId, int gridIndex, int offset, String viewId, int viewIndex) {
+            this.viewer=viewer; this.gridId=gridId; this.gridIndex=gridIndex; this.offset=offset;
+            this.viewId=viewId; this.viewIndex=viewIndex;
+        }
+        Saved(Bundle b) { this(b.getBoolean("viewer"), b.getString("gridId"), b.getInt("gridIndex"),
+            b.getInt("offset"), b.getString("viewId"), b.getInt("viewIndex")); }
+        void save(Bundle b) {
+            b.putBoolean("viewer",viewer); b.putString("gridId",gridId); b.putInt("gridIndex",gridIndex);
+            b.putInt("offset",offset); b.putString("viewId",viewId); b.putInt("viewIndex",viewIndex);
+        }
+    }
+    private Saved capture() {
+        int i = Math.max(0, layout.findFirstVisibleItemPosition());
+        View v = layout.findViewByPosition(i);
+        Entry tile = rows.peek(i);
+        return new Saved(viewer, tile == null ? null : tile.id, i, v == null ? 0 : layout.getDecoratedTop(v) - grid.getPaddingTop(),
+            currentId, readerIndex());
+    }
+    private boolean restoring;
+    private void resolve(Saved anchor) {
+        waiting = anchor;
+        restoring = true;
+        int version = ++resolveVersion;
+        int user = userSelection;
+        lookups.execute(() -> {
+            int gi = anchor.gridId == null ? -1 : catalog.position(key, anchor.gridId);
+            int vi = !anchor.viewer || anchor.viewId == null ? -1 : catalog.position(key, anchor.viewId);
+            runOnUiThread(() -> {
+                if (destroyed || user != userSelection || version != resolveVersion || rows.count == 0) return;
+                restoring = false;
+                waiting = null;
+                layout.scrollToPositionWithOffset(clampIndex(gi, anchor.gridIndex), anchor.offset);
+                if (anchor.viewer) {
+                    if(fromExplorer && anchor.viewId!=null && vi<0){
+                        if(state!=null && state.scanning)waiting=anchor;
+                        else leaveExplorerReader("该图片已移除或访问权限已变更");
+                        return;
+                    }
+                    if(key.startsWith("media.") && anchor.viewId!=null && vi<0) {
+                        viewer=false;currentId=null;toolsVisible=false;refreshChrome();return;
+                    }
+                    viewer = true;
+                    refreshChrome();
+                    setReaderPosition(clampIndex(vi,anchor.viewIndex),false,continuous()?streamOffset:0);
+                    refreshChrome();
+                }
+            });
+        });
+    }
+    private int clampIndex(int found, int fallback) {
+        return Math.max(0, Math.min(rows.count - 1, found < 0 ? fallback : found));
+    }
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        if (rows == null) return;
+        (waiting!=null?waiting:!viewer && returnedPhoto!=null?returnedPhoto:capture()).save(out);
+        out.putBoolean("toolsVisible",toolsVisible);
+        out.putInt("streamOffset",streamOffset);
+        out.putBoolean("readerDialog",readerDialog!=null && readerDialog.isShowing());
+        out.putBoolean("renderDialog",renderDialog!=null && renderDialog.isShowing());
+        out.putString("deleteKey",pendingDeleteKey);out.putString("deleteId",pendingDeleteId);
+        out.putBoolean("deleteInFlight",session.deletion.busy());
+        out.putBoolean("sliding",resumeSlideshow || playback.playing());
+        RandomReading.History history=session.random.snapshot();
+        out.putStringArrayList("randomIds",history.ids);out.putInt("randomCursor",history.cursor);
+        out.putBoolean("adjustmentOpen",adjustmentDialog!=null || reopenAdjustment);
+        out.putString("orientationPref",appliedOrientation);
+        out.putString("pendingOpen",requestedId);
+        if (currentId!=null && !prefs.rememberRotation()) {
+            out.putString("angleId",currentId); out.putInt("angle",angle(currentId));
+        }
+        saveCurrentZoom();
+        out.putString("zoomId", zoomId); out.putFloatArray("zoom", savedZoom);
+    }
+    private void saveCurrentZoom() {
+        if (!viewer) return;
+        RecyclerView inner = readerList();
+        RecyclerView.ViewHolder holder = inner.findViewHolderForAdapterPosition(readerIndex());
+        if (!(holder instanceof FullHolder)) return;
+        FullHolder full = (FullHolder)holder;
+        if (full.id == null || (waiting != null && waiting.viewId != null && !full.id.equals(waiting.viewId))) return;
+        zoomId = full.id;
+        savedZoom = full.image.snapshot();
+    }
+    @Override protected void onDestroy() {
+        destroyed = true;
+        if(playback!=null)playback.close();
+        for(AlertDialog dialog:new AlertDialog[]{readerDialog,renderDialog,menuDialog,deleteDialog})if(dialog!=null)dialog.dismiss();
+        if(adjustmentDialog!=null) adjustmentDialog.dismiss();
+        if (systemBack != null) systemBack.setEnabled(false);
+        if (catalog != null) catalog.unlisten(changes);
+        if (rows != null) rows.close();
+        if (dimensions!=null) dimensions.close();
+        lookups.shutdownNow();
+        super.onDestroy();
+    }
+
+    private static final class Square extends FrameLayout {
+        Square(Context c) { super(c); }
+        @Override protected void onMeasure(int widthSpec, int heightSpec) {
+            super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthSpec), MeasureSpec.EXACTLY));
+        }
+    }
+    private final class TileHolder extends RecyclerView.ViewHolder {
+        final ImageView image;
+        final TextView name, meta;
+        TileHolder(FrameLayout cell,boolean list) {
+            super(cell);
+            cell.setPadding(dp(2),dp(2),dp(2),dp(2));
+            image = new ImageView(GalleryActivity.this);
+            image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            image.setBackgroundColor(getColor(R.color.pb_placeholder));
+            name = text(list?16:12, R.color.pb_text);
+            name.setBackgroundColor(getColor(R.color.pb_surface));
+            name.setPadding(dp(7), dp(3), dp(5), dp(3));
+            if (list) {
+                cell.setBackgroundColor(getColor(R.color.pb_surface));
+                cell.setLayoutParams(new RecyclerView.LayoutParams(-1,dp(76)));
+                FrameLayout.LayoutParams thumb=new FrameLayout.LayoutParams(dp(68),dp(68),Gravity.START|Gravity.CENTER_VERTICAL);
+                thumb.setMarginStart(dp(5)); cell.addView(image,thumb);
+                LinearLayout lines=new LinearLayout(GalleryActivity.this);
+                lines.setOrientation(LinearLayout.VERTICAL);
+                lines.setGravity(Gravity.CENTER_VERTICAL);
+                FrameLayout.LayoutParams body=new FrameLayout.LayoutParams(-1,-1);
+                body.setMarginStart(dp(80)); body.setMarginEnd(dp(8));
+                cell.addView(lines,body);
+                lines.addView(name); meta=text(12,R.color.pb_secondary);
+                meta.setPadding(dp(7),0,dp(5),0); lines.addView(meta);
+            } else {
+                meta=null; cell.addView(image,-1,-1);
+                cell.addView(name, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+            }
+            cell.setForeground(feedback(R.color.pb_accent, null));
+            cell.setOnClickListener(v -> showPage(getBindingAdapterPosition()));
+            cell.setFocusable(true);
+        }
+    }
+    private final class GridAdapter extends RecyclerView.Adapter<TileHolder> {
+        @Override public int getItemCount() { return rows.count; }
+        @Override public int getItemViewType(int position) { return listMode?1:0; }
+        @Override public TileHolder onCreateViewHolder(ViewGroup parent, int type) {
+            return new TileHolder(type==1?new FrameLayout(GalleryActivity.this):new Square(GalleryActivity.this),type==1);
+        }
+        @Override public void onBindViewHolder(TileHolder h, int position) {
+            Entry e = rows.get(position);
+            if (e == null) {
+                images.clear(h.image); h.image.setImageDrawable(null); h.name.setText("");
+                if(h.meta!=null) h.meta.setText("");
+                h.itemView.setContentDescription("载入图片");
+            } else {
+                h.name.setText(e.name);
+                if(h.meta!=null) {
+                    String parent=e.parentName==null || e.parentName.isEmpty()?sourceName:e.parentName;
+                    h.meta.setText(e.size<0?parent:parent+"  ·  "+android.text.format.Formatter.formatShortFileSize(GalleryActivity.this,e.size));
+                }
+                h.itemView.setContentDescription("打开 " + e.name);
+                PhotoRequests.thumbnail(images, new PhotoRequests.Photo(key,e,state.generation)).into(h.image);
+            }
+        }
+        @Override public void onViewRecycled(TileHolder h) { images.clear(h.image); }
+    }
+
+    private final class FilmHolder extends RecyclerView.ViewHolder {
+        final ImageView image;
+        FilmHolder(FrameLayout cell) {
+            super(cell);
+            cell.setLayoutParams(new RecyclerView.LayoutParams(dp(76),-1));
+            cell.setPadding(dp(3),dp(3),dp(3),dp(3));
+            image=new ImageView(GalleryActivity.this); image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            image.setBackgroundColor(getColor(R.color.pb_placeholder)); cell.addView(image,-1,-1);
+            cell.setFocusable(true); cell.setOnClickListener(v->go(getBindingAdapterPosition(),false));
+        }
+        void mark(int index) {
+            boolean selected=index==readerIndex();
+            itemView.setSelected(selected);
+            itemView.setBackgroundColor(getColor(selected?R.color.pb_accent:R.color.pb_viewer));
+        }
+    }
+    private final class FilmAdapter extends RecyclerView.Adapter<FilmHolder> {
+        public int getItemCount() { return rows.count; }
+        public FilmHolder onCreateViewHolder(ViewGroup parent,int type) { return new FilmHolder(new FrameLayout(GalleryActivity.this)); }
+        public void onBindViewHolder(FilmHolder h,int index) {
+            Entry e=rows.get(index); h.mark(index);
+            h.itemView.setContentDescription(e==null?"载入第 "+(index+1)+" 张":"第 "+(index+1)+" 张，"+e.name);
+            if (e==null) { images.clear(h.image); h.image.setImageDrawable(null); }
+            else PhotoRequests.thumbnail(images,new PhotoRequests.Photo(key,e,state.generation)).into(h.image);
+        }
+        @Override public void onBindViewHolder(FilmHolder h,int i,java.util.List<Object> payloads) {
+            if(payloads.isEmpty()) onBindViewHolder(h,i); else h.mark(i);
+        }
+        public void onViewRecycled(FilmHolder h) { images.clear(h.image); }
+    }
+
+    private final class FullHolder extends RecyclerView.ViewHolder {
+        final ZoomImage image;
+        final Button retry;
+        final boolean longPage;
+        int pixelW,pixelH;
+        String id,measuring,measured;
+        Object request;
+        long failedAt=-1;
+        Entry entry;
+        FullHolder(FrameLayout frame,boolean longPage) {
+            super(frame);
+            this.longPage=longPage;
+            frame.setLayoutParams(new ViewGroup.LayoutParams(-1,-1));
+            image = new ZoomImage(GalleryActivity.this);
+            image.onReleased(()->{ if(updateAfterGesture) root.post(GalleryActivity.this::update); });
+            image.onGesture((x,y,twice)->{
+                if (!viewer || continuous()!=longPage || getBindingAdapterPosition()<0) return;
+                if(longPage)streamIndex=getBindingAdapterPosition();
+                if(getBindingAdapterPosition()!=readerIndex())return;
+                String act=twice?readerOptions.twice():readerOptions.single();
+                act=switch(act){
+                    case "sides" -> x<1f/3f?"prev":x>2f/3f?"next":"tools";
+                    case "vertical" -> y<1f/3f?"prev":y>2f/3f?"next":"tools";
+                    case "reverse" -> x<1f/3f?"next":x>2f/3f?"prev":"tools";
+                    case "forward" -> x<.28f?"prev":"next";
+                    default -> act;
+                };
+                switch(act){case "prev"->move(-1);case "next"->move(1);case "zoom"->image.zoomAt(x,y);case "tools"->toggleTools();default->{}}
+            });
+            frame.addView(image, -1, -1);
+            retry = button("原图读取失败 · 重试", () -> {
+                int i = getBindingAdapterPosition();
+                if (i != RecyclerView.NO_POSITION) { failedAt=-1; (longPage?continuousPages:pages).notifyItemChanged(i); }
+            });
+            retry.setTextColor(getColor(R.color.pb_on_accent));
+            GradientDrawable fill = new GradientDrawable();
+            fill.setCornerRadius(dp(10));
+            fill.setColor(getColor(R.color.pb_accent));
+            retry.setBackground(feedback(R.color.pb_on_accent, fill));
+            frame.addView(retry, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL));
+            retry.setVisibility(View.GONE);
+        }
+        void streamSize(Drawable d) {
+            if(!longPage)return;
+            boolean horizontal="horizontal".equals(flow);
+            float ratio=d==null || d.getIntrinsicHeight()<=0?1.3f:d.getIntrinsicWidth()/(float)d.getIntrinsicHeight();
+            if(angle(id)%180!=0)ratio=1/ratio;
+            int w=Math.max(dp(100),panel.getWidth()), h=Math.max(dp(100),panel.getHeight());
+            int width=horizontal?Math.max(dp(60),Math.min(3*w,Math.round(h*ratio))):-1;
+            int height=horizontal?-1:Math.max(dp(60),Math.min(3*h,Math.round(w/Math.max(.01f,ratio))));
+            ViewGroup.LayoutParams lp=itemView.getLayoutParams();
+            if(lp==null)itemView.setLayoutParams(new RecyclerView.LayoutParams(width,height));
+            else if(lp.width!=width || lp.height!=height){
+                // RecyclerView stores its owning ViewHolder in this exact LayoutParams instance.
+                // Mutate the dimensions without replacing its internal attachment metadata.
+                lp.width=width;lp.height=height;itemView.requestLayout();
+            }
+        }
+    }
+    private RippleDrawable feedback(int tint, Drawable surface) {
+        int color = getColor(tint);
+        int overlay = Color.argb(48, Color.red(color), Color.green(color), Color.blue(color));
+        return new RippleDrawable(ColorStateList.valueOf(overlay), surface,
+            surface == null ? new ColorDrawable(color) : null);
+    }
+    private final class ViewerAdapter extends RecyclerView.Adapter<FullHolder> {
+        private final boolean longPage;
+        ViewerAdapter(boolean longPage){this.longPage=longPage;}
+        @Override public int getItemCount() { return rows.count; }
+        @Override public FullHolder onCreateViewHolder(ViewGroup parent, int type) {
+            return new FullHolder(new FrameLayout(GalleryActivity.this),longPage);
+        }
+        @Override public void onBindViewHolder(FullHolder h, int position) {
+            Entry e = rows.get(position);
+            h.entry=e;
+            if(longPage)h.streamSize(h.image.getDrawable());
+            h.retry.setVisibility(View.GONE);
+            if (e == null) {
+                images.clear(h.image); h.image.setImageDrawable(null); h.id = null;
+                h.request=null; h.measuring=null; h.measured=null; h.failedAt=-1; return;
+            }
+            if (!e.id.equals(h.id)) {
+                images.clear(h.image);
+                h.image.setImageDrawable(null);
+                h.request=null; h.measuring=null; h.measured=null; h.failedAt=-1;h.pixelW=0;h.pixelH=0;
+                h.id=e.id;
+                stylePage(h);
+                h.image.restore(e.id.equals(zoomId) ? savedZoom : null);
+                if (e.id.equals(zoomId)) { zoomId = null; savedZoom = null; }
+            }
+            h.id = e.id;
+            stylePage(h);
+            h.image.setContentDescription(e.name);
+            int width = panel.getWidth(), height = panel.getHeight();
+            if (width <= 0 || height <= 0) {
+                h.image.post(() -> {
+                    if (!destroyed && e.id.equals(h.id) && h.getBindingAdapterPosition() >= 0)
+                        (longPage?continuousPages:pages).notifyItemChanged(h.getBindingAdapterPosition());
+                });
+                return;
+            }
+            PhotoRequests.full(images, new PhotoRequests.Photo(key,e,state.generation), h.image, width, height,
+                new RequestListener<Drawable>() {
+                    @Override public boolean onLoadFailed(GlideException err, Object model, Target<Drawable> target, boolean first) {
+                        if (e.id.equals(h.id)){h.retry.setVisibility(View.VISIBLE);h.image.post(GalleryActivity.this::recordVisible);}
+                        return false;
+                    }
+                    @Override public boolean onResourceReady(Drawable d, Object model, Target<Drawable> target, DataSource src, boolean first) {
+                        if (e.id.equals(h.id)){
+                            h.retry.setVisibility(View.GONE);
+                            h.image.post(()->{if(!destroyed && e.id.equals(h.id)){
+                                h.streamSize(d);stylePage(h);recordVisible();
+                            }});
+                        }
+                        return false;
+                    }
+                });
+        }
+        @Override public void onViewRecycled(FullHolder h) {
+            images.clear(h.image);h.image.setImageDrawable(null); h.id=null; h.entry=null; h.request=null; h.measuring=null; h.measured=null; h.failedAt=-1;
+        }
+    }
+}
