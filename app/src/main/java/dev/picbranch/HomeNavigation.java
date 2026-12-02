@@ -96,10 +96,7 @@ final class HomeNavigation extends GlassPane {
             int tint=Appearance.color(getContext(),selected?R.color.pb_accent:R.color.pb_secondary);
             label.setTextColor(tint);
             icon.setImageTintList(ColorStateList.valueOf(tint));
-            GradientDrawable fill=new GradientDrawable();
-            fill.setCornerRadius(dp(13));
-            fill.setColor(selected?Appearance.color(getContext(),R.color.pb_soft):0);
-            icon.setBackground(fill);
+            icon.setBackground(selected?GlassPane.surface(getContext(),13,GlassPane.Layer.SELECTED):null);
             GradientDrawable mask=new GradientDrawable();
             mask.setColor(0xffffffff);mask.setCornerRadius(dp(18));
             setBackground(new RippleDrawable(ColorStateList.valueOf(

@@ -81,7 +81,7 @@ final class HomeFieldOptions extends RecyclerView {
             @Override public void onSelectedChanged(ViewHolder holder,int action){
                 super.onSelectedChanged(holder,action);
                 if(holder!=null && action==ItemTouchHelper.ACTION_STATE_DRAG)
-                    holder.itemView.setBackground(GlassPane.surface(host,9,.98f));
+                    holder.itemView.setBackground(GlassPane.surface(host,9,GlassPane.Layer.FLOATING,false));
             }
             @Override public void clearView(RecyclerView view,ViewHolder holder){
                 super.clearView(view,holder);

@@ -6,7 +6,6 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -14,6 +13,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import dev.picbranch.R;
+import dev.picbranch.GlassPane;
 import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -71,10 +71,9 @@ public final class BackgroundChoices extends LinearLayout {
     private void refresh(){
         for(int i=0;i<3;i++){
             boolean chosen=current.get().equals(MODES[i]);
-            GradientDrawable border=new GradientDrawable();border.setCornerRadius(dp(8));
-            border.setColor(Appearance.color(activity,R.color.pb_surface));
-            border.setStroke(dp(chosen?3:1),Appearance.color(activity,chosen?R.color.pb_accent:R.color.pb_divider));
-            cards[i].setSelected(chosen);cards[i].setBackground(border);samples[i].invalidate();
+            cards[i].setSelected(chosen);
+            cards[i].setBackground(GlassPane.surface(activity,8,chosen?GlassPane.Layer.SELECTED:GlassPane.Layer.CONTROL));
+            samples[i].invalidate();
         }
     }
     private static final class Sample extends View {

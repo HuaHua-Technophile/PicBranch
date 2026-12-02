@@ -15,6 +15,7 @@ import dev.picbranch.App;
 import dev.picbranch.Catalog;
 import dev.picbranch.DeviceUi;
 import dev.picbranch.FixtureGrantTest;
+import dev.picbranch.GlassPane;
 import dev.picbranch.core.Entry;
 import java.util.HashMap;
 import java.util.Map;
@@ -66,7 +67,10 @@ public final class ActualCaptionTest {
         }
     }
     private static boolean text(View v,String expected){
-        if(v instanceof TextView && v.isShown() && expected.contentEquals(((TextView)v).getText()))return true;
+        if(v instanceof TextView && v.isShown() && expected.contentEquals(((TextView)v).getText())){
+            assertTrue(v.getParent() instanceof GlassPane);
+            return true;
+        }
         if(v instanceof ViewGroup){
             ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++)if(text(g.getChildAt(i),expected))return true;
         }

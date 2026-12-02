@@ -158,6 +158,7 @@ public final class ShelfPresentationTest {
             waitUi(lifecycle,()->holder(list[0],1)!=null&&!holder(list[0],1).tiled);
             lifecycle.onActivity(a->{
                 ShelfAlbums.AlbumHolder row=holder(list[0],1);
+                ThemeDeviceTest.assertPanelLightweight(row.itemView);
                 assertEquals(View.GONE,row.title.getVisibility());
                 assertEquals(View.VISIBLE,row.location.getVisibility());
                 assertEquals(View.VISIBLE,row.count.getVisibility());

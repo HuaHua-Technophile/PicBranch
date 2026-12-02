@@ -36,6 +36,11 @@ public final class AppearanceNavigationDeviceTest {
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(intent(app,SettingsActivity.class))){
             assertEquals("system",Appearance.mode(app));assertEquals("system",Appearance.accent(app));
+            await(screen,"主题区完成布局",a->settingLabel(a,"主题").isLaidOut() && settingLabel(a,"首页视图").isLaidOut());
+            screen.onActivity(a->{
+                ThemeDeviceTest.assertPanelLightweight((View)settingLabel(a,"主题").getParent().getParent());
+                ThemeDeviceTest.assertPanelLightweight((View)settingLabel(a,"首页视图").getParent());
+            });
             chooseMode(screen,"亮色",0xfff6f7f1);
             chooseMode(screen,"暗色",0xff14161a);
             chooseMode(screen,"纯黑",0xff000000);
@@ -134,8 +139,11 @@ public final class AppearanceNavigationDeviceTest {
         return find(a.getWindow().getDecorView(),v->v instanceof HomeNavigation);
     }
     private static void clickRow(Activity a,String name){
-        View label=find(a.getWindow().getDecorView(),v->v instanceof TextView t && name.contentEquals(t.getText()));
+        View label=settingLabel(a,name);
         assertNotNull(name,label);assertTrue(((View)label.getParent()).performClick());
+    }
+    private static View settingLabel(Activity a,String name){
+        return find(a.getWindow().getDecorView(),v->v instanceof TextView t && name.contentEquals(t.getText()));
     }
     private static View dialogText(String name){
         for(View root:WindowInspector.getGlobalWindowViews()){

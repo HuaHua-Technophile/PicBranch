@@ -22,6 +22,24 @@ import java.util.List;
 
 /** A frosted surface over a sibling scene. Its contents remain sharp and interactive. */
 public class GlassPane extends LinearLayout {
+    public enum Layer {
+        CHROME(.40f,.42f,.58f,.60f),
+        DIALOG(.43f,.37f,.59f,.59f),
+        PANEL(.32f,.30f),
+        FLOATING(.44f,.45f,.58f,.60f),
+        CONTROL(.12f,.12f),
+        SELECTED(.22f,.23f);
+
+        final float light,dark,lightFallback,darkFallback;
+        Layer(float light,float dark){this(light,dark,light,dark);}
+        Layer(float light,float dark,float lightFallback,float darkFallback){
+            this.light=light;this.dark=dark;this.lightFallback=lightFallback;this.darkFallback=darkFallback;
+        }
+        float opacity(boolean lightTheme,boolean blurred){
+            return lightTheme?(blurred?light:lightFallback):(blurred?dark:darkFallback);
+        }
+    }
+
     private final int radius;
     private final Path mask=new Path();
     private final GradientDrawable translucent, fallback;
@@ -31,10 +49,14 @@ public class GlassPane extends LinearLayout {
     private boolean unsupported;
 
     public GlassPane(Context context,int radiusDp) {
+        this(context,radiusDp,Layer.CHROME);
+    }
+
+    public GlassPane(Context context,int radiusDp,Layer layer) {
         super(context);
         radius=dp(context,radiusDp);
-        translucent=surface(context,radiusDp,Appearance.light(context)?.56f:.61f);
-        fallback=surface(context,radiusDp,.76f);
+        translucent=surface(context,radiusDp,layer,true);
+        fallback=surface(context,radiusDp,layer,false);
         setWillNotDraw(false);
         setOutlineProvider(new ViewOutlineProvider(){
             @Override public void getOutline(View view,Outline outline) {
@@ -79,18 +101,25 @@ public class GlassPane extends LinearLayout {
         } finally { canvas.restoreToCount(saved); }
     }
 
-    public static GradientDrawable surface(Context context,int radiusDp,float opacity){
+    public static GradientDrawable surface(Context context,int radiusDp,Layer layer){
+        return surface(context,radiusDp,layer,true);
+    }
+
+    static GradientDrawable surface(Context context,int radiusDp,Layer layer,boolean blurred){
         boolean light=Appearance.light(context);
         int paper=Appearance.color(context,R.color.pb_surface);
         int accent=Appearance.color(context,R.color.pb_accent);
+        boolean selected=layer==Layer.SELECTED;
+        if(selected)paper=ColorUtils.blendARGB(paper,accent,.55f);
         int highlight=ColorUtils.blendARGB(paper,light?Color.WHITE:accent,light?.55f:.14f);
         int low=ColorUtils.blendARGB(paper,accent,light?.07f:.045f);
-        int alpha=Math.round(opacity*255);
+        int alpha=Math.round(layer.opacity(light,blurred)*255);
         GradientDrawable panel=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[]{ColorUtils.setAlphaComponent(highlight,alpha),ColorUtils.setAlphaComponent(low,alpha)});
         panel.setCornerRadius(dp(context,radiusDp));
-        panel.setStroke(dp(context,1),ColorUtils.blendARGB(
-                Appearance.color(context,R.color.pb_divider),light?Color.WHITE:accent,light?.47f:.16f));
+        int rim=selected?accent:ColorUtils.blendARGB(
+                Appearance.color(context,R.color.pb_divider),light?Color.WHITE:accent,light?.47f:.16f);
+        panel.setStroke(dp(context,selected?2:1),ColorUtils.setAlphaComponent(rim,selected?216:150));
         return panel;
     }
 

@@ -119,7 +119,7 @@ final class HistoryPane extends FrameLayout {
             line.setPadding(dp(8),dp(7),dp(9),dp(7));
             line.setFocusable(true);
             line.setBackground(new RippleDrawable(ColorStateList.valueOf(host.ink(R.color.pb_ripple)),
-                    GlassPane.surface(host,15,.90f),null));
+                    GlassPane.surface(host,15,GlassPane.Layer.PANEL),null));
             GradientDrawable thumbnail=new GradientDrawable();
             thumbnail.setColor(host.ink(R.color.pb_placeholder));thumbnail.setCornerRadius(dp(9));
             cover.setBackground(thumbnail);cover.setClipToOutline(true);

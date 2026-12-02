@@ -24,6 +24,7 @@ import android.view.ViewGroup;
 import android.view.MotionEvent;
 import android.view.Window;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.view.inspector.WindowInspector;
 import android.widget.EditText;
 import android.widget.ImageButton;
@@ -97,7 +98,9 @@ public final class ThemeDeviceTest {
                     assertEquals(bottom.getTop(),button.getTop());
                 }
                 assertEquals(4,((ViewGroup)bottom.getParent()).getChildCount());
+                assertPaneLightweight((GlassPane)bottom.getParent());
                 View top=icon(content(a),"缩略图画册");
+                assertPaneLightweight((GlassPane)top.getParent());
                 for(String label:new String[]{"位置索引","首页显示"}){
                     ImageButton action=(ImageButton)icon(content(a),label);
                     assertSame(top.getParent(),action.getParent());
@@ -119,7 +122,7 @@ public final class ThemeDeviceTest {
                 for(View root:WindowInspector.getGlobalWindowViews()){
                     View ratio=find(root,v->v.isShown() && "1:1".equals(v.getContentDescription()));
                     if(ratio==null || !ratio.isLaidOut())continue;
-                    assertTranslucentGlass(surface(root,false),expectedMode(a));
+                    assertTranslucentGlass(root,expectedMode(a));
                     int tile=surface(ratio,false);
                     assertTrue("预览卡片保留后方画面",Color.alpha(tile)>0 && Color.alpha(tile)<96);
                     return text(root,"完成").performClick();
@@ -147,7 +150,7 @@ public final class ThemeDeviceTest {
                     View smb = find(root, v -> v.isShown()
                             && "连接 SMB 共享，访问电脑或 NAS 上的共享目录".equals(v.getContentDescription()));
                     if (smb != null && smb.isLaidOut()){
-                        assertTranslucentGlass(surface(root,false),night[0]);
+                        assertTranslucentGlass(root,night[0]);
                         int row=surface(smb,false);
                         assertTrue("连接选项保留后方画面",Color.alpha(row)>0 && Color.alpha(row)<96);
                         return smb.performClick();
@@ -214,8 +217,7 @@ public final class ThemeDeviceTest {
             View row=find(root,v->v.isShown() && v instanceof TextView t && option.contentEquals(t.getText())
                     && v.getParent() instanceof ListView);
             if(row==null || !row.isLaidOut())continue;
-            int background=surface(row,false);
-            assertTranslucentGlass(background,dark);
+            assertTranslucentGlass(row,dark);
             ListView list=(ListView)row.getParent();
             int index=list.getPositionForView(row);
             return list.performItemClick(row,index,list.getItemIdAtPosition(index));
@@ -250,7 +252,10 @@ public final class ThemeDeviceTest {
                 await(screen,"看图及工具栏",6000,a -> {
                     View handle=find(content(a),v -> v.isShown()
                             && "显示看图工具".equals(v.getContentDescription()));
-                    if (handle!=null) handle.performClick();
+                    if (handle!=null && handle.isLaidOut() && handle.getWidth()>0){
+                        assertPaneLightweight((GlassPane)handle.getParent());
+                        handle.performClick();
+                    }
                     return selected(a);
                 });
                 await(screen,"96×64 原图",5000,a -> zoom(a) > .98f);
@@ -358,8 +363,7 @@ public final class ThemeDeviceTest {
         assertNotNull(root);
         TextView label = text(root,"服务器地址");
         assertEquals("表单标签色",dark ? DARK_TEXT : LIGHT_TEXT,label.getCurrentTextColor());
-        int background = surface(label,false);
-        assertTranslucentGlass(background,dark);
+        assertTranslucentGlass(label,dark);
         for (String name : new String[]{"用户名","密码","共享名称","端口"}) {
             EditText input = field(root,name);
             float luminance = Color.luminance(input.getCurrentTextColor());
@@ -367,10 +371,27 @@ public final class ThemeDeviceTest {
         }
         text(root,"连接 SMB 共享"); text(root,"取消"); text(root,"打开目录");
     }
-    private static void assertTranslucentGlass(int background,boolean dark){
+    private static void assertTranslucentGlass(View view,boolean dark){
+        int background=surface(view,false);
         int alpha=Color.alpha(background);
-        assertTrue("玻璃底色透明度为 "+alpha,alpha>=110 && alpha<=188);
+        boolean blur=Build.VERSION.SDK_INT>=31 && view.getContext().getSystemService(WindowManager.class).isCrossWindowBlurEnabled();
+        assertTrue("玻璃底色不透明度为 "+alpha,blur?alpha>=92 && alpha<=112:alpha>=145 && alpha<=156);
         assertTrue(dark?Color.luminance(background)<.12f:Color.luminance(background)>=.75f);
+    }
+    static void assertPanelLightweight(View panel){
+        int alpha=Color.alpha(surface(panel,false));
+        assertTrue("卡片底色不透明度为 "+alpha,alpha>=72 && alpha<=86);
+    }
+    private static void assertPaneLightweight(GlassPane pane){
+        assertTrue(pane.getWidth()>0 && pane.getHeight()>0);
+        Bitmap one=Bitmap.createBitmap(1,1,Bitmap.Config.ARGB_8888);
+        try{
+            Canvas canvas=new Canvas(one);
+            canvas.translate(-pane.getWidth()/2f,-pane.getHeight()/2f);
+            pane.onDraw(canvas);
+            int alpha=Color.alpha(one.getPixel(0,0));
+            assertTrue("浮层的兼容底色不透明度为 "+alpha,alpha>=145 && alpha<=156);
+        }finally{one.recycle();}
     }
     private static int surface(View view) {
         return surface(view,true);

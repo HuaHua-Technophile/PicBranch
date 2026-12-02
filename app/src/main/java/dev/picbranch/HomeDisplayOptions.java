@@ -11,7 +11,6 @@ import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.view.Gravity;
@@ -135,12 +134,7 @@ final class HomeDisplayOptions {
     }
 
     private static Drawable card(Activity a,boolean selected){
-        GradientDrawable card=new GradientDrawable();
-        card.setCornerRadius(dp(a,10));
-        int fill=Appearance.color(a,selected?R.color.pb_accent:R.color.pb_surface);
-        card.setColor(ColorUtils.setAlphaComponent(fill,selected?68:38));
-        card.setStroke(dp(a,selected?2:1),Appearance.color(a,selected?R.color.pb_accent:R.color.pb_divider));
-        return card;
+        return GlassPane.surface(a,10,selected?GlassPane.Layer.SELECTED:GlassPane.Layer.CONTROL);
     }
 
     private static Drawable columns(Activity a,int count){

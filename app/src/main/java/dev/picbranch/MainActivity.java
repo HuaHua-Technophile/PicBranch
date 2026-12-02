@@ -25,7 +25,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.recyclerview.widget.RecyclerView;
-import androidx.core.graphics.ColorUtils;
 import dev.picbranch.source.Sources;
 import dev.picbranch.ui.GalleryActivity;
 import java.io.IOException;
@@ -111,7 +110,7 @@ public final class MainActivity extends BranchActivity {
         header.addView(albumMode, iconLayout());
         header.addView(locationMode, iconLayout());
         displayMode=iconButton(R.drawable.ic_home_display,"首页显示",this::showShelfOptions);
-        styleIcon(displayMode,android.R.color.transparent,R.color.pb_text);
+        styleIcon(displayMode,false,R.color.pb_text);
         header.addView(displayMode,iconLayout());
         FrameLayout.LayoutParams top=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);
         top.topMargin=dp(4);chrome.addView(header,top);
@@ -257,7 +256,7 @@ public final class MainActivity extends BranchActivity {
         row.setPaddingRelative(dp(10), dp(8), dp(10), dp(8));
         row.setMinimumHeight(dp(62));
         row.setBackground(new RippleDrawable(ColorStateList.valueOf(ink(R.color.pb_ripple)),
-                GlassPane.surface(this,14,.16f),null));
+                GlassPane.surface(this,14,GlassPane.Layer.CONTROL),null));
         row.setFocusable(true);
         row.setContentDescription(name + "，" + hint);
         row.setOnClickListener(v -> { dialog.dismiss(); action.run(); });
@@ -265,9 +264,7 @@ public final class MainActivity extends BranchActivity {
         glyph.setImageResource(icon);
         glyph.setScaleType(ImageView.ScaleType.CENTER);
         glyph.setImageTintList(ColorStateList.valueOf(ink(R.color.pb_accent)));
-        GradientDrawable glyphSurface=surface(R.color.pb_soft,12,false);
-        glyphSurface.setColor(ColorUtils.setAlphaComponent(ink(R.color.pb_soft),130));
-        glyph.setBackground(glyphSurface);
+        glyph.setBackground(GlassPane.surface(this,12,GlassPane.Layer.SELECTED));
         row.addView(glyph, new LinearLayout.LayoutParams(dp(42), dp(42)));
         LinearLayout labels = column();
         labels.setImportantForAccessibility(LinearLayout.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
@@ -395,31 +392,21 @@ public final class MainActivity extends BranchActivity {
     private LinearLayout.LayoutParams iconLayout() {
         return new LinearLayout.LayoutParams(dp(48), dp(48));
     }
-    private GradientDrawable surface(int color, int radius, boolean stroke) {
-        GradientDrawable shape = new GradientDrawable();
-        shape.setColor(ink(color));
-        shape.setCornerRadius(dp(radius));
-        if (stroke) shape.setStroke(dp(1), ink(R.color.pb_divider));
-        return shape;
-    }
-    private RippleDrawable feedback(int color, int radius, boolean stroke) {
-        GradientDrawable mask = new GradientDrawable();
-        mask.setColor(Color.WHITE);
-        mask.setCornerRadius(dp(radius));
-        return new RippleDrawable(ColorStateList.valueOf(ink(R.color.pb_ripple)),
-                surface(color, radius, stroke), mask);
-    }
     void showHomeMode(boolean grid) {
         selectMode(albumMode, grid);
         selectMode(locationMode, !grid);
     }
     private void selectMode(ImageButton button, boolean selected) {
         button.setSelected(selected);
-        styleIcon(button, selected ? R.color.pb_soft : android.R.color.transparent,
-                selected ? R.color.pb_accent : R.color.pb_secondary);
+        styleIcon(button,selected,selected?R.color.pb_accent:R.color.pb_secondary);
     }
-    private void styleIcon(ImageButton button,int fill,int ink) {
+    private void styleIcon(ImageButton button,boolean selected,int ink) {
         button.setImageTintList(ColorStateList.valueOf(ink(ink)));
-        button.setBackground(new InsetDrawable(feedback(fill, 10, false),dp(7)));
+        GradientDrawable mask=new GradientDrawable();
+        mask.setColor(Color.WHITE);
+        mask.setCornerRadius(dp(10));
+        GradientDrawable fill=selected?GlassPane.surface(this,10,GlassPane.Layer.SELECTED):null;
+        RippleDrawable ripple=new RippleDrawable(ColorStateList.valueOf(ink(R.color.pb_ripple)),fill,mask);
+        button.setBackground(new InsetDrawable(ripple,dp(7)));
     }
 }

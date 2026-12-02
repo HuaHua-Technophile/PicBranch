@@ -181,7 +181,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             surface.setStroke(dp(1),color(R.color.pb_divider));
             surface.setCornerRadius(dp(16));
             card.setBackground(new RippleDrawable(ColorStateList.valueOf(color(R.color.pb_ripple)),
-                    tiled?surface:GlassPane.surface(host,16,.90f),null));
+                    tiled?surface:GlassPane.surface(host,16,GlassPane.Layer.PANEL),null));
             card.setClipToOutline(true);
 
             int ink=tiled?Color.WHITE:color(R.color.pb_text);
@@ -294,7 +294,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             plus.setBounds(0,0,dp(18),dp(18));plus.setTint(color(R.color.pb_accent));
             add.setCompoundDrawablesRelative(plus,null,null,null);add.setCompoundDrawablePadding(dp(5));
             add.setBackground(new RippleDrawable(ColorStateList.valueOf(color(R.color.pb_ripple)),
-                    GlassPane.surface(host,13,.93f),null));
+                    GlassPane.surface(host,13,GlassPane.Layer.CONTROL),null));
             add.setOnClickListener(v->actions.add());
             row.addView(add,new LinearLayout.LayoutParams(-2,-2));
             return new LabelHolder(row,label);
@@ -310,7 +310,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             }else{
                 label.setPadding(dp(12),dp(11),dp(12),dp(11));
                 label.setBackground(new RippleDrawable(ColorStateList.valueOf(color(R.color.pb_ripple)),
-                        GlassPane.surface(host,13,.90f),null));
+                        GlassPane.surface(host,13,GlassPane.Layer.PANEL),null));
             }
             RecyclerView.LayoutParams params=new RecyclerView.LayoutParams(-1,-2);
             if(!heading)params.setMargins(dp(3),0,dp(3),dp(5));

@@ -125,6 +125,7 @@ public final class GalleryActivity extends BranchActivity {
     private int requestedPosition=-1;
     private ProgressBar progress;
     private GlassPane topChrome;
+    private GlassPane captionGlass, toolGlass;
     private LinearLayout header, controls;
     private FrameLayout root, gridPane;
     private Insets controlsInsets = Insets.NONE;
@@ -504,8 +505,11 @@ public final class GalleryActivity extends BranchActivity {
         panel.addView(stream);
         caption=text(12,R.color.pb_text);
         caption.setSingleLine(false);caption.setMaxLines(3);
-        caption.setBackground(GlassPane.surface(this,9,.88f));caption.setPadding(dp(8),dp(4),dp(8),dp(4));
-        panel.addView(caption,new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.START));
+        caption.setPadding(dp(8),dp(4),dp(8),dp(4));
+        captionGlass=new GlassPane(this,9,GlassPane.Layer.FLOATING);
+        captionGlass.backdrop(scene);
+        captionGlass.addView(caption,-2,-2);
+        root.addView(captionGlass,new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.START));
         slideProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
         slideProgress.setContentDescription("幻灯片播放进度");
         slideProgress.setIndeterminate(false);slideProgress.setMax(1000);slideProgress.setVisibility(View.GONE);
@@ -513,10 +517,12 @@ public final class GalleryActivity extends BranchActivity {
         panel.addView(slideProgress,new FrameLayout.LayoutParams(-1,dp(4),Gravity.BOTTOM));
         toolHandle=button("工具",this::toggleTools);
         toolHandle.setContentDescription("显示看图工具");
-        toolHandle.setBackground(GlassPane.surface(this,13,.91f));
-        FrameLayout.LayoutParams handleParams=new FrameLayout.LayoutParams(-2,dp(48),Gravity.END|Gravity.TOP);
+        toolGlass=new GlassPane(this,13,GlassPane.Layer.FLOATING);
+        toolGlass.backdrop(scene);
+        toolGlass.addView(toolHandle,-2,dp(48));
+        FrameLayout.LayoutParams handleParams=new FrameLayout.LayoutParams(-2,-2,Gravity.END|Gravity.TOP);
         handleParams.setMargins(dp(8),dp(8),dp(8),0);
-        panel.addView(toolHandle,handleParams);
+        root.addView(toolGlass,handleParams);
         navigation = new GlassPane(this,0);
         navigation.backdrop(scene);
         navigation.setOrientation(LinearLayout.VERTICAL);
@@ -566,7 +572,7 @@ public final class GalleryActivity extends BranchActivity {
         Insets i=controlsInsets;
         topChrome.setPadding(i.left,i.top,i.right,0);
         navigation.setPadding(i.left,0,i.right,i.bottom);
-        margins(toolHandle,i.left+dp(8),i.top+dp(8),i.right+dp(8),0);
+        margins(toolGlass,i.left+dp(8),i.top+dp(8),i.right+dp(8),0);
         positionBottomOverlays();
         positionGrid();
     }
@@ -575,7 +581,7 @@ public final class GalleryActivity extends BranchActivity {
         Insets i=controlsInsets;
         int bottom=navigation.getVisibility()==View.VISIBLE?Math.max(i.bottom,navigation.getHeight()):i.bottom;
         margins(slideProgress,i.left,0,i.right,bottom);
-        margins(caption,i.left,0,i.right,bottom+(slideProgress.getVisibility()==View.VISIBLE?dp(4):0));
+        margins(captionGlass,i.left,0,i.right,bottom+(slideProgress.getVisibility()==View.VISIBLE?dp(4):0));
     }
     private void positionGrid() {
         if(gridPane.getVisibility()!=View.VISIBLE)return;
@@ -696,9 +702,12 @@ public final class GalleryActivity extends BranchActivity {
         updateCaption();
     }
     private void updateCaption() {
-        if(caption==null || !viewer || toolsVisible || !readerOptions.caption() || state==null){if(caption!=null)caption.setVisibility(View.GONE);return;}
+        if(captionGlass==null || !viewer || toolsVisible || !readerOptions.caption() || state==null){
+            if(captionGlass!=null)captionGlass.setVisibility(View.GONE);
+            return;
+        }
         int index=readerIndex();Entry e=rows.peek(index);
-        if(e==null){caption.setVisibility(View.GONE);return;}
+        if(e==null){captionGlass.setVisibility(View.GONE);return;}
         String format=readerOptions.template();
         if(format.contains("${pathname}") && (!e.id.equals(captionId)||captionRevision!=state.generation)){
             String want=e.id;long version=state.generation;captionId=want;captionRevision=version;captionPath=null;
@@ -715,7 +724,7 @@ public final class GalleryActivity extends BranchActivity {
         int w=h!=null && e.id.equals(h.id)?h.pixelW:0, height=h!=null&&e.id.equals(h.id)?h.pixelH:0;
         String text=ReaderCaption.fill(format,readerOptions.separator(),e.parentName==null?sourceName:e.parentName,
             e.name,e.id.equals(captionId)?captionPath:null,index+1,rows.count,w,height,e.size);
-        caption.setText(text);caption.setVisibility(text.isEmpty()?View.GONE:View.VISIBLE);
+        caption.setText(text);captionGlass.setVisibility(text.isEmpty()?View.GONE:View.VISIBLE);
     }
     private void confirmDelete() {
         Entry e=rows.peek(readerIndex());
@@ -906,7 +915,7 @@ public final class GalleryActivity extends BranchActivity {
             root.requestApplyInsets();
         }
         topChrome.setVisibility(hidden?View.GONE:View.VISIBLE);
-        toolHandle.setVisibility(displayPage && hidden?View.VISIBLE:View.GONE);
+        toolGlass.setVisibility(displayPage && hidden?View.VISIBLE:View.GONE);
         action.setVisibility(displayPage?View.GONE:View.VISIBLE);
         adjust.setVisibility(displayPage?View.VISIBLE:View.GONE);
         layoutChoice.setText(displayPage?"显示":listMode?"网格":"列表");
@@ -1179,7 +1188,7 @@ public final class GalleryActivity extends BranchActivity {
         void mark(int index) {
             boolean selected=index==readerIndex();
             itemView.setSelected(selected);
-            itemView.setBackgroundColor(ink(selected?R.color.pb_accent:R.color.pb_viewer));
+            itemView.setBackground(selected?GlassPane.surface(GalleryActivity.this,6,GlassPane.Layer.SELECTED):null);
         }
     }
     private final class FilmAdapter extends RecyclerView.Adapter<FilmHolder> {

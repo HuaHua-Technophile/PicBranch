@@ -116,10 +116,8 @@ public final class Appearance {
         if(w==null)return;
         boolean blur=Build.VERSION.SDK_INT>=31 && activity.getWindowManager().isCrossWindowBlurEnabled();
         if(blur)w.setBackgroundBlurRadius(Math.round(12*activity.getResources().getDisplayMetrics().density));
-        boolean light=light(activity);
-        float opacity=blur?(light?.52f:.46f):(light?.72f:.68f);
-        w.setBackgroundDrawable(GlassPane.surface(activity,24,opacity));
-        w.setDimAmount(blur?.09f:.13f);
+        w.setBackgroundDrawable(GlassPane.surface(activity,24,GlassPane.Layer.DIALOG,blur));
+        w.setDimAmount(blur?.07f:.10f);
         UiFonts.watch(w);
     }
 

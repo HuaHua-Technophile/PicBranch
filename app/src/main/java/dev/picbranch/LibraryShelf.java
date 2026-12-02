@@ -2,7 +2,6 @@ package dev.picbranch;
 
 import android.app.AlertDialog;
 import android.content.res.ColorStateList;
-import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.view.View;
@@ -85,10 +84,8 @@ final class LibraryShelf extends LinearLayout {
         access.setTextColor(Appearance.color(host,R.color.pb_text));
         access.setMinHeight(dp(48));
         access.setPadding(dp(14),dp(4),dp(14),dp(4));
-        GradientDrawable accessSurface=new GradientDrawable();
-        accessSurface.setCornerRadius(dp(12));
-        accessSurface.setColor(Appearance.color(host,R.color.pb_soft));
-        access.setBackground(new RippleDrawable(ColorStateList.valueOf(Appearance.color(host,R.color.pb_ripple)),accessSurface,null));
+        access.setBackground(new RippleDrawable(ColorStateList.valueOf(Appearance.color(host,R.color.pb_ripple)),
+                GlassPane.surface(host,12,GlassPane.Layer.CONTROL),null));
         access.setOnClickListener(v->host.requestLibraryAccess());
         LayoutParams accessLayout=new LayoutParams(-2,-2);
         accessLayout.setMarginStart(dp(3));

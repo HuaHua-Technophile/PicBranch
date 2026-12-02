@@ -112,7 +112,7 @@ public final class SettingsActivity extends BranchActivity {
         String restore=state==null ? null : state.getString("choice");
         section("主题与背景");
         LinearLayout themeCard=column(this);
-        themeCard.setBackground(GlassPane.surface(this,22,.92f));
+        themeCard.setBackground(GlassPane.surface(this,22,GlassPane.Layer.PANEL));
         themeCard.setPadding(dp(this,4),dp(this,4),dp(this,4),dp(this,4));
         body.addView(themeCard,MATCH,WRAP);
         choice(themeCard,"主题",Appearance.MODES,Appearance.MODE_NAMES,()->Appearance.mode(this),value->{
@@ -236,9 +236,7 @@ public final class SettingsActivity extends BranchActivity {
                 color.setMinimumHeight(dp(this,64));
                 boolean selected=Appearance.accent(this).equals(key);
                 color.setSelected(selected);
-                GradientDrawable surface=GlassPane.surface(this,13,.25f);
-                if(selected)surface.setStroke(dp(this,2),ink(R.color.pb_accent));
-                color.setBackground(surface);
+                color.setBackground(GlassPane.surface(this,13,selected?GlassPane.Layer.SELECTED:GlassPane.Layer.CONTROL));
                 GradientDrawable dot=new GradientDrawable();dot.setShape(GradientDrawable.OVAL);
                 dot.setColor(Appearance.swatch(this,key));
                 int size=dp(this,22);dot.setBounds(0,0,size,size);
@@ -409,7 +407,7 @@ public final class SettingsActivity extends BranchActivity {
         LinearLayout l=new LinearLayout(c); l.setOrientation(LinearLayout.VERTICAL); return l;
     }
     private static void rowBackground(Context c,View v) {
-        v.setBackground(GlassPane.surface(c,12,.87f));
+        v.setBackground(GlassPane.surface(c,12,GlassPane.Layer.PANEL));
         rowFeedback(c,v);
         LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(MATCH,WRAP);
         layout.bottomMargin=dp(c,4);
