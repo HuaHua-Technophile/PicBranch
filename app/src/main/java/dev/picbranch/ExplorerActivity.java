@@ -1,6 +1,5 @@
 package dev.picbranch;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -10,6 +9,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -27,7 +27,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 /** The same album browser is used from both presentations of the shelf. */
-public final class ExplorerActivity extends Activity {
+public final class ExplorerActivity extends BranchActivity {
     private final ArrayList<Folder> trail=new ArrayList<>();
     private final ThreadPoolExecutor loader=new ThreadPoolExecutor(1,1,5,TimeUnit.SECONDS,new LinkedBlockingQueue<>());
     private final Runnable changed=this::catalogChanged;
@@ -91,28 +91,38 @@ public final class ExplorerActivity extends Activity {
         visited=saved!=null && catalog.state(key)!=null;
         if(android.os.Build.VERSION.SDK_INT>=33)back=new BackHandler(this);
         Appearance.systemBars(this,false);
-        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(getColor(R.color.pb_background));
+        FrameLayout root=new FrameLayout(this);
+        root.setBackgroundColor(ink(R.color.pb_background));
         root.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),
                 i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i.consumeSystemWindowInsets();});
-        LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setBackgroundColor(getColor(R.color.pb_surface));
+        GlassPane.Scene scene=new GlassPane.Scene(this);
+        root.addView(scene,-1,-1);
+        View wash=new View(this);wash.setBackground(Appearance.wash(this));scene.addView(wash,-1,dp(230));
+        LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(0,dp(52),0,0);scene.addView(body,-1,-1);
+        GlassPane header=new GlassPane(this,0);
+        header.backdrop(scene);
+        header.setGravity(Gravity.CENTER_VERTICAL);
         Button up=button("‹",this::goBack);up.setTextSize(28);up.setContentDescription("返回");
         header.addView(up,dp(46),dp(52));
         title=text(20,R.color.pb_text);title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
         header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         mode=button("",this::toggleMode);header.addView(mode);
         refresh=button("刷新",()->{Catalog.State s=catalog.state(key);if(s!=null&&s.scanning)catalog.cancel(key);else catalog.refresh(key);});
-        header.addView(refresh);root.addView(header,-1,-2);
+        header.addView(refresh);
+        root.addView(header,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
+        header.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+            if(body.getPaddingTop()!=b-t)body.setPadding(0,b-t,0,0);
+        });
         path=text(13,R.color.pb_secondary);path.setContentDescription("当前位置");path.setEllipsize(TextUtils.TruncateAt.START);
         path.setPadding(dp(12),dp(7),dp(6),dp(1));
         LinearLayout breadcrumb=new LinearLayout(this);breadcrumb.setGravity(Gravity.CENTER_VERTICAL);
         breadcrumb.addView(path,new LinearLayout.LayoutParams(0,-2,1));
         all=button("全部图片",()->{remember();trail.add(new Folder(null,"全部图片",true));newWindow();chrome();readDirectory();});
-        all.setContentDescription("查看画册所有子目录的图片");breadcrumb.addView(all);root.addView(breadcrumb);
-        status=text(12,R.color.pb_secondary);status.setPadding(dp(12),0,dp(12),dp(7));root.addView(status);
+        all.setContentDescription("查看画册所有子目录的图片");breadcrumb.addView(all);body.addView(breadcrumb);
+        status=text(12,R.color.pb_secondary);status.setPadding(dp(12),0,dp(12),dp(7));body.addView(status);
         empty=text(15,R.color.pb_secondary);empty.setGravity(Gravity.CENTER);empty.setSingleLine(false);
-        root.addView(empty,new LinearLayout.LayoutParams(-1,0,1));
+        body.addView(empty,new LinearLayout.LayoutParams(-1,0,1));
         files=new RecyclerView(this);files.setPadding(dp(4),0,dp(4),dp(4));files.setClipToPadding(false);files.setItemAnimator(null);
         layout=new GridLayoutManager(this,1);files.setLayoutManager(layout);adapter=new Rows();files.setAdapter(adapter);
         files.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
@@ -121,7 +131,7 @@ public final class ExplorerActivity extends Activity {
         files.addOnScrollListener(new RecyclerView.OnScrollListener(){
             @Override public void onScrollStateChanged(RecyclerView r,int state){if(state==RecyclerView.SCROLL_STATE_DRAGGING){motion++;pendingAnchor=false;}}
         });
-        root.addView(files,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);
+        body.addView(files,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);
         newWindow();chrome();
     }
     private void newWindow(){
@@ -254,9 +264,9 @@ public final class ExplorerActivity extends Activity {
     }
     private Button button(String label,Runnable action){
         Button b=new Button(this,null,android.R.attr.borderlessButtonStyle);b.setText(label);b.setAllCaps(false);
-        b.setTextColor(getColor(R.color.pb_accent));b.setMinWidth(dp(48));b.setMinimumWidth(dp(48));b.setOnClickListener(v->action.run());return b;
+        b.setTextColor(ink(R.color.pb_accent));b.setMinWidth(dp(48));b.setMinimumWidth(dp(48));b.setOnClickListener(v->action.run());return b;
     }
-    private TextView text(int sp,int color){TextView t=new TextView(this);t.setTextSize(sp);t.setTextColor(getColor(color));
+    private TextView text(int sp,int color){TextView t=new TextView(this);t.setTextSize(sp);t.setTextColor(ink(color));
         t.setSingleLine(true);t.setEllipsize(TextUtils.TruncateAt.END);return t;}
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private final class Tile extends LinearLayout {
@@ -273,7 +283,7 @@ public final class ExplorerActivity extends Activity {
             super(tile);boolean line=tile.line;tile.setFocusable(true);tile.setGravity(Gravity.CENTER_VERTICAL);
             tile.setOrientation(line?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
             tile.setPadding(dp(3),dp(3),dp(3),dp(3));
-            icon=new ImageView(ExplorerActivity.this);icon.setBackgroundColor(getColor(R.color.pb_placeholder));
+            icon=new ImageView(ExplorerActivity.this);icon.setBackgroundColor(ink(R.color.pb_placeholder));
             tile.addView(icon,line?new LinearLayout.LayoutParams(dp(66),dp(56)):new LinearLayout.LayoutParams(-1,0,1));
             LinearLayout labels=new LinearLayout(ExplorerActivity.this);labels.setOrientation(LinearLayout.VERTICAL);
             labels.setPadding(dp(line?10:3),dp(2),dp(3),dp(2));name=text(line?16:13,R.color.pb_text);detail=text(12,R.color.pb_secondary);

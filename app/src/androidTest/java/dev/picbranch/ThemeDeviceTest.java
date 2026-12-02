@@ -2,9 +2,11 @@ package dev.picbranch;
 
 import static org.junit.Assert.*;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
@@ -26,6 +28,7 @@ import android.view.inspector.WindowInspector;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.ListView;
 import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
@@ -38,7 +41,11 @@ import dev.picbranch.core.Entry;
 import dev.picbranch.core.Sink;
 import dev.picbranch.core.Source;
 import dev.picbranch.index.Index;
+import dev.picbranch.render.RenderOptions;
+import dev.picbranch.render.RenderSettings;
 import dev.picbranch.ui.GalleryActivity;
+import dev.picbranch.ui.ReaderOptions;
+import dev.picbranch.ui.ReaderSettings;
 import dev.picbranch.ui.UiImageFixture;
 import java.io.IOException;
 import java.io.InputStream;
@@ -46,6 +53,8 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 import org.junit.Test;
+import org.junit.Before;
+import org.junit.After;
 import org.junit.runner.RunWith;
 
 /** External runner selects the system night mode. This class never changes that setting. */
@@ -56,6 +65,19 @@ public final class ThemeDeviceTest {
     private static final int DARK_BACKGROUND = Color.BLACK, DARK_TEXT = 0xfff2f4f0;
     private final Instrumentation ins = InstrumentationRegistry.getInstrumentation();
     private final Bundle args = InstrumentationRegistry.getArguments();
+    private SharedPreferences appearance;
+    private String previousMode;
+
+    @Before public void followSystemForThemeChecks(){
+        appearance=ins.getTargetContext().getSharedPreferences("appearance",Context.MODE_PRIVATE);
+        previousMode=appearance.getString("mode",null);
+        assertTrue(appearance.edit().remove("mode").commit());
+    }
+    @After public void restoreThemeChoice(){
+        SharedPreferences.Editor editor=appearance.edit();
+        if(previousMode==null)editor.remove("mode");else editor.putString("mode",previousMode);
+        assertTrue(editor.commit());
+    }
 
     @Test public void homeFollowsSystemAndKeepsItsActions() throws Exception {
         DeviceUi.foreground();
@@ -67,14 +89,42 @@ public final class ThemeDeviceTest {
                 assertBackground(content(a), dark);
                 TextView title = text(content(a), "图枝");
                 assertEquals(dark ? DARK_TEXT : LIGHT_TEXT, title.getCurrentTextColor());
-                View add=icon(content(a), "添加连接");
-                for(String label:new String[]{"缩略图画册","位置索引","首页显示","设置"}){
+                assertNull(find(content(a),v->v.isShown() && "添加连接".equals(v.getContentDescription())));
+                View bottom=action(content(a),"系统相册");
+                for(String label:new String[]{"自定义相册","看图历史","设置"}){
+                    View button=action(content(a),label);
+                    assertSame(bottom.getParent(),button.getParent());
+                    assertEquals(bottom.getTop(),button.getTop());
+                }
+                assertEquals(4,((ViewGroup)bottom.getParent()).getChildCount());
+                View top=icon(content(a),"缩略图画册");
+                for(String label:new String[]{"位置索引","首页显示"}){
                     ImageButton action=(ImageButton)icon(content(a),label);
-                    assertSame(add.getParent(),action.getParent());
-                    assertEquals(add.getTop(),action.getTop());
+                    assertSame(top.getParent(),action.getParent());
+                    assertEquals(top.getTop(),action.getTop());
                     assertTrue(action.getDrawable().getIntrinsicWidth()<action.getWidth()/2);
                 }
                 assertSystemBars(a.getWindow(), dark);
+            });
+        }
+    }
+
+    @Test @SdkSuppress(minSdkVersion = 29)
+    public void homeOptionsKeepTheBackdropVisible()throws Exception{
+        DeviceUi.foreground();
+        Intent intent=new Intent(ins.getTargetContext(),MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(intent)){
+            screen.onActivity(a->assertTrue(icon(content(a),"首页显示").performClick()));
+            await(screen,"首页显示的透光卡片",5000,a->{
+                for(View root:WindowInspector.getGlobalWindowViews()){
+                    View ratio=find(root,v->v.isShown() && "1:1".equals(v.getContentDescription()));
+                    if(ratio==null || !ratio.isLaidOut())continue;
+                    assertTranslucentGlass(surface(root,false),expectedMode(a));
+                    int tile=surface(ratio,false);
+                    assertTrue("预览卡片保留后方画面",Color.alpha(tile)>0 && Color.alpha(tile)<96);
+                    return text(root,"完成").performClick();
+                }
+                return false;
             });
         }
     }
@@ -86,13 +136,22 @@ public final class ThemeDeviceTest {
             boolean[] night = new boolean[1];
             screen.onActivity(a -> {
                 night[0] = expectedMode(a);
-                assertTrue(icon(content(a), "添加连接").performClick());
+                assertTrue(action(content(a), "自定义相册").performClick());
+            });
+            await(screen,"自定义相册内的添加入口",5000,a->{
+                View add=find(content(a),v->v.isShown() && "添加连接".equals(v.getContentDescription()));
+                return add!=null && add.performClick();
             });
             await(screen, "连接方式", 5000, a -> {
                 for (View root : WindowInspector.getGlobalWindowViews()) {
                     View smb = find(root, v -> v.isShown()
                             && "连接 SMB 共享，访问电脑或 NAS 上的共享目录".equals(v.getContentDescription()));
-                    if (smb != null) return smb.performClick();
+                    if (smb != null && smb.isLaidOut()){
+                        assertTranslucentGlass(surface(root,false),night[0]);
+                        int row=surface(smb,false);
+                        assertTrue("连接选项保留后方画面",Color.alpha(row)>0 && Color.alpha(row)<96);
+                        return smb.performClick();
+                    }
                 }
                 return false;
             });
@@ -118,6 +177,50 @@ public final class ThemeDeviceTest {
                 assertBackground(content(a), night[0]);
             });
         }
+    }
+
+    @Test @SdkSuppress(minSdkVersion = 29)
+    public void readerAndRenderOptionsUseTheGlassChoiceDialog() throws Exception {
+        DeviceUi.foreground();
+        Intent intent=new Intent(ins.getTargetContext(),MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(intent)){
+            AlertDialog[] panel={null};
+            ReaderOptions reader=new ReaderOptions(ins.getTargetContext());
+            RenderOptions render=new RenderOptions(ins.getTargetContext());
+            try{
+                screen.onActivity(a->{
+                    panel[0]=ReaderSettings.show(a,reader,()->{});
+                    openChoice(panel[0],"阅读排版");
+                });
+                await(screen,"阅读排版玻璃弹窗",5000,a->chooseFromGlass("纵向连续滚动",expectedMode(a)));
+                assertEquals("vertical",reader.flow());
+                screen.onActivity(a->{
+                    panel[0].dismiss();
+                    panel[0]=RenderSettings.show(a,render,()->{});
+                    openChoice(panel[0],"透明区域");
+                });
+                await(screen,"透明区域玻璃弹窗",5000,a->chooseFromGlass("白色",expectedMode(a)));
+                assertEquals("white",render.transparency());
+            }finally{screen.onActivity(a->{if(panel[0]!=null)panel[0].dismiss();});}
+        }
+    }
+
+    private static void openChoice(AlertDialog dialog,String label){
+        View button=find(dialog.getWindow().getDecorView(),v->v instanceof DialogChoice && label.equals(v.getContentDescription()));
+        assertNotNull(label,button);assertTrue(button.performClick());
+    }
+    private static boolean chooseFromGlass(String option,boolean dark){
+        for(View root:WindowInspector.getGlobalWindowViews()){
+            View row=find(root,v->v.isShown() && v instanceof TextView t && option.contentEquals(t.getText())
+                    && v.getParent() instanceof ListView);
+            if(row==null || !row.isLaidOut())continue;
+            int background=surface(row,false);
+            assertTranslucentGlass(background,dark);
+            ListView list=(ListView)row.getParent();
+            int index=list.getPositionForView(row);
+            return list.performItemClick(row,index,list.getItemIdAtPosition(index));
+        }
+        return false;
     }
 
     @Test public void gridAndViewerFollowSystemAcrossRecreation() throws Exception {
@@ -255,9 +358,8 @@ public final class ThemeDeviceTest {
         assertNotNull(root);
         TextView label = text(root,"服务器地址");
         assertEquals("表单标签色",dark ? DARK_TEXT : LIGHT_TEXT,label.getCurrentTextColor());
-        int background = surface(label);
-        if (dark) assertEquals("表单纯黑底",DARK_BACKGROUND,background);
-        else assertTrue("表单亮底",Color.luminance(background) >= .85f);
+        int background = surface(label,false);
+        assertTranslucentGlass(background,dark);
         for (String name : new String[]{"用户名","密码","共享名称","端口"}) {
             EditText input = field(root,name);
             float luminance = Color.luminance(input.getCurrentTextColor());
@@ -265,7 +367,15 @@ public final class ThemeDeviceTest {
         }
         text(root,"连接 SMB 共享"); text(root,"取消"); text(root,"打开目录");
     }
+    private static void assertTranslucentGlass(int background,boolean dark){
+        int alpha=Color.alpha(background);
+        assertTrue("玻璃底色透明度为 "+alpha,alpha>=110 && alpha<=188);
+        assertTrue(dark?Color.luminance(background)<.12f:Color.luminance(background)>=.75f);
+    }
     private static int surface(View view) {
+        return surface(view,true);
+    }
+    private static int surface(View view,boolean opaqueOnly) {
         for (View v=view; v!=null; v = v.getParent() instanceof View ? (View)v.getParent() : null) {
             Drawable bg = v.getBackground();
             if (bg == null) continue;
@@ -277,7 +387,7 @@ public final class ThemeDeviceTest {
             bg.draw(canvas);
             int pixel=one.getPixel(0,0);
             one.recycle();
-            if (Color.alpha(pixel)==255) return pixel;
+            if (opaqueOnly?Color.alpha(pixel)==255:Color.alpha(pixel)>0) return pixel;
         }
         return Color.TRANSPARENT;
     }
@@ -349,6 +459,12 @@ public final class ThemeDeviceTest {
     }
     private static View icon(View root,String label) {
         View button=find(root,v -> v instanceof ImageButton && v.isShown() && label.equals(v.getContentDescription()));
+        assertNotNull(label,button);
+        assertTrue(button.isEnabled());
+        return button;
+    }
+    private static View action(View root,String label) {
+        View button=find(root,v -> v.isShown() && v.isClickable() && label.equals(v.getContentDescription()));
         assertNotNull(label,button);
         assertTrue(button.isEnabled());
         return button;

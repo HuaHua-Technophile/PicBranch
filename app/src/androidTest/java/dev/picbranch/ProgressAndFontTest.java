@@ -24,9 +24,10 @@ public class ProgressAndFontTest {
         };
         try{
             ReadingProgress progress=new ReadingProgress(test);
-            progress.record("a","leaf",1,10);progress.record("b","leaf",2,8);progress.setVisible("a",false);
+            progress.record("a","leaf",1,10);progress.record("b","leaf",2,8);
             ReadingProgress reloaded=new ReadingProgress(test);
-            assertFalse(reloaded.visible("a"));assertTrue(reloaded.visible("b"));
+            assertEquals("2/10张",reloaded.get("a").label(10));
+            assertEquals("3/8张",reloaded.get("b").label(0));
             assertEquals(1,reloaded.get("a").position);assertEquals(2,reloaded.get("b").position);
             reloaded.forgetIfCurrent("a","different");assertNotNull(progress.get("a"));
             reloaded.forgetIfCurrent("a","leaf");assertNull(progress.get("a"));assertNotNull(progress.get("b"));

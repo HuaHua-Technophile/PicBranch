@@ -21,5 +21,21 @@
         <item name="android:colorBackgroundFloating">@color/pb_surface</item>
         <item name="android:textColorPrimary">@color/pb_text</item>
         <item name="android:textColorSecondary">@color/pb_secondary</item>
+        <item name="android:windowIsTranslucent">true</item>
     </style>
+    <style name="BranchTheme_Gray" parent="BranchTheme">
+        <item name="android:colorBackground">@color/pb_dark_base</item>
+        <item name="android:windowBackground">@color/pb_dark_base</item>
+        <item name="android:alertDialogTheme">@style/BranchDialog_Gray</item>
+    </style>
+    <style name="BranchDialog_Gray" parent="BranchDialog">
+        <item name="android:colorBackground">@color/pb_dark_surface</item>
+        <item name="android:colorBackgroundFloating">@color/pb_dark_surface</item>
+    </style>
+    <style name="BranchTint_System" parent=""><item name="android:colorAccent">@color/pb_accent_system</item></style>
+    <style name="BranchTint_Green" parent=""><item name="android:colorAccent">@color/pb_accent</item></style>
+    <style name="BranchTint_Blue" parent=""><item name="android:colorAccent">@color/pb_accent_blue</item></style>
+    <style name="BranchTint_Violet" parent=""><item name="android:colorAccent">@color/pb_accent_violet</item></style>
+    <style name="BranchTint_Amber" parent=""><item name="android:colorAccent">@color/pb_accent_amber</item></style>
+    <style name="BranchTint_Rose" parent=""><item name="android:colorAccent">@color/pb_accent_rose</item></style>
 </resources>

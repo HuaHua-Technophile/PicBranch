@@ -54,6 +54,10 @@ public class HomeModeTest {
             DeviceUi.foreground();
             try(ActivityScenario<MainActivity> home=ActivityScenario.launch(MainActivity.class)){
                 MainActivity[] origin={null};home.onActivity(a->origin[0]=a);
+                home.onActivity(a->{
+                    View tab=find(a.getWindow().getDecorView(),v->"自定义相册".equals(v.getContentDescription()));
+                    assertNotNull(tab);assertTrue(tab.performClick());
+                });
                 for(String mode:new String[]{"缩略图画册","位置索引"}){
                     Instrumentation.ActivityMonitor explorer=ins.addMonitor(ExplorerActivity.class.getName(),null,false);
                     try {

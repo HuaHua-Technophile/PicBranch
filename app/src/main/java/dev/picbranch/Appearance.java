@@ -1,20 +1,133 @@
 package dev.picbranch;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.SharedPreferences;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
+import android.view.ContextThemeWrapper;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsetsController;
+import androidx.core.graphics.ColorUtils;
+import java.util.Arrays;
 
 /** Activities draw their themed surface behind both system bars. */
 public final class Appearance {
     private Appearance() {}
 
+    static final String[] MODES={"system","light","dark","black"};
+    static final String[] MODE_NAMES={"适配系统","亮色","暗色","纯黑"};
+    static final String[] ACCENTS={"system","green","blue","violet","amber","rose"};
+    static final String[] ACCENT_NAMES={"适配系统","森林绿","海蓝","雾紫","琥珀","玫瑰"};
+    record Preference(String mode,String accent,boolean light,boolean gray,int systemColor) {}
+
+    private static SharedPreferences prefs(Context c){
+        return c.getApplicationContext().getSharedPreferences("appearance",Context.MODE_PRIVATE);
+    }
+    static String mode(Context c){return option(c,"mode",MODES);}
+    static String accent(Context c){return option(c,"accent",ACCENTS);}
+    static void mode(Context c,String value){prefs(c).edit().putString("mode",value).apply();}
+    static void accent(Context c,String value){prefs(c).edit().putString("accent",value).apply();}
+    private static String option(Context c,String key,String[] valid){
+        String stored=prefs(c).getString(key,valid[0]);
+        return Arrays.asList(valid).contains(stored)?stored:valid[0];
+    }
+    static Preference preference(Context context){
+        Context app=context.getApplicationContext();
+        String mode=mode(app),accent=accent(app);
+        int ui=app.getResources().getConfiguration().uiMode;
+        boolean light=mode.equals("light") || mode.equals("system") &&
+                (ui & Configuration.UI_MODE_NIGHT_MASK)!=Configuration.UI_MODE_NIGHT_YES;
+        int system=0;
+        if(accent.equals("system") && Build.VERSION.SDK_INT>=31)
+            system=app.getColor(light?android.R.color.system_accent1_600:android.R.color.system_accent1_200);
+        return new Preference(mode,accent,light,mode.equals("dark"),system);
+    }
+
+    private static Preference applied(Context c){
+        for(Context current=c;current instanceof ContextWrapper wrapper;current=wrapper.getBaseContext()){
+            if(current instanceof BranchActivity screen)return screen.appearance();
+            if(current==wrapper.getBaseContext())break;
+        }
+        return preference(c);
+    }
+    private static int accentColor(Context context,String choice){
+        return switch(choice){
+            case "blue" -> context.getColor(R.color.pb_accent_blue);
+            case "violet" -> context.getColor(R.color.pb_accent_violet);
+            case "amber" -> context.getColor(R.color.pb_accent_amber);
+            case "rose" -> context.getColor(R.color.pb_accent_rose);
+            case "green" -> context.getColor(R.color.pb_accent);
+            default -> context.getColor(R.color.pb_accent_system);
+        };
+    }
+    static int widgetStyle(String choice){
+        return switch(choice){
+            case "blue" -> R.style.BranchTint_Blue;
+            case "violet" -> R.style.BranchTint_Violet;
+            case "amber" -> R.style.BranchTint_Amber;
+            case "rose" -> R.style.BranchTint_Rose;
+            case "green" -> R.style.BranchTint_Green;
+            default -> R.style.BranchTint_System;
+        };
+    }
+    static int swatch(Context c,String choice){return accentColor(c,choice);}
+    public static boolean light(Context c){return applied(c).light();}
+    public static int color(Context c,int resource){
+        Preference p=applied(c);
+        if(p.gray()){
+            if(resource==R.color.pb_background || resource==R.color.pb_viewer)return c.getColor(R.color.pb_dark_base);
+            if(resource==R.color.pb_surface)return c.getColor(R.color.pb_dark_surface);
+            if(resource==R.color.pb_placeholder)return 0xff292c31;
+        }
+        if(resource==R.color.pb_accent)return accentColor(c,p.accent());
+        if(resource==R.color.pb_on_accent){
+            int tint=accentColor(c,p.accent());
+            return ColorUtils.calculateContrast(Color.WHITE,tint)>=4.5?Color.WHITE:0xff101317;
+        }
+        if(resource==R.color.pb_soft || resource==R.color.pb_divider || resource==R.color.pb_home_tint || resource==R.color.pb_ripple){
+            int accent=accentColor(c,p.accent());
+            int paper=p.gray()?c.getColor(R.color.pb_dark_surface):c.getColor(R.color.pb_surface);
+            if(resource==R.color.pb_ripple)return ColorUtils.setAlphaComponent(accent,60);
+            if(resource==R.color.pb_divider)return ColorUtils.blendARGB(paper,accent,p.light()?.25f:.36f);
+            if(resource==R.color.pb_home_tint)return ColorUtils.blendARGB(paper,accent,p.light()?.13f:.14f);
+            return ColorUtils.blendARGB(paper,accent,p.light()?.14f:.19f);
+        }
+        return c.getColor(resource);
+    }
+
+    public static GradientDrawable wash(Context c) {
+        return new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{color(c,R.color.pb_home_tint),color(c,R.color.pb_background)});
+    }
+
+    public static AlertDialog.Builder dialog(Activity activity){
+        Preference p=applied(activity);
+        ContextThemeWrapper dialog=new ContextThemeWrapper(activity,p.gray()?R.style.BranchDialog_Gray:R.style.BranchDialog);
+        return new AlertDialog.Builder(dialog,widgetStyle(p.accent()));
+    }
+    public static void styleDialog(Activity activity,AlertDialog dialog){
+        Window w=dialog.getWindow();
+        if(w==null)return;
+        boolean blur=Build.VERSION.SDK_INT>=31 && activity.getWindowManager().isCrossWindowBlurEnabled();
+        if(blur)w.setBackgroundBlurRadius(Math.round(12*activity.getResources().getDisplayMetrics().density));
+        boolean light=light(activity);
+        float opacity=blur?(light?.52f:.46f):(light?.72f:.68f);
+        w.setBackgroundDrawable(GlassPane.surface(activity,24,opacity));
+        w.setDimAmount(blur?.09f:.13f);
+        UiFonts.watch(w);
+    }
+
     public static void systemBars(Activity activity, boolean viewer) {
         Window window = activity.getWindow();
         UiFonts.watch(window);
-        boolean light = activity.getResources().getBoolean(R.bool.pb_light_bars);
-        int color = activity.getColor(viewer ? R.color.pb_viewer : R.color.pb_background);
+        boolean light = light(activity);
+        int color = color(activity,viewer ? R.color.pb_viewer : R.color.pb_background);
         window.setNavigationBarColor(color);
         window.setStatusBarColor(color);
         if (Build.VERSION.SDK_INT >= 29) {

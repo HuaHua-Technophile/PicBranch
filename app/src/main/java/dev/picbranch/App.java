@@ -10,6 +10,7 @@ public final class App extends Application {
     private Catalog catalog;
     private PhotoEpochs epochs;
     private HomeBackground homeBackground;
+    private ViewingHistory history;
 
     @Override public void onCreate() {
         super.onCreate();
@@ -17,7 +18,8 @@ public final class App extends Application {
         Prefs preferences=new Prefs(this);
         epochs=new PhotoEpochs(this);
         homeBackground = new HomeBackground(this);
-        catalog = new Catalog(sources,new Index(this),preferences::scanThreads,epochs,new ReadingProgress(this));
+        history = new ViewingHistory(this);
+        catalog = new Catalog(sources,new Index(this),preferences::scanThreads,epochs,new ReadingProgress(this),history);
     }
 
     public static App get(Context context) { return (App) context.getApplicationContext(); }
@@ -25,4 +27,5 @@ public final class App extends Application {
     public Catalog catalog() { return catalog; }
     public PhotoEpochs epochs() { return epochs; }
     HomeBackground homeBackground() { return homeBackground; }
+    public ViewingHistory history(){return history;}
 }

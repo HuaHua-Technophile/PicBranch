@@ -74,14 +74,15 @@ public final class Catalog {
     private final IntSupplier scanThreads;
     private final PhotoEpochs epochs;
     private final ReadingProgress reading;
+    private final ViewingHistory history;
     private String currentKey;
     private final Runnable updateMedia=()->{
         synchronized(this){if(MediaAlbumSource.isMedia(currentKey))refresh(currentKey);}
         for(Runnable listener:libraryListeners) listener.run();
     };
 
-    Catalog(Sources sources, Index index,IntSupplier threads,PhotoEpochs epochs,ReadingProgress reading) {
-        this.sources=sources;this.index=index;this.scanThreads=threads;this.epochs=epochs;this.reading=reading;
+    Catalog(Sources sources,Index index,IntSupplier threads,PhotoEpochs epochs,ReadingProgress reading,ViewingHistory history) {
+        this.sources=sources;this.index=index;this.scanThreads=threads;this.epochs=epochs;this.reading=reading;this.history=history;
         sources.onMediaChanged(()->{main.removeCallbacks(updateMedia);main.postDelayed(updateMedia,180);});
     }
     public synchronized State state(String key) { return states.get(key); }
@@ -264,6 +265,7 @@ public final class Catalog {
     private void afterDelete(String key,String id) throws IOException {
         epochs.removed(key,id);
         reading.forgetIfCurrent(key,id);
+        history.remove(key,id);
         Future<?> task;
         synchronized(this){
             Run run=runs.get(key);

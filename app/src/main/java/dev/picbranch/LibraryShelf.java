@@ -1,5 +1,6 @@
 package dev.picbranch;
 
+import android.app.AlertDialog;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -7,7 +8,6 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import dev.picbranch.core.Entry;
@@ -18,7 +18,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 
-/** Both shelf views present the same two collections and dispatch the same album navigation. */
+/** Each source tab keeps its scroll anchor across view mode and lifecycle changes. */
 final class LibraryShelf extends LinearLayout {
     static final class Album {
         final String key, name, location;
@@ -57,14 +57,16 @@ final class LibraryShelf extends LinearLayout {
     private final GridLayoutManager layout;
     private final ShelfAlbums adapter;
     private final Button access;
+    private AlertDialog resumeDialog;
     private final Runnable mediaChanges=this::reload;
     private final Runnable scanChanges=this::queueScanUpdate;
     private final Runnable updateCounts=this::readScanChanges;
     private boolean scanUpdatePending, scanUpdateRunning, scanUpdateAgain;
     private volatile int version;
     private boolean active;
-    private String anchorKey;
-    private int anchorTop, fallbackPosition;
+    private final String[] anchorKey=new String[2];
+    private final int[] anchorTop=new int[2],fallbackPosition=new int[2];
+    private int section,topInset,bottomInset;
 
     LibraryShelf(MainActivity host, ExecutorService io, Bundle state) {
         super(host);
@@ -80,26 +82,27 @@ final class LibraryShelf extends LinearLayout {
         access=new Button(host);
         access.setAllCaps(false);
         access.setTextSize(14);
-        access.setTextColor(host.getColor(R.color.pb_text));
+        access.setTextColor(Appearance.color(host,R.color.pb_text));
         access.setMinHeight(dp(48));
         access.setPadding(dp(14),dp(4),dp(14),dp(4));
         GradientDrawable accessSurface=new GradientDrawable();
         accessSurface.setCornerRadius(dp(12));
-        accessSurface.setColor(host.getColor(R.color.pb_soft));
-        access.setBackground(new RippleDrawable(ColorStateList.valueOf(host.getColor(R.color.pb_ripple)),accessSurface,null));
+        accessSurface.setColor(Appearance.color(host,R.color.pb_soft));
+        access.setBackground(new RippleDrawable(ColorStateList.valueOf(Appearance.color(host,R.color.pb_ripple)),accessSurface,null));
         access.setOnClickListener(v->host.requestLibraryAccess());
         LayoutParams accessLayout=new LayoutParams(-2,-2);
         accessLayout.setMarginStart(dp(3));
-        accessLayout.topMargin=dp(7);
         addView(access,accessLayout);
 
         list=new RecyclerView(host);
         list.setItemAnimator(null);
+        list.setClipToPadding(false);
         list.setContentDescription("首页相册");
         layout=new GridLayoutManager(host,2);
         adapter=new ShelfAlbums(host,prefs,progress,new ShelfAlbums.Actions(){
             @Override public void browse(Album album) { host.openAlbum(album.key,album.name); }
-            @Override public void options(Album album,View anchor) { showOptions(album,anchor); }
+            @Override public void resume(Album album,ReadingProgress.Mark mark) { showResume(album,mark); }
+            @Override public void add() { host.showAddConnections(); }
             @Override public void retry() { reload(); }
         });
         layout.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup(){
@@ -111,10 +114,13 @@ final class LibraryShelf extends LinearLayout {
         list.setAdapter(adapter);
         addView(list,new LayoutParams(-1,0,1));
         if(state!=null){
-            anchorKey=state.getString("shelf.anchor");
-            anchorTop=state.getInt("shelf.anchorTop");
-            fallbackPosition=state.getInt("shelf.fallback");
+            for(int i=0;i<2;i++){
+                anchorKey[i]=state.getString("shelf.anchor."+i);
+                anchorTop[i]=state.getInt("shelf.anchorTop."+i);
+                fallbackPosition[i]=state.getInt("shelf.fallback."+i);
+            }
         }
+        updateAccess();
         presentationChanged();
     }
 
@@ -126,6 +132,22 @@ final class LibraryShelf extends LinearLayout {
         prefs.setHome(mode);
         presentationChanged();
     }
+    void insets(int top,int bottom){
+        if(topInset==top && bottomInset==bottom)return;
+        topInset=top;bottomInset=bottom;
+        updateInsets();
+    }
+    void listen(RecyclerView.OnScrollListener listener){list.addOnScrollListener(listener);}
+    void select(boolean system){
+        int next=system?0:1;
+        if(next==section)return;
+        rememberAnchor();
+        section=next;
+        adapter.select(system);
+        updateAccess();
+        if(anchorKey[section]==null)layout.scrollToPositionWithOffset(0,0);
+        else restoreAnchor();
+    }
     void presentationChanged() {
         rememberAnchor();
         boolean grid="albums".equals(prefs.home());
@@ -135,20 +157,12 @@ final class LibraryShelf extends LinearLayout {
         if(layout.getSpanCount()!=spans)layout.setSpanCount(spans);
         restoreAnchor();
     }
-    private void showOptions(Album a,View anchor) {
-        PopupMenu menu=new PopupMenu(host,anchor);
-        menu.getMenu().add(0,1,0,"在封面显示阅读进度").setCheckable(true).setChecked(progress.visible(a.key));
-        if(progress.get(a.key)!=null)menu.getMenu().add(0,2,1,"继续上次阅读");
-        menu.setOnMenuItemClickListener(item->{
-            if(item.getItemId()==1){
-                progress.setVisible(a.key,!progress.visible(a.key));
-                adapter.changed(a.key);
-            }else{
-                host.gallery(a.key,a.name,null);
-            }
-            return true;
-        });
-        menu.show();
+    private void showResume(Album album,ReadingProgress.Mark mark) {
+        if(resumeDialog!=null && resumeDialog.isShowing())return;
+        resumeDialog=Appearance.dialog(host).setTitle(album.title()).setMessage(mark.label(album.count))
+                .setNegativeButton("取消",null)
+                .setPositiveButton("继续上次阅读",(dialog,which)->host.gallery(album.key,album.name,mark.id)).show();
+        Appearance.styleDialog(host,resumeDialog);
     }
     void resume() {
         active=true;
@@ -158,6 +172,7 @@ final class LibraryShelf extends LinearLayout {
         loadForAccess(false);
     }
     void pause() {
+        if(resumeDialog!=null){resumeDialog.dismiss();resumeDialog=null;}
         rememberAnchor();
         active=false;version++;
         catalog.unlistenLibrary(mediaChanges);
@@ -169,36 +184,49 @@ final class LibraryShelf extends LinearLayout {
     }
     private void loadForAccess(boolean permissionResult) {
         if(!active)return;
-        Sources.LibraryAccess permission=sources.libraryAccess();
-        access.setVisibility(permission==Sources.LibraryAccess.FULL?GONE:VISIBLE);
-        access.setText(permission==Sources.LibraryAccess.PARTIAL?"管理允许查看的系统照片":"允许读取系统相册");
         // Returning from the permission picker can revoke previously visible thumbnails.
         rememberAnchor();
+        updateAccess();
         list.setVisibility(INVISIBLE);
         if(permissionResult)sources.invalidateSystemAlbums();
         reload();
     }
+    private void updateAccess(){
+        Sources.LibraryAccess permission=sources.libraryAccess();
+        access.setVisibility(section!=0||permission==Sources.LibraryAccess.FULL?GONE:VISIBLE);
+        access.setText(permission==Sources.LibraryAccess.PARTIAL?"管理允许查看的系统照片":"允许读取系统相册");
+        updateInsets();
+    }
+    private void updateInsets(){
+        boolean prompt=access.getVisibility()==VISIBLE;
+        LayoutParams params=(LayoutParams)access.getLayoutParams();
+        int margin=prompt?topInset+dp(5):0;
+        if(params.topMargin!=margin){params.topMargin=margin;access.setLayoutParams(params);}
+        list.setPadding(0,prompt?0:topInset,0,bottomInset);
+    }
     void save(Bundle state) {
         rememberAnchor();
-        state.putString("shelf.anchor",anchorKey);
-        state.putInt("shelf.anchorTop",anchorTop);
-        state.putInt("shelf.fallback",fallbackPosition);
+        for(int i=0;i<2;i++){
+            state.putString("shelf.anchor."+i,anchorKey[i]);
+            state.putInt("shelf.anchorTop."+i,anchorTop[i]);
+            state.putInt("shelf.fallback."+i,fallbackPosition[i]);
+        }
     }
     private void rememberAnchor() {
-        if(list.getVisibility()!=VISIBLE || !adapter.loaded())return;
+        if(!list.isShown() || list.hasPendingAdapterUpdates() || !adapter.loaded())return;
         int position=layout.findFirstVisibleItemPosition();
         if(position<0 || position>=adapter.getItemCount())return;
         View view=layout.findViewByPosition(position);
         if(view==null)return;
-        anchorKey=adapter.keyAt(position);
-        fallbackPosition=position;
-        anchorTop=layout.getDecoratedTop(view)-list.getPaddingTop();
+        anchorKey[section]=adapter.keyAt(position);
+        fallbackPosition[section]=position;
+        anchorTop[section]=layout.getDecoratedTop(view)-list.getPaddingTop();
     }
     private void restoreAnchor() {
-        if(anchorKey==null || !adapter.loaded())return;
-        int position=adapter.positionOf(anchorKey);
-        if(position<0)position=Math.min(fallbackPosition,adapter.getItemCount()-1);
-        if(position>=0)layout.scrollToPositionWithOffset(position,anchorTop);
+        if(anchorKey[section]==null || !adapter.loaded())return;
+        int position=adapter.positionOf(anchorKey[section]);
+        if(position<0)position=Math.min(fallbackPosition[section],adapter.getItemCount()-1);
+        if(position>=0)layout.scrollToPositionWithOffset(position,anchorTop[section]);
     }
     private void queueScanUpdate(){
         if(!active || scanUpdatePending)return;

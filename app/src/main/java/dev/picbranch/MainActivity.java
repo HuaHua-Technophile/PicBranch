@@ -1,6 +1,5 @@
 package dev.picbranch;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -25,6 +24,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.core.graphics.ColorUtils;
 import dev.picbranch.source.Sources;
 import dev.picbranch.ui.GalleryActivity;
 import java.io.IOException;
@@ -32,7 +33,7 @@ import java.util.Arrays;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public final class MainActivity extends Activity {
+public final class MainActivity extends BranchActivity {
     private static final int PICK_TREE = 71;
     private static final int LIBRARY_ACCESS = 72;
     private boolean askingForPhotos;
@@ -44,6 +45,11 @@ public final class MainActivity extends Activity {
     private AlertDialog appearanceDialog;
     private AlertDialog addDialog;
     private ImageButton albumMode, locationMode;
+    private ImageButton displayMode;
+    private GlassPane header;
+    private HomeNavigation navigation;
+    private HistoryPane history;
+    private int tab=HomeNavigation.SYSTEM;
     private HomeBackground background;
     private ImageView backgroundView;
     private final Runnable backgroundChanged = () -> background.show(backgroundView);
@@ -55,36 +61,38 @@ public final class MainActivity extends Activity {
         sources = app.sources();
         background = app.homeBackground();
         FrameLayout screen = new FrameLayout(this);
-        screen.setBackgroundColor(getColor(R.color.pb_background));
+        screen.setBackgroundColor(ink(R.color.pb_background));
         screen.setOnApplyWindowInsetsListener((v, in) -> {
             v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(),
                     in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom()); return in;
         });
         FrameLayout viewport = new FrameLayout(this);
         screen.addView(viewport, new FrameLayout.LayoutParams(-1, -1));
+        GlassPane.Scene scene=new GlassPane.Scene(this);
+        viewport.addView(scene,-1,-1);
         View wash = new View(this);
-        wash.setBackgroundResource(R.drawable.pb_home_wash);
-        viewport.addView(wash, new FrameLayout.LayoutParams(-1, dp(230)));
+        wash.setBackground(Appearance.wash(this));
+        scene.addView(wash, new FrameLayout.LayoutParams(-1, dp(300)));
         backgroundView = new ImageView(this);
         backgroundView.setId(R.id.pb_home_background);
         backgroundView.setImportantForAccessibility(ImageView.IMPORTANT_FOR_ACCESSIBILITY_NO);
         backgroundView.setScaleType(ImageView.ScaleType.CENTER_CROP);
         backgroundView.setAlpha(.30f);
-        viewport.addView(backgroundView, new FrameLayout.LayoutParams(-1, -1));
+        scene.addView(backgroundView, new FrameLayout.LayoutParams(-1, -1));
 
-        LinearLayout content = new LinearLayout(this) {
-            @Override protected void onMeasure(int width, int height) {
-                int available = Math.min(MeasureSpec.getSize(width), dp(720));
-                super.onMeasure(MeasureSpec.makeMeasureSpec(available, MeasureSpec.EXACTLY), height);
-            }
-        };
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(12), dp(4), dp(12), 0);
-        viewport.addView(content, new FrameLayout.LayoutParams(-1, -1, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
+        FrameLayout content=cappedFrame();
+        content.setPadding(dp(12),0,dp(12),0);
+        scene.addView(content,new FrameLayout.LayoutParams(-1,-1,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
+        FrameLayout chrome=cappedFrame();
+        chrome.setPadding(dp(8),0,dp(8),0);
+        viewport.addView(chrome,new FrameLayout.LayoutParams(-1,-1,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
 
-        LinearLayout header = new LinearLayout(this);
+        header = new GlassPane(this,16);
+        header.backdrop(scene);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setMinimumHeight(dp(48));
+        header.setPadding(dp(9),0,dp(6),0);
+        header.setElevation(dp(5));
         boolean showMark = getResources().getConfiguration().screenWidthDp >= 350;
         if (showMark) {
             ImageView mark = new ImageView(this);
@@ -102,18 +110,25 @@ public final class MainActivity extends Activity {
         locationMode = iconButton(R.drawable.ic_home_list, "位置索引", () -> shelf.mode("directories"));
         header.addView(albumMode, iconLayout());
         header.addView(locationMode, iconLayout());
-        ImageButton display = iconButton(R.drawable.ic_home_display, "首页显示", this::showShelfOptions);
-        styleIcon(display, android.R.color.transparent, R.color.pb_text);
-        header.addView(display, iconLayout());
-        ImageButton settings = iconButton(R.drawable.ic_home_settings, "设置",
-                () -> startActivity(new Intent(this, SettingsActivity.class)));
-        styleIcon(settings, android.R.color.transparent, R.color.pb_text);
-        header.addView(settings, iconLayout());
-        ImageButton add = iconButton(R.drawable.ic_home_add, "添加连接", this::showAddConnections);
-        styleIcon(add, R.color.pb_accent, R.color.pb_on_accent);
-        header.addView(add, iconLayout());
-        content.addView(header);
-        shelf = new LibraryShelf(this,io,state); content.addView(shelf,new LinearLayout.LayoutParams(-1,0,1));
+        displayMode=iconButton(R.drawable.ic_home_display,"首页显示",this::showShelfOptions);
+        styleIcon(displayMode,android.R.color.transparent,R.color.pb_text);
+        header.addView(displayMode,iconLayout());
+        FrameLayout.LayoutParams top=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);
+        top.topMargin=dp(4);chrome.addView(header,top);
+
+        shelf=new LibraryShelf(this,io,state);content.addView(shelf,-1,-1);
+        history=new HistoryPane(this,io);content.addView(history,-1,-1);
+        navigation=new HomeNavigation(this);navigation.backdrop(scene);
+        FrameLayout.LayoutParams bottom=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);
+        bottom.setMargins(dp(4),0,dp(4),dp(8));chrome.addView(navigation,bottom);
+        RecyclerView.OnScrollListener scroll=new RecyclerView.OnScrollListener(){
+            @Override public void onScrolled(RecyclerView view,int dx,int dy){navigation.scroll(view,dy);}
+        };
+        shelf.listen(scroll);history.listen(scroll);
+        header.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->panelInsets());
+        navigation.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->panelInsets());
+        int restored=state==null?HomeNavigation.SYSTEM:state.getInt("home.tab",HomeNavigation.SYSTEM);
+        selectTab(restored);
         setContentView(screen);
         if(state!=null && state.getBoolean("appearance.open"))showShelfOptions();
         if (state != null && state.containsKey("smb.form")) smbDialog(state.getStringArray("smb.form"));
@@ -121,6 +136,30 @@ public final class MainActivity extends Activity {
         askingForPhotos=state!=null && state.getBoolean("library.request");
         if(savedLibraryPromptNeeded()) screen.post(this::requestLibraryAccess);
     }
+    private FrameLayout cappedFrame(){
+        return new FrameLayout(this){
+            @Override protected void onMeasure(int width,int height){
+                int available=Math.min(MeasureSpec.getSize(width),dp(720));
+                super.onMeasure(MeasureSpec.makeMeasureSpec(available,MeasureSpec.EXACTLY),height);
+            }
+        };
+    }
+    private void panelInsets(){
+        int top=Math.max(dp(54),header.getHeight()+dp(7));
+        int bottom=Math.max(dp(76),navigation.getHeight()+dp(13));
+        shelf.insets(top,bottom);history.insets(top,bottom);
+    }
+    void selectTab(int value){
+        tab=value;
+        boolean recent=value==HomeNavigation.HISTORY;
+        if(!recent)shelf.select(value==HomeNavigation.SYSTEM);
+        shelf.setVisibility(recent?View.GONE:View.VISIBLE);
+        history.setVisibility(recent?View.VISIBLE:View.GONE);
+        for(View action:new View[]{albumMode,locationMode,displayMode})action.setVisibility(recent?View.GONE:View.VISIBLE);
+        navigation.select(value);navigation.reveal();
+        if(recent && history.isAttachedToWindow())history.reload();
+    }
+    void openSettings(){startActivity(new Intent(this,SettingsActivity.class));}
     private boolean savedLibraryPromptNeeded() {
         return !askingForPhotos && sources.libraryAccess()==Sources.LibraryAccess.NONE &&
                 !getSharedPreferences("launcher",MODE_PRIVATE).getBoolean("libraryPrompted",false);
@@ -156,7 +195,10 @@ public final class MainActivity extends Activity {
         background.unlisten(backgroundChanged);
         super.onStop();
     }
-    @Override protected void onResume() { super.onResume(); shelf.resume(); }
+    @Override protected void onResume() {
+        super.onResume();shelf.resume();navigation.reveal();
+        if(tab==HomeNavigation.HISTORY)history.reload();
+    }
     @Override protected void onPause() { shelf.pause(); super.onPause(); }
     private void showShelfOptions(){
         appearanceDialog=HomeDisplayOptions.show(this,new Prefs(this),shelf::presentationChanged);
@@ -164,6 +206,7 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         shelf.save(out);
+        out.putInt("home.tab",tab);
         out.putBoolean("library.request",askingForPhotos);
         out.putBoolean("appearance.open",appearanceDialog!=null && appearanceDialog.isShowing());
         out.putBoolean("connections.open", addDialog != null && addDialog.isShowing());
@@ -192,10 +235,10 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void showAddConnections() {
+    void showAddConnections() {
         LinearLayout choices = column();
         choices.setPadding(dp(16), dp(4), dp(16), dp(8));
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("添加连接")
+        AlertDialog dialog = Appearance.dialog(this).setTitle("添加连接")
                 .setView(choices).setNegativeButton("取消", null).create();
         addDialog = dialog;
         dialog.setOnDismissListener(d -> addDialog = null);
@@ -204,7 +247,7 @@ public final class MainActivity extends Activity {
         addConnectionRow(choices, dialog, R.drawable.ic_home_network,
                 "连接 SMB 共享", "访问电脑或 NAS 上的共享目录", () -> smbDialog(null));
         dialog.show();
-        UiFonts.watch(dialog.getWindow());
+        Appearance.styleDialog(this,dialog);
     }
 
     private void addConnectionRow(LinearLayout choices, AlertDialog dialog, int icon,
@@ -213,15 +256,18 @@ public final class MainActivity extends Activity {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPaddingRelative(dp(10), dp(8), dp(10), dp(8));
         row.setMinimumHeight(dp(62));
-        row.setBackground(feedback(R.color.pb_surface, 14, true));
+        row.setBackground(new RippleDrawable(ColorStateList.valueOf(ink(R.color.pb_ripple)),
+                GlassPane.surface(this,14,.16f),null));
         row.setFocusable(true);
         row.setContentDescription(name + "，" + hint);
         row.setOnClickListener(v -> { dialog.dismiss(); action.run(); });
         ImageView glyph = new ImageView(this);
         glyph.setImageResource(icon);
         glyph.setScaleType(ImageView.ScaleType.CENTER);
-        glyph.setImageTintList(ColorStateList.valueOf(getColor(R.color.pb_accent)));
-        glyph.setBackground(surface(R.color.pb_soft, 12, false));
+        glyph.setImageTintList(ColorStateList.valueOf(ink(R.color.pb_accent)));
+        GradientDrawable glyphSurface=surface(R.color.pb_soft,12,false);
+        glyphSurface.setColor(ColorUtils.setAlphaComponent(ink(R.color.pb_soft),130));
+        glyph.setBackground(glyphSurface);
         row.addView(glyph, new LinearLayout.LayoutParams(dp(42), dp(42)));
         LinearLayout labels = column();
         labels.setImportantForAccessibility(LinearLayout.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
@@ -246,7 +292,6 @@ public final class MainActivity extends Activity {
 
     private void smbDialog(String[] previous) {
         LinearLayout fields = column();
-        fields.setBackgroundColor(getColor(R.color.pb_surface));
         fields.setPadding(dp(24), dp(4), dp(24), dp(8));
         EditText host = field(fields, "服务器地址", "主机名或 IP", 1);
         EditText share = field(fields, "共享名称", "例如 Photos", 1);
@@ -262,7 +307,7 @@ public final class MainActivity extends Activity {
             for (int i = 0; i < previous.length; i++) connectionFields[i].setText(previous[i]);
         }
         ScrollView scroll = new ScrollView(this); scroll.addView(fields);
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("连接 SMB 共享").setView(scroll)
+        AlertDialog dialog = Appearance.dialog(this).setTitle("连接 SMB 共享").setView(scroll)
                 .setNegativeButton("取消", null).setPositiveButton("打开目录", null).create();
         connectionDialog = dialog;
         dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
@@ -289,7 +334,7 @@ public final class MainActivity extends Activity {
             });
         });
         dialog.show();
-        UiFonts.watch(dialog.getWindow());
+        Appearance.styleDialog(this,dialog);
     }
 
     private interface Save { String run() throws IOException; }
@@ -297,7 +342,9 @@ public final class MainActivity extends Activity {
         io.execute(() -> {
             try {
                 String key = task.run(), label = sources.label(key);
-                runOnUiThread(() -> { if (!isFinishing() && !isDestroyed()) openAlbum(key,label); });
+                runOnUiThread(() -> {
+                    if(!isFinishing() && !isDestroyed()){selectTab(HomeNavigation.CUSTOM);openAlbum(key,label);}
+                });
             } catch (IOException | RuntimeException e) {
                 runOnUiThread(() -> Toast.makeText(this, "无法保存位置，请检查输入或重新授权", Toast.LENGTH_LONG).show());
             }
@@ -319,8 +366,8 @@ public final class MainActivity extends Activity {
     private EditText field(LinearLayout panel, String label, String hint, int input) {
         panel.addView(text(label, 14, R.color.pb_text), margins(10, 0));
         EditText edit = new EditText(this);
-        edit.setTextColor(getColor(R.color.pb_text));
-        edit.setHintTextColor(getColor(R.color.pb_secondary));
+        edit.setTextColor(ink(R.color.pb_text));
+        edit.setHintTextColor(ink(R.color.pb_secondary));
         edit.setSingleLine(true); edit.setInputType(input); edit.setHint(hint); edit.setContentDescription(label);
         panel.addView(edit); return edit;
     }
@@ -332,7 +379,7 @@ public final class MainActivity extends Activity {
         p.setMargins(0, dp(top), 0, dp(bottom)); return p;
     }
     private TextView text(String s, int size, int color) {
-        TextView view = new TextView(this); view.setText(s); view.setTextSize(size); view.setTextColor(getColor(color)); return view;
+        TextView view = new TextView(this); view.setText(s); view.setTextSize(size); view.setTextColor(ink(color)); return view;
     }
     private ImageButton iconButton(int icon, String name, Runnable click) {
         ImageButton button = new ImageButton(this);
@@ -350,16 +397,16 @@ public final class MainActivity extends Activity {
     }
     private GradientDrawable surface(int color, int radius, boolean stroke) {
         GradientDrawable shape = new GradientDrawable();
-        shape.setColor(getColor(color));
+        shape.setColor(ink(color));
         shape.setCornerRadius(dp(radius));
-        if (stroke) shape.setStroke(dp(1), getColor(R.color.pb_divider));
+        if (stroke) shape.setStroke(dp(1), ink(R.color.pb_divider));
         return shape;
     }
     private RippleDrawable feedback(int color, int radius, boolean stroke) {
         GradientDrawable mask = new GradientDrawable();
         mask.setColor(Color.WHITE);
         mask.setCornerRadius(dp(radius));
-        return new RippleDrawable(ColorStateList.valueOf(getColor(R.color.pb_ripple)),
+        return new RippleDrawable(ColorStateList.valueOf(ink(R.color.pb_ripple)),
                 surface(color, radius, stroke), mask);
     }
     void showHomeMode(boolean grid) {
@@ -372,7 +419,7 @@ public final class MainActivity extends Activity {
                 selected ? R.color.pb_accent : R.color.pb_secondary);
     }
     private void styleIcon(ImageButton button,int fill,int ink) {
-        button.setImageTintList(ColorStateList.valueOf(getColor(ink)));
+        button.setImageTintList(ColorStateList.valueOf(ink(ink)));
         button.setBackground(new InsetDrawable(feedback(fill, 10, false),dp(7)));
     }
 }

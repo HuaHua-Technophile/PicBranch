@@ -9,7 +9,11 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.StringJoiner;
 
 /** Display preferences shared by the launcher, gallery and settings activity. */
 public final class Prefs {
@@ -21,13 +25,35 @@ public final class Prefs {
     private static final String[] HOME_BACKDROPS = {"theme","custom","auto","blur"};
 
     enum HomeShape {
-        SQUARE("1:1",1,1), PORTRAIT("2:3",2,3), CLASSIC("3:4",3,4);
+        SQUARE("1:1",1,1), CLASSIC("3:4",3,4), PORTRAIT("2:3",2,3);
         final String label;
         final int width, height;
         HomeShape(String label,int width,int height) {
             this.label=label; this.width=width; this.height=height;
         }
         int heightFor(int widthPx) { return Math.round(widthPx*height/(float)width); }
+    }
+
+    enum HomeField {
+        COUNT("张数","homeShowCount",true),
+        NAME("名字","homeShowName",true),
+        LOCATION("位置","homeShowLocation",false);
+
+        final String label,key;
+        final boolean defaultVisible;
+        HomeField(String label,String key,boolean defaultVisible) {
+            this.label=label;this.key=key;this.defaultVisible=defaultVisible;
+        }
+
+        static List<HomeField> orderFrom(String saved) {
+            LinkedHashSet<HomeField> order=new LinkedHashSet<>();
+            HomeField[] fields=values();
+            for(String name:saved.split(",")){
+                for(HomeField field:fields)if(field.name().equals(name))order.add(field);
+            }
+            order.addAll(Arrays.asList(fields));
+            return new ArrayList<>(order);
+        }
     }
 
     private final SharedPreferences settings, rotations;
@@ -48,10 +74,10 @@ public final class Prefs {
         if("original".equals(settings.getString("fit","contain"))) setFit("contain");
         return option("fit",FIT);
     }
-    public boolean homeShowLast(){return settings.getBoolean("homeShowLast",true);}
-    public boolean homeShowName(){return settings.getBoolean("homeShowName",true);}
-    public boolean homeShowLocation(){return settings.getBoolean("homeShowLocation",true);}
-    public boolean homeShowCount(){return settings.getBoolean("homeShowCount",true);}
+    public boolean homeShowLast(){return settings.getBoolean("homeShowLast",false);}
+    public boolean homeShowName(){return homeShows(HomeField.NAME);}
+    public boolean homeShowLocation(){return homeShows(HomeField.LOCATION);}
+    public boolean homeShowCount(){return homeShows(HomeField.COUNT);}
     public boolean homeCrop(){return settings.getBoolean("homeCrop",true);}
     int homeColumns(){return Math.max(2,Math.min(4,settings.getInt("homeColumns",2)));}
     HomeShape homeShape(){
@@ -61,10 +87,20 @@ public final class Prefs {
     }
     String homeBackdrop(){return option("homeBackdrop",HOME_BACKDROPS);}
     int homeBackdropColor(){return settings.getInt("homeBackdropColor",0xff000000)|0xff000000;}
+    List<HomeField> homeFieldOrder(){
+        return HomeField.orderFrom(settings.getString("homeFieldOrder",""));
+    }
+    void setHomeFieldOrder(List<HomeField> order){
+        StringJoiner value=new StringJoiner(",");
+        for(HomeField field:order)value.add(field.name());
+        settings.edit().putString("homeFieldOrder",value.toString()).apply();
+    }
+    boolean homeShows(HomeField field){return settings.getBoolean(field.key,field.defaultVisible);}
+    void setHomeShows(HomeField field,boolean visible){settings.edit().putBoolean(field.key,visible).apply();}
     public void setHomeShowLast(boolean v){settings.edit().putBoolean("homeShowLast",v).apply();}
-    public void setHomeShowName(boolean v){settings.edit().putBoolean("homeShowName",v).apply();}
-    public void setHomeShowLocation(boolean v){settings.edit().putBoolean("homeShowLocation",v).apply();}
-    public void setHomeShowCount(boolean v){settings.edit().putBoolean("homeShowCount",v).apply();}
+    public void setHomeShowName(boolean v){setHomeShows(HomeField.NAME,v);}
+    public void setHomeShowLocation(boolean v){setHomeShows(HomeField.LOCATION,v);}
+    public void setHomeShowCount(boolean v){setHomeShows(HomeField.COUNT,v);}
     public void setHomeCrop(boolean v){settings.edit().putBoolean("homeCrop",v).apply();}
     void setHomeColumns(int v){settings.edit().putInt("homeColumns",Math.max(2,Math.min(4,v))).apply();}
     void setHomeShape(HomeShape v){settings.edit().putString("homeShape",v.label).apply();}

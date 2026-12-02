@@ -13,4 +13,8 @@
     <color name="pb_scrim">#DA000000</color>
     <color name="pb_ripple">#4093D6AC</color>
     <color name="pb_home_tint">#12221A</color>
+    <color name="pb_accent_blue">#9CCAFF</color>
+    <color name="pb_accent_violet">#CCB8FF</color>
+    <color name="pb_accent_amber">#F7C67D</color>
+    <color name="pb_accent_rose">#F6AECD</color>
 </resources>

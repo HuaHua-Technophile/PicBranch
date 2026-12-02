@@ -7,6 +7,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.widget.Toast;
 import dev.picbranch.Catalog;
+import dev.picbranch.Appearance;
 import dev.picbranch.core.Entry;
 import java.util.concurrent.Executor;
 
@@ -134,10 +135,10 @@ final class ReaderPlayback {
     }
     private void ask(Runnable wrap){
         if(question!=null && question.isShowing())return;
-        question=new AlertDialog.Builder(activity).setTitle("已到画册边界").setMessage("从画册另一端继续浏览？")
+        question=Appearance.dialog(activity).setTitle("已到画册边界").setMessage("从画册另一端继续浏览？")
             .setPositiveButton("继续", (d,w)->wrap.run()).setNegativeButton("取消",null).create();
         question.show();
-        dev.picbranch.UiFonts.watch(question.getWindow());
+        Appearance.styleDialog(activity,question);
     }
     private void hint(String text){Toast.makeText(activity,text,Toast.LENGTH_SHORT).show();}
 }

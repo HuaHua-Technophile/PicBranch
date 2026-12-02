@@ -1,5 +1,7 @@
 package dev.picbranch.ui;
 
+import dev.picbranch.BranchActivity;
+import dev.picbranch.GlassPane;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
@@ -53,7 +55,7 @@ import dev.picbranch.core.Entry;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public final class GalleryActivity extends Activity {
+public final class GalleryActivity extends BranchActivity {
     private String key, sourceName, currentId;
     private Catalog catalog;
     private Catalog.State state;
@@ -102,7 +104,7 @@ public final class GalleryActivity extends Activity {
     private TextView title, subhead, empty, pageCount;
     private Button action, prior, next;
     private Button layoutChoice, adjust, toolHandle;
-    private LinearLayout navigation;
+    private GlassPane navigation;
     private RecyclerView film;
     private FilmAdapter frames;
     private SeekBar seek;
@@ -122,7 +124,8 @@ public final class GalleryActivity extends Activity {
     private boolean openLookup;
     private int requestedPosition=-1;
     private ProgressBar progress;
-    private LinearLayout topChrome, header, controls;
+    private GlassPane topChrome;
+    private LinearLayout header, controls;
     private FrameLayout root, gridPane;
     private Insets controlsInsets = Insets.NONE;
     private Boolean appliedViewerStyle;
@@ -365,7 +368,7 @@ public final class GalleryActivity extends Activity {
     private TextView text(float sp, int colorResource) {
         TextView t = new TextView(this);
         t.setTextSize(sp);
-        t.setTextColor(getColor(colorResource));
+        t.setTextColor(ink(colorResource));
         t.setGravity(Gravity.CENTER_VERTICAL);
         t.setSingleLine();
         t.setEllipsize(TextUtils.TruncateAt.END);
@@ -377,7 +380,7 @@ public final class GalleryActivity extends Activity {
         b.setAllCaps(false);
         b.setText(label);
         b.setTextColor(new ColorStateList(new int[][]{{-android.R.attr.state_enabled},{}},
-            new int[]{getColor(R.color.pb_secondary),getColor(R.color.pb_accent)}));
+            new int[]{ink(R.color.pb_secondary),ink(R.color.pb_accent)}));
         b.setMinWidth(dp(48)); b.setMinimumWidth(dp(48));
         b.setMinimumHeight(dp(48)); b.setMinHeight(dp(48));
         b.setPadding(dp(10), 0, dp(10), 0);
@@ -395,17 +398,19 @@ public final class GalleryActivity extends Activity {
             getWindow().setAttributes(attrs);
         }
         root = new FrameLayout(this);
-        root.setBackgroundColor(getColor(R.color.pb_background));
+        root.setBackgroundColor(ink(R.color.pb_background));
         ViewCompat.setOnApplyWindowInsetsListener(root,(v,i) -> {
             controlsInsets=i.getInsets(WindowInsetsCompat.Type.systemBars()|WindowInsetsCompat.Type.displayCutout());
             positionChrome();
             return i;
         });
-        panel = new FrameLayout(this);
+        GlassPane.Scene scene=new GlassPane.Scene(this);
+        panel=scene;
         root.addView(panel,-1,-1);
         gridPane = new FrameLayout(this);
         panel.addView(gridPane,-1,-1);
-        topChrome = new LinearLayout(this);
+        topChrome = new GlassPane(this,0);
+        topChrome.backdrop(scene);
         topChrome.setOrientation(LinearLayout.VERTICAL);
         topChrome.setClickable(true);
         header = new LinearLayout(this);
@@ -431,10 +436,10 @@ public final class GalleryActivity extends Activity {
         topChrome.addView(header, -1, -2);
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setIndeterminate(true);
-        progress.setIndeterminateTintList(ColorStateList.valueOf(getColor(R.color.pb_accent)));
+        progress.setIndeterminateTintList(ColorStateList.valueOf(ink(R.color.pb_accent)));
         topChrome.addView(progress, -1, dp(3));
         grid = new RecyclerView(this);
-        grid.setBackgroundColor(getColor(R.color.pb_background));
+        grid.setBackgroundColor(ink(R.color.pb_background));
         grid.setContentDescription("图片网格");
         grid.setPadding(dp(3), dp(2), dp(3), dp(4));
         grid.setClipToPadding(false);
@@ -462,7 +467,7 @@ public final class GalleryActivity extends Activity {
         panel.addView(empty);
 
         pager = new ViewPager2(this);
-        pager.setBackgroundColor(getColor(R.color.pb_viewer));
+        pager.setBackgroundColor(ink(R.color.pb_viewer));
         pages = new ViewerAdapter(false);
         pager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
             @Override public void onPageSelected(int index) {
@@ -481,7 +486,7 @@ public final class GalleryActivity extends Activity {
         panel.addView(pager);
         stream=new RecyclerView(this);
         stream.setContentDescription("连续阅读");
-        stream.setBackgroundColor(getColor(R.color.pb_viewer));
+        stream.setBackgroundColor(ink(R.color.pb_viewer));
         stream.setItemAnimator(null);
         stream.setLayoutManager(new LinearLayoutManager(this,flow.equals("horizontal")?RecyclerView.HORIZONTAL:RecyclerView.VERTICAL,false));
         continuousPages=new ViewerAdapter(true);
@@ -499,23 +504,23 @@ public final class GalleryActivity extends Activity {
         panel.addView(stream);
         caption=text(12,R.color.pb_text);
         caption.setSingleLine(false);caption.setMaxLines(3);
-        caption.setBackgroundColor(getColor(R.color.pb_surface));caption.setPadding(dp(8),dp(4),dp(8),dp(4));
+        caption.setBackground(GlassPane.surface(this,9,.88f));caption.setPadding(dp(8),dp(4),dp(8),dp(4));
         panel.addView(caption,new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.START));
         slideProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
         slideProgress.setContentDescription("幻灯片播放进度");
         slideProgress.setIndeterminate(false);slideProgress.setMax(1000);slideProgress.setVisibility(View.GONE);
-        slideProgress.setProgressTintList(ColorStateList.valueOf(getColor(R.color.pb_accent)));
+        slideProgress.setProgressTintList(ColorStateList.valueOf(ink(R.color.pb_accent)));
         panel.addView(slideProgress,new FrameLayout.LayoutParams(-1,dp(4),Gravity.BOTTOM));
         toolHandle=button("工具",this::toggleTools);
         toolHandle.setContentDescription("显示看图工具");
-        toolHandle.setBackgroundColor(getColor(R.color.pb_surface));
+        toolHandle.setBackground(GlassPane.surface(this,13,.91f));
         FrameLayout.LayoutParams handleParams=new FrameLayout.LayoutParams(-2,dp(48),Gravity.END|Gravity.TOP);
         handleParams.setMargins(dp(8),dp(8),dp(8),0);
         panel.addView(toolHandle,handleParams);
-        navigation = new LinearLayout(this);
+        navigation = new GlassPane(this,0);
+        navigation.backdrop(scene);
         navigation.setOrientation(LinearLayout.VERTICAL);
         navigation.setClickable(true);
-        navigation.setBackgroundColor(getColor(R.color.pb_viewer));
         film=new RecyclerView(this);
         film.setContentDescription("接触印样带");
         film.setItemAnimator(null);
@@ -602,7 +607,7 @@ public final class GalleryActivity extends Activity {
     }
     private void changeLayout() {
         if (!viewer) { prefs.setGrid(listMode?"grid":"list"); applyPreferences(); return; }
-        menuDialog=new AlertDialog.Builder(this).setTitle("看图工具").setItems(
+        menuDialog=Appearance.dialog(this).setTitle("看图工具").setItems(
             new String[]{"阅读与导航","默认缩放","向左旋转 90°","向右旋转 90°","应用设置",
                 playback.playing()?"暂停幻灯片":"播放幻灯片","高级画质","删除这张图片"},(d,i)->{
                 switch(i) {
@@ -616,7 +621,7 @@ public final class GalleryActivity extends Activity {
                     case 7 -> confirmDelete();
                 }
             }).show();
-        dev.picbranch.UiFonts.watch(menuDialog.getWindow());
+        Appearance.styleDialog(this,menuDialog);
     }
     private void showReaderSettings(){
         if(readerDialog!=null && readerDialog.isShowing())return;
@@ -627,9 +632,9 @@ public final class GalleryActivity extends Activity {
         renderDialog=RenderSettings.show(this,renderOptions,this::applyPreferences);
     }
     private void choice(String title,String[] names,String[] values,String current,java.util.function.Consumer<String> save) {
-        menuDialog=new AlertDialog.Builder(this).setTitle(title).setSingleChoiceItems(names,java.util.Arrays.asList(values).indexOf(current),
+        menuDialog=Appearance.dialog(this).setTitle(title).setSingleChoiceItems(names,java.util.Arrays.asList(values).indexOf(current),
             (dialog,which)-> { save.accept(values[which]); dialog.dismiss(); applyPreferences(); }).show();
-        dev.picbranch.UiFonts.watch(menuDialog.getWindow());
+        Appearance.styleDialog(this,menuDialog);
     }
     private int angle(String id) {
         if (id==null) return 0;
@@ -683,6 +688,7 @@ public final class GalleryActivity extends Activity {
         if(!e.id.equals(recordedId)||recordedPosition!=index||recordedTotal!=rows.count){
             boolean newPhoto=!e.id.equals(recordedId);
             recordedId=e.id;recordedPosition=index;recordedTotal=rows.count;marks.record(key,e.id,index,rows.count);
+            if(newPhoto)App.get(this).history().record(key,sourceName,e,state==null?0:state.generation);
             if(newPhoto && playback.playing())playback.refreshTimer();
         }
         int color=h.image.recommendedWindowMode();
@@ -715,7 +721,7 @@ public final class GalleryActivity extends Activity {
         Entry e=rows.peek(readerIndex());
         if(e==null || deleting || session.deletion.busy() || pendingDeleteId!=null)return;
         playback.stop();
-        deleteDialog=new AlertDialog.Builder(this).setTitle("删除原文件？")
+        deleteDialog=Appearance.dialog(this).setTitle("删除原文件？")
             .setMessage("将从原位置删除「"+e.name+"」。删除后可能无法恢复。")
             .setNegativeButton("取消",null).setPositiveButton("删除",(d,i)->{
                 pendingDeleteKey=key;pendingDeleteId=e.id;
@@ -724,7 +730,7 @@ public final class GalleryActivity extends Activity {
                     requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE},DELETE_PERMISSION);
                 }else deleteTarget(false);
             }).show();
-        dev.picbranch.UiFonts.watch(deleteDialog.getWindow());
+        Appearance.styleDialog(this,deleteDialog);
     }
     private void deleteTarget(boolean finishSystem) {
         if(deleting || pendingDeleteId==null || !key.equals(pendingDeleteKey))return;
@@ -867,12 +873,9 @@ public final class GalleryActivity extends Activity {
         }
         if (appliedViewerStyle == null || appliedViewerStyle != reading) {
             appliedViewerStyle = reading;
-            int paper=getColor(reading ? R.color.pb_viewer : R.color.pb_background);
-            int overlay=Color.argb(226,Color.red(paper),Color.green(paper),Color.blue(paper));
+            int paper=ink(reading ? R.color.pb_viewer : R.color.pb_background);
             root.setBackgroundColor(paper);
-            topChrome.setBackgroundColor(reading ? overlay : getColor(R.color.pb_surface));
-            navigation.setBackgroundColor(overlay);
-            title.setTextColor(getColor(reading ? R.color.pb_on_viewer : R.color.pb_text));
+            title.setTextColor(ink(reading ? R.color.pb_on_viewer : R.color.pb_text));
             Appearance.systemBars(this, reading);
             if(reading){
                 getWindow().setStatusBarColor(Color.TRANSPARENT);
@@ -1112,12 +1115,12 @@ public final class GalleryActivity extends Activity {
             cell.setPadding(dp(2),dp(2),dp(2),dp(2));
             image = new ImageView(GalleryActivity.this);
             image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            image.setBackgroundColor(getColor(R.color.pb_placeholder));
+            image.setBackgroundColor(ink(R.color.pb_placeholder));
             name = text(list?16:12, R.color.pb_text);
-            name.setBackgroundColor(getColor(R.color.pb_surface));
+            name.setBackgroundColor(ink(R.color.pb_surface));
             name.setPadding(dp(7), dp(3), dp(5), dp(3));
             if (list) {
-                cell.setBackgroundColor(getColor(R.color.pb_surface));
+                cell.setBackgroundColor(ink(R.color.pb_surface));
                 cell.setLayoutParams(new RecyclerView.LayoutParams(-1,dp(76)));
                 FrameLayout.LayoutParams thumb=new FrameLayout.LayoutParams(dp(68),dp(68),Gravity.START|Gravity.CENTER_VERTICAL);
                 thumb.setMarginStart(dp(5)); cell.addView(image,thumb);
@@ -1170,13 +1173,13 @@ public final class GalleryActivity extends Activity {
             cell.setLayoutParams(new RecyclerView.LayoutParams(dp(76),-1));
             cell.setPadding(dp(3),dp(3),dp(3),dp(3));
             image=new ImageView(GalleryActivity.this); image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            image.setBackgroundColor(getColor(R.color.pb_placeholder)); cell.addView(image,-1,-1);
+            image.setBackgroundColor(ink(R.color.pb_placeholder)); cell.addView(image,-1,-1);
             cell.setFocusable(true); cell.setOnClickListener(v->go(getBindingAdapterPosition(),false));
         }
         void mark(int index) {
             boolean selected=index==readerIndex();
             itemView.setSelected(selected);
-            itemView.setBackgroundColor(getColor(selected?R.color.pb_accent:R.color.pb_viewer));
+            itemView.setBackgroundColor(ink(selected?R.color.pb_accent:R.color.pb_viewer));
         }
     }
     private final class FilmAdapter extends RecyclerView.Adapter<FilmHolder> {
@@ -1228,10 +1231,10 @@ public final class GalleryActivity extends Activity {
                 int i = getBindingAdapterPosition();
                 if (i != RecyclerView.NO_POSITION) { failedAt=-1; (longPage?continuousPages:pages).notifyItemChanged(i); }
             });
-            retry.setTextColor(getColor(R.color.pb_on_accent));
+            retry.setTextColor(ink(R.color.pb_on_accent));
             GradientDrawable fill = new GradientDrawable();
             fill.setCornerRadius(dp(10));
-            fill.setColor(getColor(R.color.pb_accent));
+            fill.setColor(ink(R.color.pb_accent));
             retry.setBackground(feedback(R.color.pb_on_accent, fill));
             frame.addView(retry, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL));
             retry.setVisibility(View.GONE);
@@ -1254,7 +1257,7 @@ public final class GalleryActivity extends Activity {
         }
     }
     private RippleDrawable feedback(int tint, Drawable surface) {
-        int color = getColor(tint);
+        int color = ink(tint);
         int overlay = Color.argb(48, Color.red(color), Color.green(color), Color.blue(color));
         return new RippleDrawable(ColorStateList.valueOf(overlay), surface,
             surface == null ? new ColorDrawable(color) : null);

@@ -16,7 +16,8 @@ public final class DisplayPrefsRule implements TestRule {
     private static final Object GATE=new Object();
     private static final String[] KEYS={"home","grid","viewer","fit","orientation","tapTurn",
             "rememberRotation","negative","monochrome","hue","brightness","homeShowLast","homeShowName",
-            "homeShowLocation","homeShowCount","homeCrop","homeColumns","homeShape","homeBackdrop","homeBackdropColor"};
+            "homeShowLocation","homeShowCount","homeCrop","homeColumns","homeShape","homeBackdrop","homeBackdropColor",
+            "homeFieldOrder"};
 
     @Override public Statement apply(Statement test, Description description) {
         return new Statement() {
@@ -33,8 +34,8 @@ public final class DisplayPrefsRule implements TestRule {
                         // Existing real albums may have saved rotations. Their records remain intact.
                         assertTrue("未能预置测试显示设置",prefs.edit()
                                 .putString("home","albums").putString("grid","grid")
-                                .putBoolean("homeShowLast",true).putBoolean("homeShowName",true)
-                                .putBoolean("homeShowLocation",true).putBoolean("homeShowCount",true)
+                                .remove("homeShowLast").putBoolean("homeShowName",true)
+                                .remove("homeShowLocation").putBoolean("homeShowCount",true).remove("homeFieldOrder")
                                 .putBoolean("homeCrop",true).putInt("homeColumns",2).putString("homeShape","1:1")
                                 .putString("homeBackdrop","theme").putInt("homeBackdropColor",0xff000000)
                                 .putString("viewer","immersive").putString("fit","contain")

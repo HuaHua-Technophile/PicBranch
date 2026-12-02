@@ -1,5 +1,6 @@
 package dev.picbranch.render;
 
+import dev.picbranch.Appearance;
 import android.app.Activity;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -34,10 +35,10 @@ public final class BackgroundChoices extends LinearLayout {
         super(a);activity=a;this.current=current;this.select=select;this.changed=changed;
         setOrientation(VERTICAL);
         LinearLayout heading=new LinearLayout(a);heading.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title=new TextView(a);title.setText(caption);title.setTextSize(16);title.setTextColor(a.getColor(R.color.pb_text));
+        TextView title=new TextView(a);title.setText(caption);title.setTextSize(16);title.setTextColor(Appearance.color(a,R.color.pb_text));
         heading.addView(title,new LayoutParams(0,-2,1));
         Button reset=new Button(a,null,android.R.attr.borderlessButtonStyle);reset.setText("跟随主题");
-        reset.setTextColor(a.getColor(R.color.pb_accent));reset.setOnClickListener(v->choose("theme"));heading.addView(reset);
+        reset.setTextColor(Appearance.color(a,R.color.pb_accent));reset.setOnClickListener(v->choose("theme"));heading.addView(reset);
         addView(heading);
         LinearLayout choices=new LinearLayout(a);addView(choices,-1,-2);
         for(int i=0;i<3;i++){
@@ -47,11 +48,11 @@ public final class BackgroundChoices extends LinearLayout {
             LayoutParams cell=new LayoutParams(0,-2,1);cell.setMarginEnd(i<2?dp(6):0);choices.addView(card,cell);
             samples[i]=new Sample(a,mode,color);card.addView(samples[i],-1,dp(90));
             TextView name=new TextView(a);name.setText(NAMES[i]);name.setTextSize(13);
-            name.setTextColor(a.getColor(R.color.pb_text));name.setGravity(Gravity.CENTER);card.addView(name,-1,dp(30));
+            name.setTextColor(Appearance.color(a,R.color.pb_text));name.setGravity(Gravity.CENTER);card.addView(name,-1,dp(30));
         }
         LinearLayout colorRow=new LinearLayout(a);colorRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView colorLabel=new TextView(a);colorLabel.setText("自定义颜色");colorLabel.setTextSize(15);
-        colorLabel.setTextColor(a.getColor(R.color.pb_text));colorRow.addView(colorLabel);
+        colorLabel.setTextColor(Appearance.color(a,R.color.pb_text));colorRow.addView(colorLabel);
         EditText hex=new EditText(a);hex.setSingleLine();hex.setSelectAllOnFocus(true);
         hex.setContentDescription("RGB 颜色");hex.setText(String.format(Locale.ROOT,"#%06X",color.getAsInt()&0xffffff));
         colorRow.addView(hex,new LayoutParams(0,-2,1));
@@ -71,8 +72,8 @@ public final class BackgroundChoices extends LinearLayout {
         for(int i=0;i<3;i++){
             boolean chosen=current.get().equals(MODES[i]);
             GradientDrawable border=new GradientDrawable();border.setCornerRadius(dp(8));
-            border.setColor(activity.getColor(R.color.pb_surface));
-            border.setStroke(dp(chosen?3:1),activity.getColor(chosen?R.color.pb_accent:R.color.pb_divider));
+            border.setColor(Appearance.color(activity,R.color.pb_surface));
+            border.setStroke(dp(chosen?3:1),Appearance.color(activity,chosen?R.color.pb_accent:R.color.pb_divider));
             cards[i].setSelected(chosen);cards[i].setBackground(border);samples[i].invalidate();
         }
     }

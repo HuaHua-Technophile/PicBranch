@@ -1,6 +1,7 @@
 package dev.picbranch;
 
 import android.Manifest;
+import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.ContentResolver;
 import android.content.ContentValues;
@@ -19,6 +20,7 @@ import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 import dev.picbranch.source.Sources;
 import dev.picbranch.source.SystemAlbum;
+import dev.picbranch.ui.GalleryActivity;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
@@ -75,36 +77,85 @@ public class SystemShelfTest {
                             }
                         }
                         if(card!=null)ok[0]=find(card,v->v instanceof ImageView&&((ImageView)v).getDrawable()!=null)!=null &&
-                                find(card,v->v instanceof TextView&&v.isShown()&&"上次 2 / 2".contentEquals(((TextView)v).getText()))!=null;});
+                                find(card,v->v instanceof TextView&&v.isShown()&&"2/2张".contentEquals(((TextView)v).getText()))!=null;});
                     SystemClock.sleep(40);
                 }
                 assertTrue("system album, actual cover and saved progress on launch",ok[0]);
                 activity.onActivity(a->{
-                    View menu=find(a.getWindow().getDecorView(),v->(title+"，画册选项").contentEquals(String.valueOf(v.getContentDescription())));
-                    assertNotNull(menu);assertTrue(menu.performClick());
+                    View card=find(a.getWindow().getDecorView(),v->systemKey.equals(v.getTag()));
+                    assertNotNull(card);assertTrue(card.performLongClick());
                 });
                 boolean chosen=false;long menuDeadline=SystemClock.uptimeMillis()+4200;
                 while(!chosen && SystemClock.uptimeMillis()<menuDeadline){
                     android.view.accessibility.AccessibilityNodeInfo window=ins.getUiAutomation().getRootInActiveWindow();
                     if(window!=null)for(android.view.accessibility.AccessibilityNodeInfo node:
-                            window.findAccessibilityNodeInfosByText("在封面显示阅读进度")){
+                            window.findAccessibilityNodeInfosByText("取消")){
                         if(!context.getPackageName().contentEquals(String.valueOf(node.getPackageName())))continue;
                         while(node!=null&&!node.isClickable())node=node.getParent();
                         if(node!=null&&node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)){chosen=true;break;}
                     }
                     if(!chosen)SystemClock.sleep(60);
                 }
-                assertTrue("画册菜单的进度开关",chosen);
-                String albumKey=key;long end=SystemClock.uptimeMillis()+2000;
-                while(marks.visible(albumKey)&&SystemClock.uptimeMillis()<end)SystemClock.sleep(30);
-                assertFalse(marks.visible(albumKey));assertEquals(1,marks.get(albumKey).position);
+                assertTrue("长按画册打开继续阅读对话框",chosen);
+                String albumKey=key;
+                assertEquals(1,marks.get(albumKey).position);
+                if(App.get(context).history().recent().size()<100)
+                    verifyHistory(ins,activity,albumKey,title,owned.get(0).toString());
             }
         }finally{
             options.setHomeShowLast(priorLast);
             if(adopted)ins.getUiAutomation().dropShellPermissionIdentity();
-            if(key!=null){marks.clear(key);marks.setVisible(key,true);}
+            if(key!=null){
+                marks.clear(key);
+                for(Uri uri:owned)App.get(context).history().remove(key,uri.toString());
+            }
             for(Uri uri:owned)resolver.delete(uri,null,null);
         }
+    }
+    private static void verifyHistory(Instrumentation ins,ActivityScenario<MainActivity> screen,String key,String title,String id){
+        Instrumentation.ActivityMonitor viewer=ins.addMonitor(GalleryActivity.class.getName(),null,false);
+        try{
+            screen.onActivity(a->a.gallery(key,title,id));
+            Activity opened=ins.waitForMonitorWithTimeout(viewer,6000);
+            assertTrue(opened instanceof GalleryActivity);
+            long until=SystemClock.uptimeMillis()+8000;
+            ViewingHistory history=App.get(ins.getTargetContext()).history();
+            while(SystemClock.uptimeMillis()<until){
+                if(history.recent().stream().anyMatch(v->key.equals(v.source()) && id.equals(v.picture().id)))break;
+                SystemClock.sleep(40);
+            }
+            assertTrue("看图后写入浏览历史",history.recent().stream().anyMatch(v->key.equals(v.source()) && id.equals(v.picture().id)));
+            ins.runOnMainSync(opened::finish);
+        }finally{ins.removeMonitor(viewer);}
+        long until=SystemClock.uptimeMillis()+6500;
+        boolean[] clicked={false};
+        while(!clicked[0] && SystemClock.uptimeMillis()<until){
+            screen.onActivity(a->{
+                if(!a.hasWindowFocus())return;
+                View option=find(a.getWindow().getDecorView(),v->v.isShown() && "看图历史".equals(v.getContentDescription()));
+                if(option!=null)clicked[0]=option.performClick();
+            });
+            if(!clicked[0])SystemClock.sleep(40);
+        }
+        assertTrue("从底栏进入看图历史",clicked[0]);
+        viewer=ins.addMonitor(GalleryActivity.class.getName(),null,false);
+        try{
+            clicked[0]=false;
+            until=SystemClock.uptimeMillis()+6000;
+            while(!clicked[0] && SystemClock.uptimeMillis()<until){
+                screen.onActivity(a->{
+                    View record=find(a.getWindow().getDecorView(),v->v.isShown() && v.isClickable()
+                            && String.valueOf(v.getContentDescription()).contains("，"+title+" · "));
+                    if(record!=null)clicked[0]=record.performClick();
+                });
+                if(!clicked[0])SystemClock.sleep(40);
+            }
+            assertTrue("历史条目可直接打开图片",clicked[0]);
+            Activity reopened=ins.waitForMonitorWithTimeout(viewer,6000);
+            assertTrue(reopened instanceof GalleryActivity);
+            assertEquals(id,reopened.getIntent().getStringExtra("openId"));
+            ins.runOnMainSync(reopened::finish);
+        }finally{ins.removeMonitor(viewer);}
     }
     private static View find(View v,Predicate<View> test){
         if(test.test(v))return v;if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;

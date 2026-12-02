@@ -1,5 +1,6 @@
 package dev.picbranch.render;
 
+import dev.picbranch.Appearance;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.graphics.Typeface;
@@ -7,7 +8,7 @@ import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.*;
 import dev.picbranch.R;
-import dev.picbranch.UiFonts;
+import dev.picbranch.DialogChoice;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
@@ -20,7 +21,7 @@ public final class RenderSettings {
     private static AlertDialog panel(Activity a,RenderOptions p,Runnable changed,Runnable dismissed,boolean tonesOnly) {
         ScrollView scroll=new ScrollView(a);
         LinearLayout column=new LinearLayout(a);column.setOrientation(LinearLayout.VERTICAL);
-        int gap=dp(a,18);column.setPadding(gap,dp(a,4),gap,dp(a,12));column.setBackgroundColor(a.getColor(R.color.pb_surface));
+        int gap=dp(a,18);column.setPadding(gap,dp(a,4),gap,dp(a,12));
         scroll.addView(column);
         Runnable populate=new Runnable(){ public void run(){
             column.removeAllViews();
@@ -59,41 +60,34 @@ public final class RenderSettings {
             numeric(a,column,p,"blue","蓝色通道",changed);
         }};
         populate.run();
-        AlertDialog dialog=new AlertDialog.Builder(a).setTitle(tonesOnly?"图像调整":"渲染设置").setView(scroll)
+        AlertDialog dialog=Appearance.dialog(a).setTitle(tonesOnly?"图像调整":"渲染设置").setView(scroll)
                 .setPositiveButton("完成",null).setNeutralButton("恢复原色",null).create();
         dialog.setOnDismissListener(ignored->dismissed.run());dialog.show();
         dialog.getButton(-3).setOnClickListener(v->{p.resetAdjustments();populate.run();changed.run();});
-        dialog.getWindow().setGravity(Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);dialog.getWindow().setDimAmount(.16f);
+        Appearance.styleDialog(a,dialog);
+        dialog.getWindow().setGravity(Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
         int width=Math.min(a.getResources().getDisplayMetrics().widthPixels,dp(a,560));
         int windowHeight=a.getWindow().getDecorView().getHeight();
         dialog.getWindow().setLayout(width,windowHeight>0?(int)(windowHeight*.68f):ViewGroup.LayoutParams.WRAP_CONTENT);
-        UiFonts.watch(dialog.getWindow());return dialog;
+        return dialog;
     }
     private static void numeric(Activity a,LinearLayout l,RenderOptions p,String key,String name,Runnable changed) {
         slider(a,l,name,"%",0,200,p.number(key,100,0,200),v->{p.set(key,v);changed.run();});
     }
     private static int dp(Activity a,int size){return Math.round(a.getResources().getDisplayMetrics().density*size);}
-    private static TextView text(Activity a,String s){TextView t=new TextView(a);t.setText(s);t.setTextColor(a.getColor(R.color.pb_text));t.setTextSize(15);return t;}
+    private static TextView text(Activity a,String s){TextView t=new TextView(a);t.setText(s);t.setTextColor(Appearance.color(a,R.color.pb_text));t.setTextSize(15);return t;}
     private static void section(Activity a,LinearLayout l,String name){TextView t=text(a,name);t.setTypeface(null,Typeface.BOLD);
         t.setPadding(0,dp(a,12),0,dp(a,6));l.addView(t);}
     private static void toggle(Activity a,LinearLayout l,String title,boolean initial,Consumer<Boolean> change){
-        Switch s=new Switch(a);s.setText(title);s.setTextColor(a.getColor(R.color.pb_text));s.setChecked(initial);s.setMinHeight(dp(a,44));l.addView(s);
+        Switch s=new Switch(a);s.setText(title);s.setTextColor(Appearance.color(a,R.color.pb_text));s.setChecked(initial);s.setMinHeight(dp(a,44));l.addView(s);
         s.setOnCheckedChangeListener((v,on)->change.accept(on));
     }
     private static void choice(Activity a,LinearLayout l,String title,String[] labels,String[] values,String initial,Consumer<String> change){
         LinearLayout row=new LinearLayout(a);row.setGravity(Gravity.CENTER_VERTICAL);l.addView(row);
         row.addView(text(a,title),new LinearLayout.LayoutParams(0,-2,1));
-        Spinner s=new Spinner(a);s.setContentDescription(title);
-        ArrayAdapter<String> adapter=new ArrayAdapter<>(a,android.R.layout.simple_spinner_item,labels);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);s.setAdapter(adapter);row.addView(s);
-        int i=java.util.Arrays.asList(values).indexOf(initial);s.setSelection(Math.max(0,i),false);
-        s.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
-            String selected=initial;
-            public void onItemSelected(AdapterView<?> parent,android.view.View v,int index,long id){
-                if(!selected.equals(values[index])){selected=values[index];change.accept(selected);}
-            }
-            public void onNothingSelected(AdapterView<?> parent){}
-        });
+        int selected=Math.max(0,java.util.Arrays.asList(values).indexOf(initial));
+        row.addView(new DialogChoice(a,title,labels,selected,index->change.accept(values[index])),
+                new LinearLayout.LayoutParams(0,-2,1));
     }
     private static void slider(Activity a,LinearLayout l,String title,String unit,int lo,int hi,int value,IntConsumer change){
         LinearLayout r=new LinearLayout(a);r.setGravity(Gravity.CENTER_VERTICAL);

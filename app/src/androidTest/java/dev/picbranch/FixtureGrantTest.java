@@ -34,7 +34,7 @@ public class FixtureGrantTest {
             for (AccessibilityNodeInfo n:nodes) {
                 CharSequence description=n.getContentDescription();
                 boolean matches=label.equalsIgnoreCase(String.valueOf(n.getText())) ||
-                        (description!=null && description.toString().startsWith(label+"，"));
+                        (description!=null && (label.contentEquals(description)||description.toString().startsWith(label+"，")));
                 if(matches && click(n))return true;
             }
         }
@@ -55,19 +55,20 @@ public class FixtureGrantTest {
         try (ActivityScenario<MainActivity> home=ActivityScenario.launch(MainActivity.class)) {
             home.onActivity(a -> {
                 ArrayList<View> found=new ArrayList<>();
-                a.getWindow().getDecorView().findViewsWithText(found,"添加连接",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                a.getWindow().getDecorView().findViewsWithText(found,"自定义相册",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 assertEquals(1,found.size()); assertTrue(found.get(0).performClick());
             });
             UiAutomation ui=ins.getUiAutomation();
             long until=SystemClock.elapsedRealtime()+15000;
-            boolean opened=false,selected=false;
+            boolean added=false,opened=false,selected=false;
             Uri expected=DocumentsContract.buildTreeDocumentUri(AUTHORITY,ID);
             while(SystemClock.elapsedRealtime()<until) {
                 if(ins.getTargetContext().getContentResolver().getPersistedUriPermissions().stream()
                     .anyMatch(p -> expected.equals(p.getUri()) && p.isReadPermission() &&
                             (!"1".equals(InstrumentationRegistry.getArguments().getString("writableFixture"))||p.isWritePermission()))) return;
                 AccessibilityNodeInfo root=ui.getRootInActiveWindow();
-                if(!opened)opened=button(root,"选择本地文件夹");
+                if(!added)added=button(root,"添加连接","添加");
+                else if(!opened)opened=button(root,"选择本地文件夹");
                 else if(root!=null && root.getPackageName()!=null && root.getPackageName().toString().contains("documentsui")) {
                     if(!selected && !root.findAccessibilityNodeInfosByText("album").isEmpty())
                         selected=button(root,"使用此文件夹","使用此文件夹中的内容","选择此文件夹","Use this folder","使用此資料夾");

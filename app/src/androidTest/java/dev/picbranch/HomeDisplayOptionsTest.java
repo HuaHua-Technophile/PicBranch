@@ -1,21 +1,32 @@
 package dev.picbranch;
 
 import android.app.Activity;
+import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Rect;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.InputDevice;
+import android.view.MotionEvent;
+import android.view.ViewConfiguration;
 import android.view.inspector.WindowInspector;
 import android.widget.CompoundButton;
 import android.widget.EditText;
+import android.widget.ListView;
+import android.widget.RadioButton;
 import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import dev.picbranch.Prefs.HomeField;
 import dev.picbranch.render.RenderOptions;
+import java.util.List;
+import java.util.function.Predicate;
 import org.junit.Rule;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -36,12 +47,17 @@ public final class HomeDisplayOptionsTest {
                 RecyclerView list=(RecyclerView)named(a.getWindow().getDecorView(),"首页相册");
                 GridLayoutManager layout=(GridLayoutManager)list.getLayoutManager();
                 assertEquals(2,layout.getSpanCount());assertTrue(checked("1:1"));
+                for(String name:new String[]{"2 列","3 列","4 列","1:1","3:4","2:3","等比填满，裁剪边缘","等比完整显示，不裁剪"})
+                    assertNotNull(((RadioButton)inDialog(name)).getCompoundDrawables()[1]);
+                ViewGroup ratios=(ViewGroup)inDialog("1:1").getParent();
+                assertSame(inDialog("3:4"),ratios.getChildAt(1));
+                assertSame(inDialog("2:3"),ratios.getChildAt(2));
                 assertFalse(inDialog("留白填充，自定义").isShown());
                 toggle("3 列");assertEquals(3,layout.getSpanCount());
                 toggle("4 列");assertEquals(4,layout.getSpanCount());
                 toggle("2:3");assertEquals(Prefs.HomeShape.PORTRAIT,p.homeShape());
                 toggle("3:4");assertEquals(Prefs.HomeShape.CLASSIC,p.homeShape());
-                toggle("上次阅读");toggle("名字");toggle("等比完整显示，不裁剪");
+                toggle("等比完整显示，不裁剪");
                 assertTrue(inDialog("留白填充，自定义").performClick());
                 ((EditText)inDialog("RGB 颜色")).setText("#173B5F");
                 assertTrue(inDialog("应用").performClick());
@@ -50,15 +66,22 @@ public final class HomeDisplayOptionsTest {
                 assertEquals("custom",p.homeBackdrop());
                 assertTrue(inDialog("留白填充，模糊").performClick());
                 assertEquals("blur",p.homeBackdrop());
-                assertFalse(p.homeShowLast());assertFalse(p.homeShowName());assertTrue(p.homeShowLocation());assertTrue(p.homeShowCount());
                 assertFalse(p.homeCrop());
             });
+            showFields(home);
+            home.onActivity(a->{
+                assertFalse(checked("显示阅读进度"));
+                toggle("显示阅读进度");toggle("名字");toggle("位置");
+                assertTrue(p.homeShowLast());assertFalse(p.homeShowName());assertTrue(p.homeShowLocation());assertTrue(p.homeShowCount());
+            });
             home.recreate();dialog(home);
-            home.onActivity(a->{assertFalse(checked("名字"));
+            home.onActivity(a->{
                 assertTrue(checked("等比完整显示，不裁剪"));
                 assertTrue(checked("4 列"));assertTrue(checked("3:4"));
                 assertTrue(inDialog("留白填充，模糊").isSelected());
-                assertTrue(inDialog("完成").performClick());});
+            });
+            showFields(home);
+            home.onActivity(a->{assertFalse(checked("名字"));assertTrue(inDialog("完成").performClick());});
         }
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> settings=ActivityScenario.launch(new Intent(c,SettingsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))){
@@ -68,25 +91,131 @@ public final class HomeDisplayOptionsTest {
             settings.onActivity(a->{assertTrue(checked("3:4"));
                 assertTrue(inDialog("跟随主题").performClick());assertEquals("theme",p.homeBackdrop());
                 toggle("等比填满，裁剪边缘");assertFalse(inDialog("留白填充，自定义").isShown());
+            });
+            showFields(settings);
+            settings.onActivity(a->{
                 toggle("位置");toggle("张数");assertFalse(p.homeShowLocation());assertFalse(p.homeShowCount());
                 assertTrue(inDialog("完成").performClick());});
         }
     }
+
+    @Test public void draggingAFieldChangesTheSavedCoverOrder()throws Exception{
+        Instrumentation ins=InstrumentationRegistry.getInstrumentation();
+        Context c=ins.getTargetContext();
+        Prefs prefs=new Prefs(c);
+        assertFalse(prefs.homeShowLocation());
+        assertEquals(List.of(HomeField.COUNT,HomeField.NAME,HomeField.LOCATION),prefs.homeFieldOrder());
+        DeviceUi.foreground();
+        try(ActivityScenario<MainActivity> home=ActivityScenario.launch(new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))){
+            home.onActivity(a->assertTrue(named(a.getWindow().getDecorView(),"首页显示").performClick()));
+            dialog(home);
+            showFields(home);
+            await(home,"拖拽面板完成布局并获得焦点",a->{
+                View root=dialogRoot();
+                return root!=null && root.hasWindowFocus() && !root.isLayoutRequested() &&
+                        inDialog("位置，排序").isLaidOut() && inDialog("张数，排序").isLaidOut();
+            });
+            ins.waitForIdleSync();
+            HomeFieldOptions[] list={null};
+            Rect[] points=new Rect[2];
+            home.onActivity(a->{
+                assertFalse(checked("位置"));
+                list[0]=fieldList();
+                points[0]=controlBounds(list[0],"位置，排序");
+                points[1]=controlBounds(list[0],"张数，排序");
+            });
+            Rect from=points[0],to=points[1];
+            long start=SystemClock.uptimeMillis();
+            touch(ins,list[0],start,MotionEvent.ACTION_DOWN,from.centerX(),from.centerY());
+            SystemClock.sleep(ViewConfiguration.getLongPressTimeout()+150);
+            for(int step=1;step<=12;step++){
+                int y=from.centerY()+(to.centerY()-from.centerY())*step/12;
+                touch(ins,list[0],start,MotionEvent.ACTION_MOVE,from.centerX(),y);
+                SystemClock.sleep(35);
+            }
+            touch(ins,list[0],start,MotionEvent.ACTION_UP,to.centerX(),to.centerY());
+            List<HomeField> expected=List.of(HomeField.LOCATION,HomeField.COUNT,HomeField.NAME);
+            try{
+                await(home,"拖拽顺序未保存",a->expected.equals(prefs.homeFieldOrder()));
+            }catch(AssertionError failure){
+                throw new AssertionError("拖动 "+from+" → "+to+"，实际顺序 "+prefs.homeFieldOrder(),failure);
+            }
+            home.recreate();dialog(home);
+            showFields(home);
+            home.onActivity(a->{
+                assertFalse(checked("位置"));
+                HomeFieldOptions fields=fieldList();
+                assertTrue(controlBounds(fields,"位置，排序").centerY()<controlBounds(fields,"张数，排序").centerY());
+                assertTrue(inDialog("位置，排序").performClick());
+            });
+            await(home,"点按手柄打开排序弹窗",a->sortOption("下移")!=null);
+            home.onActivity(a->{
+                View row=sortOption("下移");
+                ListView choices=(ListView)row.getParent();
+                int index=choices.getPositionForView(row);
+                assertTrue(choices.performItemClick(row,index,choices.getItemIdAtPosition(index)));
+                assertEquals(List.of(HomeField.COUNT,HomeField.LOCATION,HomeField.NAME),prefs.homeFieldOrder());
+            });
+        }
+    }
+    private static View sortOption(String text){
+        for(View root:WindowInspector.getGlobalWindowViews()){
+            if(root.isShown() && named(root,"位置排序")!=null){
+                View option=named(root,text);
+                if(option!=null && option.getParent() instanceof ListView)return option;
+            }
+        }
+        return null;
+    }
+
+    private static Rect controlBounds(HomeFieldOptions list,String label){
+        View view=inDialog(label);assertNotNull(view);
+        Rect visible=new Rect();assertTrue(view.getLocalVisibleRect(visible));
+        list.offsetDescendantRectToMyCoords(view,visible);
+        return visible;
+    }
+    private static void touch(Instrumentation ins,View view,long start,int action,int x,int y){
+        ins.runOnMainSync(()->{
+            MotionEvent event=MotionEvent.obtain(start,SystemClock.uptimeMillis(),action,x,y,0);
+            event.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+            try{view.dispatchTouchEvent(event);}
+            finally{event.recycle();}
+        });
+    }
     private static boolean checked(String name){return ((CompoundButton)inDialog(name)).isChecked();}
     private static void toggle(String s){View check=inDialog(s);assertTrue(check instanceof CompoundButton);check.performClick();}
     private static <A extends Activity> void dialog(ActivityScenario<A> s){
-        boolean[] yes={false};long end=SystemClock.elapsedRealtime()+5500;
-        while(!yes[0]&&SystemClock.elapsedRealtime()<end){s.onActivity(a->yes[0]=inDialog("等比完整显示，不裁剪")!=null);SystemClock.sleep(30);}
-        assertTrue("首页显示面板已打开",yes[0]);
+        await(s,"首页显示面板未打开",a->inDialog("等比完整显示，不裁剪")!=null);
     }
-    private static View inDialog(String name){
-        for(View r:WindowInspector.getGlobalWindowViews())if(r.isShown()&&named(r,"等比完整显示，不裁剪")!=null)return named(r,name);
+    private static <A extends Activity> void showFields(ActivityScenario<A> s){
+        s.onActivity(a->{
+            HomeFieldOptions list=fieldList();
+            ((LinearLayoutManager)list.getLayoutManager()).scrollToPositionWithOffset(list.getAdapter().getItemCount()-1,0);
+        });
+        await(s,"未显示画册封面展示信息",a->inDialog("位置")!=null && inDialog("张数")!=null);
+    }
+    private static HomeFieldOptions fieldList(){
+        return (HomeFieldOptions)find(dialogRoot(),v->v instanceof HomeFieldOptions);
+    }
+    private static <A extends Activity> void await(ActivityScenario<A> s,String error,Predicate<A> ready){
+        boolean[] yes={false};long end=SystemClock.elapsedRealtime()+5500;
+        while(!yes[0]&&SystemClock.elapsedRealtime()<end){s.onActivity(a->yes[0]=ready.test(a));SystemClock.sleep(30);}
+        assertTrue(error,yes[0]);
+    }
+    private static View dialogRoot(){
+        for(View root:WindowInspector.getGlobalWindowViews())
+            if(root.isShown()&&find(root,v->v instanceof HomeFieldOptions)!=null)return root;
         return null;
     }
+    private static View inDialog(String name){
+        return named(dialogRoot(),name);
+    }
     private static View named(View root,String label){
-        if(label.equals(root.getContentDescription()))return root;
-        if(root instanceof TextView && label.contentEquals(((TextView)root).getText()))return root;
-        if(root instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){View n=named(g.getChildAt(i),label);if(n!=null)return n;}
+        return find(root,v->label.equals(v.getContentDescription()) || v instanceof TextView t && label.contentEquals(t.getText()));
+    }
+    private static View find(View root,Predicate<View> matches){
+        if(root==null||matches.test(root))return root;
+        if(root instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){View n=find(g.getChildAt(i),matches);if(n!=null)return n;}
         return null;
     }
 }

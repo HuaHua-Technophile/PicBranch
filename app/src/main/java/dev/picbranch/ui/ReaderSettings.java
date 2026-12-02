@@ -1,24 +1,22 @@
 package dev.picbranch.ui;
 
+import dev.picbranch.Appearance;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Spinner;
 import android.widget.Switch;
 import android.widget.TextView;
 import dev.picbranch.R;
-import dev.picbranch.UiFonts;
+import dev.picbranch.DialogChoice;
 import java.util.Arrays;
-import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 public final class ReaderSettings {
     private final Activity host;
@@ -30,7 +28,6 @@ public final class ReaderSettings {
         host=a; this.p=p; changed=change; body=new LinearLayout(a);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(18),dp(4),dp(18),dp(12));
-        body.setBackgroundColor(a.getColor(R.color.pb_surface));
     }
     public static AlertDialog show(Activity host,ReaderOptions prefs,Runnable changed) {
         return new ReaderSettings(host,prefs,changed).open();
@@ -68,7 +65,7 @@ public final class ReaderSettings {
         String[] previews=new String[8];
         for(int i=0;i<7;i++)previews[i]=ReaderCaption.example(ReaderCaption.PATTERNS[i],p.separator());
         previews[7]="自定义";
-        Spinner templates=choices("信息模板",previews,Math.max(0,Math.min(7,p.number("template",0))),i->{
+        DialogChoice templates=choices("信息模板",previews,Math.max(0,Math.min(7,p.number("template",0))),i->{
             p.put("template",i); change();
         });
         EditText sep=input("文件夹分隔符",p.separator(),false);
@@ -77,41 +74,34 @@ public final class ReaderSettings {
         label("可用变量  ${folder}  ${file}  ${pathname}  ${page}  ${total}  ${width}  ${height}  ${filesize}  ${sep}",12);
         button("采用自定义模板",()->{
             p.put("sep",sep.getText().toString()); p.put("custom",custom.getText().toString());
-            p.put("template",7);templates.setSelection(7);change();
+            p.put("template",7);templates.select(7);change();
         });
         preview=label("",14); updatePreview();
         ScrollView scroll=new ScrollView(host);scroll.addView(body);
-        AlertDialog d=new AlertDialog.Builder(host).setTitle("阅读与导航").setView(scroll).setPositiveButton("完成",null).create();
-        d.show(); UiFonts.watch(d.getWindow()); return d;
+        AlertDialog d=Appearance.dialog(host).setTitle("阅读与导航").setView(scroll).setPositiveButton("完成",null).create();
+        d.show(); Appearance.styleDialog(host,d); return d;
     }
     private void change(){updatePreview();changed.run();}
     private void updatePreview(){if(preview!=null)preview.setText("预览　"+ReaderCaption.example(p.template(),p.separator()));}
     private TextView label(String text,int sp) {
-        TextView v=new TextView(host);v.setText(text);v.setTextSize(sp);v.setTextColor(host.getColor(R.color.pb_text));
+        TextView v=new TextView(host);v.setText(text);v.setTextSize(sp);v.setTextColor(Appearance.color(host,R.color.pb_text));
         v.setPadding(0,dp(4),0,dp(2));body.addView(v);return v;
     }
     private void section(String name){TextView t=label(name,17);t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);t.setPadding(0,dp(15),0,dp(4));}
     private void toggle(String name,String key,boolean init) {
         Switch sw=new Switch(host);sw.setText(name);sw.setMinHeight(dp(48));sw.setChecked(init);
-        sw.setTextColor(host.getColor(R.color.pb_text));body.addView(sw,-1,-2);
+        sw.setTextColor(Appearance.color(host,R.color.pb_text));body.addView(sw,-1,-2);
         sw.setOnCheckedChangeListener((b,v)->{p.put(key,v);changed.run();});
     }
     private void pick(String title,String key,String[] names,String[] codes,String current) {
         int idx=Math.max(0,Arrays.asList(codes).indexOf(current));
         choices(title,names,idx,i->{p.put(key,codes[i]);changed.run();});
     }
-    private Spinner choices(String title,String[] names,int index,Consumer<Integer> apply) {
+    private DialogChoice choices(String title,String[] names,int index,IntConsumer apply) {
         label(title,14);
-        Spinner list=new Spinner(host,Spinner.MODE_DROPDOWN); list.setContentDescription(title);
-        ArrayAdapter<String> data=new ArrayAdapter<>(host,android.R.layout.simple_spinner_item,names);
-        data.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        list.setAdapter(data);list.setSelection(index);body.addView(list,-1,dp(45));
-        int[] last={index};
-        list.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
-            public void onNothingSelected(AdapterView<?> v){}
-            public void onItemSelected(AdapterView<?> v,View row,int pos,long id){if(last[0]!=pos){last[0]=pos;apply.accept(pos);}}
-        });
-        return list;
+        DialogChoice choice=new DialogChoice(host,title,names,index,apply);
+        body.addView(choice,-1,-2);
+        return choice;
     }
     private EditText input(String name,String val,boolean number) {
         label(name,14); EditText field=new EditText(host); field.setSingleLine();field.setContentDescription(name);
