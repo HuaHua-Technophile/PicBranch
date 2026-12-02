@@ -398,7 +398,7 @@ public final class MainActivity extends BranchActivity {
     }
     private void selectMode(ImageButton button, boolean selected) {
         button.setSelected(selected);
-        styleIcon(button,selected,selected?R.color.pb_accent:R.color.pb_secondary);
+        styleIcon(button,selected,selected?R.color.pb_accent:R.color.pb_text);
     }
     private void styleIcon(ImageButton button,boolean selected,int ink) {
         button.setImageTintList(ColorStateList.valueOf(ink(ink)));

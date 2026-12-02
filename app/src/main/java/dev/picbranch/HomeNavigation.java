@@ -93,7 +93,7 @@ final class HomeNavigation extends GlassPane {
         }
         void highlight(boolean selected){
             setSelected(selected);
-            int tint=Appearance.color(getContext(),selected?R.color.pb_accent:R.color.pb_secondary);
+            int tint=Appearance.color(getContext(),selected?R.color.pb_accent:R.color.pb_text);
             label.setTextColor(tint);
             icon.setImageTintList(ColorStateList.valueOf(tint));
             icon.setBackground(selected?GlassPane.surface(getContext(),13,GlassPane.Layer.SELECTED):null);

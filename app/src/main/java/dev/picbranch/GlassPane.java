@@ -12,9 +12,11 @@ import android.graphics.Shader;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import androidx.annotation.RequiresApi;
 import androidx.core.graphics.ColorUtils;
 import java.util.ArrayList;
@@ -23,7 +25,7 @@ import java.util.List;
 /** A frosted surface over a sibling scene. Its contents remain sharp and interactive. */
 public class GlassPane extends LinearLayout {
     public enum Layer {
-        CHROME(.40f,.42f,.58f,.60f),
+        CHROME(.23f,.26f,.42f,.45f),
         DIALOG(.43f,.37f,.59f,.59f),
         PANEL(.32f,.30f),
         FLOATING(.44f,.45f,.58f,.60f),
@@ -41,6 +43,8 @@ public class GlassPane extends LinearLayout {
     }
 
     private final int radius;
+    private final int blurRadius;
+    private final int textShadow;
     private final Path mask=new Path();
     private final GradientDrawable translucent, fallback;
     private final int[] origin=new int[2], behind=new int[2];
@@ -55,6 +59,9 @@ public class GlassPane extends LinearLayout {
     public GlassPane(Context context,int radiusDp,Layer layer) {
         super(context);
         radius=dp(context,radiusDp);
+        boolean chrome=layer==Layer.CHROME;
+        blurRadius=dp(context,chrome?9:16);
+        textShadow=chrome?(Appearance.light(context)?0xe8ffffff:0xe8000000):Color.TRANSPARENT;
         translucent=surface(context,radiusDp,layer,true);
         fallback=surface(context,radiusDp,layer,false);
         setWillNotDraw(false);
@@ -64,6 +71,20 @@ public class GlassPane extends LinearLayout {
                     outline.setRoundRect(0,0,view.getWidth(),view.getHeight(),radius);
             }
         });
+    }
+
+    @Override public void onViewAdded(View child) {
+        super.onViewAdded(child);
+        if(textShadow!=Color.TRANSPARENT)outlineText(child);
+    }
+
+    private void outlineText(View view) {
+        if(view instanceof TextView text) {
+            float density=getResources().getDisplayMetrics().density;
+            text.setShadowLayer(1.6f*density,0,.35f*density,textShadow);
+        } else if(view instanceof ViewGroup group) {
+            for(int i=0;i<group.getChildCount();i++)outlineText(group.getChildAt(i));
+        }
     }
 
     public void backdrop(Scene next) {
@@ -89,7 +110,7 @@ public class GlassPane extends LinearLayout {
             if(Build.VERSION.SDK_INT>=31 && canvas.isHardwareAccelerated() && !unsupported && scene!=null &&
                     scene.isLaidOut() && scene.isShown()){
                 try {
-                    if(blur==null)blur=new Blur(dp(getContext(),16));
+                    if(blur==null)blur=new Blur(blurRadius);
                     getLocationInWindow(origin);scene.getLocationInWindow(behind);
                     blur.draw(canvas,scene,origin[0]-behind[0],origin[1]-behind[1],w,h);
                     blurred=true;
@@ -119,7 +140,8 @@ public class GlassPane extends LinearLayout {
         panel.setCornerRadius(dp(context,radiusDp));
         int rim=selected?accent:ColorUtils.blendARGB(
                 Appearance.color(context,R.color.pb_divider),light?Color.WHITE:accent,light?.47f:.16f);
-        panel.setStroke(dp(context,selected?2:1),ColorUtils.setAlphaComponent(rim,selected?216:150));
+        int rimAlpha=selected?216:layer==Layer.CHROME?108:150;
+        panel.setStroke(dp(context,selected?2:1),ColorUtils.setAlphaComponent(rim,rimAlpha));
         return panel;
     }
 

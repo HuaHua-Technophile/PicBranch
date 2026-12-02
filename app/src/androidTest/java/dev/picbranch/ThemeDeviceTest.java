@@ -90,6 +90,7 @@ public final class ThemeDeviceTest {
                 assertBackground(content(a), dark);
                 TextView title = text(content(a), "图枝");
                 assertEquals(dark ? DARK_TEXT : LIGHT_TEXT, title.getCurrentTextColor());
+                assertTrue("顶栏文字保留清晰边缘",title.getShadowRadius()>0);
                 assertNull(find(content(a),v->v.isShown() && "添加连接".equals(v.getContentDescription())));
                 View bottom=action(content(a),"系统相册");
                 for(String label:new String[]{"自定义相册","看图历史","设置"}){
@@ -98,9 +99,14 @@ public final class ThemeDeviceTest {
                     assertEquals(bottom.getTop(),button.getTop());
                 }
                 assertEquals(4,((ViewGroup)bottom.getParent()).getChildCount());
-                assertPaneLightweight((GlassPane)bottom.getParent());
                 View top=icon(content(a),"缩略图画册");
-                assertPaneLightweight((GlassPane)top.getParent());
+                int topAlpha=paneAlpha((GlassPane)top.getParent());
+                int bottomAlpha=paneAlpha((GlassPane)bottom.getParent());
+                assertEquals("顶栏与底栏共用兼容玻璃参数",topAlpha,bottomAlpha);
+                assertEquals("兼容底色更透",dark?115:107,topAlpha,1);
+                Drawable tint=GlassPane.surface(a,16,GlassPane.Layer.CHROME,true);
+                tint.setBounds(0,0,100,50);
+                assertEquals("实时模糊模式的栏位底色",dark?66:59,Color.alpha(centerPixel(tint)),1);
                 for(String label:new String[]{"位置索引","首页显示"}){
                     ImageButton action=(ImageButton)icon(content(a),label);
                     assertSame(top.getParent(),action.getParent());
@@ -382,16 +388,19 @@ public final class ThemeDeviceTest {
         int alpha=Color.alpha(surface(panel,false));
         assertTrue("卡片底色不透明度为 "+alpha,alpha>=72 && alpha<=86);
     }
-    private static void assertPaneLightweight(GlassPane pane){
+    private static int paneAlpha(GlassPane pane){
         assertTrue(pane.getWidth()>0 && pane.getHeight()>0);
         Bitmap one=Bitmap.createBitmap(1,1,Bitmap.Config.ARGB_8888);
         try{
             Canvas canvas=new Canvas(one);
             canvas.translate(-pane.getWidth()/2f,-pane.getHeight()/2f);
             pane.onDraw(canvas);
-            int alpha=Color.alpha(one.getPixel(0,0));
-            assertTrue("浮层的兼容底色不透明度为 "+alpha,alpha>=145 && alpha<=156);
+            return Color.alpha(one.getPixel(0,0));
         }finally{one.recycle();}
+    }
+    private static void assertPaneLightweight(GlassPane pane){
+        int alpha=paneAlpha(pane);
+        assertTrue("浮层的兼容底色不透明度为 "+alpha,alpha>=145 && alpha<=156);
     }
     private static int surface(View view) {
         return surface(view,true);
@@ -400,17 +409,21 @@ public final class ThemeDeviceTest {
         for (View v=view; v!=null; v = v.getParent() instanceof View ? (View)v.getParent() : null) {
             Drawable bg = v.getBackground();
             if (bg == null) continue;
-            Rect bounds = bg.getBounds();
-            if (bounds.isEmpty()) continue;
-            Bitmap one=Bitmap.createBitmap(1,1,Bitmap.Config.ARGB_8888);
-            Canvas canvas=new Canvas(one);
-            canvas.translate(-bounds.centerX(),-bounds.centerY());
-            bg.draw(canvas);
-            int pixel=one.getPixel(0,0);
-            one.recycle();
+            if (bg.getBounds().isEmpty()) continue;
+            int pixel=centerPixel(bg);
             if (opaqueOnly?Color.alpha(pixel)==255:Color.alpha(pixel)>0) return pixel;
         }
         return Color.TRANSPARENT;
+    }
+    private static int centerPixel(Drawable drawable){
+        Bitmap one=Bitmap.createBitmap(1,1,Bitmap.Config.ARGB_8888);
+        try{
+            Rect bounds=drawable.getBounds();
+            Canvas canvas=new Canvas(one);
+            canvas.translate(-bounds.centerX(),-bounds.centerY());
+            drawable.draw(canvas);
+            return one.getPixel(0,0);
+        }finally{one.recycle();}
     }
     private static void assertBackground(View v, boolean dark) {
         assertEquals("布局背景 " + v.getClass().getSimpleName(),dark ? DARK_BACKGROUND : LIGHT_BACKGROUND,surface(v));
