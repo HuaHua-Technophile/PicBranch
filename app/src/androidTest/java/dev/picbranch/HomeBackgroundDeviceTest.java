@@ -7,13 +7,17 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.drawable.BitmapDrawable;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.MediaStore;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.PixelCopy;
 import android.view.inspector.WindowInspector;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -22,6 +26,8 @@ import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import org.junit.Assume;
@@ -30,6 +36,61 @@ import static org.junit.Assert.*;
 
 @SdkSuppress(minSdkVersion = 29)
 public final class HomeBackgroundDeviceTest {
+    @Test @SdkSuppress(minSdkVersion=31)
+    public void bothFloatingBarsSampleWallpaperChanges() throws Exception {
+        Instrumentation ins=InstrumentationRegistry.getInstrumentation();
+        Context context=ins.getTargetContext();
+        HomeBackground background=App.get(context).homeBackground();
+        Assume.assumeFalse("Keep the device's existing background",background.hasImage());
+        File red=photo(context,Color.RED),blue=photo(context,Color.BLUE);
+        DeviceUi.foreground();
+        Intent intent=new Intent(context,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(intent)){
+            for(File color:new File[]{red,blue}){
+                screen.onActivity(activity->background.select(Uri.fromFile(color)));
+                await("wallpaper replaced",()->!background.busy() && hasColor(homeView(),color==red));
+                assertBarColor(screen,color==red,true);
+                assertBarColor(screen,color==red,false);
+            }
+        }finally{
+            await("pending import",()->!background.busy());
+            ins.runOnMainSync(()->{if(background.hasImage())background.reset();});
+            await("cleanup",()->!background.busy());
+            red.delete();blue.delete();
+        }
+    }
+
+    private static void assertBarColor(ActivityScenario<MainActivity> screen,boolean red,boolean top) throws Exception {
+        int resultColor=Color.TRANSPARENT;
+        for(int attempt=0;attempt<10;attempt++){
+            Bitmap one=Bitmap.createBitmap(1,1,Bitmap.Config.ARGB_8888);
+            CountDownLatch ready=new CountDownLatch(1);
+            int[] result={PixelCopy.ERROR_UNKNOWN};
+            try{
+                screen.onActivity(activity->{
+                    LibraryFrame frame=(LibraryFrame)find(activity.getWindow().getDecorView(),view->view instanceof LibraryFrame);
+                    View bar=top?frame.header:find(frame.chrome,view->view instanceof HomeNavigation);
+                    assertNotNull(bar);
+                    int[] position=new int[2];
+                    bar.getLocationInWindow(position);
+                    int x=position[0]+Math.round(bar.getWidth()*(top?.49f:.75f));
+                    int y=position[1]+bar.getHeight()/2;
+                    PixelCopy.request(activity.getWindow(),new Rect(x,y,x+1,y+1),one,status->{
+                        result[0]=status;ready.countDown();
+                    },new Handler(Looper.getMainLooper()));
+                });
+                assertTrue(ready.await(3,TimeUnit.SECONDS));
+                if(result[0]==PixelCopy.SUCCESS){
+                    resultColor=one.getPixel(0,0);
+                    int tint=Color.red(resultColor)-Color.blue(resultColor);
+                    if(red?tint>45:tint< -45)return;
+                }
+            }finally{one.recycle();}
+            SystemClock.sleep(90);
+        }
+        fail((top?"顶栏":"底栏")+"未更新背景色 "+Integer.toHexString(resultColor));
+    }
+
     @Test public void settingsImportsReplacesAndResetsThePersistedHomeBackground() throws Exception {
         Instrumentation ins = InstrumentationRegistry.getInstrumentation();
         Context context = ins.getTargetContext();

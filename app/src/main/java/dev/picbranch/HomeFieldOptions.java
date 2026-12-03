@@ -19,7 +19,7 @@ import java.util.List;
 
 /** Keeps the settings panels and reorderable fields in a single scrolling viewport. */
 final class HomeFieldOptions extends RecyclerView {
-    private static final int HEADER=0, FIELD=1;
+    private static final int HEADER=0, FIELD=1, COUNT_FIELD=2;
     private final Prefs prefs;
     private final Activity host;
     private final Runnable changed;
@@ -41,10 +41,13 @@ final class HomeFieldOptions extends RecyclerView {
         heading.setLayoutParams(new LayoutParams(-1,-2));
         rows=new Adapter<>(){
             @Override public int getItemCount(){return 1+order.size();}
-            @Override public int getItemViewType(int index){return index==0?HEADER:FIELD;}
+            @Override public int getItemViewType(int index){
+                if(index==0)return HEADER;
+                return order.get(index-1)==HomeField.COUNT?COUNT_FIELD:FIELD;
+            }
             @Override public long getItemId(int index){return index==0?Long.MAX_VALUE:order.get(index-1).ordinal();}
             @Override public ViewHolder onCreateViewHolder(ViewGroup parent,int type){
-                return type==HEADER?new ViewHolder(heading){}:new FieldRow(host);
+                return type==HEADER?new ViewHolder(heading){}:new FieldRow(host,type==COUNT_FIELD);
             }
             @Override public void onBindViewHolder(ViewHolder holder,int index){
                 if(holder instanceof FieldRow row)row.bind(order.get(index-1));
@@ -109,16 +112,28 @@ final class HomeFieldOptions extends RecyclerView {
 
     private final class FieldRow extends ViewHolder {
         private final CheckBox check;
+        private final CheckBox progress;
         private final ImageButton handle;
 
-        FieldRow(Context context){
+        FieldRow(Context context,boolean withProgress){
             super(new LinearLayout(context));
             LinearLayout line=(LinearLayout)itemView;
             line.setLayoutParams(new LayoutParams(-1,-2));
             line.setGravity(Gravity.CENTER_VERTICAL);
             check=new CheckBox(context);
             check.setMinimumHeight(dp(48));
-            line.addView(check,new LinearLayout.LayoutParams(0,-2,1));
+            if(withProgress){
+                line.addView(check,new LinearLayout.LayoutParams(-2,-2));
+                progress=new CheckBox(context);
+                progress.setText("显示阅读进度");
+                progress.setMinimumHeight(dp(48));
+                LinearLayout.LayoutParams next=new LinearLayout.LayoutParams(0,-2,1);
+                next.setMarginStart(dp(8));
+                line.addView(progress,next);
+            }else{
+                progress=null;
+                line.addView(check,new LinearLayout.LayoutParams(0,-2,1));
+            }
 
             handle=new ImageButton(context);
             handle.setImageResource(R.drawable.ic_home_reorder);
@@ -137,6 +152,11 @@ final class HomeFieldOptions extends RecyclerView {
             check.setText(field.label);
             check.setChecked(prefs.homeShows(field));
             check.setOnCheckedChangeListener((v,on)->{prefs.setHomeShows(field,on);changed.run();});
+            if(progress!=null){
+                progress.setOnCheckedChangeListener(null);
+                progress.setChecked(prefs.homeShowLast());
+                progress.setOnCheckedChangeListener((v,on)->{prefs.setHomeShowLast(on);changed.run();});
+            }
             handle.setContentDescription(field.label+"，排序");
         }
 

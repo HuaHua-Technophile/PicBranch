@@ -16,7 +16,6 @@ import android.graphics.drawable.StateListDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
-import android.widget.CheckBox;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
@@ -64,12 +63,6 @@ final class HomeDisplayOptions {
         body.addView(fill,-1,-2);
 
         heading(body,"画册封面展示信息");
-        CheckBox progress=new CheckBox(a);
-        progress.setText("显示阅读进度");
-        progress.setMinHeight(dp(a,48));
-        progress.setChecked(p.homeShowLast());
-        progress.setOnCheckedChangeListener((button,on)->{p.setHomeShowLast(on);changed.run();});
-        body.addView(progress);
         TextView hint=new TextView(a);
         hint.setText("勾选要显示的信息，按住右侧手柄拖动排序");
         hint.setTextColor(Appearance.color(a,R.color.pb_secondary));

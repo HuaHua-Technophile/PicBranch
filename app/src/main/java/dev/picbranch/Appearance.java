@@ -2,6 +2,7 @@ package dev.picbranch;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.SharedPreferences;
@@ -13,8 +14,11 @@ import android.view.ContextThemeWrapper;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
+import androidx.annotation.RequiresApi;
 import androidx.core.graphics.ColorUtils;
 import java.util.Arrays;
+import java.util.function.Consumer;
 
 /** Activities draw their themed surface behind both system bars. */
 public final class Appearance {
@@ -111,14 +115,44 @@ public final class Appearance {
         ContextThemeWrapper dialog=new ContextThemeWrapper(activity,p.gray()?R.style.BranchDialog_Gray:R.style.BranchDialog);
         return new AlertDialog.Builder(dialog,widgetStyle(p.accent()));
     }
+    static void prepareDialogMotion(Dialog dialog){
+        // Native pickers resolve their own theme, so set the style before attaching their window.
+        Window window=dialog.getWindow();
+        if(window!=null)window.setWindowAnimations(R.style.BranchDialogMotion);
+    }
     public static void styleDialog(Activity activity,AlertDialog dialog){
         Window w=dialog.getWindow();
         if(w==null)return;
-        boolean blur=Build.VERSION.SDK_INT>=31 && activity.getWindowManager().isCrossWindowBlurEnabled();
-        if(blur)w.setBackgroundBlurRadius(Math.round(12*activity.getResources().getDisplayMetrics().density));
-        w.setBackgroundDrawable(GlassPane.surface(activity,24,GlassPane.Layer.DIALOG,blur));
-        w.setDimAmount(blur?.07f:.10f);
+        if(Build.VERSION.SDK_INT>=31)bindWindowBlur(activity,w);
+        else dialogSurface(activity,w,false);
         UiFonts.watch(w);
+    }
+
+    private static void dialogSurface(Activity activity,Window window,boolean blur){
+        window.setBackgroundDrawable(GlassPane.surface(activity,24,GlassPane.Layer.DIALOG,blur));
+        window.setDimAmount(blur?.06f:.14f);
+    }
+
+    @RequiresApi(31)
+    private static void bindWindowBlur(Activity activity,Window window){
+        WindowManager manager=window.getWindowManager();
+        View decor=window.getDecorView();
+        if(decor.getTag(R.id.pb_window_blur)!=null)return;
+        Consumer<Boolean> update=enabled->{
+            dialogSurface(activity,window,enabled);
+            window.setBackgroundBlurRadius(enabled?Math.round(20*activity.getResources().getDisplayMetrics().density):0);
+        };
+        decor.setTag(R.id.pb_window_blur,update);
+        update.accept(manager.isCrossWindowBlurEnabled());
+        decor.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+            @Override public void onViewAttachedToWindow(View v){
+                manager.addCrossWindowBlurEnabledListener(activity.getMainExecutor(),update);
+            }
+            @Override public void onViewDetachedFromWindow(View v){
+                manager.removeCrossWindowBlurEnabledListener(update);
+            }
+        });
+        if(decor.isAttachedToWindow())manager.addCrossWindowBlurEnabledListener(activity.getMainExecutor(),update);
     }
 
     public static void systemBars(Activity activity, boolean viewer) {

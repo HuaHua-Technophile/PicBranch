@@ -1,23 +1,31 @@
 package dev.picbranch;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.DatePickerDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
+import android.content.res.TypedArray;
 import android.os.Build;
 import android.os.SystemClock;
 import android.util.TypedValue;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.inspector.WindowInspector;
-import android.widget.TextView;
+import android.widget.ImageButton;
 import android.widget.ListView;
+import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Predicate;
 import org.junit.Rule;
@@ -27,6 +35,30 @@ import static org.junit.Assert.*;
 @SdkSuppress(minSdkVersion=29)
 public final class AppearanceNavigationDeviceTest {
     @Rule public final DisplayPrefsRule display=new DisplayPrefsRule();
+
+    @Test public void applicationDialogsShareWindowMotionBeforeShowing()throws Exception{
+        Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        DeviceUi.foreground();
+        try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(intent(app,MainActivity.class))){
+            screen.onActivity(a->{
+                AlertDialog dialog=Appearance.dialog(a).setTitle("动效测试").create();
+                assertFalse(dialog.isShowing());
+                dialog.getWindow().getDecorView();
+                assertEquals(R.style.BranchDialogMotion,dialog.getWindow().getAttributes().windowAnimations);
+                DatePickerDialog calendar=new DatePickerDialog(Appearance.dialog(a).getContext(),null,2026,11,3);
+                Appearance.prepareDialogMotion(calendar);
+                assertFalse(calendar.isShowing());
+                calendar.getWindow().getDecorView();
+                assertEquals(R.style.BranchDialogMotion,calendar.getWindow().getAttributes().windowAnimations);
+                int[] phases={android.R.attr.windowEnterAnimation,android.R.attr.windowExitAnimation};
+                TypedArray ids=a.obtainStyledAttributes(R.style.BranchDialogMotion,phases);
+                try{
+                    assertEquals(R.anim.pb_dialog_enter,ids.getResourceId(0,0));
+                    assertEquals(R.anim.pb_dialog_exit,ids.getResourceId(1,0));
+                }finally{ids.recycle();}
+            });
+        }
+    }
 
     @Test public void themeAndAccentApplyToNativeWidgetsAndSurviveRecreation()throws Exception {
         Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
@@ -93,22 +125,288 @@ public final class AppearanceNavigationDeviceTest {
             await(screen,"合成画册可滚动",a->albums(a).canScrollVertically(1));
             screen.onActivity(a->albums(a).smoothScrollBy(0,albums(a).getHeight()/2));
             await(screen,"顺向滚动隐藏底栏",a->dock(a).getVisibility()==View.INVISIBLE);
+            screen.onActivity(a->{
+                View dock=dock(a);
+                for(String label:new String[]{"系统相册","自定义相册","看图历史","设置"}){
+                    View item=description(dock,label);
+                    assertFalse("底栏隐藏后项目不接收点按",item.isClickable());
+                    assertFalse("底栏隐藏后项目不抢占焦点",item.isFocusable());
+                }
+            });
             screen.onActivity(a->albums(a).smoothScrollBy(0,-albums(a).getHeight()/4));
             await(screen,"反向滚动显示底栏",a->dock(a).isShown() && dock(a).getTranslationY()==0);
             screen.onActivity(a->{
-                View custom=description(dock(a),"自定义相册");
+                ViewGroup dock=(ViewGroup)dock(a);
+                View parent=(View)dock.getParent();
+                float density=a.getResources().getDisplayMetrics().density;
+                assertEquals("底栏水平居中",parent.getWidth(),dock.getLeft()+dock.getRight(),1);
+                assertTrue("底栏限制最大宽度",dock.getWidth()<=Math.round(340*density));
+                assertTrue("底栏与顶栏两侧留出距离",dock.getWidth()<parent.getWidth()-parent.getPaddingLeft()-parent.getPaddingRight());
+                View custom=description(dock,"自定义相册");
+                ViewGroup row=(ViewGroup)custom.getParent();
+                for(int i=0;i<row.getChildCount();i++){
+                    View item=row.getChildAt(i);
+                    assertTrue("底栏入口可点按",item.isClickable() && item.getWidth()>=Math.round(48*density));
+                    item.setPressed(true);
+                    assertNull("点按只显示共用的玻璃背景",item.getBackground());
+                    assertNull("点按没有前景叠层",item.getForeground());
+                    item.setPressed(false);
+                }
                 assertTrue(custom.performClick());assertTrue(custom.isSelected());
+                if(ValueAnimator.areAnimatorsEnabled())
+                    assertFalse("玻璃背景从上一项位置开始移动",indicatorCentered(dock,"自定义相册"));
+                assertEntryAnimation((View)albums(a).getParent());
                 ShelfAlbums adapter=(ShelfAlbums)albums(a).getAdapter();
                 assertTrue(adapter.positionOf("local.fixture")>=0);
                 assertEquals(-1,adapter.positionOf("media.fixture-0"));
-                View history=description(dock(a),"看图历史");
+                View history=description(dock,"看图历史");
                 assertTrue(history.performClick());assertTrue(history.isSelected());
                 assertFalse(albums(a).isShown());
+                assertEntryAnimation((View)description(a.getWindow().getDecorView(),"看图历史列表").getParent());
             });
-            await(screen,"看图历史页",a->description(a.getWindow().getDecorView(),"看图历史列表").isShown());
+            await(screen,"看图历史页与选中背景到位",a->description(a.getWindow().getDecorView(),"看图历史列表").isShown()
+                    && indicatorCentered(dock(a),"看图历史"));
+            screen.onActivity(a->{
+                LibraryFrame frame=frame(a);
+                assertFalse(frame.chrome.getClipChildren());
+                assertFalse(frame.chrome.getClipToPadding());
+                assertFalse(((ViewGroup)frame.chrome.getParent()).getClipChildren());
+                int[] centers=new int[3],xy=new int[2];
+                int index=0;
+                for(String label:new String[]{"按图片","按相册","清除看图历史"}){
+                    View action=description(frame.header,label);
+                    assertTrue(action instanceof ImageButton && action.isShown());
+                    assertSame(frame.header,action.getParent());
+                    assertNotNull(((ImageButton)action).getDrawable());
+                    assertEquals(label,action.getTooltipText());
+                    action.getLocationInWindow(xy);
+                    centers[index++]=xy[0]+action.getWidth()/2;
+                }
+                assertEquals(Math.abs(centers[1]-centers[0]),Math.abs(centers[2]-centers[1]));
+                assertNotEquals(description(frame.header,"按图片").isSelected(),description(frame.header,"按相册").isSelected());
+            });
             screen.recreate();
             await(screen,"重建后仍在看图历史",a->description(dock(a),"看图历史").isSelected());
+            screen.onActivity(a->{
+                LibraryFrame frame=(LibraryFrame)find(a.getWindow().getDecorView(),v->v instanceof LibraryFrame);
+                View wallpaper=frame.findViewById(R.id.pb_home_background);
+                View settings=description(dock(a),"设置");
+                assertTrue(settings.performClick());
+                assertTrue(settings.isSelected());
+                View panel=find(frame.content,v->v instanceof SettingsPanel);
+                assertTrue(panel.isShown());assertEntryAnimation(panel);
+                assertSame(wallpaper,a.findViewById(R.id.pb_home_background));
+                assertNotNull(find(frame.header,v->v instanceof TextView t && "设置".contentEquals(t.getText())));
+                a.onBackPressed();
+                assertTrue(description(dock(a),"看图历史").isSelected());
+                View system=description(dock(a),"系统相册");
+                assertTrue(system.performClick());
+                assertTrue(system.isSelected());
+                assertEntryAnimation((View)albums(a).getParent());
+                assertSame(wallpaper,a.findViewById(R.id.pb_home_background));
+            });
+            await(screen,"选中背景在相册项下方",a->indicatorCentered(dock(a),"系统相册"));
         }
+    }
+    private static boolean indicatorCentered(View dock,String tab){
+        View indicator=dock.findViewById(R.id.pb_dock_selection),target=description(dock,tab);
+        if(indicator==null || !indicator.isShown() || target==null)return false;
+        int[] marker=new int[2],item=new int[2];
+        indicator.getLocationInWindow(marker);target.getLocationInWindow(item);
+        float markerCenter=marker[0]+indicator.getWidth()*indicator.getScaleX()/2f;
+        return Math.abs(markerCenter-item[0]-target.getWidth()/2f)<2;
+    }
+    private static void assertEntryAnimation(View page){
+        if(ValueAnimator.areAnimatorsEnabled()){
+            assertTrue("切换从淡入状态开始",page.getAlpha()<1);
+            assertNotEquals(0f,page.getTranslationX(),0f);
+        }
+    }
+
+    @Test public void sharedToolbarActionsSlideAndRecoverOnRapidTabChanges() throws Exception {
+        Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        DeviceUi.foreground();
+        try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(intent(app,MainActivity.class))){
+            await(screen,"系统相册顶栏完成布局",a->frame(a).header.isLaidOut() &&
+                    !frame(a).header.isLayoutRequested() && !shown(frame(a).header,"添加连接"));
+            ToolbarFrames trace=new ToolbarFrames();
+            int[][] positions=new int[2][];
+            boolean[] animated={false};
+            screen.onActivity(a->{
+                View header=frame(a).header;
+                positions[0]=toolbarCenters(header);
+                animated[0]=ValueAnimator.areAnimatorsEnabled();
+                trace.start(header);
+                assertTrue(description(dock(a),"自定义相册").performClick());
+            });
+            await(screen,"自定义相册顶栏和加号到位",a->{
+                View header=frame(a).header;
+                View add=description(header,"添加连接");
+                return add.isShown() && add.isEnabled() && add.isClickable() &&
+                        add.getAlpha()==1f && add.getScaleX()==1f &&
+                        !header.isLayoutRequested() && !Arrays.equals(positions[0],toolbarCenters(header));
+            });
+            screen.onActivity(a->{
+                View header=frame(a).header;
+                positions[1]=toolbarCenters(header);
+                boolean rtl=header.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL;
+                for(int i=0;i<positions[0].length;i++)
+                    assertTrue("共用按钮向顶栏起始侧让出加号位置",
+                            rtl?positions[1][i]>positions[0][i]:positions[1][i]<positions[0][i]);
+                if(animated[0]){
+                    assertTrue("四个按钮经过相册布局之间的中间帧",trace.crossed(positions[0],positions[1]));
+                    assertTrue("共用按钮各自移动",trace.independent(positions[0],positions[1]));
+                    assertTrue("加号有可见的入场缩放帧",trace.addAnimated);
+                }
+                trace.start(header);
+                assertTrue(description(dock(a),"系统相册").performClick());
+                View add=description(header,"添加连接");
+                assertTrue("退场加号立即失去点击",!add.isShown() || !add.isClickable() || !add.isEnabled());
+            });
+            await(screen,"加号退场并恢复原始位置",a->{
+                View header=frame(a).header;
+                return !shown(header,"添加连接") && Arrays.equals(positions[0],toolbarCenters(header));
+            });
+            screen.onActivity(a->{
+                trace.stop();
+                if(animated[0]){
+                    assertTrue("回切也经过中间帧",trace.crossed(positions[1],positions[0]));
+                    assertTrue("回切时也各自移动",trace.independent(positions[1],positions[0]));
+                }
+                for(String label:new String[]{"自定义相册","看图历史","设置","系统相册"})
+                    assertTrue(label,description(dock(a),label).performClick());
+            });
+            await(screen,"连续切换后只显示系统相册的顶栏按钮",a->{
+                View header=frame(a).header;
+                return description(dock(a),"系统相册").isSelected() &&
+                        Arrays.equals(positions[0],toolbarCenters(header)) &&
+                        Arrays.stream(SHELF_ACTIONS).allMatch(label->shown(header,label)) &&
+                        !shown(header,"添加连接") && !shown(header,"按图片") &&
+                        !shown(header,"按相册") && !shown(header,"清除看图历史");
+            });
+        }
+    }
+    private static final String[] SHELF_ACTIONS={"缩略图画册","位置索引","首页排序","首页显示"};
+
+    private static int[] toolbarCenters(View header){
+        int[] centers=new int[SHELF_ACTIONS.length];
+        int[] xy=new int[2];
+        for(int i=0;i<SHELF_ACTIONS.length;i++){
+            View action=description(header,SHELF_ACTIONS[i]);
+            action.getLocationInWindow(xy);
+            centers[i]=xy[0]+action.getWidth()/2;
+        }
+        return centers;
+    }
+    private static boolean shown(View root,String label){
+        View view=description(root,label);
+        return view!=null && view.isShown();
+    }
+
+    /** Samples layout positions before drawing, so an animated width counts as motion too. */
+    private static final class ToolbarFrames implements ViewTreeObserver.OnPreDrawListener {
+        private final List<int[]> frames=new ArrayList<>();
+        private View header;
+        private boolean addAnimated;
+        void start(View view){
+            stop();
+            frames.clear();
+            addAnimated=false;
+            header=view;
+            view.getViewTreeObserver().addOnPreDrawListener(this);
+        }
+        void stop(){
+            if(header==null)return;
+            header.getViewTreeObserver().removeOnPreDrawListener(this);
+            header=null;
+        }
+        @Override public boolean onPreDraw(){
+            frames.add(toolbarCenters(header));
+            View add=description(header,"添加连接");
+            if(add.isShown() && add.getAlpha()>.01f && Math.abs(add.getScaleX()-1f)>.01f)addAnimated=true;
+            return true;
+        }
+        boolean crossed(int[] start,int[] end){
+            for(int[] frame:frames){
+                boolean between=true;
+                for(int i=0;i<frame.length;i++)
+                    if(frame[i]<=Math.min(start[i],end[i]) || frame[i]>=Math.max(start[i],end[i])){
+                        between=false;
+                        break;
+                    }
+                if(between)return true;
+            }
+            return false;
+        }
+        boolean independent(int[] start,int[] end){
+            for(int[] frame:frames){
+                float least=1,furthest=0;
+                for(int i=0;i<frame.length;i++){
+                    float progress=(frame[i]-start[i])/(float)(end[i]-start[i]);
+                    least=Math.min(least,progress);
+                    furthest=Math.max(furthest,progress);
+                }
+                if(least>0 && furthest<1 && furthest-least>.04f)return true;
+            }
+            return false;
+        }
+    }
+
+    @Test public void horizontalSwipeMovesOneTabAndKeepsOnlyOnePageVisible()throws Exception{
+        Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        DeviceUi.foreground();
+        try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(intent(app,MainActivity.class))){
+            await(screen,"四页内容区完成布局",a->frame(a).content.isLaidOut());
+            String[] pages={"系统相册","自定义相册","看图历史","设置"};
+            screen.onActivity(a->{
+                a.selectTab(HomeNavigation.SYSTEM);
+                ViewGroup content=frame(a).content;
+                float left=content.getWidth()*.24f,right=content.getWidth()*.76f,y=content.getHeight()*.45f;
+                boolean rtl=content.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL;
+                float start=rtl?left:right,end=rtl?right:left;
+                for(int i=1;i<pages.length;i++){
+                    gesture(content,start,y,end,y);
+                    assertTab(a,content,pages[i]);
+                }
+                gesture(content,start,y,end,y);
+                assertTab(a,content,"设置");
+                float shortMove=40*a.getResources().getDisplayMetrics().density;
+                gesture(content,end,y,end+Math.copySign(shortMove,start-end),y);
+                gesture(content,start,y,start,y+content.getHeight()*.25f);
+                assertTab(a,content,"设置");
+                for(int i=pages.length-2;i>=0;i--){
+                    gesture(content,end,y,start,y);
+                    assertTab(a,content,pages[i]);
+                }
+                gesture(content,end,y,start,y);
+                assertTab(a,content,"系统相册");
+                gesture(content,rtl?1:content.getWidth()-1,y,end,y);
+                assertTab(a,content,"系统相册");
+            });
+            await(screen,"横滑后的玻璃背景位置",a->indicatorCentered(dock(a),"系统相册"));
+        }
+    }
+    private static LibraryFrame frame(MainActivity a){
+        return (LibraryFrame)find(a.getWindow().getDecorView(),v->v instanceof LibraryFrame);
+    }
+    private static void assertTab(MainActivity a,ViewGroup content,String tab){
+        assertTrue(tab,description(dock(a),tab).isSelected());
+        int visible=0;
+        for(int i=0;i<content.getChildCount();i++)if(content.getChildAt(i).getVisibility()==View.VISIBLE)visible++;
+        assertEquals("仅布局当前标签页",1,visible);
+    }
+    private static void gesture(View content,float x0,float y0,float x1,float y1){
+        long start=SystemClock.uptimeMillis();
+        touch(content,start,start,MotionEvent.ACTION_DOWN,x0,y0);
+        for(int i=1;i<6;i++){
+            touch(content,start,start+i*24,MotionEvent.ACTION_MOVE,x0+(x1-x0)*i/6,y0+(y1-y0)*i/6);
+        }
+        touch(content,start,start+144,MotionEvent.ACTION_UP,x1,y1);
+    }
+    private static void touch(View content,long start,long time,int action,float x,float y){
+        MotionEvent event=MotionEvent.obtain(start,time,action,x,y,0);
+        try{content.dispatchTouchEvent(event);}
+        finally{event.recycle();}
     }
     private static SharedPreferences.Editor restore(SharedPreferences.Editor edit,String key,String value){
         return value==null?edit.remove(key):edit.putString(key,value);

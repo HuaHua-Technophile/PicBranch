@@ -66,7 +66,7 @@ final class ImageWalker {
         if(!item.directory && !isImage(item))return;
         boolean atRoot=root.equals(dir.id);
         Entry located=new Entry(item.id,item.name,item.mime,item.directory,item.size,item.modified,
-                atRoot?null:dir.id,atRoot?null:dir.name);
+                atRoot?null:dir.id,atRoot?null:dir.name,item.created,item.accessed,item.changed);
         try{
             if(item.directory){folders.accept(located);pending.addLast(located);}
             else images.accept(located);

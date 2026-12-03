@@ -1,50 +1,171 @@
 package dev.picbranch;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.animation.LinearInterpolator;
+import android.view.animation.PathInterpolator;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.RecyclerView;
 
 final class HomeNavigation extends GlassPane {
-    static final int SYSTEM=0, CUSTOM=1, HISTORY=3;
+    static final int SYSTEM=0, CUSTOM=1, HISTORY=3, SETTINGS=4;
+    private static final int TAB_MOTION_MS=240, LABEL_DELAY_MS=32;
+    private static final PathInterpolator EASE=new PathInterpolator(.22f,.72f,.24f,1f);
     private static final String[] LABELS={"系统相册","自定义相册","看图历史","设置"};
-    private static final int[] PAGES={SYSTEM,CUSTOM,HISTORY,-1};
+    private static final int[] PAGES={SYSTEM,CUSTOM,HISTORY,SETTINGS};
     private static final int[] ICONS={R.drawable.ic_home_photos,R.drawable.ic_home_folder,
             R.drawable.ic_home_recent,R.drawable.ic_home_settings};
     private final DockItem[] items=new DockItem[LABELS.length];
+    private final View selection;
+    private final LinearLayout row;
+    private int selectedIndex=-1;
+    private ValueAnimator selectionMotion, visibilityMotion;
     private boolean shown=true;
     private int scrollDistance;
 
     HomeNavigation(MainActivity host){
-        super(host,26);
-        setPadding(dp(4),dp(4),dp(4),dp(4));
+        super(host,30,Layer.DOCK,false);
+        setPadding(dp(5),dp(4),dp(5),dp(4));
+        setElevation(dp(8));
         setGravity(Gravity.CENTER_VERTICAL);
-        setElevation(dp(9));
+        FrameLayout controls=new FrameLayout(host);
+        addView(controls,-1,-2);
+        selection=new View(host);
+        selection.setId(R.id.pb_dock_selection);
+        selection.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        selection.setVisibility(INVISIBLE);
+        selection.setPivotX(0);selection.setPivotY(0);
+        int color=Appearance.color(host,R.color.pb_accent);
+        int paper=Appearance.color(host,R.color.pb_surface);
+        GradientDrawable plate=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{
+                ColorUtils.setAlphaComponent(ColorUtils.blendARGB(color,paper,.43f),81),
+                ColorUtils.setAlphaComponent(color,55),
+                ColorUtils.setAlphaComponent(ColorUtils.blendARGB(color,paper,.19f),85)
+        });
+        plate.setCornerRadius(dp(26));
+        plate.setStroke(dp(1),ColorUtils.setAlphaComponent(paper,105));
+        selection.setBackground(plate);
+        FrameLayout.LayoutParams glass=new FrameLayout.LayoutParams(dp(80),dp(52),Gravity.TOP|Gravity.START);
+        glass.topMargin=dp(2);
+        controls.addView(selection,glass);
+        row=new LinearLayout(host);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        controls.addView(row,new FrameLayout.LayoutParams(-1,-2));
         Runnable[] actions={()->host.selectTab(SYSTEM),()->host.selectTab(CUSTOM),
-                ()->host.selectTab(HISTORY),host::openSettings};
+                ()->host.selectTab(HISTORY),()->host.selectTab(SETTINGS)};
         for(int i=0;i<items.length;i++){
             items[i]=new DockItem(host,i,actions[i]);
-            addView(items[i],new LayoutParams(0,-2,1));
+            row.addView(items[i],new LayoutParams(0,-2,1));
         }
     }
+    @Override protected void onMeasure(int widthSpec,int heightSpec){
+        int mode=MeasureSpec.getMode(widthSpec);
+        int width=MeasureSpec.getSize(widthSpec);
+        if(mode!=MeasureSpec.EXACTLY){
+            int cap=dp(340);
+            int minimum=dp(48*items.length)+getPaddingLeft()+getPaddingRight();
+            width=mode==MeasureSpec.AT_MOST
+                    ?Math.min(width,Math.min(cap,Math.max(minimum,Math.round(width*.88f))))
+                    :cap;
+        }
+        super.onMeasure(MeasureSpec.makeMeasureSpec(width,MeasureSpec.EXACTLY),heightSpec);
+    }
     void select(int page){
-        for(int i=0;i<items.length;i++)items[i].highlight(PAGES[i]==page);
+        int next=-1;
+        for(int i=0;i<PAGES.length;i++)if(PAGES[i]==page){next=i;break;}
+        if(next<0 || next==selectedIndex)return;
+        boolean animate=selectedIndex>=0 && isLaidOut() && dockAnimationEnabled();
+        if(selectedIndex>=0)items[selectedIndex].highlight(false,animate);
+        selectedIndex=next;
+        items[selectedIndex].highlight(true,animate);
+        positionSelection(animate);
+    }
+    @Override protected void onLayout(boolean changed,int l,int t,int r,int b){
+        super.onLayout(changed,l,t,r,b);
+        if(changed || selection.getVisibility()!=VISIBLE)positionSelection(false);
+    }
+    @Override protected void onDetachedFromWindow(){
+        positionSelection(false);
+        cancelVisibilityMotion();
+        settleVisibility();
+        for(int i=0;i<items.length;i++)items[i].highlight(i==selectedIndex,false);
+        super.onDetachedFromWindow();
+    }
+    private void positionSelection(boolean animate){
+        cancelSelectionMotion();
+        if(selectedIndex<0 || selection.getWidth()==0 || row.getWidth()==0)return;
+        DockItem target=items[selectedIndex];
+        float left=row.getLeft()+target.getLeft()+dp(2)-selection.getLeft();
+        float width=target.getWidth()-dp(4);
+        float height=row.getHeight()-dp(4);
+        selection.setScaleY(height/selection.getHeight());
+        if(!animate || !dockAnimationEnabled() || selection.getVisibility()!=VISIBLE){
+            selection.setVisibility(VISIBLE);
+            placeSelection(left,width);
+            return;
+        }
+        float from=selection.getTranslationX();
+        float fromWidth=selection.getWidth()*selection.getScaleX();
+        float stretch=Math.min(dp(8),Math.abs(left-from)*.08f);
+        ValueAnimator motion=ValueAnimator.ofFloat(0f,1f);
+        selectionMotion=motion;
+        motion.setDuration(TAB_MOTION_MS);
+        motion.setInterpolator(EASE);
+        motion.addUpdateListener(animation->{
+            float progress=(float)animation.getAnimatedValue();
+            float extend=stretch*(float)Math.sin(progress*Math.PI);
+            placeSelection(from+(left-from)*progress-extend/2f,
+                    fromWidth+(width-fromWidth)*progress+extend);
+        });
+        motion.addListener(new AnimatorListenerAdapter(){
+            @Override public void onAnimationEnd(Animator ended){
+                if(selectionMotion==ended)selectionMotion=null;
+            }
+        });
+        motion.start();
+    }
+    private boolean dockAnimationEnabled(){
+        return shown && isAttachedToWindow() && isShown() && ValueAnimator.areAnimatorsEnabled();
+    }
+    private void placeSelection(float left,float width){
+        selection.setTranslationX(left);
+        selection.setScaleX(width/selection.getWidth());
+    }
+    private void cancelSelectionMotion(){
+        ValueAnimator previous=selectionMotion;
+        selectionMotion=null;
+        if(previous!=null)previous.cancel();
+    }
+    static int adjacent(int page,int step){
+        for(int i=0;i<PAGES.length;i++)if(PAGES[i]==page){
+            int next=i+step;
+            return next>=0 && next<PAGES.length?PAGES[next]:page;
+        }
+        return page;
     }
     void scroll(RecyclerView list,int dy){
+        if(list.getScrollState()!=RecyclerView.SCROLL_STATE_IDLE || !list.canScrollVertically(-1))
+            scroll((View)list,dy);
+    }
+    void scroll(View page,int dy){
         AccessibilityManager accessibility=getContext().getSystemService(AccessibilityManager.class);
-        if(!list.canScrollVertically(-1) || accessibility!=null && accessibility.isTouchExplorationEnabled()){
+        if(!page.canScrollVertically(-1) || accessibility!=null && accessibility.isTouchExplorationEnabled()){
             reveal();
             return;
         }
-        if(dy==0 || list.getScrollState()==RecyclerView.SCROLL_STATE_IDLE)return;
+        if(dy==0)return;
         scrollDistance=Integer.signum(dy)==Integer.signum(scrollDistance)?scrollDistance+dy:dy;
         if(scrollDistance>dp(18)){visibility(false);scrollDistance=0;}
         if(scrollDistance<-dp(12))reveal();
@@ -53,20 +174,57 @@ final class HomeNavigation extends GlassPane {
     private void visibility(boolean visible){
         if(shown==visible)return;
         shown=visible;
-        animate().cancel();
+        cancelVisibilityMotion();
         if(visible)setVisibility(View.VISIBLE);
         setImportantForAccessibility(visible?IMPORTANT_FOR_ACCESSIBILITY_AUTO:IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         setEnabled(visible);
-        animate().translationY(visible?0:getHeight()+dp(18)).alpha(visible?1f:0f)
-                .setDuration(visible?220:180).setUpdateListener(animation->invalidate()).withEndAction(()->{
-                    if(!shown)setVisibility(View.INVISIBLE);
-                }).start();
+        for(DockItem item:items)item.setInteractive(visible);
+        if(!isLaidOut() || !isAttachedToWindow() || !ValueAnimator.areAnimatorsEnabled()){
+            settleVisibility();
+            return;
+        }
+        float startY=getTranslationY(),startAlpha=getAlpha();
+        float endY=visible?0:hiddenOffset();
+        float rebound=visible?Math.min(dp(3),Math.max(0,startY)*.10f):0;
+        ValueAnimator motion=ValueAnimator.ofFloat(0,1);
+        visibilityMotion=motion;
+        motion.setDuration(visible?TAB_MOTION_MS:165);
+        motion.setInterpolator(new LinearInterpolator());
+        motion.addUpdateListener(value->{
+            float fraction=value.getAnimatedFraction();
+            float eased=visible?EASE.getInterpolation(fraction):1-EASE.getInterpolation(1-fraction);
+            setTranslationY(mix(startY,endY,eased)-rebound*pulse(fraction));
+            setAlpha(mix(startAlpha,visible?1:0,eased));
+            invalidate();
+        });
+        motion.addListener(new AnimatorListenerAdapter(){
+            @Override public void onAnimationEnd(Animator ended){
+                if(visibilityMotion!=ended)return;
+                visibilityMotion=null;
+                settleVisibility();
+            }
+        });
+        motion.start();
     }
+    private void cancelVisibilityMotion(){
+        ValueAnimator previous=visibilityMotion;
+        visibilityMotion=null;
+        if(previous!=null)previous.cancel();
+    }
+    private void settleVisibility(){
+        setTranslationY(shown?0:hiddenOffset());
+        setAlpha(shown?1:0);
+        setVisibility(shown?VISIBLE:INVISIBLE);
+    }
+    private int hiddenOffset(){return getHeight()+dp(14);}
+    private static float mix(float from,float to,float progress){return from+(to-from)*progress;}
+    private static float pulse(float progress){return (float)Math.sin(Math.PI*progress);}
     private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
 
     private final class DockItem extends LinearLayout {
         private final ImageView icon;
         private final TextView label;
+        private ValueAnimator emphasis;
         DockItem(Context context,int index,Runnable action){
             super(context);
             setOrientation(VERTICAL);
@@ -75,32 +233,80 @@ final class HomeNavigation extends GlassPane {
             setPadding(dp(2),dp(3),dp(2),dp(3));
             setFocusable(true);
             setContentDescription(LABELS[index]);
-            setOnClickListener(v->action.run());
+            setOnClickListener(v->{if(shown)action.run();});
             icon=new ImageView(context);
-            icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
             icon.setImageResource(ICONS[index]);
-            int pad=dp(index==0 || index==2?4:5);
-            icon.setPadding(pad,pad,pad,pad);
-            addView(icon,dp(36),dp(30));
+            addView(icon,dp(28),dp(28));
             label=new TextView(context);
             label.setText(LABELS[index]);
             label.setGravity(Gravity.CENTER);
             label.setTextSize(10);
             label.setMaxLines(2);
             label.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-            addView(label,-1,-2);
-            highlight(false);
+            LayoutParams labelSpace=new LayoutParams(-1,-2);
+            labelSpace.topMargin=dp(3);
+            addView(label,labelSpace);
+            highlight(false,false);
         }
-        void highlight(boolean selected){
+        void highlight(boolean selected,boolean animate){
+            stopEmphasis();
             setSelected(selected);
             int tint=Appearance.color(getContext(),selected?R.color.pb_accent:R.color.pb_text);
-            label.setTextColor(tint);
+            if(!animate){
+                settleEmphasis(tint);
+                return;
+            }
+            ColorStateList currentTint=icon.getImageTintList();
+            int iconColor=currentTint==null?tint:currentTint.getDefaultColor(),labelColor=label.getCurrentTextColor();
+            float iconY=icon.getTranslationY(),iconScale=icon.getScaleX();
+            float labelY=label.getTranslationY(),labelAlpha=label.getAlpha();
+            ValueAnimator motion=ValueAnimator.ofFloat(0,TAB_MOTION_MS);
+            emphasis=motion;
+            motion.setDuration(TAB_MOTION_MS);
+            motion.setInterpolator(new LinearInterpolator());
+            motion.addUpdateListener(value->{
+                float elapsed=(float)value.getAnimatedValue();
+                float iconStep=elapsed/TAB_MOTION_MS;
+                float labelStep=Math.max(0,(elapsed-LABEL_DELAY_MS)/(TAB_MOTION_MS-LABEL_DELAY_MS));
+                float iconProgress=EASE.getInterpolation(iconStep),labelProgress=EASE.getInterpolation(labelStep);
+                float iconAccent=pulse(iconStep),labelAccent=pulse(labelStep);
+                float scale=mix(iconScale,1,iconProgress)+(selected?.09f:-.035f)*iconAccent;
+                icon.setScaleX(scale);
+                icon.setScaleY(scale);
+                icon.setTranslationY(mix(iconY,0,iconProgress)+(selected?-dp(3):dp(1))*iconAccent);
+                icon.setImageTintList(ColorStateList.valueOf(ColorUtils.blendARGB(iconColor,tint,iconProgress)));
+                label.setTranslationY(mix(labelY,0,labelProgress)+(selected?-dp(1):0)*labelAccent);
+                label.setAlpha(mix(labelAlpha,1,labelProgress)-.09f*labelAccent);
+                label.setTextColor(ColorUtils.blendARGB(labelColor,tint,labelProgress));
+            });
+            motion.addListener(new AnimatorListenerAdapter(){
+                @Override public void onAnimationEnd(Animator ended){
+                    if(emphasis!=ended)return;
+                    emphasis=null;
+                    settleEmphasis(tint);
+                }
+            });
+            motion.start();
+        }
+        private void stopEmphasis(){
+            ValueAnimator previous=emphasis;
+            emphasis=null;
+            if(previous!=null)previous.cancel();
+        }
+        private void settleEmphasis(int tint){
+            icon.setScaleX(1);
+            icon.setScaleY(1);
+            icon.setTranslationY(0);
             icon.setImageTintList(ColorStateList.valueOf(tint));
-            icon.setBackground(selected?GlassPane.surface(getContext(),13,GlassPane.Layer.SELECTED):null);
-            GradientDrawable mask=new GradientDrawable();
-            mask.setColor(0xffffffff);mask.setCornerRadius(dp(18));
-            setBackground(new RippleDrawable(ColorStateList.valueOf(
-                    Appearance.color(getContext(),R.color.pb_ripple)),null,mask));
+            label.setTranslationY(0);
+            label.setAlpha(1);
+            label.setTextColor(tint);
+        }
+        void setInteractive(boolean interactive){
+            setEnabled(interactive);
+            setClickable(interactive);
+            setFocusable(interactive);
         }
         @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info){
             super.onInitializeAccessibilityNodeInfo(info);

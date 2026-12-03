@@ -15,7 +15,9 @@ import java.util.concurrent.Executor;
 final class ReaderPlayback {
     interface Host {
         int index(); int count(); Entry selected(); boolean viewing(); void jump(int index,boolean smooth);
+        int position(String id); boolean ordered();
         void playbackUi(boolean running,int progress);
+        Catalog.AlbumTarget adjacentAlbum(int direction);
         void openAlbum(Catalog.AlbumTarget album);
     }
     private final Activity activity;
@@ -75,7 +77,7 @@ final class ReaderPlayback {
             if(history!=null){
                 io.execute(()->{
                     int value;
-                    try{value=catalog.position(key,history);}catch(RuntimeException e){value=-1;}
+                    try{value=host.position(history);}catch(RuntimeException e){value=-1;}
                     int found=value;
                     main.post(()->{
                         if(!valid(request,index,selected.id))return;
@@ -97,28 +99,33 @@ final class ReaderPlayback {
             hint("画册中没有其他图片");
             return;
         }
-        if(options.boundary().equals("folder") && !automatic && selected!=null){
+        int target=index+direction;
+        boolean atAlbumEdge=target<0 || target>=count;
+        if(options.boundary().equals("folder") && !automatic && selected!=null
+                && (!host.ordered() || key.startsWith("media.") && atAlbumEdge)){
             io.execute(()->{
                 int resolved;
                 try{
-                    int near=catalog.neighborInFolder(key,selected.id,direction);
-                    resolved=near>=0?near:catalog.adjacentFolder(key,selected.id,direction);
+                    if(host.ordered())resolved=-1;
+                    else{
+                        int near=catalog.neighborInFolder(key,selected.id,direction);
+                        resolved=near>=0?near:catalog.adjacentFolder(key,selected.id,direction);
+                    }
                 }catch(RuntimeException e){resolved=-1;}
-                int target=resolved;
+                int folderTarget=resolved;
                 Catalog.AlbumTarget neighboring=null;
-                if(target<0 && key.startsWith("media.")) {
-                    try{neighboring=catalog.adjacentSystemAlbum(key,direction);}catch(RuntimeException ignored){}
+                if(folderTarget<0 && key.startsWith("media.")) {
+                    try{neighboring=host.adjacentAlbum(direction);}catch(RuntimeException ignored){}
                 }
                 Catalog.AlbumTarget album=neighboring;
                 main.post(()->{
                     if(!valid(request,index,selected.id))return;
-                    if(target>=0 && target<host.count())direct(target,true);
+                    if(folderTarget>=0 && folderTarget<host.count())direct(folderTarget,true);
                     else if(album!=null){stop();host.openAlbum(album);}
                     else hint(direction>0?"已是最后一个文件夹":"已是第一个文件夹");
                 });
             });return;
         }
-        int target=index+direction;
         if(target>=0 && target<count) {direct(target,true);return;}
         int wrap=direction>0?0:count-1;
         if(automatic){

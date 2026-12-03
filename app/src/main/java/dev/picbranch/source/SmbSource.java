@@ -2,6 +2,7 @@ package dev.picbranch.source;
 
 import com.hierynomus.msdtyp.AccessMask;
 import com.hierynomus.msfscc.FileAttributes;
+import com.hierynomus.msfscc.fileinformation.FileBasicInformation;
 import com.hierynomus.msfscc.fileinformation.FileIdBothDirectoryInformation;
 import com.hierynomus.mssmb2.SMB2CreateDisposition;
 import com.hierynomus.mssmb2.SMB2CreateOptions;
@@ -17,6 +18,7 @@ import com.hierynomus.smbj.auth.AuthenticationContext;
 import com.hierynomus.smbj.connection.Connection;
 import com.hierynomus.smbj.share.Directory;
 import com.hierynomus.smbj.share.DiskShare;
+import com.hierynomus.smbj.share.DiskEntry;
 import com.hierynomus.smbj.share.File;
 import com.hierynomus.smbj.transport.tcp.direct.DirectTcpTransport;
 import dev.picbranch.core.Cancel;
@@ -32,6 +34,7 @@ import java.util.EnumSet;
 import java.util.concurrent.TimeUnit;
 
 final class SmbSource implements Source {
+    @Override public boolean supportsPhotoMetadata(){return true;}
     private final SmbEndpoint endpoint;
     private final SMBClient client;
     private Connection connection;
@@ -106,11 +109,18 @@ final class SmbSource implements Source {
     }
 
     @Override public void list(String id, Sink sink, Cancel cancel) throws IOException {
+        list(id,sink,cancel,false);
+    }
+    private void list(String id,Sink sink,Cancel cancel,boolean deleting) throws IOException {
         cancel.check();
         String remote = endpoint.remote(id);
         boolean incomplete = false;
-        try (Directory dir = share().openDirectory(remote, EnumSet.of(AccessMask.FILE_LIST_DIRECTORY),
-                null, SMB2ShareAccess.ALL, SMB2CreateDisposition.FILE_OPEN, null)) {
+        EnumSet<AccessMask> access=EnumSet.of(AccessMask.FILE_LIST_DIRECTORY);
+        if(deleting)access.add(AccessMask.FILE_READ_ATTRIBUTES);
+        try (Directory dir = share().openDirectory(remote,access,null,SMB2ShareAccess.ALL,SMB2CreateDisposition.FILE_OPEN,
+                deleting?EnumSet.of(SMB2CreateOptions.FILE_OPEN_REPARSE_POINT):null)) {
+            if(deleting && reparse(dir.getFileInformation(FileBasicInformation.class).getFileAttributes()))
+                throw new IOException("文件夹是共享链接，无法安全删除");
             for (FileIdBothDirectoryInformation item : dir) {
                 cancel.check();
                 String name = item.getFileName();
@@ -121,14 +131,15 @@ final class SmbSource implements Source {
                 }
                 long attrs = item.getFileAttributes();
                 boolean directory = (attrs & FileAttributes.FILE_ATTRIBUTE_DIRECTORY.getValue()) != 0;
-                if ((attrs & FileAttributes.FILE_ATTRIBUTE_REPARSE_POINT.getValue()) != 0) {
+                if (reparse(attrs)) {
                     // Following a junction can leave the chosen root, or return to an ancestor.
                     incomplete = true;
                     continue;
                 }
                 String child = id.isEmpty() ? name : id + "/" + name;
                 sink.accept(new Entry(child, name, "", directory, item.getEndOfFile(),
-                        item.getLastWriteTime().toEpochMillis()));
+                        item.getLastWriteTime().toEpochMillis(),null,null,item.getCreationTime().toEpochMillis(),
+                        item.getLastAccessTime().toEpochMillis(),item.getChangeTime().toEpochMillis()));
             }
             cancel.check();
         } catch (RuntimeException e) {
@@ -173,6 +184,40 @@ final class SmbSource implements Source {
                 SMB2CreateDisposition.FILE_OPEN,EnumSet.of(SMB2CreateOptions.FILE_OPEN_REPARSE_POINT))){
             handle.deleteOnClose();
         }catch(RuntimeException failure){throw failure(failure);}
+    }
+
+    @Override public String rename(String id,String name,boolean directory) throws IOException {
+        if(id.isEmpty() || !SmbEndpoint.validName(name))throw new IOException("共享目录或新名称无效");
+        String next=id.substring(0,id.lastIndexOf('/')+1)+name;
+        try(DiskEntry handle=openMutable(id,directory)){handle.rename(endpoint.remote(next),false);return next;}
+        catch(RuntimeException error){throw failure(error);}
+    }
+
+    @Override public void deleteFolder(String id) throws IOException {
+        if(id.isEmpty())throw new IOException("不能删除共享根目录");
+        java.util.ArrayDeque<Entry> todo=new java.util.ArrayDeque<>(), reverse=new java.util.ArrayDeque<>();
+        todo.add(new Entry(id,"","",true,-1,-1));
+        while(!todo.isEmpty()){
+            Entry item=todo.removeFirst();
+            reverse.addFirst(item);
+            if(item.directory)list(item.id,todo::addLast,()->{},true);
+        }
+        for(Entry item:reverse){
+            try(DiskEntry handle=openMutable(item.id,item.directory)){handle.deleteOnClose();}
+            catch(RuntimeException error){throw failure(error);}
+        }
+    }
+
+    private DiskEntry openMutable(String id,boolean directory)throws IOException {
+        EnumSet<SMB2CreateOptions> options=EnumSet.of(SMB2CreateOptions.FILE_OPEN_REPARSE_POINT);
+        String path=endpoint.remote(id);
+        if(directory)return share().openDirectory(path,EnumSet.of(AccessMask.DELETE),null,SMB2ShareAccess.ALL,
+                SMB2CreateDisposition.FILE_OPEN,options);
+        return share().openFile(path,EnumSet.of(AccessMask.DELETE),null,SMB2ShareAccess.ALL,
+                SMB2CreateDisposition.FILE_OPEN,options);
+    }
+    private static boolean reparse(long attrs){
+        return (attrs & FileAttributes.FILE_ATTRIBUTE_REPARSE_POINT.getValue())!=0;
     }
 
     @Override public synchronized void close() {

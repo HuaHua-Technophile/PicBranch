@@ -215,6 +215,27 @@ public final class Sources {
         try(Source source=connect(key)){source.deleteFile(id);}
         return null;
     }
+    public void deleteFolder(String key,String id) throws IOException {
+        try(Source source=connect(key)){source.deleteFolder(id);}
+    }
+    public String renameIndexed(String key,String id,String name,boolean directory) throws IOException {
+        try(Source source=connect(key)){return source.rename(id,name,directory);}
+    }
+    public boolean hasPathIds(String key){
+        if(key.startsWith("smb."))return true;
+        String record=key.startsWith("local.")?records.getString(key,null):null;
+        return record!=null && "com.android.externalstorage.documents".equals(Uri.parse(record).getAuthority());
+    }
+    public IntentSender renameMedia(String key,String id,String name,boolean approved) throws IOException {
+        IntentSender result=media(key).renamePhoto(id,name,approved);
+        if(result==null)invalidateSystemAlbums();
+        return result;
+    }
+    public IntentSender deleteMediaAlbum(String key) throws IOException {
+        if(Build.VERSION.SDK_INT<30 || libraryAccess()!=LibraryAccess.FULL)
+            throw new IOException("批量删除需要完整照片权限");
+        return media(key).deleteAlbum();
+    }
     public void finishSystemDelete(String key,String id) throws IOException {
         if(!MediaAlbumSource.isMedia(key))throw new IOException("不是系统相册请求");
         media(key).finishDelete(id);

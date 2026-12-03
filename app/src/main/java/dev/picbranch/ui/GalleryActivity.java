@@ -45,6 +45,8 @@ import com.bumptech.glide.request.target.Target;
 import dev.picbranch.App;
 import dev.picbranch.Appearance;
 import dev.picbranch.Catalog;
+import dev.picbranch.AlbumPresentation;
+import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.R;
 import dev.picbranch.Prefs;
 import dev.picbranch.SettingsActivity;
@@ -57,6 +59,10 @@ import java.util.concurrent.Executors;
 
 public final class GalleryActivity extends BranchActivity {
     private String key, sourceName, currentId;
+    private BrowseOrder browseOrder;
+    private String browseParent;
+    private boolean browseDescending,ordered;
+    private long scopeRevision=Long.MIN_VALUE;
     private Catalog catalog;
     private Catalog.State state;
     private PageWindow rows;
@@ -163,6 +169,11 @@ public final class GalleryActivity extends BranchActivity {
         fromExplorer = getIntent().getBooleanExtra("fromExplorer", false);
         if (key == null || key.isEmpty()) { finish(); return; }
         catalog = App.get(this).catalog();
+        browseOrder=BrowseOrder.read(getIntent().getStringExtra(AlbumPresentation.SORT));
+        browseDescending=getIntent().getBooleanExtra(AlbumPresentation.DESC,false);
+        browseParent=getIntent().getStringExtra(AlbumPresentation.SCOPE);
+        ordered=browseOrder!=BrowseOrder.DEFAULT || browseDescending || browseParent!=null
+                || key.startsWith("media.") && getIntent().hasExtra(AlbumPresentation.SORT);
         prefs=new Prefs(this);
         readerOptions=new ReaderOptions(this);
         renderOptions=new RenderOptions(this);
@@ -179,11 +190,18 @@ public final class GalleryActivity extends BranchActivity {
             public int count(){return rows.count;}
             public Entry selected(){return rows.peek(readerIndex());}
             public boolean viewing(){return viewer && !destroyed;}
+            public int position(String id){return imagePosition(id);}
+            public boolean ordered(){return ordered;}
             public void jump(int index,boolean smooth){go(index,smooth);}
+            public Catalog.AlbumTarget adjacentAlbum(int direction){
+                return catalog.adjacentSystemAlbum(key,direction,ordered?browseOrder:null,browseDescending);
+            }
             public void openAlbum(Catalog.AlbumTarget album){
-                startActivity(new Intent(GalleryActivity.this,GalleryActivity.class).putExtra("key",album.key)
+                Intent next=new Intent(GalleryActivity.this,GalleryActivity.class).putExtra("key",album.key)
                     .putExtra("label",album.label).putExtra("openId",album.id)
-                    .putExtra("fromExplorer",fromExplorer));
+                    .putExtra("fromExplorer",fromExplorer);
+                if(ordered)next.putExtra(AlbumPresentation.SORT,browseOrder.name()).putExtra(AlbumPresentation.DESC,browseDescending);
+                startActivity(next);
                 finish();
             }
             public void playbackUi(boolean running,int value){
@@ -220,7 +238,8 @@ public final class GalleryActivity extends BranchActivity {
         if (android.os.Build.VERSION.SDK_INT >= 33) systemBack = new PredictiveBack(this);
         PhotoRequests.install(this);
         images = Glide.with(this);
-        rows = new PageWindow(catalog, key, this::pageLoaded);
+        rows = ordered?new PageWindow((offset,limit)->catalog.browse(key,browseParent,true,browseOrder,browseDescending,
+                offset,limit),this::pageLoaded):new PageWindow(catalog,key,this::pageLoaded);
         waiting = saved == null ? null : new Saved(saved);
         viewer = waiting != null && waiting.viewer;
         if (saved != null) { zoomId = saved.getString("zoomId"); savedZoom = saved.getFloatArray("zoom"); }
@@ -440,7 +459,6 @@ public final class GalleryActivity extends BranchActivity {
         progress.setIndeterminateTintList(ColorStateList.valueOf(ink(R.color.pb_accent)));
         topChrome.addView(progress, -1, dp(3));
         grid = new RecyclerView(this);
-        grid.setBackgroundColor(ink(R.color.pb_background));
         grid.setContentDescription("图片网格");
         grid.setPadding(dp(3), dp(2), dp(3), dp(4));
         grid.setClipToPadding(false);
@@ -693,7 +711,7 @@ public final class GalleryActivity extends BranchActivity {
         if(resumeSlideshow){resumeSlideshow=false;if(!playback.playing())playback.toggle();}
         if(!e.id.equals(recordedId)||recordedPosition!=index||recordedTotal!=rows.count){
             boolean newPhoto=!e.id.equals(recordedId);
-            recordedId=e.id;recordedPosition=index;recordedTotal=rows.count;marks.record(key,e.id,index,rows.count);
+            recordedId=e.id;recordedPosition=index;recordedTotal=rows.count;marks.record(key,e.id,index,rows.count,browseParent);
             if(newPhoto)App.get(this).history().record(key,sourceName,e,state==null?0:state.generation);
             if(newPhoto && playback.playing())playback.refreshTimer();
         }
@@ -785,19 +803,36 @@ public final class GalleryActivity extends BranchActivity {
     private void update() {
         if (destroyed) return;
         Catalog.State latest = catalog.state(key);
-        if (latest == null || (state != null && state.revision == latest.revision &&
+        if(latest==null)return;
+        if(browseParent!=null){
+            if(scopeRevision==latest.revision)return;
+            scopeRevision=latest.revision;
+            lookups.execute(()->{
+                int count;
+                try{count=catalog.browseCount(key,browseParent,true);}
+                catch(RuntimeException unavailable){count=0;}
+                int visible=count;
+                runOnUiThread(()->{if(!destroyed && scopeRevision==latest.revision)applyUpdate(latest,visible);});
+            });
+        }else applyUpdate(latest,latest.count);
+    }
+    private int imagePosition(String id){
+        return ordered?catalog.browsePosition(key,browseParent,true,browseOrder,browseDescending,id,false):catalog.position(key,id);
+    }
+    private void applyUpdate(Catalog.State latest,int count){
+        if (state != null && state.revision == latest.revision &&
             state.generation == latest.generation && state.count == latest.count &&
-            state.scanning == latest.scanning && state.status.equals(latest.status))) return;
+            state.scanning == latest.scanning && state.status.equals(latest.status)) return;
         int oldCount = rows.count;
         boolean reordered = state != null && ((state.scanning && !latest.scanning) ||
-            state.count > latest.count || state.generation != latest.generation);
+            state.count > latest.count || state.generation != latest.generation || ordered && oldCount!=count);
         if(reordered && viewer) {
             RecyclerView inner=readerList();
             for(int i=0;i<inner.getChildCount();i++){
                 RecyclerView.ViewHolder current=inner.getChildViewHolder(inner.getChildAt(i));
                 if(current instanceof FullHolder && ((FullHolder)current).image.isTracking()) {
                     // Continuous reading may put the finger on an adjacent partially visible photo.
-                    updateAfterGesture=true; return;
+                    scopeRevision=Long.MIN_VALUE;updateAfterGesture=true;return;
                 }
             }
         }
@@ -808,15 +843,15 @@ public final class GalleryActivity extends BranchActivity {
             saveCurrentZoom();
         }
         state = latest;
-        rows.count = latest.count;
+        rows.count = count;
         if (reordered) {
             rows.invalidate();
             tiles.notifyDataSetChanged(); pages.notifyDataSetChanged(); continuousPages.notifyDataSetChanged(); frames.notifyDataSetChanged();
-        } else if (latest.count > oldCount) {
-            tiles.notifyItemRangeInserted(oldCount, latest.count - oldCount);
-            pages.notifyItemRangeInserted(oldCount, latest.count - oldCount);
-            continuousPages.notifyItemRangeInserted(oldCount,latest.count-oldCount);
-            frames.notifyItemRangeInserted(oldCount,latest.count-oldCount);
+        } else if (count > oldCount) {
+            tiles.notifyItemRangeInserted(oldCount,count-oldCount);
+            pages.notifyItemRangeInserted(oldCount,count-oldCount);
+            continuousPages.notifyItemRangeInserted(oldCount,count-oldCount);
+            frames.notifyItemRangeInserted(oldCount,count-oldCount);
         }
         if (anchor != null && rows.count > 0) {
             if (reordered || waiting != anchor || !restoring) resolve(anchor);
@@ -837,7 +872,7 @@ public final class GalleryActivity extends BranchActivity {
         final String id=requestedId; final long revision=state.revision;
         openLookup=true; lastOpenLookup=revision; requestedPosition=-1;
         lookups.execute(()->{
-            int index=catalog.position(key,id);
+            int index=imagePosition(id);
             runOnUiThread(()->{
                 if (destroyed) return;
                 openLookup=false;
@@ -1038,8 +1073,8 @@ public final class GalleryActivity extends BranchActivity {
         int version = ++resolveVersion;
         int user = userSelection;
         lookups.execute(() -> {
-            int gi = anchor.gridId == null ? -1 : catalog.position(key, anchor.gridId);
-            int vi = !anchor.viewer || anchor.viewId == null ? -1 : catalog.position(key, anchor.viewId);
+            int gi = anchor.gridId == null ? -1 : imagePosition(anchor.gridId);
+            int vi = !anchor.viewer || anchor.viewId == null ? -1 : imagePosition(anchor.viewId);
             runOnUiThread(() -> {
                 if (destroyed || user != userSelection || version != resolveVersion || rows.count == 0) return;
                 restoring = false;

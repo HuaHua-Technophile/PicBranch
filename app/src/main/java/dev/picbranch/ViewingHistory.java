@@ -3,6 +3,8 @@ package dev.picbranch;
 import android.content.Context;
 import android.content.SharedPreferences;
 import dev.picbranch.core.Entry;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONArray;
@@ -32,6 +34,22 @@ public final class ViewingHistory {
     }
 
     synchronized List<Visit> recent(){return new ArrayList<>(visits);}
+    synchronized boolean hasRecords(){return !visits.isEmpty();}
+
+    synchronized int clear(){return clearBetween(Long.MIN_VALUE,Long.MAX_VALUE);}
+
+    synchronized int clear(LocalDate from,LocalDate through,ZoneId zone){
+        if(through.isBefore(from))throw new IllegalArgumentException("结束日期早于开始日期");
+        long start=from.atStartOfDay(zone).toInstant().toEpochMilli();
+        long end=through.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
+        return clearBetween(start,end);
+    }
+
+    private int clearBetween(long start,long end){
+        int before=visits.size();
+        if(visits.removeIf(visit->visit.time()>=start && visit.time()<end))save();
+        return before-visits.size();
+    }
 
     public synchronized void record(String source,String album,Entry picture,long generation){
         visits.removeIf(v->v.source.equals(source) && v.picture.id.equals(picture.id));

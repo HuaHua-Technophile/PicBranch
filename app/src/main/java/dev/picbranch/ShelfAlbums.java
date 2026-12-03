@@ -22,18 +22,23 @@ import androidx.recyclerview.widget.RecyclerView;
 import dev.picbranch.render.ImageBackdrop;
 import dev.picbranch.ui.AlbumCover;
 import dev.picbranch.Prefs.HomeField;
+import dev.picbranch.core.BrowseOrder;
+import java.text.Collator;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 /** Two sections share one recycled viewport. Opening an album does not depend on its presentation. */
 final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
-    private static final int HEADER=0, NOTICE=1, LIST=2, CARD=3, CUSTOM_HEADER=4;
-    private static final String SYSTEM="系统相册", IMPORTS="自定义相册";
+    private static final int HIDDEN_ACTION=0, NOTICE=1, LIST=2, CARD=3;
 
     interface Actions {
         void browse(LibraryShelf.Album album);
         void resume(LibraryShelf.Album album,ReadingProgress.Mark mark);
-        void add();
+        default boolean hasAlbumMenu(){return false;}
+        default void manage(LibraryShelf.Album album,ReadingProgress.Mark mark){resume(album,mark);}
+        default void hiddenAlbums(){}
         void retry();
     }
 
@@ -41,19 +46,24 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private final Prefs prefs;
     private final ReadingProgress progress;
     private final Actions actions;
+    private final AlbumPresentation presentation;
     private List<LibraryShelf.Album> system=Collections.emptyList(), imported=Collections.emptyList();
+    private List<LibraryShelf.Album> visibleSystem=Collections.emptyList(),visibleImported=Collections.emptyList();
     private boolean loaded, showSystem=true, grid, crop, showName, showLocation, showCount, showLast;
     private Prefs.HomeShape shape;
     private List<HomeField> fieldOrder=Collections.emptyList();
     private int columns, fillColor;
     private String fill;
     private boolean systemError, importError;
+    private int hiddenCount;
+    private boolean showingHidden;
 
     ShelfAlbums(Activity host,Prefs prefs,ReadingProgress progress,Actions actions) {
         this.host=host;
         this.prefs=prefs;
         this.progress=progress;
         this.actions=actions;
+        presentation=new AlbumPresentation(host);
     }
 
     void configure(boolean grid) {
@@ -80,7 +90,16 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     void updateImported(List<LibraryShelf.Album> previous,List<LibraryShelf.Album> next){
         if(imported!=previous)return;
         imported=next;
-        if(!showSystem)for(int i=0;i<next.size();i++)if(previous.get(i)!=next.get(i))notifyItemChanged(1+i);
+        List<LibraryShelf.Album> old=visibleImported;
+        visibleImported=sorted(next,presentation.shelfOrder(false));
+        if(showSystem)return;
+        for(int i=0;i<old.size();i++){
+            if(!old.get(i).key.equals(visibleImported.get(i).key)){
+                notifyDataSetChanged();
+                return;
+            }
+        }
+        for(int i=0;i<old.size();i++)if(old.get(i)!=visibleImported.get(i))notifyItemChanged(i);
     }
 
     void replace(List<LibraryShelf.Album> system,List<LibraryShelf.Album> imported,boolean systemError,boolean importError) {
@@ -89,20 +108,51 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         this.systemError=systemError;
         this.importError=importError;
         loaded=true;
+        resort();
+    }
+    void resort(){
+        visibleSystem=sorted(system,presentation.shelfOrder(true));
+        visibleImported=sorted(imported,presentation.shelfOrder(false));
         notifyDataSetChanged();
     }
+    static List<LibraryShelf.Album> sorted(List<LibraryShelf.Album> albums,AlbumPresentation.Order order){
+        if(order.field()==BrowseOrder.DEFAULT && !order.descending())return albums;
+        List<LibraryShelf.Album> sorted=new ArrayList<>(albums);
+        if(order.field()==BrowseOrder.DEFAULT){
+            Collections.reverse(sorted);
+            return sorted;
+        }
+        Collator collator=Collator.getInstance();
+        Comparator<LibraryShelf.Album> name=Comparator.comparing(LibraryShelf.Album::title,collator);
+        if(order.field()==BrowseOrder.NAME){
+            sorted.sort((order.descending()?name.reversed():name).thenComparing(album->album.key));
+        }else{
+            sorted.sort((left,right)->{
+                long a=left.sortValue(order.field()),b=right.sortValue(order.field());
+                if(a<0 && b>=0)return 1;
+                if(b<0 && a>=0)return -1;
+                if(a>=0 && a!=b)return order.descending()?Long.compare(b,a):Long.compare(a,b);
+                int tie=name.compare(left,right);
+                return tie!=0?tie:left.key.compareTo(right.key);
+            });
+        }
+        return sorted;
+    }
+    void hiddenAlbums(int count,boolean showing){hiddenCount=count;showingHidden=showing;}
 
-    private List<LibraryShelf.Album> albums(){return showSystem?system:imported;}
-    @Override public int getItemCount(){return loaded?1+Math.max(albums().size(),1):showSystem?0:1;}
+    private List<LibraryShelf.Album> albums(){return showSystem?visibleSystem:visibleImported;}
+    private boolean hasHiddenAction(){return showSystem && (hiddenCount>0 || showingHidden);}
+    @Override public int getItemCount(){return loaded?(hasHiddenAction()?1:0)+Math.max(albums().size(),1):0;}
 
     private LibraryShelf.Album albumAt(int position) {
-        return position>0 && position<=albums().size()?albums().get(position-1):null;
+        int index=position-(hasHiddenAction()?1:0);
+        return index>=0 && index<albums().size()?albums().get(index):null;
     }
     boolean isAlbum(int position){return albumAt(position)!=null;}
     String keyAt(int position) {
         LibraryShelf.Album album=albumAt(position);
         if(album!=null)return album.key;
-        return position==0?"album-heading":"album-notice";
+        return position==0 && hasHiddenAction()?"hidden-albums-action":"album-notice";
     }
     int positionOf(String key) {
         if(key==null)return -1;
@@ -110,7 +160,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         return -1;
     }
     @Override public int getItemViewType(int position) {
-        if(position==0)return showSystem?HEADER:CUSTOM_HEADER;
+        if(position==0 && hasHiddenAction())return HIDDEN_ACTION;
         if(!isAlbum(position))return NOTICE;
         return grid ? CARD : LIST;
     }
@@ -181,7 +231,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             surface.setStroke(dp(1),color(R.color.pb_divider));
             surface.setCornerRadius(dp(16));
             card.setBackground(new RippleDrawable(ColorStateList.valueOf(color(R.color.pb_ripple)),
-                    tiled?surface:GlassPane.surface(host,16,GlassPane.Layer.PANEL),null));
+                    tiled?surface:GlassPane.panel(card,16),null));
             card.setClipToOutline(true);
 
             int ink=tiled?Color.WHITE:color(R.color.pb_text);
@@ -213,8 +263,8 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 card.addView(fields,new LinearLayout.LayoutParams(0,-2,1));
             }
             card.setOnLongClickListener(v->{
-                if(!stillBound() || mark==null)return false;
-                actions.resume(album,mark);
+                if(!stillBound() || mark==null && !actions.hasAlbumMenu())return false;
+                actions.manage(album,mark);
                 return true;
             });
             card.setOnClickListener(v->{if(stillBound())actions.browse(album);});
@@ -235,7 +285,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             bindText(title,showName?a.title():null);
             bindText(location,showLocation?a.location:null);
             mark=progress.get(a.key);
-            itemView.setLongClickable(mark!=null);
+            itemView.setLongClickable(mark!=null || actions.hasAlbumMenu());
             bindText(count,showLast && mark!=null?mark.label(a.count):showCount?a.count+"张":null);
             boolean hasText=title.getVisibility()==View.VISIBLE || location.getVisibility()==View.VISIBLE ||
                     count.getVisibility()==View.VISIBLE;
@@ -276,44 +326,22 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     @Override public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent,int type) {
-        if(type==CUSTOM_HEADER){
-            LinearLayout row=new LinearLayout(host);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(4),dp(5),dp(3),dp(4));
-            row.setLayoutParams(new RecyclerView.LayoutParams(-1,-2));
-            TextView label=text(17,color(R.color.pb_text));
-            label.setText(IMPORTS);label.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-            ViewCompat.setAccessibilityHeading(label,true);
-            row.addView(label,new LinearLayout.LayoutParams(0,-2,1));
-            Button add=new Button(host,null,android.R.attr.borderlessButtonStyle);
-            add.setText("添加");add.setContentDescription("添加连接");add.setAllCaps(false);
-            add.setTextSize(14);add.setTextColor(color(R.color.pb_accent));
-            add.setMinHeight(dp(48));add.setMinimumHeight(dp(48));
-            add.setPaddingRelative(dp(12),0,dp(14),0);
-            Drawable plus=host.getDrawable(R.drawable.ic_home_add).mutate();
-            plus.setBounds(0,0,dp(18),dp(18));plus.setTint(color(R.color.pb_accent));
-            add.setCompoundDrawablesRelative(plus,null,null,null);add.setCompoundDrawablePadding(dp(5));
-            add.setBackground(new RippleDrawable(ColorStateList.valueOf(color(R.color.pb_ripple)),
-                    GlassPane.surface(host,13,GlassPane.Layer.CONTROL),null));
-            add.setOnClickListener(v->actions.add());
-            row.addView(add,new LinearLayout.LayoutParams(-2,-2));
-            return new LabelHolder(row,label);
+        if(type==HIDDEN_ACTION){
+            FrameLayout row=new FrameLayout(host);
+            Button hidden=new Button(host,null,android.R.attr.borderlessButtonStyle);
+            hidden.setTextColor(color(R.color.pb_accent));hidden.setAllCaps(false);
+            hidden.setOnClickListener(v->actions.hiddenAlbums());
+            row.addView(hidden,new FrameLayout.LayoutParams(-2,-2,Gravity.END));
+            return new LabelHolder(row,hidden);
         }
-        if(type==HEADER || type==NOTICE){
-            boolean heading=type==HEADER;
-            TextView label=text(heading?17:14,color(heading?R.color.pb_text:R.color.pb_secondary));
+        if(type==NOTICE){
+            TextView label=text(14,color(R.color.pb_secondary));
             label.setSingleLine(false);
-            if(heading){
-                label.setPadding(dp(4),dp(14),dp(4),dp(7));
-                label.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-                ViewCompat.setAccessibilityHeading(label,true);
-            }else{
-                label.setPadding(dp(12),dp(11),dp(12),dp(11));
-                label.setBackground(new RippleDrawable(ColorStateList.valueOf(color(R.color.pb_ripple)),
-                        GlassPane.surface(host,13,GlassPane.Layer.PANEL),null));
-            }
+            label.setPadding(dp(12),dp(11),dp(12),dp(11));
+            label.setBackground(new RippleDrawable(ColorStateList.valueOf(color(R.color.pb_ripple)),
+                    GlassPane.panel(label,13),null));
             RecyclerView.LayoutParams params=new RecyclerView.LayoutParams(-1,-2);
-            if(!heading)params.setMargins(dp(3),0,dp(3),dp(5));
+            params.setMargins(dp(3),0,dp(3),dp(5));
             label.setLayoutParams(params);
             return new LabelHolder(label,label);
         }
@@ -326,12 +354,13 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         }
         TextView label=((LabelHolder)holder).label;
         boolean sys=showSystem;
-        if(position==0){
-            label.setText(sys?SYSTEM:IMPORTS);
+        if(holder.getItemViewType()==HIDDEN_ACTION){
+            label.setText(showingHidden?"返回系统相册":"已隐藏 ("+hiddenCount+")");
+            ViewCompat.setStateDescription(label,showingHidden?"正在查看隐藏相册":null);
             return;
         }
         boolean retry=sys?systemError:importError;
-        label.setText(retry ? "暂时无法读取，点按重试" : sys ? "当前没有可显示的系统相册" : "可添加本地文件夹或 SMB 共享");
+        label.setText(retry ? "暂时无法读取，点按重试" : sys ? (showingHidden?"暂无隐藏相册":"当前没有可显示的系统相册") : "可添加本地文件夹或 SMB 共享");
         label.setOnClickListener(retry?v->actions.retry():null);
         label.setClickable(retry);
         label.setFocusable(retry);

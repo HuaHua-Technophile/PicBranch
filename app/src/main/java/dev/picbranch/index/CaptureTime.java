@@ -1,0 +1,88 @@
+package dev.picbranch.index;
+
+import android.media.ExifInterface;
+import dev.picbranch.core.Entry;
+import dev.picbranch.core.Source;
+import java.io.BufferedInputStream;
+import java.io.FilterInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.time.DateTimeException;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.format.ResolverStyle;
+import java.util.Locale;
+
+final class CaptureTime {
+    static final long UNREAD=-2;
+    private static final int HEADER_LIMIT=256*1024;
+    private static final DateTimeFormatter EXIF_TIME=DateTimeFormatter.ofPattern("uuuu:MM:dd HH:mm:ss",Locale.ROOT)
+            .withResolverStyle(ResolverStyle.STRICT);
+
+    private CaptureTime(){}
+
+    static long read(Source source,Entry entry){
+        if(!supports(entry))return -1;
+        try(InputStream header=new BufferedInputStream(new Header(source.open(entry.id),entry.size))){
+            ExifInterface exif=new ExifInterface(header);
+            String original=exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL);
+            if(original==null)return -1;
+            LocalDateTime date=LocalDateTime.parse(original.trim(),EXIF_TIME);
+            String offset=exif.getAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL);
+            ZoneId zone=offset==null || offset.trim().isEmpty()?ZoneId.systemDefault():ZoneOffset.of(offset.trim());
+            return date.atZone(zone).toInstant().toEpochMilli();
+        }catch(DateTimeException invalid){
+            return -1;
+        }catch(IOException | RuntimeException unreadable){
+            return UNREAD;
+        }
+    }
+
+    private static boolean supports(Entry entry){
+        String name=entry.name.toLowerCase(Locale.ROOT);
+        int dot=name.lastIndexOf('.');
+        if(dot>=0)return switch(name.substring(dot+1)){
+            case "jpg","jpeg","jpe","png","webp","heif","heic","avif" -> true;
+            default -> false;
+        };
+        if(entry.mime==null)return false;
+        return switch(entry.mime.toLowerCase(Locale.ROOT)){
+            case "image/jpeg","image/png","image/webp","image/heif","image/heic","image/avif" -> true;
+            default -> false;
+        };
+    }
+
+    /** Metadata reads never pull full-resolution images from a remote share. */
+    private static final class Header extends FilterInputStream {
+        private final boolean knownSize;
+        private int remaining;
+        Header(InputStream source,long size){
+            super(source);
+            knownSize=size>=0;
+            remaining=knownSize?(int)Math.min(HEADER_LIMIT,size):HEADER_LIMIT;
+        }
+        @Override public int available()throws IOException{
+            return knownSize?remaining:Math.min(remaining,super.available());
+        }
+        @Override public int read()throws IOException{
+            if(remaining==0)return -1;
+            int value=super.read();
+            if(value>=0)remaining--;
+            return value;
+        }
+        @Override public int read(byte[] buffer,int offset,int count)throws IOException{
+            if(count==0)return 0;
+            if(remaining==0)return -1;
+            int read=super.read(buffer,offset,Math.min(count,remaining));
+            if(read>0)remaining-=read;
+            return read;
+        }
+        @Override public long skip(long count)throws IOException{
+            long skipped=super.skip(Math.min(count,remaining));
+            remaining-=(int)skipped;
+            return skipped;
+        }
+    }
+}

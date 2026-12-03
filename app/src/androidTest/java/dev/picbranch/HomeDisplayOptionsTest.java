@@ -41,7 +41,7 @@ public final class HomeDisplayOptionsTest {
         assertEquals("contain",c.getSharedPreferences("display-preferences",0).getString("fit",""));
         DeviceUi.foreground();
         try(ActivityScenario<MainActivity> home=ActivityScenario.launch(new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))){
-            home.onActivity(a->assertTrue(named(a.getWindow().getDecorView(),"首页显示").performClick()));
+            home.onActivity(HomeDisplayOptionsTest::openFromToolbar);
             dialog(home);
             home.onActivity(a->{
                 RecyclerView list=(RecyclerView)named(a.getWindow().getDecorView(),"首页相册");
@@ -70,8 +70,13 @@ public final class HomeDisplayOptionsTest {
             });
             showFields(home);
             home.onActivity(a->{
+                View count=inDialog("张数"),progress=inDialog("显示阅读进度");
+                assertSame("张数和阅读进度同一行",count.getParent(),progress.getParent());
+                assertSame(progress,((ViewGroup)count.getParent()).getChildAt(1));
                 assertFalse(checked("显示阅读进度"));
-                toggle("显示阅读进度");toggle("名字");toggle("位置");
+                toggle("张数");toggle("显示阅读进度");
+                assertFalse(p.homeShowCount());assertTrue(p.homeShowLast());
+                toggle("张数");toggle("名字");toggle("位置");
                 assertTrue(p.homeShowLast());assertFalse(p.homeShowName());assertTrue(p.homeShowLocation());assertTrue(p.homeShowCount());
             });
             home.recreate();dialog(home);
@@ -107,7 +112,7 @@ public final class HomeDisplayOptionsTest {
         assertEquals(List.of(HomeField.COUNT,HomeField.NAME,HomeField.LOCATION),prefs.homeFieldOrder());
         DeviceUi.foreground();
         try(ActivityScenario<MainActivity> home=ActivityScenario.launch(new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))){
-            home.onActivity(a->assertTrue(named(a.getWindow().getDecorView(),"首页显示").performClick()));
+            home.onActivity(HomeDisplayOptionsTest::openFromToolbar);
             dialog(home);
             showFields(home);
             await(home,"拖拽面板完成布局并获得焦点",a->{
@@ -146,6 +151,7 @@ public final class HomeDisplayOptionsTest {
                 assertFalse(checked("位置"));
                 HomeFieldOptions fields=fieldList();
                 assertTrue(controlBounds(fields,"位置，排序").centerY()<controlBounds(fields,"张数，排序").centerY());
+                assertSame(inDialog("张数").getParent(),inDialog("显示阅读进度").getParent());
                 assertTrue(inDialog("位置，排序").performClick());
             });
             await(home,"点按手柄打开排序弹窗",a->sortOption("下移")!=null);
@@ -157,6 +163,12 @@ public final class HomeDisplayOptionsTest {
                 assertEquals(List.of(HomeField.COUNT,HomeField.LOCATION,HomeField.NAME),prefs.homeFieldOrder());
             });
         }
+    }
+    private static void openFromToolbar(MainActivity activity){
+        View button=find(activity.getWindow().getDecorView(),
+                v->v.isShown() && "首页显示".equals(v.getContentDescription()));
+        assertNotNull(button);
+        assertTrue(button.performClick());
     }
     private static View sortOption(String text){
         for(View root:WindowInspector.getGlobalWindowViews()){

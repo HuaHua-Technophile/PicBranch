@@ -93,20 +93,28 @@ public final class ThemeDeviceTest {
                 assertTrue("顶栏文字保留清晰边缘",title.getShadowRadius()>0);
                 assertNull(find(content(a),v->v.isShown() && "添加连接".equals(v.getContentDescription())));
                 View bottom=action(content(a),"系统相册");
-                for(String label:new String[]{"自定义相册","看图历史","设置"}){
+                for(String label:new String[]{"系统相册","自定义相册","看图历史","设置"}){
                     View button=action(content(a),label);
                     assertSame(bottom.getParent(),button.getParent());
                     assertEquals(bottom.getTop(),button.getTop());
+                    ViewGroup item=(ViewGroup)button;
+                    ImageView glyph=(ImageView)item.getChildAt(0);
+                    assertEquals(Math.round(28*a.getResources().getDisplayMetrics().density),glyph.getWidth());
+                    assertEquals(ImageView.ScaleType.FIT_CENTER,glyph.getScaleType());
+                    assertEquals("底栏标签不绘制阴影",0f,((TextView)item.getChildAt(1)).getShadowRadius(),0f);
                 }
                 assertEquals(4,((ViewGroup)bottom.getParent()).getChildCount());
+                GlassPane dock=(GlassPane)find(content(a),v->v instanceof HomeNavigation);
+                assertTrue("浮动底栏带有局部投影",dock.getElevation()>0);
+                assertTrue(dock.findViewById(R.id.pb_dock_selection).isShown());
                 View top=icon(content(a),"缩略图画册");
                 int topAlpha=paneAlpha((GlassPane)top.getParent());
-                int bottomAlpha=paneAlpha((GlassPane)bottom.getParent());
-                assertEquals("顶栏与底栏共用兼容玻璃参数",topAlpha,bottomAlpha);
-                assertEquals("兼容底色更透",dark?115:107,topAlpha,1);
+                int bottomAlpha=paneAlpha(dock);
+                assertTrue("底栏玻璃比顶栏更透",bottomAlpha<topAlpha);
+                assertEquals("顶栏兼容底色",dark?153:138,topAlpha,1);
                 Drawable tint=GlassPane.surface(a,16,GlassPane.Layer.CHROME,true);
                 tint.setBounds(0,0,100,50);
-                assertEquals("实时模糊模式的栏位底色",dark?66:59,Color.alpha(centerPixel(tint)),1);
+                assertEquals("实时模糊模式的栏位底色",dark?77:59,Color.alpha(centerPixel(tint)),1);
                 for(String label:new String[]{"位置索引","首页显示"}){
                     ImageButton action=(ImageButton)icon(content(a),label);
                     assertSame(top.getParent(),action.getParent());
@@ -147,9 +155,11 @@ public final class ThemeDeviceTest {
                 night[0] = expectedMode(a);
                 assertTrue(action(content(a), "自定义相册").performClick());
             });
-            await(screen,"自定义相册内的添加入口",5000,a->{
-                View add=find(content(a),v->v.isShown() && "添加连接".equals(v.getContentDescription()));
-                return add!=null && add.performClick();
+            await(screen,"自定义相册顶栏的添加入口",5000,a->{
+                LibraryFrame frame=(LibraryFrame)find(content(a),v->v instanceof LibraryFrame);
+                View add=find(frame.header,v->v.isShown() && "添加连接".equals(v.getContentDescription()));
+                assertNull(find(frame.content,v->v.isShown() && "添加连接".equals(v.getContentDescription())));
+                return add instanceof ImageButton && add.isEnabled() && add.isClickable() && add.performClick();
             });
             await(screen, "连接方式", 5000, a -> {
                 for (View root : WindowInspector.getGlobalWindowViews()) {
@@ -381,7 +391,7 @@ public final class ThemeDeviceTest {
         int background=surface(view,false);
         int alpha=Color.alpha(background);
         boolean blur=Build.VERSION.SDK_INT>=31 && view.getContext().getSystemService(WindowManager.class).isCrossWindowBlurEnabled();
-        assertTrue("玻璃底色不透明度为 "+alpha,blur?alpha>=92 && alpha<=112:alpha>=145 && alpha<=156);
+        assertTrue("玻璃底色不透明度为 "+alpha,blur?alpha>=90 && alpha<=102:alpha>=156 && alpha<=168);
         assertTrue(dark?Color.luminance(background)<.12f:Color.luminance(background)>=.75f);
     }
     static void assertPanelLightweight(View panel){
@@ -400,7 +410,7 @@ public final class ThemeDeviceTest {
     }
     private static void assertPaneLightweight(GlassPane pane){
         int alpha=paneAlpha(pane);
-        assertTrue("浮层的兼容底色不透明度为 "+alpha,alpha>=145 && alpha<=156);
+        assertTrue("浮层的兼容底色不透明度为 "+alpha,alpha>=136 && alpha<=159);
     }
     private static int surface(View view) {
         return surface(view,true);

@@ -68,6 +68,8 @@ public final class Prefs {
     }
 
     public String home() { return option("home",HOME); }
+    boolean groupHistoryByAlbum(){return settings.getBoolean("groupHistoryByAlbum",false);}
+    void setGroupHistoryByAlbum(boolean grouped){settings.edit().putBoolean("groupHistoryByAlbum",grouped).apply();}
     public String grid() { return option("grid",GRID); }
     public String viewer() { return option("viewer",VIEWER); }
     public String fit() {

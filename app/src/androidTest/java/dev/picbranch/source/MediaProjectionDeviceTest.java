@@ -16,6 +16,7 @@ import android.provider.MediaStore;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SdkSuppress;
+import dev.picbranch.core.BrowseOrder;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.Test;
@@ -44,10 +45,10 @@ public class MediaProjectionDeviceTest {
         ContentResolver resolver=wrap(new Provider(){
             @Override public Cursor query(Uri u,String[] cols,Bundle args,CancellationSignal cancel){
                 calls.incrementAndGet();
-                Object[][] rows={{9,"a.png","image/png",80,2,"42","Camera","DCIM/Camera/","external_primary"},
-                        {8,"b.png","image/png",80,2,"42","Camera","DCIM/Camera/","external_primary"},
-                        {7,"c.png","image/png",80,2,"42","Camera","DCIM/Camera/","abcd-1234"},
-                        {6,"d.png","image/png",80,2,"42","Camera","Pictures/Camera/","external_primary"}};
+                Object[][] rows={{9,"a.png","image/png",80,2,"42","Camera","DCIM/Camera/","external_primary",8,null},
+                        {8,"b.png","image/png",120,4,"42","Camera","DCIM/Camera/","external_primary",6,1500},
+                        {7,"c.png","image/png",500,9,"42","Camera","DCIM/Camera/","abcd-1234",10,6000},
+                        {6,"d.png","image/png",80,2,"42","Camera","Pictures/Camera/","external_primary",null,null}};
                 MatrixCursor c=new MatrixCursor(cols);
                 for(int i=0;i<lineCount.get();i++)c.addRow(rows[i]);return c;
             }
@@ -68,10 +69,44 @@ public class MediaProjectionDeviceTest {
         SystemAlbum primary=initial.stream().filter(a->a.count==2).findFirst().get();
         assertEquals("DCIM/Camera/",primary.directory);assertEquals("external_primary",primary.volume);
         assertEquals("content://media/external_primary/images/media/9",primary.cover.id);
+        assertEquals(200,primary.stats.bytes());
+        assertEquals(4000,primary.stats.modified());
+        assertEquals(8000,primary.stats.added());
+        assertEquals(2000,primary.stats.taken());
         lineCount.set(1);
         List<SystemAlbum> shrunk=sources.systemAlbums();
         assertEquals(1,shrunk.size());assertEquals(1,shrunk.get(0).count);assertEquals(2,calls.get());
+        assertEquals(80,shrunk.get(0).stats.bytes());
+        assertEquals(2000,shrunk.get(0).stats.taken());
         rights.set(0);assertTrue(sources.systemAlbums().isEmpty());assertEquals(2,calls.get());
+    }
+    @Test @SdkSuppress(minSdkVersion=29)
+    public void timeSortKeepsItsDirectionWhenProviderRejectsExpressions() throws Exception {
+        ContentResolver resolver=wrap(new Provider(){
+            @Override public Cursor query(Uri u,String[] fields,Bundle args,CancellationSignal cancel){
+                String order=args.getString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER);
+                if(order.contains("CASE"))throw new IllegalArgumentException("Only column orders allowed");
+                String filter=args.getString(ContentResolver.QUERY_ARG_SQL_SELECTION);
+                MatrixCursor c=new MatrixCursor(fields);
+                if(filter.contains(" AND datetaken>0")){
+                    Object[] old={9,"old.jpg","image/jpeg",3,70,1000};
+                    Object[] recent={7,"new.jpg","image/jpeg",3,1,9000};
+                    boolean descending=order.startsWith("datetaken DESC");
+                    c.addRow(descending?recent:old);c.addRow(descending?old:recent);
+                }else if(filter.contains("date_modified>0"))c.addRow(new Object[]{8,"no-exif.jpg","image/jpeg",3,3,null});
+                else c.addRow(new Object[]{6,"unknown.jpg","image/jpeg",3,null,null});
+                return c;
+            }
+        });
+        MediaAlbumSource source=new MediaAlbumSource(resolver,MediaAlbumSource.key("external_primary","7","Pictures/"));
+        List<dev.picbranch.core.Entry> ordered=source.page(0,4,BrowseOrder.TAKEN,true);
+        assertEquals("new.jpg",ordered.get(0).name);
+        assertEquals("no-exif.jpg",ordered.get(1).name);
+        assertEquals("old.jpg",ordered.get(2).name);
+        assertEquals("unknown.jpg",ordered.get(3).name);
+        assertEquals("old.jpg",source.page(0,1,BrowseOrder.TAKEN,false).get(0).name);
+        assertEquals("unknown.jpg",source.page(3,1,BrowseOrder.TAKEN,false).get(0).name);
+        assertEquals(2,source.position(ordered.get(0).id,BrowseOrder.TAKEN,false));
     }
     @Test @SdkSuppress(minSdkVersion=29)
     public void legacyAndModernPaginationOffsetsAreAppliedExactlyOnce() throws Exception {

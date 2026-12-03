@@ -2,18 +2,117 @@ package dev.picbranch.index;
 
 import android.content.Context;
 import android.database.sqlite.SQLiteDatabase;
+import android.graphics.Bitmap;
+import android.media.ExifInterface;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import dev.picbranch.core.*;
 import java.io.IOException;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.FilterInputStream;
 import java.io.InputStream;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public class FolderNavigationTest {
+    @Test public void actualCaptureTimeOverridesModificationTimeAndIsCached() throws Exception {
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="capture-times-"+UUID.randomUUID()+".db";
+        File photo=File.createTempFile("camera-date-",".jpg",context.getCacheDir());
+        AtomicInteger opens=new AtomicInteger();
+        try{
+            Bitmap pixel=Bitmap.createBitmap(8,8,Bitmap.Config.ARGB_8888);
+            try(FileOutputStream output=new FileOutputStream(photo)){
+                assertTrue(pixel.compress(Bitmap.CompressFormat.JPEG,90,output));
+            }finally{pixel.recycle();}
+            ExifInterface exif=new ExifInterface(photo.getAbsolutePath());
+            exif.setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL,"2024:03:01 12:30:30");
+            exif.setAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL,"+08:00");
+            exif.saveAttributes();
+            long taken=java.time.Instant.parse("2024-03-01T04:30:30Z").toEpochMilli();
+            Source folder=new Source(){
+                public String root(){return "album";}
+                public boolean supportsPhotoMetadata(){return true;}
+                public void list(String id,Sink out,Cancel cancel)throws IOException{
+                    out.accept(new Entry("camera","A.jpg","image/jpeg",false,photo.length(),taken+3000));
+                    out.accept(new Entry("fallback","B.gif","image/gif",false,200,taken+1000));
+                }
+                public InputStream open(String id)throws IOException{
+                    opens.incrementAndGet();
+                    return new FilterInputStream(new FileInputStream(photo)){
+                        @Override public int available(){return 0;}
+                    };
+                }
+                public void close(){}
+            };
+            try(Index index=new Index(context,db)){
+                index.scan("album",folder,()->{},()->{},2);
+                assertEquals(taken+1000,index.albumStats("album").taken());
+                assertEquals("fallback",index.browse("album",null,true,BrowseOrder.TAKEN,true,0,1).get(0).id);
+                assertEquals("camera",index.browse("album",null,true,BrowseOrder.TAKEN,false,0,1).get(0).id);
+                assertEquals(1,index.browsePosition("album",null,true,BrowseOrder.TAKEN,true,"camera",false));
+                index.scan("album",folder,()->{},()->{});
+                assertEquals("camera",index.browse("album",null,true,BrowseOrder.TAKEN,false,0,1).get(0).id);
+                assertEquals(1,opens.get());
+            }
+        }finally{photo.delete();context.deleteDatabase(db);}
+    }
+    @Test public void recursiveSortKeepsPagesAndPositionsInTheSameOrder() throws Exception {
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="browse-order-"+UUID.randomUUID()+".db";
+        Source source=new Source(){
+            public String root(){return "root";}
+            public void list(String id,Sink out,Cancel cancel)throws IOException{
+                if(id.equals(root())){
+                    out.accept(item("left","B",true,0,4,2));
+                    out.accept(item("right","A",true,0,7,1));
+                    out.accept(item("top","z.jpg",false,3,10,-1));
+                }else if(id.equals("left")){
+                    out.accept(item("deep","Nested",true,0,2,9));
+                    out.accept(item("one","A.jpg",false,5,3,5));
+                }else if(id.equals("deep"))out.accept(item("two","a.jpg",false,21,6,3));
+                else if(id.equals("right"))out.accept(item("three","T.jpg",false,11,9,-1));
+            }
+            public InputStream open(String id){throw new AssertionError();}
+            public void close(){}
+        };
+        try(Index index=new Index(context,db)){
+            index.scan("k",source,()->{},()->{});
+            assertEquals(40,index.albumStats("k").bytes());
+            assertEquals(10,index.albumStats("k").modified());
+            assertEquals(5,index.albumStats("k").created());
+            assertEquals(-1,index.albumStats("unscanned").bytes());
+            assertEquals(3,index.browseCount("k",null,false));
+            assertEquals("left",index.browse("k",null,false,BrowseOrder.SIZE,true,0,1).get(0).id);
+            assertEquals(26,index.browse("k",null,false,BrowseOrder.SIZE,true,0,1).get(0).size);
+            assertEquals("right",index.browse("k",null,false,BrowseOrder.CREATED,false,0,1).get(0).id);
+            assertEquals(2,index.browseCount("k","left",true));
+            assertEquals("two",index.browse("k","left",true,BrowseOrder.MODIFIED,true,0,1).get(0).id);
+            assertEquals(-1,index.browsePosition("k","left",true,BrowseOrder.SIZE,false,"three",false));
+            for(BrowseOrder order:List.of(BrowseOrder.DEFAULT,BrowseOrder.NAME,BrowseOrder.SIZE,BrowseOrder.MODIFIED,BrowseOrder.CREATED)){
+                for(boolean reverse:new boolean[]{false,true}){
+                    for(boolean flat:new boolean[]{false,true}){
+                        List<Entry> entries=index.browse("k",null,flat,order,reverse,0,10);
+                        for(int pos=0;pos<entries.size();pos++){
+                            Entry entry=entries.get(pos);
+                            assertEquals(entry.id,index.browse("k",null,flat,order,reverse,pos,1).get(0).id);
+                            assertEquals(order+" "+entry.id,pos,index.browsePosition("k",null,flat,order,reverse,entry.id,entry.directory));
+                        }
+                    }
+                }
+            }
+        }finally{context.deleteDatabase(db);}
+    }
+    private static Entry item(String id,String name,boolean folder,long bytes,long modified,long created){
+        return new Entry(id,name,"",folder,bytes,modified,null,null,created,-1,-1);
+    }
     @Test public void upgradingExistingV2DoesNotReorderImageSlotsOrDropParents(){
         Context context=ApplicationProvider.getApplicationContext();
         String name="migration-v2-"+UUID.randomUUID()+".db";

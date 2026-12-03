@@ -1,0 +1,401 @@
+package dev.picbranch;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.MediaStore;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Switch;
+import android.widget.TextView;
+import android.widget.Toast;
+import dev.picbranch.render.RenderOptions;
+import dev.picbranch.render.RenderSettings;
+import dev.picbranch.ui.ReaderOptions;
+import dev.picbranch.ui.ReaderSettings;
+import java.util.Arrays;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+final class SettingsPanel extends ScrollView {
+    private static final int MATCH=ViewGroup.LayoutParams.MATCH_PARENT, WRAP=ViewGroup.LayoutParams.WRAP_CONTENT;
+    private final BranchActivity host;
+    private final Prefs prefs;
+    private final LinearLayout body;
+    private final int restoredScroll;
+    private boolean pendingRestore;
+    private boolean restoringScroll;
+    private String openChoice;
+    private View reopen;
+    private AlertDialog activeDialog;
+    private final HomeBackground background;
+    private TextView backgroundValue;
+    private ImageView backgroundPreview;
+    private final Runnable backgroundChanged = this::refreshBackground;
+    private final java.util.concurrent.ExecutorService fontIo=java.util.concurrent.Executors.newSingleThreadExecutor();
+    private TextView fontValue;
+    private Switch tapShortcut;
+    private boolean syncingShortcut;
+    private static final int FONT_FILE=131;
+    private static final int BACKGROUND_PHOTO=132;
+    private static final String BACKGROUND_TITLE="自定义背景";
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener fontChanged=(p,k)->refreshFont();
+    private void refreshFont(){
+        if(fontValue!=null){fontLabel();UiFonts.refresh(host.getWindow());}
+    }
+    @Override protected void onAttachedToWindow(){
+        super.onAttachedToWindow();
+        host.getSharedPreferences("interface-font",Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(fontChanged);
+        fontLabel();
+        background.listen(backgroundChanged);
+        refreshBackground();
+    }
+    @Override protected void onDetachedFromWindow(){
+        background.unlisten(backgroundChanged);
+        host.getSharedPreferences("interface-font",Context.MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(fontChanged);
+        if(activeDialog!=null)activeDialog.dismiss();
+        super.onDetachedFromWindow();
+    }
+
+    SettingsPanel(BranchActivity host,Bundle state,Runnable homeChanged) {
+        super(host);
+        this.host=host;
+        prefs=new Prefs(host);
+        background=App.get(host).homeBackground();
+        restoredScroll=state==null?0:state.getInt("scroll");
+        pendingRestore=state!=null;
+        setClipToPadding(false);
+        body=column(host);
+        body.setPadding(dp(host,6),0,dp(host,6),dp(host,24));
+        addView(body);
+        String restore=state==null ? null : state.getString("choice");
+        section("主题与背景");
+        LinearLayout themeCard=column(host);
+        themeCard.setBackground(GlassPane.panel(themeCard,22));
+        themeCard.setPadding(dp(host,4),dp(host,4),dp(host,4),dp(host,4));
+        body.addView(themeCard,MATCH,WRAP);
+        choice(themeCard,"主题",Appearance.MODES,Appearance.MODE_NAMES,()->Appearance.mode(host),value->{
+            if(!Appearance.mode(host).equals(value)){Appearance.mode(host,value);host.recreate();}
+        },restore);
+        LinearLayout accentRow=row(themeCard,label(host,"主题色",16,R.color.pb_text));
+        int accentIndex=Arrays.asList(Appearance.ACCENTS).indexOf(Appearance.accent(host));
+        View sample=new View(host);
+        GradientDrawable circle=new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(ink(R.color.pb_accent));
+        sample.setBackground(circle);
+        LinearLayout.LayoutParams swatch=new LinearLayout.LayoutParams(dp(host,14),dp(host,14));
+        swatch.setMarginEnd(dp(host,8));accentRow.addView(sample,swatch);
+        accentRow.addView(label(host,Appearance.ACCENT_NAMES[accentIndex],14,R.color.pb_secondary));
+        accentRow.setOnClickListener(v->showThemeColors());
+        if("主题色".equals(restore))reopen=accentRow;
+        LinearLayout backgroundRow=row(themeCard,label(host,BACKGROUND_TITLE,16,R.color.pb_text));
+        backgroundValue=label(host,"",14,R.color.pb_secondary);
+        backgroundRow.addView(backgroundValue);
+        backgroundRow.setOnClickListener(v->showBackground());
+        if(BACKGROUND_TITLE.equals(restore))reopen=backgroundRow;
+        section("浏览");
+        choice("首页视图",Prefs.HOME,new String[]{"缩略图画册","位置索引"},prefs::home,prefs::setHome,restore);
+        panel("首页显示",()->HomeDisplayOptions.show(host,prefs,homeChanged),restore);
+        choice("资源管理器视图",Prefs.GRID,new String[]{"缩略图网格","文件列表"},prefs::grid,prefs::setGrid,restore);
+        section("看图");
+        panel("阅读与导航",()->ReaderSettings.show(host,new ReaderOptions(host),this::syncShortcut),restore);
+        choice("默认缩放",Prefs.FIT,new String[]{"适应图","填满并裁切","拉伸全屏","宽度占满","高度占满"},
+                prefs::fit,prefs::setFit,restore);
+        choice("屏幕方向",Prefs.ORIENTATION,new String[]{"跟随系统","固定竖屏","固定横屏"},
+                prefs::orientation,prefs::setOrientation,restore);
+        ReaderOptions navigation=new ReaderOptions(host);
+        tapShortcut=toggle("点按两侧翻页","sides".equals(navigation.single()),v->{
+            if(syncingShortcut)return;
+            prefs.setTapTurn(v);navigation.put("single",v?"sides":"tools");
+        });
+        toggle("记住图片旋转",prefs.rememberRotation(),prefs::setRememberRotation);
+        TextView adjust=label(host,"图像调整",16,R.color.pb_text);
+        LinearLayout line=row(adjust);
+        TextView value=label(host,"",14,R.color.pb_secondary);
+        line.addView(value);
+        RenderOptions renderOptions=new RenderOptions(host);
+        Runnable update=() -> value.setText(renderOptions.hasAdjustments() ? "已调整" : "原色");
+        update.run();
+        line.setOnClickListener(v -> {
+            openChoice="图像调整";
+            activeDialog=SettingsActivity.showAdjustments(host,prefs,update,() -> { activeDialog=null; openChoice=null; });
+        });
+        if ("图像调整".equals(restore)) reopen=line;
+        panel("画质与背景",()->RenderSettings.show(host,renderOptions,update),restore);
+        section("界面与性能");
+        fontValue=label(host,"",14,R.color.pb_secondary);
+        LinearLayout fonts=row(label(host,"软件字体",16,R.color.pb_text));
+        fonts.addView(fontValue);fonts.setOnClickListener(v->chooseFont());fontLabel();
+        choice("扫描并发数",new String[]{"1","2","3","4"},new String[]{"1 个工作线程","2 个工作线程","3 个工作线程","4 个工作线程"},
+                ()->Integer.toString(prefs.scanThreads()),v->prefs.setScanThreads(Integer.parseInt(v)),restore);
+    }
+
+    void insets(int top,int bottom){
+        if(getPaddingTop()!=top||getPaddingBottom()!=bottom)setPadding(0,top,0,bottom);
+    }
+
+    @Override protected void onLayout(boolean changed,int left,int top,int right,int bottom){
+        super.onLayout(changed,left,top,right,bottom);
+        if(!pendingRestore)return;
+        pendingRestore=false;
+        restoringScroll=true;
+        scrollTo(0,restoredScroll);
+        restoringScroll=false;
+        if(reopen!=null)post(()->{if(isShown())reopen.performClick();});
+    }
+
+    boolean restoringScroll(){return restoringScroll;}
+
+    void save(Bundle out){
+        out.putString("choice",activeDialog!=null && activeDialog.isShowing()?openChoice:null);
+        out.putInt("scroll",pendingRestore?restoredScroll:getScrollY());
+    }
+    void dispose(){
+        fontIo.shutdown();
+        if(activeDialog!=null)activeDialog.dismiss();
+    }
+
+    private int ink(int color){return Appearance.color(host,color);}
+    private void syncShortcut(){
+        if(tapShortcut==null)return;
+        syncingShortcut=true;
+        try{tapShortcut.setChecked("sides".equals(new ReaderOptions(host).single()));}
+        finally{syncingShortcut=false;}
+    }
+    private void showBackground() {
+        backgroundPreview = new ImageView(host);
+        backgroundPreview.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        backgroundPreview.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        GradientDrawable previewSurface = Appearance.wash(host);
+        previewSurface.setCornerRadius(dp(host, 14));
+        backgroundPreview.setBackground(previewSurface);
+        backgroundPreview.setClipToOutline(true);
+        LinearLayout preview = column(host);
+        preview.setPadding(dp(host, 20), dp(host, 12), dp(host, 20), dp(host, 4));
+        preview.addView(backgroundPreview, MATCH, dp(host, 122));
+        ScrollView content = new ScrollView(host);
+        content.addView(preview);
+        AlertDialog dialog = Appearance.dialog(host).setTitle("首页背景").setView(content)
+                .setPositiveButton("选择图片", null).setNeutralButton("恢复默认", null)
+                .setNegativeButton("完成", null).create();
+        openChoice = BACKGROUND_TITLE;
+        activeDialog = dialog;
+        dialog.setOnDismissListener(d -> {
+            if (activeDialog != dialog) return;
+            backgroundPreview = null;
+            activeDialog = null;
+            openChoice = null;
+        });
+        dialog.show();
+        Appearance.styleDialog(host,dialog);
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> chooseBackground());
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> background.reset());
+        refreshBackground();
+    }
+
+    private void showThemeColors(){
+        LinearLayout content=column(host);
+        content.setPadding(dp(host,18),dp(host,12),dp(host,18),dp(host,6));
+        ScrollView viewport=new ScrollView(host);viewport.addView(content);
+        AlertDialog dialog=Appearance.dialog(host).setTitle("主题色").setView(viewport)
+                .setNegativeButton("取消",null).create();
+        openChoice="主题色";activeDialog=dialog;
+        dialog.setOnDismissListener(d->{openChoice=null;activeDialog=null;});
+        for(int start=0;start<Appearance.ACCENTS.length;start+=3){
+            LinearLayout band=new LinearLayout(host);
+            content.addView(band,MATCH,WRAP);
+            for(int i=start;i<start+3;i++){
+                String key=Appearance.ACCENTS[i];
+                Button color=new Button(host,null,android.R.attr.borderlessButtonStyle);
+                color.setAllCaps(false);color.setText(Appearance.ACCENT_NAMES[i]);color.setTextSize(13);
+                color.setTextColor(ink(R.color.pb_text));
+                color.setPadding(dp(host,4),dp(host,10),dp(host,4),dp(host,8));
+                color.setMinimumHeight(dp(host,64));
+                boolean selected=Appearance.accent(host).equals(key);
+                color.setSelected(selected);
+                color.setBackground(GlassPane.surface(host,13,selected?GlassPane.Layer.SELECTED:GlassPane.Layer.CONTROL));
+                GradientDrawable dot=new GradientDrawable();dot.setShape(GradientDrawable.OVAL);
+                dot.setColor(Appearance.swatch(host,key));
+                int size=dp(host,22);dot.setBounds(0,0,size,size);
+                color.setCompoundDrawables(null,dot,null,null);
+                color.setCompoundDrawablePadding(dp(host,5));
+                LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(0,WRAP,1);
+                cell.setMargins(dp(host,3),0,dp(host,3),dp(host,6));band.addView(color,cell);
+                color.setOnClickListener(v->{
+                    dialog.dismiss();
+                    if(!selected){Appearance.accent(host,key);host.recreate();}
+                });
+            }
+        }
+        dialog.show();
+        Appearance.styleDialog(host,dialog);
+    }
+
+    private void refreshBackground() {
+        boolean custom = background.hasImage();
+        boolean busy = background.busy();
+        backgroundValue.setText(busy ? "处理中…" : custom ? "已设置" : "默认");
+        if (backgroundPreview == null) return;
+        background.show(backgroundPreview);
+        Button pick = activeDialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        pick.setText(custom ? "更换图片" : "选择图片");
+        pick.setEnabled(!busy);
+        Button reset = activeDialog.getButton(AlertDialog.BUTTON_NEUTRAL);
+        reset.setVisibility(custom ? View.VISIBLE : View.GONE);
+        reset.setEnabled(!busy);
+    }
+
+    private void chooseBackground() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            try {
+                host.startActivityForResult(new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*"), BACKGROUND_PHOTO);
+                return;
+            } catch (ActivityNotFoundException unavailable) {
+                // Some systems do not provide the photo picker. Use the document picker below.
+            }
+        }
+        try {
+            Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("image/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            host.startActivityForResult(pick, BACKGROUND_PHOTO);
+        } catch (ActivityNotFoundException unavailable) {
+            Toast.makeText(host, "此设备无法打开系统图片选择器", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void panel(String title,java.util.function.Supplier<AlertDialog> make,String restore) {
+        LinearLayout line=row(label(host,title,16,R.color.pb_text));line.addView(label(host,"›",20,R.color.pb_secondary));
+        line.setOnClickListener(v->{openChoice=title;activeDialog=make.get();});
+        if(title.equals(restore))reopen=line;
+    }
+    private void fontLabel() {
+        String code=UiFonts.choice(host);
+        fontValue.setText(code.equals("custom")?"导入字体":code.equals("serif")?"衬线":code.equals("monospace")?"等宽":"跟随系统");
+    }
+    private void chooseFont(){
+        String[] names=UiFonts.hasCustom(host)?new String[]{"跟随系统","衬线","等宽","使用已导入字体","导入 TTF / OTF / TTC…"}:
+                new String[]{"跟随系统","衬线","等宽","导入 TTF / OTF / TTC…"};
+        String[] values={"system","serif","monospace","custom"};
+        activeDialog=Appearance.dialog(host).setTitle("软件字体").setItems(names,(d,i)->{
+            if(i==names.length-1){
+                Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                host.startActivityForResult(pick,FONT_FILE);
+            }else{
+                UiFonts.select(host,values[i]);fontLabel();UiFonts.refresh(host.getWindow());
+            }
+        }).show();Appearance.styleDialog(host,activeDialog);
+    }
+    void activityResult(int request,int result,Intent data){
+        if(result!=Activity.RESULT_OK || data==null || data.getData()==null)return;
+        Uri uri=data.getData();
+        if(request==BACKGROUND_PHOTO){
+            background.select(uri);
+            return;
+        }
+        if(request!=FONT_FILE)return;
+        fontIo.execute(()->{
+            try {
+                UiFonts.importFont(host.getApplicationContext(),uri);
+                host.runOnUiThread(()->{if(!host.isDestroyed()){fontLabel();UiFonts.refresh(host.getWindow());}});
+            }catch(java.io.IOException | RuntimeException failure){
+                host.runOnUiThread(()->Toast.makeText(host,"无法导入字体，请选择不超过 32 MiB 的有效字体",Toast.LENGTH_LONG).show());
+            }
+        });
+    }
+
+    private void section(String name) {
+        TextView v=label(host,name,14,R.color.pb_secondary);
+        v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        v.setPadding(dp(host,10),dp(host,20),0,dp(host,6));
+        body.addView(v,MATCH,WRAP);
+    }
+    private void choice(String name,String[] codes,String[] names,Supplier<String> get,
+                        Consumer<String> set,String restore) {
+        choice(body,name,codes,names,get,set,restore);
+    }
+    private void choice(LinearLayout group,String name,String[] codes,String[] names,Supplier<String> get,
+                        Consumer<String> set,String restore) {
+        LinearLayout line=row(group,label(host,name,16,R.color.pb_text));
+        TextView current=label(host,"",14,R.color.pb_secondary);
+        line.addView(current);
+        current.setText(names[Arrays.asList(codes).indexOf(get.get())]);
+        line.setOnClickListener(v -> {
+            openChoice=name;
+            AlertDialog dialog=Appearance.dialog(host).setTitle(name)
+                    .setSingleChoiceItems(names,Arrays.asList(codes).indexOf(get.get()),(d,i) -> {
+                        d.dismiss();
+                        set.accept(codes[i]);
+                        current.setText(names[i]);
+                    }).setNegativeButton("取消",null).create();
+            activeDialog=dialog;
+            dialog.setOnDismissListener(d -> { openChoice=null; activeDialog=null; });
+            dialog.show();
+            Appearance.styleDialog(host,dialog);
+        });
+        if (name.equals(restore)) reopen=line;
+    }
+    private LinearLayout row(TextView title) {
+        return row(body,title);
+    }
+    private LinearLayout row(LinearLayout group,TextView title) {
+        LinearLayout line=new LinearLayout(host);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.setPadding(dp(host,12),dp(host,4),dp(host,12),dp(host,4));
+        line.setMinimumHeight(dp(host,52));
+        if(group==body)rowBackground(host,line);
+        else rowFeedback(host,line);
+        line.setFocusable(true);
+        line.addView(title,new LinearLayout.LayoutParams(0,WRAP,1f));
+        group.addView(line);
+        return line;
+    }
+    private Switch toggle(String title,boolean initial,Consumer<Boolean> change) {
+        Switch control=switchView(host,title,initial);
+        rowBackground(host,control);
+        control.setPadding(dp(host,12),0,dp(host,12),0);
+        body.addView(control);
+        control.setOnCheckedChangeListener((v,checked) -> change.accept(checked));
+        return control;
+    }
+    private static Switch switchView(Context c,String name,boolean checked) {
+        Switch control=new Switch(c);
+        control.setText(name); control.setTextSize(16); control.setTextColor(Appearance.color(c,R.color.pb_text));
+        control.setMinHeight(dp(c,48)); control.setChecked(checked);
+        return control;
+    }
+    private static LinearLayout column(Context c) {
+        LinearLayout l=new LinearLayout(c); l.setOrientation(LinearLayout.VERTICAL); return l;
+    }
+    private static void rowBackground(Context c,View v) {
+        v.setBackground(GlassPane.panel(v,12));
+        rowFeedback(c,v);
+        LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(MATCH,WRAP);
+        layout.bottomMargin=dp(c,4);
+        v.setLayoutParams(layout);
+    }
+    private static void rowFeedback(Context c,View v) {
+        TypedValue value=new TypedValue();
+        if (c.getTheme().resolveAttribute(android.R.attr.selectableItemBackground,value,true))
+            v.setForeground(c.getDrawable(value.resourceId));
+    }
+    private static TextView label(Context c,String s,int sp,int color) {
+        TextView view=new TextView(c); view.setText(s); view.setTextSize(sp); view.setTextColor(Appearance.color(c,color)); return view;
+    }
+    private static int dp(Context c,int value) {
+        return Math.round(value*c.getResources().getDisplayMetrics().density);
+    }
+}

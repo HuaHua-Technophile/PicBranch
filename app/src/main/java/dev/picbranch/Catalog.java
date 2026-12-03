@@ -5,6 +5,8 @@ import android.content.IntentSender;
 import android.os.Looper;
 import android.os.SystemClock;
 import dev.picbranch.core.Entry;
+import dev.picbranch.core.AlbumStats;
+import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.core.Source;
 import dev.picbranch.core.SourceUnavailableException;
 import dev.picbranch.index.Index;
@@ -34,13 +36,14 @@ public final class Catalog {
     public static final class State {
         public final int count;
         public final String status;
-        public final boolean scanning;
+        public final boolean scanning,complete;
         public final long revision, generation;
 
-        State(int count, String status, boolean scanning, long revision, long generation) {
+        State(int count, String status, boolean scanning, boolean complete, long revision, long generation) {
             this.count = count;
             this.status = status;
             this.scanning = scanning;
+            this.complete = complete;
             this.revision = revision;
             this.generation = generation;
         }
@@ -107,7 +110,7 @@ public final class Catalog {
         active = run;
         runs.put(key, run);
         State prior = states.get(key);
-        publish(run, prior == null || MediaAlbumSource.isMedia(key) ? 0 : prior.count, "正在读取索引", true);
+        publish(run, prior == null || MediaAlbumSource.isMedia(key) ? 0 : prior.count, "正在读取索引", true, false);
         writer.execute(() -> scan(run));
     }
 
@@ -122,21 +125,23 @@ public final class Catalog {
         Source source = run.source;
         if (source != null) closer.execute(() -> closeQuietly(source));
         State cached = states.get(run.key);
-        publish(run, cached == null ? 0 : cached.count, "正在取消扫描", true);
+        publish(run, cached == null ? 0 : cached.count, "正在取消扫描", true, false);
     }
 
     private void scan(Run run) {
         String status = "扫描完成";
         int count = 0;
         boolean media=MediaAlbumSource.isMedia(run.key);
+        boolean complete=false;
         try {
             run.check();
             if(media) {
                 count=media(run.key).count();
+                complete=true;
                 return;
             }
             count = index.count(run.key);
-            publish(run, count, "正在扫描", true);
+            publish(run, count, "正在扫描", true, false);
             try (Source source = sources.connect(run.key)) {
                 run.source = source;
                 run.check();
@@ -144,26 +149,27 @@ public final class Catalog {
                     long now = SystemClock.elapsedRealtime();
                     if (run.lastCountUpdate != 0 && now - run.lastCountUpdate < 120) return;
                     run.lastCountUpdate = now;
-                    publish(run, index.count(run.key), "正在扫描", true);
+                    publish(run, index.count(run.key), "正在扫描", true, false);
                 },scanThreads.getAsInt());
             } finally { run.source = null; }
+            complete=true;
         } catch (IOException | RuntimeException e) {
             status = "扫描未完成，请检查连接或授权后刷新";
         } finally {
             try { if(!media)count = index.count(run.key); }
-            catch (RuntimeException ignored) { status = "无法读取本机索引"; }
+            catch (RuntimeException ignored) { status = "无法读取本机索引";complete=false; }
             synchronized (this) {
                 if (run.cancelled) status = "扫描已取消，结果可能不完整";
-                publish(run, count, status, false);
+                publish(run, count, status, false, complete && !run.cancelled);
                 runs.remove(run.key, run);
                 if (active == run) active = null;
             }
         }
     }
 
-    private synchronized void publish(Run run, int count, String message, boolean scanning) {
+    private synchronized void publish(Run run, int count, String message, boolean scanning, boolean complete) {
         if (runs.get(run.key) != run) return;
-        states.put(run.key, new State(count, message, scanning, ++revision, run.generation));
+        states.put(run.key, new State(count, message, scanning, complete, ++revision, run.generation));
         notifyListeners();
     }
     private void notifyListeners() {
@@ -190,6 +196,7 @@ public final class Catalog {
         if(MediaAlbumSource.isMedia(key))try{return media(key).count();}catch(IOException e){return 0;}
         return index.count(key);
     }
+    AlbumStats indexedAlbumStats(String key){return index.albumStats(key);}
     public List<Entry> children(String key, String parent, int offset, int limit) {
         if(MediaAlbumSource.isMedia(key))return parent==null?page(key,offset,limit):Collections.emptyList();
         return index.children(key,parent,offset,limit);
@@ -202,6 +209,46 @@ public final class Catalog {
         if(id==null)return -1;
         if(MediaAlbumSource.isMedia(key))return parent==null&&!folder?position(key,id):-1;
         return index.childPosition(key,parent,id,folder);
+    }
+    public List<Entry> browse(String key,String parent,boolean flat,BrowseOrder order,boolean desc,int offset,int limit){
+        if(!MediaAlbumSource.isMedia(key))return index.browse(key,parent,flat,order,desc,offset,limit);
+        try{return media(key).page(offset,limit,order,desc);}catch(IOException e){return Collections.emptyList();}
+    }
+    public int browseCount(String key,String parent,boolean flat){
+        return MediaAlbumSource.isMedia(key)?indexedCount(key):index.browseCount(key,parent,flat);
+    }
+    public int browsePosition(String key,String parent,boolean flat,BrowseOrder order,boolean desc,String id,boolean folder){
+        if(id==null)return -1;
+        if(!MediaAlbumSource.isMedia(key))return index.browsePosition(key,parent,flat,order,desc,id,folder);
+        if(folder)return -1;
+        try{return media(key).position(id,order,desc);}catch(IOException e){return -1;}
+    }
+    Entry cover(String key,String id,Entry fallback){
+        if(id==null || fallback!=null && id.equals(fallback.id))return fallback;
+        int at=position(key,id);
+        if(at<0)return fallback;
+        List<Entry> match=page(key,at,1);
+        return !match.isEmpty() && id.equals(match.get(0).id)?match.get(0):fallback;
+    }
+    IntentSender renameMedia(String key,String id,String name,boolean approved) throws IOException {
+        IntentSender request=sources.renameMedia(key,id,name,approved);
+        if(request==null)main.post(updateMedia);
+        return request;
+    }
+    String renameIndexed(String key,Entry item,String name) throws IOException {
+        validateIndexed(key,item);
+        String renamed=sources.renameIndexed(key,item.id,name,item.directory);
+        if(!item.directory)epochs.removed(key,item.id);
+        refresh(key);
+        return renamed;
+    }
+    void deleteFolder(String key,Entry item) throws IOException {
+        validateIndexed(key,item);
+        try{sources.deleteFolder(key,item.id);}
+        finally{refresh(key);}
+    }
+    private void validateIndexed(String key,Entry item) throws IOException {
+        if(!index.contains(key,item.id,item.directory))throw new IOException("该项目已不在索引中");
     }
     public String displayPath(String key,String fileId) {
         if(fileId==null)return "";
@@ -218,7 +265,7 @@ public final class Catalog {
             this.key=album.key;this.label=album.label;this.id=picture.id;this.position=position;
         }
     }
-    public AlbumTarget adjacentSystemAlbum(String key,int direction){
+    public AlbumTarget adjacentSystemAlbum(String key,int direction,BrowseOrder order,boolean descending){
         if(!MediaAlbumSource.isMedia(key))return null;
         try{
             List<SystemAlbum> albums=sources.systemAlbums();
@@ -229,7 +276,7 @@ public final class Catalog {
                     MediaAlbumSource source=media(candidate.key);
                     int pos=direction<0?source.count()-1:0;
                     if(pos<0)continue;
-                    List<Entry> page=source.page(pos,1);
+                    List<Entry> page=order==null?source.page(pos,1):source.page(pos,1,order,descending);
                     if(!page.isEmpty())return new AlbumTarget(candidate,page.get(0),pos);
                 }
                 break;
@@ -278,7 +325,7 @@ public final class Catalog {
                 synchronized(this){
                     if(!runs.containsKey(key)){
                         boolean complete=MediaAlbumSource.isMedia(key)||index.isComplete(key);
-                        states.put(key,new State(count,complete?"扫描完成":"索引未完整，已删除图片",false,++revision,++generation));
+                        states.put(key,new State(count,complete?"扫描完成":"索引未完整，已删除图片",false,complete,++revision,++generation));
                         notifyListeners();
                     }
                 }
@@ -298,7 +345,7 @@ public final class Catalog {
                 index.clearAll();
                 synchronized(this){
                     for(String key:new ArrayList<>(states.keySet()))if(!MediaAlbumSource.isMedia(key)&&!runs.containsKey(key)){
-                        states.put(key,new State(0,"应用索引已清除",false,++revision,++generation));
+                        states.put(key,new State(0,"应用索引已清除",false,false,++revision,++generation));
                     }
                     notifyListeners();
                 }

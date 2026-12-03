@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://huahua-technophile.github.io/PicBranch/">
-    <img src="docs/media/hero.jpg" width="1200" alt="图枝 PicBranch，深绿色封面上叠放三张山林照片。">
+    <img src="docs/media/hero.jpg" width="1200" alt="图枝 PicBranch 的递归平铺和跨文件夹连续看图">
   </a>
 </p>
 
@@ -20,7 +20,19 @@
 
 截图取自红米 K80 Pro 上的 PicBranch 2.1，样片来自 [NASA 影像档案](https://images.nasa.gov/)。
 
-查看原图：[画册首页](docs/media/home.webp) · [全部图片](docs/media/gallery.webp) · [查看器](docs/media/reader.webp)
+查看 2.1 发布版原图。 [画册首页](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/media/home.webp) · [全部图片](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/media/gallery.webp) · [查看器](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/media/reader.webp)
+
+### 当前开发分支
+
+| 系统相册 | 自定义相册 | 看图历史 |
+| --- | --- | --- |
+| [<img src="docs/media/system.webp" width="250" alt="系统相册画册网格">](docs/media/system.webp) | [<img src="docs/media/home.webp" width="250" alt="自定义相册和顶栏的添加入口">](docs/media/home.webp) | [<img src="docs/media/history.webp" width="250" alt="看图历史与顶栏切换和清除图标">](docs/media/history.webp) |
+
+- 首页画册和画册内图片默认按拍摄时间从新到旧排列。缺少拍摄时间时使用文件修改时间。系统相册和自定义相册分别记住排序。
+- 在自定义相册顶栏点加号可添加本地文件夹或 SMB 共享。长按画册可编辑标题、更换封面或管理显示。
+- 看图历史支持按图查看、按相册分组和按时段清除记录。点按或横滑切换页面时，顶栏和底栏各自过渡，应用内玻璃弹窗共用进退场动效。
+
+[系统相册排序](docs/media/home-album-sort.webp) · [自定义相册排序](docs/media/home-custom-sort.webp) · [选择清除历史时段](docs/media/history-clear.webp) · [自定义背景与玻璃栏](docs/media/glass-wallpaper.webp)
 
 ## 从画册到下一张
 
@@ -76,6 +88,8 @@ Get-FileHash -Algorithm SHA256 .\PicBranch-2.1-debug.apk
 ~~~
 
 Linux 或 macOS 执行 ./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug。Windows 脚本将 APK 放到 dist/，Gradle 的默认 APK 目录为 app/build/outputs/apk/debug/。
+
+推送到主分支会运行 Android 构建、单元测试和 Lint。调试 APK 可在对应运行的产物中下载。 [Android CI](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 
 | 如果你想了解 | 入口 |
 | --- | --- |

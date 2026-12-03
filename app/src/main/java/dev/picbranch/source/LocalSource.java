@@ -17,6 +17,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 final class LocalSource implements Source {
+    @Override public boolean supportsPhotoMetadata(){return true;}
     private static final String[] COLUMNS = {Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME,
             Document.COLUMN_MIME_TYPE, Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED};
     private final ContentResolver resolver;
@@ -83,21 +84,46 @@ final class LocalSource implements Source {
     }
 
     @Override public void deleteFile(String id) throws IOException {
+        delete(id,false);
+    }
+    @Override public void deleteFolder(String id) throws IOException {
+        delete(id,true);
+    }
+    private void requireWrite() throws IOException {
+        if(resolver.getPersistedUriPermissions().stream().noneMatch(p->tree.equals(p.getUri())&&p.isWritePermission()))
+            throw new IOException("此文件夹仅获读取授权，请重新选择并授予写入权限");
+    }
+    private void delete(String id,boolean directory) throws IOException {
         if(root().equals(id))throw new IOException("不能删除来源目录");
         Uri document=DocumentsContract.buildDocumentUriUsingTree(tree,id);
         try {
-            boolean writable=resolver.getPersistedUriPermissions().stream()
-                    .anyMatch(p->tree.equals(p.getUri())&&p.isWritePermission());
-            if(!writable)throw new IOException("此文件夹仅获读取授权，请重新选择并授予写入权限");
-            deleteDocumentChecked(resolver,document);
-        }catch(RuntimeException failure){throw new IOException("无法删除图片，请检查文件或授权");}
+            requireWrite();
+            deleteDocumentChecked(resolver,document,directory);
+        }catch(RuntimeException failure){throw new IOException("无法删除此项，请检查文件或授权");}
     }
     static void deleteDocumentChecked(ContentResolver resolver,Uri document)throws IOException {
-        try(Cursor c=resolver.query(document,new String[]{Document.COLUMN_MIME_TYPE,Document.COLUMN_FLAGS},null,null,null)){
-            if(c==null||!c.moveToFirst()||c.isNull(0)||Document.MIME_TYPE_DIR.equals(c.getString(0))
-                    ||(c.getInt(1)&Document.FLAG_SUPPORTS_DELETE)==0)throw new IOException("文件提供方不允许删除此项");
-        }
+        deleteDocumentChecked(resolver,document,false);
+    }
+    private static void deleteDocumentChecked(ContentResolver resolver,Uri document,boolean directory)throws IOException {
+        checkFlags(resolver,document,directory,Document.FLAG_SUPPORTS_DELETE);
         if(!DocumentsContract.deleteDocument(resolver,document))throw new IOException("文件提供方未删除此项");
+    }
+    private static void checkFlags(ContentResolver resolver,Uri document,boolean directory,int flag)throws IOException {
+        try(Cursor c=resolver.query(document,new String[]{Document.COLUMN_MIME_TYPE,Document.COLUMN_FLAGS},null,null,null)){
+            if(c==null||!c.moveToFirst()||c.isNull(0)||Document.MIME_TYPE_DIR.equals(c.getString(0))!=directory
+                    ||(c.getInt(1)&flag)==0)throw new IOException("文件提供方不允许操作此项");
+        }
+    }
+    @Override public String rename(String id,String name,boolean directory) throws IOException {
+        if(root().equals(id))throw new IOException("来源目录需要从其上级目录重命名");
+        try{
+            requireWrite();
+            Uri document=DocumentsContract.buildDocumentUriUsingTree(tree,id);
+            checkFlags(resolver,document,directory,Document.FLAG_SUPPORTS_RENAME);
+            Uri renamed=DocumentsContract.renameDocument(resolver,document,name);
+            if(renamed==null)throw new IOException("文件提供方未重命名此项");
+            return DocumentsContract.getDocumentId(renamed);
+        }catch(RuntimeException failure){throw new IOException("无法重命名，请检查名称或授权");}
     }
 
     @Override public void close() {

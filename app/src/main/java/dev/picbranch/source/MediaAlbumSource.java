@@ -3,6 +3,7 @@ package dev.picbranch.source;
 import android.app.RecoverableSecurityException;
 import android.content.ContentResolver;
 import android.content.ContentUris;
+import android.content.ContentValues;
 import android.content.IntentSender;
 import android.database.Cursor;
 import android.net.Uri;
@@ -10,6 +11,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import dev.picbranch.core.Cancel;
+import dev.picbranch.core.AlbumStats;
+import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.core.Entry;
 import dev.picbranch.core.Sink;
 import dev.picbranch.core.Source;
@@ -32,6 +35,8 @@ public final class MediaAlbumSource implements Source {
             MODIFIED="date_modified", BUCKET="bucket_id", TITLE="bucket_display_name", REL="relative_path",
             DATA="_data", VOLUME="volume_name";
     private static final String[] ITEM={ID,NAME,MIME,SIZE,MODIFIED};
+    private static final String[] CAPTURE_ITEMS={ID,NAME,MIME,SIZE,MODIFIED,"datetaken"};
+    private static final String PHOTO_TIME="CASE WHEN datetaken>0 THEN datetaken WHEN date_modified>0 THEN date_modified*1000 ELSE 0 END";
     private static final String IMAGES="mime_type IN ('image/jpeg','image/png','image/gif','image/bmp',"
             +"'image/x-ms-bmp','image/webp','image/heic','image/heif','image/avif')";
     private final ContentResolver resolver;
@@ -78,9 +83,27 @@ public final class MediaAlbumSource implements Source {
         final String key,label,volume,directory;
         final Entry cover;
         int count;
+        long bytes=-1,modified=-1,added=-1,taken=-1;
         Summary(String key,String label,String volume,String directory,Entry cover) {
             this.key=key;this.label=label;this.volume=volume;this.directory=directory;this.cover=cover;
         }
+        void include(Cursor c,int addedColumn,int takenColumn){
+            count++;
+            if(!c.isNull(3) && c.getLong(3)>=0){
+                long size=c.getLong(3), known=Math.max(0,bytes);
+                bytes=known>Long.MAX_VALUE-size?Long.MAX_VALUE:known+size;
+            }
+            modified=Math.max(modified,timestamp(c,4,1000));
+            added=Math.max(added,timestamp(c,addedColumn,1000));
+            taken=Math.max(taken,captureTime(c,takenColumn));
+        }
+    }
+    private static long timestamp(Cursor c,int column,int factor){
+        return !c.isNull(column) && c.getLong(column)>0?c.getLong(column)*factor:-1;
+    }
+    private static long captureTime(Cursor c,int column){
+        long recorded=timestamp(c,column,1);
+        return recorded>0?recorded:timestamp(c,4,1000);
     }
     static String[] legacyLocation(String directory,String primary) {
         if(directory.equals(primary)||directory.startsWith(primary+"/")){
@@ -100,6 +123,8 @@ public final class MediaAlbumSource implements Source {
         List<String> cols=new ArrayList<>(Arrays.asList(ITEM));
         cols.add(BUCKET);cols.add(TITLE);cols.add(volumes?REL:DATA);
         if(volumes)cols.add(VOLUME);
+        int addedColumn=cols.size();cols.add(MediaStore.Images.Media.DATE_ADDED);
+        int takenColumn=cols.size();cols.add(MediaStore.Images.Media.DATE_TAKEN);
         String selection=visibleSelection();
         String[] args=null;
         if(testPath!=null) {selection+=" AND relative_path=?";args=new String[]{testPath};}
@@ -129,11 +154,12 @@ public final class MediaAlbumSource implements Source {
                     }
                     lastVolume=vol;lastBucket=b;lastDir=dir;
                 }
-                last.count++;
+                last.include(c,addedColumn,takenColumn);
             }
         } catch(RuntimeException denied) {throw new IOException("无法读取系统相册，请检查照片权限");}
         List<SystemAlbum> albums=new ArrayList<>(found.size());
-        for(Summary s:found.values())albums.add(new SystemAlbum(s.key,s.label,s.volume,s.directory,s.count,s.cover));
+        for(Summary s:found.values())albums.add(new SystemAlbum(s.key,s.label,s.volume,s.directory,s.count,s.cover,
+                new AlbumStats(s.bytes,s.modified,-1,-1,-1,s.added,s.taken)));
         albums.sort(Comparator.comparing((SystemAlbum a)->a.label,String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(a->a.volume).thenComparing(a->a.key));
         return albums;
@@ -155,13 +181,19 @@ public final class MediaAlbumSource implements Source {
     }
 
     private Cursor query(String[] projection,String condition,String arg,int offset,int limit) throws IOException {
+        return query(projection,condition,arg,offset,limit,ID+" DESC");
+    }
+    private Cursor query(String[] projection,String condition,String arg,int offset,int limit,String order) throws IOException {
         List<String> args=new ArrayList<>();
         String selection=albumSelection(args);
-        if(condition!=null){selection+=" AND "+condition;args.add(arg);}
+        if(condition!=null){
+            selection+=" AND "+condition;
+            if(arg!=null)args.add(arg);
+        }
         Bundle params=new Bundle();
         params.putString(ContentResolver.QUERY_ARG_SQL_SELECTION,selection);
         params.putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS,args.toArray(new String[0]));
-        params.putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER,ID+" DESC");
+        params.putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER,order);
         return pageCursor(resolver,collection,projection,params,offset,limit,Build.VERSION.SDK_INT>=30);
     }
     static Cursor pageCursor(ContentResolver resolver,Uri collection,String[] projection,Bundle params,
@@ -198,13 +230,69 @@ public final class MediaAlbumSource implements Source {
         catch(RuntimeException changed){throw new IOException("系统相册已变化，请刷新");}
     }
     public List<Entry> page(int offset,int limit) throws IOException {
+        return pageWithOrder(offset,limit,ID+" DESC");
+    }
+    private String order(BrowseOrder order,boolean desc){
+        String column;
+        switch(order){
+            case NAME: column=NAME;break;
+            case SIZE: column=SIZE;break;
+            case MODIFIED: column=MODIFIED;break;
+            case ADDED: column="date_added";break;
+            case TAKEN: return "("+PHOTO_TIME+"<=0),"+PHOTO_TIME+(desc?" DESC":" ASC")+","+ID+" DESC";
+            default: return ID+(desc?" DESC":" ASC");
+        }
+        return column+(desc?" DESC":" ASC")+","+ID+" DESC";
+    }
+    public List<Entry> page(int offset,int limit,BrowseOrder sort,boolean desc) throws IOException {
+        if(sort!=BrowseOrder.TAKEN)return pageWithOrder(offset,limit,order(sort,desc));
+        try{return pageWithOrder(offset,limit,order(sort,desc));}
+        catch(IOException unsupported){
+            List<Entry> page=new ArrayList<>(Math.min(96,limit));
+            visitInCaptureOrder(desc,(row,index)->{
+                if(index>=offset)page.add(entry(row,collection));
+                return page.size()<limit;
+            });
+            return page;
+        }
+    }
+    private List<Entry> pageWithOrder(int offset,int limit,String order) throws IOException {
         if(offset<0||limit<0)throw new IllegalArgumentException("无效分页");
         if(limit==0)return Collections.emptyList();
         List<Entry> list=new ArrayList<>(Math.min(96,limit));
-        try(Cursor c=query(ITEM,null,null,offset,limit)){
+        try(Cursor c=query(ITEM,null,null,offset,limit,order)){
             while(list.size()<limit&&c.moveToNext())list.add(entry(c,collection));
         }catch(RuntimeException changed){throw new IOException("系统相册已变化，请刷新");}
         return list;
+    }
+    private interface PhotoVisitor { boolean visit(Cursor row,int index); }
+    private void visitInCaptureOrder(boolean desc,PhotoVisitor visitor)throws IOException{
+        // Merge the two dated streams if a media provider only accepts column names in ORDER BY.
+        String direction=desc?" DESC":" ASC";
+        String missing="(datetaken IS NULL OR datetaken<=0)";
+        int index=0;
+        try(Cursor captured=query(CAPTURE_ITEMS,"datetaken>0",null,0,-1,"datetaken"+direction+","+ID+" DESC");
+            Cursor fallback=query(CAPTURE_ITEMS,missing+" AND date_modified>0",null,0,-1,MODIFIED+direction+","+ID+" DESC")){
+            boolean haveCaptured=captured.moveToNext(),haveFallback=fallback.moveToNext();
+            while(haveCaptured || haveFallback){
+                boolean takeCaptured=haveCaptured && (!haveFallback || first(captured,fallback,desc));
+                if(takeCaptured){
+                    if(!visitor.visit(captured,index++))return;
+                    haveCaptured=captured.moveToNext();
+                }else{
+                    if(!visitor.visit(fallback,index++))return;
+                    haveFallback=fallback.moveToNext();
+                }
+            }
+        }
+        try(Cursor unknown=query(CAPTURE_ITEMS,missing+" AND (date_modified IS NULL OR date_modified<=0)",null,0,-1)){
+            while(unknown.moveToNext())if(!visitor.visit(unknown,index++))return;
+        }
+    }
+    private static boolean first(Cursor a,Cursor b,boolean desc){
+        long left=captureTime(a,5),right=captureTime(b,5);
+        if(left==right)return a.getLong(0)>b.getLong(0);
+        return desc?left>right:left<right;
     }
     private long rowId(String id) throws IOException {
         try {
@@ -224,6 +312,23 @@ public final class MediaAlbumSource implements Source {
         if(item==null)return -1;
         try(Cursor c=query(new String[]{ID},ID+">?",Long.toString(rowId(id)),0,-1)){return c.getCount();}
         catch(RuntimeException changed){throw new IOException("系统相册已变化，请刷新");}
+    }
+    public int position(String id,BrowseOrder sort,boolean desc) throws IOException {
+        if(sort==BrowseOrder.DEFAULT && desc)return position(id);
+        long wanted=rowId(id);
+        try(Cursor c=query(new String[]{ID},null,null,0,-1,order(sort,desc))){
+            while(c.moveToNext())if(c.getLong(0)==wanted)return c.getPosition();
+            return -1;
+        }catch(IOException unsupported){
+            if(sort!=BrowseOrder.TAKEN)throw unsupported;
+            int[] found={-1};
+            visitInCaptureOrder(desc,(row,index)->{
+                if(row.getLong(0)!=wanted)return true;
+                found[0]=index;
+                return false;
+            });
+            return found[0];
+        }catch(RuntimeException changed){throw new IOException("系统相册已变化，请刷新");}
     }
     public String displayPath(String id) throws IOException {
         Entry item=lookup(id);
@@ -268,6 +373,34 @@ public final class MediaAlbumSource implements Source {
             catch(RuntimeException denied){throw new IOException("系统未授权删除该照片");}
         }
         if(lookup(id)!=null)throw new IOException("该照片仍在相册中");
+    }
+    @android.annotation.TargetApi(30)
+    IntentSender deleteAlbum() throws IOException {
+        List<Uri> photos=new ArrayList<>();
+        try(Cursor c=query(new String[]{ID},null,null,0,2001)){
+            while(c.moveToNext()){
+                if(photos.size()==2000)throw new IOException("此相册超过 2000 张，请分批删除");
+                photos.add(ContentUris.withAppendedId(collection,c.getLong(0)));
+            }
+        }
+        if(photos.isEmpty())throw new IOException("此相册已没有可删除的照片");
+        return MediaStore.createDeleteRequest(resolver,photos).getIntentSender();
+    }
+    IntentSender renamePhoto(String id,String name,boolean approved) throws IOException {
+        if(lookup(id)==null)throw new IOException("照片不在当前授权的相册内");
+        Uri item=Uri.parse(id);
+        ContentValues values=new ContentValues();
+        values.put(NAME,name);
+        try{
+            if(resolver.update(item,values,null,null)!=1)throw new IOException("系统未重命名该照片");
+            return null;
+        }catch(SecurityException denied){
+            if(!approved && Build.VERSION.SDK_INT>=30)
+                return MediaStore.createWriteRequest(resolver,Collections.singleton(item)).getIntentSender();
+            if(!approved && Build.VERSION.SDK_INT==29 && denied instanceof RecoverableSecurityException)
+                return ((RecoverableSecurityException)denied).getUserAction().getActionIntent().getIntentSender();
+            throw new IOException("需要照片写入授权");
+        }catch(IllegalArgumentException failure){throw new IOException("系统未接受新文件名");}
     }
     @Override public void close(){}
 }

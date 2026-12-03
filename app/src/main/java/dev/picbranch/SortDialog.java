@@ -1,0 +1,75 @@
+package dev.picbranch;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
+import android.widget.ScrollView;
+import dev.picbranch.core.BrowseOrder;
+import java.util.List;
+import java.util.function.BiConsumer;
+
+final class SortDialog {
+    private SortDialog(){}
+
+    static AlertDialog showInline(Activity host,String title,List<String> labels,List<BrowseOrder> orders,int selected,boolean descending,
+                                  BiConsumer<Integer,Boolean> apply){
+        AlertDialog.Builder builder=Appearance.dialog(host).setTitle(title);
+        LinearLayout content=new LinearLayout(builder.getContext());
+        content.setOrientation(LinearLayout.VERTICAL);
+        int inset=dp(host,22);
+        content.setPadding(inset,dp(host,8),inset,0);
+        RadioGroup fields=new RadioGroup(builder.getContext());
+        fields.setOrientation(RadioGroup.VERTICAL);
+        for(String label:labels){
+            RadioButton row=new RadioButton(builder.getContext());
+            row.setId(View.generateViewId());
+            row.setText(label);
+            row.setMinHeight(dp(host,48));
+            row.setPadding(dp(host,8),0,0,0);
+            fields.addView(row,-1,-2);
+        }
+        fields.check(fields.getChildAt(Math.max(0,selected)).getId());
+        content.addView(fields,-1,-2);
+
+        View divider=new View(builder.getContext());
+        divider.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        divider.setBackgroundColor(Appearance.color(host,R.color.pb_divider));
+        LinearLayout.LayoutParams gap=new LinearLayout.LayoutParams(-1,dp(host,1));
+        gap.setMargins(0,dp(host,7),0,dp(host,3));
+        content.addView(divider,gap);
+
+        RadioGroup direction=new RadioGroup(builder.getContext());
+        direction.setOrientation(RadioGroup.HORIZONTAL);
+        RadioButton asc=new RadioButton(builder.getContext()),desc=new RadioButton(builder.getContext());
+        asc.setId(View.generateViewId());
+        desc.setId(View.generateViewId());
+        direction.addView(asc,new RadioGroup.LayoutParams(0,-2,1));
+        direction.addView(desc,new RadioGroup.LayoutParams(0,-2,1));
+        direction.check(descending?desc.getId():asc.getId());
+        Runnable updateDirection=()->{
+            int index=fields.indexOfChild(fields.findViewById(fields.getCheckedRadioButtonId()));
+            boolean time=index>=0 && orders.get(index).isTime();
+            asc.setText(time?"正序（旧到新）":"正序");
+            desc.setText(time?"倒序（新到旧）":"倒序");
+        };
+        updateDirection.run();
+        fields.setOnCheckedChangeListener((group,id)->updateDirection.run());
+        content.addView(direction);
+
+        ScrollView scroll=new ScrollView(builder.getContext());
+        scroll.addView(content,-1,-2);
+        return AlbumPresentation.show(host,builder.setView(scroll).setNegativeButton("取消",null)
+                .setPositiveButton("应用",(dialog,button)->{
+                    int index=fields.indexOfChild(fields.findViewById(fields.getCheckedRadioButtonId()));
+                    if(index>=0 && index<orders.size())apply.accept(index,desc.isChecked());
+                }));
+    }
+
+    private static int dp(Context context,int size){
+        return Math.round(size*context.getResources().getDisplayMetrics().density);
+    }
+}

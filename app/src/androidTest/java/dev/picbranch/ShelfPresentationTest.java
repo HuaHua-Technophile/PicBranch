@@ -41,7 +41,7 @@ public final class ShelfPresentationTest {
         LibraryShelf.Album system=new LibraryShelf.Album("media.a","Camera","external_primary / DCIM/Camera/",17,null,1);
         LibraryShelf.Album imported=new LibraryShelf.Album("smb.b","server/Photo/Camera","server/Photo/Camera",12,null,1);
         List<String> opened=new ArrayList<>();
-        int[] resumeCount={0},addCount={0};
+        int[] resumeCount={0};
         progress.record(imported.key,"photo",3,12);
         isolated.getSharedPreferences("album-reading",Context.MODE_PRIVATE).edit()
                 .putBoolean("overlay."+imported.key,false).apply();
@@ -55,7 +55,6 @@ public final class ShelfPresentationTest {
                 adapter[0]=new ShelfAlbums(a,prefs,progress,new ShelfAlbums.Actions(){
                     public void browse(LibraryShelf.Album album){opened.add(album.key);}
                     public void resume(LibraryShelf.Album album,ReadingProgress.Mark mark){resumeCount[0]++;}
-                    public void add(){addCount[0]++;}
                     public void retry(){}
                 });
                 GridLayoutManager layout=new GridLayoutManager(a,2);
@@ -67,21 +66,17 @@ public final class ShelfPresentationTest {
                 adapter[0].configure(true);
                 adapter[0].replace(Collections.singletonList(system),Collections.singletonList(imported),false,false);
             });
-            waitUi(lifecycle,()->holder(list[0],1)!=null);
+            waitUi(lifecycle,()->holder(list[0],0)!=null);
             lifecycle.onActivity(a->{
-                assertEquals(2,adapter[0].getItemCount());
-                assertEquals("系统相册",((android.widget.TextView)list[0].findViewHolderForAdapterPosition(0).itemView).getText());
-                assertEquals(system.key,holder(list[0],1).itemView.getTag());
+                assertEquals(1,adapter[0].getItemCount());
+                assertEquals(system.key,holder(list[0],0).itemView.getTag());
                 adapter[0].select(false);
             });
-            waitUi(lifecycle,()->holder(list[0],1)!=null && imported.key.equals(holder(list[0],1).itemView.getTag()));
+            waitUi(lifecycle,()->holder(list[0],0)!=null && imported.key.equals(holder(list[0],0).itemView.getTag()));
             lifecycle.onActivity(a->{
-                ShelfAlbums.AlbumHolder card=holder(list[0],1);
-                assertEquals(2,adapter[0].getItemCount());
-                android.view.ViewGroup heading=(android.view.ViewGroup)list[0].findViewHolderForAdapterPosition(0).itemView;
-                assertEquals("自定义相册",((android.widget.TextView)heading.getChildAt(0)).getText());
-                assertTrue(heading.getChildAt(1).performClick());assertEquals(1,addCount[0]);
-                assertEquals(2,((GridLayoutManager.LayoutParams)list[0].findViewHolderForAdapterPosition(0).itemView.getLayoutParams()).getSpanSize());
+                ShelfAlbums.AlbumHolder card=holder(list[0],0);
+                assertEquals(1,adapter[0].getItemCount());
+                assertEquals(1,((GridLayoutManager.LayoutParams)card.itemView.getLayoutParams()).getSpanSize());
                 assertEquals("Camera",card.title.getText().toString());
                 assertEquals(imported.location,card.location.getText().toString());
                 assertEquals("12张",card.count.getText().toString());
@@ -101,12 +96,12 @@ public final class ShelfPresentationTest {
                 adapter[0].configure(true);
             });
             waitUi(lifecycle,()->{
-                ShelfAlbums.AlbumHolder h=holder(list[0],1);
+                ShelfAlbums.AlbumHolder h=holder(list[0],0);
                 return h!=null&&h.fields.getParent() instanceof FrameLayout&&h.itemView.getWidth()>0 &&
                         h.itemView.getHeight()==Math.round(h.itemView.getWidth()*1.5f);
             });
             lifecycle.onActivity(a->{
-                ShelfAlbums.AlbumHolder card=holder(list[0],1);
+                ShelfAlbums.AlbumHolder card=holder(list[0],0);
                 assertEquals(card.itemView.getHeight(),card.cover.getHeight());
                 assertEquals(card.itemView.getWidth(),card.cover.getWidth());
                 assertSame(card.location,card.fields.getChildAt(0));
@@ -119,12 +114,12 @@ public final class ShelfPresentationTest {
                 prefs.setHomeShape(Prefs.HomeShape.CLASSIC);adapter[0].configure(true);
             });
             waitUi(lifecycle,()->{
-                ShelfAlbums.AlbumHolder h=holder(list[0],1);
+                ShelfAlbums.AlbumHolder h=holder(list[0],0);
                 return h!=null&&h.count.getVisibility()==View.GONE &&
                         h.itemView.getHeight()==Math.round(h.itemView.getWidth()*4f/3);
             });
             lifecycle.onActivity(a->{
-                ImageView cover=holder(list[0],1).cover;
+                ImageView cover=holder(list[0],0).cover;
                 Bitmap photo=Bitmap.createBitmap(120,60,Bitmap.Config.ARGB_8888);
                 Canvas image=new Canvas(photo);image.drawColor(Color.RED);
                 Paint ink=new Paint();ink.setColor(Color.GREEN);image.drawRect(0,14,120,46,ink);
@@ -155,9 +150,9 @@ public final class ShelfPresentationTest {
                 ((GridLayoutManager)list[0].getLayoutManager()).setSpanCount(1);
                 adapter[0].configure(false);
             });
-            waitUi(lifecycle,()->holder(list[0],1)!=null&&!holder(list[0],1).tiled);
+            waitUi(lifecycle,()->holder(list[0],0)!=null&&!holder(list[0],0).tiled);
             lifecycle.onActivity(a->{
-                ShelfAlbums.AlbumHolder row=holder(list[0],1);
+                ShelfAlbums.AlbumHolder row=holder(list[0],0);
                 ThemeDeviceTest.assertPanelLightweight(row.itemView);
                 assertEquals(View.GONE,row.title.getVisibility());
                 assertEquals(View.VISIBLE,row.location.getVisibility());
@@ -174,7 +169,7 @@ public final class ShelfPresentationTest {
                 assertEquals("重绑前旧行不能再次打开",2,opened.size());
                 assertEquals("重绑前旧行不能继续旧画册",1,resumeCount[0]);
             });
-            waitUi(lifecycle,()->adapter[0].getItemCount()==301 && list[0].getChildCount()>0);
+            waitUi(lifecycle,()->adapter[0].getItemCount()==300 && list[0].getChildCount()>0);
             lifecycle.onActivity(a->assertTrue("只创建可见窗内的行",list[0].getChildCount()<60));
         }finally{
             for(String key:new String[]{"display-preferences","image-rotations","album-reading"})

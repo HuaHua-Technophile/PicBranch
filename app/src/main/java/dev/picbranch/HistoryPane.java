@@ -13,10 +13,13 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.core.view.ViewCompat;
+import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import dev.picbranch.ViewingHistory.Visit;
@@ -25,22 +28,39 @@ import dev.picbranch.ui.AlbumCover;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 
 final class HistoryPane extends FrameLayout {
+    private record HistoryRow(Visit visit,int albumCount) {}
+
     private final MainActivity host;
     private final ExecutorService io;
     private final RecyclerView list;
+    private final ImageButton byPicture,byAlbum,clear;
+    private final Prefs prefs;
+    private final ViewingHistory history;
+    private final HistoryClearDialog clearDialog;
+    private final AlbumPresentation presentation;
     private final Rows rows=new Rows();
     private List<Visit> visits=Collections.emptyList();
+    private List<HistoryRow> displayed=Collections.emptyList();
     private int generation;
-    private boolean loaded;
+    private boolean loaded,grouped;
 
     HistoryPane(MainActivity host,ExecutorService io){
         super(host);
         this.host=host;this.io=io;
+        prefs=new Prefs(host);
+        presentation=new AlbumPresentation(host);
+        history=App.get(host).history();
+        clearDialog=new HistoryClearDialog(host,history,removed->{
+            reload();
+            Toast.makeText(host,removed==0?"该时段暂无看图记录":"已清除 "+removed+" 条看图记录",Toast.LENGTH_SHORT).show();
+        });
+        grouped=prefs.groupHistoryByAlbum();
         list=new RecyclerView(host);
         list.setContentDescription("看图历史列表");
         list.setClipToPadding(false);
@@ -48,20 +68,38 @@ final class HistoryPane extends FrameLayout {
         list.setLayoutManager(new LinearLayoutManager(host));
         list.setAdapter(rows);
         addView(list,-1,-1);
+
+        byPicture=host.iconButton(R.drawable.ic_history_picture,"按图片",()->groupByAlbum(false));
+        byAlbum=host.iconButton(R.drawable.ic_home_folder,"按相册",()->groupByAlbum(true));
+        clear=host.iconButton(R.drawable.ic_history_clear,"清除看图历史",clearDialog::show);
+        host.styleIcon(clear,false,R.color.pb_text);
+        int clearColor=host.ink(R.color.pb_text);
+        clear.setImageTintList(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[0]},
+                new int[]{ColorUtils.setAlphaComponent(clearColor,92),clearColor}));
+        clear.setEnabled(false);
+        updateMode();
     }
+
+    View[] headerActions(){return new View[]{byPicture,byAlbum,clear};}
+
     void insets(int top,int bottom){list.setPadding(0,top,0,bottom);}
     void listen(RecyclerView.OnScrollListener listener){list.addOnScrollListener(listener);}
 
+    void dispose(){
+        generation++;
+        clearDialog.dismiss();
+    }
+
     void reload(){
         int request=++generation;
-        App app=App.get(host);
+        Sources sources=App.get(host).sources();
+        clear.setEnabled(history.hasRecords());
         list.setVisibility(INVISIBLE);
         io.execute(()->{
             List<Visit> available=new ArrayList<>();
-            Sources sources=app.sources();
             Set<String> imported=new HashSet<>(sources.keys());
             Sources.LibraryAccess access=sources.libraryAccess();
-            for(Visit visit:app.history().recent()){
+            for(Visit visit:history.recent()){
                 if(visit.source().startsWith("media.")){
                     if(access!=Sources.LibraryAccess.NONE && authorized(visit.picture().id))available.add(visit);
                 }else if(imported.contains(visit.source()))available.add(visit);
@@ -69,11 +107,49 @@ final class HistoryPane extends FrameLayout {
             host.runOnUiThread(()->{
                 if(host.isDestroyed() || request!=generation)return;
                 visits=available;loaded=true;
-                rows.notifyDataSetChanged();
+                publishRows();
+                clear.setEnabled(history.hasRecords());
                 list.setVisibility(VISIBLE);
             });
         });
     }
+
+    private void groupByAlbum(boolean mode){
+        if(grouped==mode)return;
+        grouped=mode;
+        prefs.setGroupHistoryByAlbum(mode);
+        updateMode();
+        publishRows();
+        list.scrollToPosition(0);
+    }
+
+    private void updateMode(){
+        styleMode(byPicture,!grouped);
+        styleMode(byAlbum,grouped);
+    }
+
+    private void styleMode(ImageButton button,boolean selected){
+        button.setSelected(selected);
+        host.styleIcon(button,selected,selected?R.color.pb_accent:R.color.pb_text);
+    }
+
+    private void publishRows(){
+        List<HistoryRow> next=new ArrayList<>();
+        if(grouped){
+            // Source IDs distinguish imported and system albums that share a title.
+            LinkedHashMap<String,List<Visit>> albums=new LinkedHashMap<>();
+            for(Visit visit:visits)albums.computeIfAbsent(visit.source(),key->new ArrayList<>()).add(visit);
+            for(List<Visit> album:albums.values()){
+                next.add(new HistoryRow(album.get(0),album.size()));
+                for(Visit visit:album)next.add(new HistoryRow(visit,0));
+            }
+        }else for(Visit visit:visits)next.add(new HistoryRow(visit,0));
+        displayed=next;
+        rows.notifyDataSetChanged();
+    }
+
+    private String albumTitle(Visit visit){return presentation.title(visit.source(),null,visit.album());}
+
 
     private boolean authorized(String id){
         try(Cursor row=host.getContentResolver().query(Uri.parse(id),
@@ -88,22 +164,32 @@ final class HistoryPane extends FrameLayout {
         return label;
     }
     private final class Rows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
-        @Override public int getItemCount(){return 1+(loaded?Math.max(1,visits.size()):0);}
-        @Override public int getItemViewType(int position){return position==0?0:visits.isEmpty()?1:2;}
+        private static final int EMPTY=0,ALBUM=1,PHOTO=2;
+
+        @Override public int getItemCount(){return loaded?Math.max(1,displayed.size()):0;}
+        @Override public int getItemViewType(int position){
+            return displayed.isEmpty()?EMPTY:displayed.get(position).albumCount()>0?ALBUM:PHOTO;
+        }
         @Override public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent,int type){
-            if(type==2)return new Item(new LinearLayout(host));
-            boolean heading=type==0;
-            TextView label=text(heading?17:14,heading?R.color.pb_text:R.color.pb_secondary);
-            label.setPadding(dp(5),dp(14),dp(5),dp(9));
+            if(type==PHOTO)return new Item(new LinearLayout(host));
+            boolean heading=type==ALBUM;
+            TextView label=text(heading?15:14,heading?R.color.pb_text:R.color.pb_secondary);
+            label.setPadding(dp(7),dp(heading?10:15),dp(7),dp(8));
             if(heading){label.setTypeface(Typeface.DEFAULT,Typeface.BOLD);ViewCompat.setAccessibilityHeading(label,true);}
-            label.setText(heading?"看图历史":"打开图片后，最近看过的图片会出现在这里");
+            else label.setText("暂无看图历史");
             return new RecyclerView.ViewHolder(label){};
         }
         @Override public void onBindViewHolder(RecyclerView.ViewHolder holder,int position){
-            if(holder instanceof Item item)item.bind(visits.get(position-1));
+            if(displayed.isEmpty())return;
+            HistoryRow row=displayed.get(position);
+            if(holder instanceof Item item)item.bind(row.visit());
+            else ((TextView)holder.itemView).setText(albumTitle(row.visit())+"  ·  "+row.albumCount()+" 张");
         }
         @Override public void onViewRecycled(RecyclerView.ViewHolder holder){
-            if(holder instanceof Item item)AlbumCover.clear(host,item.cover);
+            if(holder instanceof Item item){
+                item.bound=null;
+                AlbumCover.clear(host,item.cover);
+            }
         }
     }
     private final class Item extends RecyclerView.ViewHolder{
@@ -119,7 +205,7 @@ final class HistoryPane extends FrameLayout {
             line.setPadding(dp(8),dp(7),dp(9),dp(7));
             line.setFocusable(true);
             line.setBackground(new RippleDrawable(ColorStateList.valueOf(host.ink(R.color.pb_ripple)),
-                    GlassPane.surface(host,15,GlassPane.Layer.PANEL),null));
+                    GlassPane.panel(line,15),null));
             GradientDrawable thumbnail=new GradientDrawable();
             thumbnail.setColor(host.ink(R.color.pb_placeholder));thumbnail.setCornerRadius(dp(9));
             cover.setBackground(thumbnail);cover.setClipToOutline(true);
@@ -132,19 +218,20 @@ final class HistoryPane extends FrameLayout {
             }
             line.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
             line.setOnClickListener(v->{
-                int position=getBindingAdapterPosition()-1;
-                if(position<0 || position>=visits.size())return;
-                Visit visit=visits.get(position);
+                int position=getBindingAdapterPosition();
+                if(position<0 || position>=displayed.size())return;
+                Visit visit=displayed.get(position).visit();
                 if(visit!=bound)return;
-                host.gallery(visit.source(),visit.album(),visit.picture().id);
+                host.gallery(visit.source(),albumTitle(visit),visit.picture().id);
             });
         }
         void bind(Visit visit){
             bound=visit;
             title.setText(visit.picture().name);
-            detail.setText(visit.album()+" · "+DateUtils.getRelativeTimeSpanString(visit.time(),
-                    System.currentTimeMillis(),DateUtils.MINUTE_IN_MILLIS));
-            itemView.setContentDescription(visit.picture().name+"，"+detail.getText());
+            CharSequence time=DateUtils.getRelativeTimeSpanString(visit.time(),System.currentTimeMillis(),DateUtils.MINUTE_IN_MILLIS);
+            String album=albumTitle(visit);
+            detail.setText(grouped?time:album+" · "+time);
+            itemView.setContentDescription(visit.picture().name+"，"+album+"，"+time);
             AlbumCover.show(host,cover,visit.source(),visit.picture(),visit.generation());
         }
     }

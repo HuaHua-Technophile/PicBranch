@@ -1,34 +1,43 @@
 package dev.picbranch;
 
 import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.IntentSender;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.Toast;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import dev.picbranch.core.AlbumStats;
+import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.core.Entry;
 import dev.picbranch.source.Sources;
 import dev.picbranch.source.SystemAlbum;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 
 /** Each source tab keeps its scroll anchor across view mode and lifecycle changes. */
 final class LibraryShelf extends LinearLayout {
     static final class Album {
-        final String key, name, location;
+        final String key, name, location, displayTitle;
         final int count;
         final Entry cover;
+        final AlbumStats stats;
         final long generation,revision;
 
         Album(String key, String name, String location, int count, Entry cover, long generation) {
-            this(key,name,location,count,cover,generation,-1);
+            this(key,name,location,count,cover,generation,-1,null,null);
         }
-        private Album(String key, String name, String location, int count, Entry cover, long generation,long revision) {
+        Album(String key,String name,String location,int count,Entry cover,long generation,long revision,
+              String displayTitle,AlbumStats stats) {
             this.key=key;
             this.name=name;
             this.location=location;
@@ -36,9 +45,13 @@ final class LibraryShelf extends LinearLayout {
             this.cover=cover;
             this.generation=generation;
             this.revision=revision;
+            this.displayTitle=displayTitle;
+            this.stats=stats;
         }
+        long sortValue(BrowseOrder order){return stats==null?-1:stats.value(order);}
 
         String title() {
+            if(displayTitle!=null)return displayTitle;
             if (!key.startsWith("smb.")) return name;
             int slash=name.lastIndexOf('/');
             return slash>=0 && slash+1<name.length() ? name.substring(slash+1) : name;
@@ -51,18 +64,19 @@ final class LibraryShelf extends LinearLayout {
     private final Sources sources;
     private final Prefs prefs;
     private final ReadingProgress progress;
+    private final AlbumPresentation presentation;
     private final long coverEpoch;
     private final RecyclerView list;
     private final GridLayoutManager layout;
     private final ShelfAlbums adapter;
     private final Button access;
-    private AlertDialog resumeDialog;
+    private AlertDialog resumeDialog,sortDialog;
     private final Runnable mediaChanges=this::reload;
     private final Runnable scanChanges=this::queueScanUpdate;
     private final Runnable updateCounts=this::readScanChanges;
     private boolean scanUpdatePending, scanUpdateRunning, scanUpdateAgain;
     private volatile int version;
-    private boolean active;
+    private boolean active,showingHidden,askingDelete;
     private final String[] anchorKey=new String[2];
     private final int[] anchorTop=new int[2],fallbackPosition=new int[2];
     private int section,topInset,bottomInset;
@@ -77,6 +91,8 @@ final class LibraryShelf extends LinearLayout {
         sources=app.sources();
         prefs=new Prefs(host);
         progress=new ReadingProgress(host);
+        presentation=new AlbumPresentation(host);
+        showingHidden=state!=null && state.getBoolean("shelf.showHidden");
         setOrientation(VERTICAL);
         access=new Button(host);
         access.setAllCaps(false);
@@ -97,9 +113,13 @@ final class LibraryShelf extends LinearLayout {
         list.setContentDescription("首页相册");
         layout=new GridLayoutManager(host,2);
         adapter=new ShelfAlbums(host,prefs,progress,new ShelfAlbums.Actions(){
-            @Override public void browse(Album album) { host.openAlbum(album.key,album.name); }
+            @Override public void browse(Album album) { host.openAlbum(album.key,album.title()); }
             @Override public void resume(Album album,ReadingProgress.Mark mark) { showResume(album,mark); }
-            @Override public void add() { host.showAddConnections(); }
+            @Override public boolean hasAlbumMenu(){return true;}
+            @Override public void manage(Album album,ReadingProgress.Mark mark){showResume(album,mark);}
+            @Override public void hiddenAlbums(){
+                showingHidden=!showingHidden;anchorKey[0]=null;reload();layout.scrollToPositionWithOffset(0,0);
+            }
             @Override public void retry() { reload(); }
         });
         layout.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup(){
@@ -154,12 +174,93 @@ final class LibraryShelf extends LinearLayout {
         if(layout.getSpanCount()!=spans)layout.setSpanCount(spans);
         restoreAnchor();
     }
+    void showSort(){
+        if(sortDialog!=null && sortDialog.isShowing())return;
+        boolean system=section==0;
+        AlbumPresentation.Order current=presentation.shelfOrder(system);
+        List<BrowseOrder> fields=new ArrayList<>(List.of(BrowseOrder.TAKEN,BrowseOrder.NAME,BrowseOrder.MODIFIED));
+        if(system)fields.add(BrowseOrder.ADDED);
+        else if(sources.keys().stream().anyMatch(key->key.startsWith("smb.")))
+            fields.addAll(List.of(BrowseOrder.CREATED,BrowseOrder.ACCESSED,BrowseOrder.CHANGED));
+        fields.add(BrowseOrder.SIZE);
+        fields.add(BrowseOrder.DEFAULT);
+        List<String> labels=new ArrayList<>(fields.size());
+        for(BrowseOrder field:fields)labels.add(switch(field){
+            case NAME -> "画册名称";
+            case SIZE -> "图片总大小";
+            case DEFAULT -> field.label;
+            case ACCESSED,CREATED,CHANGED -> "最新图片"+field.label+"（SMB）";
+            default -> "最新图片"+field.label;
+        });
+        sortDialog=SortDialog.showInline(host,system?"系统相册排序":"自定义相册排序",labels,fields,
+                fields.indexOf(current.field()),current.descending(),(index,descending)->{
+                    BrowseOrder field=fields.get(index);
+                    presentation.sortShelf(system,field,descending);
+                    boolean loadStats=!system && presentation.shelfOrder(false).usesStats();
+                    if(!loadStats)adapter.resort();
+                    int page=system?0:1;
+                    anchorKey[page]=null;
+                    fallbackPosition[page]=anchorTop[page]=0;
+                    if(section==page)layout.scrollToPositionWithOffset(0,0);
+                    if(loadStats)reload();
+                });
+    }
     private void showResume(Album album,ReadingProgress.Mark mark) {
         if(resumeDialog!=null && resumeDialog.isShowing())return;
-        resumeDialog=Appearance.dialog(host).setTitle(album.title()).setMessage(mark.label(album.count))
-                .setNegativeButton("取消",null)
-                .setPositiveButton("继续上次阅读",(dialog,which)->host.gallery(album.key,album.name,mark.id)).show();
-        Appearance.styleDialog(host,resumeDialog);
+        boolean system=album.key.startsWith("media.");
+        boolean hidden=presentation.hidden(album.key);
+        List<String> labels=new ArrayList<>();List<Runnable> actions=new ArrayList<>();
+        labels.add("编辑标题");actions.add(()->AlbumPresentation.edit(host,"编辑画册标题",presentation.title(album.key,null,""),
+                false,name->{presentation.setTitle(album.key,null,name);reload();}));
+        labels.add("更换封面");actions.add(()->host.startActivity(new Intent(host,ExplorerActivity.class)
+                .putExtra("key",album.key).putExtra("label",album.title()).putExtra(AlbumPresentation.PICK_COVER,true)));
+        labels.add(system?(hidden?"恢复显示":"隐藏相册"):"取消添加");
+        actions.add(system?()->{presentation.hide(album.key,!hidden);reload();}:()->removeImport(album));
+        labels.add("重命名文件夹");actions.add(()->parentRequired(album,false));
+        labels.add("删除");actions.add(system?()->deleteSystem(album):()->parentRequired(album,true));
+        AlertDialog.Builder builder=Appearance.dialog(host).setTitle(album.title()).setNegativeButton("取消",null)
+                .setItems(labels.toArray(new String[0]),(dialog,which)->AlbumPresentation.afterMenu(host,actions.get(which)));
+        if(mark!=null)builder.setPositiveButton("继续上次阅读",(dialog,which)->host.gallery(album.key,album.title(),mark.id));
+        resumeDialog=AlbumPresentation.show(host,builder);
+    }
+    private void removeImport(Album album){
+        AlbumPresentation.show(host,Appearance.dialog(host).setTitle("取消添加画册？")
+                .setMessage("将「"+album.title()+"」从自定义相册移除，保留来源文件。").setNegativeButton("取消",null)
+                .setPositiveButton("取消添加",(d,w)->{
+                    catalog.cancel(album.key);
+                    io.execute(()->{sources.forget(album.key);host.runOnUiThread(this::reload);});
+                }));
+    }
+    private void parentRequired(Album album,boolean delete){
+        AlbumPresentation.show(host,Appearance.dialog(host).setTitle(delete?"删除来源文件夹":"重命名来源文件夹")
+                .setMessage("请先添加「"+album.title()+"」的上级文件夹，进入后长按该文件夹操作。")
+                .setNegativeButton("返回",null).setPositiveButton("添加连接",(d,w)->host.showAddConnections()));
+    }
+    private void deleteSystem(Album album){
+        if(askingDelete)return;
+        if(android.os.Build.VERSION.SDK_INT<30 || sources.libraryAccess()!=Sources.LibraryAccess.FULL){
+            AlbumPresentation.show(host,Appearance.dialog(host).setTitle("删除相册照片")
+                    .setMessage("批量删除需要 Android 11 或更高版本和完整照片权限。也可以打开相册，长按要删除的照片。")
+                    .setPositiveButton("打开相册",(d,w)->host.openAlbum(album.key,album.title())).setNegativeButton("取消",null));return;
+        }
+        AlbumPresentation.show(host,Appearance.dialog(host).setTitle("确认删除相册照片？")
+                .setMessage("将删除「"+album.title()+"」中 PicBranch 可浏览的 "+album.count+" 张图片，系统还会请求确认。")
+                .setNegativeButton("取消",null).setPositiveButton("继续删除",(d,w)->{
+                    askingDelete=true;
+                    io.execute(()->{
+                        IntentSender sender=null;String error=null;
+                        try{sender=sources.deleteMediaAlbum(album.key);}
+                        catch(java.io.IOException failure){error=failure.getMessage();}
+                        catch(RuntimeException failure){error="系统未接受批量删除请求";}
+                        IntentSender request=sender;String message=error;
+                        host.runOnUiThread(()->{
+                            if(host.isFinishing() || host.isDestroyed())return;
+                            if(request!=null)host.confirmSystemAlbumDelete(request);
+                            else Toast.makeText(host,message,Toast.LENGTH_LONG).show();
+                            askingDelete=false;
+                        });
+                    });
+                }));
     }
     void resume() {
         active=true;
@@ -170,6 +271,7 @@ final class LibraryShelf extends LinearLayout {
     }
     void pause() {
         if(resumeDialog!=null){resumeDialog.dismiss();resumeDialog=null;}
+        if(sortDialog!=null){sortDialog.dismiss();sortDialog=null;}
         rememberAnchor();
         active=false;version++;
         catalog.unlistenLibrary(mediaChanges);
@@ -203,6 +305,7 @@ final class LibraryShelf extends LinearLayout {
     }
     void save(Bundle state) {
         rememberAnchor();
+        state.putBoolean("shelf.showHidden",showingHidden);
         for(int i=0;i<2;i++){
             state.putString("shelf.anchor."+i,anchorKey[i]);
             state.putInt("shelf.anchorTop."+i,anchorTop[i]);
@@ -235,6 +338,7 @@ final class LibraryShelf extends LinearLayout {
         List<Album> old=adapter.importedAlbums();
         if(!active || old.isEmpty())return;
         int request=version;scanUpdateRunning=true;
+        boolean collectStats=presentation.shelfOrder(false).usesStats();
         io.execute(()->{
             List<Album> next=null;
             try{
@@ -249,7 +353,11 @@ final class LibraryShelf extends LinearLayout {
                         List<Entry> first=catalog.page(album.key,0,1);
                         cover=first.isEmpty()?null:first.get(0);
                     }
-                    next.set(i,new Album(album.key,album.name,album.location,scan.count,cover,scan.generation,scan.revision));
+                    cover=catalog.cover(album.key,presentation.cover(album.key,null),cover);
+                    AlbumStats stats=scan.scanning?album.stats:null;
+                    if(collectStats && stats==null)stats=catalog.indexedAlbumStats(album.key);
+                    next.set(i,new Album(album.key,album.name,album.location,scan.count,cover,scan.generation,
+                            scan.revision,album.displayTitle,stats));
                 }
             }catch(RuntimeException unavailable){/* Keep the last usable snapshot until the next source update. */}
             List<Album> updates=next;
@@ -263,15 +371,24 @@ final class LibraryShelf extends LinearLayout {
     private void reload() {
         if(!active)return;
         int request=++version;
+        boolean showHidden=showingHidden;
+        boolean collectStats=presentation.shelfOrder(false).usesStats();
+        Map<String,Album> previous=new HashMap<>();
+        for(Album album:adapter.importedAlbums())previous.put(album.key,album);
         io.execute(()->{
             if(request!=version)return;
             List<Album> system=new ArrayList<>(), imported=new ArrayList<>();
             boolean systemFailed=false,importFailed=false;
+            int hidden=0;
             try{
                 for(SystemAlbum bucket:sources.systemAlbums()){
                     if(request!=version)return;
+                    boolean filtered=presentation.hidden(bucket.key);
+                    if(filtered)hidden++;
+                    if(filtered!=showHidden)continue;
+                    Entry cover=catalog.cover(bucket.key,presentation.cover(bucket.key,null),bucket.cover);
                     system.add(new Album(bucket.key,bucket.label,bucket.volume+" / "+bucket.directory,
-                            bucket.count,bucket.cover,coverEpoch));
+                            bucket.count,cover,coverEpoch,-1,presentation.title(bucket.key,null,null),bucket.stats));
                 }
             }catch(Exception failure){systemFailed=true;}
             try{
@@ -282,14 +399,21 @@ final class LibraryShelf extends LinearLayout {
                     Catalog.State scan=catalog.state(key);
                     int count=catalog.indexedCount(key);
                     List<Entry> first=count==0?Collections.emptyList():catalog.page(key,0,1);
-                    imported.add(new Album(key,name,location,count,first.isEmpty()?null:first.get(0),
-                            scan==null?coverEpoch:scan.generation,scan==null?-1:scan.revision));
+                    Entry cover=catalog.cover(key,presentation.cover(key,null),first.isEmpty()?null:first.get(0));
+                    long revision=scan==null?-1:scan.revision;
+                    Album old=previous.get(key);
+                    AlbumStats stats=old!=null && (old.revision==revision || scan!=null && scan.scanning)?old.stats:null;
+                    if(collectStats && stats==null)stats=catalog.indexedAlbumStats(key);
+                    imported.add(new Album(key,name,location,count,cover,scan==null?coverEpoch:scan.generation,
+                            revision,presentation.title(key,null,null),stats));
                 }
             }catch(RuntimeException failure){importFailed=true;}
             boolean retrySystem=systemFailed,retryImport=importFailed;
+            int hiddenCount=hidden;
             host.runOnUiThread(()->{
                 if(!active || version!=request)return;
                 rememberAnchor();
+                adapter.hiddenAlbums(hiddenCount,showHidden);
                 adapter.replace(system,imported,retrySystem,retryImport);
                 list.setVisibility(VISIBLE);
                 restoreAnchor();

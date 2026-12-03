@@ -22,6 +22,11 @@
         <item name="android:textColorPrimary">@color/pb_text</item>
         <item name="android:textColorSecondary">@color/pb_secondary</item>
         <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowAnimationStyle">@style/BranchDialogMotion</item>
+    </style>
+    <style name="BranchDialogMotion">
+        <item name="android:windowEnterAnimation">@anim/pb_dialog_enter</item>
+        <item name="android:windowExitAnimation">@anim/pb_dialog_exit</item>
     </style>
     <style name="BranchTheme_Gray" parent="BranchTheme">
         <item name="android:colorBackground">@color/pb_dark_base</item>
