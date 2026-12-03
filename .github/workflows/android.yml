@@ -34,7 +34,9 @@ jobs:
       - name: Configure Android build output
         run: printf 'PICBRANCH_BUILD_DIR=%s/picbranch-build\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - name: Prepare Android SDK
-        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
       - name: Build and check Android
         run: bash gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:lintDebug
       - uses: actions/upload-artifact@v7.0.2
