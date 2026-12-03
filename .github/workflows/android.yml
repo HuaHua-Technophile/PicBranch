@@ -1,0 +1,122 @@
+name: Android CI and release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      verify_signing:
+        description: Build and sign a release APK for verification
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Configure Android build output
+        run: printf 'PICBRANCH_BUILD_DIR=%s/picbranch-build\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - name: Prepare Android SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Build and check Android
+        run: bash gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:lintDebug
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: PicBranch-debug
+          path: ${{ env.PICBRANCH_BUILD_DIR }}/app/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Build release APK
+        if: github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.verify_signing)
+        run: bash gradlew --no-daemon :app:assembleRelease
+      - name: Sign and verify release APK
+        if: github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.verify_signing)
+        env:
+          PICBRANCH_SIGNING_KEY: ${{ secrets.PICBRANCH_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          unsigned="$PICBRANCH_BUILD_DIR/app/outputs/apk/release/app-release-unsigned.apk"
+          version="$("$tools/aapt" dump badging "$unsigned" | sed -n "s/^package: .* versionName='\([^']*\)'.*/\1/p")"
+          if [[ ! "$version" =~ ^[0-9]+(\.[0-9]+){1,2}([-+][A-Za-z0-9.-]+)?$ ]]; then
+            echo "::error::Invalid APK versionName"
+            exit 1
+          fi
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag must match APK versionName (v$version)"
+            exit 1
+          fi
+          if [[ -z "$PICBRANCH_SIGNING_KEY" ]]; then
+            echo "::error::PICBRANCH_SIGNING_KEY is required to sign a release"
+            exit 1
+          fi
+
+          keystore="$(mktemp "$RUNNER_TEMP/picbranch-signing.XXXXXX")"
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$PICBRANCH_SIGNING_KEY" | base64 --decode > "$keystore"
+          unset PICBRANCH_SIGNING_KEY
+
+          output="$RUNNER_TEMP/picbranch-release"
+          mkdir -p "$output"
+          apk="PicBranch-$version.apk"
+          "$tools/apksigner" sign --ks "$keystore" --ks-key-alias AndroidDebugKey \
+            --ks-pass pass:android --key-pass pass:android --out "$output/$apk" "$unsigned"
+          certificate="$("$tools/apksigner" verify --print-certs "$output/$apk" |
+            sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          if [[ "$certificate" != eaa4595b78fa800d93b8071b65af2c5778cb22e629eb88d08c8d31029ebe1208 ]]; then
+            echo "::error::APK signing certificate differs from the published v2.1 certificate"
+            exit 1
+          fi
+          cd "$output"
+          sha256sum "$apk" > "$apk.sha256"
+      - uses: actions/upload-artifact@v7.0.2
+        if: github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.verify_signing)
+        with:
+          name: PicBranch-release
+          path: ${{ runner.temp }}/picbranch-release/
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: PicBranch-release
+          path: release
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: release
+        run: |
+          set -euo pipefail
+          apk="PicBranch-${GITHUB_REF_NAME#v}.apk"
+          sha256sum --check "$apk.sha256"
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::notice::Release $GITHUB_REF_NAME already exists"
+            exit 0
+          fi
+          gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "PicBranch ${GITHUB_REF_NAME#v}" --generate-notes
