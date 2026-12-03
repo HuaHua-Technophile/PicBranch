@@ -1,24 +1,35 @@
-<p align="center"><img src="docs/media/hero.jpg" alt="PicBranch on Android, flattening nested folders into a gallery and keeping the reader moving across subfolders" width="1280"></p>
-
 # PicBranch
 
-**A recursive photo viewer for Android, local folders, system albums, and NAS shares over SMB 2/3.**
+<p align="center">
+  <a href="https://huahua-technophile.github.io/PicBranch/"><img src="docs/media/hero.jpg" alt="PicBranch banner showing two light-theme Android screens for the recursive gallery and image viewer" width="1200"></a>
+</p>
 
-Open an imported folder and tap **All images** to see photos from every level of its folder tree in one gallery. Start anywhere and keep reading across subfolders. You can also browse the original directory tree.
+**An Android image viewer for nested folders, local albums, and SMB shares.** Open a folder to find a picture by location, or use **All images** to go from one subfolder to the next in a single gallery. Your folder structure stays where you put it.
 
-[Download Android APK](https://github.com/HuaHua-Technophile/PicBranch/releases) · [Light-theme device screenshots](#android-device-screenshots) · [Project home](https://huahua-technophile.github.io/PicBranch/) · [简体中文](README.md)
+<p align="center">
+  <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.1">⬇️ 2.1 APK</a>
+  · <a href="#device-preview">🖼️ Preview</a>
+  · <a href="README.md">中文</a>
+</p>
 
-| Feature | What you can do |
-| --- | --- |
-| **Recursive All images view** | Flatten an imported folder or share into one thumbnail grid, then read across subfolders in sequence. |
-| **Local folders and NAS** | Tap the plus icon in the Custom albums top bar to add a local folder or SMB 2/3 share. Browse system albums through their own tab. After scanning, the browser shows a notice if the current folder and its subfolders contain no images. |
-| **Home album ordering** | Albums with the most recently taken photos appear first by default. Change the field and direction using the sort button in the top bar. System albums and Custom albums remember their own choices. |
-| **Sorting and album management** | Photos appear newest first by default, using file modification time when a capture timestamp is missing. Ascending time order means oldest first. The reader follows the selected order. Long-press an album to edit its title, choose a cover, hide a system album, or remove a custom album from the app. |
-| **Immersive reading** | Switch between pages and horizontal or vertical scrolling. Tap the image to reveal the tools. Long-press an album to resume. |
-| **Viewing history** | Use the photo and folder icons in the top bar to switch between the timeline and album groups. The trash icon clears records for a preset or custom date range. Tap a record to reopen the photo. |
-| **Custom covers and themes** | Set cover columns, shape, and visible information. Use a theme, the system accent color, or a custom background. The floating bars sample the page and wallpaper as you scroll. Top-bar actions and bottom-bar icons animate individually as you switch tabs. In-app glass dialogs share fade and scale transitions. |
+## Device preview
 
-## Android device screenshots
+[![PicBranch 2.1 on a Redmi K80 Pro showing the album grid, all-images gallery, and the viewer with its filmstrip](docs/showcase/device-preview.jpg)](docs/showcase/device-preview.jpg)
+
+Tap the image to enlarge it, or open the [album grid](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/media/home.webp), [gallery](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/media/gallery.webp), and [viewer](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/media/reader.webp) separately. The photographs are from the [NASA Image and Video Library](https://images.nasa.gov/).
+
+### Current development branch
+
+[![Three light-theme screens from the current PicBranch development branch: system albums, custom albums, and viewing history](docs/showcase/current-branch-preview.jpg)](docs/showcase/current-branch-preview.jpg)
+
+Open the [system albums](docs/media/system.webp), [custom albums](docs/media/home.webp), and [viewing history](docs/media/history.webp) captures separately.
+
+- The system and custom album views remember separate sort preferences. Pictures are sorted newest first by capture time by default, with file modification time as a fallback. The reader follows the selected order.
+- The Custom albums tab has the add-source control. Long-press an album to manage its title, cover, or visibility. An empty folder shows a notice after scanning.
+- Viewing history offers photo and album views, and lets you choose a range of dates to clear. The app also supports custom covers, a system accent or custom background, and animated changes in the top and bottom bars.
+
+<details>
+<summary>🔎 See the rest of the light-theme screenshots</summary>
 
 <table>
   <thead><tr><th>System albums</th><th>Custom albums</th><th>Recursive gallery</th></tr></thead>
@@ -53,8 +64,19 @@ Open an imported folder and tap **All images** to see photos from every level of
 
 [System album sorting](docs/media/home-album-sort.webp) · [Custom album sorting](docs/media/home-custom-sort.webp)
 
-These light-theme captures show the current source build running on a Redmi K80 Pro. Demo photos are from the [NASA Image and Video Library](https://images.nasa.gov/).
+</details>
 
-PicBranch supports Android 8.0 and later. The APK uses a debug signature. Build with JDK 17, Android SDK Platform 35, and Build Tools 35.0.0. On Windows, run `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')`. On Linux and macOS, run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug`. Follow the [capture guidelines](AGENTS.md) after changing Android screens.
+## One folder, two ways to read it
 
-[2.1 release notes](docs/release-2.1.md) · [Report an issue](https://github.com/HuaHua-Technophile/PicBranch/issues)
+1. Add a folder that contains a couple of subfolders. Use Android's file picker, grant access to a system album, or add an SMB 2 or SMB 3 share you can access.
+2. Open one subfolder to browse by location. Back in the album, choose **All images** to view the same collection across subfolders. The app can switch between thumbnail and list views.
+3. In the viewer, try paged, vertical or horizontal reading, or turn on the filmstrip. After viewing a picture, long-press the album cover to resume when progress tracking is enabled.
+
+🔎 Read the [2.1 user guide](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/usage.md) for cover views, slideshows, EXIF orientation and file actions. Deleting a file can remove the original when the source allows it.
+
+## Install or build
+
+- **Install 2.1.** The debug-signed APK supports Android 8.0 and later. Download the APK and its SHA-256 file together from the [2.1 release](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.1). See the [release verification notes](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/release-2.1.md).
+- **Build the current source.** Use JDK 17, Android SDK Platform 35, and Build Tools 35.0.0. Run `./gradlew assembleDebug testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','testDebugUnitTest','lintDebug')` on Windows.
+
+🧰 [Android build and test runs](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain) · [Architecture](docs/architecture.md) · [Project website](https://huahua-technophile.github.io/PicBranch/) · [Report an issue](https://github.com/HuaHua-Technophile/PicBranch/issues)

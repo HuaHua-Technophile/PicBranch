@@ -2,13 +2,26 @@
 
 <p align="center">
   <a href="https://huahua-technophile.github.io/PicBranch/">
-    <img src="docs/media/hero.jpg" width="1200" alt="图枝 PicBranch 的递归平铺和跨文件夹连续看图">
+    <img src="docs/media/hero.jpg" width="1200" alt="图枝 PicBranch 横幅，右侧展示浅色的递归图库和跨文件夹查看界面">
   </a>
 </p>
 
-图枝是一个 Android 图片浏览器。可以沿文件夹逐级找图，也可以把子目录里的照片放在同一个浏览视图里，接着上一次的进度看。
+**图枝是一款 Android 图片浏览器。** 手机上的相册、自己整理的目录、NAS 上的 SMB 共享，都可以按原来的目录层级看。要连续翻完整个画册，就打开「全部图片」。
 
-[下载 2.1](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.1) · [截图](#android-实机截图) · [校验](#安装与校验) · [English](README.en.md)
+<p align="center">
+  <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.1">⬇️ 2.1 APK</a>
+  · <a href="#android-实机截图">🖼️ 截图</a>
+  · <a href="https://huahua-technophile.github.io/PicBranch/">项目页</a>
+</p>
+
+<p align="center">
+  <a href="#用一个目录试试两种看法">🧭 两种看法</a>
+  · <a href="#安装与校验">🔐 校验</a>
+  · <a href="README.en.md">English</a>
+</p>
+
+> [!TIP]
+> 手边有一个放了两三个子目录的文件夹，就可以试试两种看法。先逐层打开找一张，再切到「全部图片」一路往下翻。两种视图读的是同一批照片。
 
 ## Android 实机截图
 
@@ -20,31 +33,35 @@
 
 截图取自红米 K80 Pro 上的 PicBranch 2.1，样片来自 [NASA 影像档案](https://images.nasa.gov/)。
 
-查看 2.1 发布版原图。 [画册首页](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/media/home.webp) · [全部图片](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/media/gallery.webp) · [查看器](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/media/reader.webp)
+- **画册首页**用封面找刚打开的来源。[看原图](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/media/home.webp)
+- **全部图片**把子目录里的照片连在一块浏览。[看原图](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/media/gallery.webp)
+- **查看器**从胶片带跳到附近的照片，继续看当前画册。[看原图](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/media/reader.webp)
 
 ### 当前开发分支
 
-| 系统相册 | 自定义相册 | 看图历史 |
-| --- | --- | --- |
-| [<img src="docs/media/system.webp" width="250" alt="系统相册画册网格">](docs/media/system.webp) | [<img src="docs/media/home.webp" width="250" alt="自定义相册和顶栏的添加入口">](docs/media/home.webp) | [<img src="docs/media/history.webp" width="250" alt="看图历史与顶栏切换和清除图标">](docs/media/history.webp) |
+浅色实机图包括系统相册、自定义相册和看图历史。这个部分对应当前开发分支，也能在原图中看到新版的排序和外观设置。
 
-- 首页画册和画册内图片默认按拍摄时间从新到旧排列。缺少拍摄时间时使用文件修改时间。系统相册和自定义相册分别记住排序。
-- 在自定义相册顶栏点加号可添加本地文件夹或 SMB 共享。长按画册可编辑标题、更换封面或管理显示。
-- 看图历史支持按图查看、按相册分组和按时段清除记录。点按或横滑切换页面时，顶栏和底栏各自过渡，应用内玻璃弹窗共用进退场动效。
+[![当前开发分支浅色实机图，依次展示系统相册、自定义相册和看图历史](docs/showcase/current-branch-preview.jpg)](docs/showcase/current-branch-preview.jpg)
+
+原图　[系统相册](docs/media/system.webp) · [自定义相册](docs/media/home.webp) · [看图历史](docs/media/history.webp)
+
+- 首页画册和画册内图片默认按拍摄时间从新到旧排列，缺少拍摄时间时使用文件修改时间。系统相册和自定义相册分别记住各自的排序。
+- 在自定义相册顶栏点「＋」，可添加本地文件夹或 SMB 共享。长按画册可编辑标题、更换封面或管理显示。
+- 看图历史支持按图查看、按相册分组及按时段清除。切换页面时，顶栏和底栏各自过渡。玻璃弹窗使用统一的进退场动效。
 
 [系统相册排序](docs/media/home-album-sort.webp) · [自定义相册排序](docs/media/home-custom-sort.webp) · [选择清除历史时段](docs/media/history-clear.webp) · [自定义背景与玻璃栏](docs/media/glass-wallpaper.webp)
 
 ## 从画册到下一张
 
-| 照片在哪里 | 怎么打开 |
-| --- | --- |
-| 手机系统相册 | 按 Android 提示授予照片访问权限，就能看到授权范围内的照片。 |
-| 手机文件夹 | 在首页点右上角 **＋**，添加要看的目录。 |
-| NAS 的 SMB 2/3 共享 | 同样从 **＋** 进入，添加有权访问的共享。 |
+- **系统相册**　按 Android 提示授权，就能看到权限范围内的照片。
+- **本机文件夹**　从首页右上角的 **＋** 打开文件选择器，选一个练习目录。
+- **NAS 共享**　也从 **＋** 开始，添加自己有权访问的 SMB 2/3 共享。
 
 旅行照片按「年份／地点」分了好几层时，有两种看法。逐层打开目录适合直接找某一站。想把整趟照片连续看完，就在导入的目录或共享中进入「全部图片」。它改变的是浏览方式，照片仍留在原来的文件夹里。
 
 打开图片后，可以分页、横向连续看或纵向连续看。点画面中央唤出工具，胶片带与进度条可以分别显示。有阅读记录后，长按画册，选择「继续上次阅读」。手势缩放、留白、EXIF 方向和幻灯片见 [2.1 使用指南](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/usage.md)。
+
+> 确认删除且来源允许写入时，「删除这张图片」会删除原文件。操作前请核对文件名和所在目录。
 
 ## 用一个目录试试两种看法
 
@@ -75,7 +92,14 @@ Get-FileHash -Algorithm SHA256 .\PicBranch-2.1-debug.apk
 
 如果 Android 提示签名冲突，请先确认怎样保留已有设置和阅读记录。[2.1 发布与实机验收](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/release-2.1.md)记录了该版本的检查范围。
 
-> 确认删除且来源允许写入时，「删除这张图片」会删除原文件。操作前请核对文件名和所在目录。
+## 看图时卡在哪里
+
+| 遇到的情况 | 从哪里查起 |
+| --- | --- |
+| 系统相册只看到一部分照片 | 查 Android 给图枝的相册权限。也可以直接用「＋」选一个本地目录。 |
+| 从目录打开只能看当前层 | 返回画册，打开「全部图片」，一起看子目录里的图片。 |
+| 想接着看上一次 | 先确认已经打开过这个画册里的图片，然后长按该画册，选「继续上次阅读」。 |
+| 看到了和这里不同的界面 | 这些截图来自 v2.1。提交问题时附上版本号、来源类型和可以重现的步骤。 |
 
 ## 从当前源码构建
 
@@ -89,7 +113,7 @@ Get-FileHash -Algorithm SHA256 .\PicBranch-2.1-debug.apk
 
 Linux 或 macOS 执行 ./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug。Windows 脚本将 APK 放到 dist/，Gradle 的默认 APK 目录为 app/build/outputs/apk/debug/。
 
-推送到主分支会运行 Android 构建、单元测试和 Lint。调试 APK 可在对应运行的产物中下载。 [Android CI](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
+主分支已配置 Android 构建、单元测试和 Lint。可以在运行记录的产物区找到对应调试 APK。[Android CI](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 
 | 如果你想了解 | 入口 |
 | --- | --- |
