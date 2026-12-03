@@ -5,9 +5,11 @@ import android.widget.ImageView;
 
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.Priority;
+import com.bumptech.glide.Registry;
 import com.bumptech.glide.RequestBuilder;
 import com.bumptech.glide.RequestManager;
 import com.bumptech.glide.load.DataSource;
+import com.bumptech.glide.load.EncodeStrategy;
 import com.bumptech.glide.load.Options;
 import com.bumptech.glide.load.data.DataFetcher;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
@@ -30,6 +32,17 @@ import java.security.MessageDigest;
 /** A model has no address or credential in its diagnostic representation. */
 final class PhotoRequests {
     static final int THUMB_SIZE = 256;
+    // Glide can display Android's animated drawables, but has no resource encoder for them.
+    private static final DiskCacheStrategy ENCODABLE_RESOURCE = new DiskCacheStrategy() {
+        @Override public boolean isDataCacheable(DataSource source) { return false; }
+        @Override public boolean decodeCachedData() { return false; }
+        @Override public boolean decodeCachedResource() { return true; }
+        @Override public boolean isResourceCacheable(boolean alternateKey, DataSource source, EncodeStrategy encoding) {
+            return encoding != EncodeStrategy.NONE
+                    && DiskCacheStrategy.RESOURCE.isResourceCacheable(alternateKey, source, encoding);
+        }
+    };
+
     static final class ThumbDecode extends DownsampleStrategy {
         static final ThumbDecode INSTANCE = new ThumbDecode();
         private ThumbDecode() {}
@@ -126,8 +139,10 @@ final class PhotoRequests {
         epochs=App.get(context).epochs();
         previews = new PreviewVersions(context.getApplicationContext());
         rendering=new dev.picbranch.render.RenderOptions(context);
-        NativePictureDecoder.install(context, Glide.get(context).getRegistry());
-        Glide.get(context).getRegistry().prepend(Photo.class, InputStream.class,
+        Registry registry = Glide.get(context).getRegistry();
+        BoundedExifOrientation.install(registry);
+        NativePictureDecoder.install(context, registry);
+        registry.prepend(Photo.class, InputStream.class,
             new ModelLoaderFactory<Photo, InputStream>() {
                 @Override public ModelLoader<Photo, InputStream> build(MultiModelLoaderFactory factory) {
                     return new ModelLoader<Photo, InputStream>() {
@@ -139,7 +154,7 @@ final class PhotoRequests {
                 }
                 @Override public void teardown() { }
             });
-        Glide.get(context).getRegistry().prepend(Preview.class, InputStream.class,
+        registry.prepend(Preview.class, InputStream.class,
             new ModelLoaderFactory<Preview, InputStream>() {
                 @Override public ModelLoader<Preview, InputStream> build(MultiModelLoaderFactory factory) {
                     return new ModelLoader<Preview, InputStream>() {
@@ -173,8 +188,8 @@ final class PhotoRequests {
     static RequestBuilder<android.graphics.drawable.Drawable> thumbnail(RequestManager manager, Photo photo,
             boolean crop,int width,int height) {
         RequestBuilder<android.graphics.drawable.Drawable> fresh = manager.load(photo).override(width,height)
-            .diskCacheStrategy(DiskCacheStrategy.RESOURCE).dontAnimate();
-        fresh = crop ? fresh.centerCrop().downsample(ThumbDecode.INSTANCE) : fresh.centerInside();
+            .diskCacheStrategy(ENCODABLE_RESOURCE).dontAnimate();
+        fresh = crop ? fresh.optionalCenterCrop().downsample(ThumbDecode.INSTANCE) : fresh.optionalCenterInside();
         boolean raw=rendering!=null && !rendering.exif();
         if(raw)fresh=fresh.set(NativePictureDecoder.MODE,NativePictureDecoder.NATIVE|NativePictureDecoder.THUMB);
         if (photo.modified > 0) return fresh;
@@ -188,8 +203,8 @@ final class PhotoRequests {
     private static RequestBuilder<android.graphics.drawable.Drawable> cached(RequestManager manager, Photo photo,
             String identity, int w, int h, boolean thumb) {
         RequestBuilder<android.graphics.drawable.Drawable> request = manager.load(new Preview(photo,identity)).override(w,h)
-            .diskCacheStrategy(DiskCacheStrategy.RESOURCE).onlyRetrieveFromCache(true).dontAnimate();
-        return thumb ? request.centerCrop().downsample(ThumbDecode.INSTANCE) : request.centerInside();
+            .diskCacheStrategy(ENCODABLE_RESOURCE).onlyRetrieveFromCache(true).dontAnimate();
+        return thumb ? request.optionalCenterCrop().downsample(ThumbDecode.INSTANCE) : request.optionalCenterInside();
     }
     private static RequestListener<android.graphics.drawable.Drawable> recordSuccess(String identity, long generation) {
         return new RequestListener<android.graphics.drawable.Drawable>() {
@@ -212,8 +227,8 @@ final class PhotoRequests {
         int nativeFlags=NativePictureDecoder.NATIVE|(config.exif()?NativePictureDecoder.EXIF:0)
                 |(config.hdr()?NativePictureDecoder.HDR:0)|(config.wide()?NativePictureDecoder.WIDE:0)
                 |(config.legacyPixels()?NativePictureDecoder.SOFTWARE_SAMPLES:0);
-        RequestBuilder<android.graphics.drawable.Drawable> fresh = manager.load(photo).override(size[0], size[1]).centerInside()
-            .diskCacheStrategy(DiskCacheStrategy.RESOURCE).dontAnimate()
+        RequestBuilder<android.graphics.drawable.Drawable> fresh = manager.load(photo).override(size[0], size[1]).optionalCenterInside()
+            .diskCacheStrategy(ENCODABLE_RESOURCE).dontAnimate()
             .listener(listener);
         if(nativeMode)fresh=fresh.dontTransform().set(NativePictureDecoder.MODE,nativeFlags).diskCacheStrategy(DiskCacheStrategy.DATA);
         if(config.legacyPixels())fresh=fresh.disallowHardwareConfig();
