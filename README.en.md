@@ -7,10 +7,11 @@
 **An Android image viewer for nested folders, local albums, and SMB shares.** Open a folder to find a picture by location, or use **All images** to go from one subfolder to the next in a single gallery. Your folder structure stays where you put it.
 
 <p align="center">
-  <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.1">⬇️ 2.1 APK</a>
-  · <a href="#device-preview">🖼️ Preview</a>
-  · <a href="README.md">中文</a>
+  <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.1">⬇️ 2.1 APK</a> · <a href="#device-preview">🖼️ Preview</a><br>
+  <a href="https://huahua-technophile.github.io/PicBranch/">Project site</a> · <a href="README.md">简体中文</a>
 </p>
+
+<a name="android-device-screenshots"></a>
 
 ## Device preview
 
@@ -31,38 +32,11 @@ Open the [system albums](docs/media/system.webp), [custom albums](docs/media/hom
 <details>
 <summary>🔎 See the rest of the light-theme screenshots</summary>
 
-<table>
-  <thead><tr><th>System albums</th><th>Custom albums</th><th>Recursive gallery</th></tr></thead>
-  <tbody><tr>
-    <td><a href="docs/media/system.webp"><img src="docs/media/system.webp" width="260" alt="System albums in the Android light theme"></a></td>
-    <td><a href="docs/media/home.webp"><img src="docs/media/home.webp" width="260" alt="Custom albums with the add-source icon in the top bar"></a></td>
-    <td><a href="docs/media/gallery.webp"><img src="docs/media/gallery.webp" width="260" alt="A recursive grid showing photos from nested folders"></a></td>
-  </tr></tbody>
-</table>
-
-<table>
-  <thead><tr><th>Reader</th><th>Viewing history</th><th>Settings</th></tr></thead>
-  <tbody><tr>
-    <td><a href="docs/media/reader.webp"><img src="docs/media/reader.webp" width="260" alt="An Earth photograph in the reader with filmstrip and progress controls"></a></td>
-    <td><a href="docs/media/history.webp"><img src="docs/media/history.webp" width="260" alt="Viewing history with controls to switch between photos and albums or clear records"></a></td>
-    <td><a href="docs/media/settings.webp"><img src="docs/media/settings.webp" width="260" alt="Settings using the same header and bottom navigation as the library"></a></td>
-  </tr></tbody>
-</table>
-
-<table>
-  <thead><tr><th>Album actions</th><th>Hidden albums</th><th>Sorting</th></tr></thead>
-  <tbody><tr>
-    <td><a href="docs/media/album-menu.webp"><img src="docs/media/album-menu.webp" width="260" alt="The long-press menu for a system album"></a></td>
-    <td><a href="docs/media/hidden.webp"><img src="docs/media/hidden.webp" width="260" alt="Hidden system albums available to restore"></a></td>
-    <td><a href="docs/media/sort.webp"><img src="docs/media/sort.webp" width="260" alt="Sort field and ascending or descending controls"></a></td>
-  </tr></tbody>
-</table>
-
-[Viewing history by album](docs/media/history-albums.webp) · [Choose a date range to clear](docs/media/history-clear.webp) · [No-images notice in the folder browser](docs/media/folder-empty.webp)
-
-[Floating glass bars over a custom background](docs/media/glass-wallpaper.webp) · [Glass dialog over a custom background](docs/media/glass-dialog.webp)
-
-[System album sorting](docs/media/home-album-sort.webp) · [Custom album sorting](docs/media/home-custom-sort.webp)
+- **On the home screens:** [system albums](docs/media/system.webp), [custom albums](docs/media/home.webp), [album actions](docs/media/album-menu.webp), and [hidden albums](docs/media/hidden.webp).
+- **In the reader:** [all-images grid](docs/media/gallery.webp), [full-screen reader](docs/media/reader.webp), and [no-images message](docs/media/folder-empty.webp).
+- **In viewing history:** [photo timeline](docs/media/history.webp), [history by album](docs/media/history-albums.webp), and [choose a date range to clear](docs/media/history-clear.webp).
+- **Appearance and order:** [settings](docs/media/settings.webp), [sort a gallery](docs/media/sort.webp), [sort system albums](docs/media/home-album-sort.webp), and [sort custom albums](docs/media/home-custom-sort.webp).
+- **Custom backgrounds:** [floating bars on wallpaper](docs/media/glass-wallpaper.webp) and [glass dialog on wallpaper](docs/media/glass-dialog.webp).
 
 </details>
 

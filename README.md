@@ -9,15 +9,9 @@
 **图枝是一款 Android 图片浏览器。** 手机上的相册、自己整理的目录、NAS 上的 SMB 共享，都可以按原来的目录层级看。要连续翻完整个画册，就打开「全部图片」。
 
 <p align="center">
-  <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.1">⬇️ 2.1 APK</a>
-  · <a href="#android-实机截图">🖼️ 截图</a>
-  · <a href="https://huahua-technophile.github.io/PicBranch/">项目页</a>
-</p>
-
-<p align="center">
-  <a href="#用一个目录试试两种看法">🧭 两种看法</a>
-  · <a href="#安装与校验">🔐 校验</a>
-  · <a href="README.en.md">English</a>
+  <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.1">⬇️ 2.1 APK</a> · <a href="#android-实机截图">🖼️ 截图</a><br>
+  <a href="#用一个目录试试两种看法">🧭 两种看法</a> · <a href="#安装与校验">🔐 校验</a><br>
+  <a href="https://huahua-technophile.github.io/PicBranch/">项目页</a> · <a href="README.en.md">English</a>
 </p>
 
 > [!TIP]
@@ -52,6 +46,8 @@
 [系统相册排序](docs/media/home-album-sort.webp) · [自定义相册排序](docs/media/home-custom-sort.webp) · [选择清除历史时段](docs/media/history-clear.webp) · [自定义背景与玻璃栏](docs/media/glass-wallpaper.webp)
 
 ## 从画册到下一张
+
+以下操作以 2.1 发布版为例。开发分支的添加入口在「自定义相册」顶栏。
 
 - **系统相册**　按 Android 提示授权，就能看到权限范围内的照片。
 - **本机文件夹**　从首页右上角的 **＋** 打开文件选择器，选一个练习目录。
@@ -99,7 +95,7 @@ Get-FileHash -Algorithm SHA256 .\PicBranch-2.1-debug.apk
 | 系统相册只看到一部分照片 | 查 Android 给图枝的相册权限。也可以直接用「＋」选一个本地目录。 |
 | 从目录打开只能看当前层 | 返回画册，打开「全部图片」，一起看子目录里的图片。 |
 | 想接着看上一次 | 先确认已经打开过这个画册里的图片，然后长按该画册，选「继续上次阅读」。 |
-| 看到了和这里不同的界面 | 这些截图来自 v2.1。提交问题时附上版本号、来源类型和可以重现的步骤。 |
+| 看到了和这里不同的界面 | 先区分上方的 2.1 发布版截图和当前开发分支截图。提交问题时附上版本号、来源类型和可以重现的步骤。 |
 
 ## 从当前源码构建
 
