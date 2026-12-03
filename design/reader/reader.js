@@ -23,22 +23,22 @@ const defaults={home:"albums",grid:"grid",film:true,seek:false,info:false,templa
 Object.assign(defaults,{showLast:true,showName:true,showPath:true,showCount:true,cropCover:true,overlayText:false});
 const storageKey="picbranch-one-reader-v2.1";
 let cache={};try{cache=JSON.parse(localStorage.getItem(storageKey)||localStorage.getItem("picbranch-one-reader-v2")||"{}")||{}}catch{}
-const opt=Object.assign({},defaults,cache.opt||{}), history=cache.marks||{}, badges=cache.badges||{}, rotations=cache.rotations||{}, deleted=new Set(cache.deleted||[]);
+const opt=Object.assign({},defaults,cache.opt||{}), history=cache.marks||{}, badges=cache.badges||{}, rotations=cache.rotations||{}, deleted=new Set(cache.deleted||[]), orders=cache.orders||{};
 if(!["contain","width","height","cover","stretch"].includes(opt.fit))opt.fit="contain";
-const persist=()=>{try{localStorage.setItem(storageKey,JSON.stringify({opt,marks:history,badges,rotations,deleted:[...deleted]}))}catch{}};
+const persist=()=>{try{localStorage.setItem(storageKey,JSON.stringify({opt,marks:history,badges,rotations,orders,deleted:[...deleted]}))}catch{}};
 if(cache.opt && Object.hasOwn(cache.opt,"fit") && cache.opt.fit!==opt.fit)persist();
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const btn=(a,label,extra="",cl="quiet")=>'<button type="button" data-act="'+a+'" class="'+cl+'" '+extra+'>'+label+'</button>';
 const img=(p)=>'<img src="'+esc(p.url)+'" alt="'+esc(p.title)+'" draggable="false">';
-const album=()=>groups.find(g=>g.id===s.album)||groups[0], items=()=>album().items.filter(p=>!deleted.has(p.id)), photo=()=>items()[s.pos];
-const s={page:"home",album:"earth",pos:0,chrome:false,from:"home",play:false,zoom:1,rand:[],randAt:-1,randDeck:[],folder:"",flat:false,localAngle:0};
+const album=()=>groups.find(g=>g.id===s.album)||groups[0], items=()=>scopePhotos(album(),s.folder,s.flat), photo=()=>items()[s.pos];
+const s={page:"home",album:"earth",pos:0,chrome:false,from:"home",viewerReturn:"grid",play:false,zoom:1,rand:[],randAt:-1,randDeck:[],folder:"",flat:false,localAngle:0};
 const explorerScroll=new Map();
 const explorerKey=()=>JSON.stringify([s.album,s.folder,s.flat,opt.grid]);
 function rememberExplorer(){if(s.page==="grid")explorerScroll.set(explorerKey(),scrollY)}
 function restoreExplorer(){const key=explorerKey();requestAnimationFrame(()=>{if(s.page==="grid"&&explorerKey()===key)window.scrollTo(0,explorerScroll.get(key)||0)})}
 const data=new Map(), colors=new Map(), sizes=window.sampleInfo||{}, sessions={};
 let timeout=0,observer=null,single=0,liveRange=false,fontFace=null;
-const tag=(o)=>{const n=o.items.filter(p=>!deleted.has(p.id)).length,m=history[o.id];return m&&badges[o.id]!==false&&n?'上次 '+Math.min(m.pos+1,n)+' / '+n:''};
+const tag=(o)=>{const m=history[o.id],n=m?.total??groupCount(o);return m&&badges[o.id]!==false&&n?'上次 '+Math.min(m.pos+1,n)+' / '+n:''};
 const template=(fmt,d)=>fmt.replace(/\$\{(folder|file|page|total|sep|pathname|width|height|filesize)\}/g,(_,k)=>d[k]??"—");
 const relativeDir=(g,p)=>g.dirs[p.id]||"";
 const parentDir=dir=>dir.split("/").slice(0,-1).join("/");
@@ -47,7 +47,23 @@ function fields(p){
   const g=album(),dir=relativeDir(g,p);
   return {folder:dir.split("/").pop()||g.name,file:p.file,page:s.pos+1,total:items().length,sep:opt.sep,pathname:[g.path,dir,p.file].filter(Boolean).join("/"),width:measured.w||info.width||p.width,height:measured.h||info.height||p.height,filesize:info.bytes||(p.id==="alpha"?atob(p.url.split(",")[1]).length:undefined)};
 }
-function mark(){const p=photo();if(!p)return;history[s.album]={id:p.id,pos:s.pos};persist()}
+const orderFields=[["original","原始顺序"],["name","名称"],["date","拍摄时间"],["size","大小"]];
+const albumOrder=g=>orders[g.id]||{field:"original",descending:false};
+function scopePhotos(g,folder,recursive){
+ const images=g.items.filter(p=>{
+   if(deleted.has(p.id))return false;
+   const path=relativeDir(g,p);
+   return recursive?(!folder||path===folder||path.startsWith(folder+"/")):path===folder;
+ });
+ const {field,descending}=albumOrder(g);
+ const value=p=>field==="name"?p.file:field==="date"?p.date||"":sizes[p.id]?.bytes||0;
+ if(field==="original")return descending?images.reverse():images;
+ return images.sort((a,b)=>{
+   const x=value(a),y=value(b),compared=typeof x==="number"?x-y:x.localeCompare(y,"zh-CN",{numeric:true});
+   return (descending?-compared:compared)||a.file.localeCompare(b.file,"zh-CN",{numeric:true});
+ });
+}
+function mark(){const p=photo();if(!p)return;history[s.album]={id:p.id,pos:s.pos,total:items().length,folder:s.folder,recursive:s.flat};persist()}
 function showDialog(title,inside){body.innerHTML='<div class="sheet-title"><h2>'+esc(title)+'</h2>'+btn("close","×",'aria-label="关闭"',"")+'</div>'+inside;if(!sheet.open)sheet.showModal()}
 function groupCount(g){return g.items.filter(p=>!deleted.has(p.id)).length}
 const brand='<div class="word"><span aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="none" stroke="#efd495" stroke-width="3" stroke-linecap="round" d="M13 34L31 16M21 26V16M25 22H35"/></svg></span>图枝</div>';
@@ -102,19 +118,35 @@ function children(g,dir){
  return {files,folders:[...folders.values()].sort((a,b)=>a.name.localeCompare(b.name,"zh-CN"))};
 }
 function renderGrid(){
- const g=album(),asList=opt.grid==="list",{files,folders}=s.flat?{files:items(),folders:[]}:children(g,s.folder);
+ const g=album(),asList=opt.grid==="list",files=items(),folders=s.flat?[]:children(g,s.folder).folders;
+ const hierarchy=s.folder?s.folder.split("/"):[];
+ const crumbs=[g.name,...hierarchy].map((part,i)=>{
+   const dir=hierarchy.slice(0,i).join("/"),current=i===hierarchy.length;
+   return btn("crumb",esc(part),'data-dir="'+esc(dir)+'"'+(current?' aria-current="location"':""));
+ }).join('<span aria-hidden="true">/</span>');
+ const fileMeta=p=>[p.date, sizes[p.id]?.bytes?Math.round(sizes[p.id].bytes/1024)+" KB":""].filter(Boolean).join(" · ");
+ const relativeFolder=p=>relativeDir(g,p).slice(s.folder?s.folder.length+1:0)||"当前文件夹";
+ const {field,descending}=albumOrder(g);
+ const orderText=orderFields.find(([key])=>key===field)?.[1]||orderFields[0][1];
  const entryClass=asList?"listitem":"tile";
  const dirs=folders.map(d=>btn("folder",
    '<span class="folder-cover">'+img(d.cover)+'<i aria-hidden="true"></i></span><span class="entry-text"><b>'+esc(d.name)+
    '</b><small>文件夹 · '+d.count+' 张</small></span>','data-dir="'+esc(d.id)+'" aria-label="打开文件夹 '+esc(d.name)+'"',entryClass+' folder-item')).join("");
  const images=files.map(p=>btn("open",img(p)+'<span class="entry-text"><b>'+esc(p.file)+'</b>'+
-   (asList?'<small>'+esc(p.title)+'</small>':'')+'</span>','data-id="'+p.id+'" aria-label="查看 '+esc(p.file)+'"',entryClass+' file-item')).join("");
- root.innerHTML='<div class="screen explorer" data-album="'+g.id+'" data-dir="'+esc(s.folder)+'" data-flat="'+s.flat+'">'+mast()+
-   '<div class="crumb">'+btn("back",s.flat?"‹ 返回文件夹":s.folder?"‹ 上一级":"‹ 我的画册")+'<span>'+esc([g.path,s.flat?"全部图片":s.folder].filter(Boolean).join("/"))+'</span>'+
-   btn("album-menu","画册选项",'data-album="'+g.id+'"')+'</div><div class="heading"><div><h1>'+esc(s.flat?"全部图片":s.folder.split("/").pop()||g.name)+
-   '</h1><p>'+(s.flat?'含子目录 · ':folders.length+' 个文件夹 · ')+files.length+' 张图片</p></div><div class="home-controls">'+
-   (!s.flat&&g.group==="imported"?btn("all-pictures","全部图片"):"")+switcher("grid",[["grid","缩略图"],["list","列表"]])+'</div>'+
-   '</div><div class="'+(asList?'list':'contact')+'">'+dirs+images+'</div>'+(!folders.length&&!files.length?'<p>当前文件夹没有内容。</p>':'')+'</div>';
+   (asList&&fileMeta(p)?'<small>'+esc(fileMeta(p))+'</small>':'')+
+   (s.flat?'<small class="image-folder">'+esc(relativeFolder(p))+'</small>':'')+
+   '</span>','data-id="'+p.id+'" aria-label="查看 '+esc(p.file)+(s.flat?"，"+esc(relativeFolder(p)):"")+'"',entryClass+' file-item')).join("");
+ const scope=g.group==="imported"?'<div class="explorer-scope" aria-label="浏览范围">'+
+   btn("folder-view","按文件夹",'aria-pressed="'+!s.flat+'"')+btn("all-pictures","遍历图片",'aria-pressed="'+s.flat+'"')+'</div>':"";
+ root.innerHTML='<div class="screen explorer" data-album="'+g.id+'" data-dir="'+esc(s.folder)+'" data-flat="'+s.flat+'">'+
+   '<header class="explorer-bar">'+btn("back","‹",'aria-label="'+(s.flat?"返回文件夹":s.folder?"上一级":"我的画册")+'"')+
+   '<h1>'+esc(hierarchy.at(-1)||g.name)+'</h1>'+btn("set",asList?"缩略图":"列表",'data-key="grid" data-val="'+(asList?"grid":"list")+'"')+
+   btn("explorer-sort","排序",'aria-label="排序 '+esc(orderText)+" "+(descending?"倒序":"正序")+'"')+'</header>'+
+   '<nav class="explorer-path" aria-label="目录路径">'+crumbs+'</nav>'+scope+
+   '<p class="explorer-count">'+(s.flat?"含子文件夹 · ":folders.length+" 个文件夹 · ")+files.length+' 张图片</p>'+
+   '<div class="'+(asList?'list':'contact')+'">'+dirs+images+'</div>'+(!folders.length&&!files.length?'<p>当前范围没有图片或文件夹。</p>':'')+'</div>';
+ const path=root.querySelector(".explorer-path");
+ path.scrollLeft=path.scrollWidth;
 }
 const row=(label,control)=>'<label class="row"><span>'+label+'</span>'+control+'</label>';
 const sel=(k,label,choices)=>row(label,'<select data-opt="'+k+'">'+choices.map(([v,n])=>'<option value="'+esc(v)+'" '+(String(opt[k])===String(v)?'selected':'')+'>'+n+'</option>').join("")+'</select>');
@@ -238,16 +270,22 @@ function step(d,auto=false,forced=false){
  if(opt.edge==="folder"){
    const folders=[...new Set(list.map(p=>relativeDir(album(),p)))],at=folders.indexOf(relativeDir(album(),photo())),target=folders[at+d];
    if(target!==undefined){const order=d>0?list:[...list].reverse();gotoId(order.find(q=>relativeDir(album(),q)===target).id)}
-   else {const albums=groups.filter(g=>groupCount(g)>0),next=albums[albums.indexOf(album())+d];if(next){s.album=next.id;const target=items()[d>0?0:items().length-1];s.flat=false;s.folder=relativeDir(next,target);gotoId(target.id,true)}}
+   else if(album().group==="system"){const albums=groups.filter(g=>g.group==="system"&&groupCount(g)>0),next=albums[albums.indexOf(album())+d];if(next){s.album=next.id;s.folder="";s.flat=false;const target=items()[d>0?0:items().length-1];gotoId(target.id,true)}}
  }
 }
-function openPhoto(id){rememberExplorer();s.page="viewer";s.chrome=false;s.rand=[];s.randAt=-1;gotoId(id,true,false)}
-function back(){if(sheet.open){sheet.close();return}clearTimeout(timeout);s.play=false;
- if(s.page==="viewer")s.page="grid";else if(s.page==="grid"&&s.flat)s.flat=false;
+function openPhoto(id,returnTo="grid"){rememberExplorer();s.viewerReturn=returnTo;s.page="viewer";s.chrome=false;s.rand=[];s.randAt=-1;gotoId(id,true,false)}
+function back(){if(sheet.open){sheet.close();return}clearTimeout(timeout);s.play=false;rememberExplorer();
+ if(s.page==="viewer")s.page=s.viewerReturn;else if(s.page==="grid"&&s.flat)s.flat=false;
  else if(s.page==="grid"&&s.folder)s.folder=parentDir(s.folder);else if(s.page==="settings")s.page=s.from;else s.page="home";
  render();if(s.page==="grid")restoreExplorer()}
-function library(g,resume=false){s.album=g.id;s.folder="";s.flat=false;s.pos=0;s.page="grid";const m=history[g.id],p=m&&items().find(x=>x.id===m.id);
- if(resume&&p){s.folder=relativeDir(g,p);openPhoto(p.id)}else{render();restoreExplorer()}}
+function library(g,resume=false){s.album=g.id;s.folder="";s.flat=false;s.pos=0;s.page="grid";const m=history[g.id];
+ if(resume&&m){
+   s.folder=m.folder||"";s.flat=g.group==="imported"&&(m.recursive??true);
+   if(items().some(p=>p.id===m.id)){openPhoto(m.id,"home");return}
+   s.folder="";s.flat=false;
+ }
+ render();restoreExplorer()
+}
 function albumMenu(id){const g=groups.find(x=>x.id===id),m=history[id],resumable=m&&g.items.some(p=>p.id===m.id&&!deleted.has(p.id));
  showDialog(g.name,'<div class="actions">'+btn("browse","打开资源管理器",'data-album="'+id+'"')+
    (resumable?btn("resume","继续上次阅读",'data-album="'+id+'"'):"")+
@@ -268,13 +306,28 @@ document.addEventListener("change",e=>{const t=e.target,k=t.dataset.opt;if(t.id=
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act;
  if(a==="settings"){if(s.page!=="settings"){s.from=s.page;s.page="settings";render()}return}
  if(a==="back"){back();return}if(a==="close"){sheet.close();return}
- if(a==="set"){setValue(b.dataset.key,b.dataset.val);render();return}
+ if(a==="set"){rememberExplorer();setValue(b.dataset.key,b.dataset.val);render();restoreExplorer();return}
  if(a==="album"||a==="browse"||a==="resume"){if(sheet.open)sheet.close();library(groups.find(g=>g.id===b.dataset.album),a==="resume");return}
  if(a==="home-display"){showDialog("首页显示",homeDisplay());return}
  if(a==="album-menu"){albumMenu(b.dataset.album);return}
  if(a==="badge"){badges[b.dataset.album]=badges[b.dataset.album]===false;persist();sheet.close();render();return}
- if(a==="folder"){rememberExplorer();s.folder=b.dataset.dir;render();restoreExplorer();return}
- if(a==="all-pictures"){rememberExplorer();s.flat=true;render();restoreExplorer();return}
+ if(a==="folder"||a==="crumb"){
+   rememberExplorer();
+   if(a==="folder"||s.folder===b.dataset.dir)s.flat=false;
+   s.folder=b.dataset.dir;render();restoreExplorer();return
+ }
+ if(a==="all-pictures"||a==="folder-view"){rememberExplorer();s.flat=a==="all-pictures";render();restoreExplorer();return}
+ if(a==="explorer-sort"){
+   const {field,descending}=albumOrder(album());
+   showDialog("排序",'<div class="actions">'+orderFields.map(([key,label])=>btn("choose-order",label,'data-val="'+key+'" aria-pressed="'+(key===field)+'"')).join("")+'</div>'+
+     '<div class="actions">'+btn("choose-direction","正序",'data-val="asc" aria-pressed="'+!descending+'"')+btn("choose-direction","倒序",'data-val="desc" aria-pressed="'+descending+'"')+'</div>');
+   return
+ }
+ if(a==="choose-order"||a==="choose-direction"){
+   rememberExplorer();const current=albumOrder(album());
+   orders[s.album]=a==="choose-order"?{...current,field:b.dataset.val}:{...current,descending:b.dataset.val==="desc"};
+   persist();sheet.close();render();restoreExplorer();return
+ }
  if(a==="open"){openPhoto(b.dataset.id);return}if(a==="jump"){gotoId(b.dataset.id,true);return}
  if(a==="prev"||a==="next"){step(a==="next"?1:-1);return}
  if(a==="hide"){if(sheet.open)sheet.close();s.chrome=!s.chrome;renderViewerChrome();return}

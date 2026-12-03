@@ -352,6 +352,26 @@ public final class AppearanceNavigationDeviceTest {
         }
     }
 
+    @Test public void openFontChooserReturnsWithTheSettingsPageAfterRecreation()throws Exception{
+        Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        DeviceUi.foreground();
+        try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(intent(app,MainActivity.class))){
+            screen.onActivity(a->a.selectTab(HomeNavigation.SETTINGS));
+            await(screen,"设置页已布局",a->settingLabel(a,"软件字体").isLaidOut());
+            screen.onActivity(a->clickRow(a,"软件字体"));
+            await(screen,"字体选择已打开",AppearanceNavigationDeviceTest::fontChooserShown);
+            screen.recreate();
+            await(screen,"重建后仍打开字体选择",a->description(dock(a),"设置").isSelected() && fontChooserShown(a));
+        }
+    }
+
+    private static boolean fontChooserShown(MainActivity activity){
+        View main=activity.getWindow().getDecorView();
+        return WindowInspector.getGlobalWindowViews().stream().anyMatch(window->window!=main && window.isShown() &&
+                find(window,view->view instanceof TextView label && label.isShown() &&
+                        "导入 TTF / OTF / TTC…".contentEquals(label.getText()))!=null);
+    }
+
     @Test public void horizontalSwipeMovesOneTabAndKeepsOnlyOnePageVisible()throws Exception{
         Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
         DeviceUi.foreground();

@@ -145,7 +145,7 @@ public class SystemShelfTest {
             while(!clicked[0] && SystemClock.uptimeMillis()<until){
                 screen.onActivity(a->{
                     View record=find(a.getWindow().getDecorView(),v->v.isShown() && v.isClickable()
-                            && String.valueOf(v.getContentDescription()).contains("，"+title+" · "));
+                            && String.valueOf(v.getContentDescription()).startsWith("test-0.png，"+title+"，"));
                     if(record!=null && record.isLaidOut()){
                         ThemeDeviceTest.assertPanelLightweight(record);
                         clicked[0]=record.performClick();

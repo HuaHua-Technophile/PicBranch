@@ -11,6 +11,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import androidx.core.view.ViewCompat;
 import java.util.function.IntConsumer;
 
 /** Shared library background and glass chrome for the tabs and the reader's settings entry. */
@@ -41,7 +42,9 @@ final class LibraryFrame extends FrameLayout {
         content.setPadding(dp(12),0,dp(12),0);
         scene.addView(content,new LayoutParams(-1,-1,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
         chrome=new CappedFrame();
-        chrome.setPadding(dp(8),0,dp(8),0);
+        int screenWidth=getResources().getConfiguration().screenWidthDp;
+        int chromeGutter=dp(screenWidth>=380?15:8);
+        chrome.setPadding(chromeGutter,0,chromeGutter,0);
         // The inset sets the bar position. Its elevation shadow can extend into the gutter.
         chrome.setClipToPadding(false);
         chrome.setClipChildren(false);
@@ -52,8 +55,8 @@ final class LibraryFrame extends FrameLayout {
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setMinimumHeight(dp(48));
         header.setPadding(dp(9),0,dp(6),0);
-        header.setElevation(dp(5));
-        boolean showMark=getResources().getConfiguration().screenWidthDp>=350;
+        header.setElevation(dp(3));
+        boolean showMark=screenWidth>=350;
         if(showMark){
             ImageView mark=new ImageView(host);
             mark.setImageResource(R.drawable.ic_branch);
@@ -68,8 +71,9 @@ final class LibraryFrame extends FrameLayout {
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams brand=new LinearLayout.LayoutParams(0,-2,1);
-        if(showMark)brand.setMarginStart(dp(6));
+        if(showMark)brand.setMarginStart(dp(8));
         header.addView(title,brand);
+        ViewCompat.setAccessibilityHeading(title,true);
         LayoutParams top=new LayoutParams(-1,-2,Gravity.TOP);
         top.topMargin=dp(4);
         chrome.addView(header,top);
@@ -81,7 +85,7 @@ final class LibraryFrame extends FrameLayout {
         dock.backdrop(scene);
         chrome.addView(dock,bottom);
     }
-    int topInset(){return Math.max(dp(54),header.getHeight()+dp(7));}
+    int topInset(){return Math.max(dp(64),header.getHeight()+dp(16));}
 
     private class CappedFrame extends FrameLayout {
         CappedFrame(){super(LibraryFrame.this.getContext());}

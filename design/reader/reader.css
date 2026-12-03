@@ -54,6 +54,17 @@ dialog{padding:0;max-width:min(580px,96vw);width:100%;max-height:83dvh;backgroun
 .folder-cover i::before{position:absolute;content:"";top:-4px;left:0;width:10px;height:4px;background:#edf4e7;border-radius:3px 3px 0 0}
 .explorer .listitem .folder-cover{width:66px;height:48px;border-radius:5px;flex:none}.explorer .listitem .entry-text{flex:1}
 .explorer .folder-item:hover,.explorer .file-item:hover{outline:1px solid var(--accent);outline-offset:-1px}
+.explorer-bar{display:flex;align-items:center;gap:6px;min-height:60px;border-bottom:1px solid var(--line)}
+.explorer-bar h1{flex:1;min-width:0;margin:0;font-size:clamp(19px,4.5vw,25px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.explorer-bar button,.explorer-path button,.explorer-scope button{min-height:44px;min-width:44px}
+.explorer-bar [data-act="back"]{font-size:26px}
+.explorer-path{display:flex;align-items:center;white-space:nowrap;overflow-x:auto;scrollbar-width:thin;color:var(--sub);min-height:50px}
+.explorer-path button{flex:none;padding-inline:10px}
+.explorer-path [aria-current="location"]{color:var(--accent);font-weight:650}
+.explorer-scope{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border:1px solid var(--line);border-radius:13px;background:var(--surface)}
+.explorer-scope [aria-pressed="true"],.actions [aria-pressed="true"]{color:var(--accent);background:var(--soft);border-radius:9px;font-weight:650}
+.explorer-count{font-size:12px;color:var(--sub);margin:10px 0}
+.explorer .image-folder{color:var(--accent)}
 .viewer .frame,.viewer-ui{position:absolute;inset:0;width:100%;height:100%}
 .viewer-ui{z-index:2;pointer-events:none}.viewer-ui .restore-ui,.viewer-head,.viewer-bottom{pointer-events:auto}
 .viewer-ui .viewer-head{position:absolute;inset:0 0 auto;padding-top:max(6px,env(safe-area-inset-top));background:rgba(0,0,0,.78)}

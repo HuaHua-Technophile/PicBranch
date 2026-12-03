@@ -34,6 +34,7 @@ final class LegacySampler {
             int ticket=epoch;
             RectF rect=new RectF(bounds);
             start=()->{
+                start=null;
                 if(ticket!=epoch || source!=b || b.isRecycled() || !view.isAttachedToWindow())return;
                 if(sourcePixels==null){
                     SoftwarePixels.Data prepared=SoftwarePixels.find(b);
@@ -59,6 +60,7 @@ final class LegacySampler {
     }
     private void render(int ticket,int[] data,int sw,int sh,float bx,float by,Matrix inverse,RectF rect,
                         int radius,int gamma,String filter){
+        if(ticket!=epoch)return;
         double k=Math.min(1,Math.sqrt(640_000d/Math.max(1,rect.width()*rect.height())));
         int w=Math.max(1,(int)Math.ceil(rect.width()*k)),h=Math.max(1,(int)Math.ceil(rect.height()*k));
         int[] dst=new int[w*h],lut=PixelKernel.toneTable(gamma,!filter.equals("none"));
@@ -82,8 +84,21 @@ final class LegacySampler {
         }
         if(ticket!=epoch)return;
         Bitmap result=Bitmap.createBitmap(dst,w,h,Bitmap.Config.ARGB_8888);
-        view.post(()->{if(ticket==epoch){frame=result;view.invalidate();}else result.recycle();});
+        view.post(()->{
+            if(ticket==epoch){queued=null;frame=result;view.invalidate();}
+            else result.recycle();
+        });
     }
-    private void cancel(){epoch++;if(start!=null)view.removeCallbacks(start);if(queued!=null)WORKER.remove(queued);}
+    void pause() {
+        if(start==null && queued==null)return;
+        cancel();
+        // An unchanged viewport still needs a new request once it settles.
+        lastGamma=-1;
+    }
+    private void cancel(){
+        epoch++;
+        if(start!=null){view.removeCallbacks(start);start=null;}
+        if(queued!=null){WORKER.remove(queued);queued=null;}
+    }
     void clear(){cancel();frame=null;source=null;sourcePixels=null;}
 }

@@ -1,0 +1,188 @@
+package dev.picbranch;
+
+import android.app.AlertDialog;
+import android.graphics.Typeface;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.CheckBox;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.Switch;
+import android.widget.TextView;
+import androidx.core.view.ViewCompat;
+import dev.picbranch.ExplorerDisplay.Field;
+import java.util.EnumSet;
+import java.util.StringJoiner;
+
+/** Edits display preferences with a text-only preview. Rows consume the applied values. */
+final class ExplorerDisplayOptions {
+    static final String TITLE="资源管理器显示";
+
+    private final BranchActivity host;
+    private final ExplorerDisplay display;
+    private final EnumSet<Field> selected=EnumSet.noneOf(Field.class);
+    private final TextView sampleName,sampleDetails;
+    private int titleSize,detailSize;
+
+    private ExplorerDisplayOptions(BranchActivity host){
+        this.host=host;
+        display=new ExplorerDisplay(host);
+        selected.addAll(display.fields());
+        titleSize=display.titleSp();
+        detailSize=display.detailSp();
+        sampleName=text("海岸 · 冬日.webp",titleSize,R.color.pb_text);
+        sampleName.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        sampleDetails=text("",detailSize,R.color.pb_secondary);
+    }
+
+    static AlertDialog show(BranchActivity host,Runnable onChanged){
+        return new ExplorerDisplayOptions(host).dialog(onChanged);
+    }
+
+    private AlertDialog dialog(Runnable onChanged){
+        LinearLayout content=new LinearLayout(host);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPaddingRelative(dp(20),dp(12),dp(20),dp(8));
+        ScrollView viewport=new ScrollView(host);
+        viewport.setFillViewport(true);
+        viewport.addView(content);
+
+        LinearLayout preview=new LinearLayout(host);
+        preview.setOrientation(LinearLayout.VERTICAL);
+        preview.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        preview.setPaddingRelative(dp(12),dp(10),dp(12),dp(10));
+        preview.setBackground(GlassPane.surface(host,12,GlassPane.Layer.CONTROL));
+        preview.addView(sampleName,new LinearLayout.LayoutParams(-1,-2));
+        preview.addView(sampleDetails,new LinearLayout.LayoutParams(-1,-2));
+        content.addView(preview,new LinearLayout.LayoutParams(-1,-2));
+        updatePreview();
+
+        addSizeControl(content,"名称字号",true,ExplorerDisplay.TITLE_MIN,ExplorerDisplay.TITLE_MAX);
+        addSizeControl(content,"详情字号",false,ExplorerDisplay.DETAIL_MIN,ExplorerDisplay.DETAIL_MAX);
+
+        TextView fieldsHeader=text("文件详情",15,R.color.pb_text);
+        fieldsHeader.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        fieldsHeader.setPadding(0,dp(9),0,dp(2));
+        ViewCompat.setAccessibilityHeading(fieldsHeader,true);
+        content.addView(fieldsHeader,new LinearLayout.LayoutParams(-1,-2));
+        TextView coverage=text("用于缩略图和文件列表。来源未提供的字段会隐藏。",13,R.color.pb_secondary);
+        coverage.setPadding(0,0,0,dp(5));
+        content.addView(coverage,new LinearLayout.LayoutParams(-1,-2));
+
+        Field[] fields=Field.values();
+        var configuration=host.getResources().getConfiguration();
+        int columns=configuration.screenWidthDp>=360 && configuration.fontScale<=1.2f?2:1;
+        for(int first=0;first<fields.length;first+=columns){
+            LinearLayout row=new LinearLayout(host);
+            content.addView(row,new LinearLayout.LayoutParams(-1,-2));
+            for(int i=first;i<Math.min(first+columns,fields.length);i++){
+                Field field=fields[i];
+                CheckBox check=new CheckBox(host);
+                check.setText(field.label());
+                check.setTextColor(host.ink(R.color.pb_text));
+                check.setTextSize(14);
+                check.setMinHeight(dp(48));
+                check.setChecked(selected.contains(field));
+                check.setOnCheckedChangeListener((view,checked)->{
+                    if(checked)selected.add(field);else selected.remove(field);
+                    updatePreview();
+                });
+                row.addView(check,new LinearLayout.LayoutParams(0,-2,1));
+            }
+            if(columns==2 && first+1==fields.length)row.addView(new View(host),new LinearLayout.LayoutParams(0,0,1));
+        }
+
+        Switch videos=new Switch(host);
+        videos.setText("画册显示视频");
+        videos.setTextColor(host.ink(R.color.pb_text));
+        videos.setTextSize(15);
+        videos.setMinHeight(dp(48));
+        videos.setChecked(display.includeVideos());
+        content.addView(videos,new LinearLayout.LayoutParams(-1,-2));
+        TextView videoScope=text("开启后，遍历结果和系统相册会显示可访问的视频。",13,R.color.pb_secondary);
+        content.addView(videoScope,new LinearLayout.LayoutParams(-1,-2));
+
+        AlertDialog dialog=Appearance.dialog(host).setTitle(TITLE).setView(viewport)
+                .setNegativeButton("取消",null).setPositiveButton("应用",(d,button)->{
+                    if(selected.equals(display.fields()) && titleSize==display.titleSp() && detailSize==display.detailSp()
+                            && videos.isChecked()==display.includeVideos())return;
+                    display.save(selected,titleSize,detailSize,videos.isChecked());
+                    if(onChanged!=null)onChanged.run();
+                }).create();
+        dialog.show();
+        Appearance.styleDialog(host,dialog);
+        return dialog;
+    }
+
+    private void addSizeControl(LinearLayout content,String name,boolean title,int min,int max){
+        var configuration=host.getResources().getConfiguration();
+        boolean stack=configuration.fontScale>1.4f || configuration.screenWidthDp<330;
+        LinearLayout control=new LinearLayout(host);
+        control.setOrientation(stack?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);
+        control.setGravity(Gravity.CENTER_VERTICAL);
+        TextView label=text(name,14,R.color.pb_text);
+        label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        control.addView(label,new LinearLayout.LayoutParams(-2,-2));
+
+        LinearLayout row=new LinearLayout(host);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(48));
+        control.addView(row,new LinearLayout.LayoutParams(stack?-1:0,-2,stack?0:1));
+        SeekBar range=new SeekBar(host);
+        range.setMin(min);
+        range.setMax(max);
+        range.setProgress(title?titleSize:detailSize);
+        range.setKeyProgressIncrement(1);
+        range.setContentDescription(name);
+        ViewCompat.setStateDescription(range,range.getProgress()+" sp");
+        range.setMinimumHeight(dp(48));
+        row.addView(range,new LinearLayout.LayoutParams(0,-2,1));
+        TextView value=text(range.getProgress()+" sp",13,R.color.pb_secondary);
+        value.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
+        value.setMinimumWidth(dp(39));
+        value.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        row.addView(value,new LinearLayout.LayoutParams(-2,-2));
+        range.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            @Override public void onProgressChanged(SeekBar bar,int progress,boolean fromUser){
+                if(title)titleSize=progress;else detailSize=progress;
+                value.setText(progress+" sp");
+                ViewCompat.setStateDescription(bar,progress+" sp");
+                updatePreview();
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar){}
+            @Override public void onStopTrackingTouch(SeekBar bar){}
+        });
+        content.addView(control,new LinearLayout.LayoutParams(-1,-2));
+    }
+
+    private void updatePreview(){
+        sampleName.setTextSize(TypedValue.COMPLEX_UNIT_SP,titleSize);
+        sampleDetails.setTextSize(TypedValue.COMPLEX_UNIT_SP,detailSize);
+        StringJoiner details=new StringJoiner(" · ");
+        for(Field field:selected)details.add(switch(field){
+            case TYPE -> "图片";
+            case EXTENSION -> "WEBP";
+            case SIZE -> "2.4 MB";
+            case MODIFIED -> "修改 2026/12/02";
+            case TAKEN -> "拍摄 2026/11/28";
+            case CREATED -> "创建 2026/11/29";
+            case ACCESSED -> "访问 2026/12/03";
+            case CHANGED -> "属性更改 2026/12/02";
+            case LOCATION -> "海岸 / 冬季";
+        });
+        sampleDetails.setText(details.toString());
+        sampleDetails.setVisibility(details.length()==0?View.GONE:View.VISIBLE);
+    }
+
+    private TextView text(String value,int sp,int color){
+        TextView text=new TextView(host);
+        text.setText(value);
+        text.setTextSize(sp);
+        text.setTextColor(host.ink(color));
+        return text;
+    }
+
+    private int dp(int size){return Math.round(size*host.getResources().getDisplayMetrics().density);}
+}

@@ -18,11 +18,15 @@ import android.os.SystemClock;
 import android.view.PixelCopy;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inspector.WindowInspector;
+import android.widget.ListView;
 import android.widget.TextView;
 import androidx.lifecycle.Lifecycle;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.viewpager2.widget.ViewPager2;
 import dev.picbranch.App;
@@ -114,7 +118,7 @@ public final class ViewerOverlayTest {
             Geometry rotated=measure(screen,false);assertPagedFit(rotated);
             // Resume the same picture with tools already open. A center tap hides them.
             screen.onActivity(a->singleCenterTap(actualPhoto(a,false)));
-            GalleryDeviceTest.waitFor(screen,a->visible(a,"接触印样带")==null && visible(a,"图片进度")==null);
+            GalleryDeviceTest.waitFor(screen,a->filmstrip(a).getAdapter()==null && visible(a,"图片进度")==null);
             stable(screen,rotated,false);assertMarkers(screen,rotated);
         }
     }
@@ -139,6 +143,69 @@ public final class ViewerOverlayTest {
             }
         }
     }
+    @Test @SdkSuppress(minSdkVersion=29)
+    public void rotatingPhotoReflowsBothContinuousAxes()throws Exception{
+        for(String axis:new String[]{"vertical","horizontal"}){
+            options.put("flow",axis);
+            boolean horizontal=axis.equals("horizontal");
+            try(ActivityScenario<GalleryActivity> screen=open(true,false)){
+                ready(screen,true);
+                Geometry before=measure(screen,true);
+                reveal(screen);
+                screen.onActivity(a->assertTrue(visible(a,"显示与旋转").performClick()));
+                GalleryDeviceTest.waitFor(screen,a->{
+                    for(View root:WindowInspector.getGlobalWindowViews()){
+                        ListView list=(ListView)find(root,v->v instanceof ListView && v.isShown());
+                        if(list==null)continue;
+                        for(int i=0;i<list.getCount();i++){
+                            if(!"向右旋转 90°".equals(list.getItemAtPosition(i)))continue;
+                            View row=list.getChildAt(i-list.getFirstVisiblePosition());
+                            return row!=null && list.performItemClick(row,i,list.getItemIdAtPosition(i));
+                        }
+                    }
+                    return false;
+                });
+                GalleryDeviceTest.waitFor(screen,a->{
+                    ZoomImage image=actualPhoto(a,true);
+                    return image!=null && (horizontal?image.getWidth()>before.view.width()
+                            :image.getHeight()<before.view.height());
+                });
+                if(!horizontal)assertCachedRowResizesAcrossAxes(screen);
+            }
+        }
+    }
+
+    private void assertCachedRowResizesAcrossAxes(ActivityScenario<GalleryActivity> screen){
+        AtomicReference<RecyclerView.ViewHolder> original=new AtomicReference<>();
+        screen.onActivity(a->{
+            RecyclerView list=(RecyclerView)visible(a,"连续阅读");
+            list.setItemViewCacheSize(12);
+            original.set(list.findViewHolderForAdapterPosition(2));
+            assertNotNull(original.get());
+            list.smoothScrollToPosition(5);
+        });
+        GalleryDeviceTest.waitFor(screen,a->{
+            RecyclerView list=(RecyclerView)visible(a,"连续阅读");
+            return list.getScrollState()==RecyclerView.SCROLL_STATE_IDLE && list.findViewHolderForAdapterPosition(2)==null;
+        });
+        screen.moveToState(Lifecycle.State.STARTED);
+        options.put("flow","horizontal");
+        screen.moveToState(Lifecycle.State.RESUMED);
+        screen.onActivity(a->{
+            RecyclerView list=(RecyclerView)visible(a,"连续阅读");
+            LinearLayoutManager layout=(LinearLayoutManager)list.getLayoutManager();
+            assertEquals(RecyclerView.HORIZONTAL,layout.getOrientation());
+            layout.scrollToPositionWithOffset(2,0);
+        });
+        GalleryDeviceTest.waitFor(screen,a->{
+            RecyclerView list=(RecyclerView)visible(a,"连续阅读");
+            RecyclerView.ViewHolder restored=list.findViewHolderForAdapterPosition(2);
+            if(restored!=original.get())return false;
+            ViewGroup.LayoutParams size=restored.itemView.getLayoutParams();
+            return size.height==ViewGroup.LayoutParams.MATCH_PARENT && size.width>0;
+        });
+    }
+
     @Test public void explorerReusesExistingIndexAndBackFinishesReader()throws Exception{
         Catalog catalog=App.get(context).catalog();
         catalog.enter(key);
@@ -178,11 +245,16 @@ public final class ViewerOverlayTest {
         screen.onActivity(a->assertTrue(visible(a,"显示看图工具").performClick()));
         GalleryDeviceTest.waitFor(screen,a->visible(a,"接触印样带")!=null && visible(a,"图片进度")!=null
                 && visible(a,"上一张")!=null && visible(a,"下一张")!=null && visible(a,"显示与旋转")!=null);
+        GalleryDeviceTest.waitFor(screen,a->{
+            RecyclerView.ViewHolder selected=filmstrip(a).findViewHolderForAdapterPosition(2);
+            return selected!=null && selected.itemView.isSelected();
+        });
         // Include the platform's show-system-bars inset animation in the comparison.
         SystemClock.sleep(430);
     }
     private static void assertHidden(ActivityScenario<GalleryActivity> screen){
         screen.onActivity(a->{
+            assertNull("收起胶片带时应释放缩略图列表",filmstrip(a).getAdapter());
             for(String control:new String[]{"接触印样带","图片进度","上一张","下一张","显示与旋转"})
                 assertNull("首次打开应收起 "+control,visible(a,control));
         });
@@ -201,6 +273,9 @@ public final class ViewerOverlayTest {
     private static View visible(GalleryActivity a,String label){
         return find(a.getWindow().getDecorView(),v->v.isShown() && (label.equals(v.getContentDescription())
                 || v instanceof TextView && label.contentEquals(((TextView)v).getText())));
+    }
+    private static ReaderFilmstrip filmstrip(GalleryActivity a){
+        return (ReaderFilmstrip)find(a.getWindow().getDecorView(),v->v instanceof ReaderFilmstrip);
     }
     private static View find(View v,Predicate<View> predicate){
         if(v==null||predicate.test(v))return v;

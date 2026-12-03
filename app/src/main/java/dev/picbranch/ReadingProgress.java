@@ -4,15 +4,19 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import org.json.JSONArray;
 import org.json.JSONException;
+import org.json.JSONObject;
 
 /** Each bookmark contains a stable source-native ID and its last displayed ordinal. */
 public final class ReadingProgress {
     public static final class Mark {
         public final String id,folder;
         public final int position,total;
-        Mark(String id,int position,int total,String folder){this.id=id;this.position=position;this.total=total;this.folder=folder;}
+        public final boolean direct;
+        Mark(String id,int position,int total,String folder,boolean direct){
+            this.id=id;this.position=position;this.total=total;this.folder=folder;this.direct=direct;
+        }
         public String label(int albumCount){
-            int displayedTotal=folder==null && albumCount>position?albumCount:total;
+            int displayedTotal=folder==null && !direct && albumCount>position?albumCount:total;
             return (position+1)+"/"+displayedTotal+"张";
         }
     }
@@ -26,16 +30,22 @@ public final class ReadingProgress {
         try {
             JSONArray values=new JSONArray(data);
             int position=values.getInt(1),total=values.getInt(2);
-            return total>0 && position>=0 && position<total ? new Mark(values.getString(0),position,total,values.optString(3,null)) : null;
+            String folder=values.isNull(3)?null:values.getString(3);
+            return total>0 && position>=0 && position<total
+                    ?new Mark(values.getString(0),position,total,folder,values.optBoolean(4,false)):null;
         } catch(JSONException malformed){return null;}
     }
     public void record(String key,String imageId,int position,int total){
         record(key,imageId,position,total,null);
     }
     public void record(String key,String imageId,int position,int total,String folder){
+        record(key,imageId,position,total,folder,false);
+    }
+    public void record(String key,String imageId,int position,int total,String folder,boolean direct){
         if(key==null || imageId==null || position<0 || position>=total)return;
         JSONArray values=new JSONArray().put(imageId).put(position).put(total);
-        if(folder!=null)values.put(folder);
+        if(folder!=null || direct)values.put(folder==null?JSONObject.NULL:folder);
+        if(direct)values.put(true);
         String data=values.toString();
         String name="last."+key;
         synchronized(records){if(!data.equals(records.getString(name,null))) records.edit().putString(name,data).apply();}

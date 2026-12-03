@@ -177,6 +177,40 @@ final class SmbSource implements Source {
         }
     }
 
+    android.media.MediaDataSource openVideo(String id) throws IOException {
+        String remote=endpoint.remote(id);
+        try {
+            File handle=share().openFile(remote,EnumSet.of(AccessMask.FILE_READ_DATA,AccessMask.FILE_READ_ATTRIBUTES),
+                    null,SMB2ShareAccess.ALL,SMB2CreateDisposition.FILE_OPEN,null);
+            try {
+                long length=handle.getLength();
+                return new android.media.MediaDataSource(){
+                    private final java.util.concurrent.atomic.AtomicBoolean released=new java.util.concurrent.atomic.AtomicBoolean();
+
+                    @Override public int readAt(long position,byte[] buffer,int offset,int size) throws IOException {
+                        if(released.get())throw new IOException("视频来源已关闭");
+                        if(size==0)return 0;
+                        if(position>=length)return -1;
+                        try {
+                            int bytes=handle.read(buffer,position,offset,(int)Math.min(size,length-position));
+                            return bytes==0?-1:bytes;
+                        } catch(RuntimeException error){throw failure(error);}
+                    }
+                    @Override public long getSize(){return length;}
+                    @Override public void close(){
+                        if(!released.compareAndSet(false,true))return;
+                        // MediaPlayer can close this from JNI after the share has already disconnected.
+                        try{handle.close();}catch(RuntimeException disconnected){}
+                        try{SmbSource.this.close();}catch(RuntimeException disconnected){}
+                    }
+                };
+            } catch(RuntimeException error){
+                try{handle.close();}catch(RuntimeException ignored){}
+                throw error;
+            }
+        } catch(RuntimeException error){throw failure(error);}
+    }
+
     @Override public void deleteFile(String id) throws IOException {
         if(id.isEmpty())throw new IOException("不能删除共享根目录");
         String remote=endpoint.remote(id);

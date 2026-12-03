@@ -1,0 +1,44 @@
+package dev.picbranch;
+
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.SharedPreferences;
+import androidx.test.platform.app.InstrumentationRegistry;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.Test;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+public final class ExplorerDisplayTest {
+    @Test public void firstOpenUsesDefaultsAndAllFieldsCanBeHidden() {
+        Context base=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        String store="explorer-display-test-"+UUID.randomUUID();
+        Context isolated=new ContextWrapper(base){
+            @Override public Context getApplicationContext(){return this;}
+            @Override public SharedPreferences getSharedPreferences(String name,int mode){
+                return base.getSharedPreferences(store,mode);
+            }
+        };
+        try{
+            var defaults=new ExplorerDisplay(isolated);
+            assertEquals(List.of(ExplorerDisplay.Field.TYPE,ExplorerDisplay.Field.SIZE,
+                    ExplorerDisplay.Field.MODIFIED,ExplorerDisplay.Field.LOCATION),new ArrayList<>(defaults.fields()));
+            assertEquals(15,defaults.titleSp());
+            assertEquals(12,defaults.detailSp());
+            assertFalse(defaults.includeVideos());
+            defaults.save(Set.of(),19,14,true);
+
+            var changed=new ExplorerDisplay(isolated);
+            assertTrue(changed.fields().isEmpty());
+            assertEquals(19,changed.titleSp());
+            assertEquals(14,changed.detailSp());
+            assertTrue(changed.includeVideos());
+        }finally{
+            base.deleteSharedPreferences(store);
+        }
+    }
+}

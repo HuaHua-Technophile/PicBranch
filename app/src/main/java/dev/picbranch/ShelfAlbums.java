@@ -247,8 +247,9 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 cover=new TileCover();
                 cover.setBackgroundColor(color(R.color.pb_placeholder));
                 card.addView(cover,new FrameLayout.LayoutParams(-1,-1));
-                for(TextView field:new TextView[]{title,location,count})
-                    field.setShadowLayer(dp(2),0,dp(1),0xee000000);
+                title.setShadowLayer(dp(3),0,0,Color.BLACK);
+                location.setShadowLayer(dp(3),0,0,Color.BLACK);
+                count.setShadowLayer(dp(3),0,0,Color.BLACK);
                 card.addView(fields,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
             }else{
                 cover=null;
@@ -286,7 +287,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             bindText(location,showLocation?a.location:null);
             mark=progress.get(a.key);
             itemView.setLongClickable(mark!=null || actions.hasAlbumMenu());
-            bindText(count,showLast && mark!=null?mark.label(a.count):showCount?a.count+"张":null);
+            bindText(count,showLast && mark!=null?mark.label(a.count):showCount?a.countLabel():null);
             boolean hasText=title.getVisibility()==View.VISIBLE || location.getVisibility()==View.VISIBLE ||
                     count.getVisibility()==View.VISIBLE;
             fields.setVisibility(hasText?View.VISIBLE:tiled?View.GONE:View.INVISIBLE);
@@ -301,11 +302,12 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             if(!tiled)return;
             ((Tile)itemView).ratio(shape);
             boolean compact=columns>=3;
-            title.setTextSize(compact?12:15);
-            for(TextView field:new TextView[]{location,count})field.setTextSize(compact?10:12);
-            fields.setPadding(dp(compact?5:10),dp(compact?3:7),dp(compact?5:8),dp(compact?3:7));
+            title.setTextSize(compact?12:16);
+            location.setTextSize(compact?10:12);
+            count.setTextSize(compact?10:12);
+            fields.setPadding(dp(compact?6:11),dp(compact?3:7),dp(compact?6:11),dp(compact?4:9));
             cover.invalidate();
-            if(a.cover!=null)AlbumCover.show(host,cover,a.key,a.cover,a.generation,crop,shape.width,shape.height);
+            if(a.cover!=null && !a.cover.isVideo())AlbumCover.show(host,cover,a.key,a.cover,a.generation,crop,shape.width,shape.height);
             else{
                 AlbumCover.clear(host,cover);
                 cover.setScaleType(ImageView.ScaleType.CENTER_INSIDE);

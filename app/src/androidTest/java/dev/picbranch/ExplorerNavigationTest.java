@@ -4,12 +4,18 @@ import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.os.SystemClock;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inspector.WindowInspector;
+import android.widget.Switch;
+import android.widget.TextView;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
+import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.viewpager2.widget.ViewPager2;
 import dev.picbranch.core.*;
 import dev.picbranch.index.Index;
 import dev.picbranch.ui.GalleryActivity;
@@ -17,7 +23,11 @@ import dev.picbranch.ui.UiImageFixture;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 import org.junit.Rule;
@@ -30,9 +40,41 @@ public final class ExplorerNavigationTest {
     private final Context ctx=ins.getTargetContext();
     private final String key="explorer-fixture."+UUID.randomUUID();
 
+    @Test public void fileOperationResultIsDeliveredOnlyToTheCurrentScreen() throws Exception {
+        ExplorerMutation request=new ExplorerMutation(ctx);
+        AtomicInteger obsoleteCalls=new AtomicInteger();
+        AtomicReference<ExplorerMutation.Result> received=new AtomicReference<>();
+        CountDownLatch delivered=new CountDownLatch(1);
+        ins.runOnMainSync(()->{
+            request.receiver(result->obsoleteCalls.incrementAndGet());
+            request.submit(key,file("missing","未建立索引.png",0),null,false);
+            assertTrue(request.busy());
+            request.receiver(null);
+        });
+        ins.runOnMainSync(()->request.receiver(result->{
+            received.set(result);
+            delivered.countDown();
+        }));
+        assertTrue("界面重建后收到原操作结果",delivered.await(5,TimeUnit.SECONDS));
+        assertEquals(0,obsoleteCalls.get());
+        assertEquals("missing",received.get().id());
+        assertNull(received.get().consent());
+        assertNotNull(received.get().error());
+        ins.runOnMainSync(()->{
+            assertFalse(request.busy());
+            request.receiver(result->obsoleteCalls.incrementAndGet());
+            assertEquals("操作结果至多交付一次",0,obsoleteCalls.get());
+            request.receiver(null);
+        });
+    }
+
     @Test public void folderAndViewerBackPreserveLocationAndDeepPagesSurviveLayoutSwitch() throws Exception {
-        new Prefs(ctx).setGrid("grid");
+        Prefs prefs=new Prefs(ctx);
+        prefs.setGrid("list");
+        assertEquals("升级前继承已有视图", "list",prefs.explorerGrid());
+        prefs.setExplorerGrid("grid");
         byte[] png=UiImageFixture.png(0xff408560,120,80);
+        String branch="#q/64",child="#q/72";
         UiImageFixture.install(ctx,key,new AtomicReference<>(png));
         try(Index db=new Index(ctx)){
             db.scan(key,new Source(){
@@ -40,9 +82,15 @@ public final class ExplorerNavigationTest {
                 public void list(String dir,Sink sink,Cancel cancel) throws IOException{
                     if(dir.equals(root())){
                         sink.accept(new Entry("#q/13","A层","",true,0,0));
-                        sink.accept(new Entry("#q/64","B层","",true,0,0));
+                        sink.accept(new Entry(branch,"B层","",true,0,0));
+                        sink.accept(new Entry("root-note","00-索引说明.txt","text/plain",false,32,8));
                         for(int i=0;i<152;i++)sink.accept(file("photo-"+i,String.format(Locale.ROOT,"样片%03d.png",i),png.length));
-                    }else sink.accept(file(dir+";photo","同名.png",png.length));
+                    }else if(dir.equals(child)){
+                        sink.accept(file(child+";photo","下级.png",png.length));
+                    }else{
+                        if(dir.equals(branch))sink.accept(new Entry(child,"下级","",true,0,0));
+                        sink.accept(file(dir+";photo","同名.png",png.length));
+                    }
                 }
                 public InputStream open(String id){throw new UnsupportedOperationException();}
                 public void close(){}
@@ -51,36 +99,67 @@ public final class ExplorerNavigationTest {
                 DeviceUi.foreground();
                 try(ActivityScenario<ExplorerActivity> screen=ActivityScenario.launch(new Intent(ctx,ExplorerActivity.class)
                         .putExtra("key",key).putExtra("label","测试画册").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))){
-                    await(screen,"根目录与图片",a->recycler(a).getAdapter().getItemCount()==154 && action(a,"B层，文件夹")!=null);
+                    await(screen,"根目录与图片",a->recycler(a).getAdapter().getItemCount()==155 && action(a,"B层，文件夹")!=null);
                     screen.onActivity(a->assertTrue(action(a,"B层，文件夹").performClick()));
-                    await(screen,"子目录",a->recycler(a).getAdapter().getItemCount()==1 && action(a,"同名.png，图片")!=null);
-                    screen.onActivity(a->assertTrue(action(a,"查看画册所有子目录的图片").performClick()));
-                    await(screen,"递归平铺全册",a->recycler(a).getAdapter().getItemCount()==154 &&
-                            action(a,"样片000.png，图片")!=null);
-                    screen.onActivity(ExplorerActivity::onBackPressed);
-                    await(screen,"全册返回原子目录",a->recycler(a).getAdapter().getItemCount()==1 && action(a,"同名.png，图片")!=null);
-                    Instrumentation.ActivityMonitor monitor=ins.addMonitor(GalleryActivity.class.getName(),null,false);
-                    try{
-                        screen.onActivity(a->assertTrue(action(a,"同名.png，图片").performClick()));
-                        GalleryActivity gallery=(GalleryActivity)ins.waitForMonitorWithTimeout(monitor,6000);
-                        assertNotNull(gallery);assertEquals("#q/64;photo",gallery.getIntent().getStringExtra("openId"));
-                        assertTrue(gallery.getIntent().getBooleanExtra("fromExplorer",false));
-                        long end=SystemClock.uptimeMillis()+7000;boolean[] ready={false};
-                        while(SystemClock.uptimeMillis()<end&&!ready[0]){
-                            ins.runOnMainSync(()->ready[0]=action(gallery,"显示看图工具")!=null);SystemClock.sleep(40);
-                        }
-                        assertTrue("从资源管理器点图应沉浸看图",ready[0]);ins.runOnMainSync(gallery::onBackPressed);
-                    }finally{ins.removeMonitor(monitor);}
-                    await(screen,"返回同一子目录",a->a.hasWindowFocus() && action(a,"同名.png，图片")!=null);
+                    await(screen,"子目录",a->recycler(a).getAdapter().getItemCount()==2 &&
+                            action(a,"同名.png，图片")!=null && action(a,"下级，文件夹")!=null);
+                    openAndCheckScope(screen,"同名.png，图片",branch+";photo",branch,true,1);
+                    await(screen,"从普通看图返回原文件夹",a->a.hasWindowFocus() && action(a,"下级，文件夹")!=null);
+                    screen.onActivity(a->assertTrue(action(a,"下级，文件夹").performClick()));
+                    await(screen,"路径包含真实层级",a->action(a,"当前位置，下级")!=null &&
+                            action(a,"返回 B层")!=null && action(a,"返回 测试画册")!=null &&
+                            action(a,"下级.png，图片")!=null);
+                    screen.onActivity(a->assertTrue(action(a,"返回 B层").performClick()));
+                    await(screen,"面包屑跳回祖先",a->action(a,"当前位置，B层")!=null && action(a,"下级，文件夹")!=null);
+                    screen.onActivity(a->assertTrue(action(a,"查看此文件夹及其子文件夹的图片").performClick()));
+                    await(screen,"递归平铺当前子目录",a->recycler(a).getAdapter().getItemCount()==2 &&
+                            action(a,"当前位置，B层")!=null && action(a,"遍历图片")!=null && action(a,"遍历图片").isSelected() &&
+                            action(a,"同名.png，图片，位置：当前文件夹")!=null &&
+                            action(a,"下级.png，图片，位置：下级")!=null &&
+                            action(a,"样片000.png，图片")==null && action(a,"下级，文件夹")==null);
+                    openAndCheckScope(screen,"同名.png，图片，位置：当前文件夹",branch+";photo",branch,false,2);
+                    await(screen,"返回同一平铺子目录",a->a.hasWindowFocus() && action(a,"下级.png，图片")!=null);
                     screen.recreate();
-                    await(screen,"旋转恢复层级",a->action(a,"同名.png，图片")!=null);
+                    await(screen,"重建时恢复同一真实路径和遍历模式",a->action(a,"当前位置，B层")!=null &&
+                            action(a,"返回文件夹展示")!=null && action(a,"下级.png，图片，位置：下级")!=null);
+                    screen.onActivity(a->assertTrue(action(a,"返回文件夹展示").performClick()));
+                    await(screen,"平铺返回原子目录",a->action(a,"下级，文件夹")!=null && action(a,"同名.png，图片")!=null);
+                    screen.onActivity(a->assertTrue(action(a,"返回 测试画册").performClick()));
+                    await(screen,"回到根目录",a->action(a,"A层，文件夹")!=null && recycler(a).getAdapter().getItemCount()==155);
+                    screen.onActivity(a->assertTrue(action(a,"查看画册所有子目录的图片").performClick()));
+                    await(screen,"根目录平铺全册",a->recycler(a).getAdapter().getItemCount()==155 &&
+                            action(a,"样片000.png，图片")!=null && action(a,"A层，文件夹")==null);
                     screen.onActivity(ExplorerActivity::onBackPressed);
-                    await(screen,"回到根目录",a->action(a,"A层，文件夹")!=null && recycler(a).getAdapter().getItemCount()==154);
-                    screen.onActivity(a->((GridLayoutManager)recycler(a).getLayoutManager()).scrollToPositionWithOffset(122,0));
-                    await(screen,"深页缩略图",a->action(a,"样片120.png，图片")!=null);
+                    await(screen,"全册平铺返回根目录并完成布局",a->{
+                        RecyclerView r=recycler(a);
+                        Catalog.State state=App.get(a).catalog().state(key);
+                        return r.getAdapter().getItemCount()==155 && action(a,"A层，文件夹")!=null &&
+                                !r.hasPendingAdapterUpdates() && !r.isLayoutRequested() && state!=null && !state.scanning;
+                    });
+                    AlbumPresentation presentation=new AlbumPresentation(ctx);
+                    BrowseOrder order=presentation.order(key);
+                    boolean descending=presentation.descending(key);
+                    int deepPosition=db.explorerPosition(key,null,false,false,order,descending,"photo-120",false);
+                    assertTrue("测试项位于首页之后",deepPosition>=64);
+                    assertEquals("混合目录包含额外普通文件",db.browsePosition(key,null,false,order,descending,
+                            "photo-120",false)+1,deepPosition);
+                    assertEquals("全文件排名与分页返回同一图片","photo-120",
+                            db.explorerPage(key,null,false,false,order,descending,deepPosition,1).get(0).id);
+                    scrollToVisiblePage(screen,deepPosition);
+                    await(screen,"深页缩略图",a->{
+                        RecyclerView.ViewHolder holder=recycler(a).findViewHolderForAdapterPosition(deepPosition);
+                        return holder!=null && String.valueOf(holder.itemView.getContentDescription()).startsWith("样片120.png，图片");
+                    });
                     int[] anchor={0};
-                    screen.onActivity(a->{anchor[0]=((GridLayoutManager)recycler(a).getLayoutManager()).findFirstVisibleItemPosition();
-                        assertTrue(action(a,"切换为文件列表").performClick());});
+                    screen.onActivity(a->{
+                        anchor[0]=((GridLayoutManager)recycler(a).getLayoutManager()).findFirstVisibleItemPosition();
+                        assertTrue(action(a,"查看画册所有子目录的图片").performClick());
+                    });
+                    await(screen,"切换遍历后使用该模式自己的位置",a->action(a,"返回文件夹展示")!=null &&
+                            firstVisible(a)==0 && recycler(a).getAdapter().getItemCount()==155);
+                    screen.onActivity(a->assertTrue(action(a,"返回文件夹展示").performClick()));
+                    await(screen,"切回文件夹后恢复深页",a->firstVisible(a)==anchor[0] && action(a,"样片120.png，图片")!=null);
+                    screen.onActivity(a->assertTrue(action(a,"切换为文件列表").performClick()));
                     await(screen,"切列表保留首项",a->{
                         RecyclerView r=recycler(a);GridLayoutManager l=(GridLayoutManager)r.getLayoutManager();
                         return "资源管理器列表".contentEquals(r.getContentDescription()) && l.getSpanCount()==1 &&
@@ -88,25 +167,169 @@ public final class ExplorerNavigationTest {
                     });
                     screen.recreate();
                     await(screen,"重建后保留深页",a->((GridLayoutManager)recycler(a).getLayoutManager()).findFirstVisibleItemPosition()==anchor[0]);
-                    assertEquals("albums",new Prefs(ctx).home());
+                    assertEquals("albums",prefs.home());
+                    assertEquals("二级切换视图不改查看器偏好","list",prefs.grid());
+                    screen.onActivity(a->assertTrue(action(a,"切换为缩略图").performClick()));
+                    assertEquals("grid",prefs.explorerGrid());
+                    assertEquals("list",prefs.grid());
                 }
             }finally{db.clear(key);new ReadingProgress(ctx).clear(key);}
         }
     }
+    private static void scrollToVisiblePage(ActivityScenario<ExplorerActivity> screen,int target){
+        boolean[] reached={false};
+        // Each scroll must advance the viewport. Bound the number of steps by the maximum row count.
+        for(int step=0;step<=target && !reached[0];step++){
+            screen.onActivity(a->{
+                RecyclerView list=recycler(a);
+                GridLayoutManager layout=(GridLayoutManager)list.getLayoutManager();
+                int first=layout.findFirstVisibleItemPosition(),last=layout.findLastVisibleItemPosition();
+                assertTrue("滚动前位置已布局",first>=0 && last>=first);
+                if(last>=target){assertTrue("深页目标仍在当前视口",first<=target);reached[0]=true;return;}
+                View row=layout.findViewByPosition(first);
+                assertNotNull(row);
+                int remainingRows=(target-last+layout.getSpanCount()-1)/layout.getSpanCount();
+                int distance=Math.min(list.getHeight()/2,layout.getDecoratedMeasuredHeight(row)*remainingRows);
+                assertTrue("滚动距离为正",distance>0);
+                list.scrollBy(0,distance);
+                assertTrue("列表实际向深页滚动",layout.findLastVisibleItemPosition()>last);
+            });
+        }
+        assertTrue("实际滚动到分页目标",reached[0]);
+    }
+    @SdkSuppress(minSdkVersion=29)
+    @Test public void directoryShowsFilesWhileVideoTraversalAndMetadataAreOptional() throws Exception {
+        ExplorerDisplay display=new ExplorerDisplay(ctx);
+        Set<ExplorerDisplay.Field> priorFields=display.fields();
+        int priorTitle=display.titleSp(),priorDetails=display.detailSp();
+        boolean priorVideos=display.includeVideos();
+        String sub="slice";
+        byte[] png=UiImageFixture.png(0xff408560,120,80);
+        UiImageFixture.install(ctx,key,new AtomicReference<>(png));
+        new Prefs(ctx).setExplorerGrid("list");
+        display.save(Set.of(ExplorerDisplay.Field.EXTENSION,ExplorerDisplay.Field.MODIFIED,ExplorerDisplay.Field.CREATED,
+                ExplorerDisplay.Field.TAKEN,ExplorerDisplay.Field.LOCATION),18,14,false);
+        try(Index db=new Index(ctx)){
+            db.scan(key,new Source(){
+                @Override public String root(){return "root";}
+                @Override public void list(String dir,Sink sink,Cancel cancel) throws IOException{
+                    if(dir.equals(root())){
+                        sink.accept(new Entry(sub,"子目录","",true,-1,-1));
+                        sink.accept(file("root-photo","风景.png",png.length));
+                        sink.accept(new Entry("note","说明.txt","text/plain",false,200,1_740_247_200_000L));
+                        sink.accept(new Entry("movie","短片.mp4","video/mp4",false,300,1_740_247_200_000L));
+                    }else sink.accept(new Entry("clip","深层.mp4","video/mp4",false,500,1_740_247_200_000L));
+                }
+                @Override public InputStream open(String id){throw new UnsupportedOperationException();}
+                @Override public void close(){}
+            },()->{},()->{});
+            try{
+                DeviceUi.foreground();
+                try(ActivityScenario<ExplorerActivity> screen=ActivityScenario.launch(new Intent(ctx,ExplorerActivity.class)
+                        .putExtra("key",key).putExtra("label","混合样片").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))){
+                    await(screen,"目录列出实际普通文件、视频和图片",a->recycler(a).getAdapter().getItemCount()==4 &&
+                            action(a,"说明.txt，文本文档")!=null && action(a,"短片.mp4，视频")!=null &&
+                            action(a,"风景.png，图片")!=null && action(a,"子目录，文件夹")!=null);
+                    screen.onActivity(a->{
+                        View note=action(a,"说明.txt，文本文档");
+                        String description=String.valueOf(note.getContentDescription());
+                        assertTrue(description.contains(".txt · 修改 "));
+                        assertFalse(description.contains("创建 "));
+                        assertFalse(description.contains("拍摄 "));
+                        TextView name=(TextView)find(note,v->v instanceof TextView text && "说明.txt".contentEquals(text.getText()));
+                        assertNotNull(name);
+                        assertEquals(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,18,a.getResources().getDisplayMetrics()),
+                                name.getTextSize(),.5f);
+                        assertTrue(note.performClick());
+                    });
+                    await(screen,"普通文件打开信息面板",a->dialogText("文件详情")!=null && dialogText("关闭")!=null);
+                    screen.onActivity(a->assertTrue(dialogText("关闭").performClick()));
+                    screen.onActivity(a->assertTrue(action(a,"查看画册所有子目录的图片").performClick()));
+                    await(screen,"默认遍历仅列图片",a->recycler(a).getAdapter().getItemCount()==1 &&
+                            action(a,"风景.png，图片")!=null && action(a,"短片.mp4，视频")==null && action(a,"说明.txt，文本文档")==null);
+                    screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
+                    await(screen,"遍历显示设置可编辑",a->dialogText("画册显示视频") instanceof Switch && dialogText("应用")!=null);
+                    screen.onActivity(a->{
+                        Switch videos=(Switch)dialogText("画册显示视频");
+                        assertFalse(videos.isChecked());videos.setChecked(true);
+                        assertTrue(dialogText("应用").performClick());
+                    });
+                    await(screen,"开启后同一范围混显视频",a->recycler(a).getAdapter().getItemCount()==3 &&
+                            action(a,"遍历媒体")!=null && action(a,"短片.mp4，视频，位置：当前文件夹")!=null &&
+                            action(a,"深层.mp4，视频，位置：子目录")!=null && action(a,"说明.txt，文本文档")==null);
+                    screen.onActivity(a->assertTrue(action(a,"返回文件夹展示").performClick()));
+                    await(screen,"返回目录仍可浏览普通文件",a->recycler(a).getAdapter().getItemCount()==4 &&
+                            action(a,"说明.txt，文本文档")!=null);
+                }
+            }finally{db.clear(key);}
+        }finally{display.save(priorFields,priorTitle,priorDetails,priorVideos);}
+    }
+    private void openAndCheckScope(ActivityScenario<ExplorerActivity> screen,String label,String imageId,
+                                   String scope,boolean direct,int count){
+        Instrumentation.ActivityMonitor monitor=ins.addMonitor(GalleryActivity.class.getName(),null,false);
+        try{
+            screen.onActivity(a->assertTrue(action(a,label).performClick()));
+            GalleryActivity gallery=(GalleryActivity)ins.waitForMonitorWithTimeout(monitor,6000);
+            assertNotNull(gallery);
+            assertEquals(imageId,gallery.getIntent().getStringExtra("openId"));
+            assertEquals(scope,gallery.getIntent().getStringExtra(AlbumPresentation.SCOPE));
+            assertEquals(direct,gallery.getIntent().getBooleanExtra(AlbumPresentation.DIRECT,false));
+            assertTrue(gallery.getIntent().getBooleanExtra("fromExplorer",false));
+            long end=SystemClock.uptimeMillis()+7000;boolean[] ready={false};
+            while(SystemClock.uptimeMillis()<end&&!ready[0]){
+                ins.runOnMainSync(()->{
+                    ViewPager2 pager=(ViewPager2)find(gallery.getWindow().getDecorView(),v->v instanceof ViewPager2);
+                    ready[0]=action(gallery,"显示看图工具")!=null && pager!=null && pager.getAdapter()!=null &&
+                            pager.getAdapter().getItemCount()==count;
+                });
+                SystemClock.sleep(40);
+            }
+            ins.runOnMainSync(gallery::onBackPressed);
+            assertTrue("查看器继续使用二级页选中的范围",ready[0]);
+        }finally{ins.removeMonitor(monitor);}
+    }
     private static Entry file(String id,String name,int size){return new Entry(id,name,"image/png",false,size,7);}
     private static RecyclerView recycler(ExplorerActivity a){return (RecyclerView)find(a.getWindow().getDecorView(),v->v instanceof RecyclerView);}
+    private static int firstVisible(ExplorerActivity a){
+        return ((GridLayoutManager)recycler(a).getLayoutManager()).findFirstVisibleItemPosition();
+    }
     private static View action(android.app.Activity a,String label){
-        return find(a.getWindow().getDecorView(),v->v.isShown()&&label.contentEquals(String.valueOf(v.getContentDescription())));
+        return find(a.getWindow().getDecorView(),v->{
+            String actual=String.valueOf(v.getContentDescription());
+            return v.isShown() && (actual.equals(label) || actual.startsWith(label+"，"));
+        });
     }
     private static View find(View v,Predicate<View> test){
         if(test.test(v))return v;
         if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++){View result=find(g.getChildAt(i),test);if(result!=null)return result;}}
         return null;
     }
+    private static View dialogText(String label){
+        for(View root:WindowInspector.getGlobalWindowViews()){
+            View found=find(root,v->v instanceof TextView text && label.contentEquals(text.getText()));
+            if(found!=null)return found;
+        }
+        return null;
+    }
     private static void await(ActivityScenario<ExplorerActivity> screen,String step,Predicate<ExplorerActivity> ready){
         long end=SystemClock.uptimeMillis()+7000;boolean[] ok={false};
         while(SystemClock.uptimeMillis()<end){
             screen.onActivity(a->ok[0]=ready.test(a));if(ok[0])return;SystemClock.sleep(35);
-        }fail("未完成 "+step);
+        }
+        String[] viewport={""};
+        screen.onActivity(a->{
+            RecyclerView r=recycler(a);
+            if(r==null)return;
+            var layout=(GridLayoutManager)r.getLayoutManager();
+            var visible=new java.util.ArrayList<String>();
+            for(int i=0;i<Math.min(16,r.getChildCount());i++){
+                View item=r.getChildAt(i);
+                visible.add(r.getChildAdapterPosition(item)+":"+item.getContentDescription());
+            }
+            viewport[0]="，范围 "+layout.findFirstVisibleItemPosition()+"–"+layout.findLastVisibleItemPosition()+
+                    "，项目 "+r.getAdapter().getItemCount()+"，待布局 "+r.hasPendingAdapterUpdates()+"/"+r.isLayoutRequested()+
+                    "，绑定 "+visible;
+        });
+        fail("未完成 "+step+viewport[0]);
     }
 }

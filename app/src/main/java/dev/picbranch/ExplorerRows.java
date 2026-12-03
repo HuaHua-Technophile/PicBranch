@@ -1,0 +1,275 @@
+package dev.picbranch;
+
+import android.app.Activity;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.text.TextUtils;
+import android.text.format.Formatter;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import androidx.recyclerview.widget.RecyclerView;
+import dev.picbranch.core.Entry;
+import dev.picbranch.ui.AlbumCover;
+import dev.picbranch.ui.PageWindow;
+import java.text.DateFormat;
+import java.util.Date;
+import java.util.Set;
+import java.util.StringJoiner;
+import java.util.function.Consumer;
+import java.util.function.LongSupplier;
+
+/** Renders the current directory window and dispatches actions by bound file identity. */
+final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
+    private static final ExplorerDisplay.Field[] METADATA_ORDER=ExplorerDisplay.Field.values();
+    private final Activity host;
+    private final String source;
+    private final AlbumPresentation presentation;
+    private final LongSupplier generation;
+    private final Consumer<Entry> open;
+    private final Consumer<Entry> menu;
+    private final boolean pickingCover;
+    private final DateFormat dateFormat;
+    private final ColorStateList glyphTint;
+    private PageWindow window;
+    private boolean listMode,showLocations;
+    private Set<ExplorerDisplay.Field> fields=Set.of();
+    private int titleSp=15,detailSp=12;
+
+    ExplorerRows(Activity host,String source,AlbumPresentation presentation,LongSupplier generation,
+                 boolean listMode,boolean pickingCover,Consumer<Entry> open,Consumer<Entry> menu) {
+        this.host=host;
+        this.source=source;
+        this.presentation=presentation;
+        this.generation=generation;
+        this.listMode=listMode;
+        this.pickingCover=pickingCover;
+        this.open=open;
+        this.menu=menu;
+        dateFormat=DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT);
+        glyphTint=ColorStateList.valueOf(Appearance.color(host,R.color.pb_accent));
+    }
+
+    void window(PageWindow window,boolean showLocations){
+        this.window=window;
+        this.showLocations=showLocations;
+        notifyDataSetChanged();
+    }
+
+    void listMode(boolean listMode){
+        if(this.listMode==listMode)return;
+        this.listMode=listMode;
+        notifyDataSetChanged();
+    }
+
+    void displayOptions(Set<ExplorerDisplay.Field> visible,int titleSp,int detailSp){
+        if(fields.equals(visible) && this.titleSp==titleSp && this.detailSp==detailSp)return;
+        fields=Set.copyOf(visible);this.titleSp=titleSp;this.detailSp=detailSp;
+        notifyDataSetChanged();
+    }
+
+    @Override public int getItemCount(){return window==null?0:window.size();}
+    @Override public int getItemViewType(int position){return listMode?1:0;}
+    @Override public Holder onCreateViewHolder(ViewGroup parent,int type){return new Holder(new Tile(type==1));}
+    @Override public void onBindViewHolder(Holder holder,int position){holder.bind(window.get(position));}
+    @Override public void onViewRecycled(Holder holder){
+        AlbumCover.clear(host,holder.icon);
+        holder.bound=null;
+    }
+
+    private int dp(int value){return Math.round(value*host.getResources().getDisplayMetrics().density);}
+
+    private GradientDrawable surface(int color,int radius){
+        GradientDrawable shape=new GradientDrawable();
+        shape.setColor(color);shape.setCornerRadius(dp(radius));
+        return shape;
+    }
+    private RippleDrawable ripple(int tone,int radius){
+        return new RippleDrawable(ColorStateList.valueOf(Appearance.color(host,R.color.pb_ripple)),
+                surface(tone,radius),surface(Color.WHITE,radius));
+    }
+
+    private TextView text(int size,int color){
+        TextView label=new TextView(host);
+        label.setTextSize(size);
+        label.setTextColor(Appearance.color(host,color));
+        label.setSingleLine(true);
+        label.setEllipsize(TextUtils.TruncateAt.END);
+        return label;
+    }
+
+    private final class Tile extends LinearLayout {
+        final boolean line;
+        Tile(boolean line){super(host);this.line=line;}
+    }
+    private final class Preview extends ImageView {
+        final boolean square;
+        Preview(boolean square){super(host);this.square=square;}
+        @Override protected void onMeasure(int width,int height){
+            if(square && MeasureSpec.getMode(width)==MeasureSpec.EXACTLY)
+                height=MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(width),MeasureSpec.EXACTLY);
+            super.onMeasure(width,height);
+        }
+    }
+
+    final class Holder extends RecyclerView.ViewHolder {
+        private final ImageView icon;
+        private final TextView name,detail,location;
+        private final ImageButton operations;
+        private int appliedTitleSp=titleSp,appliedDetailSp=detailSp;
+        private Entry bound;
+
+        Holder(Tile tile){
+            super(tile);
+            boolean line=tile.line;
+            tile.setFocusable(true);
+            tile.setGravity(line?Gravity.CENTER_VERTICAL:Gravity.TOP);
+            tile.setOrientation(line?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
+            tile.setPaddingRelative(dp(line?6:4),dp(line?5:4),dp(line?2:4),dp(line?5:4));
+            tile.setMinimumHeight(dp(line?60:0));
+            tile.setBackground(ripple(Color.TRANSPARENT,10));
+            icon=new Preview(!line);
+            icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            icon.setBackground(surface(Appearance.color(host,R.color.pb_placeholder),9));
+            icon.setClipToOutline(true);
+            tile.addView(icon,line?new LinearLayout.LayoutParams(dp(50),dp(50)):new LinearLayout.LayoutParams(-1,-2));
+            LinearLayout labels=new LinearLayout(host);
+            labels.setOrientation(LinearLayout.VERTICAL);
+            labels.setPaddingRelative(dp(line?11:2),dp(line?0:5),dp(2),0);
+            labels.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            name=text(titleSp,R.color.pb_text);
+            name.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+            if(!line){
+                name.setSingleLine(false);
+                name.setMaxLines(2);
+            }
+            detail=text(detailSp,R.color.pb_secondary);
+            detail.setSingleLine(false);
+            location=text(detailSp,R.color.pb_secondary);
+            location.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+            location.setVisibility(View.GONE);
+            labels.addView(name);
+            labels.addView(detail);
+            labels.addView(location);
+            tile.addView(labels,new LinearLayout.LayoutParams(line?0:-1,-2,line?1:0));
+            operations=line && !pickingCover?new ImageButton(host):null;
+            if(operations!=null){
+                operations.setBackground(ripple(Color.TRANSPARENT,14));
+                operations.setPadding(dp(13),dp(13),dp(13),dp(13));
+                operations.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                operations.setImageResource(R.drawable.ic_explorer_more);
+                operations.setImageTintList(ColorStateList.valueOf(Appearance.color(host,R.color.pb_secondary)));
+                operations.setOnClickListener(v->openMenu());
+                tile.addView(operations,dp(48),dp(48));
+            }
+            tile.setOnClickListener(v->{
+                if(bound!=null && getBindingAdapterPosition()!=RecyclerView.NO_POSITION)open.accept(bound);
+            });
+            tile.setOnLongClickListener(v->openMenu());
+        }
+
+        private boolean openMenu(){
+            if(bound==null || pickingCover || getBindingAdapterPosition()==RecyclerView.NO_POSITION)return false;
+            menu.accept(bound);return true;
+        }
+
+        void bind(Entry entry){
+            bound=entry;
+            itemView.setClickable(entry!=null);
+            itemView.setFocusable(entry!=null);
+            itemView.setImportantForAccessibility(entry==null?View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                    :View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+            itemView.setLongClickable(entry!=null && !pickingCover);
+            if(operations!=null)operations.setVisibility(entry==null?View.INVISIBLE:View.VISIBLE);
+            if(entry==null){
+                name.setText("");
+                detail.setVisibility(View.GONE);
+                location.setVisibility(View.GONE);
+                itemView.setContentDescription(null);
+                AlbumCover.clear(host,icon);
+                icon.setImageDrawable(null);
+                return;
+            }
+            if(appliedTitleSp!=titleSp){appliedTitleSp=titleSp;name.setTextSize(titleSp);}
+            if(appliedDetailSp!=detailSp){
+                appliedDetailSp=detailSp;detail.setTextSize(detailSp);location.setTextSize(detailSp);
+            }
+            name.setText(entry.directory?presentation.title(source,entry.id,entry.name):entry.name);
+            String metadata=metadata(entry);
+            String type=kind(entry);
+            String displayed=fields.contains(ExplorerDisplay.Field.TYPE)?(metadata.isEmpty()?type:type+" · "+metadata):metadata;
+            detail.setText(displayed);
+            detail.setVisibility(displayed.isEmpty()?View.GONE:View.VISIBLE);
+            String relative=showLocations && fields.contains(ExplorerDisplay.Field.LOCATION)?entry.relativeFolder:null;
+            String visibleLocation=relative==null?"":relative.isEmpty()?"当前文件夹":relative;
+            location.setText(visibleLocation);
+            location.setVisibility(relative==null?View.GONE:View.VISIBLE);
+            String summary=name.getText()+"，"+type;
+            if(relative!=null)summary+="，位置："+visibleLocation;
+            if(!metadata.isEmpty())summary+="，"+metadata;
+            itemView.setContentDescription(summary);
+            if(operations!=null)operations.setContentDescription(name.getText()+"，更多操作");
+            if(entry.isImage()){
+                icon.setImageTintList(null);
+                AlbumCover.show(host,icon,source,entry,generation.getAsLong());
+                return;
+            }
+            String cover=entry.directory?presentation.cover(source,entry.id):null;
+            if(cover!=null){
+                icon.setImageTintList(null);
+                AlbumCover.show(host,icon,source,new Entry(cover,"","",false,-1,-1),generation.getAsLong());
+                return;
+            }
+            AlbumCover.clear(host,icon);
+            icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            icon.setImageTintList(entry.directory?null:glyphTint);
+            icon.setImageResource(entry.directory?R.drawable.ic_explorer_folder
+                    :entry.isVideo()?android.R.drawable.ic_media_play:R.drawable.ic_explorer_file);
+        }
+
+        private String metadata(Entry entry){
+            StringJoiner labels=new StringJoiner(" · ");
+            for(ExplorerDisplay.Field field:METADATA_ORDER){
+                if(!fields.contains(field))continue;
+                String value=switch(field){
+                    case EXTENSION -> extension(entry);
+                    case SIZE -> entry.size<0?"":Formatter.formatShortFileSize(host,entry.size);
+                    case MODIFIED -> date("修改",entry.modified);
+                    case TAKEN -> date("拍摄",entry.taken);
+                    case CREATED -> date("创建",entry.created);
+                    case ACCESSED -> date("访问",entry.accessed);
+                    case CHANGED -> date("属性更改",entry.changed);
+                    case TYPE,LOCATION -> "";
+                };
+                if(!value.isEmpty())labels.add(value);
+            }
+            return labels.toString();
+        }
+        private String date(String label,long time){
+            return time>0?label+" "+dateFormat.format(new Date(time)):"";
+        }
+    }
+
+    static String extension(Entry entry){
+        if(entry.directory || entry.name==null)return "";
+        int dot=entry.name.lastIndexOf('.');
+        return dot>0 && dot<entry.name.length()-1?entry.name.substring(dot):"";
+    }
+    static String kind(Entry entry){
+        if(entry.directory)return "文件夹";
+        if(entry.isImage())return "图片";
+        if(entry.isVideo())return "视频";
+        if(entry.mime!=null && entry.mime.startsWith("audio/"))return "音频";
+        if("application/pdf".equals(entry.mime))return "PDF 文档";
+        if("text/plain".equals(entry.mime))return "文本文档";
+        if("application/zip".equals(entry.mime))return "压缩文件";
+        return "文件";
+    }
+}

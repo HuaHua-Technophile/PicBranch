@@ -9,7 +9,6 @@ import java.io.IOException;
 import java.io.InterruptedIOException;
 import java.util.ArrayDeque;
 import java.util.HashSet;
-import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ExecutionException;
@@ -22,14 +21,14 @@ import java.util.concurrent.TimeUnit;
 final class ImageWalker {
     private final Source source;
     private final Cancel cancel;
-    private final Sink images,folders;
+    private final Sink images,folders,otherFiles;
     private final Set<String> scheduled=new HashSet<>();
     private final ArrayDeque<Entry> pending=new ArrayDeque<>();
     private final String root;
     private boolean incomplete;
 
-    private ImageWalker(Source source,Cancel cancel,Sink images,Sink folders) {
-        this.source=source;this.cancel=cancel;this.images=images;this.folders=folders;
+    private ImageWalker(Source source,Cancel cancel,Sink images,Sink folders,Sink otherFiles) {
+        this.source=source;this.cancel=cancel;this.images=images;this.folders=folders;this.otherFiles=otherFiles;
         root=source.root();scheduled.add(root);
     }
 
@@ -40,8 +39,11 @@ final class ImageWalker {
         walk(source,cancel,image,folder,1);
     }
     static void walk(Source source,Cancel cancel,Sink image,Sink folder,int threads) throws IOException {
+        walk(source,cancel,image,folder,null,threads);
+    }
+    static void walk(Source source,Cancel cancel,Sink image,Sink folder,Sink otherFiles,int threads) throws IOException {
         if(threads<1||threads>4)throw new IllegalArgumentException("扫描并行度必须为 1–4");
-        ImageWalker walker=new ImageWalker(source,cancel,image,folder);
+        ImageWalker walker=new ImageWalker(source,cancel,image,folder,otherFiles);
         // A root-only album should stream immediately without starting a worker pool.
         walker.scanDirect(new Entry(walker.root,"","",true,-1,-1));
         if(threads==1){
@@ -63,13 +65,13 @@ final class ImageWalker {
     private void accept(Entry dir,Entry item) throws IOException {
         cancel.check();
         if(item.directory && !scheduled.add(item.id))return;
-        if(!item.directory && !isImage(item))return;
+        if(!item.directory && !item.isImage() && otherFiles==null)return;
         boolean atRoot=root.equals(dir.id);
-        Entry located=new Entry(item.id,item.name,item.mime,item.directory,item.size,item.modified,
-                atRoot?null:dir.id,atRoot?null:dir.name,item.created,item.accessed,item.changed);
+        Entry located=item.inDirectory(atRoot?null:dir.id,atRoot?null:dir.name);
         try{
             if(item.directory){folders.accept(located);pending.addLast(located);}
-            else images.accept(located);
+            else if(item.isImage())images.accept(located);
+            else otherFiles.accept(located);
         }catch(IOException|RuntimeException failure){throw new IndexWriteFailed(failure);}
     }
 
@@ -135,28 +137,6 @@ final class ImageWalker {
                 active.removeFirst().drain();
             }
         }finally{readers.shutdownNow();}
-    }
-
-    private static boolean isImage(Entry entry) {
-        String name = entry.name;
-        int dot = name.lastIndexOf('.');
-        // Providers may label SVG/TIFF image/* while the SMB listing has no MIME.
-        // Apply the identical extension policy to both. A trusted image MIME is
-        // also useful for an extensionless document where the provider supplies it.
-        if (dot < 0) {
-            String mime = entry.mime == null ? "" : entry.mime.toLowerCase(Locale.ROOT);
-            switch (mime) {
-                case "image/jpeg": case "image/png": case "image/gif": case "image/webp":
-                case "image/bmp": case "image/x-ms-bmp": case "image/heif": case "image/heic":
-                case "image/avif": return true;
-                default: return false;
-            }
-        }
-        switch (name.substring(dot + 1).toLowerCase(Locale.ROOT)) {
-            case "jpg": case "jpeg": case "jpe": case "png": case "webp": case "gif":
-            case "bmp": case "heif": case "heic": case "avif": return true;
-            default: return false;
-        }
     }
 
     static final class IndexWriteFailed extends IOException {

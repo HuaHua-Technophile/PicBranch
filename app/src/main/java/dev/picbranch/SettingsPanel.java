@@ -52,6 +52,7 @@ final class SettingsPanel extends ScrollView {
     private static final int FONT_FILE=131;
     private static final int BACKGROUND_PHOTO=132;
     private static final String BACKGROUND_TITLE="自定义背景";
+    private static final String FONT_TITLE="软件字体";
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener fontChanged=(p,k)->refreshFont();
     private void refreshFont(){
         if(fontValue!=null){fontLabel();UiFonts.refresh(host.getWindow());}
@@ -110,7 +111,8 @@ final class SettingsPanel extends ScrollView {
         section("浏览");
         choice("首页视图",Prefs.HOME,new String[]{"缩略图画册","位置索引"},prefs::home,prefs::setHome,restore);
         panel("首页显示",()->HomeDisplayOptions.show(host,prefs,homeChanged),restore);
-        choice("资源管理器视图",Prefs.GRID,new String[]{"缩略图网格","文件列表"},prefs::grid,prefs::setGrid,restore);
+        choice("资源管理器视图",Prefs.GRID,new String[]{"缩略图网格","文件列表"},prefs::explorerGrid,prefs::setExplorerGrid,restore);
+        panel(ExplorerDisplayOptions.TITLE,()->ExplorerDisplayOptions.show(host,null),restore);
         section("看图");
         panel("阅读与导航",()->ReaderSettings.show(host,new ReaderOptions(host),this::syncShortcut),restore);
         choice("默认缩放",Prefs.FIT,new String[]{"适应图","填满并裁切","拉伸全屏","宽度占满","高度占满"},
@@ -138,8 +140,9 @@ final class SettingsPanel extends ScrollView {
         panel("画质与背景",()->RenderSettings.show(host,renderOptions,update),restore);
         section("界面与性能");
         fontValue=label(host,"",14,R.color.pb_secondary);
-        LinearLayout fonts=row(label(host,"软件字体",16,R.color.pb_text));
+        LinearLayout fonts=row(label(host,FONT_TITLE,16,R.color.pb_text));
         fonts.addView(fontValue);fonts.setOnClickListener(v->chooseFont());fontLabel();
+        if(FONT_TITLE.equals(restore))reopen=fonts;
         choice("扫描并发数",new String[]{"1","2","3","4"},new String[]{"1 个工作线程","2 个工作线程","3 个工作线程","4 个工作线程"},
                 ()->Integer.toString(prefs.scanThreads()),v->prefs.setScanThreads(Integer.parseInt(v)),restore);
     }
@@ -290,14 +293,21 @@ final class SettingsPanel extends ScrollView {
         String[] names=UiFonts.hasCustom(host)?new String[]{"跟随系统","衬线","等宽","使用已导入字体","导入 TTF / OTF / TTC…"}:
                 new String[]{"跟随系统","衬线","等宽","导入 TTF / OTF / TTC…"};
         String[] values={"system","serif","monospace","custom"};
-        activeDialog=Appearance.dialog(host).setTitle("软件字体").setItems(names,(d,i)->{
+        AlertDialog dialog=Appearance.dialog(host).setTitle(FONT_TITLE).setItems(names,(d,i)->{
             if(i==names.length-1){
                 Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
                 host.startActivityForResult(pick,FONT_FILE);
             }else{
                 UiFonts.select(host,values[i]);fontLabel();UiFonts.refresh(host.getWindow());
             }
-        }).show();Appearance.styleDialog(host,activeDialog);
+        }).create();
+        openChoice=FONT_TITLE;
+        activeDialog=dialog;
+        dialog.setOnDismissListener(d->{
+            if(activeDialog==dialog){activeDialog=null;openChoice=null;}
+        });
+        dialog.show();
+        Appearance.styleDialog(host,dialog);
     }
     void activityResult(int request,int result,Intent data){
         if(result!=Activity.RESULT_OK || data==null || data.getData()==null)return;

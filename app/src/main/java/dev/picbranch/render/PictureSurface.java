@@ -27,6 +27,7 @@ public final class PictureSurface {
     }
     public void clear(){legacy.clear();if(gpu!=null)gpu.clear();backdrop.clear();failedGpu=false;}
     public boolean draw(Canvas c,Drawable d,Matrix matrix,RenderOptions p,ColorFilter filter,boolean moving){
+        if(moving)legacy.pause();
         boolean still=d instanceof BitmapDrawable;
         Bitmap b=ImageBackdrop.bitmap(d);
         int fallback=p.color();
@@ -44,10 +45,10 @@ public final class PictureSurface {
                 c.drawRect(visible,fill);fill.setColor(Color.WHITE);
             }
         }
-        if(!still)return false;
+        // Keep the backdrop, transparency and color matrix while using native drawing during motion.
+        if(!still || moving)return false;
         String type=p.sampling(),effect=p.filter();int gamma=p.gamma();
         if(type.equals("linear") && effect.equals("none") && gamma==100)return false;
-        if(moving && !type.equals("linear"))type="linear";
         pixelMatrix.setScale(d.getIntrinsicWidth()/(float)b.getWidth(),d.getIntrinsicHeight()/(float)b.getHeight());
         pixelMatrix.postConcat(matrix);
         paint.setColor(Color.WHITE);paint.setColorFilter(filter);
@@ -60,7 +61,6 @@ public final class PictureSurface {
                 return true;
             }catch(IllegalArgumentException | UnsupportedOperationException unavailable){failedGpu=true;}
         }
-        if(moving)return false;
         return legacy.draw(c,b,pixelMatrix,visible,type.equals("cubic")?2:type.equals("lanczos")?3:1,gamma,effect,paint);
     }
 }

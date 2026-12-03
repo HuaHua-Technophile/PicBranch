@@ -17,8 +17,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.viewpager2.widget.ViewPager2;
+import dev.picbranch.AlbumPresentation;
 import dev.picbranch.DeviceUi;
 import dev.picbranch.ReadingProgress;
+import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.core.Cancel;
 import dev.picbranch.core.Entry;
 import dev.picbranch.core.Sink;
@@ -82,10 +84,14 @@ public final class ReaderNavigationTest {
         },()->{},()->{});
     }
     private ActivityScenario<GalleryActivity> open(String id){
+        return open(id,null,false);
+    }
+    private ActivityScenario<GalleryActivity> open(String id,String parent,boolean direct){
         try { DeviceUi.foreground(); }
         catch(IOException e){throw new AssertionError("无法进入前台测试窗口",e);}
         return ActivityScenario.launch(new Intent(context,GalleryActivity.class).putExtra("key",key)
-            .putExtra("label","导航夹具").putExtra("openId",id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            .putExtra("label","导航夹具").putExtra("openId",id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra(AlbumPresentation.SCOPE,parent).putExtra(AlbumPresentation.DIRECT,direct));
     }
     private static void waitFor(ActivityScenario<GalleryActivity> s,Predicate<GalleryActivity> condition){GalleryDeviceTest.waitFor(s,condition);}
     private static View find(View root,Predicate<View> match){
@@ -136,6 +142,59 @@ public final class ReaderNavigationTest {
     private void settings(ActivityScenario<GalleryActivity> s,Runnable change){
         s.moveToState(Lifecycle.State.CREATED);change.run();s.moveToState(Lifecycle.State.RESUMED);
     }
+
+    @Test public void directFolderReadingKeepsItsRangeAndBookmarkAfterRecreation(){
+        marks.record(key,"root-photo",0,2,null,true);
+        ReadingProgress.Mark root=marks.get(key);
+        assertTrue(root.direct);assertNull(root.folder);assertEquals("1/2张",root.label(33));
+        marks.record(key,"root-photo",0,2);
+        assertFalse(marks.get(key).direct);
+        options.put("boundary","wrap");
+        var photos=index.browsePhotos(key,"A",true,BrowseOrder.DEFAULT,false,0,20);
+        assertEquals(17,photos.size());
+        String first=photos.get(0).id,last=photos.get(photos.size()-1).id;
+        try(ActivityScenario<GalleryActivity> screen=open(last,"A",true)){
+            assertDirectMark(screen,last,photos.size()-1);
+            press(screen,"下一张");
+            assertDirectMark(screen,first,0);
+            screen.recreate();
+            assertDirectMark(screen,first,0);
+        }
+    }
+
+    private void assertDirectMark(ActivityScenario<GalleryActivity> screen,String id,int position){
+        waitFor(screen,activity->{
+            ViewPager2 pager=GalleryDeviceTest.pager(activity);
+            ReadingProgress.Mark mark=marks.get(key);
+            return pager.isShown() && pager.getAdapter()!=null && pager.getAdapter().getItemCount()==17
+                    && pager.getCurrentItem()==position && mark!=null && id.equals(mark.id)
+                    && mark.position==position && mark.total==17 && mark.direct && "A".equals(mark.folder);
+        });
+    }
+
+    @Test public void nextButtonRecordsAnAlreadyDecodedPageAfterSliding(){
+        options.put("transition","slide");
+        String first=index.page(key,0,1).get(0).id;
+        String second=index.page(key,1,1).get(0).id;
+        try(ActivityScenario<GalleryActivity> screen=open(first)){
+            assertMark(screen,first);
+            screen.onActivity(a->{
+                GalleryDeviceTest.pager(a).setOffscreenPageLimit(1);
+                assertTrue(label(a,"显示看图工具").performClick());
+            });
+            waitFor(screen,a->{
+                ViewPager2 pager=GalleryDeviceTest.pager(a);
+                RecyclerView list=(RecyclerView)pager.getChildAt(0);
+                RecyclerView.ViewHolder cached=list.findViewHolderForAdapterPosition(1);
+                View next=label(a,"下一张");
+                return pager.getCurrentItem()==0 && next!=null && next.isEnabled() && cached!=null
+                        && find(cached.itemView,v->v instanceof ZoomImage photo && photo.getDrawable()!=null)!=null;
+            });
+            screen.onActivity(a->assertTrue(label(a,"下一张").performClick()));
+            assertMark(screen,second);
+        }
+    }
+
     @Test public void previousAndNextBothDrawAndHistoryCanExtendBackwards(){
         options.put("random",true);
         assertEquals("draw",options.text("randomBack","draw"));
@@ -194,21 +253,38 @@ public final class ReaderNavigationTest {
             assertMark(s,"A9");
             for(String axis:new String[]{"vertical","horizontal"}){
                 settings(s,()->options.put("flow",axis));
-                waitFor(s,a->label(a,"连续阅读")!=null && !GalleryDeviceTest.pager(a).isShown());
+                boolean horizontal=axis.equals("horizontal");
+                waitFor(s,a->{
+                    RecyclerView r=(RecyclerView)label(a,"连续阅读");
+                    if(r==null || r.isLayoutRequested() || GalleryDeviceTest.pager(a).isShown())return false;
+                    LinearLayoutManager lm=(LinearLayoutManager)r.getLayoutManager();
+                    View row=lm.findViewByPosition(lm.findFirstVisibleItemPosition());
+                    if(row==null || lm.getOrientation()!=(horizontal?RecyclerView.HORIZONTAL:RecyclerView.VERTICAL))return false;
+                    ViewGroup.LayoutParams bounds=row.getLayoutParams();
+                    if(horizontal?bounds.width!=row.getWidth():bounds.height!=row.getHeight())return false;
+                    return find(row,v->v instanceof ZoomImage photo && photo.getDrawable()!=null)!=null;
+                });
                 s.onActivity(a->{
                     assertNull("分页阅读器不得持有隐藏大图",GalleryDeviceTest.pager(a).getAdapter());
                     RecyclerView r=(RecyclerView)label(a,"连续阅读");
                     LinearLayoutManager lm=(LinearLayoutManager)r.getLayoutManager();
-                    assertEquals(axis.equals("vertical")?RecyclerView.VERTICAL:RecyclerView.HORIZONTAL,lm.getOrientation());
-                    int delta=axis.equals("vertical")?Math.max(1,r.getHeight()/3):Math.max(1,r.getWidth()/2);
-                    r.scrollBy(axis.equals("vertical")?0:delta,axis.equals("vertical")?delta:0);
+                    View row=lm.findViewByPosition(lm.findFirstVisibleItemPosition());
+                    assertNotNull(row);
+                    int viewport=horizontal?r.getWidth():r.getHeight();
+                    int extent=horizontal?row.getWidth():row.getHeight();
+                    int edge=horizontal?row.getRight():row.getBottom();
+                    // Leave part of this image visible and expose the next one, even for rows larger than the viewport.
+                    int delta=Math.max(0,edge-Math.min(viewport/3,extent/2));
+                    r.scrollBy(horizontal?delta:0,horizontal?0:delta);
                 });
                 waitFor(s,a->{
                     RecyclerView r=(RecyclerView)label(a,"连续阅读");
                     LinearLayoutManager lm=(LinearLayoutManager)r.getLayoutManager();
                     int first=lm.findFirstVisibleItemPosition();View row=lm.findViewByPosition(first);
-                    return row!=null && (axis.equals("vertical")?row.getTop():row.getLeft())<0 &&
-                        lm.findLastVisibleItemPosition()>first && r.getScrollState()==RecyclerView.SCROLL_STATE_IDLE;
+                    ReadingProgress.Mark saved=marks.get(key);
+                    return row!=null && (horizontal?row.getLeft():row.getTop())<0 &&
+                        lm.findLastVisibleItemPosition()>first && r.getScrollState()==RecyclerView.SCROLL_STATE_IDLE &&
+                        saved!=null && saved.position==first;
                 });
                 ReadingProgress.Mark before=marks.get(key);s.recreate();assertMark(s,before.id);
             }

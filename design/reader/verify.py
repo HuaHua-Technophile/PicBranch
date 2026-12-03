@@ -81,10 +81,18 @@ def same_routes(ui):
         assert ['folder','大陆/沙漠'] in middle and ['open','STS066-117-014'] in middle
         ui.press('all-pictures')
         assert p.locator('.explorer').get_attribute('data-flat')=='true'
-        assert len(ui.children())==6 and all(kind=='open' for kind,_ in ui.children())
-        ui.open('iss029e012564');ui.press('hide');ui.press('back')
+        assert len(ui.children())==4 and all(kind=='open' for kind,_ in ui.children())
+        assert p.locator('[data-id="iss043e284951"] .image-folder').inner_text()=='沙漠'
+        ui.open('iss043e284951');ui.press('hide')
+        assert p.locator('#pageCount').inner_text().endswith('/ 4')
+        ui.press('back')
         assert p.locator('.explorer').get_attribute('data-flat')=='true'
-        ui.press('back');assert p.locator('.explorer').get_attribute('data-dir')=='大陆'
+        p.locator('.explorer-path [data-dir=""]').click()
+        assert p.locator('.explorer').get_attribute('data-flat')=='true' and len(ui.children())==6
+        p.locator('.explorer-path [data-dir=""]').click()
+        assert p.locator('.explorer').get_attribute('data-flat')=='false'
+        ui.folder('大陆');ui.press('all-pictures')
+        ui.press('folder-view');assert p.locator('.explorer').get_attribute('data-dir')=='大陆'
         assert ui.children()==middle
         ui.layout('grid','list')
         assert p.locator('.explorer').get_attribute('data-dir') == '大陆' and ui.children() == middle
@@ -96,13 +104,14 @@ def same_routes(ui):
         if baseline is None: baseline = (root,middle,leaf)
         else: assert baseline == (root,middle,leaf)
         ui.open('iss043e284951')
-        ui.press('hide'); assert p.locator('#pageCount').inner_text() == '2 / 6'
-        ui.press('next'); assert p.locator('#pageCount').inner_text() == '3 / 6'
+        ui.press('hide'); assert p.locator('#pageCount').inner_text() == '1 / 1'
         ui.press('back'); assert p.locator('.explorer').get_attribute('data-dir') == '大陆/沙漠'
-        ui.press('back'); assert p.locator('.explorer').get_attribute('data-dir') == '大陆'
-        ui.press('back'); assert p.locator('.explorer').get_attribute('data-dir') == ''
+        p.locator('.explorer-path [data-dir=""]').click()
+        assert p.locator('.explorer').get_attribute('data-dir') == ''
+        ui.press('all-pictures');assert len(ui.children())==6
         ui.press('back')
-    print("PASS two home layouts, identical root / intermediate / leaf routes; viewer crosses folders and returns to clicked layer")
+        ui.press('back')
+    print("PASS two home layouts, breadcrumb jumps, direct reader scope and subtree traversal")
 
 
 def home_variants(ui):
@@ -147,8 +156,8 @@ def home_variants(ui):
     # The only automatic resume is an explicitly selected menu command.
     p.reload();ui.album('earth');ui.press('back')
     p.locator('[data-act="album-menu"][data-album="earth"]').click();ui.press('resume')
-    ui.press('hide');assert p.locator('#pageCount').inner_text()=='3 / 6'
-    ui.press('back');ui.press('back');ui.press('back')
+    ui.press('hide');assert p.locator('#pageCount').inner_text()=='1 / 1'
+    ui.press('back');assert p.locator('.explorer').count()==0 and p.locator('[data-entry="earth"]').count()==1
     print("PASS 32 field combinations, four cover combinations, explicit resume")
 
 
@@ -190,7 +199,7 @@ def overlay_and_fit(ui,width,height,group='alpha',file='alpha'):
 
 def preserved_reader(ui):
     p=ui.p;p.set_viewport_size({'width':900,'height':720})
-    ui.album('earth');ui.open('sts066-88-056');ui.press('hide')
+    ui.album('earth');ui.press('all-pictures');ui.open('sts066-88-056');ui.press('hide')
     ui.press('read-tools');ui.setting('seek').check();ui.setting('film').check()
     p.locator('dialog summary').filter(has_text='沉浸数据').click()
     ui.setting('info').check();ui.action('template').click();ui.press('close')

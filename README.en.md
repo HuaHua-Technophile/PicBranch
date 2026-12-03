@@ -4,10 +4,10 @@
   <a href="https://huahua-technophile.github.io/PicBranch/"><img src="docs/media/hero.jpg" alt="PicBranch banner showing two light-theme Android screens for the recursive gallery and image viewer" width="1200"></a>
 </p>
 
-**An Android image viewer for nested folders, local albums, and SMB shares.** Open a folder to find a picture by location, or use **All images** to go from one subfolder to the next in a single gallery. Your folder structure stays where you put it.
+**An Android image viewer for nested folders, local albums, and SMB shares.** Open a folder to find a picture by location, or browse its subfolders in a single gallery. Your folder structure stays where you put it.
 
 <p align="center">
-  <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.1">⬇️ 2.1 APK</a> · <a href="#device-preview">🖼️ Preview</a><br>
+  <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.1">Download 2.1</a> · <a href="#try-the-development-build">Try the development build</a> · <a href="#device-preview">Device preview</a><br>
   <a href="https://huahua-technophile.github.io/PicBranch/">Project site</a> · <a href="README.md">简体中文</a>
 </p>
 
@@ -15,11 +15,17 @@
 
 ## Device preview
 
-[![PicBranch 2.1 on a Redmi K80 Pro showing the album grid, all-images gallery, and the viewer with its filmstrip](docs/showcase/device-preview.jpg)](docs/showcase/device-preview.jpg)
+[![The development build on a Redmi K80 Pro showing the file explorer, recursive gallery, and viewer with its filmstrip](docs/showcase/device-preview.jpg)](docs/showcase/device-preview.jpg)
 
-Tap the image to enlarge it, or open the [album grid](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/media/home.webp), [gallery](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/media/gallery.webp), and [viewer](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/media/reader.webp) separately. The photographs are from the [NASA Image and Video Library](https://images.nasa.gov/).
+The preview uses photographs from the [NASA Image and Video Library](https://images.nasa.gov/). Screenshots of the 2.1 release are available separately for the [album grid](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/media/home.webp), [gallery](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/media/gallery.webp), and [viewer](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/media/reader.webp).
 
-### Current development branch
+### File explorer in the development build
+
+Tap a breadcrumb to jump to a parent folder. Folder view shows all files available in the imported location. You can choose the displayed metadata and set separate text sizes for names and details. Videos play at 0.5× to 2×. Enable **Show videos in albums** to include videos in recursive browsing.
+
+[Explorer grid](docs/media/explorer.webp) · [Details list](docs/media/explorer-details.webp) · [Recursive media](docs/media/explorer-media.webp) · [Fields and text sizes](docs/media/explorer-settings.webp) · [Video player](docs/media/video.webp)
+
+### Album views and viewing history
 
 [![Three light-theme screens from the current PicBranch development branch: system albums, custom albums, and viewing history](docs/showcase/current-branch-preview.jpg)](docs/showcase/current-branch-preview.jpg)
 
@@ -30,10 +36,10 @@ Open the [system albums](docs/media/system.webp), [custom albums](docs/media/hom
 - Viewing history offers photo and album views, and lets you choose a range of dates to clear. The app also supports custom covers, a system accent or custom background, and animated changes in the top and bottom bars.
 
 <details>
-<summary>🔎 See the rest of the light-theme screenshots</summary>
+<summary>More light-theme screenshots</summary>
 
 - **On the home screens:** [system albums](docs/media/system.webp), [custom albums](docs/media/home.webp), [album actions](docs/media/album-menu.webp), and [hidden albums](docs/media/hidden.webp).
-- **In the reader:** [all-images grid](docs/media/gallery.webp), [full-screen reader](docs/media/reader.webp), and [no-images message](docs/media/folder-empty.webp).
+- **In the reader:** [recursive photos](docs/media/gallery.webp), [full-screen reader](docs/media/reader.webp), and [empty media view](docs/media/folder-empty.webp).
 - **In viewing history:** [photo timeline](docs/media/history.webp), [history by album](docs/media/history-albums.webp), and [choose a date range to clear](docs/media/history-clear.webp).
 - **Appearance and order:** [settings](docs/media/settings.webp), [sort a gallery](docs/media/sort.webp), [sort system albums](docs/media/home-album-sort.webp), and [sort custom albums](docs/media/home-custom-sort.webp).
 - **Custom backgrounds:** [floating bars on wallpaper](docs/media/glass-wallpaper.webp) and [glass dialog on wallpaper](docs/media/glass-dialog.webp).
@@ -43,14 +49,18 @@ Open the [system albums](docs/media/system.webp), [custom albums](docs/media/hom
 ## One folder, two ways to read it
 
 1. Add a folder that contains a couple of subfolders. Use Android's file picker, grant access to a system album, or add an SMB 2 or SMB 3 share you can access.
-2. Open one subfolder to browse by location. Back in the album, choose **All images** to view the same collection across subfolders. The app can switch between thumbnail and list views.
+2. Open one subfolder to browse by location. Back at the album root, choose **Recursive photos** in the development build or **All images** in 2.1 to view the whole album across subfolders.
 3. In the viewer, try paged, vertical or horizontal reading, or turn on the filmstrip. After viewing a picture, long-press the album cover to resume when progress tracking is enabled.
 
-🔎 Read the [2.1 user guide](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/usage.md) for cover views, slideshows, EXIF orientation and file actions. Deleting a file can remove the original when the source allows it.
+The [2.1 user guide](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/usage.md) covers cover views, slideshows, EXIF orientation, and file actions. Deleting a file can remove the original when the source allows it.
 
 ## Install or build
 
 - **Install 2.1.** The debug-signed APK supports Android 8.0 and later. Download the APK and its SHA-256 file together from the [2.1 release](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.1). See the [release verification notes](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/release-2.1.md).
-- **Build the current source.** Use JDK 17, Android SDK Platform 35, and Build Tools 35.0.0. Run `./gradlew assembleDebug testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','testDebugUnitTest','lintDebug')` on Windows.
+- **Build the current source.** Use JDK 17, Android SDK Platform 35, and Build Tools 35.0.0. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')` on Windows.
 
-🧰 [Android build and test runs](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain) · [Architecture](docs/architecture.md) · [Project website](https://huahua-technophile.github.io/PicBranch/) · [Report an issue](https://github.com/HuaHua-Technophile/PicBranch/issues)
+## Try the development build
+
+Sign in to GitHub and open the latest successful run from the main branch. Download and unzip **PicBranch-debug** under **Artifacts** to get the APK. Artifacts are kept for 14 days. [Android CI](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
+
+[Explorer design and verification](docs/explorer-redesign.md) · [December audit and test results](docs/audit-20261203.md) · [Architecture](docs/architecture.md) · [Project website](https://huahua-technophile.github.io/PicBranch/) · [Report an issue](https://github.com/HuaHua-Technophile/PicBranch/issues)

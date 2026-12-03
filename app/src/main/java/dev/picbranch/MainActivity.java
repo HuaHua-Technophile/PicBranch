@@ -123,7 +123,7 @@ public final class MainActivity extends BranchActivity {
         if (state != null && state.containsKey("smb.form")) smbDialog(state.getStringArray("smb.form"));
         if (state != null && state.getBoolean("connections.open")) showAddConnections();
         askingForPhotos=state!=null && state.getBoolean("library.request");
-        if(savedLibraryPromptNeeded())frame.post(this::requestLibraryAccess);
+        if(savedLibraryPromptNeeded())frame.post(()->requestLibraryAccess(false));
     }
     private void panelInsets(){
         int top=frame.topInset();
@@ -171,24 +171,35 @@ public final class MainActivity extends BranchActivity {
                 !getSharedPreferences("launcher",MODE_PRIVATE).getBoolean("libraryPrompted",false);
     }
     void requestLibraryAccess() {
+        requestLibraryAccess(sources.showSystemVideos());
+    }
+    private void requestLibraryAccess(boolean videos) {
         if(isFinishing() || isDestroyed() || askingForPhotos) return;
-        if(sources.libraryAccess()==Sources.LibraryAccess.NONE &&
-                getSharedPreferences("launcher",MODE_PRIVATE).getInt("denials",0)>=2 &&
-                !shouldShowRequestPermissionRationale(Sources.libraryPermissions()[0])){
+        boolean requestingMissingVideo=videos && Build.VERSION.SDK_INT>=33
+                && sources.videoAccess()==Sources.LibraryAccess.NONE;
+        String[] permissions=Sources.libraryPermissions(videos);
+        String permission=requestingMissingVideo?android.Manifest.permission.READ_MEDIA_VIDEO:permissions[0];
+        String denials=requestingMissingVideo?"videoDenials":"denials";
+        if((requestingMissingVideo || sources.libraryAccess()==Sources.LibraryAccess.NONE) &&
+                getSharedPreferences("launcher",MODE_PRIVATE).getInt(denials,0)>=2 &&
+                !shouldShowRequestPermissionRationale(permission)){
             startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.fromParts("package",getPackageName(),null)));return;
         }
         askingForPhotos=true;
         getSharedPreferences("launcher",MODE_PRIVATE).edit().putBoolean("libraryPrompted",true).apply();
-        requestPermissions(Sources.libraryPermissions(), LIBRARY_ACCESS);
+        requestPermissions(permissions, LIBRARY_ACCESS);
     }
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results) {
         super.onRequestPermissionsResult(request,permissions,results);
         if(request!=LIBRARY_ACCESS)return;
         askingForPhotos=false;
         android.content.SharedPreferences store=getSharedPreferences("launcher",MODE_PRIVATE);
-        store.edit().putInt("denials", sources.libraryAccess()==Sources.LibraryAccess.NONE?
-                store.getInt("denials",0)+1:0).apply();
+        android.content.SharedPreferences.Editor result=store.edit().putInt("denials",sources.libraryAccess()==Sources.LibraryAccess.NONE
+                ?store.getInt("denials",0)+1:0);
+        if(Arrays.asList(permissions).contains(android.Manifest.permission.READ_MEDIA_VIDEO))
+            result.putInt("videoDenials",sources.videoAccess()==Sources.LibraryAccess.NONE?store.getInt("videoDenials",0)+1:0);
+        result.apply();
         shelf.permissionsChanged();
     }
 
@@ -375,10 +386,12 @@ public final class MainActivity extends BranchActivity {
         }
         if(imageId==null){openAlbum(key,label);return;}
         AlbumPresentation presentation=new AlbumPresentation(this);
+        boolean resume=mark!=null && imageId.equals(mark.id);
         startActivity(new Intent(this,GalleryActivity.class).putExtra("key",key).putExtra("label",label)
                 .putExtra("fromExplorer",true).putExtra("openId",imageId)
                 .putExtra(AlbumPresentation.SORT,presentation.order(key).name())
-                .putExtra(AlbumPresentation.SCOPE,mark!=null && imageId.equals(mark.id)?mark.folder:null)
+                .putExtra(AlbumPresentation.SCOPE,resume?mark.folder:null)
+                .putExtra(AlbumPresentation.DIRECT,resume && mark.direct)
                 .putExtra(AlbumPresentation.DESC,presentation.descending(key)));
     }
     private EditText field(LinearLayout panel, String label, String hint, int input) {

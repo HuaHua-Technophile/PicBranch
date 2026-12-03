@@ -76,6 +76,11 @@ public final class RenderDeviceTest {
             screen.onActivity(a->image[0].applyOptions(o));
             inspect(screen,image[0],"dominant color and nonlinear gamma",b->close(b.getPixel(2,2),0xff4878b4)
                     && close(b.getPixel(4,72),Color.BLACK) && close(b.getPixel(90,72),0xff87afd6));
+            screen.onActivity(a->image[0].readerMotion(true));
+            inspect(screen,image[0],"native reader drawing during motion",b->close(b.getPixel(2,2),0xff4878b4)
+                    && close(b.getPixel(4,72),Color.BLACK) && close(b.getPixel(90,72),0xff4878b4));
+            screen.onActivity(a->image[0].readerMotion(false));
+            inspect(screen,image[0],"nonlinear gamma restores when motion ends",b->close(b.getPixel(90,72),0xff87afd6));
             o.set("gamma",100);o.set("background","blur");o.set("flipX",true);
             screen.onActivity(a->image[0].applyOptions(o));
             inspect(screen,image[0],"mirror and blurred paper",b->close(b.getPixel(138,72),Color.BLACK)

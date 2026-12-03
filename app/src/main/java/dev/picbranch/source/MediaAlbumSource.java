@@ -39,19 +39,27 @@ public final class MediaAlbumSource implements Source {
     private static final String PHOTO_TIME="CASE WHEN datetaken>0 THEN datetaken WHEN date_modified>0 THEN date_modified*1000 ELSE 0 END";
     private static final String IMAGES="mime_type IN ('image/jpeg','image/png','image/gif','image/bmp',"
             +"'image/x-ms-bmp','image/webp','image/heic','image/heif','image/avif')";
+    private static final String VISUAL_MEDIA="((media_type="+MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE+" AND "+IMAGES
+            +") OR (media_type="+MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO+" AND mime_type LIKE 'video/%'))";
     private final ContentResolver resolver;
     private final String volume, bucket, directory;
     private final Uri collection;
+    private final boolean includeVideos;
 
     MediaAlbumSource(ContentResolver resolver, String key) throws IOException {
+        this(resolver,key,false);
+    }
+
+    MediaAlbumSource(ContentResolver resolver,String key,boolean includeVideos) throws IOException {
         this.resolver=resolver;
+        this.includeVideos=includeVideos;
         try {
             String decoded=new String(Base64.getUrlDecoder().decode(key.substring(6)),StandardCharsets.UTF_8);
             String[] parts=decoded.split("\u0000",-1);
             if (parts.length!=3 || parts[0].isEmpty() || parts[0].contains("/")) throw new IllegalArgumentException();
             volume=parts[0];bucket=parts[1];directory=parts[2];
         } catch (RuntimeException invalid) { throw new IOException("系统相册标识无效"); }
-        collection=Build.VERSION.SDK_INT>=29?MediaStore.Images.Media.getContentUri(volume):MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+        collection=includeVideos?MediaStore.Files.getContentUri(collectionVolume(volume)):imageCollection(volume);
     }
 
     public static boolean isMedia(String key) {return key!=null && key.startsWith("media.");}
@@ -69,26 +77,38 @@ public final class MediaAlbumSource implements Source {
                 legacyLocation(directory,android.os.Environment.getExternalStorageDirectory().getAbsolutePath())[1];
         return path.isEmpty() ? volume : volume+" / "+path;
     }
-    private static String visibleSelection() {
-        return IMAGES+(Build.VERSION.SDK_INT>=29?" AND is_pending=0":"")
+    private static String visibleSelection(boolean includeVideos) {
+        return (includeVideos?VISUAL_MEDIA:IMAGES)+(Build.VERSION.SDK_INT>=29?" AND is_pending=0":"")
                 +(Build.VERSION.SDK_INT>=30?" AND is_trashed=0":"");
     }
     private static String str(Cursor c,int i) {return c.isNull(i)?"":c.getString(i);}
-    private static Entry entry(Cursor c,Uri collection) {
-        return new Entry(ContentUris.withAppendedId(collection,c.getLong(0)).toString(),str(c,1),str(c,2),
+    private static String collectionVolume(String volume){return Build.VERSION.SDK_INT>=29?volume:"external";}
+    private static Uri imageCollection(String volume){return MediaStore.Images.Media.getContentUri(collectionVolume(volume));}
+    private static Uri videoCollection(String volume){return MediaStore.Video.Media.getContentUri(collectionVolume(volume));}
+    private static boolean videoMime(String mime){return mime.startsWith("video/");}
+    private Entry entry(Cursor c){
+        return entry(c,volume,includeVideos);
+    }
+    private static Entry entry(Cursor c,String volume,boolean includeVideos) {
+        String mime=str(c,2);
+        Uri typed=includeVideos && videoMime(mime)?videoCollection(volume):imageCollection(volume);
+        Entry item=new Entry(ContentUris.withAppendedId(typed,c.getLong(0)).toString(),str(c,1),mime,
                 false,c.isNull(3)?-1:c.getLong(3),c.isNull(4)?-1:c.getLong(4)*1000L);
+        int taken=c.getColumnIndex(MediaStore.MediaColumns.DATE_TAKEN);
+        return taken<0?item:item.withTaken(timestamp(c,taken,1));
     }
 
     private static final class Summary {
         final String key,label,volume,directory;
-        final Entry cover;
-        int count;
+        Entry cover;
+        int count,videos;
         long bytes=-1,modified=-1,added=-1,taken=-1;
         Summary(String key,String label,String volume,String directory,Entry cover) {
             this.key=key;this.label=label;this.volume=volume;this.directory=directory;this.cover=cover;
         }
         void include(Cursor c,int addedColumn,int takenColumn){
-            count++;
+            if(videoMime(str(c,2)))videos++;
+            else count++;
             if(!c.isNull(3) && c.getLong(3)>=0){
                 long size=c.getLong(3), known=Math.max(0,bytes);
                 bytes=known>Long.MAX_VALUE-size?Long.MAX_VALUE:known+size;
@@ -118,6 +138,9 @@ public final class MediaAlbumSource implements Source {
         return new String[]{"external",directory};
     }
     static List<SystemAlbum> albums(ContentResolver resolver,String testPath) throws IOException {
+        return albums(resolver,testPath,false);
+    }
+    static List<SystemAlbum> albums(ContentResolver resolver,String testPath,boolean includeVideos) throws IOException {
         boolean volumes=Build.VERSION.SDK_INT>=29;
         String primary=volumes?"":android.os.Environment.getExternalStorageDirectory().getAbsolutePath();
         List<String> cols=new ArrayList<>(Arrays.asList(ITEM));
@@ -125,11 +148,12 @@ public final class MediaAlbumSource implements Source {
         if(volumes)cols.add(VOLUME);
         int addedColumn=cols.size();cols.add(MediaStore.Images.Media.DATE_ADDED);
         int takenColumn=cols.size();cols.add(MediaStore.Images.Media.DATE_TAKEN);
-        String selection=visibleSelection();
+        String selection=visibleSelection(includeVideos);
         String[] args=null;
         if(testPath!=null) {selection+=" AND relative_path=?";args=new String[]{testPath};}
         Map<String,Summary> found=new LinkedHashMap<>();
-        try (Cursor c=resolver.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,cols.toArray(new String[0]),
+        Uri base=includeVideos?MediaStore.Files.getContentUri("external"):MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+        try (Cursor c=resolver.query(base,cols.toArray(new String[0]),
                 selection,args,ID+" DESC")) {
             if(c==null)throw new IOException("无法读取系统相册");
             // Consecutive rows often share the same album. Avoid encoding the same key per image.
@@ -149,16 +173,18 @@ public final class MediaAlbumSource implements Source {
                         String title=str(c,6);
                         if(title.isEmpty())title=name(dir);
                         last=new Summary(k,title.isEmpty()?"系统相册":title,vol,relative,
-                                entry(c,volumes?MediaStore.Images.Media.getContentUri(vol):MediaStore.Images.Media.EXTERNAL_CONTENT_URI));
+                                entry(c,vol,includeVideos));
                         found.put(k,last);
                     }
                     lastVolume=vol;lastBucket=b;lastDir=dir;
                 }
+                if(includeVideos && videoMime(last.cover.mime) && !videoMime(str(c,2)))
+                    last.cover=entry(c,vol,true);
                 last.include(c,addedColumn,takenColumn);
             }
         } catch(RuntimeException denied) {throw new IOException("无法读取系统相册，请检查照片权限");}
         List<SystemAlbum> albums=new ArrayList<>(found.size());
-        for(Summary s:found.values())albums.add(new SystemAlbum(s.key,s.label,s.volume,s.directory,s.count,s.cover,
+        for(Summary s:found.values())albums.add(new SystemAlbum(s.key,s.label,s.volume,s.directory,s.count,s.videos,s.cover,
                 new AlbumStats(s.bytes,s.modified,-1,-1,-1,s.added,s.taken)));
         albums.sort(Comparator.comparing((SystemAlbum a)->a.label,String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(a->a.volume).thenComparing(a->a.key));
@@ -166,7 +192,7 @@ public final class MediaAlbumSource implements Source {
     }
 
     private String albumSelection(List<String> args) {
-        StringBuilder sql=new StringBuilder(visibleSelection());
+        StringBuilder sql=new StringBuilder(visibleSelection(includeVideos));
         if(bucket.isEmpty())sql.append(" AND (bucket_id IS NULL OR bucket_id='')");
         else {sql.append(" AND bucket_id=?");args.add(bucket);}
         if(Build.VERSION.SDK_INT>=29){
@@ -250,7 +276,7 @@ public final class MediaAlbumSource implements Source {
         catch(IOException unsupported){
             List<Entry> page=new ArrayList<>(Math.min(96,limit));
             visitInCaptureOrder(desc,(row,index)->{
-                if(index>=offset)page.add(entry(row,collection));
+                if(index>=offset)page.add(entry(row));
                 return page.size()<limit;
             });
             return page;
@@ -260,8 +286,8 @@ public final class MediaAlbumSource implements Source {
         if(offset<0||limit<0)throw new IllegalArgumentException("无效分页");
         if(limit==0)return Collections.emptyList();
         List<Entry> list=new ArrayList<>(Math.min(96,limit));
-        try(Cursor c=query(ITEM,null,null,offset,limit,order)){
-            while(list.size()<limit&&c.moveToNext())list.add(entry(c,collection));
+        try(Cursor c=query(CAPTURE_ITEMS,null,null,offset,limit,order)){
+            while(list.size()<limit&&c.moveToNext())list.add(entry(c));
         }catch(RuntimeException changed){throw new IOException("系统相册已变化，请刷新");}
         return list;
     }
@@ -296,16 +322,27 @@ public final class MediaAlbumSource implements Source {
     }
     private long rowId(String id) throws IOException {
         try {
-            long n=ContentUris.parseId(Uri.parse(id));
-            if(n<0||!ContentUris.withAppendedId(collection,n).toString().equals(id))throw new IllegalArgumentException();
+            Uri item=Uri.parse(id);
+            long n=ContentUris.parseId(item);
+            boolean photo=ContentUris.withAppendedId(imageCollection(volume),n).equals(item);
+            boolean video=includeVideos && ContentUris.withAppendedId(videoCollection(volume),n).equals(item);
+            if(n<0 || (!photo && !video))throw new IllegalArgumentException();
             return n;
-        } catch(RuntimeException bad){throw new IOException("图片不属于此媒体卷");}
+        } catch(RuntimeException bad){throw new IOException("媒体文件不属于此媒体卷");}
     }
-    private Entry lookup(String id) throws IOException {
+    /** Looks up a single image under this album's current MediaStore scope. */
+    public Entry lookup(String id) throws IOException {
         long n=rowId(id);
         try(Cursor c=query(ITEM,ID+"=?",Long.toString(n),0,-1)){
-            return c.moveToFirst()?entry(c,collection):null;
+            if(!c.moveToFirst())return null;
+            Entry item=entry(c);
+            return item.id.equals(id)?item:null;
         }catch(RuntimeException changed){throw new IOException("照片已变化或无权查看");}
+    }
+    Uri videoUri(String id) throws IOException {
+        Entry item=lookup(id);
+        if(item==null || !videoMime(item.mime))throw new IOException("视频不在当前授权的相册内");
+        return Uri.parse(item.id);
     }
     public int position(String id) throws IOException {
         Entry item=lookup(id);
@@ -316,6 +353,7 @@ public final class MediaAlbumSource implements Source {
     public int position(String id,BrowseOrder sort,boolean desc) throws IOException {
         if(sort==BrowseOrder.DEFAULT && desc)return position(id);
         long wanted=rowId(id);
+        if(includeVideos && lookup(id)==null)return -1;
         try(Cursor c=query(new String[]{ID},null,null,0,-1,order(sort,desc))){
             while(c.moveToNext())if(c.getLong(0)==wanted)return c.getPosition();
             return -1;
@@ -341,7 +379,7 @@ public final class MediaAlbumSource implements Source {
     @Override public void list(String dir,Sink sink,Cancel cancel) throws IOException {
         if(!dir.isEmpty())throw new IOException("相册目录无效");
         try(Cursor c=query(ITEM,null,null,0,-1)){
-            while(c.moveToNext()){cancel.check();sink.accept(entry(c,collection));}
+            while(c.moveToNext()){cancel.check();sink.accept(entry(c));}
         }
     }
     @Override public InputStream open(String id) throws IOException {
@@ -366,7 +404,8 @@ public final class MediaAlbumSource implements Source {
         } catch(IllegalArgumentException unavailable){throw new IOException("系统未接受删除请求");}
     }
     void finishDelete(String id) throws IOException {
-        Uri item=ContentUris.withAppendedId(collection,rowId(id));
+        rowId(id);
+        Uri item=Uri.parse(id);
         if(Build.VERSION.SDK_INT==29){
             if(lookup(id)==null)throw new IOException("该照片已变化或不在当前授权范围");
             try{if(resolver.delete(item,null,null)!=1)throw new IOException("系统未删除该照片");}

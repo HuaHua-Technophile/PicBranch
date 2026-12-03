@@ -28,15 +28,7 @@ public class FolderNavigationTest {
         File photo=File.createTempFile("camera-date-",".jpg",context.getCacheDir());
         AtomicInteger opens=new AtomicInteger();
         try{
-            Bitmap pixel=Bitmap.createBitmap(8,8,Bitmap.Config.ARGB_8888);
-            try(FileOutputStream output=new FileOutputStream(photo)){
-                assertTrue(pixel.compress(Bitmap.CompressFormat.JPEG,90,output));
-            }finally{pixel.recycle();}
-            ExifInterface exif=new ExifInterface(photo.getAbsolutePath());
-            exif.setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL,"2024:03:01 12:30:30");
-            exif.setAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL,"+08:00");
-            exif.saveAttributes();
-            long taken=java.time.Instant.parse("2024-03-01T04:30:30Z").toEpochMilli();
+            long taken=writeCapturePhoto(photo);
             Source folder=new Source(){
                 public String root(){return "album";}
                 public boolean supportsPhotoMetadata(){return true;}
@@ -64,6 +56,69 @@ public class FolderNavigationTest {
             }
         }finally{photo.delete();context.deleteDatabase(db);}
     }
+
+    @Test public void interruptedExifStreamRetriesAfterTheSourceRecovers() throws Exception {
+        Context context=ApplicationProvider.getApplicationContext();
+        String name="capture-read-retry-"+UUID.randomUUID()+".db";
+        File photo=File.createTempFile("camera-retry-",".jpg",context.getCacheDir());
+        try(Index index=new Index(context,name)){
+            long taken=writeCapturePhoto(photo),modified=taken+3_000;
+            byte[] jpeg=java.nio.file.Files.readAllBytes(photo.toPath());
+            AtomicInteger opens=new AtomicInteger();
+            Source interrupted=new Source(){
+                public String root(){return "album";}
+                public boolean supportsPhotoMetadata(){return true;}
+                public void list(String id,Sink out,Cancel cancel)throws IOException{
+                    out.accept(new Entry("camera","camera.jpg","image/jpeg",false,jpeg.length,modified));
+                }
+                public InputStream open(String id){
+                    int attempt=opens.incrementAndGet();
+                    if(attempt>2)return new java.io.ByteArrayInputStream(jpeg);
+                    return new InputStream(){
+                        private int position;
+                        private void check()throws IOException{
+                            if(position<12)return;
+                            if(attempt==1)throw new IOException("read failed");
+                            throw new SourceUnavailableException("source disconnected");
+                        }
+                        @Override public int read()throws IOException{
+                            check();return jpeg[position++]&255;
+                        }
+                        @Override public int read(byte[] bytes,int offset,int length)throws IOException{
+                            if(length==0)return 0;
+                            check();
+                            int copy=Math.min(12-position,length);
+                            System.arraycopy(jpeg,position,bytes,offset,copy);
+                            position+=copy;
+                            return copy;
+                        }
+                    };
+                }
+                public void close(){}
+            };
+
+            index.scan("k",interrupted,()->{},()->{});
+            assertEquals(modified,index.albumStats("k").taken());
+            assertThrows(SourceUnavailableException.class,()->index.scan("k",interrupted,()->{},()->{},2));
+            assertEquals(1,index.count("k"));
+            index.scan("k",interrupted,()->{},()->{});
+            assertEquals(taken,index.albumStats("k").taken());
+            index.scan("k",interrupted,()->{},()->{});
+            assertEquals(3,opens.get());
+        }finally{photo.delete();context.deleteDatabase(name);}
+    }
+
+    private static long writeCapturePhoto(File photo)throws IOException{
+        Bitmap pixel=Bitmap.createBitmap(8,8,Bitmap.Config.ARGB_8888);
+        try(FileOutputStream output=new FileOutputStream(photo)){
+            assertTrue(pixel.compress(Bitmap.CompressFormat.JPEG,90,output));
+        }finally{pixel.recycle();}
+        ExifInterface exif=new ExifInterface(photo.getAbsolutePath());
+        exif.setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL,"2024:03:01 12:30:30");
+        exif.setAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL,"+08:00");
+        exif.saveAttributes();
+        return java.time.Instant.parse("2024-03-01T04:30:30Z").toEpochMilli();
+    }
     @Test public void recursiveSortKeepsPagesAndPositionsInTheSameOrder() throws Exception {
         Context context=ApplicationProvider.getApplicationContext();
         String db="browse-order-"+UUID.randomUUID()+".db";
@@ -77,7 +132,7 @@ public class FolderNavigationTest {
                 }else if(id.equals("left")){
                     out.accept(item("deep","Nested",true,0,2,9));
                     out.accept(item("one","A.jpg",false,5,3,5));
-                }else if(id.equals("deep"))out.accept(item("two","a.jpg",false,21,6,3));
+                }else if(id.equals("deep"))out.accept(item("two","A.jpg",false,21,6,3));
                 else if(id.equals("right"))out.accept(item("three","T.jpg",false,11,9,-1));
             }
             public InputStream open(String id){throw new AssertionError();}
@@ -96,10 +151,25 @@ public class FolderNavigationTest {
             assertEquals(2,index.browseCount("k","left",true));
             assertEquals("two",index.browse("k","left",true,BrowseOrder.MODIFIED,true,0,1).get(0).id);
             assertEquals(-1,index.browsePosition("k","left",true,BrowseOrder.SIZE,false,"three",false));
-            for(BrowseOrder order:List.of(BrowseOrder.DEFAULT,BrowseOrder.NAME,BrowseOrder.SIZE,BrowseOrder.MODIFIED,BrowseOrder.CREATED)){
+            assertEquals(1,index.browsePhotoCount("k",null,true));
+            assertEquals(1,index.browsePhotoCount("k","left",true));
+            assertEquals(2,index.browsePhotoCount("k","left",false));
+            assertEquals("top",index.browsePhotos("k",null,true,BrowseOrder.DEFAULT,false,0,5).get(0).id);
+            assertEquals("one",index.browsePhotos("k","left",true,BrowseOrder.NAME,true,0,5).get(0).id);
+            assertEquals(-1,index.browsePhotoPosition("k",null,true,BrowseOrder.DEFAULT,false,"one"));
+            assertEquals(-1,index.browsePhotoPosition("k","left",true,BrowseOrder.TAKEN,true,"two"));
+            assertEquals(0,index.browsePhotoPosition("k","left",true,BrowseOrder.TAKEN,true,"one"));
+            List<Entry> paths=index.browseWithLocations("k",null,BrowseOrder.NAME,false,0,4);
+            assertEquals(List.of("one","two","three","top"),paths.stream().map(e->e.id).collect(java.util.stream.Collectors.toList()));
+            assertEquals(List.of("B","B/Nested","A",""),paths.stream().map(e->e.relativeFolder).collect(java.util.stream.Collectors.toList()));
+            List<Entry> childPaths=index.browseWithLocations("k","left",BrowseOrder.NAME,false,0,2);
+            assertEquals("",childPaths.get(0).relativeFolder);
+            assertEquals("Nested",childPaths.get(1).relativeFolder);
+            for(BrowseOrder order:List.of(BrowseOrder.DEFAULT,BrowseOrder.NAME,BrowseOrder.SIZE,BrowseOrder.MODIFIED,BrowseOrder.CREATED,BrowseOrder.TAKEN)){
                 for(boolean reverse:new boolean[]{false,true}){
                     for(boolean flat:new boolean[]{false,true}){
                         List<Entry> entries=index.browse("k",null,flat,order,reverse,0,10);
+                        if(!flat)assertTrue(entries.get(0).directory && entries.get(1).directory && !entries.get(2).directory);
                         for(int pos=0;pos<entries.size();pos++){
                             Entry entry=entries.get(pos);
                             assertEquals(entry.id,index.browse("k",null,flat,order,reverse,pos,1).get(0).id);
@@ -109,6 +179,92 @@ public class FolderNavigationTest {
                 }
             }
         }finally{context.deleteDatabase(db);}
+    }
+
+    @Test public void defaultDirectPhotoOrderMatchesTheDirectory() throws Exception {
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="direct-order-"+UUID.randomUUID()+".db";
+        Source source=new Source(){
+            public String root(){return "root";}
+            public void list(String id,Sink out,Cancel cancel)throws IOException{
+                if(id.equals(root()))out.accept(item("branch","目录",true,0,4,2));
+                out.accept(item(id+"1","Z.jpg",false,1,2,3));
+                out.accept(item(id+"2","A.jpg",false,1,2,3));
+            }
+            public InputStream open(String id){throw new AssertionError();}
+            public void close(){}
+        };
+        try(Index index=new Index(context,db)){
+            index.scan("k",source,()->{},()->{});
+            for(String parent:new String[]{null,"branch"})for(boolean desc:new boolean[]{false,true}){
+                List<Entry> shown=index.browse("k",parent,false,BrowseOrder.DEFAULT,desc,0,4);
+                List<Entry> reader=index.browsePhotos("k",parent,true,BrowseOrder.DEFAULT,desc,0,4);
+                List<String> visiblePhotos=shown.stream().filter(entry->!entry.directory).map(entry->entry.id)
+                        .collect(java.util.stream.Collectors.toList());
+                assertEquals(2,reader.size());
+                for(int i=0;i<reader.size();i++){
+                    assertEquals(visiblePhotos.get(i),reader.get(i).id);
+                    assertEquals(i,index.browsePhotoPosition("k",parent,true,BrowseOrder.DEFAULT,desc,reader.get(i).id));
+                }
+            }
+        }finally{context.deleteDatabase(db);}
+    }
+
+    @Test public void upgradingV5KeepsCaptureTimesAndTheDefaultPageOrder() {
+        Context context=ApplicationProvider.getApplicationContext();
+        String name="migration-v5-"+UUID.randomUUID()+".db";
+        try{
+            try(Index existing=new Index(context,name)){
+                SQLiteDatabase db=existing.getWritableDatabase();
+                db.execSQL("DROP INDEX image_capture_order");
+                db.execSQL("DROP TABLE files");
+                db.execSQL("INSERT INTO roots VALUES('k','old',4,1)");
+                db.execSQL("INSERT INTO images(source,id,slot,name,mime,bytes,modified,seen,parent,taken) VALUES"
+                        +"('k','a',0,'SAME.jpg','',10,3,'old','',10),"
+                        +"('k','b',1,'same.jpg','',10,1,'old','',10),"
+                        +"('k','c',2,'Other.jpg','',10,30,'old','',-1),"
+                        +"('k','d',3,'Unknown.jpg','',10,-1,'old','',-2)");
+                db.setVersion(5);
+            }
+            try(Index migrated=new Index(context,name)){
+                assertEquals(4,migrated.count("k"));
+                assertTrue(migrated.isComplete("k"));
+                assertEquals(0,migrated.position("k","a"));
+                List<String> descending=List.of("c","a","b","d");
+                List<String> ascending=List.of("a","b","c","d");
+                for(int pos=0;pos<4;pos++){
+                    assertEquals(descending.get(pos),migrated.browse("k",null,true,BrowseOrder.TAKEN,true,pos,1).get(0).id);
+                    assertEquals(ascending.get(pos),migrated.browse("k",null,true,BrowseOrder.TAKEN,false,pos,1).get(0).id);
+                    assertEquals(pos,migrated.browsePosition("k",null,true,BrowseOrder.TAKEN,true,descending.get(pos),false));
+                }
+            }
+        }finally{context.deleteDatabase(name);}
+    }
+
+    @Test public void disconnectedCaptureTimeScanLeavesRowsAndStopsQueuedReads() throws Exception {
+        Context context=ApplicationProvider.getApplicationContext();
+        String name="capture-offline-"+UUID.randomUUID()+".db";
+        try(Index index=new Index(context,name)){
+            for(int threads:new int[]{1,4}){
+                AtomicInteger opens=new AtomicInteger();
+                Source offline=new Source(){
+                    public String root(){return "album";}
+                    public boolean supportsPhotoMetadata(){return true;}
+                    public void list(String id,Sink out,Cancel cancel)throws IOException{
+                        for(int i=0;i<64;i++)out.accept(new Entry("photo-"+i,"p.jpg","image/jpeg",false,100,123));
+                    }
+                    public InputStream open(String id)throws IOException{
+                        opens.incrementAndGet();
+                        throw new SourceUnavailableException("offline");
+                    }
+                    public void close(){}
+                };
+                String key="k"+threads;
+                assertThrows(SourceUnavailableException.class,()->index.scan(key,offline,()->{},()->{},threads));
+                assertEquals(64,index.count(key));
+                assertTrue(opens.get()>0 && opens.get()<=threads);
+            }
+        }finally{context.deleteDatabase(name);}
     }
     private static Entry item(String id,String name,boolean folder,long bytes,long modified,long created){
         return new Entry(id,name,"",folder,bytes,modified,null,null,created,-1,-1);

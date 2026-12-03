@@ -174,9 +174,17 @@ final class HistoryPane extends FrameLayout {
             if(type==PHOTO)return new Item(new LinearLayout(host));
             boolean heading=type==ALBUM;
             TextView label=text(heading?15:14,heading?R.color.pb_text:R.color.pb_secondary);
-            label.setPadding(dp(7),dp(heading?10:15),dp(7),dp(8));
-            if(heading){label.setTypeface(Typeface.DEFAULT,Typeface.BOLD);ViewCompat.setAccessibilityHeading(label,true);}
-            else label.setText("暂无看图历史");
+            RecyclerView.LayoutParams params=new RecyclerView.LayoutParams(-1,-2);
+            params.setMargins(dp(3),0,dp(3),dp(5));
+            label.setLayoutParams(params);
+            label.setPadding(dp(12),dp(heading?12:14),dp(12),dp(heading?3:14));
+            if(heading){
+                label.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+                ViewCompat.setAccessibilityHeading(label,true);
+            }else{
+                label.setText("暂无看图历史");
+                label.setBackground(GlassPane.panel(label,15));
+            }
             return new RecyclerView.ViewHolder(label){};
         }
         @Override public void onBindViewHolder(RecyclerView.ViewHolder holder,int position){
@@ -194,28 +202,31 @@ final class HistoryPane extends FrameLayout {
     }
     private final class Item extends RecyclerView.ViewHolder{
         private final ImageView cover=new ImageView(host);
-        private final TextView title=text(15,R.color.pb_text),detail=text(12,R.color.pb_secondary);
+        private final TextView title=text(15,R.color.pb_text),detail=text(13,R.color.pb_secondary);
         private Visit bound;
         Item(LinearLayout line){
             super(line);
             RecyclerView.LayoutParams inset=new RecyclerView.LayoutParams(-1,-2);
-            inset.setMargins(dp(3),dp(2),dp(3),dp(6));
+            inset.setMargins(dp(3),0,dp(3),dp(8));
             line.setLayoutParams(inset);
             line.setGravity(Gravity.CENTER_VERTICAL);
-            line.setPadding(dp(8),dp(7),dp(9),dp(7));
+            line.setPadding(dp(9),dp(8),dp(12),dp(8));
             line.setFocusable(true);
             line.setBackground(new RippleDrawable(ColorStateList.valueOf(host.ink(R.color.pb_ripple)),
                     GlassPane.panel(line,15),null));
             GradientDrawable thumbnail=new GradientDrawable();
-            thumbnail.setColor(host.ink(R.color.pb_placeholder));thumbnail.setCornerRadius(dp(9));
+            thumbnail.setColor(host.ink(R.color.pb_placeholder));thumbnail.setCornerRadius(dp(10));
             cover.setBackground(thumbnail);cover.setClipToOutline(true);
-            line.addView(cover,dp(49),dp(49));
+            line.addView(cover,dp(54),dp(54));
             LinearLayout labels=new LinearLayout(host);labels.setOrientation(LinearLayout.VERTICAL);
             labels.setPaddingRelative(dp(11),0,0,0);
             title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-            for(TextView label:new TextView[]{title,detail}){
-                label.setSingleLine(true);label.setEllipsize(TextUtils.TruncateAt.END);labels.addView(label);
-            }
+            title.setSingleLine(true);title.setEllipsize(TextUtils.TruncateAt.END);
+            detail.setSingleLine(true);detail.setEllipsize(TextUtils.TruncateAt.END);
+            labels.addView(title);
+            LinearLayout.LayoutParams detailSpace=new LinearLayout.LayoutParams(-1,-2);
+            detailSpace.topMargin=dp(2);
+            labels.addView(detail,detailSpace);
             line.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
             line.setOnClickListener(v->{
                 int position=getBindingAdapterPosition();

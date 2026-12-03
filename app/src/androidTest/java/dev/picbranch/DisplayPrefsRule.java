@@ -14,7 +14,7 @@ import static org.junit.Assert.assertTrue;
 /** Serializes instrumented UI cases that depend on or change global display preferences. */
 public final class DisplayPrefsRule implements TestRule {
     private static final Object GATE=new Object();
-    private static final String[] KEYS={"home","grid","viewer","fit","orientation","tapTurn",
+    private static final String[] KEYS={"home","grid","explorerGrid","viewer","fit","orientation","tapTurn",
             "rememberRotation","negative","monochrome","hue","brightness","homeShowLast","homeShowName",
             "homeShowLocation","homeShowCount","homeCrop","homeColumns","homeShape","homeBackdrop","homeBackdropColor",
             "homeFieldOrder"};
@@ -34,6 +34,7 @@ public final class DisplayPrefsRule implements TestRule {
                         // Existing real albums may have saved rotations. Their records remain intact.
                         assertTrue("未能预置测试显示设置",prefs.edit()
                                 .putString("home","albums").putString("grid","grid")
+                                .remove("explorerGrid")
                                 .remove("homeShowLast").putBoolean("homeShowName",true)
                                 .remove("homeShowLocation").putBoolean("homeShowCount",true).remove("homeFieldOrder")
                                 .putBoolean("homeCrop",true).putInt("homeColumns",2).putString("homeShape","1:1")

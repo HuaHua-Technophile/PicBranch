@@ -113,10 +113,16 @@ public class GlassPane extends LinearLayout {
     }
 
     public void backdrop(Scene next) {
+        if(scene==next)return;
         if(scene!=null)scene.overlays.remove(this);
         scene=next;
         if(next!=null)next.overlays.add(this);
         invalidate();
+    }
+
+    @Override protected void onDetachedFromWindow(){
+        blur=null;
+        super.onDetachedFromWindow();
     }
 
     @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
@@ -340,6 +346,8 @@ public class GlassPane extends LinearLayout {
         private final int padding,refraction,bendWidth;
         private final RenderEffect blur;
         private int lastWidth,lastHeight;
+        private int lastX,lastY;
+        private RenderNode recordedScene;
         private boolean lensUnavailable;
         Blur(int radius,int refraction,int bendWidth){
             padding=radius*2;
@@ -348,18 +356,22 @@ public class GlassPane extends LinearLayout {
             node.setRenderEffect(blur);
         }
         void draw(Canvas canvas,RenderNode scene,int x,int y,int width,int height,int radius){
-            if(Build.VERSION.SDK_INT>=33 && refraction>0 && !lensUnavailable && (lastWidth!=width || lastHeight!=height)){
+            boolean resized=lastWidth!=width || lastHeight!=height;
+            if(Build.VERSION.SDK_INT>=33 && refraction>0 && !lensUnavailable && resized){
                 try{node.setRenderEffect(Lens.create(blur,width,height,padding,radius,refraction,bendWidth));}
                 catch(IllegalArgumentException|IllegalStateException unavailable){lensUnavailable=true;}
-                lastWidth=width;lastHeight=height;
             }
-            int w=width+padding*2,h=height+padding*2;
-            node.setPosition(-padding,-padding,width+padding,height+padding);
-            Canvas recording=node.beginRecording(w,h);
-            try {
-                recording.translate(padding-x,padding-y);
-                recording.drawRenderNode(scene);
-            } finally { node.endRecording(); }
+            // The child display list can refresh independently of the glass crop.
+            if(resized || recordedScene!=scene || x!=lastX || y!=lastY || !node.hasDisplayList()){
+                node.setPosition(-padding,-padding,width+padding,height+padding);
+                Canvas recording=node.beginRecording(width+padding*2,height+padding*2);
+                try {
+                    recording.translate(padding-x,padding-y);
+                    recording.drawRenderNode(scene);
+                } finally { node.endRecording(); }
+                recordedScene=scene;
+                lastX=x;lastY=y;lastWidth=width;lastHeight=height;
+            }
             canvas.drawRenderNode(node);
         }
     }

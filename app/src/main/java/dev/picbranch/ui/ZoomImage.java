@@ -18,6 +18,7 @@ final class ZoomImage extends ImageView {
     private float zoom = 1, centerX, centerY;
     private boolean pinching;
     private boolean tracking;
+    private boolean readerScrolling;
     private Runnable released;
     private String fit = "contain";
     private int angle;
@@ -121,6 +122,11 @@ final class ZoomImage extends ImageView {
             x*getWidth(),y*getHeight());}
     boolean isTracking() { return tracking; }
     void onReleased(Runnable listener) { released=listener; }
+    void readerMotion(boolean scrolling) {
+        if(readerScrolling==scrolling)return;
+        readerScrolling=scrolling;
+        invalidate();
+    }
 
     void render(String nextFit, int degrees, android.graphics.ColorFilter filter) {
         if (!fit.equals(nextFit) || degrees!=angle) {
@@ -208,7 +214,8 @@ final class ZoomImage extends ImageView {
         applyTransform();
     }
     @Override protected void onDraw(android.graphics.Canvas canvas){
-        if(options==null || surface==null || !surface.draw(canvas,getDrawable(),getImageMatrix(),options,effectiveFilter,tracking))super.onDraw(canvas);
+        if(options==null || surface==null || !surface.draw(canvas,getDrawable(),getImageMatrix(),options,
+                effectiveFilter,tracking || readerScrolling))super.onDraw(canvas);
     }
     @Override protected void onDetachedFromWindow(){if(surface!=null)surface.clear();super.onDetachedFromWindow();}
     int recommendedWindowMode(){

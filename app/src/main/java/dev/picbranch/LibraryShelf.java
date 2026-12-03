@@ -4,12 +4,14 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.IntentSender;
 import android.content.res.ColorStateList;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.Toast;
+import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import dev.picbranch.core.AlbumStats;
@@ -28,7 +30,7 @@ import java.util.concurrent.ExecutorService;
 final class LibraryShelf extends LinearLayout {
     static final class Album {
         final String key, name, location, displayTitle;
-        final int count;
+        final int count,videoCount;
         final Entry cover;
         final AlbumStats stats;
         final long generation,revision;
@@ -38,10 +40,15 @@ final class LibraryShelf extends LinearLayout {
         }
         Album(String key,String name,String location,int count,Entry cover,long generation,long revision,
               String displayTitle,AlbumStats stats) {
+            this(key,name,location,count,0,cover,generation,revision,displayTitle,stats);
+        }
+        Album(String key,String name,String location,int count,int videoCount,Entry cover,long generation,long revision,
+              String displayTitle,AlbumStats stats) {
             this.key=key;
             this.name=name;
             this.location=location;
             this.count=count;
+            this.videoCount=videoCount;
             this.cover=cover;
             this.generation=generation;
             this.revision=revision;
@@ -49,6 +56,11 @@ final class LibraryShelf extends LinearLayout {
             this.stats=stats;
         }
         long sortValue(BrowseOrder order){return stats==null?-1:stats.value(order);}
+        String countLabel(){
+            if(videoCount==0)return count+"张";
+            String clips=videoCount+" 段视频";
+            return count==0?clips:count+" 张图片 · "+clips;
+        }
 
         String title() {
             if(displayTitle!=null)return displayTitle;
@@ -76,7 +88,7 @@ final class LibraryShelf extends LinearLayout {
     private final Runnable updateCounts=this::readScanChanges;
     private boolean scanUpdatePending, scanUpdateRunning, scanUpdateAgain;
     private volatile int version;
-    private boolean active,showingHidden,askingDelete;
+    private boolean active,showingHidden,askingDelete,loadedWithVideos;
     private final String[] anchorKey=new String[2];
     private final int[] anchorTop=new int[2],fallbackPosition=new int[2];
     private int section,topInset,bottomInset;
@@ -97,14 +109,18 @@ final class LibraryShelf extends LinearLayout {
         access=new Button(host);
         access.setAllCaps(false);
         access.setTextSize(14);
-        access.setTextColor(Appearance.color(host,R.color.pb_text));
+        access.setTextColor(Appearance.color(host,R.color.pb_accent));
         access.setMinHeight(dp(48));
         access.setPadding(dp(14),dp(4),dp(14),dp(4));
+        GradientDrawable accessSurface=new GradientDrawable();
+        accessSurface.setColor(ColorUtils.setAlphaComponent(Appearance.color(host,R.color.pb_soft),222));
+        accessSurface.setCornerRadius(dp(12));
         access.setBackground(new RippleDrawable(ColorStateList.valueOf(Appearance.color(host,R.color.pb_ripple)),
-                GlassPane.surface(host,12,GlassPane.Layer.CONTROL),null));
+                accessSurface,null));
         access.setOnClickListener(v->host.requestLibraryAccess());
         LayoutParams accessLayout=new LayoutParams(-2,-2);
         accessLayout.setMarginStart(dp(3));
+        accessLayout.bottomMargin=dp(5);
         addView(access,accessLayout);
 
         list=new RecyclerView(host);
@@ -157,13 +173,15 @@ final class LibraryShelf extends LinearLayout {
     void listen(RecyclerView.OnScrollListener listener){list.addOnScrollListener(listener);}
     void select(boolean system){
         int next=system?0:1;
-        if(next==section)return;
-        rememberAnchor();
-        section=next;
-        adapter.select(system);
-        updateAccess();
-        if(anchorKey[section]==null)layout.scrollToPositionWithOffset(0,0);
-        else restoreAnchor();
+        if(next!=section){
+            rememberAnchor();
+            section=next;
+            adapter.select(system);
+            updateAccess();
+            if(anchorKey[section]==null)layout.scrollToPositionWithOffset(0,0);
+            else restoreAnchor();
+        }
+        if(sources.showSystemVideos()!=loadedWithVideos)loadForAccess(false);
     }
     void presentationChanged() {
         rememberAnchor();
@@ -212,12 +230,16 @@ final class LibraryShelf extends LinearLayout {
         List<String> labels=new ArrayList<>();List<Runnable> actions=new ArrayList<>();
         labels.add("编辑标题");actions.add(()->AlbumPresentation.edit(host,"编辑画册标题",presentation.title(album.key,null,""),
                 false,name->{presentation.setTitle(album.key,null,name);reload();}));
-        labels.add("更换封面");actions.add(()->host.startActivity(new Intent(host,ExplorerActivity.class)
-                .putExtra("key",album.key).putExtra("label",album.title()).putExtra(AlbumPresentation.PICK_COVER,true)));
+        if(!system || album.count>0){
+            labels.add("更换封面");actions.add(()->host.startActivity(new Intent(host,ExplorerActivity.class)
+                    .putExtra("key",album.key).putExtra("label",album.title()).putExtra(AlbumPresentation.PICK_COVER,true)));
+        }
         labels.add(system?(hidden?"恢复显示":"隐藏相册"):"取消添加");
         actions.add(system?()->{presentation.hide(album.key,!hidden);reload();}:()->removeImport(album));
         labels.add("重命名文件夹");actions.add(()->parentRequired(album,false));
-        labels.add("删除");actions.add(system?()->deleteSystem(album):()->parentRequired(album,true));
+        if(!system || album.count>0){
+            labels.add("删除");actions.add(system?()->deleteSystem(album):()->parentRequired(album,true));
+        }
         AlertDialog.Builder builder=Appearance.dialog(host).setTitle(album.title()).setNegativeButton("取消",null)
                 .setItems(labels.toArray(new String[0]),(dialog,which)->AlbumPresentation.afterMenu(host,actions.get(which)));
         if(mark!=null)builder.setPositiveButton("继续上次阅读",(dialog,which)->host.gallery(album.key,album.title(),mark.id));
@@ -291,15 +313,17 @@ final class LibraryShelf extends LinearLayout {
         reload();
     }
     private void updateAccess(){
-        Sources.LibraryAccess permission=sources.libraryAccess();
+        Sources.LibraryAccess permission=sources.explorerLibraryAccess();
         access.setVisibility(section!=0||permission==Sources.LibraryAccess.FULL?GONE:VISIBLE);
-        access.setText(permission==Sources.LibraryAccess.PARTIAL?"管理允许查看的系统照片":"允许读取系统相册");
+        if(sources.showSystemVideos())
+            access.setText(permission==Sources.LibraryAccess.PARTIAL?"管理允许查看的照片和视频":"允许读取系统照片和视频");
+        else access.setText(permission==Sources.LibraryAccess.PARTIAL?"管理允许查看的系统照片":"允许读取系统相册");
         updateInsets();
     }
     private void updateInsets(){
         boolean prompt=access.getVisibility()==VISIBLE;
         LayoutParams params=(LayoutParams)access.getLayoutParams();
-        int margin=prompt?topInset+dp(5):0;
+        int margin=prompt?topInset:0;
         if(params.topMargin!=margin){params.topMargin=margin;access.setLayoutParams(params);}
         list.setPadding(0,prompt?0:topInset,0,bottomInset);
     }
@@ -339,6 +363,7 @@ final class LibraryShelf extends LinearLayout {
         if(!active || old.isEmpty())return;
         int request=version;scanUpdateRunning=true;
         boolean collectStats=presentation.shelfOrder(false).usesStats();
+        boolean includeVideos=sources.showSystemVideos();
         io.execute(()->{
             List<Album> next=null;
             try{
@@ -356,7 +381,8 @@ final class LibraryShelf extends LinearLayout {
                     cover=catalog.cover(album.key,presentation.cover(album.key,null),cover);
                     AlbumStats stats=scan.scanning?album.stats:null;
                     if(collectStats && stats==null)stats=catalog.indexedAlbumStats(album.key);
-                    next.set(i,new Album(album.key,album.name,album.location,scan.count,cover,scan.generation,
+                    int videos=indexedVideos(album.key,scan.count,includeVideos);
+                    next.set(i,new Album(album.key,album.name,album.location,scan.count,videos,cover,scan.generation,
                             scan.revision,album.displayTitle,stats));
                 }
             }catch(RuntimeException unavailable){/* Keep the last usable snapshot until the next source update. */}
@@ -373,6 +399,8 @@ final class LibraryShelf extends LinearLayout {
         int request=++version;
         boolean showHidden=showingHidden;
         boolean collectStats=presentation.shelfOrder(false).usesStats();
+        boolean includeVideos=sources.showSystemVideos();
+        loadedWithVideos=includeVideos;
         Map<String,Album> previous=new HashMap<>();
         for(Album album:adapter.importedAlbums())previous.put(album.key,album);
         io.execute(()->{
@@ -388,7 +416,7 @@ final class LibraryShelf extends LinearLayout {
                     if(filtered!=showHidden)continue;
                     Entry cover=catalog.cover(bucket.key,presentation.cover(bucket.key,null),bucket.cover);
                     system.add(new Album(bucket.key,bucket.label,bucket.volume+" / "+bucket.directory,
-                            bucket.count,cover,coverEpoch,-1,presentation.title(bucket.key,null,null),bucket.stats));
+                            bucket.count,bucket.videoCount,cover,coverEpoch,-1,presentation.title(bucket.key,null,null),bucket.stats));
                 }
             }catch(Exception failure){systemFailed=true;}
             try{
@@ -398,13 +426,14 @@ final class LibraryShelf extends LinearLayout {
                     String location=key.startsWith("smb.") ? name : sources.location(key);
                     Catalog.State scan=catalog.state(key);
                     int count=catalog.indexedCount(key);
+                    int videos=indexedVideos(key,count,includeVideos);
                     List<Entry> first=count==0?Collections.emptyList():catalog.page(key,0,1);
                     Entry cover=catalog.cover(key,presentation.cover(key,null),first.isEmpty()?null:first.get(0));
                     long revision=scan==null?-1:scan.revision;
                     Album old=previous.get(key);
                     AlbumStats stats=old!=null && (old.revision==revision || scan!=null && scan.scanning)?old.stats:null;
                     if(collectStats && stats==null)stats=catalog.indexedAlbumStats(key);
-                    imported.add(new Album(key,name,location,count,cover,scan==null?coverEpoch:scan.generation,
+                    imported.add(new Album(key,name,location,count,videos,cover,scan==null?coverEpoch:scan.generation,
                             revision,presentation.title(key,null,null),stats));
                 }
             }catch(RuntimeException failure){importFailed=true;}
@@ -420,5 +449,8 @@ final class LibraryShelf extends LinearLayout {
                 queueScanUpdate();
             });
         });
+    }
+    private int indexedVideos(String key,int photos,boolean enabled){
+        return enabled?Math.max(0,catalog.explorerCount(key,null,true,true)-photos):0;
     }
 }

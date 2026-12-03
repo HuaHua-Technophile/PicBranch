@@ -1,0 +1,194 @@
+package dev.picbranch.index;
+
+import android.content.Context;
+import android.database.sqlite.SQLiteDatabase;
+import androidx.test.core.app.ApplicationProvider;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import dev.picbranch.core.BrowseOrder;
+import dev.picbranch.core.Cancel;
+import dev.picbranch.core.Entry;
+import dev.picbranch.core.Sink;
+import dev.picbranch.core.Source;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.List;
+import java.util.UUID;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import static org.junit.Assert.*;
+
+@RunWith(AndroidJUnit4.class)
+public final class FileExplorerIndexTest {
+    private abstract static class Tree implements Source {
+        @Override public String root(){return "root";}
+        @Override public InputStream open(String id){throw new AssertionError("枚举文件时不应读取文件内容");}
+        @Override public void close(){}
+    }
+
+    @Test public void directoryShowsAllFilesAndTraversalAddsOnlyVideos()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="explorer-files-"+UUID.randomUUID()+".db";
+        try(Index index=new Index(context,db)){
+            var source=new Tree(){
+                @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                    if(root().equals(id)){
+                        sink.accept(new Entry("opaque","样例","",true,0,12));
+                        sink.accept(new Entry("photo","重复.jpg","image/jpeg",false,20,999));
+                        sink.accept(new Entry("script","typescript.ts","text/typescript",false,6,700));
+                        sink.accept(new Entry("video","样例.MP4","",false,17,900));
+                        sink.accept(new Entry("svg","图形.svg","image/svg+xml",false,5,800));
+                    }else if("opaque".equals(id)){
+                        sink.accept(new Entry("child","重复.jpg","image/jpeg",false,18,600));
+                        sink.accept(new Entry("clip","片段.webm","video/webm",false,26,200));
+                        sink.accept(new Entry("document","文字.pdf","application/pdf",false,40,100));
+                    }
+                }
+            };
+            index.scan("album",source,()->{},()->{},2);
+            assertEquals(2,index.count("album"));
+            assertTrue(index.contains("album","photo",false));
+            assertTrue(index.contains("album","opaque",true));
+            assertEquals(1,index.browsePhotoCount("album",null,true));
+            assertEquals(5,index.explorerCount("album",null,false,false));
+            assertEquals(3,index.explorerCount("album","opaque",false,false));
+            assertEquals(2,index.explorerCount("album",null,true,false));
+            assertEquals(4,index.explorerCount("album",null,true,true));
+            assertEquals(2,index.explorerCount("album","opaque",true,true));
+            List<Entry> directory=index.explorerPage("album",null,false,false,BrowseOrder.SIZE,true,0,8);
+            assertTrue(directory.get(0).directory);
+            assertEquals(84,directory.get(0).size);
+            Entry script=directory.stream().filter(entry->entry.id.equals("script")).findFirst().orElseThrow(AssertionError::new);
+            assertFalse(script.isImage());
+            assertFalse(script.isVideo());
+            assertEquals("text/typescript",script.mime);
+            assertEquals(700,script.modified);
+            assertNull(script.relativeFolder);
+            List<Entry> mixed=index.explorerPage("album",null,true,true,BrowseOrder.TAKEN,true,0,8);
+            assertEquals("photo",mixed.get(0).id);
+            assertEquals("video",mixed.get(1).id);
+            assertTrue(mixed.get(1).isVideo());
+            assertTrue(mixed.get(1).mime.startsWith("video/"));
+            assertEquals("",mixed.get(1).relativeFolder);
+            assertEquals("样例",mixed.get(2).relativeFolder);
+            assertEquals("样例",mixed.get(3).relativeFolder);
+            List<Entry> sub=index.explorerPage("album","opaque",true,true,BrowseOrder.NAME,true,0,8);
+            for(Entry entry:sub)assertEquals("",entry.relativeFolder);
+            for(boolean flat:new boolean[]{false,true})for(boolean desc:new boolean[]{false,true})
+                for(BrowseOrder order:List.of(BrowseOrder.DEFAULT,BrowseOrder.NAME,BrowseOrder.SIZE,BrowseOrder.TAKEN)){
+                    var entries=index.explorerPage("album",null,flat,true,order,desc,0,10);
+                    assertEquals(index.explorerCount("album",null,flat,true),entries.size());
+                    for(int i=0;i<entries.size();i++){
+                        Entry entry=entries.get(i);
+                        assertEquals(i,index.explorerPosition("album",null,flat,true,order,desc,entry.id,entry.directory));
+                        assertEquals(entry.id,index.explorerPage("album",null,flat,true,order,desc,i,1).get(0).id);
+                    }
+                }
+        }finally{context.deleteDatabase(db);}
+    }
+
+    @Test public void migrationAndPartialRefreshPreserveRowsWithoutDuplicateFileTypes()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="explorer-v6-"+UUID.randomUUID()+".db";
+        try{
+            try(Index original=new Index(context,db)){
+                SQLiteDatabase old=original.getWritableDatabase();
+                old.execSQL("DROP TABLE files");
+                old.execSQL("INSERT INTO roots VALUES('album','v6',1,1)");
+                old.execSQL("INSERT INTO images(source,id,slot,name,mime,bytes,modified,seen,parent,taken)"
+                        +" VALUES('album','native',0,'样例.jpg','image/jpeg',7,25,'v6','',100)");
+                old.setVersion(6);
+            }
+            try(Index migrated=new Index(context,db)){
+                Entry fromV6=migrated.explorerPage("album",null,false,false,BrowseOrder.TAKEN,true,0,1).get(0);
+                assertEquals("native",fromV6.id);
+                assertEquals(100,fromV6.taken);
+                assertEquals(0,migrated.position("album","native"));
+                migrated.scan("album",new Tree(){
+                    @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                        sink.accept(new Entry("native","样例.jpg","image/jpeg",false,7,25));
+                        sink.accept(new Entry("notes","说明.txt","text/plain",false,3,29));
+                    }
+                },()->{},()->{});
+                Entry video=new Entry("native","样例.mp4","video/mp4",false,11,30);
+                interrupted(migrated,video);
+                List<Entry> partial=migrated.explorerPage("album",null,false,false,BrowseOrder.NAME,false,0,4);
+                assertEquals(2,partial.size());
+                assertEquals(2,migrated.explorerCount("album",null,false,false));
+                assertEquals(1,migrated.explorerCount("album",null,true,true));
+                assertTrue(partial.stream().anyMatch(entry->entry.id.equals("native") && entry.isVideo()));
+                assertEquals(1,migrated.count("album"));
+                assertFalse("陈旧图库条目不可用于操作新视频",migrated.contains("album","native",false));
+                interrupted(migrated,null);
+                assertTrue(listing(migrated,"native").isVideo());
+                assertEquals(1,migrated.explorerCount("album",null,true,true));
+                assertFalse(migrated.contains("album","native",false));
+                interrupted(migrated,new Entry("native","恢复.jpg","image/jpeg",false,12,32));
+                assertTrue(listing(migrated,"native").isImage());
+                assertEquals("恢复.jpg",listing(migrated,"native").name);
+                assertTrue(migrated.contains("album","native",false));
+                interrupted(migrated,new Entry("native","恢复.txt","text/plain",false,12,34));
+                interrupted(migrated,null);
+                assertEquals("恢复.txt",listing(migrated,"native").name);
+                assertEquals(0,migrated.explorerCount("album",null,true,true));
+                assertEquals(1,migrated.count("album"));
+                assertFalse(migrated.contains("album","native",false));
+                migrated.scan("album",new Tree(){
+                    @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                        sink.accept(video);
+                    }
+                },()->{},()->{});
+                assertEquals(0,migrated.count("album"));
+                assertEquals(1,migrated.explorerCount("album",null,false,false));
+                migrated.clear("album");
+                assertEquals(0,migrated.explorerCount("album",null,false,false));
+            }
+        }finally{context.deleteDatabase(db);}
+    }
+
+    @Test public void v7MixedClassificationRemainsVisibleAfterUpgradeAndAnotherInterruption()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="explorer-v7-"+UUID.randomUUID()+".db";
+        try{
+            try(Index original=new Index(context,db)){
+                SQLiteDatabase old=original.getWritableDatabase();
+                old.execSQL("DROP TABLE files");
+                old.execSQL("CREATE TABLE files(source TEXT,id TEXT,parent TEXT,slot INTEGER,name TEXT,mime TEXT,bytes INTEGER,"
+                        +"modified INTEGER,created INTEGER,accessed INTEGER,changed INTEGER,seen TEXT,video INTEGER,"
+                        +"PRIMARY KEY(source,id))");
+                old.execSQL("CREATE INDEX file_children ON files(source,parent,name,id)");
+                old.execSQL("INSERT INTO roots VALUES('album','current',2,0)");
+                old.execSQL("INSERT INTO images(source,id,slot,name,mime,bytes,modified,seen,parent) VALUES"
+                        +"('album','new-video',0,'原照片.jpg','image/jpeg',3,15,'prior',''),"
+                        +"('album','new-photo',1,'新照片.jpg','image/jpeg',4,18,'current','')");
+                old.execSQL("INSERT INTO files VALUES"
+                        +"('album','new-video','',0,'新视频.mp4','video/mp4',6,20,-1,-1,-1,'current',1),"
+                        +"('album','new-photo','',1,'旧视频.mp4','video/mp4',5,10,-1,-1,-1,'prior',1)");
+                old.setVersion(7);
+            }
+            try(Index migrated=new Index(context,db)){
+                assertTrue(listing(migrated,"new-video").isVideo());
+                assertTrue(listing(migrated,"new-photo").isImage());
+                interrupted(migrated,null);
+                assertTrue(listing(migrated,"new-video").isVideo());
+                assertTrue(listing(migrated,"new-photo").isImage());
+                assertEquals(2,migrated.explorerCount("album",null,true,true));
+            }
+        }finally{context.deleteDatabase(db);}
+    }
+
+    private static void interrupted(Index index,Entry seen){
+        assertThrows(IOException.class,()->index.scan("album",new Tree(){
+            @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                if(seen!=null)sink.accept(seen);
+                throw new IOException("模拟不完整的目录读取");
+            }
+        },()->{},()->{}));
+    }
+
+    private static Entry listing(Index index,String id){
+        List<Entry> matches=index.explorerPage("album",null,false,false,BrowseOrder.NAME,false,0,8)
+                .stream().filter(entry->id.equals(entry.id)).collect(java.util.stream.Collectors.toList());
+        assertEquals("双类缓存中可见且唯一的 "+id,1,matches.size());
+        return matches.get(0);
+    }
+}

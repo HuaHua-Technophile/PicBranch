@@ -245,6 +245,10 @@ h1 {
 .download h2 { color: var(--cream); }
 .download h2 + p { margin-top: 0.85rem; color: var(--mist); }
 .download .text-link { color: var(--gold); }
+.development { margin-top: 2rem; padding-top: 1.35rem; border-top: 1px solid rgb(255 255 255 / 22%); }
+.development h3 { margin: 0; font-size: 1.2rem; }
+.development p { margin-top: 0.5rem; color: var(--mist); }
+.development .actions { margin-top: 0.85rem; }
 .faq { border-top: 1px solid #536c5e; }
 .faq details { border-bottom: 1px solid #536c5e; }
 .faq summary { min-height: 2.75rem; padding: 0.65rem 0.15rem; font-weight: 630; cursor: pointer; }

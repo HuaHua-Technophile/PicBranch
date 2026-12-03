@@ -1,0 +1,401 @@
+package dev.picbranch.ui;
+
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.Intent;
+import android.media.AudioAttributes;
+import android.media.MediaDataSource;
+import android.media.MediaPlayer;
+import android.media.PlaybackParams;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.SurfaceHolder;
+import android.view.SurfaceView;
+import android.view.View;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.SeekBar;
+import android.widget.TextView;
+import dev.picbranch.App;
+import dev.picbranch.Appearance;
+import dev.picbranch.BranchActivity;
+import dev.picbranch.R;
+import dev.picbranch.core.Entry;
+import java.io.IOException;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+/** Plays one authorized video without routing it through the image decoder. */
+public final class VideoActivity extends BranchActivity {
+    private static final ExecutorService IO=Executors.newFixedThreadPool(2);
+    private static final float[] RATES={.5f,.75f,1f,1.25f,1.5f,2f};
+    private static final String[] RATE_LABELS={"0.5×","0.75×","1×","1.25×","1.5×","2×"};
+    private final Handler main=new Handler(Looper.getMainLooper());
+    private final Runnable tick=this::refreshProgress;
+    private String source,id;
+    private VideoSurface surface;
+    private TextView status,time;
+    private Button play,speed,retry;
+    private SeekBar seek;
+    private AlertDialog speedDialog;
+    private OpenVideo video;
+    private Future<?> opening;
+    private boolean visible,prepared,scrubbing,wantsPlay=true,atEnd;
+    private int generation,position,rate=2,appliedRate=2,seekTarget=-1;
+
+    public static Intent openIntent(Context context,String source,Entry entry){
+        return new Intent(context,VideoActivity.class).putExtra("source",source)
+                .putExtra("videoId",entry.id).putExtra("name",entry.name);
+    }
+
+    @Override protected void onCreate(Bundle state){
+        super.onCreate(state);
+        source=getIntent().getStringExtra("source");
+        id=getIntent().getStringExtra("videoId");
+        if(source==null || id==null){finish();return;}
+        if(state!=null){
+            position=state.getInt("position");
+            wantsPlay=state.getBoolean("playing");
+            rate=Math.max(0,Math.min(RATES.length-1,state.getInt("rate",2)));
+        }
+        Appearance.systemBars(this,false);
+        LinearLayout root=new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(ink(R.color.pb_background));
+        root.setOnApplyWindowInsetsListener((v,in)->{
+            v.setPadding(in.getSystemWindowInsetLeft(),in.getSystemWindowInsetTop(),
+                    in.getSystemWindowInsetRight(),in.getSystemWindowInsetBottom());
+            return in.consumeSystemWindowInsets();
+        });
+        LinearLayout header=row();
+        header.addView(button("返回",this::finish),new LinearLayout.LayoutParams(-2,-2));
+        TextView title=label(18,R.color.pb_text);
+        title.setText(getIntent().getStringExtra("name"));
+        title.setMaxLines(2);
+        title.setEllipsize(TextUtils.TruncateAt.END);
+        header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        root.addView(header,-1,-2);
+
+        FrameLayout stage=new FrameLayout(this);
+        stage.setBackgroundColor(0xff000000);
+        surface=new VideoSurface(this);
+        stage.addView(surface,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
+        surface.getHolder().addCallback(new SurfaceHolder.Callback(){
+            @Override public void surfaceCreated(SurfaceHolder holder){
+                if(video!=null)video.player.setDisplay(holder);
+            }
+            @Override public void surfaceChanged(SurfaceHolder holder,int format,int width,int height){}
+            @Override public void surfaceDestroyed(SurfaceHolder holder){
+                if(video!=null)video.player.setDisplay(null);
+            }
+        });
+        status=label(16,R.color.pb_text);
+        status.setTextColor(0xfff6f7f1);
+        status.setGravity(Gravity.CENTER);
+        status.setPadding(dp(20),dp(16),dp(20),dp(16));
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        stage.addView(status,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));
+        root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
+
+        seek=new SeekBar(this);
+        seek.setContentDescription("视频进度");
+        seek.setMinimumHeight(dp(48));
+        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            @Override public void onStartTrackingTouch(SeekBar bar){scrubbing=true;}
+            @Override public void onProgressChanged(SeekBar bar,int value,boolean user){
+                if(!user || !prepared || video==null)return;
+                showTime(value);
+                if(!scrubbing)seekTo(value);
+            }
+            @Override public void onStopTrackingTouch(SeekBar bar){
+                scrubbing=false;
+                if(prepared && video!=null)seekTo(bar.getProgress());
+            }
+        });
+        root.addView(seek,-1,-2);
+        LinearLayout controls=row();
+        play=button("播放",this::togglePlayback);
+        controls.addView(play,-2,-2);
+        time=label(13,R.color.pb_secondary);
+        time.setGravity(Gravity.CENTER);
+        controls.addView(time,new LinearLayout.LayoutParams(0,-2,1));
+        speed=button("",this::chooseSpeed);
+        updateSpeedLabel();
+        controls.addView(speed,-2,-2);
+        retry=button("重试",this::load);
+        retry.setVisibility(View.GONE);
+        controls.addView(retry,-2,-2);
+        root.addView(controls,-1,-2);
+        setContentView(root);
+        showTime(0);
+    }
+
+    @Override protected void onStart(){
+        super.onStart();
+        visible=true;
+        if(id!=null)load();
+    }
+
+    @Override protected void onStop(){
+        visible=false;
+        savePosition();
+        if(prepared && video!=null)try {
+            if(video.player.isPlaying())video.player.pause();
+        } catch(IllegalStateException ignored){}
+        if(speedDialog!=null){speedDialog.dismiss();speedDialog=null;}
+        discard();
+        super.onStop();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state){
+        savePosition();
+        state.putInt("position",position);
+        state.putInt("rate",rate);
+        state.putBoolean("playing",wantsPlay);
+        super.onSaveInstanceState(state);
+    }
+
+    private void load(){
+        discard();
+        int version=generation;
+        status.setText("正在读取视频…");
+        status.setVisibility(View.VISIBLE);
+        retry.setVisibility(View.GONE);
+        play.setEnabled(false);
+        seek.setEnabled(false);
+        opening=IO.submit(()->{
+            MediaPlayer player=null;
+            MediaDataSource network=null;
+            try {
+                player=new MediaPlayer();
+                var sources=App.get(this).sources();
+                player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE).build());
+                if(source.startsWith("smb.")){
+                    network=sources.openSmbVideo(source,id);
+                    player.setDataSource(network);
+                }else player.setDataSource(getApplicationContext(),sources.videoUri(source,id));
+                OpenVideo next=new OpenVideo(player,network);
+                main.post(()->accept(version,next));
+            } catch(IOException | RuntimeException error){
+                if(player!=null)new OpenVideo(player,network).close();
+                main.post(()->{if(visible && version==generation)showError();});
+            }
+        });
+    }
+
+    private void accept(int version,OpenVideo next){
+        if(!visible || version!=generation){
+            IO.execute(next::close);
+            return;
+        }
+        video=next;
+        appliedRate=2;
+        MediaPlayer player=next.player;
+        if(surface.getHolder().getSurface().isValid())player.setDisplay(surface.getHolder());
+        player.setScreenOnWhilePlaying(true);
+        player.setOnPreparedListener(current->{
+            if(video!=next)return;
+            prepared=true;
+            status.setVisibility(View.GONE);
+            seek.setMax(Math.max(0,current.getDuration()));
+            seek.setEnabled(seek.getMax()>0);
+            play.setEnabled(true);
+            if(position>0 && seek.getMax()>0)seekTo(Math.min(position,seek.getMax()));
+            else {
+                seek.setProgress(0);
+                showTime(0);
+            }
+            if(video==next && wantsPlay)startPlayback();else refreshProgress();
+        });
+        player.setOnSeekCompleteListener(current->{
+            if(video!=next)return;
+            seekTarget=-1;
+            refreshProgress();
+        });
+        player.setOnVideoSizeChangedListener((current,width,height)->{
+            if(video==next)surface.aspect(width,height);
+        });
+        player.setOnCompletionListener(current->{
+            if(video!=next)return;
+            atEnd=true;
+            wantsPlay=false;
+            refreshProgress();
+        });
+        player.setOnErrorListener((current,what,extra)->{
+            if(video==next)showError();
+            return true;
+        });
+        try{player.prepareAsync();}
+        catch(RuntimeException error){showError();}
+    }
+
+    private void seekTo(int value){
+        position=value;
+        atEnd=false;
+        seekTarget=value;
+        try{video.player.seekTo(value,MediaPlayer.SEEK_CLOSEST);}
+        catch(IllegalStateException stopped){showError();return;}
+        seek.setProgress(value);
+        showTime(value);
+    }
+
+    private void togglePlayback(){
+        if(!prepared || video==null)return;
+        try {
+            if(video.player.isPlaying()){
+                wantsPlay=false;
+                video.player.pause();
+                refreshProgress();
+            }else{
+                if(atEnd)seekTo(0);
+                if(video!=null)startPlayback();
+            }
+        }catch(IllegalStateException stopped){showError();}
+    }
+
+    private void startPlayback(){
+        try {
+            video.player.start();
+            wantsPlay=true;
+            applySpeed();
+            refreshProgress();
+        }catch(RuntimeException failed){showError();}
+    }
+
+    private void chooseSpeed(){
+        speedDialog=Appearance.dialog(this).setTitle("播放倍速").setSingleChoiceItems(RATE_LABELS,rate,(dialog,item)->{
+            rate=item;
+            updateSpeedLabel();
+            if(prepared && video!=null)try {
+                if(video.player.isPlaying())applySpeed();
+            } catch(IllegalStateException stopped){showError();}
+            dialog.dismiss();
+        }).show();
+    }
+
+    private void applySpeed(){
+        try{
+            video.player.setPlaybackParams(new PlaybackParams().allowDefaults().setSpeed(RATES[rate]));
+            appliedRate=rate;
+        }
+        catch(RuntimeException unsupported){
+            rate=appliedRate;
+            updateSpeedLabel();
+            android.widget.Toast.makeText(this,"此视频无法使用所选倍速",android.widget.Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void updateSpeedLabel(){speed.setText("倍速 "+RATE_LABELS[rate]);}
+
+    private void refreshProgress(){
+        main.removeCallbacks(tick);
+        if(!visible || !prepared || video==null)return;
+        MediaPlayer player=video.player;
+        try {
+            boolean playing=player.isPlaying();
+            play.setText(playing?"暂停":atEnd?"重播":"播放");
+            if(!scrubbing){
+                int value=seekTarget>=0?seekTarget:atEnd?seek.getMax():player.getCurrentPosition();
+                seek.setProgress(value);
+                showTime(value);
+            }
+            if(playing)main.postDelayed(tick,250);
+        }catch(IllegalStateException stopped){showError();}
+    }
+
+    private void savePosition(){
+        if(!prepared || video==null)return;
+        try {
+            position=seekTarget>=0?seekTarget:atEnd?0:video.player.getCurrentPosition();
+            wantsPlay=video.player.isPlaying();
+        }catch(IllegalStateException ignored){wantsPlay=false;}
+    }
+
+    private void discard(){
+        generation++;
+        main.removeCallbacks(tick);
+        if(opening!=null){opening.cancel(false);opening=null;}
+        prepared=false;
+        scrubbing=false;
+        atEnd=false;
+        seekTarget=-1;
+        OpenVideo prior=video;
+        video=null;
+        if(prior!=null){
+            prior.player.setOnPreparedListener(null);
+            prior.player.setOnVideoSizeChangedListener(null);
+            prior.player.setOnSeekCompleteListener(null);
+            prior.player.setOnCompletionListener(null);
+            prior.player.setOnErrorListener(null);
+            IO.execute(prior::close);
+        }
+    }
+
+    private void showError(){
+        discard();
+        status.setText("无法播放视频，请检查格式、权限或连接。");
+        status.setVisibility(View.VISIBLE);
+        play.setEnabled(false);
+        seek.setEnabled(false);
+        retry.setVisibility(View.VISIBLE);
+    }
+
+    private void showTime(int millis){time.setText(clock(millis)+" / "+clock(seek.getMax()));}
+    private static String clock(int millis){
+        int seconds=Math.max(0,millis)/1000;
+        return seconds>=3600?String.format(Locale.ROOT,"%d:%02d:%02d",seconds/3600,seconds/60%60,seconds%60)
+                :String.format(Locale.ROOT,"%02d:%02d",seconds/60,seconds%60);
+    }
+
+    private Button button(String title,Runnable click){
+        Button view=new Button(this,null,android.R.attr.borderlessButtonStyle);
+        view.setText(title);
+        view.setMinHeight(dp(48));
+        view.setOnClickListener(v->click.run());
+        return view;
+    }
+    private TextView label(int sp,int color){
+        TextView view=new TextView(this);
+        view.setTextSize(sp);
+        view.setTextColor(ink(color));
+        return view;
+    }
+    private LinearLayout row(){
+        LinearLayout row=new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPaddingRelative(dp(4),0,dp(4),0);
+        return row;
+    }
+    private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
+
+    private record OpenVideo(MediaPlayer player,MediaDataSource network){
+        void close(){
+            try{player.release();}
+            finally{if(network!=null)try{network.close();}catch(IOException | RuntimeException ignored){}}
+        }
+    }
+
+    private static final class VideoSurface extends SurfaceView {
+        private int width,height;
+        VideoSurface(Context context){super(context);}
+        void aspect(int nextWidth,int nextHeight){
+            if(nextWidth==width && nextHeight==height)return;
+            width=nextWidth;
+            height=nextHeight;
+            requestLayout();
+        }
+        @Override protected void onMeasure(int widthSpec,int heightSpec){
+            int availableWidth=MeasureSpec.getSize(widthSpec),availableHeight=MeasureSpec.getSize(heightSpec);
+            if(width<=0 || height<=0){setMeasuredDimension(availableWidth,availableHeight);return;}
+            float scale=Math.min((float)availableWidth/width,(float)availableHeight/height);
+            setMeasuredDimension(Math.round(width*scale),Math.round(height*scale));
+        }
+    }
+}

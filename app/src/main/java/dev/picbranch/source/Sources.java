@@ -1,5 +1,6 @@
 package dev.picbranch.source;
 
+import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentSender;
@@ -12,6 +13,7 @@ import android.database.ContentObserver;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.provider.DocumentsContract;
+import dev.picbranch.ExplorerDisplay;
 import dev.picbranch.core.Source;
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -28,15 +30,18 @@ import java.util.Locale;
 public final class Sources {
     private final Context context;
     private final SharedPreferences records;
+    private final ExplorerDisplay explorerDisplay;
     public enum LibraryAccess { FULL, PARTIAL, NONE }
     private Runnable libraryChanged;
     private ContentObserver observer;
     private long libraryEpoch;
     private List<SystemAlbum> cachedAlbums;
+    private boolean cachedIncludesVideos;
 
     public Sources(Context context) {
         this.context = context.getApplicationContext();
         this.records = this.context.getSharedPreferences("picture-sources", Context.MODE_PRIVATE);
+        this.explorerDisplay=new ExplorerDisplay(this.context);
     }
 
     public String addLocal(Uri tree) throws IOException {
@@ -75,6 +80,26 @@ public final class Sources {
         if (key.startsWith("local.")) return new LocalSource(context.getContentResolver(), Uri.parse(record));
         SmbEndpoint endpoint = CredentialVault.unseal(key, record);
         return new SmbSource(endpoint, SmbSource.config().build());
+    }
+
+    public Uri videoUri(String key,String id) throws IOException {
+        if(MediaAlbumSource.isMedia(key)){
+            if(videoAccess()==LibraryAccess.NONE)throw new IOException("没有视频访问权限");
+            return new MediaAlbumSource(context.getContentResolver(),key,true).videoUri(id);
+        }
+        String record=records.getString(key,null);
+        if(record==null || !key.startsWith("local."))throw new IOException("找不到视频来源");
+        return DocumentsContract.buildDocumentUriUsingTree(Uri.parse(record),id);
+    }
+
+    public android.media.MediaDataSource openSmbVideo(String key,String id) throws IOException {
+        if(!key.startsWith("smb."))throw new IOException("视频来源不支持 SMB 读取");
+        SmbSource source=(SmbSource)connect(key);
+        try{return source.openVideo(id);}
+        catch(IOException | RuntimeException failure){
+            source.close();
+            throw failure;
+        }
     }
 
     public List<String> keys() {
@@ -157,18 +182,46 @@ public final class Sources {
         if (!records.edit().putString(key, value).commit()) throw new IOException("无法保存位置");
     }
 
-    public static String[] libraryPermissions() {
-        if(Build.VERSION.SDK_INT>=34)return new String[]{"android.permission.READ_MEDIA_IMAGES","android.permission.READ_MEDIA_VISUAL_USER_SELECTED"};
-        if(Build.VERSION.SDK_INT>=33)return new String[]{"android.permission.READ_MEDIA_IMAGES"};
-        return new String[]{"android.permission.READ_EXTERNAL_STORAGE"};
+    public static String[] libraryPermissions() {return libraryPermissions(false);}
+
+    public static String[] libraryPermissions(boolean videos) {
+        if(Build.VERSION.SDK_INT>=34)return videos
+                ?new String[]{Manifest.permission.READ_MEDIA_IMAGES,Manifest.permission.READ_MEDIA_VIDEO,Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED}
+                :new String[]{Manifest.permission.READ_MEDIA_IMAGES,Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED};
+        if(Build.VERSION.SDK_INT>=33)return videos
+                ?new String[]{Manifest.permission.READ_MEDIA_IMAGES,Manifest.permission.READ_MEDIA_VIDEO}
+                :new String[]{Manifest.permission.READ_MEDIA_IMAGES};
+        return new String[]{Manifest.permission.READ_EXTERNAL_STORAGE};
     }
 
     public LibraryAccess libraryAccess() {
-        String read=Build.VERSION.SDK_INT>=33?"android.permission.READ_MEDIA_IMAGES":"android.permission.READ_EXTERNAL_STORAGE";
+        return mediaAccess(Manifest.permission.READ_MEDIA_IMAGES);
+    }
+    public LibraryAccess videoAccess() {
+        return mediaAccess(Manifest.permission.READ_MEDIA_VIDEO);
+    }
+    private LibraryAccess mediaAccess(String permission) {
+        String read=Build.VERSION.SDK_INT>=33?permission:Manifest.permission.READ_EXTERNAL_STORAGE;
         if(context.checkSelfPermission(read)==PackageManager.PERMISSION_GRANTED)return LibraryAccess.FULL;
-        if(Build.VERSION.SDK_INT>=34&&context.checkSelfPermission("android.permission.READ_MEDIA_VISUAL_USER_SELECTED")
+        if(Build.VERSION.SDK_INT>=34&&context.checkSelfPermission(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
                 ==PackageManager.PERMISSION_GRANTED)return LibraryAccess.PARTIAL;
         return LibraryAccess.NONE;
+    }
+    public boolean showSystemVideos(){return explorerDisplay.includeVideos();}
+    public LibraryAccess explorerLibraryAccess(){
+        LibraryAccess photos=libraryAccess();
+        if(!showSystemVideos())return photos;
+        LibraryAccess videos=videoAccess();
+        return photos==videos?photos:LibraryAccess.PARTIAL;
+    }
+
+    private record AlbumGrant(LibraryAccess photos,LibraryAccess videos) {
+        boolean allowed(){return photos!=LibraryAccess.NONE || videos!=LibraryAccess.NONE;}
+        boolean includeVideos(){return videos!=LibraryAccess.NONE;}
+        boolean cacheable(){return photos==LibraryAccess.FULL && videos!=LibraryAccess.PARTIAL;}
+    }
+    private AlbumGrant albumGrant(){
+        return new AlbumGrant(libraryAccess(),showSystemVideos()?videoAccess():LibraryAccess.NONE);
     }
 
     public synchronized void onMediaChanged(Runnable listener) {libraryChanged=listener;}
@@ -188,30 +241,46 @@ public final class Sources {
         } catch(SecurityException denied){ /* Query on every request until an observer can be installed. */ }
     }
     public List<SystemAlbum> systemAlbums() throws IOException {
-        LibraryAccess access=libraryAccess();
-        if(access==LibraryAccess.NONE){invalidateSystemAlbums();return Collections.emptyList();}
+        AlbumGrant access=albumGrant();
+        if(!access.allowed()){invalidateSystemAlbums();return Collections.emptyList();}
         observeMedia();
         long started;
         synchronized(this){
-            if(access==LibraryAccess.FULL && observer!=null && cachedAlbums!=null)return cachedAlbums;
+            if(access.cacheable() && observer!=null && cachedAlbums!=null && cachedIncludesVideos==access.includeVideos())
+                return cachedAlbums;
             cachedAlbums=null;started=libraryEpoch;
         }
-        List<SystemAlbum> albums=Collections.unmodifiableList(MediaAlbumSource.albums(context.getContentResolver(),null));
-        LibraryAccess now=libraryAccess();
-        if(now!=access){
+        List<SystemAlbum> albums=readSystemAlbums(access);
+        AlbumGrant now=albumGrant();
+        if(!now.equals(access)){
             invalidateSystemAlbums();
-            if(now==LibraryAccess.NONE)return Collections.emptyList();
-            albums=Collections.unmodifiableList(MediaAlbumSource.albums(context.getContentResolver(),null));
-            return now==libraryAccess()?albums:Collections.emptyList();
+            if(!now.allowed())return Collections.emptyList();
+            albums=readSystemAlbums(now);
+            return now.equals(albumGrant())?albums:Collections.emptyList();
         }
         synchronized(this){
-            if(access==LibraryAccess.FULL && libraryAccess()==LibraryAccess.FULL && observer!=null && libraryEpoch==started)cachedAlbums=albums;
+            if(access.cacheable() && access.equals(albumGrant()) && observer!=null && libraryEpoch==started){
+                cachedIncludesVideos=access.includeVideos();
+                cachedAlbums=albums;
+            }
         }
         return albums;
     }
+    private List<SystemAlbum> readSystemAlbums(AlbumGrant access)throws IOException {
+        return Collections.unmodifiableList(MediaAlbumSource.albums(context.getContentResolver(),null,access.includeVideos()));
+    }
     public MediaAlbumSource media(String key) throws IOException {return new MediaAlbumSource(context.getContentResolver(),key);}
+    public MediaAlbumSource explorerMedia(String key,boolean includeVideos) throws IOException {
+        boolean videos=includeVideos && videoAccess()!=LibraryAccess.NONE;
+        if(!videos && libraryAccess()==LibraryAccess.NONE)throw new IOException("没有相册访问权限");
+        return new MediaAlbumSource(context.getContentResolver(),key,videos);
+    }
+    private MediaAlbumSource mediaForItem(String key,String id)throws IOException {
+        List<String> path=Uri.parse(id).getPathSegments();
+        return explorerMedia(key,path.size()==4 && "video".equals(path.get(1)));
+    }
     public IntentSender deleteConfirmed(String key,String id) throws IOException {
-        if(MediaAlbumSource.isMedia(key))return media(key).deleteConfirmed(id);
+        if(MediaAlbumSource.isMedia(key))return mediaForItem(key,id).deleteConfirmed(id);
         try(Source source=connect(key)){source.deleteFile(id);}
         return null;
     }
@@ -227,7 +296,7 @@ public final class Sources {
         return record!=null && "com.android.externalstorage.documents".equals(Uri.parse(record).getAuthority());
     }
     public IntentSender renameMedia(String key,String id,String name,boolean approved) throws IOException {
-        IntentSender result=media(key).renamePhoto(id,name,approved);
+        IntentSender result=mediaForItem(key,id).renamePhoto(id,name,approved);
         if(result==null)invalidateSystemAlbums();
         return result;
     }
@@ -238,7 +307,7 @@ public final class Sources {
     }
     public void finishSystemDelete(String key,String id) throws IOException {
         if(!MediaAlbumSource.isMedia(key))throw new IOException("不是系统相册请求");
-        media(key).finishDelete(id);
+        mediaForItem(key,id).finishDelete(id);
     }
 
     private static String key(String kind, String... parts) {

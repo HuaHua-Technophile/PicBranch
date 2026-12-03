@@ -71,6 +71,7 @@ public final class Prefs {
     boolean groupHistoryByAlbum(){return settings.getBoolean("groupHistoryByAlbum",false);}
     void setGroupHistoryByAlbum(boolean grouped){settings.edit().putBoolean("groupHistoryByAlbum",grouped).apply();}
     public String grid() { return option("grid",GRID); }
+    String explorerGrid() { return settings.contains("explorerGrid")?option("explorerGrid",GRID):grid(); }
     public String viewer() { return option("viewer",VIEWER); }
     public String fit() {
         if("original".equals(settings.getString("fit","contain"))) setFit("contain");
@@ -113,6 +114,7 @@ public final class Prefs {
     public void setScanThreads(int value) { settings.edit().putInt("scanThreads",Math.max(1,Math.min(4,value))).apply(); }
     public void setHome(String v) { setOption("home",v,HOME); }
     public void setGrid(String v) { setOption("grid",v,GRID); }
+    void setExplorerGrid(String v) { setOption("explorerGrid",v,GRID); }
     public void setViewer(String v) { setOption("viewer",v,VIEWER); }
     public void setFit(String v) { setOption("fit","original".equals(v)?"contain":v,FIT); }
     public void setOrientation(String v) { setOption("orientation",v,ORIENTATION); }

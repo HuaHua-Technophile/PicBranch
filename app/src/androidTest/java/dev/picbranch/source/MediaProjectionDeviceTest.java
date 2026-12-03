@@ -109,6 +109,26 @@ public class MediaProjectionDeviceTest {
         assertEquals(2,source.position(ordered.get(0).id,BrowseOrder.TAKEN,false));
     }
     @Test @SdkSuppress(minSdkVersion=29)
+    public void lookupReadsOneIdUnderTheAlbumFilter() throws Exception {
+        AtomicInteger calls=new AtomicInteger();
+        ContentResolver resolver=wrap(new Provider(){
+            @Override public Cursor query(Uri u,String[] fields,Bundle args,CancellationSignal cancel){
+                calls.incrementAndGet();
+                assertEquals("external_primary",u.getPathSegments().get(0));
+                assertTrue(args.getString(ContentResolver.QUERY_ARG_SQL_SELECTION).contains("relative_path=? AND _id=?"));
+                assertArrayEquals(new String[]{"7","Pictures/","42"},args.getStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS));
+                MatrixCursor c=new MatrixCursor(fields);
+                c.addRow(new Object[]{42,"cover.jpg","image/jpeg",3,70});
+                return c;
+            }
+        });
+        MediaAlbumSource source=new MediaAlbumSource(resolver,MediaAlbumSource.key("external_primary","7","Pictures/"));
+        assertEquals("cover.jpg",source.lookup("content://media/external_primary/images/media/42").name);
+        assertThrows(java.io.IOException.class,()->source.lookup("content://media/other/images/media/42"));
+        assertEquals(1,calls.get());
+    }
+
+    @Test @SdkSuppress(minSdkVersion=29)
     public void legacyAndModernPaginationOffsetsAreAppliedExactlyOnce() throws Exception {
         AtomicInteger calls=new AtomicInteger();boolean[] honor={true};
         ContentResolver resolver=wrap(new Provider(){
@@ -132,6 +152,89 @@ public class MediaProjectionDeviceTest {
             assertEquals(mode==2?2:1,calls.get());
         }
     }
+    @Test @SdkSuppress(minSdkVersion=33)
+    public void videoPermissionIsOnlyPartOfTheExplicitMixedRequest(){
+        String videos=android.Manifest.permission.READ_MEDIA_VIDEO;
+        assertFalse(List.of(Sources.libraryPermissions()).contains(videos));
+        assertTrue(List.of(Sources.libraryPermissions(true)).contains(videos));
+    }
+
+    @Test @SdkSuppress(minSdkVersion=30)
+    public void mixedPagesAndPositionsUseTypedUrisInsideTheirOwnAlbum() throws Exception {
+        ContentResolver resolver=wrap(new Provider(){
+            @Override public Cursor query(Uri u,String[] columns,Bundle args,CancellationSignal cancel){
+                boolean mixed=u.getLastPathSegment().equals("file");
+                String filter=args.getString(ContentResolver.QUERY_ARG_SQL_SELECTION);
+                String[] selection=args.getStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS);
+                assertTrue(filter.contains("bucket_id=? AND relative_path=?"));
+                assertEquals("42",selection[0]);
+                assertEquals("DCIM/Camera/",selection[1]);
+                assertEquals(mixed,filter.contains("video/%"));
+                MatrixCursor rows=new MatrixCursor(columns);
+                List<Integer> visible=new java.util.ArrayList<>(mixed?List.of(9,10):List.of(9));
+                if(selection.length==3)visible.removeIf(id->!Integer.toString(id).equals(selection[2]));
+                int offset=Math.min(visible.size(),args.getInt(ContentResolver.QUERY_ARG_OFFSET,0));
+                int limit=args.getInt(ContentResolver.QUERY_ARG_LIMIT,visible.size());
+                for(int i=offset;i<Math.min(offset+limit,visible.size());i++){
+                    int id=visible.get(i);
+                    boolean video=id==10;
+                    MatrixCursor.RowBuilder row=rows.newRow();
+                    for(String column:columns)row.add(switch(column){
+                        case "_id" -> id;
+                        case "_display_name" -> video?"b.mp4":"a.jpg";
+                        case "mime_type" -> video?"video/mp4":"image/jpeg";
+                        case "datetaken" -> 1000L;
+                        default -> 42L;
+                    });
+                }
+                Bundle extras=new Bundle();
+                extras.putStringArray(ContentResolver.EXTRA_HONORED_ARGS,new String[]{
+                        ContentResolver.QUERY_ARG_LIMIT,ContentResolver.QUERY_ARG_OFFSET});
+                rows.setExtras(extras);
+                return rows;
+            }
+        });
+        String key=MediaAlbumSource.key("external_primary","42","DCIM/Camera/");
+        MediaAlbumSource mixed=new MediaAlbumSource(resolver,key,true);
+        List<dev.picbranch.core.Entry> page=mixed.page(0,2,BrowseOrder.NAME,false);
+        String image="content://media/external_primary/images/media/9",video="content://media/external_primary/video/media/10";
+        assertEquals(List.of(image,video),page.stream().map(e->e.id).collect(java.util.stream.Collectors.toList()));
+        assertTrue(page.get(1).isVideo());
+        assertEquals(2,mixed.count());
+        assertEquals(video,mixed.page(1,1,BrowseOrder.NAME,false).get(0).id);
+        assertEquals(1,mixed.position(video,BrowseOrder.NAME,false));
+        assertEquals(Uri.parse(video),mixed.videoUri(video));
+        assertThrows(java.io.IOException.class,()->mixed.videoUri(image));
+        assertThrows(java.io.IOException.class,()->mixed.videoUri("content://media/abcd-1234/video/media/10"));
+        assertThrows(java.io.IOException.class,()->mixed.videoUri("content://media/external_primary/video/media/22"));
+        assertEquals(-1,mixed.position("content://media/external_primary/images/media/10",BrowseOrder.NAME,false));
+        MediaAlbumSource photos=new MediaAlbumSource(resolver,key);
+        assertEquals(1,photos.count());
+        assertEquals(image,photos.page(0,2,BrowseOrder.NAME,false).get(0).id);
+    }
+
+    @Test @SdkSuppress(minSdkVersion=29)
+    public void mixedShelfKeepsVideoOnlyBucketsAndPrefersAnImageCover() throws Exception {
+        ContentResolver resolver=wrap(new Provider(){
+            @Override public Cursor query(Uri u,String[] cols,Bundle args,CancellationSignal cancel){
+                assertEquals("file",u.getLastPathSegment());
+                MatrixCursor rows=new MatrixCursor(cols);
+                rows.addRow(new Object[]{10,"b.mp4","video/mp4",80,2,"42","Camera","DCIM/Camera/","external_primary",8,null});
+                rows.addRow(new Object[]{9,"a.jpg","image/jpeg",80,2,"42","Camera","DCIM/Camera/","external_primary",8,null});
+                rows.addRow(new Object[]{8,"c.mp4","video/mp4",180,4,"13","Movies","Movies/","external_primary",9,null});
+                return rows;
+            }
+        });
+        List<SystemAlbum> result=MediaAlbumSource.albums(resolver,null,true);
+        assertEquals(2,result.size());
+        assertEquals(1,result.get(0).count);
+        assertEquals(1,result.get(0).videoCount);
+        assertEquals("a.jpg",result.get(0).cover.name);
+        assertEquals(0,result.get(1).count);
+        assertEquals(1,result.get(1).videoCount);
+        assertEquals("content://media/external_primary/video/media/8",result.get(1).cover.id);
+    }
+
     @Test public void oldPlatformPhysicalVolumesKeepIndependentKeys(){
         assertArrayEquals(new String[]{"external_primary","DCIM/Camera"},MediaAlbumSource.legacyLocation(
                 "/storage/emulated/0/DCIM/Camera","/storage/emulated/0"));

@@ -136,7 +136,9 @@ public final class Catalog {
         try {
             run.check();
             if(media) {
-                count=media(run.key).count();
+                if(sources.libraryAccess()!=Sources.LibraryAccess.NONE)count=media(run.key).count();
+                else if(!sources.showSystemVideos() || sources.videoAccess()==Sources.LibraryAccess.NONE)
+                    throw new SourceUnavailableException("没有媒体访问权限");
                 complete=true;
                 return;
             }
@@ -214,8 +216,38 @@ public final class Catalog {
         if(!MediaAlbumSource.isMedia(key))return index.browse(key,parent,flat,order,desc,offset,limit);
         try{return media(key).page(offset,limit,order,desc);}catch(IOException e){return Collections.emptyList();}
     }
+    List<Entry> browseWithLocations(String key,String parent,BrowseOrder order,boolean desc,int offset,int limit){
+        return MediaAlbumSource.isMedia(key)?browse(key,parent,true,order,desc,offset,limit)
+                :index.browseWithLocations(key,parent,order,desc,offset,limit);
+    }
+    List<Entry> explorerPage(String key,String parent,boolean flat,boolean includeVideos,BrowseOrder order,boolean desc,
+                             int offset,int limit){
+        if(!MediaAlbumSource.isMedia(key))return index.explorerPage(key,parent,flat,includeVideos,order,desc,offset,limit);
+        try{return sources.explorerMedia(key,includeVideos).page(offset,limit,order,desc);}
+        catch(IOException e){return Collections.emptyList();}
+    }
+    int explorerCount(String key,String parent,boolean flat,boolean includeVideos){
+        if(!MediaAlbumSource.isMedia(key))return index.explorerCount(key,parent,flat,includeVideos);
+        try{return sources.explorerMedia(key,includeVideos).count();}
+        catch(IOException e){return 0;}
+    }
+    int explorerPosition(String key,String parent,boolean flat,boolean includeVideos,BrowseOrder order,boolean desc,
+                         String id,boolean directory){
+        if(id==null)return -1;
+        if(!MediaAlbumSource.isMedia(key))return index.explorerPosition(key,parent,flat,includeVideos,order,desc,id,directory);
+        if(directory)return -1;
+        try{return sources.explorerMedia(key,includeVideos).position(id,order,desc);}
+        catch(IOException e){return -1;}
+    }
+    public List<Entry> browsePhotos(String key,String parent,boolean direct,BrowseOrder order,boolean desc,int offset,int limit){
+        return MediaAlbumSource.isMedia(key)?browse(key,parent,true,order,desc,offset,limit)
+                :index.browsePhotos(key,parent,direct,order,desc,offset,limit);
+    }
     public int browseCount(String key,String parent,boolean flat){
         return MediaAlbumSource.isMedia(key)?indexedCount(key):index.browseCount(key,parent,flat);
+    }
+    public int browsePhotoCount(String key,String parent,boolean direct){
+        return MediaAlbumSource.isMedia(key)?indexedCount(key):index.browsePhotoCount(key,parent,direct);
     }
     public int browsePosition(String key,String parent,boolean flat,BrowseOrder order,boolean desc,String id,boolean folder){
         if(id==null)return -1;
@@ -223,8 +255,17 @@ public final class Catalog {
         if(folder)return -1;
         try{return media(key).position(id,order,desc);}catch(IOException e){return -1;}
     }
+    public int browsePhotoPosition(String key,String parent,boolean direct,BrowseOrder order,boolean desc,String id){
+        if(id==null)return -1;
+        return MediaAlbumSource.isMedia(key)?browsePosition(key,parent,true,order,desc,id,false)
+                :index.browsePhotoPosition(key,parent,direct,order,desc,id);
+    }
     Entry cover(String key,String id,Entry fallback){
         if(id==null || fallback!=null && id.equals(fallback.id))return fallback;
+        if(MediaAlbumSource.isMedia(key))try{
+            Entry cover=media(key).lookup(id);
+            return cover==null?fallback:cover;
+        }catch(IOException unavailable){return fallback;}
         int at=position(key,id);
         if(at<0)return fallback;
         List<Entry> match=page(key,at,1);
@@ -298,7 +339,7 @@ public final class Catalog {
 
     /** Call on an I/O thread after the app's confirmation for this particular image. */
     public IntentSender deleteConfirmed(String key,String imageId) throws IOException {
-        if(imageId==null||(!MediaAlbumSource.isMedia(key)&&index.position(key,imageId)<0))
+        if(imageId==null||(!MediaAlbumSource.isMedia(key)&&!index.contains(key,imageId,false)))
             throw new IOException("该图片已不在索引中");
         IntentSender consent=sources.deleteConfirmed(key,imageId);
         if(consent==null)afterDelete(key,imageId);

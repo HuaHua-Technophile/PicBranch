@@ -5,6 +5,7 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Paint;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
@@ -38,7 +39,7 @@ final class HomeNavigation extends GlassPane {
     HomeNavigation(MainActivity host){
         super(host,30,Layer.DOCK,false);
         setPadding(dp(5),dp(4),dp(5),dp(4));
-        setElevation(dp(8));
+        setElevation(dp(6));
         setGravity(Gravity.CENTER_VERTICAL);
         FrameLayout controls=new FrameLayout(host);
         addView(controls,-1,-2);
@@ -47,12 +48,12 @@ final class HomeNavigation extends GlassPane {
         selection.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         selection.setVisibility(INVISIBLE);
         selection.setPivotX(0);selection.setPivotY(0);
-        int color=Appearance.color(host,R.color.pb_accent);
+        int accent=Appearance.color(host,R.color.pb_accent);
         int paper=Appearance.color(host,R.color.pb_surface);
         GradientDrawable plate=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{
-                ColorUtils.setAlphaComponent(ColorUtils.blendARGB(color,paper,.43f),81),
-                ColorUtils.setAlphaComponent(color,55),
-                ColorUtils.setAlphaComponent(ColorUtils.blendARGB(color,paper,.19f),85)
+                ColorUtils.setAlphaComponent(ColorUtils.blendARGB(accent,paper,.43f),88),
+                ColorUtils.setAlphaComponent(accent,58),
+                ColorUtils.setAlphaComponent(ColorUtils.blendARGB(accent,paper,.19f),88)
         });
         plate.setCornerRadius(dp(26));
         plate.setStroke(dp(1),ColorUtils.setAlphaComponent(paper,105));
@@ -225,6 +226,7 @@ final class HomeNavigation extends GlassPane {
         private final ImageView icon;
         private final TextView label;
         private ValueAnimator emphasis;
+        private float captionAlpha=1;
         DockItem(Context context,int index,Runnable action){
             super(context);
             setOrientation(VERTICAL);
@@ -232,16 +234,18 @@ final class HomeNavigation extends GlassPane {
             setMinimumHeight(dp(56));
             setPadding(dp(2),dp(3),dp(2),dp(3));
             setFocusable(true);
+            setDefaultFocusHighlightEnabled(false);
             setContentDescription(LABELS[index]);
             setOnClickListener(v->{if(shown)action.run();});
             icon=new ImageView(context);
             icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
             icon.setImageResource(ICONS[index]);
+            icon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             addView(icon,dp(28),dp(28));
             label=new TextView(context);
             label.setText(LABELS[index]);
             label.setGravity(Gravity.CENTER);
-            label.setTextSize(10);
+            label.setTextSize(11);
             label.setMaxLines(2);
             label.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             LayoutParams labelSpace=new LayoutParams(-1,-2);
@@ -249,6 +253,15 @@ final class HomeNavigation extends GlassPane {
             addView(label,labelSpace);
             highlight(false,false);
         }
+        @Override protected void drawableStateChanged(){
+            super.drawableStateChanged();
+            if(label==null)return;
+            icon.setAlpha(isPressed()?.78f:1);
+            updateCaptionAlpha();
+            int flags=label.getPaintFlags();
+            label.setPaintFlags(isFocused()?flags|Paint.UNDERLINE_TEXT_FLAG:flags&~Paint.UNDERLINE_TEXT_FLAG);
+        }
+        private void updateCaptionAlpha(){label.setAlpha(captionAlpha*(isPressed()?.78f:1));}
         void highlight(boolean selected,boolean animate){
             stopEmphasis();
             setSelected(selected);
@@ -260,7 +273,7 @@ final class HomeNavigation extends GlassPane {
             ColorStateList currentTint=icon.getImageTintList();
             int iconColor=currentTint==null?tint:currentTint.getDefaultColor(),labelColor=label.getCurrentTextColor();
             float iconY=icon.getTranslationY(),iconScale=icon.getScaleX();
-            float labelY=label.getTranslationY(),labelAlpha=label.getAlpha();
+            float labelY=label.getTranslationY(),labelAlpha=captionAlpha;
             ValueAnimator motion=ValueAnimator.ofFloat(0,TAB_MOTION_MS);
             emphasis=motion;
             motion.setDuration(TAB_MOTION_MS);
@@ -277,7 +290,8 @@ final class HomeNavigation extends GlassPane {
                 icon.setTranslationY(mix(iconY,0,iconProgress)+(selected?-dp(3):dp(1))*iconAccent);
                 icon.setImageTintList(ColorStateList.valueOf(ColorUtils.blendARGB(iconColor,tint,iconProgress)));
                 label.setTranslationY(mix(labelY,0,labelProgress)+(selected?-dp(1):0)*labelAccent);
-                label.setAlpha(mix(labelAlpha,1,labelProgress)-.09f*labelAccent);
+                captionAlpha=mix(labelAlpha,1,labelProgress)-.09f*labelAccent;
+                updateCaptionAlpha();
                 label.setTextColor(ColorUtils.blendARGB(labelColor,tint,labelProgress));
             });
             motion.addListener(new AnimatorListenerAdapter(){
@@ -300,7 +314,8 @@ final class HomeNavigation extends GlassPane {
             icon.setTranslationY(0);
             icon.setImageTintList(ColorStateList.valueOf(tint));
             label.setTranslationY(0);
-            label.setAlpha(1);
+            captionAlpha=1;
+            updateCaptionAlpha();
             label.setTextColor(tint);
         }
         void setInteractive(boolean interactive){

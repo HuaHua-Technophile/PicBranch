@@ -3,6 +3,7 @@ package dev.picbranch.index;
 import android.media.ExifInterface;
 import dev.picbranch.core.Entry;
 import dev.picbranch.core.Source;
+import dev.picbranch.core.SourceUnavailableException;
 import java.io.BufferedInputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
@@ -17,24 +18,32 @@ import java.util.Locale;
 
 final class CaptureTime {
     static final long UNREAD=-2;
+    private static final long NO_DATE=-1;
     private static final int HEADER_LIMIT=256*1024;
     private static final DateTimeFormatter EXIF_TIME=DateTimeFormatter.ofPattern("uuuu:MM:dd HH:mm:ss",Locale.ROOT)
             .withResolverStyle(ResolverStyle.STRICT);
 
     private CaptureTime(){}
 
-    static long read(Source source,Entry entry){
-        if(!supports(entry))return -1;
-        try(InputStream header=new BufferedInputStream(new Header(source.open(entry.id),entry.size))){
-            ExifInterface exif=new ExifInterface(header);
-            String original=exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL);
-            if(original==null)return -1;
-            LocalDateTime date=LocalDateTime.parse(original.trim(),EXIF_TIME);
-            String offset=exif.getAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL);
-            ZoneId zone=offset==null || offset.trim().isEmpty()?ZoneId.systemDefault():ZoneOffset.of(offset.trim());
-            return date.atZone(zone).toInstant().toEpochMilli();
+    static long read(Source source,Entry entry) throws SourceUnavailableException{
+        if(!supports(entry))return NO_DATE;
+        try{
+            Header bounded=new Header(source.open(entry.id),entry.size);
+            try(InputStream header=new BufferedInputStream(bounded)){
+                ExifInterface exif;
+                try{exif=new ExifInterface(header);}
+                finally{bounded.checkRead();}
+                String original=exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL);
+                if(original==null)return NO_DATE;
+                LocalDateTime date=LocalDateTime.parse(original.trim(),EXIF_TIME);
+                String offset=exif.getAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL);
+                ZoneId zone=offset==null || offset.trim().isEmpty()?ZoneId.systemDefault():ZoneOffset.of(offset.trim());
+                return date.atZone(zone).toInstant().toEpochMilli();
+            }
+        }catch(SourceUnavailableException unavailable){
+            throw unavailable;
         }catch(DateTimeException invalid){
-            return -1;
+            return NO_DATE;
         }catch(IOException | RuntimeException unreadable){
             return UNREAD;
         }
@@ -58,31 +67,47 @@ final class CaptureTime {
     private static final class Header extends FilterInputStream {
         private final boolean knownSize;
         private int remaining;
+        private IOException readFailure;
         Header(InputStream source,long size){
             super(source);
             knownSize=size>=0;
             remaining=knownSize?(int)Math.min(HEADER_LIMIT,size):HEADER_LIMIT;
         }
         @Override public int available()throws IOException{
-            return knownSize?remaining:Math.min(remaining,super.available());
+            try{return knownSize?remaining:Math.min(remaining,super.available());}
+            catch(IOException failure){throw remember(failure);}
         }
         @Override public int read()throws IOException{
             if(remaining==0)return -1;
-            int value=super.read();
-            if(value>=0)remaining--;
-            return value;
+            try{
+                int value=super.read();
+                if(value>=0)remaining--;
+                return value;
+            }catch(IOException failure){throw remember(failure);}
         }
         @Override public int read(byte[] buffer,int offset,int count)throws IOException{
             if(count==0)return 0;
             if(remaining==0)return -1;
-            int read=super.read(buffer,offset,Math.min(count,remaining));
-            if(read>0)remaining-=read;
-            return read;
+            try{
+                int read=super.read(buffer,offset,Math.min(count,remaining));
+                if(read>0)remaining-=read;
+                return read;
+            }catch(IOException failure){throw remember(failure);}
         }
         @Override public long skip(long count)throws IOException{
-            long skipped=super.skip(Math.min(count,remaining));
-            remaining-=(int)skipped;
-            return skipped;
+            try{
+                long skipped=super.skip(Math.min(count,remaining));
+                remaining-=(int)skipped;
+                return skipped;
+            }catch(IOException failure){throw remember(failure);}
+        }
+        private IOException remember(IOException failure){
+            if(readFailure==null || failure instanceof SourceUnavailableException)readFailure=failure;
+            return failure;
+        }
+        void checkRead()throws IOException{
+            // The platform parser can consume an upstream IOException and return empty attributes.
+            if(readFailure!=null)throw readFailure;
         }
     }
 }

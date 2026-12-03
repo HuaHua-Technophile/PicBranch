@@ -16,6 +16,7 @@ public final class AlbumPresentation {
     }
     static final String PICK_COVER="pickCover", COVER_FOLDER="coverFolder";
     public static final String SORT="browseSort", DESC="browseDescending", SCOPE="browseParent";
+    public static final String DIRECT="browseDirectPhotos";
     private final SharedPreferences preferences;
     AlbumPresentation(Context context){preferences=context.getSharedPreferences("album-presentation",Context.MODE_PRIVATE);}
     private String item(String key,String folder){return folder==null?key:key+"/"+folder;}
