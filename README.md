@@ -8,7 +8,7 @@
 
 图枝是一个 Android 图片浏览器。可以沿文件夹逐级找图，也可以把子目录里的照片放在同一个浏览视图里，接着上一次的进度看。
 
-[下载 2.1](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.1) · [实机截图](#android-实机截图) · [安装校验](#安装与校验) · [English](README.en.md)
+[下载 2.1](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.1) · [截图](#android-实机截图) · [校验](#安装与校验) · [English](README.en.md)
 
 ## Android 实机截图
 
@@ -20,7 +20,7 @@
 
 截图取自红米 K80 Pro 上的 PicBranch 2.1，样片来自 [NASA 影像档案](https://images.nasa.gov/)。
 
-[画册首页原图](docs/media/home.webp) · [全部图片原图](docs/media/gallery.webp) · [查看器原图](docs/media/reader.webp)
+查看原图：[画册首页](docs/media/home.webp) · [全部图片](docs/media/gallery.webp) · [查看器](docs/media/reader.webp)
 
 ## 从画册到下一张
 
