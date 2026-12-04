@@ -51,15 +51,15 @@ final class HomeDisplayOptions {
             changed.run();
         });
 
-        DisplayChoiceRow.ratios(body,"封面卡片比例（宽:高）",p.homeShape(),ratio->{
+        DisplayChoiceRow.ratios(body,p.homeShape(),ratio->{
             p.setHomeShape(ratio);
             changed.run();
         });
         body.addView(spacing);
 
-        DisplayChoiceRow.heading(body,"封面图片适配方式");
+        DisplayChoiceRow.heading(body,"封面显示方式");
         BackgroundChoices fill=new BackgroundChoices(a,"留白填充",p::homeBackdrop,p::setHomeBackdrop,
-                p::homeBackdropColor,p::setHomeBackdropColor,changed);
+                p::homeBackdropColor,p::setHomeBackdropColor,App.get(a).homeBackground()::show,changed);
         fill.setVisibility(p.homeCrop()?View.GONE:View.VISIBLE);
         DisplayChoiceRow.add(body,new String[]{"等比填满，裁剪边缘","等比完整显示，不裁剪"},p.homeCrop()?0:1,
                 i->DisplayChoiceRow.photoFit(a,i==0),i->{

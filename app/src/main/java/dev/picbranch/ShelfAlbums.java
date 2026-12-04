@@ -238,14 +238,33 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
     private final class TileCover extends ImageView {
         private final ImageBackdrop backdrop=new ImageBackdrop();
-        TileCover(){super(host);}
+        private final GradientDrawable cardSurface;
+        private boolean transparent;
+        TileCover(GradientDrawable cardSurface){
+            super(host);
+            this.cardSurface=cardSurface;
+            setBackgroundColor(color(R.color.pb_placeholder));
+        }
         @Override public void setImageDrawable(Drawable drawable){
             if(backdrop!=null && getDrawable()!=drawable)backdrop.clear();
             super.setImageDrawable(drawable);
+            applyFill();
+        }
+        @Override public void setScaleType(ScaleType type){
+            super.setScaleType(type);
+            applyFill();
+        }
+        void applyFill(){
+            if(cardSurface==null)return;
+            boolean next=getScaleType()==ScaleType.FIT_CENTER && getDrawable()!=null && "transparent".equals(fill);
+            if(next==transparent)return;
+            transparent=next;
+            cardSurface.setColor(next?Color.TRANSPARENT:color(R.color.pb_surface));
+            setBackgroundColor(next?Color.TRANSPARENT:color(R.color.pb_placeholder));
         }
         @Override protected void onDraw(Canvas canvas){
             Drawable picture=getDrawable();
-            if(getScaleType()==ScaleType.FIT_CENTER && picture!=null){
+            if(getScaleType()==ScaleType.FIT_CENTER && picture!=null && !"transparent".equals(fill)){
                 canvas.drawColor(color(R.color.pb_viewer));
                 backdrop.draw(canvas,picture,getWidth(),getHeight(),fill,fillColor);
             }
@@ -264,7 +283,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         private ThumbnailSpacing appliedSpacing;
         private int appliedColumns;
         private int appliedTitleSp,appliedDetailSp;
-        private final GradientDrawable surface;
+        private final GradientDrawable surface,coverMask;
         private ReadingProgress.Mark mark;
         LibraryShelf.Album album;
 
@@ -277,8 +296,13 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             surface.setColor(color(R.color.pb_surface));
             surface.setStroke(dp(1),color(R.color.pb_divider));
             surface.setCornerRadius(dp(16));
+            coverMask=tiled?new GradientDrawable():null;
+            if(coverMask!=null){
+                coverMask.setColor(Color.WHITE);
+                coverMask.setCornerRadius(dp(16));
+            }
             card.setBackground(new RippleDrawable(ColorStateList.valueOf(color(R.color.pb_ripple)),
-                    tiled?surface:GlassPane.panel(card,16),null));
+                    tiled?surface:GlassPane.panel(card,16),coverMask));
             card.setClipToOutline(true);
 
             int ink=tiled?Color.WHITE:color(R.color.pb_text);
@@ -291,8 +315,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             fields.setPadding(dp(10),dp(7),dp(8),dp(7));
 
             if(tiled){
-                cover=new TileCover();
-                cover.setBackgroundColor(color(R.color.pb_placeholder));
+                cover=new TileCover(surface);
                 card.addView(cover,new FrameLayout.LayoutParams(-1,-1));
                 Appearance.thumbnailLabel(title);
                 Appearance.thumbnailLabel(location);
@@ -368,6 +391,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 if(!tiled)cover.setColorFilter(color(R.color.pb_accent));
                 cover.setImageResource(tiled?R.drawable.ic_branch:a.videoCount>0?android.R.drawable.ic_media_play:R.drawable.ic_home_folder);
             }
+            if(tiled)((TileCover)cover).applyFill();
         }
 
         private void applyDensity(){
@@ -384,7 +408,9 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             itemView.setLayoutParams(cell);
             boolean narrow=tiled && columns>=3;
             if(tiled){
-                surface.setCornerRadius(dp(spacing==ThumbnailSpacing.STANDARD?16:spacing.cornerDp));
+                int radius=dp(spacing==ThumbnailSpacing.STANDARD?16:spacing.cornerDp);
+                surface.setCornerRadius(radius);
+                coverMask.setCornerRadius(radius);
                 itemView.invalidateOutline();
                 fields.setPaddingRelative(dp(narrow?6:11),dp(narrow?3:7),dp(narrow?6:11),dp(narrow?4:9));
             }else{

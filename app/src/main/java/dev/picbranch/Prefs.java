@@ -20,7 +20,7 @@ public final class Prefs {
     static final String[] FIT = {"contain","cover","stretch","width","height"};
     static final String[] ORIENTATION = {"auto","portrait","landscape"};
     static final int DEFAULT_SCAN_THREADS=2;
-    private static final String[] HOME_BACKDROPS = {"theme","custom","auto","blur"};
+    private static final String[] HOME_BACKDROPS = {"theme","custom","auto","blur","transparent"};
 
     enum HomeField {
         COUNT("张数","homeShowCount",true),

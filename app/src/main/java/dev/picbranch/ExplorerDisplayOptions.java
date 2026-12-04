@@ -88,7 +88,7 @@ final class ExplorerDisplayOptions {
         LinearLayout content=new LinearLayout(host);
         content.setOrientation(LinearLayout.VERTICAL);
         DisplayChoiceRow.columns(content,thumbnailColumns,count->thumbnailColumns=count);
-        DisplayChoiceRow.ratios(content,"缩略图比例（宽:高）",thumbnailRatio,ratio->{thumbnailRatio=ratio;updatePreview();});
+        DisplayChoiceRow.ratios(content,thumbnailRatio,ratio->{thumbnailRatio=ratio;updatePreview();});
         var gapChoices=DisplayChoiceRow.spacing(content,effectiveSpacing(),value->spacing=value);
         switchRow(content,"文字叠在缩略图上",overlay,value->{overlay=value;updatePreview();});
         addThumbnailPreview(content);

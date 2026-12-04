@@ -10,6 +10,7 @@ import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.view.Gravity;
@@ -28,23 +29,24 @@ import java.util.function.IntFunction;
 /** Shared illustrated choices for display settings. Callers decide when to persist a selection. */
 final class DisplayChoiceRow {
     static final int HORIZONTAL_INSET_DP=16;
+    static final String GRID_COLUMNS="网格列数",GRID_RATIO="缩略图宽高比",GRID_SPACING="网格间距与边距";
 
     private DisplayChoiceRow(){}
 
     static void columns(LinearLayout body,int selected,IntConsumer save){
         Context context=body.getContext();
-        heading(body,"每行缩略图数量");
+        heading(body,GRID_COLUMNS);
         add(body,new String[]{"2 列","3 列","4 列"},selected-2,
                 i->columnPreview(context,i+2),i->save.accept(i+2));
     }
 
-    static void ratios(LinearLayout body,String title,ThumbnailRatio selected,Consumer<ThumbnailRatio> save){
+    static void ratios(LinearLayout body,ThumbnailRatio selected,Consumer<ThumbnailRatio> save){
         Context context=body.getContext();
         Drawable picture=samplePhoto(context);
         ThumbnailRatio[] ratios=ThumbnailRatio.values();
         String[] labels=new String[ratios.length];
         for(int i=0;i<ratios.length;i++)labels[i]=ratios[i].label;
-        heading(body,title);
+        heading(body,GRID_RATIO);
         add(body,labels,selected.ordinal(),i->{
             float height=ratios[i].heightFor(26);
             RectF frame=new RectF(17,(44-height)/2,43,(44+height)/2);
@@ -66,7 +68,7 @@ final class DisplayChoiceRow {
         ThumbnailSpacing[] choices=ThumbnailSpacing.values();
         String[] labels=new String[choices.length];
         for(int i=0;i<choices.length;i++)labels[i]=choices[i].label;
-        heading(body,"缩略图间距");
+        heading(body,GRID_SPACING);
         return add(body,labels,selected.ordinal(),i->spacingPreview(context,choices[i]),i->save.accept(choices[i]),true);
     }
 
@@ -125,6 +127,7 @@ final class DisplayChoiceRow {
         Context context=body.getContext();
         RadioGroup row=new RadioGroup(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
+        boolean compact=previews==null;
         int[] ids=new int[labels.length];
         for(int i=0;i<labels.length;i++){
             RadioButton button=new RadioButton(context);
@@ -141,8 +144,14 @@ final class DisplayChoiceRow {
                 button.setCompoundDrawablePadding(dp(context,4));
                 button.setCompoundDrawablesWithIntrinsicBounds(null,previews.apply(i),null,null);
             }
-            button.setBackground(choiceBackground(context));
-            button.setPadding(dp(context,4),dp(context,6),dp(context,4),dp(context,6));
+            Drawable background=choiceBackground(context);
+            if(compact){
+                int side=dp(context,5),vertical=dp(context,8);
+                background=new InsetDrawable(background,side,vertical,side,vertical);
+            }
+            button.setBackground(background);
+            int vertical=compact?0:dp(context,6);
+            button.setPadding(dp(context,4),vertical,dp(context,4),vertical);
             if(saveOnClick){
                 int choice=i;
                 button.setOnClickListener(v->save.accept(choice));

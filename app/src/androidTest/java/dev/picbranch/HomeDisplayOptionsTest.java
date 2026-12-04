@@ -76,6 +76,9 @@ public final class HomeDisplayOptionsTest {
                 assertEquals("custom",p.homeBackdrop());
                 assertTrue(inDialog("留白填充，模糊").performClick());
                 assertEquals("blur",p.homeBackdrop());
+                assertTrue(inDialog("留白填充，透出背景").performClick());
+                assertEquals("transparent",p.homeBackdrop());
+                assertEquals("theme",new RenderOptions(a).background());
                 assertFalse(p.homeCrop());
             });
             showFields(home);
@@ -94,7 +97,7 @@ public final class HomeDisplayOptionsTest {
                 assertTrue(checked("等比完整显示，不裁剪"));
                 assertTrue(checked("宽松"));
                 assertTrue(checked("4 列"));assertTrue(checked("3:4"));
-                assertTrue(inDialog("留白填充，模糊").isSelected());
+                assertTrue(inDialog("留白填充，透出背景").isSelected());
             });
             showFields(home);
             home.onActivity(a->{assertFalse(checked("名字"));assertTrue(inDialog("完成").performClick());});
@@ -180,7 +183,17 @@ public final class HomeDisplayOptionsTest {
         assertNotNull(option);
         ViewGroup group=(ViewGroup)option.getParent();
         assertEquals(expected.size(),group.getChildCount());
-        for(int i=0;i<expected.size();i++)assertEquals(expected.get(i),((RadioButton)group.getChildAt(i)).getText().toString());
+        float density=option.getResources().getDisplayMetrics().density;
+        for(int i=0;i<expected.size();i++){
+            RadioButton preset=(RadioButton)group.getChildAt(i);
+            assertEquals(expected.get(i),preset.getText().toString());
+            assertEquals(Math.round(48*density),preset.getMinHeight());
+            assertTrue(preset.getBackground() instanceof android.graphics.drawable.InsetDrawable);
+            Rect padding=new Rect();
+            preset.getBackground().getPadding(padding);
+            assertEquals(Math.round(8*density),padding.top);
+            assertEquals(Math.round(8*density),padding.bottom);
+        }
     }
 
     private static Bitmap preview(AlertDialog dialog,String label){

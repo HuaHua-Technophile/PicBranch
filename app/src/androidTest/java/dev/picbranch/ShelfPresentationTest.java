@@ -152,7 +152,8 @@ public final class ShelfPresentationTest {
                         h.itemView.getHeight()==Math.round(h.itemView.getWidth()*4f/3);
             });
             lifecycle.onActivity(a->{
-                ImageView cover=holder(list[0],0).cover;
+                ShelfAlbums.AlbumHolder card=holder(list[0],0);
+                ImageView cover=card.cover;
                 Bitmap photo=Bitmap.createBitmap(120,60,Bitmap.Config.ARGB_8888);
                 Canvas image=new Canvas(photo);image.drawColor(Color.RED);
                 Paint ink=new Paint();ink.setColor(Color.GREEN);image.drawRect(0,14,120,46,ink);
@@ -175,6 +176,17 @@ public final class ShelfPresentationTest {
                         }
                         assertEquals(Color.GREEN,output.getPixel(x,output.getHeight()/2));
                     }
+                    prefs.setHomeBackdrop("transparent");adapter[0].configure(true);
+                    cover.setImageDrawable(new BitmapDrawable(a.getResources(),photo));
+                    int wallpaper=0xff9b6151;
+                    output.eraseColor(wallpaper);
+                    card.itemView.draw(new Canvas(output));
+                    assertEquals("卡片与封面留白均透出背景",wallpaper,
+                            output.getPixel(output.getWidth()/2,size(a,5)));
+                    assertEquals(Color.GREEN,output.getPixel(output.getWidth()/2,output.getHeight()/2));
+                    cover.setImageDrawable(null);
+                    assertEquals(a.ink(R.color.pb_placeholder),
+                            ((android.graphics.drawable.ColorDrawable)cover.getBackground()).getColor());
                 }finally{
                     cover.setImageDrawable(null);photo.recycle();output.recycle();
                 }

@@ -10,29 +10,44 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import dev.picbranch.R;
 import dev.picbranch.GlassPane;
 import java.util.Locale;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
-/** Three selectable examples share the production backdrop renderer and the same foreground photograph. */
+/** Selectable examples share the backdrop renderer and the same foreground photograph. */
 public final class BackgroundChoices extends LinearLayout {
-    private static final String[] MODES={"custom","auto","blur"}, NAMES={"自定义","自动取色","模糊"};
+    private enum Choice {
+        CUSTOM("custom","自定义"), AUTO("auto","自动取色"), BLUR("blur","模糊"), TRANSPARENT("transparent","透出背景");
+        final String mode,label;
+        Choice(String mode,String label){this.mode=mode;this.label=label;}
+    }
     private final Activity activity;
     private final Supplier<String> current;
     private final Consumer<String> select;
     private final Runnable changed;
-    private final LinearLayout[] cards=new LinearLayout[3];
-    private final Sample[] samples=new Sample[3];
+    private final List<Choice> choices;
+    private final LinearLayout[] cards;
+    private final Sample[] samples;
 
     public BackgroundChoices(Activity a,String caption,Supplier<String> current,Consumer<String> select,
                              IntSupplier color,IntConsumer setColor,Runnable changed){
+        this(a,caption,current,select,color,setColor,null,changed);
+    }
+
+    public BackgroundChoices(Activity a,String caption,Supplier<String> current,Consumer<String> select,
+                             IntSupplier color,IntConsumer setColor,Consumer<ImageView> showWallpaper,Runnable changed){
         super(a);activity=a;this.current=current;this.select=select;this.changed=changed;
+        choices=showWallpaper==null?List.of(Choice.CUSTOM,Choice.AUTO,Choice.BLUR):List.of(Choice.values());
+        cards=new LinearLayout[choices.size()];samples=new Sample[choices.size()];
         setOrientation(VERTICAL);
         LinearLayout heading=new LinearLayout(a);heading.setGravity(Gravity.CENTER_VERTICAL);
         TextView title=new TextView(a);title.setText(caption);title.setTextSize(16);title.setTextColor(Appearance.color(a,R.color.pb_text));
@@ -40,15 +55,28 @@ public final class BackgroundChoices extends LinearLayout {
         Button reset=new Button(a,null,android.R.attr.borderlessButtonStyle);reset.setText("跟随主题");
         reset.setTextColor(Appearance.color(a,R.color.pb_accent));reset.setOnClickListener(v->choose("theme"));heading.addView(reset);
         addView(heading);
-        LinearLayout choices=new LinearLayout(a);addView(choices,-1,-2);
-        for(int i=0;i<3;i++){
-            String mode=MODES[i];LinearLayout card=new LinearLayout(a);cards[i]=card;card.setOrientation(VERTICAL);
+        LinearLayout row=new LinearLayout(a);addView(row,-1,-2);
+        for(int i=0;i<this.choices.size();i++){
+            Choice choice=this.choices.get(i);
+            LinearLayout card=new LinearLayout(a);cards[i]=card;card.setOrientation(VERTICAL);
             int padding=dp(4);card.setPadding(padding,padding,padding,padding);card.setFocusable(true);
-            card.setContentDescription(caption+"，"+NAMES[i]);card.setOnClickListener(v->choose(mode));
-            LayoutParams cell=new LayoutParams(0,-2,1);cell.setMarginEnd(i<2?dp(6):0);choices.addView(card,cell);
-            samples[i]=new Sample(a,mode,color);card.addView(samples[i],-1,dp(90));
-            TextView name=new TextView(a);name.setText(NAMES[i]);name.setTextSize(13);
-            name.setTextColor(Appearance.color(a,R.color.pb_text));name.setGravity(Gravity.CENTER);card.addView(name,-1,dp(30));
+            card.setContentDescription(caption+"，"+choice.label);card.setOnClickListener(v->choose(choice.mode));
+            LayoutParams cell=new LayoutParams(0,-2,1);cell.setMarginEnd(i+1<this.choices.size()?dp(6):0);row.addView(card,cell);
+            Sample sample=new Sample(a,choice.mode,color);
+            samples[i]=sample;
+            if(choice==Choice.TRANSPARENT){
+                FrameLayout layers=new FrameLayout(a);
+                layers.setBackground(Appearance.wash(a));
+                ImageView wallpaper=new ImageView(a);
+                wallpaper.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                wallpaper.setAlpha(Appearance.light(a)?.70f:.48f);
+                layers.addView(wallpaper,-1,-1);layers.addView(sample,-1,-1);
+                showWallpaper.accept(wallpaper);
+                card.addView(layers,-1,dp(90));
+            }else card.addView(sample,-1,dp(90));
+            TextView name=new TextView(a);name.setText(choice.label);name.setTextSize(13);
+            name.setMinHeight(dp(30));name.setMaxLines(2);
+            name.setTextColor(Appearance.color(a,R.color.pb_text));name.setGravity(Gravity.CENTER);card.addView(name,-1,-2);
         }
         LinearLayout colorRow=new LinearLayout(a);colorRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView colorLabel=new TextView(a);colorLabel.setText("自定义颜色");colorLabel.setTextSize(15);
@@ -69,8 +97,9 @@ public final class BackgroundChoices extends LinearLayout {
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private void choose(String mode){select.accept(mode);refresh();changed.run();}
     private void refresh(){
-        for(int i=0;i<3;i++){
-            boolean chosen=current.get().equals(MODES[i]);
+        String mode=current.get();
+        for(int i=0;i<choices.size();i++){
+            boolean chosen=mode.equals(choices.get(i).mode);
             cards[i].setSelected(chosen);
             cards[i].setBackground(GlassPane.surface(activity,8,chosen?GlassPane.Layer.SELECTED:GlassPane.Layer.CONTROL));
             samples[i].invalidate();
