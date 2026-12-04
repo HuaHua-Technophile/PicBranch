@@ -81,10 +81,9 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         density=prefs.homeDensity();
         cardOrder=new ArrayList<>();
         listOrder=new ArrayList<>();
-        listOrder.add(HomeField.NAME);
         for(HomeField field:prefs.homeFieldOrder()){
             if(!field.listOnly)cardOrder.add(field);
-            if(field!=HomeField.NAME && (!field.listOnly || prefs.homeShows(field)))listOrder.add(field);
+            if(!field.listOnly || prefs.homeShows(field))listOrder.add(field);
         }
         fill=prefs.homeBackdrop();
         fillColor=prefs.homeBackdropColor();
