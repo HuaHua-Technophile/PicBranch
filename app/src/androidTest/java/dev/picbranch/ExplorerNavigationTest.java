@@ -266,8 +266,12 @@ public final class ExplorerNavigationTest {
                     screen.onActivity(a->{
                         Switch videos=(Switch)dialogText("画册显示视频");
                         assertFalse(videos.isChecked());videos.setChecked(true);
-                        assertTrue(dialogText("4 列").performClick());
-                        assertTrue(dialogText("紧凑").performClick());
+                        var columns=(android.widget.RadioButton)dialogText("4 列");
+                        columns.performClick();
+                        assertTrue("选中四列缩略图",columns.isChecked());
+                        var density=(android.widget.RadioButton)dialogText("紧凑");
+                        density.performClick();
+                        assertTrue("选中紧凑详情密度",density.isChecked());
                         assertTrue(dialogText("应用").performClick());
                     });
                     await(screen,"开启后同一范围混显视频",a->recycler(a).getAdapter().getItemCount()==3 &&
