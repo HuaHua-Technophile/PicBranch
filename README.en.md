@@ -27,9 +27,9 @@ Text breadcrumbs appear in subfolders. Tap any parent folder in the path to jump
 
 The toolbar in each page includes search. Album tabs look up names and locations, history looks up photos and albums, and Settings looks up available controls. Explorer search finds filenames in the current folder or recursive media view. The album home and explorer use the same illustrated controls for two, three, or four columns and 1:1, 3:4, or 2:3 thumbnails. Each view remembers its own choices.
 
-[Home display options](docs/media/thumbnail-options-home.webp) · [Explorer display options](docs/media/explorer-settings.webp) · [2:3 explorer thumbnails](docs/media/explorer-portrait.webp) · [Density comparison](docs/media/display-density.webp)
+[Home display options](docs/media/thumbnail-options-home.webp) · [2:3 explorer thumbnails](docs/media/explorer-portrait.webp) · [Density comparison](docs/media/display-density.webp)
 
-Compact, Standard, and Spacious adjust text size and spacing in both list and grid views. In the explorer, the font-size sliders set the Standard baseline.
+Compact, Standard, and Spacious adjust text size and spacing in both list and grid views. Home and Explorer share five presets each for name and detail sizes. The presets set the Standard list baseline. Both screens let you tick and reorder their display fields.
 
 Explorer thumbnails default to three columns, with shadowed names and details over the image at 13 sp and 10 sp. A live preview shows the text over or below the image. Thumbnail spacing also controls the page edges. The 1 px option leaves a pixel between tiles and extends the outer columns to the safe screen edges. Standard is the home default. File and photo indexes scroll beneath their floating glass toolbars. [Spacing comparison](docs/media/thumbnail-spacing.webp) · [Floating explorer](docs/media/explorer-floating.webp) · [Floating photo index](docs/media/gallery-floating.webp) · [Text preview](docs/media/explorer-text-preview.webp)
 
