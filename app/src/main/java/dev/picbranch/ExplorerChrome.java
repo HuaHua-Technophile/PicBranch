@@ -35,7 +35,7 @@ final class ExplorerChrome extends LinearLayout {
     private final BranchActivity host;
     private final IntConsumer jump;
     private final TextView folderScope,traversalScope,status;
-    private final ImageButton layout,sort,refresh,searchButton;
+    private final ImageButton backButton,layout,sort,refresh,searchButton;
     private final HorizontalScrollView pathScroll;
     private final LinearLayout toolbar,path,scopes,coverActions;
     private final TopSearch search;
@@ -56,7 +56,8 @@ final class ExplorerChrome extends LinearLayout {
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
         toolbar.setMinimumHeight(dp(56));
         toolbar.setPaddingRelative(dp(8),0,dp(8),0);
-        toolbar.addView(icon(R.drawable.ic_explorer_back,"返回",back),dp(48),dp(48));
+        backButton=icon(R.drawable.ic_explorer_back,"返回",back);
+        toolbar.addView(backButton,dp(48),dp(48));
         toolbar.addView(new View(host),new LayoutParams(0,0,1));
         searchButton=icon(R.drawable.ic_search,"搜索",openSearch);
         toolbar.addView(searchButton,dp(48),dp(48));
@@ -74,6 +75,7 @@ final class ExplorerChrome extends LinearLayout {
         addView(controls,new LayoutParams(-1,-2));
 
         pathScroll=new HorizontalScrollView(host);
+        pathScroll.setVisibility(GONE);
         pathScroll.setHorizontalScrollBarEnabled(false);
         pathScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         pathScroll.setClipToPadding(false);
@@ -181,6 +183,11 @@ final class ExplorerChrome extends LinearLayout {
         boolean restoreFocus=path.hasFocus();
         path.removeAllViews();
         int count=model.crumbs().size();
+        pathScroll.setVisibility(count>1?VISIBLE:GONE);
+        if(count<=1){
+            if(restoreFocus)backButton.requestFocus();
+            return;
+        }
         for(int i=0;i<count;i++){
             if(i>0){
                 TextView divider=label(16,R.color.pb_secondary);
@@ -199,7 +206,8 @@ final class ExplorerChrome extends LinearLayout {
             crumb.setTooltipText(folder);
             crumb.setContentDescription(current?"当前位置，"+folder:"返回 "+folder);
             crumb.setTextColor(host.ink(current?R.color.pb_text:R.color.pb_secondary));
-            select(crumb,current);
+            crumb.setTypeface(Typeface.DEFAULT,current?Typeface.BOLD:Typeface.NORMAL);
+            crumb.setBackground(ripple(Color.TRANSPARENT,10,false));
             path.addView(crumb,new LayoutParams(-2,-2));
             if(current){
                 if(restoreFocus)crumb.requestFocus();

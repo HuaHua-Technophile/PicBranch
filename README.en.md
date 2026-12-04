@@ -21,7 +21,7 @@ The preview uses photographs from the [NASA Image and Video Library](https://ima
 
 ### File explorer in the development build
 
-Tap a breadcrumb to jump to a parent folder. Folder view shows all files available in the imported location. You can choose the displayed metadata and set separate text sizes for names and details. Videos play at 0.5× to 2×. Enable **Show videos in albums** to include videos in recursive browsing.
+Text breadcrumbs appear in subfolders. Tap any parent folder in the path to jump to it. Folder view shows all files available in the imported location. You can choose the displayed metadata and set separate text sizes for names and details. Videos play at 0.5× to 2×. Enable **Show videos in albums** to include videos in recursive browsing.
 
 [Explorer grid](docs/media/explorer.webp) · [Details list](docs/media/explorer-details.webp) · [Recursive media](docs/media/explorer-media.webp) · [Fields and text sizes](docs/media/explorer-settings.webp) · [Video player](docs/media/video.webp)
 

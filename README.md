@@ -45,9 +45,9 @@
 
 | 文件夹缩略图 | 详情列表 | 遍历媒体 |
 | --- | --- | --- |
-| [<img src="docs/media/explorer.webp" width="250" alt="画册根目录展示文件夹、图片、视频和文档">](docs/media/explorer.webp) | [<img src="docs/media/explorer-details.webp" width="250" alt="文件详情列表与路径面包屑">](docs/media/explorer-details.webp) | [<img src="docs/media/explorer-media.webp" width="250" alt="遍历媒体结果和每个文件的来源目录">](docs/media/explorer-media.webp) |
+| [<img src="docs/media/explorer.webp" width="250" alt="画册根目录展示文件夹、图片、视频和文档">](docs/media/explorer.webp) | [<img src="docs/media/explorer-details.webp" width="250" alt="根目录的文件详情列表">](docs/media/explorer-details.webp) | [<img src="docs/media/explorer-media.webp" width="250" alt="遍历媒体结果和每个文件的来源目录">](docs/media/explorer-media.webp) |
 
-点面包屑可以跳到任一上级目录。文件夹页显示已获授权的各类文件，详情和缩略图都可选择显示字段，文件名与详情字号独立可调。普通文件可点开详情，视频可直接播放并切换 0.5× 到 2×。「画册显示视频」关闭时，视频仍可从文件夹页打开。开启后，遍历入口显示为「遍历媒体」，图片和视频一起列出。
+画册根目录收起路径栏。进入子目录后，可点纯文字路径中的上级目录直接跳转。文件夹页显示已获授权的各类文件，详情和缩略图都可选择显示字段，文件名与详情字号独立可调。普通文件可点开详情，视频可直接播放并切换 0.5× 到 2×。「画册显示视频」关闭时，视频仍可从文件夹页打开。开启后，遍历入口显示为「遍历媒体」，图片和视频一起列出。
 
 资源管理器顶栏可按文件名查找。文件夹视图搜当前层，遍历视图搜当前子树中正在展示的媒体。首页和资源管理器共用列数与比例图示，各自保存 2、3、4 列及 1:1、3:4、2:3 的选择。详情列表另有三档密度。
 

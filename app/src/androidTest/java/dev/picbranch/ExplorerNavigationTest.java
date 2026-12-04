@@ -3,6 +3,9 @@ package dev.picbranch;
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.View;
@@ -105,6 +108,7 @@ public final class ExplorerNavigationTest {
                 try(ActivityScenario<ExplorerActivity> screen=ActivityScenario.launch(new Intent(ctx,ExplorerActivity.class)
                         .putExtra("key",key).putExtra("label","测试画册").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))){
                     await(screen,"根目录与图片",a->recycler(a).getAdapter().getItemCount()==155 && action(a,"B层，文件夹")!=null);
+                    screen.onActivity(a->assertNull("根目录收起路径栏",action(a,"当前位置，测试画册")));
                     screen.onActivity(a->assertTrue(action(a,"B层，文件夹").performClick()));
                     await(screen,"子目录",a->recycler(a).getAdapter().getItemCount()==2 &&
                             action(a,"同名.png，图片")!=null && action(a,"下级，文件夹")!=null);
@@ -114,6 +118,12 @@ public final class ExplorerNavigationTest {
                     await(screen,"路径包含真实层级",a->action(a,"当前位置，下级")!=null &&
                             action(a,"返回 B层")!=null && action(a,"返回 测试画册")!=null &&
                             action(a,"下级.png，图片")!=null);
+                    screen.onActivity(a->{
+                        View current=action(a,"当前位置，下级");
+                        RippleDrawable feedback=(RippleDrawable)current.getBackground();
+                        GradientDrawable background=(GradientDrawable)feedback.getDrawable(0);
+                        assertEquals("当前路径项只显示文字",Color.TRANSPARENT,background.getColor().getDefaultColor());
+                    });
                     screen.onActivity(a->assertTrue(action(a,"返回 B层").performClick()));
                     await(screen,"面包屑跳回祖先",a->action(a,"当前位置，B层")!=null && action(a,"下级，文件夹")!=null);
                     screen.onActivity(a->assertTrue(action(a,"查看此文件夹及其子文件夹的图片").performClick()));
@@ -131,6 +141,7 @@ public final class ExplorerNavigationTest {
                     await(screen,"平铺返回原子目录",a->action(a,"下级，文件夹")!=null && action(a,"同名.png，图片")!=null);
                     screen.onActivity(a->assertTrue(action(a,"返回 测试画册").performClick()));
                     await(screen,"回到根目录",a->action(a,"A层，文件夹")!=null && recycler(a).getAdapter().getItemCount()==155);
+                    screen.onActivity(a->assertNull("返回根目录后收起路径栏",action(a,"当前位置，测试画册")));
                     screen.onActivity(a->assertTrue(action(a,"查看画册所有子目录的图片").performClick()));
                     await(screen,"根目录平铺全册",a->recycler(a).getAdapter().getItemCount()==155 &&
                             action(a,"样片000.png，图片")!=null && action(a,"A层，文件夹")==null);
@@ -368,7 +379,7 @@ public final class ExplorerNavigationTest {
                     await(screen,"旋转后保存查询和位置",a->{
                         EditText input=a.findViewById(R.id.pb_search_input);
                         return input.isShown() && "说明".contentEquals(input.getText()) &&
-                                action(a,"当前位置，搜索样片")!=null && action(a,"说明目录，文件夹")!=null;
+                                action(a,"当前位置，搜索样片")==null && action(a,"说明目录，文件夹")!=null;
                     });
                     screen.onActivity(a->assertTrue(action(a,"说明目录，文件夹").performClick()));
                     await(screen,"打开匹配文件夹时清空搜索",a->action(a,"搜索")!=null &&
