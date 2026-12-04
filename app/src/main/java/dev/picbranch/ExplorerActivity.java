@@ -277,7 +277,7 @@ public final class ExplorerActivity extends BranchActivity {
             listDensity=density;
             if(listMode)anchor().offset=0;
         }
-        adapter.displayOptions(display.fields(),display.titleSp(),display.detailSp(),density,ratio);
+        adapter.displayOptions(display.fields(),display.titleSp(),display.detailSp(),density,ratio,display.thumbnailOverlay());
         return rangeChanged;
     }
     private static String normalizeQuery(String value){

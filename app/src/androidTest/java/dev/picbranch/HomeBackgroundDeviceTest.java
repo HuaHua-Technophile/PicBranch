@@ -134,8 +134,8 @@ public final class HomeBackgroundDeviceTest {
                     assertNotNull(row);
                     assertTrue(((View) row.getParent()).performClick());
                 });
-                await("reset action", () -> text(dialog(), "恢复默认") != null);
-                settings.onActivity(a -> assertTrue(text(dialog(), "恢复默认").performClick()));
+                await("reset action", () -> text(dialog(), SettingsDefaults.LABEL) != null);
+                settings.onActivity(a -> assertTrue(text(dialog(), SettingsDefaults.LABEL).performClick()));
                 await("default background", () -> !background.hasImage() && !background.busy());
                 assertFalse(new HomeBackground(context).hasImage());
             }

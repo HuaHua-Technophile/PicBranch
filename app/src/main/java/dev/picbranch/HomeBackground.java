@@ -35,7 +35,7 @@ final class HomeBackground {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final Set<Runnable> listeners = new LinkedHashSet<>();
-    private boolean hasImage, busy;
+    private boolean hasImage,busy,resetPending;
     private long revision;
 
     HomeBackground(Context app) {
@@ -67,7 +67,8 @@ final class HomeBackground {
     }
 
     void reset() {
-        save(null, "无法恢复默认背景");
+        if(busy){resetPending=true;return;}
+        if(hasImage)save(null,"无法恢复默认背景");
     }
 
     private void save(Uri uri, String error) {
@@ -93,6 +94,10 @@ final class HomeBackground {
                     revision++;
                 } else {
                     Toast.makeText(app, error, Toast.LENGTH_LONG).show();
+                }
+                if(resetPending){
+                    resetPending=false;
+                    if(hasImage){reset();return;}
                 }
                 publish();
             });

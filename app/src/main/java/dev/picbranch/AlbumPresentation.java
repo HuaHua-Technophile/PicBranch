@@ -37,6 +37,10 @@ public final class AlbumPresentation {
     void sortShelf(boolean system,BrowseOrder order,boolean descending){
         saveOrder("shelf.",system?"system":"custom",order,descending);
     }
+    void resetShelfOrder(){
+        preferences.edit().remove("shelf.order.system").remove("shelf.desc.system")
+                .remove("shelf.order.custom").remove("shelf.desc.custom").apply();
+    }
     private Order storedOrder(String prefix,String key){
         String field=preferences.getString(prefix+"order."+key,null);
         boolean descending=preferences.getBoolean(prefix+"desc."+key,false);

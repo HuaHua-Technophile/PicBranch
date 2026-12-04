@@ -291,9 +291,9 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 cover=new TileCover();
                 cover.setBackgroundColor(color(R.color.pb_placeholder));
                 card.addView(cover,new FrameLayout.LayoutParams(-1,-1));
-                title.setShadowLayer(dp(3),0,0,Color.BLACK);
-                location.setShadowLayer(dp(3),0,0,Color.BLACK);
-                count.setShadowLayer(dp(3),0,0,Color.BLACK);
+                Appearance.thumbnailLabel(title);
+                Appearance.thumbnailLabel(location);
+                Appearance.thumbnailLabel(count);
                 card.addView(fields,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
             }else{
                 cover=new ImageView(host);

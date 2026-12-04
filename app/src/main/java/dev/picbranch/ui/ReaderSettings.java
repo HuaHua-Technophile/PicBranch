@@ -14,6 +14,7 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import dev.picbranch.R;
+import dev.picbranch.SettingsDefaults;
 import dev.picbranch.DialogChoice;
 import java.util.Arrays;
 import java.util.function.IntConsumer;
@@ -34,13 +35,26 @@ public final class ReaderSettings {
     }
     private int dp(int n) {return Math.round(n*host.getResources().getDisplayMetrics().density);}
     private AlertDialog open() {
+        populate();
+        ScrollView scroll=new ScrollView(host);scroll.addView(body);
+        AlertDialog d=Appearance.dialog(host).setTitle("阅读与导航").setView(scroll)
+                .setNeutralButton(SettingsDefaults.LABEL,null).setPositiveButton("完成",null).create();
+        d.show();
+        d.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
+            p.reset();populate();scroll.scrollTo(0,0);changed.run();
+        });
+        Appearance.styleDialog(host,d);return d;
+    }
+
+    private void populate(){
+        body.removeAllViews();
         section("翻页与显示");
         toggle("底部胶片带","film",p.film());
         toggle("翻页进度条","seek",p.seek());
         pick("阅读排版","flow",new String[]{"分页","纵向连续滚动","横向连续滚动"},new String[]{"pages","vertical","horizontal"},p.flow());
         pick("首尾翻页","boundary",new String[]{"无操作","询问是否循环","首尾循环","上一个 / 下一个文件夹"},
             new String[]{"none","ask","wrap","folder"},p.boundary());
-        pick("分页转场","transition",new String[]{"无效果","翻转","淡出","滑动"},new String[]{"none","flip","fade","slide"},p.transition());
+        pick("分页转场","transition",new String[]{"无效果","翻转","淡出","滑动"},new String[]{"none","flip","fade","slide"},p.transition(),3);
         toggle("随机顺序翻页","random",p.random());
         pick("随机后退","randomBack",new String[]{"也随机抽取","回看随机历史"},new String[]{"draw","history"},p.text("randomBack","draw"));
         label("回看历史时，已经看过的上一张可以按原路返回。历史开头会再随机抽取一张。",12);
@@ -49,7 +63,7 @@ public final class ReaderSettings {
         String[] names={"左右翻页，中央工具","左侧前翻，其余后翻","左侧后翻，右侧前翻","上下翻页，中央工具","切换工具栏","缩放","下一张","上一张","无操作"};
         String[] codes={"sides","forward","reverse","vertical","tools","zoom","next","prev","none"};
         pick("单击分区","single",names,codes,p.single());
-        pick("双击操作","double",names,codes,p.twice());
+        pick("双击操作","double",names,codes,p.twice(),5);
         section("幻灯片");
         EditText delay=input("每张停留秒数",Integer.toString(p.seconds()),true);
         button("应用间隔",()->{try {
@@ -65,7 +79,7 @@ public final class ReaderSettings {
         String[] previews=new String[8];
         for(int i=0;i<7;i++)previews[i]=ReaderCaption.example(ReaderCaption.PATTERNS[i],p.separator());
         previews[7]="自定义";
-        DialogChoice templates=choices("信息模板",previews,Math.max(0,Math.min(7,p.number("template",0))),i->{
+        DialogChoice templates=choices("信息模板",previews,Math.max(0,Math.min(7,p.number("template",0))),0,i->{
             p.put("template",i); change();
         });
         EditText sep=input("文件夹分隔符",p.separator(),false);
@@ -77,9 +91,6 @@ public final class ReaderSettings {
             p.put("template",7);templates.select(7);change();
         });
         preview=label("",14); updatePreview();
-        ScrollView scroll=new ScrollView(host);scroll.addView(body);
-        AlertDialog d=Appearance.dialog(host).setTitle("阅读与导航").setView(scroll).setPositiveButton("完成",null).create();
-        d.show(); Appearance.styleDialog(host,d); return d;
     }
     private void change(){updatePreview();changed.run();}
     private void updatePreview(){if(preview!=null)preview.setText("预览　"+ReaderCaption.example(p.template(),p.separator()));}
@@ -94,12 +105,15 @@ public final class ReaderSettings {
         sw.setOnCheckedChangeListener((b,v)->{p.put(key,v);changed.run();});
     }
     private void pick(String title,String key,String[] names,String[] codes,String current) {
-        int idx=Math.max(0,Arrays.asList(codes).indexOf(current));
-        choices(title,names,idx,i->{p.put(key,codes[i]);changed.run();});
+        pick(title,key,names,codes,current,0);
     }
-    private DialogChoice choices(String title,String[] names,int index,IntConsumer apply) {
+    private void pick(String title,String key,String[] names,String[] codes,String current,int defaultIndex) {
+        int idx=Math.max(0,Arrays.asList(codes).indexOf(current));
+        choices(title,names,idx,defaultIndex,i->{p.put(key,codes[i]);changed.run();});
+    }
+    private DialogChoice choices(String title,String[] names,int index,int defaultIndex,IntConsumer apply) {
         label(title,14);
-        DialogChoice choice=new DialogChoice(host,title,names,index,apply);
+        DialogChoice choice=new DialogChoice(host,title,names,index,defaultIndex,apply);
         body.addView(choice,-1,-2);
         return choice;
     }

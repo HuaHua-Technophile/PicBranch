@@ -18,6 +18,7 @@ public final class ReaderOptions {
     public void put(String key,String value) { store.edit().putString(key,value).apply(); }
     public void put(String key,boolean value) { store.edit().putBoolean(key,value).apply(); }
     public void put(String key,int value) { store.edit().putInt(key,value).apply(); }
+    public void reset(){store.edit().clear().apply();legacy.resetReadingControls();}
     public boolean film() { return flag("film",legacy.viewer().equals("filmstrip")); }
     public boolean seek() { return flag("seek",legacy.viewer().equals("seek")); }
     void inheritNavigation() { store.edit().remove("film").remove("seek").apply(); }

@@ -3,6 +3,7 @@ package dev.picbranch;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import dev.picbranch.render.BackgroundChoices;
@@ -11,6 +12,21 @@ final class HomeDisplayOptions {
     private HomeDisplayOptions() {}
 
     static AlertDialog show(Activity a,Prefs p,Runnable changed){
+        FrameLayout panel=new FrameLayout(a);
+        panel.addView(options(a,p,changed),-1,-2);
+        AlertDialog dialog=Appearance.dialog(a).setTitle("首页显示").setView(panel)
+                .setNeutralButton(SettingsDefaults.LABEL,null).setPositiveButton("完成",null).show();
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
+            p.resetHomeDisplay();
+            panel.removeAllViews();
+            panel.addView(options(a,p,changed),-1,-2);
+            changed.run();
+        });
+        Appearance.styleDialog(a,dialog);
+        return dialog;
+    }
+
+    private static HomeFieldOptions options(Activity a,Prefs p,Runnable changed){
         LinearLayout body=new LinearLayout(a);
         body.setOrientation(LinearLayout.VERTICAL);
 
@@ -49,10 +65,7 @@ final class HomeDisplayOptions {
         body.addView(hint);
         HomeFieldOptions options=new HomeFieldOptions(a,body,p,changed,dp(a,DisplayChoiceRow.HORIZONTAL_INSET_DP));
         options.requestFocus();
-        AlertDialog dialog=Appearance.dialog(a).setTitle("首页显示").setView(options)
-                .setPositiveButton("完成",null).show();
-        Appearance.styleDialog(a,dialog);
-        return dialog;
+        return options;
     }
 
     private static int dp(Activity a,int size){

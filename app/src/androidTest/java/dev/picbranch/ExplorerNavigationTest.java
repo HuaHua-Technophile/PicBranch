@@ -14,6 +14,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inspector.WindowInspector;
 import android.widget.EditText;
 import android.widget.ImageButton;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -228,13 +229,14 @@ public final class ExplorerNavigationTest {
         ListDensity priorDensity=display.density();
         ThumbnailRatio priorRatio=display.thumbnailRatio();
         boolean priorVideos=display.includeVideos();
+        boolean priorOverlay=display.thumbnailOverlay();
         String sub="slice";
         byte[] png=UiImageFixture.png(0xff408560,120,80);
         UiImageFixture.install(ctx,key,new AtomicReference<>(png));
         new Prefs(ctx).setExplorerGrid("list");
         display.save(Set.of(ExplorerDisplay.Field.EXTENSION,ExplorerDisplay.Field.MODIFIED,ExplorerDisplay.Field.CREATED,
                 ExplorerDisplay.Field.TAKEN,ExplorerDisplay.Field.LOCATION),
-                18,14,false,3,ListDensity.STANDARD,ThumbnailRatio.SQUARE);
+                18,14,false,3,ListDensity.STANDARD,ThumbnailRatio.SQUARE,true);
         try(Index db=new Index(ctx)){
             db.scan(key,new Source(){
                 @Override public String root(){return "root";}
@@ -319,9 +321,40 @@ public final class ExplorerNavigationTest {
                     await(screen,"重建后保持四列和 2:3",a->((GridLayoutManager)recycler(a).getLayoutManager()).getSpanCount()==4
                             && hasThumbnailRatio(a,ThumbnailRatio.PORTRAIT));
                     assertEquals(18,display.titleSp());assertEquals(14,display.detailSp());
+                    await(screen,"缩略图叠字位于图片框内",a->onThumbnail(a,"风景.png"));
+                    screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
+                    await(screen,"可关闭叠字",a->dialogText("文字叠在缩略图上") instanceof Switch);
+                    screen.onActivity(a->{
+                        ((Switch)dialogText("文字叠在缩略图上")).setChecked(false);
+                        assertTrue(dialogText("应用").performClick());
+                    });
+                    await(screen,"关闭后文字回到图片下方",a->!onThumbnail(a,"风景.png") && hasThumbnailRatio(a,ThumbnailRatio.PORTRAIT));
+                    screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
+                    await(screen,"资源管理器提供当前面板重置",a->dialogText(SettingsDefaults.LABEL)!=null);
+                    screen.onActivity(a->{
+                        assertTrue(dialogText(SettingsDefaults.LABEL).performClick());
+                        assertTrue(((Switch)dialogText("文字叠在缩略图上")).isChecked());
+                        assertTrue(dialogText("取消").performClick());
+                        assertFalse(display.thumbnailOverlay());
+                    });
+                    screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
+                    await(screen,"可以提交默认值",a->dialogText(SettingsDefaults.LABEL)!=null);
+                    screen.onActivity(a->{
+                        assertTrue(dialogText(SettingsDefaults.LABEL).performClick());
+                        assertTrue(dialogText("应用").performClick());
+                    });
+                    await(screen,"应用后恢复默认缩略图布局",a->onThumbnail(a,"风景.png") && hasThumbnailRatio(a,ThumbnailRatio.SQUARE));
+                    assertEquals(ExplorerDisplay.DEFAULT_FIELDS,display.fields());
                 }
             }finally{db.clear(key);}
-        }finally{display.save(priorFields,priorTitle,priorDetails,priorVideos,priorColumns,priorDensity,priorRatio);}
+        }finally{display.save(priorFields,priorTitle,priorDetails,priorVideos,priorColumns,priorDensity,priorRatio,priorOverlay);}
+    }
+
+    private static boolean onThumbnail(ExplorerActivity activity,String filename){
+        View tile=action(activity,filename);
+        if(tile==null)return false;
+        View label=find(tile,v->v instanceof TextView name && filename.contentEquals(name.getText()));
+        return label instanceof TextView name && name.getShadowRadius()>0 && ((View)name.getParent()).getParent() instanceof FrameLayout;
     }
 
     private static boolean hasThumbnailRatio(ExplorerActivity activity,ThumbnailRatio ratio){

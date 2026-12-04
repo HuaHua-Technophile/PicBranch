@@ -48,10 +48,11 @@ public final class RenderOptions {
 
     public void resetAdjustments() {
         SharedPreferences.Editor edit=values.edit();
-        for(String key:new String[]{"gamma","contrast","saturation","red","green","blue","flipX","flipY","sepia","filter"}) edit.remove(key);
+        for(String key:new String[]{"gamma","contrast","saturation","red","green","blue","flipX","flipY","sepia"}) edit.remove(key);
         edit.apply();
-        basic.setNegative(false);basic.setMonochrome(false);basic.setHue(0);basic.setBrightness(0);
+        basic.resetImageAdjustments();
     }
+    public void reset(){values.edit().clear().apply();basic.resetImageAdjustments();}
     /** Order: saturation, sepia, original hue/gray/negative/brightness, contrast, RGB gains. */
     public ColorFilter colorFilter(ColorFilter original) {
         float sat=number("saturation",100,0,200)/100f;

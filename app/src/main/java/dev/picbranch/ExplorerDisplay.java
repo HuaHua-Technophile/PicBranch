@@ -10,9 +10,10 @@ import java.util.Set;
 public final class ExplorerDisplay {
     private static final String STORE="explorer-display";
     private static final String FIELDS="fields",TITLE_SIZE="titleSize",DETAIL_SIZE="detailSize",VIDEOS="videos";
-    private static final String COLUMNS="thumbnailColumns",DENSITY="listDensity",RATIO="thumbnailRatio";
+    private static final String COLUMNS="thumbnailColumns",DENSITY="listDensity",RATIO="thumbnailRatio",OVERLAY="thumbnailTextOverlay";
     static final int TITLE_MIN=12,TITLE_MAX=22,DETAIL_MIN=10,DETAIL_MAX=18;
-    private static final int TITLE_DEFAULT=15,DETAIL_DEFAULT=12;
+    static final int TITLE_DEFAULT=15,DETAIL_DEFAULT=12,COLUMNS_DEFAULT=3;
+    static final boolean VIDEOS_DEFAULT=false,OVERLAY_DEFAULT=true;
 
     public enum Field {
         TYPE(1,"文件类型"), EXTENSION(2,"扩展名"), SIZE(4,"文件大小"), MODIFIED(8,"修改时间"),
@@ -25,7 +26,7 @@ public final class ExplorerDisplay {
         public String label(){return label;}
     }
 
-    private static final int DEFAULT_FIELDS=Field.TYPE.bit|Field.SIZE.bit|Field.MODIFIED.bit|Field.LOCATION.bit;
+    static final Set<Field> DEFAULT_FIELDS=Collections.unmodifiableSet(EnumSet.of(Field.TYPE,Field.SIZE,Field.MODIFIED,Field.LOCATION));
     private final SharedPreferences settings;
 
     public ExplorerDisplay(Context context){
@@ -33,7 +34,8 @@ public final class ExplorerDisplay {
     }
 
     public Set<Field> fields(){
-        int mask=settings.getInt(FIELDS,DEFAULT_FIELDS);
+        if(!settings.contains(FIELDS))return DEFAULT_FIELDS;
+        int mask=settings.getInt(FIELDS,0);
         EnumSet<Field> fields=EnumSet.noneOf(Field.class);
         for(Field field:Field.values())if((mask&field.bit)!=0)fields.add(field);
         return Collections.unmodifiableSet(fields);
@@ -41,10 +43,12 @@ public final class ExplorerDisplay {
 
     public int titleSp(){return clamp(settings.getInt(TITLE_SIZE,TITLE_DEFAULT),TITLE_MIN,TITLE_MAX);}
     public int detailSp(){return clamp(settings.getInt(DETAIL_SIZE,DETAIL_DEFAULT),DETAIL_MIN,DETAIL_MAX);}
-    public boolean includeVideos(){return settings.getBoolean(VIDEOS,false);}
-    int thumbnailColumns(){return clamp(settings.getInt(COLUMNS,3),2,4);}
+    public boolean includeVideos(){return settings.getBoolean(VIDEOS,VIDEOS_DEFAULT);}
+    boolean thumbnailOverlay(){return settings.getBoolean(OVERLAY,OVERLAY_DEFAULT);}
+    int thumbnailColumns(){return clamp(settings.getInt(COLUMNS,COLUMNS_DEFAULT),2,4);}
     ThumbnailRatio thumbnailRatio(){return ThumbnailRatio.fromLabel(settings.getString(RATIO,null));}
     ListDensity density(){return ListDensity.fromName(settings.getString(DENSITY,null));}
+    void reset(){settings.edit().clear().apply();}
 
     void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos){
         save(fields,titleSp,detailSp,includeVideos,thumbnailColumns(),density());
@@ -53,11 +57,16 @@ public final class ExplorerDisplay {
         save(fields,titleSp,detailSp,includeVideos,columns,density,thumbnailRatio());
     }
     void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos,int columns,ListDensity density,ThumbnailRatio ratio){
+        save(fields,titleSp,detailSp,includeVideos,columns,density,ratio,thumbnailOverlay());
+    }
+    void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos,int columns,ListDensity density,ThumbnailRatio ratio,
+              boolean overlay){
         int mask=0;
         for(Field field:fields)mask|=field.bit;
         settings.edit().putInt(FIELDS,mask).putInt(TITLE_SIZE,clamp(titleSp,TITLE_MIN,TITLE_MAX))
                 .putInt(DETAIL_SIZE,clamp(detailSp,DETAIL_MIN,DETAIL_MAX)).putBoolean(VIDEOS,includeVideos)
-                .putInt(COLUMNS,clamp(columns,2,4)).putString(DENSITY,density.name()).putString(RATIO,ratio.label).apply();
+                .putInt(COLUMNS,clamp(columns,2,4)).putString(DENSITY,density.name()).putString(RATIO,ratio.label)
+                .putBoolean(OVERLAY,overlay).apply();
     }
 
     private static int clamp(int value,int min,int max){return Math.max(min,Math.min(max,value));}

@@ -62,11 +62,18 @@ final class SortDialog {
 
         ScrollView scroll=new ScrollView(builder.getContext());
         scroll.addView(content,-1,-2);
-        return AlbumPresentation.show(host,builder.setView(scroll).setNegativeButton("取消",null)
-                .setPositiveButton("应用",(dialog,button)->{
+        AlertDialog dialog=AlbumPresentation.show(host,builder.setView(scroll).setNegativeButton("取消",null)
+                .setNeutralButton(SettingsDefaults.LABEL,null)
+                .setPositiveButton("应用",(choice,button)->{
                     int index=fields.indexOfChild(fields.findViewById(fields.getCheckedRadioButtonId()));
                     if(index>=0 && index<orders.size())apply.accept(index,desc.isChecked());
                 }));
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
+            fields.check(fields.getChildAt(orders.indexOf(BrowseOrder.TAKEN)).getId());
+            direction.check(desc.getId());
+            scroll.scrollTo(0,0);
+        });
+        return dialog;
     }
 
     private static int dp(Context context,int size){

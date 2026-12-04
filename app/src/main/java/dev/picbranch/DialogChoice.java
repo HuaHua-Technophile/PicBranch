@@ -14,7 +14,7 @@ public final class DialogChoice extends Button {
     private int selected;
     private AlertDialog popup;
 
-    public DialogChoice(Activity host,String title,String[] labels,int index,IntConsumer changed){
+    public DialogChoice(Activity host,String title,String[] labels,int index,int defaultIndex,IntConsumer changed){
         super(host,null,android.R.attr.borderlessButtonStyle);
         this.labels=labels;
         setAllCaps(false);
@@ -32,12 +32,14 @@ public final class DialogChoice extends Button {
         setCompoundDrawablesRelative(null,null,arrow,null);
         setCompoundDrawablePadding(dp(host,5));
         select(index);
+        IntConsumer choose=next->{if(next!=selected){select(next);changed.accept(next);}};
         setOnClickListener(v->{
             if(popup!=null && popup.isShowing())return;
             popup=Appearance.dialog(host).setTitle(title).setNegativeButton("取消",null)
+                    .setNeutralButton(SettingsDefaults.LABEL,(d,button)->choose.accept(defaultIndex))
                     .setSingleChoiceItems(labels,selected,(d,next)->{
                         d.dismiss();
-                        if(next!=selected){select(next);changed.accept(next);}
+                        choose.accept(next);
                     }).show();
             Appearance.styleDialog(host,popup);
         });

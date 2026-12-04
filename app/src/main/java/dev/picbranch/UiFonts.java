@@ -22,6 +22,7 @@ public final class UiFonts {
     private static final long LIMIT=32L*1024*1024;
     private static Typeface current;
     private static String loaded;
+    private static long resetRevision;
     private static SharedPreferences prefs(Context c){return c.getSharedPreferences("interface-font",Context.MODE_PRIVATE);}
     public static String choice(Context c){return prefs(c).getString("choice","system");}
     static boolean hasCustom(Context c){return custom(c).isFile();}
@@ -33,7 +34,13 @@ public final class UiFonts {
                 !(option.equals("custom")&&hasCustom(c))) return;
         prefs(c).edit().putString("choice",option).apply();
     }
-    static void importFont(Context c,Uri uri) throws IOException {
+    static synchronized long revision(){return resetRevision;}
+    static synchronized void reset(Context c){
+        resetRevision++;
+        prefs(c).edit().remove("choice").apply();
+    }
+    static void importFont(Context c,Uri uri) throws IOException {importFont(c,uri,revision());}
+    static void importFont(Context c,Uri uri,long revision) throws IOException {
         File file=new File(c.getFilesDir(),"font-"+UUID.randomUUID()+".ttf");
         boolean installed=false;
         try {
@@ -53,6 +60,7 @@ public final class UiFonts {
             Typeface parsed=new Typeface.Builder(file).build();
             if(parsed==null)throw new IOException("无法解析字体");
             synchronized(UiFonts.class){
+                if(revision!=resetRevision)return;
                 File old=custom(c);
                 if(!prefs(c).edit().putString("file",file.getName()).putString("choice","custom").commit())
                     throw new IOException("字体未能保存");

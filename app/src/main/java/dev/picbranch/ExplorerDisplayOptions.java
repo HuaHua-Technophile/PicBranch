@@ -23,10 +23,11 @@ final class ExplorerDisplayOptions {
     private final BranchActivity host;
     private final ExplorerDisplay display;
     private final EnumSet<Field> selected=EnumSet.noneOf(Field.class);
-    private final TextView sampleName,sampleDetails;
+    private TextView sampleName,sampleDetails;
     private int titleSize,detailSize,thumbnailColumns;
     private ThumbnailRatio thumbnailRatio;
     private ListDensity density;
+    private boolean includeVideos,overlay;
 
     private ExplorerDisplayOptions(BranchActivity host){
         this.host=host;
@@ -37,9 +38,8 @@ final class ExplorerDisplayOptions {
         thumbnailColumns=display.thumbnailColumns();
         thumbnailRatio=display.thumbnailRatio();
         density=display.density();
-        sampleName=text("海岸 · 冬日.webp",titleSize,R.color.pb_text);
-        sampleName.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-        sampleDetails=text("",detailSize,R.color.pb_secondary);
+        includeVideos=display.includeVideos();
+        overlay=display.thumbnailOverlay();
     }
 
     static AlertDialog show(BranchActivity host,Runnable onChanged){
@@ -54,9 +54,38 @@ final class ExplorerDisplayOptions {
         ScrollView viewport=new ScrollView(host);
         viewport.setFillViewport(true);
         viewport.addView(content);
+        populate(content);
+
+        AlertDialog dialog=Appearance.dialog(host).setTitle(TITLE).setView(viewport)
+                .setNeutralButton(SettingsDefaults.LABEL,null)
+                .setNegativeButton("取消",null).setPositiveButton("应用",(d,button)->{
+                    if(selected.equals(display.fields()) && titleSize==display.titleSp() && detailSize==display.detailSp()
+                            && includeVideos==display.includeVideos() && thumbnailColumns==display.thumbnailColumns()
+                            && density==display.density() && thumbnailRatio==display.thumbnailRatio()
+                            && overlay==display.thumbnailOverlay())return;
+                    display.save(selected,titleSize,detailSize,includeVideos,thumbnailColumns,density,thumbnailRatio,overlay);
+                    if(onChanged!=null)onChanged.run();
+                }).create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
+            selected.clear();selected.addAll(ExplorerDisplay.DEFAULT_FIELDS);
+            titleSize=ExplorerDisplay.TITLE_DEFAULT;detailSize=ExplorerDisplay.DETAIL_DEFAULT;
+            thumbnailColumns=ExplorerDisplay.COLUMNS_DEFAULT;density=ListDensity.STANDARD;
+            thumbnailRatio=ThumbnailRatio.SQUARE;
+            includeVideos=ExplorerDisplay.VIDEOS_DEFAULT;overlay=ExplorerDisplay.OVERLAY_DEFAULT;
+            populate(content);
+            viewport.scrollTo(0,0);
+        });
+        Appearance.styleDialog(host,dialog);
+        return dialog;
+    }
+
+    private void populate(LinearLayout content){
+        content.removeAllViews();
 
         DisplayChoiceRow.columns(content,thumbnailColumns,count->thumbnailColumns=count);
         DisplayChoiceRow.ratios(content,"缩略图比例（宽:高）",thumbnailRatio,ratio->thumbnailRatio=ratio);
+        switchRow(content,"文字叠在缩略图上",overlay,value->overlay=value);
         DisplayChoiceRow.density(content,"详情列表密度",density,value->density=value);
 
         LinearLayout preview=new LinearLayout(host);
@@ -64,6 +93,9 @@ final class ExplorerDisplayOptions {
         preview.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         preview.setPaddingRelative(dp(12),dp(10),dp(12),dp(10));
         preview.setBackground(GlassPane.surface(host,12,GlassPane.Layer.CONTROL));
+        sampleName=text("海岸 · 冬日.webp",titleSize,R.color.pb_text);
+        sampleName.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        sampleDetails=text("",detailSize,R.color.pb_secondary);
         preview.addView(sampleName,new LinearLayout.LayoutParams(-1,-2));
         preview.addView(sampleDetails,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout.LayoutParams sampleSpace=new LinearLayout.LayoutParams(-1,-2);
@@ -102,27 +134,20 @@ final class ExplorerDisplayOptions {
             if(columns==2 && first+1==fields.length)row.addView(new View(host),new LinearLayout.LayoutParams(0,0,1));
         }
 
-        Switch videos=new Switch(host);
-        videos.setText("画册显示视频");
-        videos.setTextColor(host.ink(R.color.pb_text));
-        videos.setTextSize(15);
-        videos.setMinHeight(dp(48));
-        videos.setChecked(display.includeVideos());
-        content.addView(videos,new LinearLayout.LayoutParams(-1,-2));
+        switchRow(content,"画册显示视频",includeVideos,value->includeVideos=value);
         TextView videoScope=text("开启后，遍历结果和系统相册会显示可访问的视频。",13,R.color.pb_secondary);
         content.addView(videoScope,new LinearLayout.LayoutParams(-1,-2));
+    }
 
-        AlertDialog dialog=Appearance.dialog(host).setTitle(TITLE).setView(viewport)
-                .setNegativeButton("取消",null).setPositiveButton("应用",(d,button)->{
-                    if(selected.equals(display.fields()) && titleSize==display.titleSp() && detailSize==display.detailSp()
-                            && videos.isChecked()==display.includeVideos() && thumbnailColumns==display.thumbnailColumns()
-                            && density==display.density() && thumbnailRatio==display.thumbnailRatio())return;
-                    display.save(selected,titleSize,detailSize,videos.isChecked(),thumbnailColumns,density,thumbnailRatio);
-                    if(onChanged!=null)onChanged.run();
-                }).create();
-        dialog.show();
-        Appearance.styleDialog(host,dialog);
-        return dialog;
+    private void switchRow(LinearLayout content,String title,boolean enabled,java.util.function.Consumer<Boolean> change){
+        Switch option=new Switch(host);
+        option.setText(title);
+        option.setTextColor(host.ink(R.color.pb_text));
+        option.setTextSize(15);
+        option.setMinHeight(dp(48));
+        option.setChecked(enabled);
+        option.setOnCheckedChangeListener((view,on)->change.accept(on));
+        content.addView(option,new LinearLayout.LayoutParams(-1,-2));
     }
 
     private void addSizeControl(LinearLayout content,String name,boolean title,int min,int max){

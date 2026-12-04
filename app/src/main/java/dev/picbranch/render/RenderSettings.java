@@ -9,6 +9,7 @@ import android.view.ViewGroup;
 import android.widget.*;
 import dev.picbranch.R;
 import dev.picbranch.DialogChoice;
+import dev.picbranch.SettingsDefaults;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
@@ -43,7 +44,7 @@ public final class RenderSettings {
                 slider(a,column,"初始比例","%",10,800,p.zoomPercent(),v->{p.set("zoom",v);changed.run();});
                 toggle(a,column,"固定缩放位置",p.fixedPosition(),v->{p.set("fixedPosition",v);changed.run();});
                 choice(a,column,"初始位置",new String[]{"左上","上方","右上","左侧","居中","右侧","左下","下方","右下"},
-                        new String[]{"0","1","2","3","4","5","6","7","8"},Integer.toString(p.anchor()),
+                        new String[]{"0","1","2","3","4","5","6","7","8"},Integer.toString(p.anchor()),4,
                         v->{p.set("anchor",Integer.parseInt(v));changed.run();});
                 section(a,column,"图像调整");
             }
@@ -61,9 +62,12 @@ public final class RenderSettings {
         }};
         populate.run();
         AlertDialog dialog=Appearance.dialog(a).setTitle(tonesOnly?"图像调整":"渲染设置").setView(scroll)
-                .setPositiveButton("完成",null).setNeutralButton("恢复原色",null).create();
+                .setPositiveButton("完成",null).setNeutralButton(SettingsDefaults.LABEL,null).create();
         dialog.setOnDismissListener(ignored->dismissed.run());dialog.show();
-        dialog.getButton(-3).setOnClickListener(v->{p.resetAdjustments();populate.run();changed.run();});
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
+            if(tonesOnly)p.resetAdjustments();else p.reset();
+            populate.run();scroll.scrollTo(0,0);changed.run();
+        });
         Appearance.styleDialog(a,dialog);
         dialog.getWindow().setGravity(Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
         int width=Math.min(a.getResources().getDisplayMetrics().widthPixels,dp(a,560));
@@ -83,10 +87,14 @@ public final class RenderSettings {
         s.setOnCheckedChangeListener((v,on)->change.accept(on));
     }
     private static void choice(Activity a,LinearLayout l,String title,String[] labels,String[] values,String initial,Consumer<String> change){
+        choice(a,l,title,labels,values,initial,0,change);
+    }
+    private static void choice(Activity a,LinearLayout l,String title,String[] labels,String[] values,String initial,int defaultIndex,
+                               Consumer<String> change){
         LinearLayout row=new LinearLayout(a);row.setGravity(Gravity.CENTER_VERTICAL);l.addView(row);
         row.addView(text(a,title),new LinearLayout.LayoutParams(0,-2,1));
         int selected=Math.max(0,java.util.Arrays.asList(values).indexOf(initial));
-        row.addView(new DialogChoice(a,title,labels,selected,index->change.accept(values[index])),
+        row.addView(new DialogChoice(a,title,labels,selected,defaultIndex,index->change.accept(values[index])),
                 new LinearLayout.LayoutParams(0,-2,1));
     }
     private static void slider(Activity a,LinearLayout l,String title,String unit,int lo,int hi,int value,IntConsumer change){

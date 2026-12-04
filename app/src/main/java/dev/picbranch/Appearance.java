@@ -15,6 +15,7 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.widget.TextView;
 import androidx.annotation.RequiresApi;
 import androidx.core.graphics.ColorUtils;
 import java.util.Arrays;
@@ -37,6 +38,12 @@ public final class Appearance {
     static String accent(Context c){return option(c,"accent",ACCENTS);}
     static void mode(Context c,String value){prefs(c).edit().putString("mode",value).apply();}
     static void accent(Context c,String value){prefs(c).edit().putString("accent",value).apply();}
+    static void reset(Context c){prefs(c).edit().clear().apply();}
+
+    static void thumbnailLabel(TextView text){
+        text.setTextColor(Color.WHITE);
+        text.setShadowLayer(3*text.getResources().getDisplayMetrics().density,0,0,Color.BLACK);
+    }
     private static String option(Context c,String key,String[] valid){
         String stored=prefs(c).getString(key,valid[0]);
         return Arrays.asList(valid).contains(stored)?stored:valid[0];

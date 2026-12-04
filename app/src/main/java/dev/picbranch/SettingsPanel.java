@@ -68,6 +68,7 @@ final class SettingsPanel extends ScrollView {
     private static final int BACKGROUND_PHOTO=132;
     private static final String BACKGROUND_TITLE="自定义背景";
     private static final String FONT_TITLE="软件字体";
+    private static final String RESET_APP="恢复应用默认值";
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener fontChanged=(p,k)->refreshFont();
     private void refreshFont(){
         if(fontValue!=null){fontLabel();UiFonts.refresh(host.getWindow());}
@@ -106,7 +107,7 @@ final class SettingsPanel extends ScrollView {
         currentSection.card=themeCard;
         choice(themeCard,"主题",Appearance.MODES,Appearance.MODE_NAMES,()->Appearance.mode(host),value->{
             if(!Appearance.mode(host).equals(value)){Appearance.mode(host,value);host.recreate();}
-        },restore);
+        },restore,0);
         LinearLayout accentRow=row(themeCard,label(host,"主题色",16,R.color.pb_text));
         int accentIndex=Arrays.asList(Appearance.ACCENTS).indexOf(Appearance.accent(host));
         View sample=new View(host);
@@ -127,20 +128,22 @@ final class SettingsPanel extends ScrollView {
         searchable(backgroundRow,BACKGROUND_TITLE,"壁纸","更换图片");
         if(BACKGROUND_TITLE.equals(restore))reopen=backgroundRow;
         section("浏览");
-        choice("首页视图",Prefs.HOME,new String[]{"缩略图画册","位置索引"},prefs::home,prefs::setHome,restore);
+        choice("首页视图",Prefs.HOME,new String[]{"缩略图画册","位置索引"},prefs::home,value->{
+            prefs.setHome(value);homeChanged.run();
+        },restore,0);
         panel("首页显示",()->HomeDisplayOptions.show(host,prefs,homeChanged),restore,
                 "画册封面","封面比例","列数","阅读进度","显示位置","显示张数");
-        choice("资源管理器视图",Prefs.GRID,new String[]{"缩略图网格","文件列表"},prefs::explorerGrid,prefs::setExplorerGrid,restore);
+        choice("资源管理器视图",Prefs.GRID,new String[]{"缩略图网格","文件列表"},prefs::explorerGrid,prefs::setExplorerGrid,restore,0);
         panel(ExplorerDisplayOptions.TITLE,()->ExplorerDisplayOptions.show(host,null),restore,
-                "文件管理","缩略图列数","缩略图比例","1:1","3:4","2:3","详情列表密度","紧凑","宽松","名称字号","详情字号",
+                "文件管理","缩略图列数","缩略图比例","文字叠在缩略图上","1:1","3:4","2:3","详情列表密度","紧凑","宽松","名称字号","详情字号",
                 "文件详情","画册显示视频","遍历图片时包含视频");
         section("看图");
         panel("阅读与导航",()->ReaderSettings.show(host,new ReaderOptions(host),this::syncShortcut),restore,
                 "胶片带","进度条","分页","阅读排版","横向连续","纵向连续","手势","幻灯片","随机");
         choice("默认缩放",Prefs.FIT,new String[]{"适应图","填满并裁切","拉伸全屏","宽度占满","高度占满"},
-                prefs::fit,prefs::setFit,restore);
+                prefs::fit,prefs::setFit,restore,0);
         choice("屏幕方向",Prefs.ORIENTATION,new String[]{"跟随系统","固定竖屏","固定横屏"},
-                prefs::orientation,prefs::setOrientation,restore);
+                prefs::orientation,prefs::setOrientation,restore,0);
         ReaderOptions navigation=new ReaderOptions(host);
         tapShortcut=toggle("点按两侧翻页","sides".equals(navigation.single()),v->{
             if(syncingShortcut)return;
@@ -169,7 +172,12 @@ final class SettingsPanel extends ScrollView {
         searchable(fonts,FONT_TITLE,"导入字体","衬线","等宽","TTF","OTF","TTC");
         if(FONT_TITLE.equals(restore))reopen=fonts;
         choice("扫描并发数",new String[]{"1","2","3","4"},new String[]{"1 个工作线程","2 个工作线程","3 个工作线程","4 个工作线程"},
-                ()->Integer.toString(prefs.scanThreads()),v->prefs.setScanThreads(Integer.parseInt(v)),restore);
+                ()->Integer.toString(prefs.scanThreads()),v->prefs.setScanThreads(Integer.parseInt(v)),restore,Prefs.DEFAULT_SCAN_THREADS-1);
+        section("还原设置");
+        LinearLayout reset=row(label(host,RESET_APP,16,R.color.pb_text));
+        reset.addView(label(host,"›",20,R.color.pb_secondary));
+        searchable(reset,RESET_APP,SettingsDefaults.LABEL,"重置","全局设置");
+        reset.setOnClickListener(v->confirmReset());
         noMatches=label(host,"未找到匹配的设置",14,R.color.pb_secondary);
         noMatches.setPadding(dp(host,12),dp(host,13),dp(host,12),dp(host,13));
         noMatches.setBackground(GlassPane.panel(noMatches,12));
@@ -237,6 +245,19 @@ final class SettingsPanel extends ScrollView {
         try{tapShortcut.setChecked("sides".equals(new ReaderOptions(host).single()));}
         finally{syncingShortcut=false;}
     }
+
+    private void confirmReset(){
+        AlertDialog dialog=Appearance.dialog(host).setTitle(RESET_APP)
+                .setMessage("将恢复主题、首页、资源管理器、阅读和画质等全局设置。已导入的相册、文件和阅读记录会保留。")
+                .setNegativeButton("取消",null).setPositiveButton(SettingsDefaults.LABEL,(current,button)->{
+                    SettingsDefaults.resetAll(host,background);
+                    host.recreate();
+                }).create();
+        activeDialog=dialog;
+        dialog.setOnDismissListener(current->{if(activeDialog==dialog)activeDialog=null;});
+        dialog.show();
+        Appearance.styleDialog(host,dialog);
+    }
     private void showBackground() {
         backgroundPreview = new ImageView(host);
         backgroundPreview.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -251,7 +272,7 @@ final class SettingsPanel extends ScrollView {
         ScrollView content = new ScrollView(host);
         content.addView(preview);
         AlertDialog dialog = Appearance.dialog(host).setTitle("首页背景").setView(content)
-                .setPositiveButton("选择图片", null).setNeutralButton("恢复默认", null)
+                .setPositiveButton("选择图片", null).setNeutralButton(SettingsDefaults.LABEL, null)
                 .setNegativeButton("完成", null).create();
         openChoice = BACKGROUND_TITLE;
         activeDialog = dialog;
@@ -273,6 +294,11 @@ final class SettingsPanel extends ScrollView {
         content.setPadding(dp(host,18),dp(host,12),dp(host,18),dp(host,6));
         ScrollView viewport=new ScrollView(host);viewport.addView(content);
         AlertDialog dialog=Appearance.dialog(host).setTitle("主题色").setView(viewport)
+                .setNeutralButton(SettingsDefaults.LABEL,(current,button)->{
+                    if(!Appearance.accent(host).equals(Appearance.ACCENTS[0])){
+                        Appearance.accent(host,Appearance.ACCENTS[0]);host.recreate();
+                    }
+                })
                 .setNegativeButton("取消",null).create();
         openChoice="主题色";activeDialog=dialog;
         dialog.setOnDismissListener(d->{openChoice=null;activeDialog=null;});
@@ -316,7 +342,6 @@ final class SettingsPanel extends ScrollView {
         pick.setText(custom ? "更换图片" : "选择图片");
         pick.setEnabled(!busy);
         Button reset = activeDialog.getButton(AlertDialog.BUTTON_NEUTRAL);
-        reset.setVisibility(custom ? View.VISIBLE : View.GONE);
         reset.setEnabled(!busy);
     }
 
@@ -359,6 +384,8 @@ final class SettingsPanel extends ScrollView {
             }else{
                 UiFonts.select(host,values[i]);fontLabel();UiFonts.refresh(host.getWindow());
             }
+        }).setNeutralButton(SettingsDefaults.LABEL,(current,button)->{
+            UiFonts.reset(host);fontLabel();UiFonts.refresh(host.getWindow());
         }).create();
         openChoice=FONT_TITLE;
         activeDialog=dialog;
@@ -376,9 +403,10 @@ final class SettingsPanel extends ScrollView {
             return;
         }
         if(request!=FONT_FILE)return;
+        long revision=UiFonts.revision();
         fontIo.execute(()->{
             try {
-                UiFonts.importFont(host.getApplicationContext(),uri);
+                UiFonts.importFont(host.getApplicationContext(),uri,revision);
                 host.runOnUiThread(()->{if(!host.isDestroyed()){fontLabel();UiFonts.refresh(host.getWindow());}});
             }catch(java.io.IOException | RuntimeException failure){
                 host.runOnUiThread(()->Toast.makeText(host,"无法导入字体，请选择不超过 32 MiB 的有效字体",Toast.LENGTH_LONG).show());
@@ -398,24 +426,25 @@ final class SettingsPanel extends ScrollView {
         currentSection.rows.add(new Setting(row,title,String.join(" ",keywords)));
     }
     private void choice(String name,String[] codes,String[] names,Supplier<String> get,
-                        Consumer<String> set,String restore) {
-        choice(body,name,codes,names,get,set,restore);
+                        Consumer<String> set,String restore,int defaultIndex) {
+        choice(body,name,codes,names,get,set,restore,defaultIndex);
     }
     private void choice(LinearLayout group,String name,String[] codes,String[] names,Supplier<String> get,
-                        Consumer<String> set,String restore) {
+                        Consumer<String> set,String restore,int defaultIndex) {
         LinearLayout line=row(group,label(host,name,16,R.color.pb_text));
         searchable(line,name,names);
         TextView current=label(host,"",14,R.color.pb_secondary);
         line.addView(current);
         current.setText(names[Arrays.asList(codes).indexOf(get.get())]);
+        java.util.function.IntConsumer choose=index->{set.accept(codes[index]);current.setText(names[index]);};
         line.setOnClickListener(v -> {
             openChoice=name;
             AlertDialog dialog=Appearance.dialog(host).setTitle(name)
                     .setSingleChoiceItems(names,Arrays.asList(codes).indexOf(get.get()),(d,i) -> {
                         d.dismiss();
-                        set.accept(codes[i]);
-                        current.setText(names[i]);
-                    }).setNegativeButton("取消",null).create();
+                        choose.accept(i);
+                    }).setNegativeButton("取消",null)
+                    .setNeutralButton(SettingsDefaults.LABEL,(d,button)->choose.accept(defaultIndex)).create();
             activeDialog=dialog;
             dialog.setOnDismissListener(d -> { openChoice=null; activeDialog=null; });
             dialog.show();

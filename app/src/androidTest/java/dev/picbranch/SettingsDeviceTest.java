@@ -47,7 +47,7 @@ public class SettingsDeviceTest {
             await(screen,"调色面板",() -> dialog(root -> text(root,"负片")!=null)!=null);
             screen.onActivity(a -> {
                 View root=dialog(v -> text(v,"负片")!=null);
-                assertTrue(text(root,"恢复原色").performClick());
+                assertTrue(text(root,SettingsDefaults.LABEL).performClick());
                 // CompoundButton toggles before delegating to View.performClick.
                 // A false return is valid when no separate click listener is registered.
                 Switch inverse=(Switch)text(root,"负片"), gray=(Switch)text(root,"黑白");
@@ -65,7 +65,7 @@ public class SettingsDeviceTest {
                 assertTrue(((Switch)text(root,"负片")).isChecked());
                 assertTrue(((Switch)text(root,"黑白")).isChecked());
                 assertNotNull(text(root,"90°")); assertNotNull(text(root,"25%"));
-                assertTrue(text(root,"恢复原色").performClick());
+                assertTrue(text(root,SettingsDefaults.LABEL).performClick());
                 assertNull(p.colorFilter());
                 assertTrue(text(root,"完成").performClick());
                 assertNotNull(text(a.getWindow().getDecorView(),"原色"));

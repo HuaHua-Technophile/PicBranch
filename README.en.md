@@ -29,6 +29,8 @@ The toolbar in each page includes search. Album tabs look up names and locations
 
 [Home display options](docs/media/thumbnail-options-home.webp) · [Explorer display options](docs/media/explorer-settings.webp) · [2:3 explorer thumbnails](docs/media/explorer-portrait.webp)
 
+Explorer thumbnails show their names and selected details over the image by default. You can put the text below the image in Explorer display options. Settings panels reset their own options, and the application-wide reset keeps imported albums, files, and reading history. [Application reset](docs/media/settings-reset.webp) · [Reading settings](docs/media/reader-settings.webp) · [Rendering settings](docs/media/render-settings.webp)
+
 [Album search](docs/media/search-system.webp) · [History search](docs/media/search-history.webp) · [Settings search](docs/media/search-settings.webp) · [Explorer search](docs/media/search-explorer.webp)
 
 ### Album views and viewing history

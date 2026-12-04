@@ -11,6 +11,7 @@ import android.text.format.Formatter;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -39,7 +40,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     private final DateFormat dateFormat;
     private final ColorStateList glyphTint;
     private PageWindow window;
-    private boolean listMode,showLocations;
+    private boolean listMode,showLocations,thumbnailOverlay=ExplorerDisplay.OVERLAY_DEFAULT;
     private Set<ExplorerDisplay.Field> fields=Set.of();
     private int titleSp=15,detailSp=12;
     private ListDensity density=ListDensity.STANDARD;
@@ -72,11 +73,11 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     }
 
     void displayOptions(Set<ExplorerDisplay.Field> visible,int titleSp,int detailSp,
-                        ListDensity density,ThumbnailRatio ratio){
+                        ListDensity density,ThumbnailRatio ratio,boolean overlay){
         if(fields.equals(visible) && this.titleSp==titleSp && this.detailSp==detailSp
-                && this.density==density && thumbnailRatio==ratio)return;
+                && this.density==density && thumbnailRatio==ratio && thumbnailOverlay==overlay)return;
         fields=Set.copyOf(visible);this.titleSp=titleSp;this.detailSp=detailSp;
-        this.density=density;thumbnailRatio=ratio;
+        this.density=density;thumbnailRatio=ratio;thumbnailOverlay=overlay;
         notifyDataSetChanged();
     }
 
@@ -114,28 +115,31 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         final boolean line;
         Tile(boolean line){super(host);this.line=line;}
     }
-    private final class Preview extends ImageView {
-        private final boolean grid;
+    private final class ThumbnailFrame extends FrameLayout {
         private ThumbnailRatio ratio=ThumbnailRatio.SQUARE;
-        Preview(boolean grid){super(host);this.grid=grid;}
+        ThumbnailFrame(){super(host);}
         void ratio(ThumbnailRatio value){
             if(ratio==value)return;
             ratio=value;
             requestLayout();
         }
         @Override protected void onMeasure(int width,int height){
-            if(grid && MeasureSpec.getMode(width)==MeasureSpec.EXACTLY)
+            if(MeasureSpec.getMode(width)==MeasureSpec.EXACTLY)
                 height=MeasureSpec.makeMeasureSpec(ratio.heightFor(MeasureSpec.getSize(width)),MeasureSpec.EXACTLY);
             super.onMeasure(width,height);
         }
     }
 
     final class Holder extends RecyclerView.ViewHolder {
-        private final Preview icon;
+        private final ImageView icon;
+        private final ThumbnailFrame thumbnail;
+        private final LinearLayout labels;
+        private final GradientDrawable labelShade;
         private final TextView name,detail,location;
         private final ImageButton operations;
         private int appliedTitleSp=titleSp,appliedDetailSp=detailSp;
         private ListDensity appliedDensity=density;
+        private boolean appliedOverlay;
         private Entry bound;
 
         Holder(Tile tile){
@@ -146,13 +150,22 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             tile.setOrientation(line?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
             if(line)layoutRow(tile,density);else tile.setPaddingRelative(dp(4),dp(4),dp(4),dp(4));
             tile.setBackground(ripple(Color.TRANSPARENT,10));
-            icon=new Preview(!line);
+            icon=new ImageView(host);
             icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            icon.setBackground(surface(Appearance.color(host,R.color.pb_placeholder),9));
-            icon.setClipToOutline(true);
-            tile.addView(icon,line?new LinearLayout.LayoutParams(dp(density.thumbnailDp),dp(density.thumbnailDp))
-                    :new LinearLayout.LayoutParams(-1,-2));
-            LinearLayout labels=new LinearLayout(host);
+            if(line){
+                thumbnail=null;labelShade=null;
+                icon.setBackground(surface(Appearance.color(host,R.color.pb_placeholder),9));
+                icon.setClipToOutline(true);
+                tile.addView(icon,dp(density.thumbnailDp),dp(density.thumbnailDp));
+            }else{
+                thumbnail=new ThumbnailFrame();
+                thumbnail.setBackground(surface(Appearance.color(host,R.color.pb_placeholder),9));
+                thumbnail.setClipToOutline(true);
+                tile.addView(thumbnail,-1,-2);
+                thumbnail.addView(icon,new FrameLayout.LayoutParams(-1,-1));
+                labelShade=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x42000000,0xa9000000,0xe0000000});
+            }
+            labels=new LinearLayout(host);
             labels.setOrientation(LinearLayout.VERTICAL);
             labels.setPaddingRelative(dp(line?11:2),dp(line?0:5),dp(2),0);
             labels.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
@@ -170,7 +183,8 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             labels.addView(name);
             labels.addView(detail);
             labels.addView(location);
-            tile.addView(labels,new LinearLayout.LayoutParams(line?0:-1,-2,line?1:0));
+            if(line)tile.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+            else placeLabels(tile,thumbnailOverlay);
             operations=line && !pickingCover?new ImageButton(host):null;
             if(operations!=null){
                 operations.setBackground(ripple(Color.TRANSPARENT,14));
@@ -197,6 +211,29 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             tile.setMinimumHeight(dp(style.rowDp));
         }
 
+        private void placeLabels(Tile tile,boolean overlay){
+            appliedOverlay=overlay;
+            if(labels.getParent() instanceof ViewGroup previous)previous.removeView(labels);
+            if(overlay){
+                labels.setPaddingRelative(dp(6),dp(4),dp(6),dp(5));
+                labels.setBackground(labelShade);
+                Appearance.thumbnailLabel(name);
+                Appearance.thumbnailLabel(detail);
+                Appearance.thumbnailLabel(location);
+                detail.setMaxLines(2);
+                thumbnail.addView(labels,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
+            }else{
+                labels.setPaddingRelative(dp(2),dp(5),dp(2),0);
+                labels.setBackground(null);
+                name.setTextColor(Appearance.color(host,R.color.pb_text));
+                detail.setTextColor(Appearance.color(host,R.color.pb_secondary));
+                location.setTextColor(Appearance.color(host,R.color.pb_secondary));
+                for(TextView label:new TextView[]{name,detail,location})label.setShadowLayer(0,0,0,Color.TRANSPARENT);
+                detail.setMaxLines(Integer.MAX_VALUE);
+                tile.addView(labels,-1,-2);
+            }
+        }
+
         void bind(Entry entry){
             Tile tile=(Tile)itemView;
             if(tile.line && appliedDensity!=density){
@@ -206,7 +243,10 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
                 icon.setLayoutParams(size);
             }
             ThumbnailRatio ratio=tile.line?ThumbnailRatio.SQUARE:thumbnailRatio;
-            icon.ratio(ratio);
+            if(thumbnail!=null){
+                thumbnail.ratio(ratio);
+                if(appliedOverlay!=thumbnailOverlay)placeLabels(tile,thumbnailOverlay);
+            }
             bound=entry;
             itemView.setClickable(entry!=null);
             itemView.setFocusable(entry!=null);
@@ -244,6 +284,8 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             if(operations!=null)operations.setContentDescription(name.getText()+"，更多操作");
             String cover=entry.directory?presentation.cover(source,entry.id):null;
             Entry photo=entry.isImage()?entry:cover==null?null:new Entry(cover,"","",false,-1,-1);
+            int glyphInset=photo==null && thumbnail!=null && appliedOverlay?dp(28):0;
+            if(icon.getPaddingBottom()!=glyphInset)icon.setPadding(0,0,0,glyphInset);
             if(photo!=null){
                 icon.setImageTintList(null);
                 AlbumCover.show(host,icon,source,photo,generation.getAsLong(),true,ratio.width,ratio.height);

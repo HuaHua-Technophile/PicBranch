@@ -22,6 +22,7 @@ public final class Prefs {
     static final String[] VIEWER = {"immersive","filmstrip","seek"};
     static final String[] FIT = {"contain","cover","stretch","width","height"};
     static final String[] ORIENTATION = {"auto","portrait","landscape"};
+    static final int DEFAULT_SCAN_THREADS=2;
     private static final String[] HOME_BACKDROPS = {"theme","custom","auto","blur"};
 
     enum HomeField {
@@ -105,7 +106,7 @@ public final class Prefs {
     void setHomeBackdrop(String v){setOption("homeBackdrop",v,HOME_BACKDROPS);}
     void setHomeBackdropColor(int v){settings.edit().putInt("homeBackdropColor",v).apply();}
     public String orientation() { return option("orientation",ORIENTATION); }
-    public int scanThreads() { return Math.max(1,Math.min(4,settings.getInt("scanThreads",2))); }
+    public int scanThreads() { return Math.max(1,Math.min(4,settings.getInt("scanThreads",DEFAULT_SCAN_THREADS))); }
     public void setScanThreads(int value) { settings.edit().putInt("scanThreads",Math.max(1,Math.min(4,value))).apply(); }
     public void setHome(String v) { setOption("home",v,HOME); }
     public void setGrid(String v) { setOption("grid",v,GRID); }
@@ -113,6 +114,19 @@ public final class Prefs {
     public void setViewer(String v) { setOption("viewer",v,VIEWER); }
     public void setFit(String v) { setOption("fit","original".equals(v)?"contain":v,FIT); }
     public void setOrientation(String v) { setOption("orientation",v,ORIENTATION); }
+
+    void resetAll(){settings.edit().clear().apply();}
+    void resetHomeDisplay(){
+        SharedPreferences.Editor edit=settings.edit();
+        for(String key:new String[]{"homeShowLast","homeColumns","homeShape","homeListDensity","homeCrop",
+                "homeBackdrop","homeBackdropColor","homeFieldOrder"})edit.remove(key);
+        for(HomeField field:HomeField.values())edit.remove(field.key);
+        edit.apply();
+    }
+    public void resetReadingControls(){settings.edit().remove("viewer").remove("tapTurn").apply();}
+    public void resetImageAdjustments(){
+        settings.edit().remove("negative").remove("monochrome").remove("hue").remove("brightness").apply();
+    }
 
     private String option(String key,String[] allowed) {
         String value = settings.getString(key,allowed[0]);
