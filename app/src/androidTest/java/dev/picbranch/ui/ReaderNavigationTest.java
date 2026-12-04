@@ -19,6 +19,8 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.viewpager2.widget.ViewPager2;
 import dev.picbranch.AlbumPresentation;
 import dev.picbranch.DeviceUi;
+import dev.picbranch.Prefs;
+import dev.picbranch.SettingsDefaults;
 import dev.picbranch.ReadingProgress;
 import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.core.Cancel;
@@ -141,6 +143,58 @@ public final class ReaderNavigationTest {
     }
     private void settings(ActivityScenario<GalleryActivity> s,Runnable change){
         s.moveToState(Lifecycle.State.CREATED);change.run();s.moveToState(Lifecycle.State.RESUMED);
+    }
+
+    @Test public void defaultZoomReopensWithItsSelectionAndSupportsCancelAndReset(){
+        Prefs prefs=new Prefs(context);
+        String previousFit=prefs.fit();
+        prefs.setFit("cover");
+        try(ActivityScenario<GalleryActivity> screen=open("A0")){
+            assertMark(screen,"A0");
+            press(screen,"显示与旋转");dialogEntry(screen,"默认缩放");
+            assertZoomOptions(screen,"填满并裁切");
+            screen.recreate();
+            assertZoomOptions(screen,"填满并裁切");
+            pressZoomButton(screen,android.R.id.button2,"取消");
+            waitFor(screen,a->zoomOptions()==null);
+            assertEquals("cover",prefs.fit());
+            assertMark(screen,"A0");
+
+            press(screen,"显示与旋转");dialogEntry(screen,"默认缩放");
+            dialogEntry(screen,"高度占满");
+            waitFor(screen,a->zoomOptions()==null && "height".equals(prefs.fit()));
+            press(screen,"显示与旋转");dialogEntry(screen,"默认缩放");
+            assertZoomOptions(screen,"高度占满");
+            pressZoomButton(screen,android.R.id.button3,SettingsDefaults.LABEL);
+            waitFor(screen,a->zoomOptions()==null && "contain".equals(prefs.fit()));
+            assertMark(screen,"A0");
+        }finally{prefs.setFit(previousFit);}
+    }
+
+    private static ListView zoomOptions(){
+        for(View window:WindowInspector.getGlobalWindowViews()){
+            View match=find(window,v->v instanceof ListView list && list.isShown() && list.getCount()==5
+                    && "适应图".equals(list.getItemAtPosition(0)));
+            if(match instanceof ListView list)return list;
+        }
+        return null;
+    }
+
+    private static void assertZoomOptions(ActivityScenario<GalleryActivity> screen,String checked){
+        waitFor(screen,a->{
+            ListView list=zoomOptions();
+            return list!=null && list.getCheckedItemPosition()>=0
+                    && checked.equals(list.getItemAtPosition(list.getCheckedItemPosition()));
+        });
+    }
+
+    private static void pressZoomButton(ActivityScenario<GalleryActivity> screen,int id,String label){
+        waitFor(screen,a->{
+            ListView list=zoomOptions();
+            if(list==null)return false;
+            View button=list.getRootView().findViewById(id);
+            return button instanceof TextView text && label.contentEquals(text.getText()) && button.performClick();
+        });
     }
 
     @Test public void directFolderReadingKeepsItsRangeAndBookmarkAfterRecreation(){

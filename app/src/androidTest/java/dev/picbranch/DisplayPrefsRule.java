@@ -17,7 +17,8 @@ public final class DisplayPrefsRule implements TestRule {
     private static final String[] KEYS={"home","grid","explorerGrid","viewer","fit","orientation","tapTurn",
             "rememberRotation","negative","monochrome","hue","brightness","homeShowLast","homeShowName",
             "homeShowLocation","homeShowCount","homeCrop","homeColumns","homeShape","homeBackdrop","homeBackdropColor",
-            "homeFieldOrder","homeListDensity","homeThumbnailSpacing","homeShowSource","homeShowRecent","homeShowModified"};
+            "homeFieldOrder","homeListDensity","homeThumbnailSpacing","homeTitleSp","homeDetailSp",
+            "homeShowSource","homeShowRecent","homeShowModified"};
 
     @Override public Statement apply(Statement test, Description description) {
         return new Statement() {
@@ -38,6 +39,7 @@ public final class DisplayPrefsRule implements TestRule {
                                 .remove("homeShowLast").putBoolean("homeShowName",true)
                                 .remove("homeShowLocation").putBoolean("homeShowCount",true).remove("homeFieldOrder")
                                 .remove("homeListDensity").remove("homeThumbnailSpacing").remove("homeShowSource")
+                                .remove("homeTitleSp").remove("homeDetailSp")
                                 .remove("homeShowRecent").remove("homeShowModified")
                                 .putBoolean("homeCrop",true).putInt("homeColumns",2).putString("homeShape","1:1")
                                 .putString("homeBackdrop","theme").putInt("homeBackdropColor",0xff000000)

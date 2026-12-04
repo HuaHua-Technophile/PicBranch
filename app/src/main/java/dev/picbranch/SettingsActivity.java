@@ -3,7 +3,6 @@ package dev.picbranch;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
-import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageButton;
@@ -18,23 +17,7 @@ public final class SettingsActivity extends BranchActivity {
     private ImageButton back;
     private ImageButton searchButton;
     private TopSearch topSearch;
-    private SearchBack searchBack;
     private boolean searching;
-
-    @android.annotation.TargetApi(33)
-    private static final class SearchBack {
-        private final android.window.OnBackInvokedDispatcher dispatcher;
-        private final android.window.OnBackInvokedCallback callback;
-        SearchBack(SettingsActivity activity){
-            dispatcher=activity.getOnBackInvokedDispatcher();
-            callback=activity::closeSearch;
-        }
-        void enable(boolean value){
-            if(value)dispatcher.registerOnBackInvokedCallback(
-                    android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY,callback);
-            else dispatcher.unregisterOnBackInvokedCallback(callback);
-        }
-    }
 
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
@@ -52,7 +35,6 @@ public final class SettingsActivity extends BranchActivity {
         topSearch=new TopSearch(this,settings::search,this::closeSearch);
         frame.header.addView(topSearch,new LinearLayout.LayoutParams(0,target,1));
         topSearch.setVisibility(View.GONE);
-        if(Build.VERSION.SDK_INT>=33)searchBack=new SearchBack(this);
         settings.insets(frame.topInset(),0);
         frame.content.addView(settings,-1,-1);
         frame.header.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->settings.insets(frame.topInset(),0));
@@ -65,7 +47,7 @@ public final class SettingsActivity extends BranchActivity {
         frame.searching(true);
         back.setVisibility(View.GONE);
         searchButton.setVisibility(View.GONE);
-        if(searchBack!=null)searchBack.enable(true);
+        setWindowBackPriority(BackPriority.OVERLAY);
         topSearch.open("搜索设置",query,focus);
     }
 
@@ -79,7 +61,7 @@ public final class SettingsActivity extends BranchActivity {
         back.setVisibility(View.VISIBLE);
         searchButton.setVisibility(View.VISIBLE);
         if(restoreFocus)searchButton.requestFocus();
-        if(searchBack!=null)searchBack.enable(false);
+        setWindowBackPriority(BackPriority.NONE);
     }
 
     @Override public void onBackPressed(){
@@ -96,7 +78,6 @@ public final class SettingsActivity extends BranchActivity {
         settings.activityResult(request,result,data);
     }
     @Override protected void onDestroy(){
-        if(searching && searchBack!=null)searchBack.enable(false);
         if(settings!=null)settings.dispose();
         super.onDestroy();
     }

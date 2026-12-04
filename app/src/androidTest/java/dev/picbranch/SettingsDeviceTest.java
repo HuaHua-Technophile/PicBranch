@@ -2,6 +2,7 @@ package dev.picbranch;
 
 import static org.junit.Assert.*;
 import android.content.Context;
+import android.content.Intent;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -14,6 +15,9 @@ import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SdkSuppress;
+import dev.picbranch.core.Entry;
+import dev.picbranch.ui.VideoActivity;
+import java.util.UUID;
 import java.util.function.Predicate;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -76,7 +80,37 @@ public class SettingsDeviceTest {
         }
     }
 
-    private static void choose(ActivityScenario<SettingsActivity> screen,String setting,String option) {
+    @Test public void videoSpeedCanCancelAndResetBeforePlaybackIsReady() throws Exception {
+        Context context=ApplicationProvider.getApplicationContext();
+        Entry entry=new Entry("missing","测试.mp4","video/mp4",false,0,0);
+        Intent intent=VideoActivity.openIntent(context,"local."+UUID.randomUUID(),entry).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        DeviceUi.foreground();
+        try(ActivityScenario<VideoActivity> screen=ActivityScenario.launch(intent)){
+            choose(screen,"倍速 1×","1.5×");
+            screen.recreate();
+            clickSpeedControl(screen);
+            screen.onActivity(a->{
+                View root=dialog(v->text(v,"播放倍速")!=null && find(v,t->t instanceof ListView)!=null);
+                ListView options=(ListView)find(root,t->t instanceof ListView);
+                assertEquals("1.5×",options.getItemAtPosition(options.getCheckedItemPosition()));
+                assertTrue(text(root,"取消").performClick());
+            });
+            clickSpeedControl(screen);
+            screen.onActivity(a->{
+                View root=dialog(v->text(v,"播放倍速")!=null && text(v,SettingsDefaults.LABEL)!=null);
+                assertTrue(text(root,SettingsDefaults.LABEL).performClick());
+            });
+            screen.onActivity(a->assertNotNull(text(a.getWindow().getDecorView(),"倍速 1×")));
+        }
+    }
+
+    private static void clickSpeedControl(ActivityScenario<VideoActivity> screen){
+        await(screen,"倍速弹窗关闭",()->dialog(v->text(v,"播放倍速")!=null)==null);
+        screen.onActivity(a->clickRow(a.getWindow().getDecorView(),"倍速 1.5×"));
+        await(screen,"倍速弹窗打开",()->dialog(v->text(v,"播放倍速")!=null && find(v,t->t instanceof ListView)!=null)!=null);
+    }
+
+    private static void choose(ActivityScenario<?> screen,String setting,String option) {
         screen.onActivity(a -> clickRow(a.getWindow().getDecorView(),setting));
         await(screen,setting,() -> dialog(v -> find(v,t -> t instanceof ListView)!=null)!=null);
         screen.onActivity(a -> {
@@ -118,7 +152,7 @@ public class SettingsDeviceTest {
         }
         return null;
     }
-    private static void await(ActivityScenario<SettingsActivity> screen,String name,
+    private static void await(ActivityScenario<?> screen,String name,
                               java.util.function.BooleanSupplier present) {
         long until=SystemClock.uptimeMillis()+5000;
         boolean[] ok={false};

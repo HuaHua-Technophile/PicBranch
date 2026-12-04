@@ -54,29 +54,6 @@ public final class MainActivity extends BranchActivity {
     private int returnTab=HomeNavigation.SYSTEM;
     private SettingsPanel settings;
     private View activePage;
-    private PageBack pageBack;
-
-    @android.annotation.TargetApi(33)
-    private static final class PageBack {
-        private final android.window.OnBackInvokedDispatcher dispatcher;
-        private final android.window.OnBackInvokedCallback callback;
-        private int priority=-1;
-        PageBack(MainActivity activity){
-            dispatcher=activity.getOnBackInvokedDispatcher();
-            callback=activity::onBackPressed;
-        }
-        void update(boolean searching,boolean settings){
-            int next=searching?android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY:
-                    settings?android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT:-1;
-            if(priority==next)return;
-            if(priority>=0)dispatcher.unregisterOnBackInvokedCallback(callback);
-            priority=next;
-            if(searching)dispatcher.registerOnBackInvokedCallback(
-                    android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY,callback);
-            else if(settings)dispatcher.registerOnBackInvokedCallback(
-                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,callback);
-        }
-    }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -114,7 +91,6 @@ public final class MainActivity extends BranchActivity {
         settings=new SettingsPanel(this,state==null?null:state.getBundle("home.settings"),shelf::presentationChanged);
         frame.content.addView(settings,-1,-1);
         navigation=new HomeNavigation(this);frame.addDock(navigation);
-        if(Build.VERSION.SDK_INT>=33)pageBack=new PageBack(this);
         RecyclerView.OnScrollListener scroll=new RecyclerView.OnScrollListener(){
             @Override public void onScrolled(RecyclerView view,int dx,int dy){if(!searching)navigation.scroll(view,dy);}
         };
@@ -218,7 +194,7 @@ public final class MainActivity extends BranchActivity {
         else shelf.search(query);
     }
     private void updateBack(){
-        if(pageBack!=null)pageBack.update(searching,tab==HomeNavigation.SETTINGS);
+        setWindowBackPriority(searching?BackPriority.OVERLAY:tab==HomeNavigation.SETTINGS?BackPriority.PAGE:BackPriority.NONE);
     }
     private boolean savedLibraryPromptNeeded() {
         return !askingForPhotos && sources.libraryAccess()==Sources.LibraryAccess.NONE &&
@@ -285,7 +261,6 @@ public final class MainActivity extends BranchActivity {
     }
     @Override protected void onDestroy() {
         if(headerMotion!=null)headerMotion.cancel();
-        if(pageBack!=null)pageBack.update(false,false);
         if(appearanceDialog!=null)appearanceDialog.dismiss();
         if (connectionDialog != null) connectionDialog.dismiss();
         if (addDialog != null) addDialog.dismiss();

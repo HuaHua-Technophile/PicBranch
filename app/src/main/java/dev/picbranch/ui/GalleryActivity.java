@@ -1,8 +1,7 @@
 package dev.picbranch.ui;
 
+import dev.picbranch.DefaultZoomChoice;
 import dev.picbranch.DialogChoice;
-import dev.picbranch.SettingsDefaults;
-import dev.picbranch.SettingsIllustrations;
 
 import dev.picbranch.BranchActivity;
 import dev.picbranch.GlassPane;
@@ -104,10 +103,11 @@ public final class GalleryActivity extends BranchActivity {
     private long captionRevision=-1;
     private TextView caption;
     private ProgressBar slideProgress;
-    private AlertDialog readerDialog,renderDialog,menuDialog,deleteDialog;
+    private AlertDialog readerDialog,renderDialog,zoomDialog,menuDialog,deleteDialog;
     private String pendingDeleteKey,pendingDeleteId;
     private boolean deleting;
-    private boolean reopenReader,reopenRender;
+    private boolean reopenReader,reopenRender,reopenZoom;
+    private final Runnable restoreZoomOnFrame=this::restoreZoomDialog;
     private boolean mediaPaused;
     private static final int DELETE_SYSTEM=713, DELETE_PERMISSION=714;
     private static final class Session {
@@ -152,24 +152,6 @@ public final class GalleryActivity extends BranchActivity {
     private Saved returnedPhoto;
     private String zoomId;
     private float[] savedZoom;
-    private PredictiveBack systemBack;
-
-    @android.annotation.TargetApi(33)
-    private static final class PredictiveBack {
-        final android.window.OnBackInvokedDispatcher dispatcher;
-        final android.window.OnBackInvokedCallback callback;
-        boolean enabled;
-        PredictiveBack(GalleryActivity activity) {
-            dispatcher = activity.getOnBackInvokedDispatcher();
-            callback = activity::onBackPressed;
-        }
-        void setEnabled(boolean active) {
-            if (enabled == active) return;
-            enabled = active;
-            if (active) dispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
-            else dispatcher.unregisterOnBackInvokedCallback(callback);
-        }
-    }
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -231,6 +213,7 @@ public final class GalleryActivity extends BranchActivity {
             }
             resumeSlideshow=saved.getBoolean("sliding");
             reopenReader=saved.getBoolean("readerDialog");reopenRender=saved.getBoolean("renderDialog");
+            reopenZoom=saved.getBoolean("zoomDialog");
         }
         appliedOrientation=saved==null?null:saved.getString("orientationPref");
         requestedId=saved==null?getIntent().getStringExtra("openId"):saved.getString("pendingOpen");
@@ -244,7 +227,6 @@ public final class GalleryActivity extends BranchActivity {
                 runOnUiThread(() -> { if (!destroyed) { sourceName = label; refreshChrome(); } });
             });
         }
-        if (android.os.Build.VERSION.SDK_INT >= 33) systemBack = new PredictiveBack(this);
         PhotoRequests.install(this);
         images = Glide.with(this);
         rows = ordered?new PageWindow((offset,limit)->catalog.browsePhotos(key,browseParent,browseDirect,browseOrder,browseDescending,
@@ -658,12 +640,11 @@ public final class GalleryActivity extends BranchActivity {
     private void changeLayout() {
         if (!viewer) { prefs.setGrid(listMode?"grid":"list"); applyPreferences(); return; }
         menuDialog=Appearance.dialog(this).setTitle("看图工具").setItems(
-            new String[]{"阅读与导航","默认缩放","向左旋转 90°","向右旋转 90°","应用设置",
+            new String[]{"阅读与导航",DefaultZoomChoice.TITLE,"向左旋转 90°","向右旋转 90°","应用设置",
                 playback.playing()?"暂停幻灯片":"播放幻灯片","高级画质","删除这张图片"},(d,i)->{
                 switch(i) {
                     case 0 -> showReaderSettings();
-                    case 1 -> choice("默认缩放",new String[]{"适应图","填满并裁切","拉伸全屏","宽度占满","高度占满"},
-                            new String[]{"contain","cover","stretch","width","height"},fitMode,prefs::setFit);
+                    case 1 -> showDefaultZoom();
                     case 2,3 -> rotate(i==2?-90:90);
                     case 4 -> startActivity(new Intent(this,SettingsActivity.class));
                     case 5 -> {playback.toggle();refreshChrome();}
@@ -681,14 +662,20 @@ public final class GalleryActivity extends BranchActivity {
         if(renderDialog!=null && renderDialog.isShowing())return;
         renderDialog=RenderSettings.show(this,renderOptions,this::applyPreferences);
     }
-    private void choice(String title,String[] names,String[] values,String current,java.util.function.Consumer<String> save) {
-        java.util.function.IntConsumer choose=index->{save.accept(values[index]);applyPreferences();};
-        var builder=Appearance.dialog(this).setTitle(title).setNegativeButton("取消",null)
-                .setNeutralButton(SettingsDefaults.LABEL,(dialog,button)->choose.accept(0));
-        menuDialog=DialogChoice.options(builder,names,java.util.Arrays.asList(values).indexOf(current),
-                (dialog,which)->{ dialog.dismiss();choose.accept(which); },i->SettingsIllustrations.zoom(this,values[i])).show();
-        Appearance.styleDialog(this,menuDialog);
+    private void showDefaultZoom(){
+        if(showing(zoomDialog))return;
+        AlertDialog dialog=DefaultZoomChoice.create(this,prefs.fit(),value->{prefs.setFit(value);applyPreferences();});
+        zoomDialog=dialog;
+        dialog.setOnDismissListener(closed->{if(zoomDialog==dialog)zoomDialog=null;});
+        DialogChoice.show(this,dialog);
     }
+    private void restoreZoomDialog(){
+        if(!reopenZoom || destroyed || isFinishing() || !viewer)return;
+        reopenZoom=false;
+        if(!reopenAdjustment && !showing(readerDialog) && !showing(renderDialog) && !showing(adjustmentDialog)
+                && !showing(menuDialog) && !showing(deleteDialog))showDefaultZoom();
+    }
+    private static boolean showing(AlertDialog dialog){return dialog!=null && dialog.isShowing();}
     private int angle(String id) {
         if (id==null) return 0;
         if (prefs.rememberRotation()) return prefs.rotation(key,id);
@@ -959,6 +946,10 @@ public final class GalleryActivity extends BranchActivity {
         mountReader(displayPage);
         if(displayPage && reopenReader){reopenReader=false;root.post(()->{if(!destroyed && viewer)showReaderSettings();});}
         if(displayPage && reopenRender){reopenRender=false;root.post(()->{if(!destroyed && viewer)showRenderSettings();});}
+        if(displayPage && reopenZoom){
+            root.removeCallbacks(restoreZoomOnFrame);
+            root.post(restoreZoomOnFrame);
+        }
         if (displayPage && reopenAdjustment) {
             root.post(()->{ if(reopenAdjustment && !destroyed && !isFinishing() && viewer) {
                 reopenAdjustment=false; adjustments();
@@ -978,7 +969,7 @@ public final class GalleryActivity extends BranchActivity {
                     getWindow().setColorMode(android.content.pm.ActivityInfo.COLOR_MODE_DEFAULT);
             }
         }
-        if (systemBack != null) systemBack.setEnabled(displayPage);
+        setWindowBackPriority(displayPage?BackPriority.PAGE:BackPriority.NONE);
         gridPane.setVisibility(reading ? View.GONE : View.VISIBLE);
         if(!reading)positionGrid();
         pager.setVisibility(displayPage&&!continuous()?View.VISIBLE:View.GONE);
@@ -1146,6 +1137,7 @@ public final class GalleryActivity extends BranchActivity {
         out.putInt("streamOffset",streamOffset);
         out.putBoolean("readerDialog",readerDialog!=null && readerDialog.isShowing());
         out.putBoolean("renderDialog",renderDialog!=null && renderDialog.isShowing());
+        out.putBoolean("zoomDialog",reopenZoom || showing(zoomDialog));
         out.putString("deleteKey",pendingDeleteKey);out.putString("deleteId",pendingDeleteId);
         out.putBoolean("deleteInFlight",session.deletion.busy());
         out.putBoolean("sliding",resumeSlideshow || playback.playing());
@@ -1173,10 +1165,10 @@ public final class GalleryActivity extends BranchActivity {
     @Override protected void onDestroy() {
         destroyed = true;
         if(root!=null)root.removeCallbacks(recordOnFrame);
+        if(root!=null)root.removeCallbacks(restoreZoomOnFrame);
         if(playback!=null)playback.close();
-        for(AlertDialog dialog:new AlertDialog[]{readerDialog,renderDialog,menuDialog,deleteDialog})if(dialog!=null)dialog.dismiss();
+        for(AlertDialog dialog:new AlertDialog[]{readerDialog,renderDialog,zoomDialog,menuDialog,deleteDialog})if(dialog!=null)dialog.dismiss();
         if(adjustmentDialog!=null) adjustmentDialog.dismiss();
-        if (systemBack != null) systemBack.setEnabled(false);
         if (catalog != null) catalog.unlisten(changes);
         if (rows != null) rows.close();
         if (dimensions!=null) dimensions.close();

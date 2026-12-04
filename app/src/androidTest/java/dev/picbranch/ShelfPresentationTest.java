@@ -206,6 +206,12 @@ public final class ShelfPresentationTest {
                 assertTrue(details.contains("SMB 共享"));
                 assertTrue(details.contains("最新影像 "));
                 assertTrue(details.contains("修改 "));
+                prefs.setHomeTitleSp(18);prefs.setHomeDetailSp(15);
+                adapter[0].configure(false);
+            });
+            waitUi(lifecycle,()->holder(list[0],0)!=null&&styled(holder(list[0],0).title,17));
+            lifecycle.onActivity(a->{
+                assertSize(holder(list[0],0).count,14);
                 adapter[0].select(true);
             });
             waitUi(lifecycle,()->holder(list[0],0)!=null && system.key.equals(holder(list[0],0).itemView.getTag()));
@@ -217,6 +223,7 @@ public final class ShelfPresentationTest {
                 assertEquals(List.of("17张",system.location,"Camera"),visibleFields(row));
                 adapter[0].select(false);
                 prefs.setHomeDensity(DisplayDensity.ROOMY);
+                prefs.setHomeTitleSp(15);prefs.setHomeDetailSp(12);
                 prefs.setHomeShowName(false);
                 adapter[0].configure(false);
             });
@@ -275,6 +282,11 @@ public final class ShelfPresentationTest {
     private static void assertSize(android.widget.TextView view,int sp){
         assertEquals(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,sp,view.getResources().getDisplayMetrics()),
                 view.getTextSize(),.5f);
+    }
+
+    private static boolean styled(android.widget.TextView view,int sp){
+        return Math.abs(view.getTextSize()-TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,sp,
+                view.getResources().getDisplayMetrics()))<.5f;
     }
     private static int size(Context c,int dp){return Math.round(c.getResources().getDisplayMetrics().density*dp);}
     private static ShelfAlbums.AlbumHolder holder(RecyclerView list,int pos){

@@ -143,8 +143,7 @@ final class SettingsPanel extends ScrollView {
         section("看图");
         panel("阅读与导航",()->ReaderSettings.show(host,new ReaderOptions(host),this::syncShortcut),restore,
                 "胶片带","进度条","分页","阅读排版","横向连续","纵向连续","手势","幻灯片","随机");
-        choice(body,"默认缩放",Prefs.FIT,new String[]{"适应图","填满并裁切","拉伸全屏","宽度占满","高度占满"},
-                prefs::fit,prefs::setFit,restore,0,i->SettingsIllustrations.zoom(host,Prefs.FIT[i]));
+        defaultZoom(restore);
         choice("屏幕方向",Prefs.ORIENTATION,new String[]{"跟随系统","固定竖屏","固定横屏"},
                 prefs::orientation,prefs::setOrientation,restore,0);
         ReaderOptions navigation=new ReaderOptions(host);
@@ -353,16 +352,20 @@ final class SettingsPanel extends ScrollView {
             try {
                 host.startActivityForResult(new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*"), BACKGROUND_PHOTO);
                 return;
-            } catch (ActivityNotFoundException unavailable) {
+            } catch (ActivityNotFoundException | SecurityException unavailable) {
                 // Some systems do not provide the photo picker. Use the document picker below.
             }
         }
+        chooseDocument("image/*",BACKGROUND_PHOTO,"此设备无法打开系统图片选择器");
+    }
+
+    private void chooseDocument(String type,int request,String unavailableMessage){
+        Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType(type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try {
-            Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType("image/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            host.startActivityForResult(pick, BACKGROUND_PHOTO);
-        } catch (ActivityNotFoundException unavailable) {
-            Toast.makeText(host, "此设备无法打开系统图片选择器", Toast.LENGTH_LONG).show();
+            host.startActivityForResult(pick,request);
+        } catch (ActivityNotFoundException | SecurityException unavailable) {
+            Toast.makeText(host,unavailableMessage,Toast.LENGTH_LONG).show();
         }
     }
 
@@ -382,8 +385,7 @@ final class SettingsPanel extends ScrollView {
         String[] values={"system","serif","monospace","custom"};
         AlertDialog dialog=Appearance.dialog(host).setTitle(FONT_TITLE).setItems(names,(d,i)->{
             if(i==names.length-1){
-                Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
-                host.startActivityForResult(pick,FONT_FILE);
+                chooseDocument("*/*",FONT_FILE,"此设备无法打开系统文件选择器");
             }else{
                 UiFonts.select(host,values[i]);fontLabel();UiFonts.refresh(host.getWindow());
             }
@@ -428,6 +430,19 @@ final class SettingsPanel extends ScrollView {
     private void searchable(View row,String title,String... keywords){
         currentSection.rows.add(new Setting(row,title,String.join(" ",keywords)));
     }
+
+    private void defaultZoom(String restore){
+        String name=DefaultZoomChoice.TITLE;
+        LinearLayout line=row(label(host,name,16,R.color.pb_text));
+        searchable(line,name,DefaultZoomChoice.labels());
+        TextView current=label(host,DefaultZoomChoice.label(prefs.fit()),14,R.color.pb_secondary);
+        line.addView(current);
+        line.setOnClickListener(v->showChoice(name,DefaultZoomChoice.create(host,prefs.fit(),value->{
+            prefs.setFit(value);
+            current.setText(DefaultZoomChoice.label(value));
+        })));
+        if(name.equals(restore))reopen=line;
+    }
     private void choice(String name,String[] codes,String[] names,Supplier<String> get,
                         Consumer<String> set,String restore,int defaultIndex) {
         choice(body,name,codes,names,get,set,restore,defaultIndex);
@@ -444,19 +459,17 @@ final class SettingsPanel extends ScrollView {
         line.addView(current);
         current.setText(names[Arrays.asList(codes).indexOf(get.get())]);
         java.util.function.IntConsumer choose=index->{set.accept(codes[index]);current.setText(names[index]);};
-        line.setOnClickListener(v -> {
-            openChoice=name;
-            AlertDialog.Builder builder=Appearance.dialog(host).setTitle(name).setNegativeButton("取消",null)
-                    .setNeutralButton(SettingsDefaults.LABEL,(d,button)->choose.accept(defaultIndex));
-            AlertDialog dialog=DialogChoice.options(builder,names,Arrays.asList(codes).indexOf(get.get()),(d,i)->{
-                d.dismiss();choose.accept(i);
-            },previews).create();
-            activeDialog=dialog;
-            dialog.setOnDismissListener(d -> { openChoice=null; activeDialog=null; });
-            dialog.show();
-            Appearance.styleDialog(host,dialog);
-        });
+        line.setOnClickListener(v->showChoice(name,DialogChoice.create(host,name,names,
+                Arrays.asList(codes).indexOf(get.get()),defaultIndex,choose,previews)));
         if (name.equals(restore)) reopen=line;
+    }
+
+    private void showChoice(String name,AlertDialog dialog){
+        openChoice=name;activeDialog=dialog;
+        dialog.setOnDismissListener(closed->{
+            if(activeDialog==dialog){openChoice=null;activeDialog=null;}
+        });
+        DialogChoice.show(host,dialog);
     }
     private LinearLayout row(TextView title) {
         return row(body,title);

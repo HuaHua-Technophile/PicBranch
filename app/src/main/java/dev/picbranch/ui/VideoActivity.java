@@ -23,6 +23,7 @@ import android.widget.TextView;
 import dev.picbranch.App;
 import dev.picbranch.Appearance;
 import dev.picbranch.BranchActivity;
+import dev.picbranch.DialogChoice;
 import dev.picbranch.R;
 import dev.picbranch.core.Entry;
 import java.io.IOException;
@@ -36,6 +37,7 @@ public final class VideoActivity extends BranchActivity {
     private static final ExecutorService IO=Executors.newFixedThreadPool(2);
     private static final float[] RATES={.5f,.75f,1f,1.25f,1.5f,2f};
     private static final String[] RATE_LABELS={"0.5×","0.75×","1×","1.25×","1.5×","2×"};
+    private static final int NORMAL_RATE=2;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final Runnable tick=this::refreshProgress;
     private String source,id;
@@ -47,7 +49,7 @@ public final class VideoActivity extends BranchActivity {
     private OpenVideo video;
     private Future<?> opening;
     private boolean visible,prepared,scrubbing,wantsPlay=true,atEnd;
-    private int generation,position,rate=2,appliedRate=2,seekTarget=-1;
+    private int generation,position,rate=NORMAL_RATE,appliedRate=NORMAL_RATE,seekTarget=-1;
 
     public static Intent openIntent(Context context,String source,Entry entry){
         return new Intent(context,VideoActivity.class).putExtra("source",source)
@@ -62,7 +64,7 @@ public final class VideoActivity extends BranchActivity {
         if(state!=null){
             position=state.getInt("position");
             wantsPlay=state.getBoolean("playing");
-            rate=Math.max(0,Math.min(RATES.length-1,state.getInt("rate",2)));
+            rate=Math.max(0,Math.min(RATES.length-1,state.getInt("rate",NORMAL_RATE)));
         }
         Appearance.systemBars(this,false);
         LinearLayout root=new LinearLayout(this);
@@ -196,7 +198,7 @@ public final class VideoActivity extends BranchActivity {
             return;
         }
         video=next;
-        appliedRate=2;
+        appliedRate=NORMAL_RATE;
         MediaPlayer player=next.player;
         if(surface.getHolder().getSurface().isValid())player.setDisplay(surface.getHolder());
         player.setScreenOnWhilePlaying(true);
@@ -270,14 +272,17 @@ public final class VideoActivity extends BranchActivity {
     }
 
     private void chooseSpeed(){
-        speedDialog=Appearance.dialog(this).setTitle("播放倍速").setSingleChoiceItems(RATE_LABELS,rate,(dialog,item)->{
-            rate=item;
-            updateSpeedLabel();
-            if(prepared && video!=null)try {
-                if(video.player.isPlaying())applySpeed();
-            } catch(IllegalStateException stopped){showError();}
-            dialog.dismiss();
-        }).show();
+        if(speedDialog!=null && speedDialog.isShowing())return;
+        speedDialog=DialogChoice.create(this,"播放倍速",RATE_LABELS,rate,NORMAL_RATE,this::changeSpeed,null);
+        DialogChoice.show(this,speedDialog);
+    }
+
+    private void changeSpeed(int item){
+        rate=item;
+        updateSpeedLabel();
+        if(prepared && video!=null)try {
+            if(video.player.isPlaying())applySpeed();
+        } catch(IllegalStateException stopped){showError();}
     }
 
     private void applySpeed(){

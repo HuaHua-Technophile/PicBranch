@@ -16,10 +16,12 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.ListView;
 import android.widget.Switch;
 import android.widget.TextView;
 import androidx.lifecycle.Lifecycle;
 import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.filters.SdkSuppress;
@@ -31,6 +33,7 @@ import dev.picbranch.ui.GalleryActivity;
 import dev.picbranch.ui.UiImageFixture;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
@@ -261,13 +264,16 @@ public final class ExplorerNavigationTest {
         boolean priorVideos=display.includeVideos();
         boolean priorOverlay=display.thumbnailOverlay();
         ThumbnailSpacing priorSpacing=display.savedSpacing();
+        List<ExplorerDisplay.Field> priorOrder=display.fieldOrder();
+        List<ExplorerDisplay.Field> initialOrder=DisplayFieldOrder.decode(ExplorerDisplay.DEFAULT_FIELD_ORDER,
+                "EXTENSION,MODIFIED,LOCATION");
         String sub="slice";
         byte[] png=UiImageFixture.png(0xff408560,120,80);
         UiImageFixture.install(ctx,key,new AtomicReference<>(png));
         new Prefs(ctx).setExplorerGrid("list");
         display.save(Set.of(ExplorerDisplay.Field.EXTENSION,ExplorerDisplay.Field.MODIFIED,ExplorerDisplay.Field.CREATED,
                 ExplorerDisplay.Field.TAKEN,ExplorerDisplay.Field.LOCATION),
-                18,14,false,3,DisplayDensity.STANDARD,ThumbnailRatio.SQUARE,true,null);
+                18,14,false,3,DisplayDensity.STANDARD,ThumbnailRatio.SQUARE,true,null,initialOrder);
         try(Index db=new Index(ctx)){
             db.scan(key,new Source(){
                 @Override public String root(){return "root";}
@@ -307,8 +313,14 @@ public final class ExplorerNavigationTest {
                     await(screen,"默认遍历仅列图片",a->recycler(a).getAdapter().getItemCount()==1 &&
                             action(a,"风景.png，图片")!=null && action(a,"短片.mp4，视频")==null && action(a,"说明.txt，文本文档")==null);
                     screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
+                    moveLocationUp(screen);
+                    screen.onActivity(a->assertTrue(dialogText("取消").performClick()));
+                    await(screen,"取消字段排序",a->dialogText("应用")==null);
+                    assertEquals(initialOrder,display.fieldOrder());
+                    screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
                     await(screen,"遍历显示设置可编辑",a->dialogText("画册显示视频") instanceof Switch &&
                             dialogText("应用")!=null && dialogText("4 列")!=null && dialogText("紧凑")!=null);
+                    moveLocationUp(screen);
                     screen.onActivity(a->{
                         Switch videos=(Switch)dialogText("画册显示视频");
                         assertFalse(videos.isChecked());videos.setChecked(true);
@@ -326,6 +338,12 @@ public final class ExplorerNavigationTest {
                     await(screen,"开启后同一范围混显视频",a->recycler(a).getAdapter().getItemCount()==3 &&
                             action(a,"遍历媒体")!=null && action(a,"短片.mp4，视频，位置：当前文件夹")!=null &&
                             action(a,"深层.mp4，视频，位置：子目录")!=null && action(a,"说明.txt，文本文档")==null);
+                    assertEquals(ExplorerDisplay.Field.LOCATION,display.fieldOrder().get(1));
+                    screen.onActivity(a->{
+                        View video=action(a,"深层.mp4，视频，位置：子目录");
+                        assertNotNull("路径按保存顺序插入图文详情",find(video,v->v instanceof TextView text &&
+                                text.getText().toString().startsWith(".mp4 · 子目录 · 修改 ")));
+                    });
                     screen.onActivity(a->assertTrue(action(a,"返回文件夹展示").performClick()));
                     await(screen,"返回目录仍可浏览普通文件",a->recycler(a).getAdapter().getItemCount()==4 &&
                             action(a,"说明.txt，文本文档")!=null);
@@ -368,9 +386,10 @@ public final class ExplorerNavigationTest {
                             hasThumbnailRatio(a,ThumbnailRatio.PORTRAIT) && gridStyle(a,ThumbnailSpacing.EXTRA_NARROW,18));
                     screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
                     await(screen,"资源管理器提供当前面板重置",a->dialogText(SettingsDefaults.LABEL)!=null);
+                    screen.onActivity(a->assertTrue(dialogText(SettingsDefaults.LABEL).performClick()));
+                    await(screen,"字段和缩略图设置重新布局为默认值",a->dialogText("文字叠在缩略图上") instanceof Switch option
+                            && option.isChecked());
                     screen.onActivity(a->{
-                        assertTrue(dialogText(SettingsDefaults.LABEL).performClick());
-                        assertTrue(((Switch)dialogText("文字叠在缩略图上")).isChecked());
                         assertTrue(dialogText("取消").performClick());
                         assertFalse(display.thumbnailOverlay());
                         assertEquals(ThumbnailSpacing.EXTRA_NARROW,display.thumbnailSpacing());
@@ -384,9 +403,33 @@ public final class ExplorerNavigationTest {
                     await(screen,"应用后恢复默认缩略图布局",a->onThumbnail(a,"风景.png") && hasThumbnailRatio(a,ThumbnailRatio.SQUARE)
                             && gridStyle(a,ThumbnailSpacing.NONE,13));
                     assertEquals(ExplorerDisplay.DEFAULT_FIELDS,display.fields());
+                    assertEquals(ExplorerDisplay.DEFAULT_FIELD_ORDER,display.fieldOrder());
                 }
             }finally{db.clear(key);}
-        }finally{display.save(priorFields,priorTitle,priorDetails,priorVideos,priorColumns,priorDensity,priorRatio,priorOverlay,priorSpacing);}
+        }finally{display.save(priorFields,priorTitle,priorDetails,priorVideos,priorColumns,priorDensity,priorRatio,priorOverlay,priorSpacing,priorOrder);}
+    }
+
+    private static void moveLocationUp(ActivityScenario<ExplorerActivity> screen){
+        await(screen,"显示共享字段排序控件",a->dialogView(v->v instanceof DisplayFieldOptions<?>)!=null);
+        screen.onActivity(a->{
+            RecyclerView fields=(RecyclerView)dialogView(v->v instanceof DisplayFieldOptions<?>);
+            ((LinearLayoutManager)fields.getLayoutManager()).scrollToPositionWithOffset(1,0);
+        });
+        await(screen,"所在目录排序手柄",a->dialogView(v->"所在目录，排序".equals(v.getContentDescription()))!=null);
+        screen.onActivity(a->assertTrue(dialogView(v->"所在目录，排序".equals(v.getContentDescription())).performClick()));
+        await(screen,"打开所在目录排序菜单",a->dialogText("所在目录排序")!=null && dialogText("上移")!=null);
+        screen.onActivity(a->{
+            View option=dialogText("上移");
+            ListView choices=(ListView)option.getParent();
+            int index=choices.getPositionForView(option);
+            assertTrue(choices.performItemClick(option,index,choices.getItemIdAtPosition(index)));
+        });
+        await(screen,"字段移动后返回设置",a->dialogText("所在目录排序")==null);
+        screen.onActivity(a->{
+            RecyclerView fields=(RecyclerView)dialogView(v->v instanceof DisplayFieldOptions<?>);
+            ((LinearLayoutManager)fields.getLayoutManager()).scrollToPositionWithOffset(0,0);
+        });
+        await(screen,"排序后回到显示设置顶部",a->dialogText("画册显示视频")!=null);
     }
 
     private static boolean onThumbnail(ExplorerActivity activity,String filename){
@@ -471,6 +514,12 @@ public final class ExplorerNavigationTest {
                         .putExtra("key",key).putExtra("label","搜索样片").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))){
                     await(screen,"资源管理器基础目录",a->recycler(a).getAdapter().getItemCount()==4 &&
                             action(a,"说明目录，文件夹")!=null && action(a,"搜索")!=null);
+                    screen.onActivity(a->assertTrue(action(a,"排序方式").performClick()));
+                    await(screen,"在资源管理器打开排序弹窗",a->dialogText("恢复默认值")!=null && dialogText("应用")!=null);
+                    screen.moveToState(Lifecycle.State.CREATED);
+                    screen.moveToState(Lifecycle.State.RESUMED);
+                    await(screen,"离开时关闭排序，恢复后显示原目录",a->dialogText("应用")==null && a.hasWindowFocus()
+                            && recycler(a).getAdapter().getItemCount()==4 && action(a,"搜索")!=null);
                     screen.onActivity(a->{
                         assertTrue(action(a,"搜索").performClick());
                         EditText input=a.findViewById(R.id.pb_search_input);
@@ -573,8 +622,11 @@ public final class ExplorerNavigationTest {
         return null;
     }
     private static View dialogText(String label){
+        return dialogView(v->v instanceof TextView text && label.contentEquals(text.getText()));
+    }
+    private static View dialogView(Predicate<View> test){
         for(View root:WindowInspector.getGlobalWindowViews()){
-            View found=find(root,v->v instanceof TextView text && label.contentEquals(text.getText()));
+            View found=find(root,test);
             if(found!=null)return found;
         }
         return null;

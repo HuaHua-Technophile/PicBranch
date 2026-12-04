@@ -2,6 +2,7 @@ package dev.picbranch;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.graphics.Typeface;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -29,6 +30,14 @@ final class HomeDisplayOptions {
     private static HomeFieldOptions options(Activity a,Prefs p,Runnable changed){
         LinearLayout body=new LinearLayout(a);
         body.setOrientation(LinearLayout.VERTICAL);
+        TextView sampleTitle=sample(a,"山海画册",R.color.pb_text);
+        sampleTitle.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        TextView sampleDetail=sample(a,"12 张图片 · 本地文件夹",R.color.pb_secondary);
+        Runnable refreshSample=()->{
+            boolean grid="albums".equals(p.home());
+            sampleTitle.setTextSize(DisplayTextSize.NAME.homeSp(p.homeTitleSp(),p.homeDensity(),grid,p.homeColumns()));
+            sampleDetail.setTextSize(DisplayTextSize.DETAIL.homeSp(p.homeDetailSp(),p.homeDensity(),grid,p.homeColumns()));
+        };
         LinearLayout spacing=new LinearLayout(a);
         spacing.setOrientation(LinearLayout.VERTICAL);
         var spacingChoices=DisplayChoiceRow.spacing(spacing,p.homeThumbnailSpacing(),value->{
@@ -36,14 +45,9 @@ final class HomeDisplayOptions {
             changed.run();
         });
 
-        DisplayChoiceRow.density(body,"画册显示密度",p.homeDensity(),density->{
-            p.setHomeDensity(density);
-            DisplayChoiceRow.select(spacingChoices,p.homeThumbnailSpacing().ordinal());
-            changed.run();
-        });
-
         DisplayChoiceRow.columns(body,p.homeColumns(),count->{
             p.setHomeColumns(count);
+            refreshSample.run();
             changed.run();
         });
 
@@ -65,6 +69,32 @@ final class HomeDisplayOptions {
                 });
         body.addView(fill,-1,-2);
 
+        DisplayChoiceRow.density(body,"列表显示密度",p.homeDensity(),density->{
+            p.setHomeDensity(density);
+            DisplayChoiceRow.select(spacingChoices,p.homeThumbnailSpacing().ordinal());
+            refreshSample.run();
+            changed.run();
+        });
+        DisplayTextSize.NAME.addTo(body,p.homeTitleSp(),size->{
+            p.setHomeTitleSp(size);refreshSample.run();changed.run();
+        });
+        DisplayTextSize.DETAIL.addTo(body,p.homeDetailSp(),size->{
+            p.setHomeDetailSp(size);refreshSample.run();changed.run();
+        });
+        LinearLayout preview=new LinearLayout(a);
+        preview.setOrientation(LinearLayout.VERTICAL);
+        preview.setPadding(dp(a,12),dp(a,6),dp(a,12),dp(a,6));
+        preview.setBackground(GlassPane.surface(a,10,GlassPane.Layer.CONTROL));
+        preview.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        preview.addView(sampleTitle,-1,-2);preview.addView(sampleDetail,-1,-2);
+        LinearLayout.LayoutParams sampleBox=new LinearLayout.LayoutParams(-1,-2);
+        sampleBox.topMargin=dp(a,8);
+        body.addView(preview,sampleBox);
+        refreshSample.run();
+        TextView sizing=sample(a,"预设对应标准列表字号，样例按当前视图显示。",R.color.pb_secondary);
+        sizing.setTextSize(13);
+        body.addView(sizing);
+
         DisplayChoiceRow.heading(body,"画册展示字段");
         TextView hint=new TextView(a);
         hint.setText("默认显示名称和数量。按住右侧手柄拖动排序，部分字段仅用于列表。");
@@ -74,6 +104,12 @@ final class HomeDisplayOptions {
         HomeFieldOptions options=new HomeFieldOptions(a,body,p,changed,dp(a,DisplayChoiceRow.HORIZONTAL_INSET_DP));
         options.requestFocus();
         return options;
+    }
+
+    private static TextView sample(Activity context,String label,int color){
+        TextView view=new TextView(context);
+        view.setText(label);view.setTextColor(Appearance.color(context,color));
+        return view;
     }
 
     private static int dp(Activity a,int size){

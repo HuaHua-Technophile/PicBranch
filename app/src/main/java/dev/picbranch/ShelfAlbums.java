@@ -60,7 +60,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private List<HomeField> cardOrder=Collections.emptyList(),listOrder=Collections.emptyList();
     private DisplayDensity density;
     private ThumbnailSpacing spacing;
-    private int columns, fillColor;
+    private int columns,fillColor,titleSp,detailSp;
     private String fill;
     private boolean systemError, importError;
     private int hiddenCount;
@@ -80,6 +80,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         columns=prefs.homeColumns();
         shape=prefs.homeShape();
         density=prefs.homeDensity();
+        titleSp=prefs.homeTitleSp();detailSp=prefs.homeDetailSp();
         spacing=prefs.homeThumbnailSpacing();
         cardOrder=new ArrayList<>();
         listOrder=new ArrayList<>();
@@ -262,6 +263,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         private DisplayDensity appliedDensity;
         private ThumbnailSpacing appliedSpacing;
         private int appliedColumns;
+        private int appliedTitleSp,appliedDetailSp;
         private final GradientDrawable surface;
         private ReadingProgress.Mark mark;
         LibraryShelf.Album album;
@@ -335,6 +337,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             itemView.setLongClickable(mark!=null || actions.hasAlbumMenu());
             bindText(count,showLast && mark!=null?mark.label(a.count):showCount?a.countLabel():null);
             applyDensity();
+            applyTextSizes();
             if(!tiled){
                 for(HomeField field:order)if(field.listOnly)bindText(fieldView(field),detail(field,a));
             }
@@ -380,10 +383,6 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             cell.bottomMargin=tiled?gap-cell.topMargin:cell.topMargin;
             itemView.setLayoutParams(cell);
             boolean narrow=tiled && columns>=3;
-            int detailBase=narrow?10:12;
-            title.setTextSize(density.textSp(tiled?(narrow?12:16):15));
-            location.setTextSize(density.textSp(detailBase));
-            count.setTextSize(density.textSp(detailBase));
             if(tiled){
                 surface.setCornerRadius(dp(spacing==ThumbnailSpacing.STANDARD?16:spacing.cornerDp));
                 itemView.invalidateOutline();
@@ -396,7 +395,17 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 size.width=dp(density.thumbnailDp);
                 size.height=size.width;
                 cover.setLayoutParams(size);
-                for(TextView label:listDetails.values())label.setTextSize(density.textSp(detailBase));
+            }
+        }
+
+        private void applyTextSizes(){
+            int titleSize=DisplayTextSize.NAME.homeSp(titleSp,density,tiled,columns);
+            int detailSize=DisplayTextSize.DETAIL.homeSp(detailSp,density,tiled,columns);
+            if(appliedTitleSp!=titleSize){appliedTitleSp=titleSize;title.setTextSize(titleSize);}
+            if(appliedDetailSp!=detailSize){
+                appliedDetailSp=detailSize;
+                location.setTextSize(detailSize);count.setTextSize(detailSize);
+                for(TextView label:listDetails.values())label.setTextSize(detailSize);
             }
         }
 
@@ -405,7 +414,8 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 case COUNT -> count;
                 case NAME -> title;
                 case LOCATION -> location;
-                default -> listDetails.computeIfAbsent(field,ignored->text(density.textSp(12),color(R.color.pb_secondary)));
+                default -> listDetails.computeIfAbsent(field,ignored->text(
+                        DisplayTextSize.DETAIL.homeSp(detailSp,density,tiled,columns),color(R.color.pb_secondary)));
             };
         }
 

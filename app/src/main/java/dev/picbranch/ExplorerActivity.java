@@ -1,5 +1,6 @@
 package dev.picbranch;
 
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.IntentSender;
 import android.graphics.Typeface;
@@ -71,7 +72,7 @@ public final class ExplorerActivity extends BranchActivity {
     private long lastRevision=Long.MIN_VALUE;
     private long emptyScanRevision=Long.MIN_VALUE;
     private boolean readPosted;
-    private BackHandler back;
+    private AlertDialog sortDialog;
 
     private final class ExplorerViewport extends FrameLayout {
         ExplorerViewport(){super(ExplorerActivity.this);}
@@ -127,24 +128,6 @@ public final class ExplorerActivity extends BranchActivity {
             state.putString("anchor",item);state.putBoolean("folder",folder);return state;
         }
     }
-    @android.annotation.TargetApi(33)
-    private static final class BackHandler {
-        private final android.window.OnBackInvokedDispatcher dispatcher;
-        private final android.window.OnBackInvokedCallback callback;
-        private boolean enabled;
-        private int priority;
-        BackHandler(ExplorerActivity a){dispatcher=a.getOnBackInvokedDispatcher();callback=a::goBack;}
-        void enable(boolean next,boolean searching){
-            int target=searching?android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY
-                    :android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT;
-            if(enabled==next && (!next || priority==target))return;
-            if(enabled)dispatcher.unregisterOnBackInvokedCallback(callback);
-            enabled=next;priority=target;
-            if(next)dispatcher.registerOnBackInvokedCallback(searching
-                    ?android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY
-                    :android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,callback);
-        }
-    }
     private Folder folder(){return trail.get(trail.size()-1);}
     private boolean showScopes(){return !pickingCover && !MediaAlbumSource.isMedia(key);}
     private boolean recursiveListing(){return pickingCover || traversing;}
@@ -185,7 +168,6 @@ public final class ExplorerActivity extends BranchActivity {
             pendingId=saved.getString("pendingId");pendingName=saved.getString("pendingName");
         }
         visited=saved!=null && catalog.state(key)!=null;
-        if(android.os.Build.VERSION.SDK_INT>=33)back=new BackHandler(this);
         Appearance.systemBars(this,false);
         FrameLayout root=new ExplorerViewport();
         root.setBackgroundColor(ink(R.color.pb_background));
@@ -313,7 +295,7 @@ public final class ExplorerActivity extends BranchActivity {
             if(!listMode)anchor().offset=0;
         }
         thumbnailEdges.configure(files,listMode?null:spacing);
-        adapter.displayOptions(display.fields(),display.titleSp(),display.detailSp(),density,ratio,spacing,display.thumbnailOverlay());
+        adapter.displayOptions(display.visibleFieldOrder(),display.titleSp(),display.detailSp(),density,ratio,spacing,display.thumbnailOverlay());
         return rangeChanged;
     }
     private static String normalizeQuery(String value){
@@ -377,6 +359,7 @@ public final class ExplorerActivity extends BranchActivity {
         if(mutation!=null && !isFinishing())mutation.receiver(this::mutationFinished);
     }
     @Override protected void onPause(){
+        if(sortDialog!=null){sortDialog.dismiss();sortDialog=null;}
         if(mutation!=null)mutation.receiver(null);
         super.onPause();
     }
@@ -393,7 +376,6 @@ public final class ExplorerActivity extends BranchActivity {
         super.onStop();
     }
     @Override protected void onDestroy(){
-        if(back!=null)back.enable(false,false);
         cancelQueries();if(rows!=null)rows.close();loader.shutdownNow();super.onDestroy();
     }
     private void remember(){
@@ -540,6 +522,7 @@ public final class ExplorerActivity extends BranchActivity {
         if(state!=null && state.scanning)catalog.cancel(key);else catalog.refresh(key);
     }
     private void sortMenu(){
+        if(sortDialog!=null && sortDialog.isShowing())return;
         ArrayList<BrowseOrder> choices=new ArrayList<>(Arrays.asList(BrowseOrder.TAKEN,BrowseOrder.NAME,BrowseOrder.MODIFIED));
         if(MediaAlbumSource.isMedia(key))choices.add(BrowseOrder.ADDED);
         if(key.startsWith("smb."))choices.addAll(Arrays.asList(BrowseOrder.CREATED,BrowseOrder.ACCESSED,BrowseOrder.CHANGED));
@@ -548,7 +531,7 @@ public final class ExplorerActivity extends BranchActivity {
         List<String> labels=new ArrayList<>();
         for(BrowseOrder choice:choices)labels.add(choice==BrowseOrder.SIZE && !recursiveListing() && !MediaAlbumSource.isMedia(key)
                 ?"大小（文件夹按已索引文件合计）":choice.label);
-        SortDialog.showInline(this,"排序方式",labels,choices,choices.indexOf(order),descending,(index,reverse)->{
+        sortDialog=SortDialog.showInline(this,"排序方式",labels,choices,choices.indexOf(order),descending,(index,reverse)->{
             remember();
             order=choices.get(index);descending=reverse;presentation.sort(key,order,descending);
             locationChanged();
@@ -661,7 +644,8 @@ public final class ExplorerActivity extends BranchActivity {
     private void chrome(){
         List<String> crumbs=new ArrayList<>(trail.size());
         for(Folder f:trail)crumbs.add(presentation.title(key,f.id,f.name));
-        if(back!=null)back.enable(searching || traversing || trail.size()>1,searching);
+        setWindowBackPriority(searching?BackPriority.OVERLAY:
+                traversing || trail.size()>1?BackPriority.PAGE:BackPriority.NONE);
         int n=rows==null?0:rows.size();Catalog.State s=catalog.state(key);
         boolean scanning=s!=null&&s.scanning;
         String message=s==null?"读取目录中":s.status;

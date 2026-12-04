@@ -45,18 +45,28 @@ public final class DialogChoice extends Button {
         IntConsumer choose=next->{if(next!=selected){select(next);changed.accept(next);}};
         setOnClickListener(v->{
             if(popup!=null && popup.isShowing())return;
-            AlertDialog.Builder builder=Appearance.dialog(host).setTitle(title).setNegativeButton("取消",null)
-                    .setNeutralButton(SettingsDefaults.LABEL,(d,button)->choose.accept(defaultIndex));
-            popup=options(builder,labels,selected,(d,next)->{
-                d.dismiss();
-                choose.accept(next);
-            },previews).show();
-            Appearance.styleDialog(host,popup);
+            popup=create(host,title,labels,selected,defaultIndex,choose,previews);
+            show(host,popup);
         });
     }
 
-    public static AlertDialog.Builder options(AlertDialog.Builder builder,String[] labels,int selected,
-                                               DialogInterface.OnClickListener changed,IntFunction<Drawable> previews){
+    public static AlertDialog create(Activity host,String title,String[] labels,int selected,int defaultIndex,
+                                     IntConsumer choose,IntFunction<Drawable> previews){
+        AlertDialog.Builder builder=Appearance.dialog(host).setTitle(title).setNegativeButton("取消",null)
+                .setNeutralButton(SettingsDefaults.LABEL,(dialog,button)->choose.accept(defaultIndex));
+        return options(builder,labels,selected,(dialog,next)->{
+            dialog.dismiss();
+            choose.accept(next);
+        },previews).create();
+    }
+
+    public static void show(Activity host,AlertDialog dialog){
+        dialog.show();
+        Appearance.styleDialog(host,dialog);
+    }
+
+    private static AlertDialog.Builder options(AlertDialog.Builder builder,String[] labels,int selected,
+                                                DialogInterface.OnClickListener changed,IntFunction<Drawable> previews){
         if(previews==null)return builder.setSingleChoiceItems(labels,selected,changed);
         var context=builder.getContext();
         Drawable[] icons=new Drawable[labels.length];

@@ -124,6 +124,8 @@ public final class HomeSearchDeviceTest {
             screen.onActivity(MainActivity::onBackPressed);
             await(screen,"返回先恢复设置页工具栏",a->!editor(a).isShown() && described(a,"搜索")!=null &&
                     shownText(a,"软件字体"));
+            screen.onActivity(MainActivity::onBackPressed);
+            await(screen,"第二次返回才离开设置页",a->described(a,"首页相册")!=null && !shownText(a,"软件字体"));
         }
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
             screen.onActivity(a->{open(a);input(a,"ＨＤＲ");});

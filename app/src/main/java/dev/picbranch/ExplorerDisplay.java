@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 
 /** Preferences shared by file-list and thumbnail views across explorer entry points. */
@@ -12,8 +13,8 @@ public final class ExplorerDisplay {
     private static final String FIELDS="fields",TITLE_SIZE="titleSize",DETAIL_SIZE="detailSize",VIDEOS="videos";
     private static final String COLUMNS="thumbnailColumns",DENSITY="listDensity",RATIO="thumbnailRatio",OVERLAY="thumbnailTextOverlay";
     private static final String SPACING="thumbnailSpacing";
-    static final int TITLE_MIN=12,TITLE_MAX=22,DETAIL_MIN=10,DETAIL_MAX=18;
-    static final int TITLE_DEFAULT=15,DETAIL_DEFAULT=12,COLUMNS_DEFAULT=3;
+    private static final String FIELD_ORDER="fieldOrder";
+    static final int TITLE_DEFAULT=DisplayTextSize.NAME.defaultSp,DETAIL_DEFAULT=DisplayTextSize.DETAIL.defaultSp,COLUMNS_DEFAULT=3;
     static final boolean VIDEOS_DEFAULT=false,OVERLAY_DEFAULT=true;
 
     public enum Field {
@@ -28,6 +29,7 @@ public final class ExplorerDisplay {
     }
 
     static final Set<Field> DEFAULT_FIELDS=Collections.unmodifiableSet(EnumSet.of(Field.TYPE,Field.SIZE,Field.MODIFIED,Field.LOCATION));
+    static final List<Field> DEFAULT_FIELD_ORDER=List.of(Field.values());
     private final SharedPreferences settings;
 
     public ExplorerDisplay(Context context){
@@ -42,8 +44,16 @@ public final class ExplorerDisplay {
         return Collections.unmodifiableSet(fields);
     }
 
-    public int titleSp(){return clamp(settings.getInt(TITLE_SIZE,TITLE_DEFAULT),TITLE_MIN,TITLE_MAX);}
-    public int detailSp(){return clamp(settings.getInt(DETAIL_SIZE,DETAIL_DEFAULT),DETAIL_MIN,DETAIL_MAX);}
+    List<Field> fieldOrder(){return DisplayFieldOrder.decode(DEFAULT_FIELD_ORDER,settings.getString(FIELD_ORDER,""));}
+
+    List<Field> visibleFieldOrder(){
+        List<Field> order=fieldOrder();
+        order.retainAll(fields());
+        return order;
+    }
+
+    public int titleSp(){return DisplayTextSize.NAME.clamp(settings.getInt(TITLE_SIZE,TITLE_DEFAULT));}
+    public int detailSp(){return DisplayTextSize.DETAIL.clamp(settings.getInt(DETAIL_SIZE,DETAIL_DEFAULT));}
     public boolean includeVideos(){return settings.getBoolean(VIDEOS,VIDEOS_DEFAULT);}
     boolean thumbnailOverlay(){return settings.getBoolean(OVERLAY,OVERLAY_DEFAULT);}
     int thumbnailColumns(){return clamp(settings.getInt(COLUMNS,COLUMNS_DEFAULT),2,4);}
@@ -72,12 +82,17 @@ public final class ExplorerDisplay {
     }
     void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos,int columns,DisplayDensity density,ThumbnailRatio ratio,
               boolean overlay,ThumbnailSpacing spacing){
+        save(fields,titleSp,detailSp,includeVideos,columns,density,ratio,overlay,spacing,fieldOrder());
+    }
+    void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos,int columns,DisplayDensity density,ThumbnailRatio ratio,
+              boolean overlay,ThumbnailSpacing spacing,List<Field> fieldOrder){
         int mask=0;
         for(Field field:fields)mask|=field.bit;
-        settings.edit().putInt(FIELDS,mask).putInt(TITLE_SIZE,clamp(titleSp,TITLE_MIN,TITLE_MAX))
-                .putInt(DETAIL_SIZE,clamp(detailSp,DETAIL_MIN,DETAIL_MAX)).putBoolean(VIDEOS,includeVideos)
+        settings.edit().putInt(FIELDS,mask).putInt(TITLE_SIZE,DisplayTextSize.NAME.clamp(titleSp))
+                .putInt(DETAIL_SIZE,DisplayTextSize.DETAIL.clamp(detailSp)).putBoolean(VIDEOS,includeVideos)
                 .putInt(COLUMNS,clamp(columns,2,4)).putString(DENSITY,density.name()).putString(RATIO,ratio.label)
-                .putBoolean(OVERLAY,overlay).putString(SPACING,spacing==null?null:spacing.name()).apply();
+                .putBoolean(OVERLAY,overlay).putString(SPACING,spacing==null?null:spacing.name())
+                .putString(FIELD_ORDER,fieldOrder.equals(DEFAULT_FIELD_ORDER)?null:DisplayFieldOrder.encode(fieldOrder)).apply();
     }
 
     private static int clamp(int value,int min,int max){return Math.max(min,Math.min(max,value));}

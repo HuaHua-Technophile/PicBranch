@@ -8,17 +8,14 @@ import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.CheckBox;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
-import androidx.core.view.ViewCompat;
 import dev.picbranch.ExplorerDisplay.Field;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.StringJoiner;
 
 /** Edits geometry and metadata display with layout and typography previews. */
@@ -28,8 +25,8 @@ final class ExplorerDisplayOptions {
     private final BranchActivity host;
     private final ExplorerDisplay display;
     private final EnumSet<Field> selected=EnumSet.noneOf(Field.class);
+    private List<Field> fieldOrder;
     private TextView sampleName,sampleDetails;
-    private TextView titleValue,detailValue;
     private FrameLayout sampleFrame;
     private LinearLayout sampleTile,sampleLabels;
     private int titleSize,detailSize,thumbnailColumns;
@@ -42,6 +39,7 @@ final class ExplorerDisplayOptions {
         this.host=host;
         display=new ExplorerDisplay(host);
         selected.addAll(display.fields());
+        fieldOrder=display.fieldOrder();
         titleSize=display.titleSp();
         detailSize=display.detailSp();
         thumbnailColumns=display.thumbnailColumns();
@@ -57,94 +55,67 @@ final class ExplorerDisplayOptions {
     }
 
     private AlertDialog dialog(Runnable onChanged){
-        LinearLayout content=new LinearLayout(host);
-        content.setOrientation(LinearLayout.VERTICAL);
-        int inset=dp(DisplayChoiceRow.HORIZONTAL_INSET_DP);
-        content.setPaddingRelative(inset,dp(12),inset,dp(8));
-        ScrollView viewport=new ScrollView(host);
-        viewport.setFillViewport(true);
-        viewport.addView(content);
-        populate(content);
-
-        AlertDialog dialog=Appearance.dialog(host).setTitle(TITLE).setView(viewport)
+        FrameLayout panel=new FrameLayout(host);
+        panel.addView(options(),-1,-2);
+        AlertDialog dialog=Appearance.dialog(host).setTitle(TITLE).setView(panel)
                 .setNeutralButton(SettingsDefaults.LABEL,null)
                 .setNegativeButton("取消",null).setPositiveButton("应用",(d,button)->{
-                    if(selected.equals(display.fields()) && titleSize==display.titleSp() && detailSize==display.detailSp()
+                    if(selected.equals(display.fields()) && fieldOrder.equals(display.fieldOrder())
+                            && titleSize==display.titleSp() && detailSize==display.detailSp()
                             && includeVideos==display.includeVideos() && thumbnailColumns==display.thumbnailColumns()
                             && density==display.density() && thumbnailRatio==display.thumbnailRatio()
                             && overlay==display.thumbnailOverlay() && spacing==display.savedSpacing())return;
-                    display.save(selected,titleSize,detailSize,includeVideos,thumbnailColumns,density,thumbnailRatio,overlay,spacing);
+                    display.save(selected,titleSize,detailSize,includeVideos,thumbnailColumns,density,thumbnailRatio,overlay,spacing,fieldOrder);
                     if(onChanged!=null)onChanged.run();
                 }).create();
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
             selected.clear();selected.addAll(ExplorerDisplay.DEFAULT_FIELDS);
+            fieldOrder=ExplorerDisplay.DEFAULT_FIELD_ORDER;
             titleSize=ExplorerDisplay.TITLE_DEFAULT;detailSize=ExplorerDisplay.DETAIL_DEFAULT;
             thumbnailColumns=ExplorerDisplay.COLUMNS_DEFAULT;density=DisplayDensity.STANDARD;
             thumbnailRatio=ThumbnailRatio.SQUARE;
             spacing=null;
             includeVideos=ExplorerDisplay.VIDEOS_DEFAULT;overlay=ExplorerDisplay.OVERLAY_DEFAULT;
-            populate(content);
-            viewport.scrollTo(0,0);
+            panel.removeAllViews();
+            panel.addView(options(),-1,-2);
         });
         Appearance.styleDialog(host,dialog);
         return dialog;
     }
 
-    private void populate(LinearLayout content){
-        content.removeAllViews();
-        titleValue=null;detailValue=null;
-
+    private DisplayFieldOptions<Field> options(){
+        LinearLayout content=new LinearLayout(host);
+        content.setOrientation(LinearLayout.VERTICAL);
         DisplayChoiceRow.columns(content,thumbnailColumns,count->thumbnailColumns=count);
         DisplayChoiceRow.ratios(content,"缩略图比例（宽:高）",thumbnailRatio,ratio->{thumbnailRatio=ratio;updatePreview();});
-        LinearLayout gaps=new LinearLayout(host);
-        gaps.setOrientation(LinearLayout.VERTICAL);
-        var gapChoices=DisplayChoiceRow.spacing(gaps,effectiveSpacing(),value->spacing=value);
-        DisplayChoiceRow.density(content,"显示密度",density,value->{
+        var gapChoices=DisplayChoiceRow.spacing(content,effectiveSpacing(),value->spacing=value);
+        switchRow(content,"文字叠在缩略图上",overlay,value->{overlay=value;updatePreview();});
+        addThumbnailPreview(content);
+
+        DisplayChoiceRow.density(content,"列表显示密度",density,value->{
             density=value;
             DisplayChoiceRow.select(gapChoices,effectiveSpacing().ordinal());
             updatePreview();
         });
-        content.addView(gaps);
-        switchRow(content,"文字叠在缩略图上",overlay,value->{overlay=value;updatePreview();});
-        addThumbnailPreview(content);
-
-        addSizeControl(content,"名称字号",true,ExplorerDisplay.TITLE_MIN,ExplorerDisplay.TITLE_MAX);
-        addSizeControl(content,"详情字号",false,ExplorerDisplay.DETAIL_MIN,ExplorerDisplay.DETAIL_MAX);
-        TextView sizing=text("字号依次为详情列表基准和当前缩略图。",13,R.color.pb_secondary);
+        DisplayTextSize.NAME.addTo(content,titleSize,size->{titleSize=size;updatePreview();});
+        DisplayTextSize.DETAIL.addTo(content,detailSize,size->{detailSize=size;updatePreview();});
+        TextView sizing=text("预设为标准列表字号，缩略图的实际字号见上方预览。",13,R.color.pb_secondary);
         content.addView(sizing,new LinearLayout.LayoutParams(-1,-2));
-
-        DisplayChoiceRow.heading(content,"文件详情");
-        TextView coverage=text("用于缩略图和文件列表。来源未提供的字段会隐藏。",13,R.color.pb_secondary);
-        coverage.setPadding(0,0,0,dp(5));
-        content.addView(coverage,new LinearLayout.LayoutParams(-1,-2));
-
-        Field[] fields=Field.values();
-        var configuration=host.getResources().getConfiguration();
-        int columns=configuration.screenWidthDp>=360 && configuration.fontScale<=1.2f?2:1;
-        for(int first=0;first<fields.length;first+=columns){
-            LinearLayout row=new LinearLayout(host);
-            content.addView(row,new LinearLayout.LayoutParams(-1,-2));
-            for(int i=first;i<Math.min(first+columns,fields.length);i++){
-                Field field=fields[i];
-                CheckBox check=new CheckBox(host);
-                check.setText(field.label());
-                check.setTextColor(host.ink(R.color.pb_text));
-                check.setTextSize(14);
-                check.setMinHeight(dp(48));
-                check.setChecked(selected.contains(field));
-                check.setOnCheckedChangeListener((view,checked)->{
-                    if(checked)selected.add(field);else selected.remove(field);
-                    updatePreview();
-                });
-                row.addView(check,new LinearLayout.LayoutParams(0,-2,1));
-            }
-            if(columns==2 && first+1==fields.length)row.addView(new View(host),new LinearLayout.LayoutParams(0,0,1));
-        }
 
         switchRow(content,"画册显示视频",includeVideos,value->includeVideos=value);
         TextView videoScope=text("开启后，遍历结果和系统相册会显示可访问的视频。",13,R.color.pb_secondary);
         content.addView(videoScope,new LinearLayout.LayoutParams(-1,-2));
+
+        DisplayChoiceRow.heading(content,"文件详情");
+        TextView coverage=text("勾选显示，按住右侧手柄拖动排序。来源未提供的字段会隐藏。",13,R.color.pb_secondary);
+        coverage.setPadding(0,0,0,dp(5));
+        content.addView(coverage,new LinearLayout.LayoutParams(-1,-2));
+        DisplayFieldOptions<Field> rows=new DisplayFieldOptions<>(host,content,fieldOrder,Field::label,selected::contains,
+                (field,checked)->{if(checked)selected.add(field);else selected.remove(field);updatePreview();},
+                order->{fieldOrder=order;updatePreview();},dp(DisplayChoiceRow.HORIZONTAL_INSET_DP));
+        rows.requestFocus();
+        return rows;
     }
 
     private ThumbnailSpacing effectiveSpacing(){return spacing==null?density.explorerSpacing():spacing;}
@@ -191,50 +162,7 @@ final class ExplorerDisplayOptions {
         content.addView(option,new LinearLayout.LayoutParams(-1,-2));
     }
 
-    private void addSizeControl(LinearLayout content,String name,boolean title,int min,int max){
-        var configuration=host.getResources().getConfiguration();
-        boolean stack=configuration.fontScale>1.4f || configuration.screenWidthDp<330;
-        LinearLayout control=new LinearLayout(host);
-        control.setOrientation(stack?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);
-        control.setGravity(Gravity.CENTER_VERTICAL);
-        TextView label=text(name,14,R.color.pb_text);
-        label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        control.addView(label,new LinearLayout.LayoutParams(-2,-2));
-
-        LinearLayout row=new LinearLayout(host);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(48));
-        control.addView(row,new LinearLayout.LayoutParams(stack?-1:0,-2,stack?0:1));
-        SeekBar range=new SeekBar(host);
-        range.setMin(min);
-        range.setMax(max);
-        range.setProgress(title?titleSize:detailSize);
-        range.setKeyProgressIncrement(1);
-        range.setContentDescription(name);
-        ViewCompat.setStateDescription(range,range.getProgress()+" sp");
-        range.setMinimumHeight(dp(48));
-        row.addView(range,new LinearLayout.LayoutParams(0,-2,1));
-        TextView value=text(sizeLabel(range.getProgress()),13,R.color.pb_secondary);
-        if(title)titleValue=value;else detailValue=value;
-        value.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
-        value.setMinimumWidth(dp(72));
-        value.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        row.addView(value,new LinearLayout.LayoutParams(-2,-2));
-        range.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-            @Override public void onProgressChanged(SeekBar bar,int progress,boolean fromUser){
-                if(title)titleSize=progress;else detailSize=progress;
-                ViewCompat.setStateDescription(bar,progress+" sp");
-                updatePreview();
-            }
-            @Override public void onStartTrackingTouch(SeekBar bar){}
-            @Override public void onStopTrackingTouch(SeekBar bar){}
-        });
-        content.addView(control,new LinearLayout.LayoutParams(-1,-2));
-    }
-
     private void updatePreview(){
-        if(titleValue!=null)titleValue.setText(sizeLabel(titleSize));
-        if(detailValue!=null)detailValue.setText(sizeLabel(detailSize));
         sampleName.setTextSize(TypedValue.COMPLEX_UNIT_SP,thumbnailSp(titleSize));
         sampleDetails.setTextSize(TypedValue.COMPLEX_UNIT_SP,thumbnailSp(detailSize));
         int height=thumbnailRatio.heightFor(dp(108));
@@ -256,7 +184,7 @@ final class ExplorerDisplayOptions {
             }
         }
         StringJoiner details=new StringJoiner(" · ");
-        for(Field field:selected)details.add(switch(field){
+        for(Field field:fieldOrder)if(selected.contains(field))details.add(switch(field){
             case TYPE -> "图片";
             case EXTENSION -> "WEBP";
             case SIZE -> "2.4 MB";
@@ -272,7 +200,6 @@ final class ExplorerDisplayOptions {
     }
 
     private int thumbnailSp(int base){return ExplorerDisplay.thumbnailTextSp(density.textSp(base));}
-    private String sizeLabel(int base){return base+" / "+thumbnailSp(base)+" sp";}
 
     private TextView text(String value,int sp,int color){
         TextView text=new TextView(host);

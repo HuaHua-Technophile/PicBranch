@@ -9,11 +9,8 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.StringJoiner;
 
 /** Display preferences shared by the launcher, gallery and settings activity. */
 public final class Prefs {
@@ -43,13 +40,7 @@ public final class Prefs {
         }
 
         static List<HomeField> orderFrom(String saved) {
-            LinkedHashSet<HomeField> order=new LinkedHashSet<>();
-            HomeField[] fields=values();
-            for(String name:saved.split(",")){
-                for(HomeField field:fields)if(field.name().equals(name))order.add(field);
-            }
-            order.addAll(Arrays.asList(fields));
-            return new ArrayList<>(order);
+            return DisplayFieldOrder.decode(List.of(values()),saved);
         }
     }
 
@@ -82,6 +73,9 @@ public final class Prefs {
     int homeColumns(){return Math.max(2,Math.min(4,settings.getInt("homeColumns",2)));}
     ThumbnailRatio homeShape(){return ThumbnailRatio.fromLabel(settings.getString("homeShape",null));}
     DisplayDensity homeDensity(){return DisplayDensity.fromName(settings.getString("homeListDensity",null));}
+    int homeTitleSp(){return homeTextSp("homeTitleSp",DisplayTextSize.NAME);}
+    int homeDetailSp(){return homeTextSp("homeDetailSp",DisplayTextSize.DETAIL);}
+    private int homeTextSp(String key,DisplayTextSize kind){return kind.clamp(settings.getInt(key,kind.defaultSp));}
     ThumbnailSpacing homeThumbnailSpacing(){
         ThumbnailSpacing saved=ThumbnailSpacing.saved(settings.getString("homeThumbnailSpacing",null));
         return saved==null?homeDensity().homeSpacing():saved;
@@ -93,9 +87,7 @@ public final class Prefs {
         return HomeField.orderFrom(settings.getString("homeFieldOrder",""));
     }
     void setHomeFieldOrder(List<HomeField> order){
-        StringJoiner value=new StringJoiner(",");
-        for(HomeField field:order)value.add(field.name());
-        settings.edit().putString("homeFieldOrder",value.toString()).apply();
+        settings.edit().putString("homeFieldOrder",DisplayFieldOrder.encode(order)).apply();
     }
     boolean homeShows(HomeField field){return settings.getBoolean(field.key,field.defaultVisible);}
     void setHomeShows(HomeField field,boolean visible){settings.edit().putBoolean(field.key,visible).apply();}
@@ -107,6 +99,8 @@ public final class Prefs {
     void setHomeColumns(int v){settings.edit().putInt("homeColumns",Math.max(2,Math.min(4,v))).apply();}
     void setHomeShape(ThumbnailRatio v){settings.edit().putString("homeShape",v.label).apply();}
     void setHomeDensity(DisplayDensity v){settings.edit().putString("homeListDensity",v.name()).apply();}
+    void setHomeTitleSp(int v){settings.edit().putInt("homeTitleSp",DisplayTextSize.NAME.clamp(v)).apply();}
+    void setHomeDetailSp(int v){settings.edit().putInt("homeDetailSp",DisplayTextSize.DETAIL.clamp(v)).apply();}
     void setHomeThumbnailSpacing(ThumbnailSpacing v){settings.edit().putString("homeThumbnailSpacing",v.name()).apply();}
     void setHomeBackdrop(String v){setOption("homeBackdrop",v,HOME_BACKDROPS);}
     void setHomeBackdropColor(int v){settings.edit().putInt("homeBackdropColor",v).apply();}
@@ -124,7 +118,7 @@ public final class Prefs {
     void resetHomeDisplay(){
         SharedPreferences.Editor edit=settings.edit();
         for(String key:new String[]{"homeShowLast","homeColumns","homeShape","homeListDensity","homeCrop",
-                "homeBackdrop","homeBackdropColor","homeFieldOrder","homeThumbnailSpacing"})edit.remove(key);
+                "homeBackdrop","homeBackdropColor","homeFieldOrder","homeThumbnailSpacing","homeTitleSp","homeDetailSp"})edit.remove(key);
         for(HomeField field:HomeField.values())edit.remove(field.key);
         edit.apply();
     }

@@ -103,7 +103,7 @@ final class DisplayChoiceRow {
         });
     }
 
-    static void heading(LinearLayout body,String title){
+    static TextView heading(LinearLayout body,String title){
         Context context=body.getContext();
         TextView label=new TextView(context);
         label.setText(title);
@@ -113,6 +113,7 @@ final class DisplayChoiceRow {
         label.setPadding(0,dp(context,13),0,dp(context,6));
         ViewCompat.setAccessibilityHeading(label,true);
         body.addView(label);
+        return label;
     }
 
     static void add(LinearLayout body,String[] labels,int selected,IntFunction<Drawable> previews,IntConsumer save){
@@ -136,8 +137,10 @@ final class DisplayChoiceRow {
             button.setTextSize(13);
             button.setGravity(Gravity.CENTER);
             button.setMinHeight(dp(context,48));
-            button.setCompoundDrawablePadding(dp(context,4));
-            button.setCompoundDrawablesWithIntrinsicBounds(null,previews.apply(i),null,null);
+            if(previews!=null){
+                button.setCompoundDrawablePadding(dp(context,4));
+                button.setCompoundDrawablesWithIntrinsicBounds(null,previews.apply(i),null,null);
+            }
             button.setBackground(choiceBackground(context));
             button.setPadding(dp(context,4),dp(context,6),dp(context,4),dp(context,6));
             if(saveOnClick){
@@ -148,7 +151,7 @@ final class DisplayChoiceRow {
             if(i>0)cell.setMarginStart(dp(context,6));
             row.addView(button,cell);
         }
-        row.check(ids[selected]);
+        if(selected>=0)row.check(ids[selected]);
         if(!saveOnClick)row.setOnCheckedChangeListener((group,id)->{
             for(int i=0;i<ids.length;i++)if(ids[i]==id){save.accept(i);return;}
         });

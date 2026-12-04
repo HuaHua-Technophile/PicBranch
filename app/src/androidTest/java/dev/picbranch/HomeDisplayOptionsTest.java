@@ -143,6 +143,46 @@ public final class HomeDisplayOptionsTest {
                 v->v instanceof RadioButton && label.equals(v.getContentDescription()));
     }
 
+    @Test public void homeAndExplorerShareFiveTextPresetsWithIndependentValues()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<MainActivity> home=ActivityScenario.launch(MainActivity.class)){
+            AlertDialog[] panel=new AlertDialog[1];
+            home.onActivity(a->panel[0]=HomeDisplayOptions.show(a,new Prefs(a),()->{}));
+            await(home,"首页字号预设",a->previewOption(panel[0],"22 sp")!=null);
+            home.onActivity(a->{
+                checkTextPresets(panel[0]);
+                Prefs prefs=new Prefs(a);
+                int explorerTitle=new ExplorerDisplay(a).titleSp();
+                previewOption(panel[0],"22 sp").performClick();
+                previewOption(panel[0],"10 sp").performClick();
+                assertEquals(22,prefs.homeTitleSp());
+                assertEquals(10,prefs.homeDetailSp());
+                assertEquals(explorerTitle,new ExplorerDisplay(a).titleSp());
+                panel[0].dismiss();
+                panel[0]=ExplorerDisplayOptions.show(a,null);
+            });
+            await(home,"二级字号预设",a->previewOption(panel[0],"22 sp")!=null);
+            home.onActivity(a->{
+                checkTextPresets(panel[0]);
+                panel[0].dismiss();
+            });
+        }
+    }
+
+    private static void checkTextPresets(AlertDialog panel){
+        assertPresetOrder(panel,"22 sp",List.of("12 sp","14 sp","15 sp","18 sp","22 sp"));
+        assertPresetOrder(panel,"11 sp",List.of("10 sp","11 sp","12 sp","15 sp","18 sp"));
+        assertNull(find(panel.getWindow().getDecorView(),v->v instanceof android.widget.SeekBar));
+    }
+
+    private static void assertPresetOrder(AlertDialog panel,String uniqueLabel,List<String> expected){
+        RadioButton option=previewOption(panel,uniqueLabel);
+        assertNotNull(option);
+        ViewGroup group=(ViewGroup)option.getParent();
+        assertEquals(expected.size(),group.getChildCount());
+        for(int i=0;i<expected.size();i++)assertEquals(expected.get(i),((RadioButton)group.getChildAt(i)).getText().toString());
+    }
+
     private static Bitmap preview(AlertDialog dialog,String label){
         RadioButton option=previewOption(dialog,label);
         assertNotNull("显示选项 "+label,option);

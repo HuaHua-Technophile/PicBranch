@@ -22,14 +22,13 @@ import dev.picbranch.ui.AlbumCover;
 import dev.picbranch.ui.PageWindow;
 import java.text.DateFormat;
 import java.util.Date;
-import java.util.Set;
+import java.util.List;
 import java.util.StringJoiner;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
 /** Renders the current directory window and dispatches actions by bound file identity. */
 final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
-    private static final ExplorerDisplay.Field[] METADATA_ORDER=ExplorerDisplay.Field.values();
     private final Activity host;
     private final String source;
     private final AlbumPresentation presentation;
@@ -41,8 +40,8 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     private final ColorStateList glyphTint;
     private PageWindow window;
     private boolean listMode,showLocations,thumbnailOverlay=ExplorerDisplay.OVERLAY_DEFAULT;
-    private Set<ExplorerDisplay.Field> fields=Set.of();
-    private int titleSp=15,detailSp=12;
+    private List<ExplorerDisplay.Field> fields=List.of();
+    private int titleSp=ExplorerDisplay.TITLE_DEFAULT,detailSp=ExplorerDisplay.DETAIL_DEFAULT;
     private DisplayDensity density=DisplayDensity.STANDARD;
     private ThumbnailRatio thumbnailRatio=ThumbnailRatio.SQUARE;
     private ThumbnailSpacing thumbnailSpacing=ThumbnailSpacing.NONE;
@@ -73,11 +72,11 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         notifyDataSetChanged();
     }
 
-    void displayOptions(Set<ExplorerDisplay.Field> visible,int titleSp,int detailSp,
+    void displayOptions(List<ExplorerDisplay.Field> visible,int titleSp,int detailSp,
                         DisplayDensity density,ThumbnailRatio ratio,ThumbnailSpacing spacing,boolean overlay){
         if(fields.equals(visible) && this.titleSp==titleSp && this.detailSp==detailSp
                 && this.density==density && thumbnailRatio==ratio && thumbnailSpacing==spacing && thumbnailOverlay==overlay)return;
-        fields=Set.copyOf(visible);this.titleSp=titleSp;this.detailSp=detailSp;
+        fields=List.copyOf(visible);this.titleSp=titleSp;this.detailSp=detailSp;
         this.density=density;thumbnailRatio=ratio;thumbnailSpacing=spacing;thumbnailOverlay=overlay;
         notifyDataSetChanged();
     }
@@ -321,19 +320,8 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
                 appliedDetailSp=effectiveDetail;detail.setTextSize(effectiveDetail);location.setTextSize(effectiveDetail);
             }
             name.setText(entry.directory?presentation.title(source,entry.id,entry.name):entry.name);
-            String metadata=metadata(entry);
             String type=kind(entry);
-            String displayed=fields.contains(ExplorerDisplay.Field.TYPE)?(metadata.isEmpty()?type:type+" · "+metadata):metadata;
-            detail.setText(displayed);
-            detail.setVisibility(displayed.isEmpty()?View.GONE:View.VISIBLE);
-            String relative=showLocations && fields.contains(ExplorerDisplay.Field.LOCATION)?entry.relativeFolder:null;
-            String visibleLocation=relative==null?"":relative.isEmpty()?"当前文件夹":relative;
-            location.setText(visibleLocation);
-            location.setVisibility(relative==null?View.GONE:View.VISIBLE);
-            String summary=name.getText()+"，"+type;
-            if(relative!=null)summary+="，位置："+visibleLocation;
-            if(!metadata.isEmpty())summary+="，"+metadata;
-            itemView.setContentDescription(summary);
+            bindMetadata(entry,type);
             if(operations!=null)operations.setContentDescription(name.getText()+"，更多操作");
             String cover=entry.directory?presentation.cover(source,entry.id):null;
             Entry photo=entry.isImage()?entry:cover==null?null:new Entry(cover,"","",false,-1,-1);
@@ -354,11 +342,20 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             updateCaptionTone();
         }
 
-        private String metadata(Entry entry){
+        private void bindMetadata(Entry entry,String type){
+            String relative=showLocations && fields.contains(ExplorerDisplay.Field.LOCATION)?entry.relativeFolder:null;
+            String visibleLocation=relative==null?"":relative.isEmpty()?"当前文件夹":relative;
             StringJoiner labels=new StringJoiner(" · ");
-            for(ExplorerDisplay.Field field:METADATA_ORDER){
-                if(!fields.contains(field))continue;
+            StringBuilder summary=new StringBuilder(name.getText()).append('，').append(type);
+            if(relative!=null)summary.append("，位置：").append(visibleLocation);
+            boolean pendingLocation=false,announcedDetails=false;
+            for(ExplorerDisplay.Field field:fields){
+                if(field==ExplorerDisplay.Field.LOCATION){
+                    pendingLocation=relative!=null;
+                    continue;
+                }
                 String value=switch(field){
+                    case TYPE -> type;
                     case EXTENSION -> extension(entry);
                     case SIZE -> entry.size<0?"":Formatter.formatShortFileSize(host,entry.size);
                     case MODIFIED -> date("修改",entry.modified);
@@ -366,11 +363,26 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
                     case CREATED -> date("创建",entry.created);
                     case ACCESSED -> date("访问",entry.accessed);
                     case CHANGED -> date("属性更改",entry.changed);
-                    case TYPE,LOCATION -> "";
+                    case LOCATION -> "";
                 };
-                if(!value.isEmpty())labels.add(value);
+                if(value.isEmpty())continue;
+                // The final path keeps its dedicated ellipsized line. A path moved earlier
+                // follows the chosen order inline, even when some of its neighbors are absent.
+                if(pendingLocation){
+                    labels.add(visibleLocation);
+                    pendingLocation=false;
+                }
+                labels.add(value);
+                if(field!=ExplorerDisplay.Field.TYPE){
+                    summary.append(announcedDetails?" · ":"，").append(value);
+                    announcedDetails=true;
+                }
             }
-            return labels.toString();
+            detail.setText(labels.toString());
+            detail.setVisibility(labels.length()==0?View.GONE:View.VISIBLE);
+            location.setText(pendingLocation?visibleLocation:"");
+            location.setVisibility(pendingLocation?View.VISIBLE:View.GONE);
+            itemView.setContentDescription(summary.toString());
         }
         private String date(String label,long time){
             return time>0?label+" "+dateFormat.format(new Date(time)):"";
