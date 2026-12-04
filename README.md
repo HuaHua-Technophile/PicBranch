@@ -17,8 +17,9 @@
 </p>
 
 <a name="android-实机截图"></a>
+<a name="-android-实机截图"></a>
 
-## 📱 Android 实机截图
+## 📱 实机截图
 
 <p align="center">
   <a href="docs/showcase/device-preview.jpg">
