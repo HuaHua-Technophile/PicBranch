@@ -10,6 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -21,6 +22,8 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      PAGES_ARTIFACT_NAME: github-pages-${{ github.run_attempt }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -35,7 +38,27 @@ jobs:
           cp docs/media/{cover.jpg,hero.jpg,icon.png,system.webp,home.webp,gallery.webp,reader.webp,history.webp,history-albums.webp,history-clear.webp,settings.webp,album-menu.webp,hidden.webp,sort.webp,folder-empty.webp,glass-wallpaper.webp,glass-dialog.webp,home-album-sort.webp,home-custom-sort.webp,explorer.webp,explorer-details.webp,explorer-folder.webp,explorer-traversal.webp,explorer-media.webp,explorer-settings.webp,system-media.webp,video.webp,search-explorer.webp,search-settings.webp,thumbnail-options-home.webp,explorer-portrait.webp} site/media/
           touch site/.nojekyll
       - uses: actions/upload-pages-artifact@v4
+        id: upload
         with:
+          name: ${{ env.PAGES_ARTIFACT_NAME }}
           path: site
+      - name: Wait for the uploaded Pages artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGES_ARTIFACT_ID: ${{ steps.upload.outputs.artifact_id }}
+        run: |
+          : "${PAGES_ARTIFACT_ID:?Pages upload did not return an artifact ID}"
+          endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$PAGES_ARTIFACT_NAME"
+          for attempt in {1..15}; do
+            if ids=$(gh api "$endpoint" --jq '.artifacts[] | select(.expired == false) | .id') &&
+              [[ "$ids" == "$PAGES_ARTIFACT_ID" ]]; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::Pages artifact $PAGES_ARTIFACT_ID did not become visible for deployment"
+          exit 1
       - uses: actions/deploy-pages@v4
         id: deployment
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT_NAME }}
