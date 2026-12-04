@@ -36,6 +36,7 @@ jobs:
         run: |
           mkdir -p site/media
           cp docs/media/{cover.jpg,hero.jpg,icon.png,system.webp,home.webp,gallery.webp,reader.webp,history.webp,history-albums.webp,history-clear.webp,settings.webp,album-menu.webp,hidden.webp,sort.webp,folder-empty.webp,glass-wallpaper.webp,glass-dialog.webp,home-album-sort.webp,home-custom-sort.webp,explorer.webp,explorer-details.webp,explorer-folder.webp,explorer-traversal.webp,explorer-media.webp,explorer-settings.webp,system-media.webp,video.webp,search-explorer.webp,search-settings.webp,thumbnail-options-home.webp,explorer-portrait.webp} site/media/
+          cp docs/media/home-list-{system,custom,fields}.webp site/media/
           touch site/.nojekyll
       - uses: actions/upload-pages-artifact@v4
         id: upload

@@ -27,12 +27,18 @@ public final class Prefs {
     enum HomeField {
         COUNT("张数","homeShowCount",true),
         NAME("名字","homeShowName",true),
-        LOCATION("位置","homeShowLocation",false);
+        LOCATION("位置","homeShowLocation",false),
+        SOURCE("来源","homeShowSource",false,true),
+        RECENT("最新影像时间","homeShowRecent",false,true),
+        MODIFIED("最近修改","homeShowModified",false,true);
 
         final String label,key;
-        final boolean defaultVisible;
+        final boolean defaultVisible,listOnly;
         HomeField(String label,String key,boolean defaultVisible) {
-            this.label=label;this.key=key;this.defaultVisible=defaultVisible;
+            this(label,key,defaultVisible,false);
+        }
+        HomeField(String label,String key,boolean defaultVisible,boolean listOnly) {
+            this.label=label;this.key=key;this.defaultVisible=defaultVisible;this.listOnly=listOnly;
         }
 
         static List<HomeField> orderFrom(String saved) {
@@ -74,6 +80,8 @@ public final class Prefs {
     public boolean homeCrop(){return settings.getBoolean("homeCrop",true);}
     int homeColumns(){return Math.max(2,Math.min(4,settings.getInt("homeColumns",2)));}
     ThumbnailRatio homeShape(){return ThumbnailRatio.fromLabel(settings.getString("homeShape",null));}
+    ListDensity homeDensity(){return ListDensity.fromName(settings.getString("homeListDensity",null));}
+    boolean homeListUsesStats(){return homeShows(HomeField.RECENT) || homeShows(HomeField.MODIFIED);}
     String homeBackdrop(){return option("homeBackdrop",HOME_BACKDROPS);}
     int homeBackdropColor(){return settings.getInt("homeBackdropColor",0xff000000)|0xff000000;}
     List<HomeField> homeFieldOrder(){
@@ -93,6 +101,7 @@ public final class Prefs {
     public void setHomeCrop(boolean v){settings.edit().putBoolean("homeCrop",v).apply();}
     void setHomeColumns(int v){settings.edit().putInt("homeColumns",Math.max(2,Math.min(4,v))).apply();}
     void setHomeShape(ThumbnailRatio v){settings.edit().putString("homeShape",v.label).apply();}
+    void setHomeDensity(ListDensity v){settings.edit().putString("homeListDensity",v.name()).apply();}
     void setHomeBackdrop(String v){setOption("homeBackdrop",v,HOME_BACKDROPS);}
     void setHomeBackdropColor(int v){settings.edit().putInt("homeBackdropColor",v).apply();}
     public String orientation() { return option("orientation",ORIENTATION); }

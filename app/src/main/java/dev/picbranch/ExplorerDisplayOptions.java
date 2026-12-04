@@ -1,12 +1,7 @@
 package dev.picbranch;
 
 import android.app.AlertDialog;
-import android.graphics.Canvas;
-import android.graphics.ColorFilter;
-import android.graphics.Paint;
-import android.graphics.PixelFormat;
 import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -17,7 +12,6 @@ import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
 import androidx.core.view.ViewCompat;
-import dev.picbranch.ExplorerDisplay.Density;
 import dev.picbranch.ExplorerDisplay.Field;
 import java.util.EnumSet;
 import java.util.StringJoiner;
@@ -32,7 +26,7 @@ final class ExplorerDisplayOptions {
     private final TextView sampleName,sampleDetails;
     private int titleSize,detailSize,thumbnailColumns;
     private ThumbnailRatio thumbnailRatio;
-    private Density density;
+    private ListDensity density;
 
     private ExplorerDisplayOptions(BranchActivity host){
         this.host=host;
@@ -63,10 +57,7 @@ final class ExplorerDisplayOptions {
 
         DisplayChoiceRow.columns(content,thumbnailColumns,count->thumbnailColumns=count);
         DisplayChoiceRow.ratios(content,"缩略图比例（宽:高）",thumbnailRatio,ratio->thumbnailRatio=ratio);
-        DisplayChoiceRow.heading(content,"详情列表密度");
-        Density[] densities=Density.values();
-        DisplayChoiceRow.add(content,new String[]{densities[0].label,densities[1].label,densities[2].label},density.ordinal(),
-                i->new DensityPreview(densities[i]),i->density=densities[i]);
+        DisplayChoiceRow.density(content,"详情列表密度",density,value->density=value);
 
         LinearLayout preview=new LinearLayout(host);
         preview.setOrientation(LinearLayout.VERTICAL);
@@ -132,35 +123,6 @@ final class ExplorerDisplayOptions {
         dialog.show();
         Appearance.styleDialog(host,dialog);
         return dialog;
-    }
-
-    private final class DensityPreview extends Drawable {
-        private final Density density;
-        private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final int accent=host.ink(R.color.pb_accent),soft=host.ink(R.color.pb_soft);
-        private int alpha=255;
-        DensityPreview(Density density){this.density=density;}
-        @Override public int getIntrinsicWidth(){return dp(54);}
-        @Override public int getIntrinsicHeight(){return dp(38);}
-        @Override public void draw(Canvas canvas){
-            int saved=canvas.save();
-            canvas.translate(getBounds().left,getBounds().top);
-            canvas.scale(getBounds().width()/54f,getBounds().height()/38f);
-            float rowHeight=density.rowDp*.21f,thumb=density.thumbnailDp*.2f;
-            for(int i=0;i<2;i++){
-                float y=1+i*(rowHeight+2),center=y+rowHeight/2;
-                color(soft);canvas.drawRoundRect(3,y,51,y+rowHeight,3,3,paint);
-                color(accent);
-                canvas.drawRoundRect(6,center-thumb/2,6+thumb,center+thumb/2,2,2,paint);
-                canvas.drawRoundRect(25,center-3,46,center-1,1,1,paint);
-                canvas.drawRoundRect(25,center+1,41,center+3,1,1,paint);
-            }
-            canvas.restoreToCount(saved);
-        }
-        private void color(int value){paint.setColor(value);paint.setAlpha(android.graphics.Color.alpha(value)*alpha/255);}
-        @Override public void setAlpha(int alpha){this.alpha=alpha;invalidateSelf();}
-        @Override public void setColorFilter(ColorFilter filter){paint.setColorFilter(filter);invalidateSelf();}
-        @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
     }
 
     private void addSizeControl(LinearLayout content,String name,boolean title,int min,int max){

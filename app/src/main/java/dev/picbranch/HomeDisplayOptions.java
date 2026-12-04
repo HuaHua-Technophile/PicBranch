@@ -14,6 +14,11 @@ final class HomeDisplayOptions {
         LinearLayout body=new LinearLayout(a);
         body.setOrientation(LinearLayout.VERTICAL);
 
+        DisplayChoiceRow.density(body,"画册列表密度",p.homeDensity(),density->{
+            p.setHomeDensity(density);
+            changed.run();
+        });
+
         DisplayChoiceRow.columns(body,p.homeColumns(),count->{
             p.setHomeColumns(count);
             changed.run();
@@ -36,9 +41,9 @@ final class HomeDisplayOptions {
                 });
         body.addView(fill,-1,-2);
 
-        DisplayChoiceRow.heading(body,"画册封面展示信息");
+        DisplayChoiceRow.heading(body,"画册展示字段");
         TextView hint=new TextView(a);
-        hint.setText("勾选要显示的信息，按住右侧手柄拖动排序");
+        hint.setText("默认显示名称和数量。按住右侧手柄拖动排序，部分字段仅用于列表。");
         hint.setTextColor(Appearance.color(a,R.color.pb_secondary));
         hint.setTextSize(12);
         body.addView(hint);

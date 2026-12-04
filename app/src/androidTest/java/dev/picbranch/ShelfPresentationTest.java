@@ -12,15 +12,20 @@ import android.os.SystemClock;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.view.ViewGroup;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.platform.app.InstrumentationRegistry;
+import dev.picbranch.core.AlbumStats;
+import dev.picbranch.core.Entry;
+import dev.picbranch.ui.UiImageFixture;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -39,7 +44,13 @@ public final class ShelfPresentationTest {
         prefs.setHomeShowLocation(true);
         ReadingProgress progress=new ReadingProgress(isolated);
         LibraryShelf.Album system=new LibraryShelf.Album("media.a","Camera","external_primary / DCIM/Camera/",17,null,1);
-        LibraryShelf.Album imported=new LibraryShelf.Album("smb.b","server/Photo/Camera","server/Photo/Camera",12,null,1);
+        String source="smb."+prefix;
+        var picture=new Entry("photo","Cover.png","image/png",false,200,1_740_000_000_000L);
+        UiImageFixture.install(context,source,new AtomicReference<>(UiImageFixture.png(Color.GREEN,100,60)));
+        var stats=new AlbumStats(200,picture.modified,-1,-1,-1,-1,picture.modified);
+        LibraryShelf.Album imported=new LibraryShelf.Album(source,"server/Photo/Camera","server/Photo/Camera",12,null,1);
+        LibraryShelf.Album withCover=new LibraryShelf.Album(source,imported.name,imported.location,12,
+                picture,1,1,null,stats);
         List<String> opened=new ArrayList<>();
         int[] resumeCount={0};
         progress.record(imported.key,"photo",3,12);
@@ -147,13 +158,31 @@ public final class ShelfPresentationTest {
                 }
                 prefs.setHomeShowLast(false);prefs.setHomeShowName(false);
                 prefs.setHomeShowLocation(true);prefs.setHomeShowCount(true);
+                prefs.setHomeShows(Prefs.HomeField.SOURCE,true);
+                prefs.setHomeShows(Prefs.HomeField.RECENT,true);
+                prefs.setHomeShows(Prefs.HomeField.MODIFIED,true);
+                prefs.setHomeDensity(ListDensity.COMPACT);
                 ((GridLayoutManager)list[0].getLayoutManager()).setSpanCount(1);
                 adapter[0].configure(false);
+                adapter[0].replace(Collections.singletonList(system),Collections.singletonList(withCover),false,false);
             });
-            waitUi(lifecycle,()->holder(list[0],0)!=null&&!holder(list[0],0).tiled);
+            waitUi(lifecycle,()->holder(list[0],0)!=null&&!holder(list[0],0).tiled && holder(list[0],0).cover.getDrawable()!=null);
             lifecycle.onActivity(a->{
                 ShelfAlbums.AlbumHolder row=holder(list[0],0);
                 ThemeDeviceTest.assertPanelLightweight(row.itemView);
+                assertSame(row.cover,((ViewGroup)row.itemView).getChildAt(0));
+                assertEquals(ImageView.ScaleType.CENTER_CROP,row.cover.getScaleType());
+                assertEquals(size(a,ListDensity.COMPACT.thumbnailDp),row.cover.getWidth());
+                String details=row.itemView.getContentDescription().toString();
+                assertTrue(details.contains("SMB 共享"));
+                assertTrue(details.contains("最新影像 "));
+                assertTrue(details.contains("修改 "));
+                prefs.setHomeDensity(ListDensity.ROOMY);
+                adapter[0].configure(false);
+            });
+            waitUi(lifecycle,()->holder(list[0],0)!=null && holder(list[0],0).cover.getWidth()==size(context,ListDensity.ROOMY.thumbnailDp));
+            lifecycle.onActivity(a->{
+                ShelfAlbums.AlbumHolder row=holder(list[0],0);
                 assertEquals(View.GONE,row.title.getVisibility());
                 assertEquals(View.VISIBLE,row.location.getVisibility());
                 assertEquals(View.VISIBLE,row.count.getVisibility());
@@ -176,6 +205,7 @@ public final class ShelfPresentationTest {
                 context.deleteSharedPreferences(prefix+key);
         }
     }
+    private static int size(Context c,int dp){return Math.round(c.getResources().getDisplayMetrics().density*dp);}
     private static ShelfAlbums.AlbumHolder holder(RecyclerView list,int pos){
         RecyclerView.ViewHolder h=list.findViewHolderForAdapterPosition(pos);
         return h instanceof ShelfAlbums.AlbumHolder?(ShelfAlbums.AlbumHolder)h:null;

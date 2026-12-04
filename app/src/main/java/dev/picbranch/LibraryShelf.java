@@ -88,7 +88,7 @@ final class LibraryShelf extends LinearLayout {
     private final Runnable updateCounts=this::readScanChanges;
     private boolean scanUpdatePending, scanUpdateRunning, scanUpdateAgain;
     private volatile int version;
-    private boolean active,showingHidden,askingDelete,loadedWithVideos;
+    private boolean active,showingHidden,askingDelete,loadedWithVideos,listStats;
     private final String[] anchorKey=new String[2];
     private final int[] anchorTop=new int[2],fallbackPosition=new int[2];
     private int section,topInset,bottomInset;
@@ -192,11 +192,15 @@ final class LibraryShelf extends LinearLayout {
     void presentationChanged() {
         rememberAnchor();
         boolean grid="albums".equals(prefs.home());
+        boolean showListStats=!grid && prefs.homeListUsesStats();
+        boolean requestStats=showListStats && !listStats;
+        listStats=showListStats;
         host.showHomeMode(grid);
         adapter.configure(grid);
         int spans=grid?prefs.homeColumns():1;
         if(layout.getSpanCount()!=spans)layout.setSpanCount(spans);
         restoreAnchor();
+        if(requestStats && adapter.loaded())reload();
     }
     void showSort(){
         if(sortDialog!=null && sortDialog.isShowing())return;
@@ -368,7 +372,7 @@ final class LibraryShelf extends LinearLayout {
         List<Album> old=adapter.importedAlbums();
         if(!active || old.isEmpty())return;
         int request=version;scanUpdateRunning=true;
-        boolean collectStats=presentation.shelfOrder(false).usesStats();
+        boolean collectStats=listStats || presentation.shelfOrder(false).usesStats();
         boolean includeVideos=sources.showSystemVideos();
         io.execute(()->{
             List<Album> next=null;
@@ -404,7 +408,7 @@ final class LibraryShelf extends LinearLayout {
         if(!active)return;
         int request=++version;
         boolean showHidden=showingHidden;
-        boolean collectStats=presentation.shelfOrder(false).usesStats();
+        boolean collectStats=listStats || presentation.shelfOrder(false).usesStats();
         boolean includeVideos=sources.showSystemVideos();
         loadedWithVideos=includeVideos;
         Map<String,Album> previous=new HashMap<>();

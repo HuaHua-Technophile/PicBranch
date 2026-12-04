@@ -25,15 +25,6 @@ public final class ExplorerDisplay {
         public String label(){return label;}
     }
 
-    enum Density {
-        COMPACT("紧凑",52,36,2), STANDARD("标准",60,50,5), ROOMY("宽松",80,64,8);
-        final String label;
-        final int rowDp,thumbnailDp,insetDp;
-        Density(String label,int rowDp,int thumbnailDp,int insetDp){
-            this.label=label;this.rowDp=rowDp;this.thumbnailDp=thumbnailDp;this.insetDp=insetDp;
-        }
-    }
-
     private static final int DEFAULT_FIELDS=Field.TYPE.bit|Field.SIZE.bit|Field.MODIFIED.bit|Field.LOCATION.bit;
     private final SharedPreferences settings;
 
@@ -53,19 +44,15 @@ public final class ExplorerDisplay {
     public boolean includeVideos(){return settings.getBoolean(VIDEOS,false);}
     int thumbnailColumns(){return clamp(settings.getInt(COLUMNS,3),2,4);}
     ThumbnailRatio thumbnailRatio(){return ThumbnailRatio.fromLabel(settings.getString(RATIO,null));}
-    Density density(){
-        String stored=settings.getString(DENSITY,Density.STANDARD.name());
-        for(Density density:Density.values())if(density.name().equals(stored))return density;
-        return Density.STANDARD;
-    }
+    ListDensity density(){return ListDensity.fromName(settings.getString(DENSITY,null));}
 
     void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos){
         save(fields,titleSp,detailSp,includeVideos,thumbnailColumns(),density());
     }
-    void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos,int columns,Density density){
+    void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos,int columns,ListDensity density){
         save(fields,titleSp,detailSp,includeVideos,columns,density,thumbnailRatio());
     }
-    void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos,int columns,Density density,ThumbnailRatio ratio){
+    void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos,int columns,ListDensity density,ThumbnailRatio ratio){
         int mask=0;
         for(Field field:fields)mask|=field.bit;
         settings.edit().putInt(FIELDS,mask).putInt(TITLE_SIZE,clamp(titleSp,TITLE_MIN,TITLE_MAX))

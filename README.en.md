@@ -38,6 +38,7 @@ The toolbar in each page includes search. Album tabs look up names and locations
 Open the [system albums](docs/media/system.webp), [custom albums](docs/media/home.webp), and [viewing history](docs/media/history.webp) captures separately.
 
 - The system and custom album views remember separate sort preferences. Pictures are sorted newest first by capture time by default, with file modification time as a fallback. The reader follows the selected order.
+- Album lists put the cover at the start of each row and offer Compact, Standard, and Spacious layouts. Album name and item count are visible by default. Folder location, source, latest media date, modification date, and reading progress are optional. [System album list](docs/media/home-list-system.webp) · [Custom album list](docs/media/home-list-custom.webp) · [Field settings](docs/media/home-list-fields.webp)
 - The Custom albums tab has the add-source control. Long-press an album to manage its title, cover, or visibility. An empty folder shows a notice after scanning.
 - Viewing history offers photo and album views, and lets you choose a range of dates to clear. The app also supports custom covers, a system accent or custom background, and animated changes in the top and bottom bars.
 

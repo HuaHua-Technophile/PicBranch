@@ -225,7 +225,7 @@ public final class ExplorerNavigationTest {
         ExplorerDisplay display=new ExplorerDisplay(ctx);
         Set<ExplorerDisplay.Field> priorFields=display.fields();
         int priorTitle=display.titleSp(),priorDetails=display.detailSp(),priorColumns=display.thumbnailColumns();
-        ExplorerDisplay.Density priorDensity=display.density();
+        ListDensity priorDensity=display.density();
         ThumbnailRatio priorRatio=display.thumbnailRatio();
         boolean priorVideos=display.includeVideos();
         String sub="slice";
@@ -234,7 +234,7 @@ public final class ExplorerNavigationTest {
         new Prefs(ctx).setExplorerGrid("list");
         display.save(Set.of(ExplorerDisplay.Field.EXTENSION,ExplorerDisplay.Field.MODIFIED,ExplorerDisplay.Field.CREATED,
                 ExplorerDisplay.Field.TAKEN,ExplorerDisplay.Field.LOCATION),
-                18,14,false,3,ExplorerDisplay.Density.STANDARD,ThumbnailRatio.SQUARE);
+                18,14,false,3,ListDensity.STANDARD,ThumbnailRatio.SQUARE);
         try(Index db=new Index(ctx)){
             db.scan(key,new Source(){
                 @Override public String root(){return "root";}

@@ -50,6 +50,10 @@ public final class HomeDisplayOptionsTest {
                 RecyclerView list=(RecyclerView)named(a.getWindow().getDecorView(),"首页相册");
                 GridLayoutManager layout=(GridLayoutManager)list.getLayoutManager();
                 assertEquals(2,layout.getSpanCount());assertTrue(checked("1:1"));
+                assertTrue(checked("标准"));
+                ListDensity explorerDensity=new ExplorerDisplay(a).density();
+                toggle("宽松");assertEquals(ListDensity.ROOMY,p.homeDensity());
+                assertEquals(explorerDensity,new ExplorerDisplay(a).density());
                 for(String name:new String[]{"2 列","3 列","4 列","1:1","3:4","2:3","等比填满，裁剪边缘","等比完整显示，不裁剪"})
                     assertNotNull(((RadioButton)inDialog(name)).getCompoundDrawables()[1]);
                 ViewGroup ratios=(ViewGroup)inDialog("1:1").getParent();
@@ -85,6 +89,7 @@ public final class HomeDisplayOptionsTest {
             home.recreate();dialog(home);
             home.onActivity(a->{
                 assertTrue(checked("等比完整显示，不裁剪"));
+                assertTrue(checked("宽松"));
                 assertTrue(checked("4 列"));assertTrue(checked("3:4"));
                 assertTrue(inDialog("留白填充，模糊").isSelected());
             });
@@ -110,7 +115,7 @@ public final class HomeDisplayOptionsTest {
     @Test public void homeAndExplorerUseIdenticalThumbnailPreviews()throws Exception{
         DeviceUi.foreground();
         try(ActivityScenario<MainActivity> home=ActivityScenario.launch(MainActivity.class)){
-            String[] labels={"2 列","3 列","4 列","1:1","3:4","2:3"};
+            String[] labels={"2 列","3 列","4 列","1:1","3:4","2:3","紧凑","标准","宽松"};
             Bitmap[] expected=new Bitmap[labels.length];
             AlertDialog[] panel=new AlertDialog[1];
             home.onActivity(a->panel[0]=HomeDisplayOptions.show(a,new Prefs(a),()->{}));
@@ -146,7 +151,7 @@ public final class HomeDisplayOptionsTest {
         Context c=ins.getTargetContext();
         Prefs prefs=new Prefs(c);
         assertFalse(prefs.homeShowLocation());
-        assertEquals(List.of(HomeField.COUNT,HomeField.NAME,HomeField.LOCATION),prefs.homeFieldOrder());
+        assertEquals(HomeField.orderFrom(""),prefs.homeFieldOrder());
         DeviceUi.foreground();
         try(ActivityScenario<MainActivity> home=ActivityScenario.launch(new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))){
             home.onActivity(HomeDisplayOptionsTest::openFromToolbar);
@@ -176,7 +181,7 @@ public final class HomeDisplayOptionsTest {
                 SystemClock.sleep(35);
             }
             touch(ins,list[0],start,MotionEvent.ACTION_UP,to.centerX(),to.centerY());
-            List<HomeField> expected=List.of(HomeField.LOCATION,HomeField.COUNT,HomeField.NAME);
+            List<HomeField> expected=HomeField.orderFrom("LOCATION,COUNT,NAME");
             try{
                 await(home,"拖拽顺序未保存",a->expected.equals(prefs.homeFieldOrder()));
             }catch(AssertionError failure){
@@ -197,7 +202,7 @@ public final class HomeDisplayOptionsTest {
                 ListView choices=(ListView)row.getParent();
                 int index=choices.getPositionForView(row);
                 assertTrue(choices.performItemClick(row,index,choices.getItemIdAtPosition(index)));
-                assertEquals(List.of(HomeField.COUNT,HomeField.LOCATION,HomeField.NAME),prefs.homeFieldOrder());
+                assertEquals(HomeField.orderFrom("COUNT,LOCATION,NAME"),prefs.homeFieldOrder());
             });
         }
     }
@@ -239,7 +244,7 @@ public final class HomeDisplayOptionsTest {
     private static <A extends Activity> void showFields(ActivityScenario<A> s){
         s.onActivity(a->{
             HomeFieldOptions list=fieldList();
-            ((LinearLayoutManager)list.getLayoutManager()).scrollToPositionWithOffset(list.getAdapter().getItemCount()-1,0);
+            ((LinearLayoutManager)list.getLayoutManager()).scrollToPositionWithOffset(1,0);
         });
         await(s,"未显示画册封面展示信息",a->inDialog("位置")!=null && inDialog("张数")!=null);
     }

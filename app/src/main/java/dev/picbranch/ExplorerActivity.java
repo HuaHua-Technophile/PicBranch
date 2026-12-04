@@ -47,7 +47,7 @@ public final class ExplorerActivity extends BranchActivity {
     private Anchor searchAnchor=new Anchor();
     private int thumbnailColumns;
     private ThumbnailRatio thumbnailRatio;
-    private ExplorerDisplay.Density listDensity;
+    private ListDensity listDensity;
     private String coverFolder,pendingId,pendingName;
     private ExplorerMutation mutation;
     private String key;
@@ -272,7 +272,7 @@ public final class ExplorerActivity extends BranchActivity {
             thumbnailRatio=ratio;
             if(!listMode)anchor().offset=0;
         }
-        ExplorerDisplay.Density density=display.density();
+        ListDensity density=display.density();
         if(density!=listDensity){
             listDensity=density;
             if(listMode)anchor().offset=0;

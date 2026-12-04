@@ -9,6 +9,7 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.text.TextUtils;
+import android.text.format.DateFormat;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -23,10 +24,13 @@ import dev.picbranch.render.ImageBackdrop;
 import dev.picbranch.ui.AlbumCover;
 import dev.picbranch.Prefs.HomeField;
 import dev.picbranch.core.BrowseOrder;
+import dev.picbranch.source.MediaAlbumSource;
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Date;
+import java.util.EnumMap;
 import java.util.List;
 
 /** Two sections share one recycled viewport. Opening an album does not depend on its presentation. */
@@ -47,13 +51,15 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private final ReadingProgress progress;
     private final Actions actions;
     private final AlbumPresentation presentation;
+    private final java.text.DateFormat dateFormat;
     private List<LibraryShelf.Album> system=Collections.emptyList(), imported=Collections.emptyList();
     private List<LibraryShelf.Album> visibleSystem=Collections.emptyList(),visibleImported=Collections.emptyList();
     private List<LibraryShelf.Album> matches=Collections.emptyList();
     private SearchQuery query=new SearchQuery("");
     private boolean loaded, showSystem=true, grid, crop, showName, showLocation, showCount, showLast;
     private ThumbnailRatio shape;
-    private List<HomeField> fieldOrder=Collections.emptyList();
+    private List<HomeField> cardOrder=Collections.emptyList(),listOrder=Collections.emptyList();
+    private ListDensity density;
     private int columns, fillColor;
     private String fill;
     private boolean systemError, importError;
@@ -66,13 +72,21 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         this.progress=progress;
         this.actions=actions;
         presentation=new AlbumPresentation(host);
+        dateFormat=DateFormat.getDateFormat(host);
     }
 
     void configure(boolean grid) {
         this.grid=grid;
         columns=prefs.homeColumns();
         shape=prefs.homeShape();
-        fieldOrder=prefs.homeFieldOrder();
+        density=prefs.homeDensity();
+        cardOrder=new ArrayList<>();
+        listOrder=new ArrayList<>();
+        listOrder.add(HomeField.NAME);
+        for(HomeField field:prefs.homeFieldOrder()){
+            if(!field.listOnly)cardOrder.add(field);
+            if(field!=HomeField.NAME && (!field.listOnly || prefs.homeShows(field)))listOrder.add(field);
+        }
         fill=prefs.homeBackdrop();
         fillColor=prefs.homeBackdropColor();
         crop=prefs.homeCrop();
@@ -243,7 +257,9 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         final ImageView cover;
         final TextView title,location,count;
         final LinearLayout fields;
+        private final EnumMap<HomeField,TextView> listDetails=new EnumMap<>(HomeField.class);
         private List<HomeField> appliedOrder=Collections.emptyList();
+        private ListDensity appliedDensity;
         private ReadingProgress.Mark mark;
         LibraryShelf.Album album;
 
@@ -251,7 +267,6 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             super(card);
             tiled=type!=LIST;
             card.setFocusable(true);
-            if(!tiled)card.setMinimumHeight(dp(58));
             RecyclerView.LayoutParams lp=new RecyclerView.LayoutParams(-1,-2);
             lp.setMargins(dp(3),dp(2),dp(3),dp(8));
             card.setLayoutParams(lp);
@@ -281,15 +296,15 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 count.setShadowLayer(dp(3),0,0,Color.BLACK);
                 card.addView(fields,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
             }else{
-                cover=null;
+                cover=new ImageView(host);
+                GradientDrawable frame=new GradientDrawable();
+                frame.setColor(color(R.color.pb_placeholder));
+                frame.setCornerRadius(dp(8));
+                cover.setBackground(frame);
+                cover.setClipToOutline(true);
+                cover.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 ((LinearLayout)card).setGravity(Gravity.CENTER_VERTICAL);
-                fields.addView(title);fields.addView(location);fields.addView(count);
-                ImageView icon=new ImageView(host);
-                icon.setImageResource(R.drawable.ic_home_folder);
-                icon.setColorFilter(color(R.color.pb_accent));
-                LinearLayout.LayoutParams iconParams=new LinearLayout.LayoutParams(dp(22),dp(22));
-                iconParams.setMarginStart(dp(12));
-                card.addView(icon,iconParams);
+                card.addView(cover,new LinearLayout.LayoutParams(0,0));
                 card.addView(fields,new LinearLayout.LayoutParams(0,-2,1));
             }
             card.setOnLongClickListener(v->{
@@ -307,48 +322,87 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
         void bind(LibraryShelf.Album a) {
             album=a;
-            if(tiled && !fieldOrder.equals(appliedOrder)){
+            List<HomeField> order=tiled?cardOrder:listOrder;
+            if(!order.equals(appliedOrder)){
                 fields.removeAllViews();
-                for(HomeField field:fieldOrder)fields.addView(fieldView(field));
-                appliedOrder=fieldOrder;
+                for(HomeField field:order)fields.addView(fieldView(field));
+                appliedOrder=order;
             }
             bindText(title,showName?a.title():null);
             bindText(location,showLocation?a.location:null);
             mark=progress.get(a.key);
             itemView.setLongClickable(mark!=null || actions.hasAlbumMenu());
             bindText(count,showLast && mark!=null?mark.label(a.count):showCount?a.countLabel():null);
-            boolean hasText=title.getVisibility()==View.VISIBLE || location.getVisibility()==View.VISIBLE ||
-                    count.getVisibility()==View.VISIBLE;
-            fields.setVisibility(hasText?View.VISIBLE:tiled?View.GONE:View.INVISIBLE);
+            if(!tiled){
+                layoutRow();
+                for(HomeField field:order)if(field.listOnly)bindText(fieldView(field),detail(field,a));
+            }
+            boolean hasText=false;
             // Accessibility retains an identifiable target even with all optional labels hidden.
             StringBuilder description=new StringBuilder(a.title());
             for(int i=0;i<fields.getChildCount();i++){
                 TextView label=(TextView)fields.getChildAt(i);
-                if(label!=title && label.getVisibility()==View.VISIBLE)description.append("，").append(label.getText());
+                if(label.getVisibility()!=View.VISIBLE)continue;
+                hasText=true;
+                if(label!=title)description.append("，").append(label.getText());
             }
+            fields.setVisibility(hasText?View.VISIBLE:View.GONE);
             itemView.setTag(a.key);
             itemView.setContentDescription(description);
-            if(!tiled)return;
-            ((Tile)itemView).ratio(shape);
-            boolean compact=columns>=3;
-            title.setTextSize(compact?12:16);
-            location.setTextSize(compact?10:12);
-            count.setTextSize(compact?10:12);
-            fields.setPadding(dp(compact?6:11),dp(compact?3:7),dp(compact?6:11),dp(compact?4:9));
-            cover.invalidate();
-            if(a.cover!=null && !a.cover.isVideo())AlbumCover.show(host,cover,a.key,a.cover,a.generation,crop,shape.width,shape.height);
+            if(tiled){
+                ((Tile)itemView).ratio(shape);
+                boolean compact=columns>=3;
+                title.setTextSize(compact?12:16);
+                location.setTextSize(compact?10:12);
+                count.setTextSize(compact?10:12);
+                fields.setPadding(dp(compact?6:11),dp(compact?3:7),dp(compact?6:11),dp(compact?4:9));
+                cover.invalidate();
+            }
+            if(a.cover!=null && !a.cover.isVideo()){
+                cover.clearColorFilter();
+                ThumbnailRatio ratio=tiled?shape:ThumbnailRatio.SQUARE;
+                AlbumCover.show(host,cover,a.key,a.cover,a.generation,!tiled||crop,ratio.width,ratio.height);
+            }
             else{
                 AlbumCover.clear(host,cover);
                 cover.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-                cover.setImageResource(R.drawable.ic_branch);
+                if(!tiled)cover.setColorFilter(color(R.color.pb_accent));
+                cover.setImageResource(tiled?R.drawable.ic_branch:a.videoCount>0?android.R.drawable.ic_media_play:R.drawable.ic_home_folder);
             }
         }
+
+        private void layoutRow(){
+            if(appliedDensity==density)return;
+            appliedDensity=density;
+            itemView.setMinimumHeight(dp(density.rowDp));
+            itemView.setPaddingRelative(dp(8),dp(density.insetDp),dp(8),dp(density.insetDp));
+            fields.setPaddingRelative(dp(10),0,dp(4),0);
+            ViewGroup.LayoutParams size=cover.getLayoutParams();
+            size.width=dp(density.thumbnailDp);
+            size.height=size.width;
+            cover.setLayoutParams(size);
+        }
+
         private TextView fieldView(HomeField field){
             return switch(field){
                 case COUNT -> count;
                 case NAME -> title;
                 case LOCATION -> location;
+                default -> listDetails.computeIfAbsent(field,ignored->text(12,color(R.color.pb_secondary)));
             };
+        }
+
+        private String detail(HomeField field,LibraryShelf.Album album){
+            return switch(field){
+                case SOURCE -> MediaAlbumSource.isMedia(album.key)?"系统相册":album.key.startsWith("smb.")?"SMB 共享":"本地文件夹";
+                case RECENT -> date("最新影像",album.sortValue(BrowseOrder.TAKEN));
+                case MODIFIED -> date("修改",album.sortValue(BrowseOrder.MODIFIED));
+                default -> null;
+            };
+        }
+
+        private String date(String label,long time){
+            return time>0?label+" "+dateFormat.format(new Date(time)):null;
         }
         private void bindText(TextView target,String value){
             target.setText(value);
@@ -400,7 +454,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     @Override public void onViewRecycled(RecyclerView.ViewHolder holder){
         if(holder instanceof AlbumHolder){
             AlbumHolder h=(AlbumHolder)holder;
-            if(h.cover!=null)AlbumCover.clear(host,h.cover);
+            AlbumCover.clear(host,h.cover);
             h.album=null;
         }
     }

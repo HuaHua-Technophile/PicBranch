@@ -42,7 +42,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     private boolean listMode,showLocations;
     private Set<ExplorerDisplay.Field> fields=Set.of();
     private int titleSp=15,detailSp=12;
-    private ExplorerDisplay.Density density=ExplorerDisplay.Density.STANDARD;
+    private ListDensity density=ListDensity.STANDARD;
     private ThumbnailRatio thumbnailRatio=ThumbnailRatio.SQUARE;
 
     ExplorerRows(Activity host,String source,AlbumPresentation presentation,LongSupplier generation,
@@ -72,7 +72,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     }
 
     void displayOptions(Set<ExplorerDisplay.Field> visible,int titleSp,int detailSp,
-                        ExplorerDisplay.Density density,ThumbnailRatio ratio){
+                        ListDensity density,ThumbnailRatio ratio){
         if(fields.equals(visible) && this.titleSp==titleSp && this.detailSp==detailSp
                 && this.density==density && thumbnailRatio==ratio)return;
         fields=Set.copyOf(visible);this.titleSp=titleSp;this.detailSp=detailSp;
@@ -135,7 +135,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         private final TextView name,detail,location;
         private final ImageButton operations;
         private int appliedTitleSp=titleSp,appliedDetailSp=detailSp;
-        private ExplorerDisplay.Density appliedDensity=density;
+        private ListDensity appliedDensity=density;
         private Entry bound;
 
         Holder(Tile tile){
@@ -192,7 +192,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             menu.accept(bound);return true;
         }
 
-        private void layoutRow(Tile tile,ExplorerDisplay.Density style){
+        private void layoutRow(Tile tile,ListDensity style){
             tile.setPaddingRelative(dp(6),dp(style.insetDp),dp(2),dp(style.insetDp));
             tile.setMinimumHeight(dp(style.rowDp));
         }

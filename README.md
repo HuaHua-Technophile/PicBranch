@@ -32,10 +32,13 @@
 [系统相册](docs/media/system.webp) · [自定义相册](docs/media/home.webp) · [看图历史](docs/media/history.webp)
 
 - 首页画册和画册内图片默认按拍摄时间从新到旧排列。缺少拍摄时间时使用文件修改时间。系统相册和自定义相册分别记住排序。
+- 系统相册和自定义相册的列表把封面放在每行开头。「首页显示」可切换紧凑、标准、宽松，默认标准。默认显示相册名称和数量，位置、来源、最新影像时间、最近修改及阅读进度可按需勾选。
 - 在自定义相册顶栏点加号可添加本地文件夹或 SMB 共享。长按画册可编辑标题、更换封面或管理显示。
 - 看图历史支持按图查看、按相册分组和按时段清除记录。点按或横滑切换页面时，顶栏和底栏各自过渡，应用内玻璃弹窗共用进退场动效。
 
 [系统相册排序](docs/media/home-album-sort.webp) · [自定义相册排序](docs/media/home-custom-sort.webp) · [选择清除历史时段](docs/media/history-clear.webp) · [设置](docs/media/settings.webp) · [自定义背景与玻璃栏](docs/media/glass-wallpaper.webp)
+
+[系统相册列表](docs/media/home-list-system.webp) · [自定义相册列表](docs/media/home-list-custom.webp) · [列表字段](docs/media/home-list-fields.webp)
 
 系统相册、自定义相册、看图历史、设置都可从顶栏搜索。相册页查名称和位置，历史查照片名或相册名，设置查选项、分组及常用关键词。
 
