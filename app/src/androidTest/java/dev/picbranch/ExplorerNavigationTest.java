@@ -266,7 +266,7 @@ public final class ExplorerNavigationTest {
         ThumbnailSpacing priorSpacing=display.savedSpacing();
         List<ExplorerDisplay.Field> priorOrder=display.fieldOrder();
         List<ExplorerDisplay.Field> initialOrder=DisplayFieldOrder.decode(ExplorerDisplay.DEFAULT_FIELD_ORDER,
-                "EXTENSION,MODIFIED,LOCATION");
+                "TYPE,MODIFIED,LOCATION");
         String sub="slice";
         byte[] png=UiImageFixture.png(0xff408560,120,80);
         UiImageFixture.install(ctx,key,new AtomicReference<>(png));
@@ -298,7 +298,8 @@ public final class ExplorerNavigationTest {
                     screen.onActivity(a->{
                         View note=action(a,"说明.txt，文本文档");
                         String description=String.valueOf(note.getContentDescription());
-                        assertTrue(description.contains(".txt · 修改 "));
+                        assertTrue(description.contains("，修改 "));
+                        assertFalse(description.contains(".txt · 修改 "));
                         assertFalse(description.contains("创建 "));
                         assertFalse(description.contains("拍摄 "));
                         TextView name=(TextView)find(note,v->v instanceof TextView text && "说明.txt".contentEquals(text.getText()));
@@ -342,7 +343,7 @@ public final class ExplorerNavigationTest {
                     screen.onActivity(a->{
                         View video=action(a,"深层.mp4，视频，位置：子目录");
                         assertNotNull("路径按保存顺序插入图文详情",find(video,v->v instanceof TextView text &&
-                                text.getText().toString().startsWith(".mp4 · 子目录 · 修改 ")));
+                                text.getText().toString().startsWith("子目录 · 修改 ")));
                     });
                     screen.onActivity(a->assertTrue(action(a,"返回文件夹展示").performClick()));
                     await(screen,"返回目录仍可浏览普通文件",a->recycler(a).getAdapter().getItemCount()==4 &&
@@ -358,7 +359,7 @@ public final class ExplorerNavigationTest {
                     });
                     screen.onActivity(a->assertTrue(action(a,"切换为缩略图").performClick()));
                     await(screen,"四列缩略图按 3:4 显示",a->((GridLayoutManager)recycler(a).getLayoutManager()).getSpanCount()==4
-                            && hasThumbnailRatio(a,ThumbnailRatio.CLASSIC) && gridStyle(a,ThumbnailSpacing.NONE,15));
+                            && hasThumbnailRatio(a,ThumbnailRatio.CLASSIC) && gridStyle(a,"风景.png",ThumbnailSpacing.NONE,16));
                     screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
                     await(screen,"可调整缩略图比例",a->dialogText("2:3")!=null && dialogText("应用")!=null);
                     screen.onActivity(a->{
@@ -368,22 +369,28 @@ public final class ExplorerNavigationTest {
                         ((android.widget.RadioButton)dialogText("宽松")).performClick();
                         assertTrue(dialogText("应用").performClick());
                     });
-                    await(screen,"宽松模式加大缩略图字号和列间距",a->hasThumbnailRatio(a,ThumbnailRatio.PORTRAIT)
-                            && gridStyle(a,ThumbnailSpacing.NARROW,18));
+                    await(screen,"列表宽松模式独立于缩略图字号和间距",a->hasThumbnailRatio(a,ThumbnailRatio.PORTRAIT)
+                            && gridStyle(a,"风景.png",ThumbnailSpacing.NONE,16));
                     screen.recreate();
                     await(screen,"重建后保持四列和 2:3",a->((GridLayoutManager)recycler(a).getLayoutManager()).getSpanCount()==4
-                            && hasThumbnailRatio(a,ThumbnailRatio.PORTRAIT) && gridStyle(a,ThumbnailSpacing.NARROW,18));
+                            && hasThumbnailRatio(a,ThumbnailRatio.PORTRAIT) && gridStyle(a,"风景.png",ThumbnailSpacing.NONE,16));
                     assertEquals(18,display.titleSp());assertEquals(14,display.detailSp());
                     await(screen,"缩略图叠字位于图片框内",a->onThumbnail(a,"风景.png"));
                     screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
                     await(screen,"可关闭叠字",a->dialogText("文字叠在缩略图上") instanceof Switch);
                     screen.onActivity(a->{
+                        var name=(android.widget.CheckBox)dialogText("文件名");
+                        var suffix=(android.widget.CheckBox)dialogText("扩展名");
+                        assertSame(name.getParent(),suffix.getParent());
+                        assertTrue(name.isChecked());
+                        assertTrue(suffix.isChecked());
+                        assertTrue(suffix.performClick());
                         ((Switch)dialogText("文字叠在缩略图上")).setChecked(false);
                         ((android.widget.RadioButton)dialogText("极窄")).performClick();
                         assertTrue(dialogText("应用").performClick());
                     });
-                    await(screen,"关闭后文字回到图片下方并保留自选间距",a->!onThumbnail(a,"风景.png") &&
-                            hasThumbnailRatio(a,ThumbnailRatio.PORTRAIT) && gridStyle(a,ThumbnailSpacing.EXTRA_NARROW,18));
+                    await(screen,"关闭后文件名回到图片下方并保留自选间距",a->!onThumbnail(a,"风景") &&
+                            hasThumbnailRatio(a,ThumbnailRatio.PORTRAIT) && gridStyle(a,"风景",ThumbnailSpacing.EXTRA_NARROW,16));
                     screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
                     await(screen,"资源管理器提供当前面板重置",a->dialogText(SettingsDefaults.LABEL)!=null);
                     screen.onActivity(a->assertTrue(dialogText(SettingsDefaults.LABEL).performClick()));
@@ -400,8 +407,8 @@ public final class ExplorerNavigationTest {
                         assertTrue(dialogText(SettingsDefaults.LABEL).performClick());
                         assertTrue(dialogText("应用").performClick());
                     });
-                    await(screen,"应用后恢复默认缩略图布局",a->onThumbnail(a,"风景.png") && hasThumbnailRatio(a,ThumbnailRatio.SQUARE)
-                            && gridStyle(a,ThumbnailSpacing.NONE,13));
+                    await(screen,"应用后恢复默认缩略图布局并隐藏扩展名",a->onThumbnail(a,"风景") && hasThumbnailRatio(a,ThumbnailRatio.SQUARE)
+                            && gridStyle(a,"风景",ThumbnailSpacing.NONE,13));
                     assertEquals(ExplorerDisplay.DEFAULT_FIELDS,display.fields());
                     assertEquals(ExplorerDisplay.DEFAULT_FIELD_ORDER,display.fieldOrder());
                 }
@@ -440,10 +447,10 @@ public final class ExplorerNavigationTest {
                 && ((View)name.getParent()).getParent() instanceof FrameLayout;
     }
 
-    private static boolean gridStyle(ExplorerActivity activity,ThumbnailSpacing spacing,int titleSp){
+    private static boolean gridStyle(ExplorerActivity activity,String filename,ThumbnailSpacing spacing,int titleSp){
         View tile=action(activity,"风景.png，图片");
         if(tile==null)return false;
-        TextView name=fileLabel(tile,"风景.png");
+        TextView name=fileLabel(tile,filename);
         float density=activity.getResources().getDisplayMetrics().density;
         int gap=spacing.pixels(density);
         return name!=null && textSizeIs(name,titleSp) && tile.getPaddingTop()+tile.getPaddingBottom()==gap

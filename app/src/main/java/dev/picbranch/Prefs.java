@@ -78,7 +78,7 @@ public final class Prefs {
     private int homeTextSp(String key,DisplayTextSize kind){return kind.clamp(settings.getInt(key,kind.defaultSp));}
     ThumbnailSpacing homeThumbnailSpacing(){
         ThumbnailSpacing saved=ThumbnailSpacing.saved(settings.getString("homeThumbnailSpacing",null));
-        return saved==null?homeDensity().homeSpacing():saved;
+        return saved==null?ThumbnailSpacing.STANDARD:saved;
     }
     boolean homeListUsesStats(){return homeShows(HomeField.RECENT) || homeShows(HomeField.MODIFIED);}
     String homeBackdrop(){return option("homeBackdrop",HOME_BACKDROPS);}

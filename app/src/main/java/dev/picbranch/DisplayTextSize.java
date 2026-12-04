@@ -20,7 +20,7 @@ enum DisplayTextSize {
 
     int homeSp(int base,DisplayDensity density,boolean grid,int columns){
         int adjustment=grid?(this==NAME?(columns>=3?-3:1):(columns>=3?-2:0)):0;
-        return Math.max(9,density.textSp(base+adjustment));
+        return Math.max(9,grid?base+adjustment:density.textSp(base));
     }
 
     void addTo(LinearLayout body,int current,IntConsumer onChoose){

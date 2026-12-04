@@ -40,7 +40,7 @@ final class HomeDisplayOptions {
         };
         LinearLayout spacing=new LinearLayout(a);
         spacing.setOrientation(LinearLayout.VERTICAL);
-        var spacingChoices=DisplayChoiceRow.spacing(spacing,p.homeThumbnailSpacing(),value->{
+        DisplayChoiceRow.spacing(spacing,p.homeThumbnailSpacing(),value->{
             p.setHomeThumbnailSpacing(value);
             changed.run();
         });
@@ -71,7 +71,6 @@ final class HomeDisplayOptions {
 
         DisplayChoiceRow.density(body,"列表显示密度",p.homeDensity(),density->{
             p.setHomeDensity(density);
-            DisplayChoiceRow.select(spacingChoices,p.homeThumbnailSpacing().ordinal());
             refreshSample.run();
             changed.run();
         });

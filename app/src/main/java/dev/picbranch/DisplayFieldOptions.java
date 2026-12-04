@@ -27,6 +27,29 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
         FieldText(String name){this(name,name,null);}
     }
     record Supplement(String label,BooleanSupplier checked,Consumer<Boolean> toggle) {}
+    record Checks(CheckBox first,CheckBox second) {}
+
+    static Checks addChecks(Activity host,LinearLayout line,boolean paired){
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        CheckBox first=newCheck(host);
+        if(!paired){
+            line.addView(first,new LinearLayout.LayoutParams(0,-2,1));
+            return new Checks(first,null);
+        }
+        line.addView(first,new LinearLayout.LayoutParams(-2,-2));
+        CheckBox second=newCheck(host);
+        LinearLayout.LayoutParams next=new LinearLayout.LayoutParams(0,-2,1);
+        next.setMarginStart(Math.round(8*host.getResources().getDisplayMetrics().density));
+        line.addView(second,next);
+        return new Checks(first,second);
+    }
+
+    private static CheckBox newCheck(Activity host){
+        CheckBox check=new CheckBox(host);
+        check.setMinimumHeight(Math.round(48*host.getResources().getDisplayMetrics().density));
+        check.setTextColor(Appearance.color(host,R.color.pb_text));
+        return check;
+    }
 
     private static final int HEADER=0, FIELD=1, WITH_SUPPLEMENT=2;
     private final Activity host;
@@ -177,22 +200,9 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
             float scale=host.getResources().getDisplayMetrics().density;
             int target=Math.round(48*scale);
             line.setLayoutParams(new LayoutParams(-1,-2));
-            line.setGravity(Gravity.CENTER_VERTICAL);
-            check=new CheckBox(host);
-            check.setMinimumHeight(target);
-            check.setTextColor(Appearance.color(host,R.color.pb_text));
-            if(withSupplement){
-                line.addView(check,new LinearLayout.LayoutParams(-2,-2));
-                secondary=new CheckBox(host);
-                secondary.setMinimumHeight(target);
-                secondary.setTextColor(Appearance.color(host,R.color.pb_text));
-                LinearLayout.LayoutParams next=new LinearLayout.LayoutParams(0,-2,1);
-                next.setMarginStart(Math.round(8*scale));
-                line.addView(secondary,next);
-            }else{
-                secondary=null;
-                line.addView(check,new LinearLayout.LayoutParams(0,-2,1));
-            }
+            Checks checks=addChecks(host,line,withSupplement);
+            check=checks.first();
+            secondary=checks.second();
 
             handle=new ImageButton(host);
             handle.setImageResource(R.drawable.ic_home_reorder);

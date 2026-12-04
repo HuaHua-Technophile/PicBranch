@@ -28,6 +28,8 @@ public final class ExplorerDisplayTest {
             assertEquals(List.of(ExplorerDisplay.Field.TYPE,ExplorerDisplay.Field.SIZE,
                     ExplorerDisplay.Field.MODIFIED,ExplorerDisplay.Field.LOCATION),new ArrayList<>(defaults.fields()));
             assertEquals(ExplorerDisplay.DEFAULT_FIELD_ORDER,defaults.fieldOrder());
+            assertTrue(defaults.showFileName());
+            assertFalse(defaults.fields().contains(ExplorerDisplay.Field.EXTENSION));
             assertEquals(15,defaults.titleSp());
             assertEquals(12,defaults.detailSp());
             assertFalse(defaults.includeVideos());
@@ -37,11 +39,15 @@ public final class ExplorerDisplayTest {
             assertEquals(10,ExplorerDisplay.thumbnailTextSp(defaults.detailSp()));
             Prefs home=new Prefs(isolated);
             home.setHomeShape(ThumbnailRatio.CLASSIC);
+            home.setHomeDensity(DisplayDensity.COMPACT);
+            assertEquals(ThumbnailSpacing.STANDARD,home.homeThumbnailSpacing());
+            defaults.save(defaults.fields(),15,12,false,3,DisplayDensity.ROOMY);
+            assertEquals(ThumbnailSpacing.NONE,defaults.thumbnailSpacing());
             List<ExplorerDisplay.Field> reordered=DisplayFieldOrder.decode(ExplorerDisplay.DEFAULT_FIELD_ORDER,"LOCATION,SIZE");
             defaults.save(defaults.fields(),15,12,false,3,DisplayDensity.STANDARD,ThumbnailRatio.PORTRAIT,true,
                     ThumbnailSpacing.EXTRA_NARROW,reordered);
             assertEquals(List.of(ExplorerDisplay.Field.LOCATION,ExplorerDisplay.Field.SIZE,ExplorerDisplay.Field.TYPE,
-                    ExplorerDisplay.Field.MODIFIED),defaults.visibleFieldOrder());
+                    ExplorerDisplay.Field.MODIFIED),defaults.visibleFieldOrder(defaults.fields()));
             defaults.save(Set.of(),19,14,true);
 
             var changed=new ExplorerDisplay(isolated);
@@ -56,5 +62,16 @@ public final class ExplorerDisplayTest {
         }finally{
             base.deleteSharedPreferences(store);
         }
+    }
+
+    @Test public void extensionIsPartOfTheFileTitleOnlyWhenSelected(){
+        assertEquals("相册.预览",ExplorerRows.fileTitle("相册.预览.webp",".webp",true,false));
+        assertEquals("相册.预览.webp",ExplorerRows.fileTitle("相册.预览.webp",".webp",true,true));
+        assertEquals(".webp",ExplorerRows.fileTitle("相册.预览.webp",".webp",false,true));
+        assertEquals("",ExplorerRows.fileTitle("相册.预览.webp",".webp",false,false));
+        var hidden=new dev.picbranch.core.Entry("dot",".nomedia","",false,0,0);
+        var folder=new dev.picbranch.core.Entry("dir","收藏.v2","",true,0,0);
+        assertEquals("",ExplorerRows.extension(hidden));
+        assertEquals("",ExplorerRows.extension(folder));
     }
 }

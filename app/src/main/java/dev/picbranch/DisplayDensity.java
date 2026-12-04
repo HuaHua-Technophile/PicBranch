@@ -19,8 +19,6 @@ enum DisplayDensity {
     }
 
     int textSp(int standardSp){return standardSp+textOffsetSp;}
-    ThumbnailSpacing homeSpacing(){return this==COMPACT?ThumbnailSpacing.NARROW:ThumbnailSpacing.STANDARD;}
-    ThumbnailSpacing explorerSpacing(){return this==ROOMY?ThumbnailSpacing.NARROW:ThumbnailSpacing.NONE;}
 
     static DisplayDensity fromName(String name){
         for(DisplayDensity density:values())if(density.name().equals(name))return density;

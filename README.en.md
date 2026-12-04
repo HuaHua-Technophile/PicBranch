@@ -29,7 +29,7 @@ The toolbar in each page includes search. Album tabs look up names and locations
 
 [Home display options](docs/media/thumbnail-options-home.webp) · [2:3 explorer thumbnails](docs/media/explorer-portrait.webp) · [Density comparison](docs/media/display-density.webp)
 
-Compact, Standard, and Spacious adjust text size and spacing in both list and grid views. Home and Explorer share five presets each for name and detail sizes. The presets set the Standard list baseline. Both screens let you tick and reorder their display fields. [Home font presets](docs/media/home-font-presets.webp) · [Explorer font presets](docs/media/explorer-font-presets.webp) · [Explorer field order](docs/media/explorer-field-order.webp)
+Compact, Standard, and Spacious adjust text size, row height, and spacing in lists. Grid spacing has its own control. Home and Explorer share five presets each for name and detail sizes. The Explorer's filename and extension switches sit together. Extensions are off by default and, when enabled, appear alongside filenames. You can also choose and reorder detail fields. [Home font presets](docs/media/home-font-presets.webp) · [Explorer font presets](docs/media/explorer-font-presets.webp) · [Explorer field order](docs/media/explorer-field-order.webp)
 
 When a home cover shows the whole photo, the empty areas use an automatically sampled color by default. Manual fill choices are remembered. The transparent option reveals the current theme background or custom wallpaper. [Fill choices](docs/media/home-fill-options.webp) · [Transparent cover](docs/media/home-transparent-fill.webp)
 

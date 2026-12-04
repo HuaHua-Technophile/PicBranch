@@ -295,7 +295,7 @@ public final class ExplorerActivity extends BranchActivity {
             if(!listMode)anchor().offset=0;
         }
         thumbnailEdges.configure(files,listMode?null:spacing);
-        adapter.displayOptions(display.visibleFieldOrder(),display.titleSp(),display.detailSp(),density,ratio,spacing,display.thumbnailOverlay());
+        adapter.displayOptions(display,density,ratio,spacing);
         return rangeChanged;
     }
     private static String normalizeQuery(String value){

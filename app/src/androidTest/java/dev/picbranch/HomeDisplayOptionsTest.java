@@ -185,7 +185,10 @@ public final class HomeDisplayOptionsTest {
         try(ActivityScenario<MainActivity> home=ActivityScenario.launch(MainActivity.class)){
             AlertDialog[] panel=new AlertDialog[1];
             home.onActivity(a->panel[0]=HomeDisplayOptions.show(a,new Prefs(a),()->{}));
-            await(home,"首页字号预设",a->previewOption(panel[0],"22 sp")!=null);
+            await(home,"首页字号预设",a->{
+                RadioButton option=previewOption(panel[0],"22 sp");
+                return option!=null && option.isLaidOut();
+            });
             home.onActivity(a->{
                 checkTextPresets(panel[0]);
                 Prefs prefs=new Prefs(a);
@@ -199,10 +202,22 @@ public final class HomeDisplayOptionsTest {
                 panel[0]=ExplorerDisplayOptions.show(a,null);
             });
             await(home,"二级字号预设",a->previewOption(panel[0],"22 sp")!=null);
-            home.onActivity(a->{
-                checkTextPresets(panel[0]);
-                panel[0].dismiss();
-            });
+            for(DisplayDensity density:DisplayDensity.values()){
+                home.onActivity(a->{
+                    var choices=(ViewGroup)previewOption(panel[0],"宽松").getParent();
+                    assertTrue(choices.getChildAt(density.ordinal()).performClick());
+                });
+                await(home,"字号行完成布局",a->{
+                    RadioButton preset=previewOption(panel[0],"22 sp");
+                    return preset.isLaidOut() && !preset.isLayoutRequested();
+                });
+                home.onActivity(a->{
+                    checkTextPresets(panel[0]);
+                    var gaps=(ViewGroup)previewOption(panel[0],ThumbnailSpacing.NONE.label).getParent();
+                    assertTrue(((RadioButton)gaps.getChildAt(new ExplorerDisplay(a).thumbnailSpacing().ordinal())).isChecked());
+                });
+            }
+            home.onActivity(a->panel[0].dismiss());
         }
     }
 
@@ -222,6 +237,10 @@ public final class HomeDisplayOptionsTest {
             RadioButton preset=(RadioButton)group.getChildAt(i);
             assertEquals(expected.get(i),preset.getText().toString());
             assertEquals(Math.round(48*density),preset.getMinHeight());
+            assertEquals(Math.round(48*density),preset.getHeight());
+            assertEquals(1,preset.getLineCount());
+            assertEquals(0,preset.getLayout().getEllipsisCount(0));
+            assertTrue(Math.abs(option.getWidth()-preset.getWidth())<=1);
             assertTrue(preset.getBackground() instanceof android.graphics.drawable.InsetDrawable);
             Rect padding=new Rect();
             preset.getBackground().getPadding(padding);

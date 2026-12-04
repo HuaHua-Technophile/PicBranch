@@ -13,6 +13,8 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.StateListDrawable;
+import android.text.TextUtils;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -63,16 +65,14 @@ final class DisplayChoiceRow {
         add(body,labels,selected.ordinal(),i->densityPreview(context,densities[i]),i->save.accept(densities[i]));
     }
 
-    static RadioGroup spacing(LinearLayout body,ThumbnailSpacing selected,Consumer<ThumbnailSpacing> save){
+    static void spacing(LinearLayout body,ThumbnailSpacing selected,Consumer<ThumbnailSpacing> save){
         Context context=body.getContext();
         ThumbnailSpacing[] choices=ThumbnailSpacing.values();
         String[] labels=new String[choices.length];
         for(int i=0;i<choices.length;i++)labels[i]=choices[i].label;
         heading(body,GRID_SPACING);
-        return add(body,labels,selected.ordinal(),i->spacingPreview(context,choices[i]),i->save.accept(choices[i]),true);
+        add(body,labels,selected.ordinal(),i->spacingPreview(context,choices[i]),i->save.accept(choices[i]));
     }
-
-    static void select(RadioGroup row,int index){row.check(row.getChildAt(index).getId());}
 
     private static Drawable spacingPreview(Context context,ThumbnailSpacing spacing){
         return preview(context,44,37,canvas->{
@@ -119,11 +119,6 @@ final class DisplayChoiceRow {
     }
 
     static void add(LinearLayout body,String[] labels,int selected,IntFunction<Drawable> previews,IntConsumer save){
-        add(body,labels,selected,previews,save,false);
-    }
-
-    private static RadioGroup add(LinearLayout body,String[] labels,int selected,IntFunction<Drawable> previews,IntConsumer save,
-                                  boolean saveOnClick){
         Context context=body.getContext();
         RadioGroup row=new RadioGroup(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -146,26 +141,26 @@ final class DisplayChoiceRow {
             }
             Drawable background=choiceBackground(context);
             if(compact){
-                int side=dp(context,5),vertical=dp(context,8);
+                int side=dp(context,2),vertical=dp(context,8);
                 background=new InsetDrawable(background,side,vertical,side,vertical);
+                button.setMaxLines(1);
+                button.setEllipsize(TextUtils.TruncateAt.END);
+                button.setAutoSizeTextTypeUniformWithConfiguration(9,13,1,TypedValue.COMPLEX_UNIT_SP);
+                button.setMinWidth(0);
             }
             button.setBackground(background);
             int vertical=compact?0:dp(context,6);
-            button.setPadding(dp(context,4),vertical,dp(context,4),vertical);
-            if(saveOnClick){
-                int choice=i;
-                button.setOnClickListener(v->save.accept(choice));
-            }
-            RadioGroup.LayoutParams cell=new RadioGroup.LayoutParams(0,-2,1);
-            if(i>0)cell.setMarginStart(dp(context,6));
+            int side=dp(context,compact?3:4);
+            button.setPadding(side,vertical,side,vertical);
+            RadioGroup.LayoutParams cell=new RadioGroup.LayoutParams(0,compact?dp(context,48):-2,1);
+            if(i>0)cell.setMarginStart(dp(context,compact?3:6));
             row.addView(button,cell);
         }
         if(selected>=0)row.check(ids[selected]);
-        if(!saveOnClick)row.setOnCheckedChangeListener((group,id)->{
+        row.setOnCheckedChangeListener((group,id)->{
             for(int i=0;i<ids.length;i++)if(ids[i]==id){save.accept(i);return;}
         });
         body.addView(row,-1,-2);
-        return row;
     }
 
     private static Drawable choiceBackground(Context context){

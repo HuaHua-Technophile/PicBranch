@@ -40,6 +40,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     private final ColorStateList glyphTint;
     private PageWindow window;
     private boolean listMode,showLocations,thumbnailOverlay=ExplorerDisplay.OVERLAY_DEFAULT;
+    private boolean showFileName=true,showExtension;
     private List<ExplorerDisplay.Field> fields=List.of();
     private int titleSp=ExplorerDisplay.TITLE_DEFAULT,detailSp=ExplorerDisplay.DETAIL_DEFAULT;
     private DisplayDensity density=DisplayDensity.STANDARD;
@@ -72,11 +73,17 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         notifyDataSetChanged();
     }
 
-    void displayOptions(List<ExplorerDisplay.Field> visible,int titleSp,int detailSp,
-                        DisplayDensity density,ThumbnailRatio ratio,ThumbnailSpacing spacing,boolean overlay){
+    void displayOptions(ExplorerDisplay display,DisplayDensity density,ThumbnailRatio ratio,ThumbnailSpacing spacing){
+        var selected=display.fields();
+        var visible=display.visibleFieldOrder(selected);
+        int titleSp=display.titleSp(),detailSp=display.detailSp();
+        boolean overlay=display.thumbnailOverlay(),fileName=display.showFileName();
+        boolean extension=selected.contains(ExplorerDisplay.Field.EXTENSION);
         if(fields.equals(visible) && this.titleSp==titleSp && this.detailSp==detailSp
-                && this.density==density && thumbnailRatio==ratio && thumbnailSpacing==spacing && thumbnailOverlay==overlay)return;
+                && this.density==density && thumbnailRatio==ratio && thumbnailSpacing==spacing && thumbnailOverlay==overlay
+                && showFileName==fileName && showExtension==extension)return;
         fields=List.copyOf(visible);this.titleSp=titleSp;this.detailSp=detailSp;
+        showFileName=fileName;showExtension=extension;
         this.density=density;thumbnailRatio=ratio;thumbnailSpacing=spacing;thumbnailOverlay=overlay;
         notifyDataSetChanged();
     }
@@ -237,8 +244,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         }
 
         private int textSp(int base,boolean line){
-            int size=density.textSp(base);
-            return line?size:ExplorerDisplay.thumbnailTextSp(size);
+            return line?density.textSp(base):ExplorerDisplay.thumbnailTextSp(base);
         }
 
         private void placeLabels(Tile tile,boolean overlay){
@@ -307,6 +313,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             if(entry==null){
                 imageRequested=false;
                 name.setText("");
+                name.setVisibility(View.GONE);
                 detail.setVisibility(View.GONE);
                 location.setVisibility(View.GONE);
                 itemView.setContentDescription(null);
@@ -319,10 +326,14 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             if(appliedDetailSp!=effectiveDetail){
                 appliedDetailSp=effectiveDetail;detail.setTextSize(effectiveDetail);location.setTextSize(effectiveDetail);
             }
-            name.setText(entry.directory?presentation.title(source,entry.id,entry.name):entry.name);
+            String baseLabel=entry.directory?presentation.title(source,entry.id,entry.name):entry.name;
+            if(baseLabel==null)baseLabel="";
+            String title=entry.directory?baseLabel:fileTitle(baseLabel,extension(entry),showFileName,showExtension);
+            name.setText(title);
+            name.setVisibility(TextUtils.isEmpty(title)?View.GONE:View.VISIBLE);
             String type=kind(entry);
-            bindMetadata(entry,type);
-            if(operations!=null)operations.setContentDescription(name.getText()+"，更多操作");
+            bindMetadata(entry,type,baseLabel);
+            if(operations!=null)operations.setContentDescription(baseLabel+"，更多操作");
             String cover=entry.directory?presentation.cover(source,entry.id):null;
             Entry photo=entry.isImage()?entry:cover==null?null:new Entry(cover,"","",false,-1,-1);
             imageRequested=photo!=null;
@@ -342,11 +353,11 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             updateCaptionTone();
         }
 
-        private void bindMetadata(Entry entry,String type){
+        private void bindMetadata(Entry entry,String type,String name){
             String relative=showLocations && fields.contains(ExplorerDisplay.Field.LOCATION)?entry.relativeFolder:null;
             String visibleLocation=relative==null?"":relative.isEmpty()?"当前文件夹":relative;
             StringJoiner labels=new StringJoiner(" · ");
-            StringBuilder summary=new StringBuilder(name.getText()).append('，').append(type);
+            StringBuilder summary=new StringBuilder(name).append('，').append(type);
             if(relative!=null)summary.append("，位置：").append(visibleLocation);
             boolean pendingLocation=false,announcedDetails=false;
             for(ExplorerDisplay.Field field:fields){
@@ -356,14 +367,13 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
                 }
                 String value=switch(field){
                     case TYPE -> type;
-                    case EXTENSION -> extension(entry);
                     case SIZE -> entry.size<0?"":Formatter.formatShortFileSize(host,entry.size);
                     case MODIFIED -> date("修改",entry.modified);
                     case TAKEN -> date("拍摄",entry.taken);
                     case CREATED -> date("创建",entry.created);
                     case ACCESSED -> date("访问",entry.accessed);
                     case CHANGED -> date("属性更改",entry.changed);
-                    case LOCATION -> "";
+                    case EXTENSION,LOCATION -> "";
                 };
                 if(value.isEmpty())continue;
                 // The final path keeps its dedicated ellipsized line. A path moved earlier
@@ -387,6 +397,12 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         private String date(String label,long time){
             return time>0?label+" "+dateFormat.format(new Date(time)):"";
         }
+    }
+
+    static String fileTitle(String name,String suffix,boolean showName,boolean showExtension){
+        if(!showName)return showExtension?suffix:"";
+        if(showExtension || suffix.isEmpty())return name;
+        return name.substring(0,name.length()-suffix.length());
     }
 
     static String extension(Entry entry){
