@@ -149,8 +149,9 @@ final class HomeFieldOptions extends RecyclerView {
 
         void bind(HomeField field){
             check.setOnCheckedChangeListener(null);
-            check.setText(field.label);
-            check.setContentDescription(field.listOnly?field.label+"，仅在列表显示":null);
+            check.setText(field==HomeField.SOURCE?"来源（仅自定义）":field.label);
+            check.setContentDescription(field==HomeField.SOURCE?"来源，仅在自定义相册列表显示":
+                    field.listOnly?field.label+"，仅在列表显示":null);
             check.setChecked(prefs.homeShows(field));
             check.setOnCheckedChangeListener((v,on)->{prefs.setHomeShows(field,on);changed.run();});
             if(progress!=null){

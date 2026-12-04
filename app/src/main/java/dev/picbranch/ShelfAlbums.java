@@ -24,7 +24,6 @@ import dev.picbranch.render.ImageBackdrop;
 import dev.picbranch.ui.AlbumCover;
 import dev.picbranch.Prefs.HomeField;
 import dev.picbranch.core.BrowseOrder;
-import dev.picbranch.source.MediaAlbumSource;
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -394,7 +393,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
         private String detail(HomeField field,LibraryShelf.Album album){
             return switch(field){
-                case SOURCE -> MediaAlbumSource.isMedia(album.key)?"系统相册":album.key.startsWith("smb.")?"SMB 共享":"本地文件夹";
+                case SOURCE -> showSystem?null:album.sourceType;
                 case RECENT -> date("最新影像",album.sortValue(BrowseOrder.TAKEN));
                 case MODIFIED -> date("修改",album.sortValue(BrowseOrder.MODIFIED));
                 default -> null;

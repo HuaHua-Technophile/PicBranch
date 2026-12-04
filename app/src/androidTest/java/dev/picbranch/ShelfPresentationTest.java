@@ -19,6 +19,7 @@ import androidx.test.core.app.ActivityScenario;
 import androidx.test.platform.app.InstrumentationRegistry;
 import dev.picbranch.core.AlbumStats;
 import dev.picbranch.core.Entry;
+import dev.picbranch.source.Sources;
 import dev.picbranch.ui.UiImageFixture;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -45,12 +46,21 @@ public final class ShelfPresentationTest {
         ReadingProgress progress=new ReadingProgress(isolated);
         LibraryShelf.Album system=new LibraryShelf.Album("media.a","Camera","external_primary / DCIM/Camera/",17,null,1);
         String source="smb."+prefix;
+        Sources sources=new Sources(isolated);
+        isolated.getSharedPreferences("picture-sources",Context.MODE_PRIVATE).edit()
+                .putString("local.phone","content://com.android.externalstorage.documents/tree/primary%3APictures")
+                .putString("local.webdav","content://at.bitfire.davdroid.provider.webdav/tree/sample")
+                .putString("local.cloud","content://other.example.provider/tree/sample").commit();
+        assertEquals("本地文件夹",sources.importedTypeLabel("local.phone"));
+        assertEquals("WebDAV",sources.importedTypeLabel("local.webdav"));
+        assertNull(sources.importedTypeLabel("local.cloud"));
+        assertNull(sources.importedTypeLabel(system.key));
         var picture=new Entry("photo","Cover.png","image/png",false,200,1_740_000_000_000L);
         UiImageFixture.install(context,source,new AtomicReference<>(UiImageFixture.png(Color.GREEN,100,60)));
         var stats=new AlbumStats(200,picture.modified,-1,-1,-1,-1,picture.modified);
         LibraryShelf.Album imported=new LibraryShelf.Album(source,"server/Photo/Camera","server/Photo/Camera",12,null,1);
-        LibraryShelf.Album withCover=new LibraryShelf.Album(source,imported.name,imported.location,12,
-                picture,1,1,null,stats);
+        LibraryShelf.Album withCover=new LibraryShelf.Album(source,imported.name,imported.location,12,0,
+                picture,1,1,null,stats,sources.importedTypeLabel(source));
         List<String> opened=new ArrayList<>();
         int[] resumeCount={0};
         progress.record(imported.key,"photo",3,12);
@@ -177,10 +187,19 @@ public final class ShelfPresentationTest {
                 assertTrue(details.contains("SMB 共享"));
                 assertTrue(details.contains("最新影像 "));
                 assertTrue(details.contains("修改 "));
+                adapter[0].select(true);
+            });
+            waitUi(lifecycle,()->holder(list[0],0)!=null && system.key.equals(holder(list[0],0).itemView.getTag()));
+            lifecycle.onActivity(a->{
+                String details=holder(list[0],0).itemView.getContentDescription().toString();
+                assertFalse(details.contains("系统相册"));
+                assertFalse(details.contains("SMB 共享"));
+                adapter[0].select(false);
                 prefs.setHomeDensity(ListDensity.ROOMY);
                 adapter[0].configure(false);
             });
-            waitUi(lifecycle,()->holder(list[0],0)!=null && holder(list[0],0).cover.getWidth()==size(context,ListDensity.ROOMY.thumbnailDp));
+            waitUi(lifecycle,()->holder(list[0],0)!=null && imported.key.equals(holder(list[0],0).itemView.getTag())
+                    && holder(list[0],0).cover.getWidth()==size(context,ListDensity.ROOMY.thumbnailDp));
             lifecycle.onActivity(a->{
                 ShelfAlbums.AlbumHolder row=holder(list[0],0);
                 assertEquals(View.GONE,row.title.getVisibility());
@@ -201,7 +220,7 @@ public final class ShelfPresentationTest {
             waitUi(lifecycle,()->adapter[0].getItemCount()==300 && list[0].getChildCount()>0);
             lifecycle.onActivity(a->assertTrue("只创建可见窗内的行",list[0].getChildCount()<60));
         }finally{
-            for(String key:new String[]{"display-preferences","image-rotations","album-reading"})
+            for(String key:new String[]{"display-preferences","image-rotations","album-reading","picture-sources"})
                 context.deleteSharedPreferences(prefix+key);
         }
     }

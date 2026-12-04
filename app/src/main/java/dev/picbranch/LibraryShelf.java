@@ -29,7 +29,7 @@ import java.util.concurrent.ExecutorService;
 /** Each source tab keeps its scroll anchor across view mode and lifecycle changes. */
 final class LibraryShelf extends LinearLayout {
     static final class Album {
-        final String key, name, location, displayTitle;
+        final String key,name,location,displayTitle,sourceType;
         final int count,videoCount;
         final Entry cover;
         final AlbumStats stats;
@@ -44,6 +44,10 @@ final class LibraryShelf extends LinearLayout {
         }
         Album(String key,String name,String location,int count,int videoCount,Entry cover,long generation,long revision,
               String displayTitle,AlbumStats stats) {
+            this(key,name,location,count,videoCount,cover,generation,revision,displayTitle,stats,null);
+        }
+        Album(String key,String name,String location,int count,int videoCount,Entry cover,long generation,long revision,
+              String displayTitle,AlbumStats stats,String sourceType){
             this.key=key;
             this.name=name;
             this.location=location;
@@ -54,6 +58,7 @@ final class LibraryShelf extends LinearLayout {
             this.revision=revision;
             this.displayTitle=displayTitle;
             this.stats=stats;
+            this.sourceType=sourceType;
         }
         long sortValue(BrowseOrder order){return stats==null?-1:stats.value(order);}
         String countLabel(){
@@ -393,7 +398,7 @@ final class LibraryShelf extends LinearLayout {
                     if(collectStats && stats==null)stats=catalog.indexedAlbumStats(album.key);
                     int videos=indexedVideos(album.key,scan.count,includeVideos);
                     next.set(i,new Album(album.key,album.name,album.location,scan.count,videos,cover,scan.generation,
-                            scan.revision,album.displayTitle,stats));
+                            scan.revision,album.displayTitle,stats,album.sourceType));
                 }
             }catch(RuntimeException unavailable){/* Keep the last usable snapshot until the next source update. */}
             List<Album> updates=next;
@@ -444,7 +449,7 @@ final class LibraryShelf extends LinearLayout {
                     AlbumStats stats=old!=null && (old.revision==revision || scan!=null && scan.scanning)?old.stats:null;
                     if(collectStats && stats==null)stats=catalog.indexedAlbumStats(key);
                     imported.add(new Album(key,name,location,count,videos,cover,scan==null?coverEpoch:scan.generation,
-                            revision,presentation.title(key,null,null),stats));
+                            revision,presentation.title(key,null,null),stats,sources.importedTypeLabel(key)));
                 }
             }catch(RuntimeException failure){importFailed=true;}
             boolean retrySystem=systemFailed,retryImport=importFailed;

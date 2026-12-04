@@ -28,6 +28,7 @@ import java.util.Locale;
 
 /** Source records belong to this app's private storage. SMB records include an authenticated envelope. */
 public final class Sources {
+    private static final String DAVX5_WEBDAV_AUTHORITY="at.bitfire.davdroid.provider.webdav";
     private final Context context;
     private final SharedPreferences records;
     private final ExplorerDisplay explorerDisplay;
@@ -106,6 +107,22 @@ public final class Sources {
         List<String> keys = new ArrayList<>(records.getAll().keySet());
         Collections.sort(keys);
         return keys;
+    }
+
+    /** Type for the custom album list. A document provider may hide the actual storage protocol. */
+    public String importedTypeLabel(String key){
+        if(key.startsWith("smb."))return "SMB 共享";
+        if(!key.startsWith("local."))return null;
+        String record=records.getString(key,null);
+        if(record==null)return null;
+        String authority=Uri.parse(record).getAuthority();
+        if(authority==null)return null;
+        return switch(authority){
+            case DAVX5_WEBDAV_AUTHORITY -> "WebDAV";
+            case "com.android.externalstorage.documents", "com.android.providers.downloads.documents",
+                 "com.android.providers.media.documents" -> "本地文件夹";
+            default -> null;
+        };
     }
 
     public String label(String key) {
