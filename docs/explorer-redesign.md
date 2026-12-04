@@ -60,3 +60,5 @@
 - 离线原型验证了面包屑、目录与遍历的范围切换、返回和续读。项目介绍页通过 360、480、800、1280 px 的布局检查。
 
 [文件夹网格](media/explorer.webp) · [2:3 缩略图](media/explorer-portrait.webp) · [详情列表](media/explorer-details.webp) · [遍历图片](media/explorer-traversal.webp) · [混合媒体](media/explorer-media.webp) · [首页图示](media/thumbnail-options-home.webp) · [资源管理器图示](media/explorer-settings.webp) · [1.5× 视频](media/video.webp)
+
+两级设置复用版已在红米 K80 Pro 用公开样片核验。首页点选字号后相册名称随之更新。资源管理器把文件大小拖到文件类型前，应用后按该顺序显示。取消再次修改的字号后，已应用的字号和字段顺序继续生效。[首页字号](media/home-font-presets.webp) · [资源管理器字号](media/explorer-font-presets.webp) · [字段拖拽排序](media/explorer-field-order.webp)
