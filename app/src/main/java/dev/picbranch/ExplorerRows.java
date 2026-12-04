@@ -79,13 +79,14 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         int titleSp=display.titleSp(),detailSp=display.detailSp();
         boolean overlay=display.thumbnailOverlay(),fileName=display.showFileName();
         boolean extension=selected.contains(ExplorerDisplay.Field.EXTENSION);
-        if(fields.equals(visible) && this.titleSp==titleSp && this.detailSp==detailSp
-                && this.density==density && thumbnailRatio==ratio && thumbnailSpacing==spacing && thumbnailOverlay==overlay
-                && showFileName==fileName && showExtension==extension)return;
+        boolean styleChanged=!fields.equals(visible) || this.titleSp!=titleSp || this.detailSp!=detailSp
+                || thumbnailRatio!=ratio || thumbnailSpacing!=spacing || thumbnailOverlay!=overlay
+                || showFileName!=fileName || showExtension!=extension;
+        if(!styleChanged && this.density==density)return;
         fields=List.copyOf(visible);this.titleSp=titleSp;this.detailSp=detailSp;
         showFileName=fileName;showExtension=extension;
         this.density=density;thumbnailRatio=ratio;thumbnailSpacing=spacing;thumbnailOverlay=overlay;
-        notifyDataSetChanged();
+        if(styleChanged || listMode)notifyDataSetChanged();
     }
 
     @Override public int getItemCount(){return window==null?0:window.size();}

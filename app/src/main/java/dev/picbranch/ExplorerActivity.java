@@ -287,7 +287,7 @@ public final class ExplorerActivity extends BranchActivity {
         DisplayDensity density=display.density();
         if(density!=displayDensity){
             displayDensity=density;
-            anchor().offset=0;
+            if(listMode)anchor().offset=0;
         }
         ThumbnailSpacing spacing=display.thumbnailSpacing();
         if(spacing!=thumbnailSpacing){
