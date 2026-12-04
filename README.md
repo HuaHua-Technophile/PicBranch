@@ -1,4 +1,6 @@
-# 图枝 PicBranch
+<a name="图枝-picbranch"></a>
+
+# 🖼️ 图枝 PicBranch
 
 <p align="center">
   <a href="https://huahua-technophile.github.io/PicBranch/">
@@ -9,11 +11,14 @@
 **图枝是一款 Android 图片浏览器。** 手机相册、本地文件夹和 NAS 上的 SMB 共享都可以沿路径逐级找图，也可以把子目录里的照片放在同一视图里，接着上一次的进度看。
 
 <p align="center">
-  <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.1">下载 2.1</a> · <a href="#试用开发版">试用开发版</a> · <a href="#android-实机截图">实机截图</a><br>
-  <a href="#用一个目录试试两种看法">两种看法</a> · <a href="#安装与校验">安装与校验</a> · <a href="https://huahua-technophile.github.io/PicBranch/">项目页</a> · <a href="README.en.md">English</a>
+  <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.1"><strong>下载 2.1</strong></a> · <a href="#试用开发版">试用开发版</a><br>
+  <a href="#android-实机截图">实机截图</a> · <a href="#用一个目录试试两种看法">两种看法</a> · <a href="#安装与校验">校验</a><br>
+  <a href="https://huahua-technophile.github.io/PicBranch/">项目页</a> · <a href="README.en.md">English</a>
 </p>
 
-## Android 实机截图
+<a name="android-实机截图"></a>
+
+## 📱 Android 实机截图
 
 <p align="center">
   <a href="docs/showcase/device-preview.jpg">
@@ -68,7 +73,9 @@
 
 [相近页面共用组件走查](docs/explorer-redesign.md#相近页面走查)
 
-## 从画册到下一张
+<a name="从画册到下一张"></a>
+
+## 🗂️ 从画册到下一张
 
 | 照片在哪里 | 怎么打开 |
 | --- | --- |
@@ -80,9 +87,13 @@
 
 打开图片后，可以分页、横向连续看或纵向连续看。点画面中央唤出工具，胶片带与进度条可以分别显示。有阅读记录后，长按画册，选择「继续上次阅读」。手势缩放、留白、EXIF 方向和幻灯片见 [2.1 使用指南](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/usage.md)。
 
-## 用一个目录试试两种看法
+<a name="用一个目录试试两种看法"></a>
 
-例如 NAS 上有这样一个「山野旅行」画册：
+## 🧭 用一个目录试试两种看法
+
+[![山野旅行画册有冬季和秋季两个目录。可以逐层打开，也可以从画册根目录跨目录浏览，文件仍保留原路径。](docs/showcase/browse-two-ways.jpg)](docs/showcase/browse-two-ways.jpg)
+
+同一组照片保留原有目录。按目录打开，适合查找某个地点。想连着翻完整册，就从画册根目录跨目录看。示例用的是 NAS 上的「山野旅行」：
 
 ~~~text
 山野旅行/
@@ -99,7 +110,12 @@
 
 如果没有给系统相册权限，可以先用手机目录或测试 SMB 共享来走这条流程。[2.1 的照片来源、工具与权限说明](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/usage.md)列出了更多操作。
 
-## 安装与校验
+<a name="安装与校验"></a>
+
+## 📦 安装与校验
+
+> [!NOTE]
+> 想装正式发布的 APK，从 2.1 发布页下载。想体验本文截图中的新版资源管理器，按「[试用开发版](#试用开发版)」下载主分支构建产物。
 
 需要 **Android 8.0 或更高版本**。从 [2.1 发布页](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.1) 下载开发签名 APK 和对应的 SHA-256 文件。在 Windows 中，可运行以下命令，再把输出与校验文件比对：
 
@@ -111,7 +127,9 @@ Get-FileHash -Algorithm SHA256 .\PicBranch-2.1-debug.apk
 
 > 确认删除且来源允许写入时，「删除这张图片」会删除原文件。操作前请核对文件名和所在目录。
 
-## 看图时卡在哪里
+<a name="看图时卡在哪里"></a>
+
+## 🔎 看图时卡在哪里
 
 | 遇到的情况 | 从哪里查起 |
 | --- | --- |
@@ -120,11 +138,15 @@ Get-FileHash -Algorithm SHA256 .\PicBranch-2.1-debug.apk
 | 想接着上一次看 | 先打开过画册里的图片，再长按画册，选择「继续上次阅读」。 |
 | 界面和截图不同 | 检查安装的是 2.1 发布版还是主分支构建。反馈问题时请附上版本号、来源类型和复现步骤。 |
 
-## 试用开发版
+<a name="试用开发版"></a>
+
+## 🧪 试用开发版
 
 资源管理器、字段和字号设置、视频混显与倍速播放均可在当前主分支试用。登录 GitHub，打开主分支最新一次成功的构建，在 **Artifacts** 中下载 **PicBranch-debug** 并解压取得 APK。构建产物保留 14 天。[Android CI](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 
-## 从当前源码构建
+<a name="从当前源码构建"></a>
+
+## 🛠️ 从当前源码构建
 
 当前分支适合读源码和本地构建。使用已发布的 2.1 时，以[该版本的说明](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/usage.md)为准。
 
