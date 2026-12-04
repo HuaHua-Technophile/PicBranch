@@ -205,7 +205,9 @@ public final class HomeDisplayOptionsTest {
             for(DisplayDensity density:DisplayDensity.values()){
                 home.onActivity(a->{
                     var choices=(ViewGroup)previewOption(panel[0],"宽松").getParent();
-                    assertTrue(choices.getChildAt(density.ordinal()).performClick());
+                    RadioButton option=(RadioButton)choices.getChildAt(density.ordinal());
+                    option.performClick();
+                    assertTrue(option.isChecked());
                 });
                 await(home,"字号行完成布局",a->{
                     RadioButton preset=previewOption(panel[0],"22 sp");

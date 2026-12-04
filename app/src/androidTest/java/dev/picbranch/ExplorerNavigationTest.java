@@ -384,7 +384,8 @@ public final class ExplorerNavigationTest {
                         assertSame(name.getParent(),suffix.getParent());
                         assertTrue(name.isChecked());
                         assertTrue(suffix.isChecked());
-                        assertTrue(suffix.performClick());
+                        suffix.performClick();
+                        assertFalse(suffix.isChecked());
                         ((Switch)dialogText("文字叠在缩略图上")).setChecked(false);
                         ((android.widget.RadioButton)dialogText("极窄")).performClick();
                         assertTrue(dialogText("应用").performClick());
