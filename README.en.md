@@ -33,6 +33,8 @@ Compact, Standard, and Spacious adjust text size and spacing in both list and gr
 
 When a home cover shows the whole photo, the empty areas use an automatically sampled color by default. Manual fill choices are remembered. The transparent option reveals the current theme background or custom wallpaper. [Fill choices](docs/media/home-fill-options.webp) · [Transparent cover](docs/media/home-transparent-fill.webp)
 
+When photo access is off, the System Albums tab shows a centered access button. [Photo access prompt](docs/media/system-album-permission.webp)
+
 Explorer thumbnails default to three columns, with shadowed names and details over the image at 13 sp and 10 sp. A live preview shows the text over or below the image. Thumbnail spacing also controls the page edges. The 1 px option leaves a pixel between tiles and extends the outer columns to the safe screen edges. Standard is the home default. File and photo indexes scroll beneath their floating glass toolbars. [Spacing comparison](docs/media/thumbnail-spacing.webp) · [Floating explorer](docs/media/explorer-floating.webp) · [Floating photo index](docs/media/gallery-floating.webp) · [Text preview](docs/media/explorer-text-preview.webp)
 
 Settings panels reset their own options, and the application-wide reset keeps imported albums, files, and reading history. [Application reset](docs/media/settings-reset.webp) · [Reading settings](docs/media/reader-settings.webp) · [Rendering settings](docs/media/render-settings.webp)

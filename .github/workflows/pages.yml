@@ -43,6 +43,7 @@ jobs:
           cp docs/media/{home-edge-to-edge,explorer-floating,floating-search,gallery-floating}.webp site/media/
           cp docs/media/{home-font-presets,explorer-font-presets,explorer-field-order}.webp site/media/
           cp docs/media/{home-fill-options,home-transparent-fill}.webp site/media/
+          cp docs/media/system-album-permission.webp site/media/
           touch site/.nojekyll
       - uses: actions/upload-pages-artifact@v4
         id: upload

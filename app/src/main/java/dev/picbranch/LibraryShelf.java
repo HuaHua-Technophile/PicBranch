@@ -4,14 +4,18 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.IntentSender;
 import android.content.res.ColorStateList;
-import android.graphics.drawable.GradientDrawable;
+import android.graphics.Typeface;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
-import androidx.core.graphics.ColorUtils;
+import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import dev.picbranch.core.AlbumStats;
@@ -87,7 +91,8 @@ final class LibraryShelf extends LinearLayout {
     private final GridThumbnailSpacing thumbnailEdges=new GridThumbnailSpacing();
     private final GridLayoutManager layout;
     private final ShelfAlbums adapter;
-    private final Button access;
+    private final Button manageAccess,requestAccess;
+    private final FrameLayout permissionArea;
     private AlertDialog resumeDialog,sortDialog;
     private final Runnable mediaChanges=this::reload;
     private final Runnable scanChanges=this::queueScanUpdate;
@@ -112,22 +117,11 @@ final class LibraryShelf extends LinearLayout {
         presentation=new AlbumPresentation(host);
         showingHidden=state!=null && state.getBoolean("shelf.showHidden");
         setOrientation(VERTICAL);
-        access=new Button(host);
-        access.setAllCaps(false);
-        access.setTextSize(14);
-        access.setTextColor(Appearance.color(host,R.color.pb_accent));
-        access.setMinHeight(dp(48));
-        access.setPadding(dp(14),dp(4),dp(14),dp(4));
-        GradientDrawable accessSurface=new GradientDrawable();
-        accessSurface.setColor(ColorUtils.setAlphaComponent(Appearance.color(host,R.color.pb_soft),222));
-        accessSurface.setCornerRadius(dp(12));
-        access.setBackground(new RippleDrawable(ColorStateList.valueOf(Appearance.color(host,R.color.pb_ripple)),
-                accessSurface,null));
-        access.setOnClickListener(v->host.requestLibraryAccess());
+        manageAccess=permissionButton(GlassPane.Layer.CONTROL);
         LayoutParams accessLayout=new LayoutParams(-2,-2);
         accessLayout.setMarginStart(dp(3));
         accessLayout.bottomMargin=dp(5);
-        addView(access,accessLayout);
+        addView(manageAccess,accessLayout);
 
         list=new RecyclerView(host);
         list.setItemAnimator(null);
@@ -152,7 +146,16 @@ final class LibraryShelf extends LinearLayout {
         list.setLayoutManager(layout);
         list.addItemDecoration(thumbnailEdges);
         list.setAdapter(adapter);
-        addView(list,new LayoutParams(-1,0,1));
+        FrameLayout body=new FrameLayout(host);
+        body.addView(list,-1,-1);
+        permissionArea=new FrameLayout(host);
+        requestAccess=permissionButton(GlassPane.Layer.SELECTED);
+        FrameLayout.LayoutParams cardLayout=new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER);
+        cardLayout.setMarginStart(dp(16));
+        cardLayout.setMarginEnd(dp(16));
+        permissionArea.addView(permissionCard(),cardLayout);
+        body.addView(permissionArea,-1,-1);
+        addView(body,new LayoutParams(-1,0,1));
         if(state!=null){
             for(int i=0;i<2;i++){
                 anchorKey[i]=state.getString("shelf.anchor."+i);
@@ -166,6 +169,48 @@ final class LibraryShelf extends LinearLayout {
 
     private int dp(int value) {
         return Math.round(value*getResources().getDisplayMetrics().density);
+    }
+    private Button permissionButton(GlassPane.Layer layer){
+        Button button=new Button(host);
+        button.setAllCaps(false);
+        button.setTextSize(14);
+        button.setTextColor(Appearance.color(host,R.color.pb_accent));
+        button.setMinHeight(dp(48));
+        button.setPadding(dp(16),dp(6),dp(16),dp(6));
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(Appearance.color(host,R.color.pb_ripple)),
+                GlassPane.surface(host,14,layer),null));
+        button.setOnClickListener(v->host.requestLibraryAccess());
+        return button;
+    }
+    private LinearLayout permissionCard(){
+        LinearLayout card=new LinearLayout(host);
+        card.setOrientation(VERTICAL);
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        card.setMinimumWidth(dp(264));
+        card.setPadding(dp(24),dp(22),dp(24),dp(22));
+        card.setBackground(GlassPane.panel(card,24));
+        card.setElevation(dp(3));
+        ImageView icon=new ImageView(host);
+        icon.setImageResource(R.drawable.ic_home_photos);
+        icon.setImageTintList(ColorStateList.valueOf(Appearance.color(host,R.color.pb_accent)));
+        icon.setPadding(dp(10),dp(10),dp(10),dp(10));
+        icon.setBackground(GlassPane.surface(host,14,GlassPane.Layer.CONTROL));
+        icon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        card.addView(icon,dp(44),dp(44));
+        TextView title=new TextView(host);
+        title.setText("系统相册尚未授权");
+        title.setTextColor(Appearance.color(host,R.color.pb_text));
+        title.setTextSize(18);
+        title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        title.setGravity(Gravity.CENTER);
+        ViewCompat.setAccessibilityHeading(title,true);
+        LayoutParams heading=new LayoutParams(-2,-2);
+        heading.topMargin=dp(12);
+        card.addView(title,heading);
+        LayoutParams action=new LayoutParams(-1,-2);
+        action.topMargin=dp(14);
+        card.addView(requestAccess,action);
+        return card;
     }
     void mode(String mode) {
         if(mode.equals(prefs.home()))return;
@@ -333,22 +378,27 @@ final class LibraryShelf extends LinearLayout {
     }
     private void updateAccess(){
         Sources.LibraryAccess permission=sources.explorerLibraryAccess();
-        access.setVisibility(section!=0||permission==Sources.LibraryAccess.FULL?GONE:VISIBLE);
-        if(sources.showSystemVideos())
-            access.setText(permission==Sources.LibraryAccess.PARTIAL?"管理允许查看的照片和视频":"允许读取系统照片和视频");
-        else access.setText(permission==Sources.LibraryAccess.PARTIAL?"管理允许查看的系统照片":"允许读取系统相册");
+        boolean missing=permission==Sources.LibraryAccess.NONE;
+        permissionArea.setVisibility(section==0 && missing?VISIBLE:GONE);
+        manageAccess.setVisibility(section==0 && permission==Sources.LibraryAccess.PARTIAL?VISIBLE:GONE);
+        boolean videos=sources.showSystemVideos();
+        requestAccess.setText(videos?"允许读取系统照片和视频":"允许读取系统相册");
+        manageAccess.setText(videos?"管理允许查看的照片和视频":"管理允许查看的系统照片");
+        adapter.systemAccessRequired(missing);
         updateInsets();
     }
     private void updateInsets(){
-        boolean prompt=access.getVisibility()==VISIBLE;
-        LayoutParams params=(LayoutParams)access.getLayoutParams();
+        boolean prompt=manageAccess.getVisibility()==VISIBLE;
+        LayoutParams params=(LayoutParams)manageAccess.getLayoutParams();
         int margin=prompt?topInset:0;
         int horizontal=dp(3+("albums".equals(prefs.home())?LibraryFrame.CONTENT_GUTTER_DP:0));
         if(params.topMargin!=margin || params.getMarginStart()!=horizontal){
             params.topMargin=margin;
             params.setMarginStart(horizontal);
-            access.setLayoutParams(params);
+            manageAccess.setLayoutParams(params);
         }
+        if(permissionArea.getPaddingTop()!=topInset || permissionArea.getPaddingBottom()!=bottomInset)
+            permissionArea.setPadding(0,topInset,0,bottomInset);
         list.setPadding(0,prompt?0:topInset,0,bottomInset);
     }
     void save(Bundle state) {

@@ -62,7 +62,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private ThumbnailSpacing spacing;
     private int columns,fillColor,titleSp,detailSp;
     private String fill;
-    private boolean systemError, importError;
+    private boolean systemError, importError, systemAccessRequired;
     private int hiddenCount;
     private boolean showingHidden;
 
@@ -183,10 +183,18 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         return sorted;
     }
     void hiddenAlbums(int count,boolean showing){hiddenCount=count;showingHidden=showing;}
+    void systemAccessRequired(boolean required){
+        if(systemAccessRequired==required)return;
+        systemAccessRequired=required;
+        if(loaded && showSystem && visibleSystem.isEmpty())notifyDataSetChanged();
+    }
 
     private List<LibraryShelf.Album> albums(){return filtering()?matches:showSystem?visibleSystem:visibleImported;}
     private boolean hasHiddenAction(){return showSystem && !filtering() && (hiddenCount>0 || showingHidden);}
-    @Override public int getItemCount(){return loaded?(hasHiddenAction()?1:0)+Math.max(albums().size(),1):0;}
+    @Override public int getItemCount(){
+        if(!loaded || showSystem && systemAccessRequired && visibleSystem.isEmpty())return 0;
+        return (hasHiddenAction()?1:0)+Math.max(albums().size(),1);
+    }
 
     private LibraryShelf.Album albumAt(int position) {
         int index=position-(hasHiddenAction()?1:0);

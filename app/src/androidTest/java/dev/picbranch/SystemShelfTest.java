@@ -15,6 +15,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -34,6 +35,39 @@ import static org.junit.Assert.*;
 @SdkSuppress(minSdkVersion=34)
 public class SystemShelfTest {
     @Rule public DisplayPrefsRule prefs=new DisplayPrefsRule();
+    @Test public void deniedAccessShowsCenteredCardOnlyOnSystemShelf()throws Exception{
+        Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Sources sources=App.get(context).sources();
+        Assume.assumeTrue(sources.explorerLibraryAccess()==Sources.LibraryAccess.NONE);
+        DeviceUi.foreground();
+        try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(MainActivity.class)){
+            View[] heading={null};
+            long until=SystemClock.uptimeMillis()+5000;
+            while(heading[0]==null && SystemClock.uptimeMillis()<until){
+                screen.onActivity(a->heading[0]=find(a.getWindow().getDecorView(),v->v.isLaidOut() && v.isShown()
+                        && v instanceof TextView text && "系统相册尚未授权".contentEquals(text.getText())));
+                if(heading[0]==null)SystemClock.sleep(30);
+            }
+            assertNotNull("未授权卡片完成布局",heading[0]);
+            screen.onActivity(a->{
+                View card=(View)heading[0].getParent(),area=(View)card.getParent();
+                assertEquals(area.getWidth()/2f,(card.getLeft()+card.getRight())/2f,1);
+                float center=(area.getPaddingTop()+area.getHeight()-area.getPaddingBottom())/2f;
+                assertEquals(center,(card.getTop()+card.getBottom())/2f,1);
+                String label=sources.showSystemVideos()?"允许读取系统照片和视频":"允许读取系统相册";
+                View action=find(card,v->v instanceof TextView text && label.contentEquals(text.getText()));
+                assertNotNull(action);
+                assertTrue(action.isShown() && action.isClickable());
+                RecyclerView list=(RecyclerView)find(a.getWindow().getDecorView(),v->"首页相册".equals(v.getContentDescription()));
+                assertEquals(0,list.getAdapter().getItemCount());
+                a.selectTab(HomeNavigation.CUSTOM);
+                assertFalse(card.isShown());
+                a.selectTab(HomeNavigation.SYSTEM);
+                assertTrue(card.isShown());
+            });
+        }
+    }
+
     @Test public void launchShowsApprovedSystemBucketCoverAndAlbumSpecificProgress()throws Exception{
         Assume.assumeTrue("1".equals(InstrumentationRegistry.getArguments().getString("systemFixture")));
         Instrumentation ins=InstrumentationRegistry.getInstrumentation();Context context=ins.getTargetContext();
