@@ -6,6 +6,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
+import android.os.Parcelable;
 import android.provider.MediaStore;
 import android.text.TextUtils;
 import android.text.format.DateUtils;
@@ -45,8 +46,11 @@ final class HistoryPane extends FrameLayout {
     private final HistoryClearDialog clearDialog;
     private final AlbumPresentation presentation;
     private final Rows rows=new Rows();
+    private final LinearLayoutManager layout;
     private List<Visit> visits=Collections.emptyList();
     private List<HistoryRow> displayed=Collections.emptyList();
+    private SearchQuery query=new SearchQuery("");
+    private Parcelable beforeSearch;
     private int generation;
     private boolean loaded,grouped;
 
@@ -65,7 +69,8 @@ final class HistoryPane extends FrameLayout {
         list.setContentDescription("看图历史列表");
         list.setClipToPadding(false);
         list.setItemAnimator(null);
-        list.setLayoutManager(new LinearLayoutManager(host));
+        layout=new LinearLayoutManager(host);
+        list.setLayoutManager(layout);
         list.setAdapter(rows);
         addView(list,-1,-1);
 
@@ -84,6 +89,18 @@ final class HistoryPane extends FrameLayout {
 
     void insets(int top,int bottom){list.setPadding(0,top,0,bottom);}
     void listen(RecyclerView.OnScrollListener listener){list.addOnScrollListener(listener);}
+
+    void search(String text){
+        SearchQuery next=new SearchQuery(text);
+        if(query.sameAs(next))return;
+        if(query.isEmpty())beforeSearch=layout.onSaveInstanceState();
+        query=next;
+        publishRows();
+        if(query.isEmpty() && beforeSearch!=null){
+            layout.onRestoreInstanceState(beforeSearch);
+            beforeSearch=null;
+        }else layout.scrollToPositionWithOffset(0,0);
+    }
 
     void dispose(){
         generation++;
@@ -117,6 +134,7 @@ final class HistoryPane extends FrameLayout {
     private void groupByAlbum(boolean mode){
         if(grouped==mode)return;
         grouped=mode;
+        beforeSearch=null;
         prefs.setGroupHistoryByAlbum(mode);
         updateMode();
         publishRows();
@@ -135,15 +153,21 @@ final class HistoryPane extends FrameLayout {
 
     private void publishRows(){
         List<HistoryRow> next=new ArrayList<>();
+        List<Visit> matches=visits;
+        if(!query.isEmpty()){
+            matches=new ArrayList<>();
+            for(Visit visit:visits)
+                if(query.matches(visit.picture().name,albumTitle(visit)))matches.add(visit);
+        }
         if(grouped){
             // Source IDs distinguish imported and system albums that share a title.
             LinkedHashMap<String,List<Visit>> albums=new LinkedHashMap<>();
-            for(Visit visit:visits)albums.computeIfAbsent(visit.source(),key->new ArrayList<>()).add(visit);
+            for(Visit visit:matches)albums.computeIfAbsent(visit.source(),key->new ArrayList<>()).add(visit);
             for(List<Visit> album:albums.values()){
                 next.add(new HistoryRow(album.get(0),album.size()));
                 for(Visit visit:album)next.add(new HistoryRow(visit,0));
             }
-        }else for(Visit visit:visits)next.add(new HistoryRow(visit,0));
+        }else for(Visit visit:matches)next.add(new HistoryRow(visit,0));
         displayed=next;
         rows.notifyDataSetChanged();
     }
@@ -182,13 +206,15 @@ final class HistoryPane extends FrameLayout {
                 label.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
                 ViewCompat.setAccessibilityHeading(label,true);
             }else{
-                label.setText("暂无看图历史");
                 label.setBackground(GlassPane.panel(label,15));
             }
             return new RecyclerView.ViewHolder(label){};
         }
         @Override public void onBindViewHolder(RecyclerView.ViewHolder holder,int position){
-            if(displayed.isEmpty())return;
+            if(displayed.isEmpty()){
+                ((TextView)holder.itemView).setText(query.isEmpty()?"暂无看图历史":"未找到匹配的历史记录");
+                return;
+            }
             HistoryRow row=displayed.get(position);
             if(holder instanceof Item item)item.bind(row.visit());
             else ((TextView)holder.itemView).setText(albumTitle(row.visit())+"  ·  "+row.albumCount()+" 张");

@@ -1,0 +1,202 @@
+package dev.picbranch;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.ImageButton;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.platform.app.InstrumentationRegistry;
+import dev.picbranch.core.Entry;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Predicate;
+import org.junit.Rule;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public final class HomeSearchDeviceTest {
+    @Rule public final DisplayPrefsRule display=new DisplayPrefsRule();
+
+    @Test public void systemAndCustomAlbumsFilterVisibleTitlesAndLocationsSeparately() throws Exception {
+        DeviceUi.foreground();
+        try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(MainActivity.class)){
+            await(screen,"初始相册列表加载",a->shelf(a).loaded() && described(a,"首页相册")!=null);
+            LibraryShelf.Album camera=new LibraryShelf.Album("media.camera","原相册名","external_primary / DCIM/Camera/",
+                    3,null,1,0,"周末相册",null);
+            LibraryShelf.Album downloads=new LibraryShelf.Album("media.downloads","下载","external_primary / Download/",
+                    2,null,1);
+            LibraryShelf.Album phone=new LibraryShelf.Album("local.trip","出行","primary:Pictures/2026/旅行",4,null,1);
+            LibraryShelf.Album nas=new LibraryShelf.Album("smb.nas","nas.local/Media/冬季","nas.local/Media/冬季",8,null,1);
+            screen.onActivity(a->{
+                shelf(a).replace(List.of(camera,downloads),List.of(phone,nas),false,false);
+                open(a);
+                input(a,"ＤＣＩＭ 周末相册");
+            });
+            await(screen,"系统相册名称和显示位置",a->shelf(a).positionOf(camera.key)>=0 &&
+                    shelf(a).positionOf(downloads.key)<0);
+            screen.onActivity(a->input(a,"原相册名"));
+            await(screen,"相册只匹配显示名称",a->shownText(a,"未找到匹配的相册"));
+            screen.onActivity(a->a.selectTab(HomeNavigation.CUSTOM));
+            await(screen,"换标签结束系统相册搜索",a->!editor(a).isShown() && shelf(a).positionOf(nas.key)>=0 &&
+                    shelf(a).positionOf(phone.key)>=0);
+            screen.onActivity(a->{open(a);input(a,"NAS.LOCAL/Media");});
+            await(screen,"按 SMB 位置筛选",a->shelf(a).positionOf(nas.key)>=0 && shelf(a).positionOf(phone.key)<0);
+            screen.onActivity(a->input(a,"Pictures/2026"));
+            await(screen,"按本地位置筛选",a->shelf(a).positionOf(phone.key)>=0 && shelf(a).positionOf(nas.key)<0);
+            screen.onActivity(MainActivity::onBackPressed);
+            await(screen,"返回关闭搜索并恢复相册",a->!editor(a).isShown() && shelf(a).positionOf(phone.key)>=0 &&
+                    shelf(a).positionOf(nas.key)>=0 && described(a,"添加连接")!=null);
+        }
+    }
+
+    @Test public void historySearchKeepsGroupingAndExcludesUnavailableRecords() throws Exception {
+        Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Prefs prefs=new Prefs(app);
+        boolean oldGrouping=prefs.groupHistoryByAlbum();
+        String token=UUID.randomUUID().toString();
+        String imported="local."+token,unavailable="media."+token;
+        String coast="Content"+token,forest="Forest"+token,noAccess="content://media/external/images/media/0";
+        SharedPreferences sources=app.getSharedPreferences("picture-sources",Context.MODE_PRIVATE);
+        ViewingHistory history=App.get(app).history();
+        AlbumPresentation names=new AlbumPresentation(app);
+        try{
+            sources.edit().putString(imported,"content://com.android.externalstorage.documents/tree/primary%3APicBranchSearchFixture")
+                    .commit();
+            names.setTitle(imported,null,"徒步相册");
+            history.record(imported,"原始相册",entry(coast,"海岸.png"),1);
+            history.record(imported,"原始相册",entry(forest,"树林.png"),1);
+            history.record(unavailable,"不可访问相册",entry(noAccess,"未授权样片.png"),1);
+            prefs.setGroupHistoryByAlbum(true);
+            DeviceUi.foreground();
+            try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(MainActivity.class)){
+                screen.onActivity(a->a.selectTab(HomeNavigation.HISTORY));
+                await(screen,"历史分组已加载",a->shownText(a,"徒步相册  ·  2 张"));
+                screen.onActivity(a->{open(a);input(a,"海岸");});
+                await(screen,"历史按文件名筛选并保留相册分组",a->shownText(a,"海岸.png") &&
+                        !shownText(a,"树林.png") && shownText(a,"徒步相册  ·  1 张"));
+                screen.onActivity(a->input(a,"徒步相册"));
+                await(screen,"历史按当前相册标题筛选",a->shownText(a,"树林.png") && shownText(a,"徒步相册  ·  2 张"));
+                screen.onActivity(a->input(a,"未授权样片"));
+                await(screen,"过滤未授权历史",a->shownText(a,"未找到匹配的历史记录"));
+                screen.onActivity(a->{a.onBackPressed();assertTrue(described(a,"按图片").performClick());});
+                screen.onActivity(a->{open(a);input(a,"树林");});
+                await(screen,"按图片模式保持无分组",a->shownText(a,"树林.png") && !shownText(a,"海岸.png") &&
+                        !shownText(a,"徒步相册  ·  1 张"));
+            }
+        }finally{
+            history.remove(imported,coast);
+            history.remove(imported,forest);
+            history.remove(unavailable,noAccess);
+            sources.edit().remove(imported).commit();
+            names.setTitle(imported,null,null);
+            prefs.setGroupHistoryByAlbum(oldGrouping);
+        }
+    }
+
+    @Test public void settingSearchRestoresInputAndMatchesSynonymsAndSectionsFromBothEntries() throws Exception {
+        DeviceUi.foreground();
+        try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(MainActivity.class)){
+            screen.onActivity(a->{
+                a.selectTab(HomeNavigation.SETTINGS);
+                open(a);
+                input(a,"胶片带");
+            });
+            await(screen,"设置关键词过滤真实选项",a->shownText(a,"阅读与导航") && !shownText(a,"软件字体"));
+            screen.recreate();
+            await(screen,"设置搜索状态重建",a->editor(a).isShown() && "胶片带".contentEquals(editor(a).getText()) &&
+                    shownText(a,"阅读与导航") && !shownText(a,"软件字体"));
+            screen.onActivity(a->input(a,"界面与性能"));
+            await(screen,"设置按分组查询",a->shownText(a,"软件字体") && shownText(a,"扫描并发数") &&
+                    !shownText(a,"阅读与导航"));
+            screen.onActivity(a->input(a,"详情列表密度"));
+            await(screen,"设置查找资源管理器子选项",a->shownText(a,"资源管理器显示") && !shownText(a,"软件字体"));
+            screen.onActivity(a->assertTrue(described(a,"清除搜索").performClick()));
+            await(screen,"清空保留输入框并恢复所有设置",a->editor(a).isShown() && shownText(a,"阅读与导航") &&
+                    shownText(a,"软件字体"));
+            screen.onActivity(MainActivity::onBackPressed);
+            await(screen,"返回先恢复设置页工具栏",a->!editor(a).isShown() && described(a,"搜索")!=null &&
+                    shownText(a,"软件字体"));
+        }
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            screen.onActivity(a->{open(a);input(a,"ＨＤＲ");});
+            await(screen,"独立设置入口使用相同搜索",a->shownText(a,"画质与背景") && !shownText(a,"软件字体"));
+            screen.onActivity(SettingsActivity::onBackPressed);
+            await(screen,"独立设置返回先关闭搜索",a->!editor(a).isShown() && described(a,"返回")!=null);
+        }
+    }
+
+    @Test public void sixToolbarActionsFitA320DpHeader() throws Exception {
+        DeviceUi.foreground();
+        try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(MainActivity.class)){
+            screen.onActivity(a->{
+                LibraryFrame frame=new LibraryFrame(a,"图枝");
+                float density=a.getResources().getDisplayMetrics().density;
+                int target=Math.round(48*density);
+                ImageButton[] actions=new ImageButton[6];
+                for(int i=0;i<actions.length;i++){
+                    actions[i]=a.iconButton(R.drawable.ic_search,"动作 "+i,()->{});
+                    frame.header.addView(actions[i],new LinearLayout.LayoutParams(target,target));
+                }
+                frame.title("图枝",actions.length);
+                int width=Math.round(320*density),height=Math.round(640*density);
+                int w=View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY);
+                int h=View.MeasureSpec.makeMeasureSpec(height,View.MeasureSpec.EXACTLY);
+                for(int layout=0;layout<2;layout++){
+                    frame.measure(w,h);
+                    frame.layout(0,0,width,height);
+                }
+                for(View action:actions){
+                    assertEquals(target,action.getWidth());
+                    assertEquals(target,action.getHeight());
+                    assertTrue(action.getLeft()>=frame.header.getPaddingLeft());
+                    assertTrue(action.getRight()<=frame.header.getWidth()-frame.header.getPaddingRight());
+                }
+            });
+        }
+    }
+
+    private static Entry entry(String id,String name){return new Entry(id,name,"image/png",false,128,1);}
+    private static ShelfAlbums shelf(Activity a){
+        View view=find(a.getWindow().getDecorView(),v->"首页相册".contentEquals(String.valueOf(v.getContentDescription())));
+        return (ShelfAlbums)((RecyclerView)view).getAdapter();
+    }
+    private static void open(Activity a){
+        View button=described(a,"搜索");
+        assertNotNull(button);
+        assertTrue(button.performClick());
+    }
+    private static EditText editor(Activity a){return a.findViewById(R.id.pb_search_input);}
+    private static void input(Activity a,String query){editor(a).setText(query);}
+    private static boolean shownText(Activity a,String text){
+        return find(a.getWindow().getDecorView(),v->v instanceof TextView label && v.isShown() &&
+                text.contentEquals(label.getText()))!=null;
+    }
+    private static View described(Activity a,String text){
+        return find(a.getWindow().getDecorView(),v->v.isShown() && text.contentEquals(String.valueOf(v.getContentDescription())));
+    }
+    private static View find(View view,Predicate<View> accepts){
+        if(accepts.test(view))return view;
+        if(view instanceof ViewGroup group)for(int i=0;i<group.getChildCount();i++){
+            View found=find(group.getChildAt(i),accepts);
+            if(found!=null)return found;
+        }
+        return null;
+    }
+    private static <A extends Activity> void await(ActivityScenario<A> screen,String phase,Predicate<A> check){
+        long deadline=SystemClock.uptimeMillis()+8000;
+        boolean[] ready={false};
+        while(SystemClock.uptimeMillis()<deadline){
+            screen.onActivity(a->ready[0]=check.test(a));
+            if(ready[0])return;
+            SystemClock.sleep(35);
+        }
+        fail(phase);
+    }
+}

@@ -26,18 +26,33 @@ import dev.picbranch.render.RenderOptions;
 import dev.picbranch.render.RenderSettings;
 import dev.picbranch.ui.ReaderOptions;
 import dev.picbranch.ui.ReaderSettings;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 final class SettingsPanel extends ScrollView {
     private static final int MATCH=ViewGroup.LayoutParams.MATCH_PARENT, WRAP=ViewGroup.LayoutParams.WRAP_CONTENT;
+    private record Setting(View view,String title,String keywords) {}
+    private static final class Section {
+        final TextView heading;
+        final List<Setting> rows=new ArrayList<>();
+        View card;
+        Section(TextView heading){this.heading=heading;}
+    }
     private final BranchActivity host;
     private final Prefs prefs;
     private final LinearLayout body;
     private final int restoredScroll;
     private boolean pendingRestore;
     private boolean restoringScroll;
+    private final List<Section> sections=new ArrayList<>();
+    private final TextView noMatches;
+    private SearchQuery query=new SearchQuery("");
+    private Section currentSection;
+    private int beforeSearch;
+    private Integer queryScroll;
     private String openChoice;
     private View reopen;
     private AlertDialog activeDialog;
@@ -88,6 +103,7 @@ final class SettingsPanel extends ScrollView {
         themeCard.setBackground(GlassPane.panel(themeCard,22));
         themeCard.setPadding(dp(host,4),dp(host,4),dp(host,4),dp(host,4));
         body.addView(themeCard,MATCH,WRAP);
+        currentSection.card=themeCard;
         choice(themeCard,"主题",Appearance.MODES,Appearance.MODE_NAMES,()->Appearance.mode(host),value->{
             if(!Appearance.mode(host).equals(value)){Appearance.mode(host,value);host.recreate();}
         },restore);
@@ -102,19 +118,25 @@ final class SettingsPanel extends ScrollView {
         swatch.setMarginEnd(dp(host,8));accentRow.addView(sample,swatch);
         accentRow.addView(label(host,Appearance.ACCENT_NAMES[accentIndex],14,R.color.pb_secondary));
         accentRow.setOnClickListener(v->showThemeColors());
+        searchable(accentRow,"主题色",Appearance.ACCENT_NAMES);
         if("主题色".equals(restore))reopen=accentRow;
         LinearLayout backgroundRow=row(themeCard,label(host,BACKGROUND_TITLE,16,R.color.pb_text));
         backgroundValue=label(host,"",14,R.color.pb_secondary);
         backgroundRow.addView(backgroundValue);
         backgroundRow.setOnClickListener(v->showBackground());
+        searchable(backgroundRow,BACKGROUND_TITLE,"壁纸","更换图片");
         if(BACKGROUND_TITLE.equals(restore))reopen=backgroundRow;
         section("浏览");
         choice("首页视图",Prefs.HOME,new String[]{"缩略图画册","位置索引"},prefs::home,prefs::setHome,restore);
-        panel("首页显示",()->HomeDisplayOptions.show(host,prefs,homeChanged),restore);
+        panel("首页显示",()->HomeDisplayOptions.show(host,prefs,homeChanged),restore,
+                "画册封面","封面比例","列数","阅读进度","显示位置","显示张数");
         choice("资源管理器视图",Prefs.GRID,new String[]{"缩略图网格","文件列表"},prefs::explorerGrid,prefs::setExplorerGrid,restore);
-        panel(ExplorerDisplayOptions.TITLE,()->ExplorerDisplayOptions.show(host,null),restore);
+        panel(ExplorerDisplayOptions.TITLE,()->ExplorerDisplayOptions.show(host,null),restore,
+                "文件管理","缩略图列数","详情列表密度","紧凑","宽松","名称字号","详情字号",
+                "文件详情","画册显示视频","遍历图片时包含视频");
         section("看图");
-        panel("阅读与导航",()->ReaderSettings.show(host,new ReaderOptions(host),this::syncShortcut),restore);
+        panel("阅读与导航",()->ReaderSettings.show(host,new ReaderOptions(host),this::syncShortcut),restore,
+                "胶片带","进度条","分页","阅读排版","横向连续","纵向连续","手势","幻灯片","随机");
         choice("默认缩放",Prefs.FIT,new String[]{"适应图","填满并裁切","拉伸全屏","宽度占满","高度占满"},
                 prefs::fit,prefs::setFit,restore);
         choice("屏幕方向",Prefs.ORIENTATION,new String[]{"跟随系统","固定竖屏","固定横屏"},
@@ -136,15 +158,47 @@ final class SettingsPanel extends ScrollView {
             openChoice="图像调整";
             activeDialog=SettingsActivity.showAdjustments(host,prefs,update,() -> { activeDialog=null; openChoice=null; });
         });
+        searchable(line,"图像调整","负片","伽玛","亮度","对比","饱和","灰度","色调","旋转");
         if ("图像调整".equals(restore)) reopen=line;
-        panel("画质与背景",()->RenderSettings.show(host,renderOptions,update),restore);
+        panel("画质与背景",()->RenderSettings.show(host,renderOptions,update),restore,
+                "EXIF","Ultra HDR","解码","采样","Lanczos","广色域","留白");
         section("界面与性能");
         fontValue=label(host,"",14,R.color.pb_secondary);
         LinearLayout fonts=row(label(host,FONT_TITLE,16,R.color.pb_text));
         fonts.addView(fontValue);fonts.setOnClickListener(v->chooseFont());fontLabel();
+        searchable(fonts,FONT_TITLE,"导入字体","衬线","等宽","TTF","OTF","TTC");
         if(FONT_TITLE.equals(restore))reopen=fonts;
         choice("扫描并发数",new String[]{"1","2","3","4"},new String[]{"1 个工作线程","2 个工作线程","3 个工作线程","4 个工作线程"},
                 ()->Integer.toString(prefs.scanThreads()),v->prefs.setScanThreads(Integer.parseInt(v)),restore);
+        noMatches=label(host,"未找到匹配的设置",14,R.color.pb_secondary);
+        noMatches.setPadding(dp(host,12),dp(host,13),dp(host,12),dp(host,13));
+        noMatches.setBackground(GlassPane.panel(noMatches,12));
+        noMatches.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        noMatches.setVisibility(GONE);
+        body.addView(noMatches,MATCH,WRAP);
+    }
+
+    void search(String text){
+        SearchQuery next=new SearchQuery(text);
+        if(query.sameAs(next))return;
+        if(query.isEmpty())beforeSearch=pendingRestore?restoredScroll:queryScroll==null?getScrollY():queryScroll;
+        query=next;
+        boolean found=false;
+        for(Section section:sections){
+            boolean visible=false;
+            String group=section.heading.getText().toString();
+            for(Setting row:section.rows){
+                boolean matches=query.matches(group,row.title(),row.keywords());
+                row.view().setVisibility(matches?VISIBLE:GONE);
+                visible|=matches;
+            }
+            section.heading.setVisibility(visible?VISIBLE:GONE);
+            if(section.card!=null)section.card.setVisibility(visible?VISIBLE:GONE);
+            found|=visible;
+        }
+        noMatches.setVisibility(found?GONE:VISIBLE);
+        queryScroll=query.isEmpty()?beforeSearch:0;
+        requestLayout();
     }
 
     void insets(int top,int bottom){
@@ -153,19 +207,23 @@ final class SettingsPanel extends ScrollView {
 
     @Override protected void onLayout(boolean changed,int left,int top,int right,int bottom){
         super.onLayout(changed,left,top,right,bottom);
-        if(!pendingRestore)return;
+        boolean firstLayout=pendingRestore;
+        if(!firstLayout && queryScroll==null)return;
         pendingRestore=false;
+        int restore=queryScroll==null?restoredScroll:queryScroll;
+        queryScroll=null;
         restoringScroll=true;
-        scrollTo(0,restoredScroll);
+        scrollTo(0,restore);
         restoringScroll=false;
-        if(reopen!=null)post(()->{if(isShown())reopen.performClick();});
+        if(firstLayout && reopen!=null)post(()->{if(reopen.isShown())reopen.performClick();});
     }
 
     boolean restoringScroll(){return restoringScroll;}
 
     void save(Bundle out){
         out.putString("choice",activeDialog!=null && activeDialog.isShowing()?openChoice:null);
-        out.putInt("scroll",pendingRestore?restoredScroll:getScrollY());
+        out.putInt("scroll",!query.isEmpty()?beforeSearch:queryScroll!=null?queryScroll:
+                pendingRestore?restoredScroll:getScrollY());
     }
     void dispose(){
         fontIo.shutdown();
@@ -280,9 +338,10 @@ final class SettingsPanel extends ScrollView {
         }
     }
 
-    private void panel(String title,java.util.function.Supplier<AlertDialog> make,String restore) {
+    private void panel(String title,Supplier<AlertDialog> make,String restore,String... keywords) {
         LinearLayout line=row(label(host,title,16,R.color.pb_text));line.addView(label(host,"›",20,R.color.pb_secondary));
         line.setOnClickListener(v->{openChoice=title;activeDialog=make.get();});
+        searchable(line,title,keywords);
         if(title.equals(restore))reopen=line;
     }
     private void fontLabel() {
@@ -332,6 +391,11 @@ final class SettingsPanel extends ScrollView {
         v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
         v.setPadding(dp(host,10),dp(host,20),0,dp(host,6));
         body.addView(v,MATCH,WRAP);
+        currentSection=new Section(v);
+        sections.add(currentSection);
+    }
+    private void searchable(View row,String title,String... keywords){
+        currentSection.rows.add(new Setting(row,title,String.join(" ",keywords)));
     }
     private void choice(String name,String[] codes,String[] names,Supplier<String> get,
                         Consumer<String> set,String restore) {
@@ -340,6 +404,7 @@ final class SettingsPanel extends ScrollView {
     private void choice(LinearLayout group,String name,String[] codes,String[] names,Supplier<String> get,
                         Consumer<String> set,String restore) {
         LinearLayout line=row(group,label(host,name,16,R.color.pb_text));
+        searchable(line,name,names);
         TextView current=label(host,"",14,R.color.pb_secondary);
         line.addView(current);
         current.setText(names[Arrays.asList(codes).indexOf(get.get())]);
@@ -379,6 +444,7 @@ final class SettingsPanel extends ScrollView {
         control.setPadding(dp(host,12),0,dp(host,12),0);
         body.addView(control);
         control.setOnCheckedChangeListener((v,checked) -> change.accept(checked));
+        searchable(control,title);
         return control;
     }
     private static Switch switchView(Context c,String name,boolean checked) {

@@ -1,5 +1,6 @@
 package dev.picbranch;
 
+import android.os.CancellationSignal;
 import android.os.Handler;
 import android.content.IntentSender;
 import android.os.Looper;
@@ -222,21 +223,43 @@ public final class Catalog {
     }
     List<Entry> explorerPage(String key,String parent,boolean flat,boolean includeVideos,BrowseOrder order,boolean desc,
                              int offset,int limit){
-        if(!MediaAlbumSource.isMedia(key))return index.explorerPage(key,parent,flat,includeVideos,order,desc,offset,limit);
-        try{return sources.explorerMedia(key,includeVideos).page(offset,limit,order,desc);}
+        return explorerPage(key,parent,flat,includeVideos,order,desc,offset,limit,null);
+    }
+    List<Entry> explorerPage(String key,String parent,boolean flat,boolean includeVideos,BrowseOrder order,boolean desc,
+                             int offset,int limit,String query){
+        return explorerPage(key,parent,flat,includeVideos,order,desc,offset,limit,query,null);
+    }
+    List<Entry> explorerPage(String key,String parent,boolean flat,boolean includeVideos,BrowseOrder order,boolean desc,
+                             int offset,int limit,String query,CancellationSignal signal){
+        if(!MediaAlbumSource.isMedia(key))return index.explorerPage(key,parent,flat,includeVideos,order,desc,offset,limit,query,signal);
+        try{return sources.explorerMedia(key,includeVideos).page(offset,limit,order,desc,query,signal);}
         catch(IOException e){return Collections.emptyList();}
     }
     int explorerCount(String key,String parent,boolean flat,boolean includeVideos){
-        if(!MediaAlbumSource.isMedia(key))return index.explorerCount(key,parent,flat,includeVideos);
-        try{return sources.explorerMedia(key,includeVideos).count();}
+        return explorerCount(key,parent,flat,includeVideos,null);
+    }
+    int explorerCount(String key,String parent,boolean flat,boolean includeVideos,String query){
+        return explorerCount(key,parent,flat,includeVideos,query,null);
+    }
+    int explorerCount(String key,String parent,boolean flat,boolean includeVideos,String query,CancellationSignal signal){
+        if(!MediaAlbumSource.isMedia(key))return index.explorerCount(key,parent,flat,includeVideos,query,signal);
+        try{return sources.explorerMedia(key,includeVideos).count(query,signal);}
         catch(IOException e){return 0;}
     }
     int explorerPosition(String key,String parent,boolean flat,boolean includeVideos,BrowseOrder order,boolean desc,
                          String id,boolean directory){
+        return explorerPosition(key,parent,flat,includeVideos,order,desc,id,directory,null);
+    }
+    int explorerPosition(String key,String parent,boolean flat,boolean includeVideos,BrowseOrder order,boolean desc,
+                         String id,boolean directory,String query){
+        return explorerPosition(key,parent,flat,includeVideos,order,desc,id,directory,query,null);
+    }
+    int explorerPosition(String key,String parent,boolean flat,boolean includeVideos,BrowseOrder order,boolean desc,
+                         String id,boolean directory,String query,CancellationSignal signal){
         if(id==null)return -1;
-        if(!MediaAlbumSource.isMedia(key))return index.explorerPosition(key,parent,flat,includeVideos,order,desc,id,directory);
+        if(!MediaAlbumSource.isMedia(key))return index.explorerPosition(key,parent,flat,includeVideos,order,desc,id,directory,query,signal);
         if(directory)return -1;
-        try{return sources.explorerMedia(key,includeVideos).position(id,order,desc);}
+        try{return sources.explorerMedia(key,includeVideos).position(id,order,desc,query,signal);}
         catch(IOException e){return -1;}
     }
     public List<Entry> browsePhotos(String key,String parent,boolean direct,BrowseOrder order,boolean desc,int offset,int limit){

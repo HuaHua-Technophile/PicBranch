@@ -45,6 +45,9 @@ public final class MainActivity extends BranchActivity {
     private AlertDialog appearanceDialog;
     private AlertDialog addDialog;
     private ImageButton albumMode, locationMode;
+    private ImageButton searchButton;
+    private TopSearch topSearch;
+    private boolean searching;
     private HeaderActionMotion headerMotion;
     private LibraryFrame frame;
     private HomeNavigation navigation;
@@ -53,22 +56,27 @@ public final class MainActivity extends BranchActivity {
     private int returnTab=HomeNavigation.SYSTEM;
     private SettingsPanel settings;
     private View activePage;
-    private SettingsBack settingsBack;
+    private PageBack pageBack;
 
     @android.annotation.TargetApi(33)
-    private static final class SettingsBack {
+    private static final class PageBack {
         private final android.window.OnBackInvokedDispatcher dispatcher;
         private final android.window.OnBackInvokedCallback callback;
-        private boolean enabled;
-        SettingsBack(MainActivity activity){
+        private int priority=-1;
+        PageBack(MainActivity activity){
             dispatcher=activity.getOnBackInvokedDispatcher();
-            callback=()->activity.selectTab(activity.returnTab);
+            callback=activity::onBackPressed;
         }
-        void enable(boolean value){
-            if(enabled==value)return;
-            enabled=value;
-            if(value)dispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,callback);
-            else dispatcher.unregisterOnBackInvokedCallback(callback);
+        void update(boolean searching,boolean settings){
+            int next=searching?android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY:
+                    settings?android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT:-1;
+            if(priority==next)return;
+            if(priority>=0)dispatcher.unregisterOnBackInvokedCallback(callback);
+            priority=next;
+            if(searching)dispatcher.registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY,callback);
+            else if(settings)dispatcher.registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,callback);
         }
     }
 
@@ -99,16 +107,22 @@ public final class MainActivity extends BranchActivity {
         for(View action:historyActions)frame.header.addView(action,iconLayout());
         headerMotion=new HeaderActionMotion(frame.header,new View[]{albumMode,locationMode,albumSort,displayMode},
                 addConnection,historyActions);
+        searchButton=iconButton(R.drawable.ic_search,"搜索",()->openSearch("",true));
+        styleIcon(searchButton,false,R.color.pb_text);
+        frame.header.addView(searchButton,iconLayout());
+        topSearch=new TopSearch(this,this::filterPage,this::closeSearch);
+        frame.header.addView(topSearch,new LinearLayout.LayoutParams(0,dp(48),1));
+        topSearch.setVisibility(View.GONE);
         settings=new SettingsPanel(this,state==null?null:state.getBundle("home.settings"),shelf::presentationChanged);
         frame.content.addView(settings,-1,-1);
         navigation=new HomeNavigation(this);frame.addDock(navigation);
-        if(Build.VERSION.SDK_INT>=33)settingsBack=new SettingsBack(this);
+        if(Build.VERSION.SDK_INT>=33)pageBack=new PageBack(this);
         RecyclerView.OnScrollListener scroll=new RecyclerView.OnScrollListener(){
-            @Override public void onScrolled(RecyclerView view,int dx,int dy){navigation.scroll(view,dy);}
+            @Override public void onScrolled(RecyclerView view,int dx,int dy){if(!searching)navigation.scroll(view,dy);}
         };
         shelf.listen(scroll);history.listen(scroll);
         settings.setOnScrollChangeListener((v,x,y,oldX,oldY)->{
-            if(tab==HomeNavigation.SETTINGS && !settings.restoringScroll())navigation.scroll(settings,y-oldY);
+            if(!searching && tab==HomeNavigation.SETTINGS && !settings.restoringScroll())navigation.scroll(settings,y-oldY);
         });
         frame.header.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
             if(b-t!=ob-ot)panelInsets();
@@ -119,6 +133,7 @@ public final class MainActivity extends BranchActivity {
         panelInsets();
         selectTab(restored);
         setContentView(frame);
+        if(state!=null && state.containsKey("home.search"))openSearch(state.getString("home.search",""),false);
         if(state!=null && state.getBoolean("appearance.open"))showShelfOptions();
         if (state != null && state.containsKey("smb.form")) smbDialog(state.getStringArray("smb.form"));
         if (state != null && state.getBoolean("connections.open")) showAddConnections();
@@ -136,6 +151,7 @@ public final class MainActivity extends BranchActivity {
     }
     void selectTab(int value){
         if(activePage!=null && tab==value){navigation.reveal();return;}
+        if(searching)closeSearch();
         int previous=tab;
         boolean animate=activePage!=null && frame.isAttachedToWindow() && ValueAnimator.areAnimatorsEnabled();
         int direction=value>previous?1:-1;
@@ -151,8 +167,9 @@ public final class MainActivity extends BranchActivity {
             page.setVisibility(page==activePage?View.VISIBLE:View.GONE);
         }
         headerMotion.select(value,direction,animate);
-        frame.title(value==HomeNavigation.SETTINGS?"设置":value==HomeNavigation.HISTORY?"看图历史":"图枝");
-        if(settingsBack!=null)settingsBack.enable(value==HomeNavigation.SETTINGS);
+        frame.title(value==HomeNavigation.SETTINGS?"设置":value==HomeNavigation.HISTORY?"看图历史":"图枝",
+                value==HomeNavigation.SYSTEM?5:value==HomeNavigation.CUSTOM?6:value==HomeNavigation.HISTORY?4:1);
+        updateBack();
         navigation.select(value);navigation.reveal();
         if(value==HomeNavigation.HISTORY && history.isAttachedToWindow())history.reload();
         if(animate){
@@ -163,8 +180,46 @@ public final class MainActivity extends BranchActivity {
         }
     }
     @Override public void onBackPressed(){
-        if(tab==HomeNavigation.SETTINGS)selectTab(returnTab);
+        if(searching)closeSearch();
+        else if(tab==HomeNavigation.SETTINGS)selectTab(returnTab);
         else super.onBackPressed();
+    }
+    private void openSearch(String input,boolean focus){
+        searching=true;
+        headerMotion.searching(true);
+        frame.searching(true);
+        searchButton.setVisibility(View.GONE);
+        navigation.reveal();
+        updateBack();
+        String hint=switch(tab){
+            case HomeNavigation.SYSTEM -> "搜索系统相册";
+            case HomeNavigation.CUSTOM -> "搜索自定义相册";
+            case HomeNavigation.HISTORY -> "搜索看图历史";
+            default -> "搜索设置";
+        };
+        topSearch.open(hint,input,focus);
+    }
+    private void closeSearch(){
+        if(!searching)return;
+        boolean restoreFocus=topSearch.hasFocus() && !topSearch.isInTouchMode();
+        topSearch.close();
+        // Restore the current page before changing the selected tab.
+        filterPage("");
+        searching=false;
+        frame.searching(false);
+        headerMotion.searching(false);
+        searchButton.setVisibility(View.VISIBLE);
+        if(restoreFocus)searchButton.requestFocus();
+        updateBack();
+    }
+    private void filterPage(String query){
+        if(!searching)return;
+        if(tab==HomeNavigation.HISTORY)history.search(query);
+        else if(tab==HomeNavigation.SETTINGS)settings.search(query);
+        else shelf.search(query);
+    }
+    private void updateBack(){
+        if(pageBack!=null)pageBack.update(searching,tab==HomeNavigation.SETTINGS);
     }
     private boolean savedLibraryPromptNeeded() {
         return !askingForPhotos && sources.libraryAccess()==Sources.LibraryAccess.NONE &&
@@ -216,6 +271,7 @@ public final class MainActivity extends BranchActivity {
         shelf.save(out);
         out.putInt("home.tab",tab);
         out.putInt("home.settingsReturn",returnTab);
+        if(searching)out.putString("home.search",topSearch.query());
         Bundle settingsState=new Bundle();
         settings.save(settingsState);
         out.putBundle("home.settings",settingsState);
@@ -230,7 +286,7 @@ public final class MainActivity extends BranchActivity {
     }
     @Override protected void onDestroy() {
         if(headerMotion!=null)headerMotion.cancel();
-        if(settingsBack!=null)settingsBack.enable(false);
+        if(pageBack!=null)pageBack.update(false,false);
         if(appearanceDialog!=null)appearanceDialog.dismiss();
         if (connectionDialog != null) connectionDialog.dismiss();
         if (addDialog != null) addDialog.dismiss();

@@ -37,6 +37,10 @@
 
 [系统相册排序](docs/media/home-album-sort.webp) · [自定义相册排序](docs/media/home-custom-sort.webp) · [选择清除历史时段](docs/media/history-clear.webp) · [设置](docs/media/settings.webp) · [自定义背景与玻璃栏](docs/media/glass-wallpaper.webp)
 
+系统相册、自定义相册、看图历史、设置都可从顶栏搜索。相册页查名称和位置，历史查照片名或相册名，设置查选项、分组及常用关键词。
+
+[系统相册搜索](docs/media/search-system.webp) · [自定义相册搜索](docs/media/search-custom.webp) · [看图历史搜索](docs/media/search-history.webp) · [设置搜索](docs/media/search-settings.webp)
+
 ### 相册资源管理器
 
 | 文件夹缩略图 | 详情列表 | 遍历媒体 |
@@ -45,7 +49,9 @@
 
 点面包屑可以跳到任一上级目录。文件夹页显示已获授权的各类文件，详情和缩略图都可选择显示字段，文件名与详情字号独立可调。普通文件可点开详情，视频可直接播放并切换 0.5× 到 2×。「画册显示视频」关闭时，视频仍可从文件夹页打开。开启后，遍历入口显示为「遍历媒体」，图片和视频一起列出。
 
-[子目录](docs/media/explorer-folder.webp) · [当前子树的遍历结果](docs/media/explorer-traversal.webp) · [字段和字号设置](docs/media/explorer-settings.webp) · [视频播放](docs/media/video.webp) · [改版说明与验收](docs/explorer-redesign.md)
+资源管理器顶栏可按文件名查找。文件夹视图搜当前层，遍历视图搜当前子树中正在展示的媒体。顶栏的显示设置可看图选择 2、3、4 列缩略图，以及三档详情密度。
+
+[子目录](docs/media/explorer-folder.webp) · [资源管理器搜索](docs/media/search-explorer.webp) · [显示配置](docs/media/explorer-settings.webp) · [视频播放](docs/media/video.webp) · [改版说明与验收](docs/explorer-redesign.md)
 
 ## 从画册到下一张
 

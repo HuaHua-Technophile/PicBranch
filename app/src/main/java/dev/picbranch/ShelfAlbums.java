@@ -49,6 +49,8 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private final AlbumPresentation presentation;
     private List<LibraryShelf.Album> system=Collections.emptyList(), imported=Collections.emptyList();
     private List<LibraryShelf.Album> visibleSystem=Collections.emptyList(),visibleImported=Collections.emptyList();
+    private List<LibraryShelf.Album> matches=Collections.emptyList();
+    private SearchQuery query=new SearchQuery("");
     private boolean loaded, showSystem=true, grid, crop, showName, showLocation, showCount, showLast;
     private Prefs.HomeShape shape;
     private List<HomeField> fieldOrder=Collections.emptyList();
@@ -84,22 +86,29 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     void select(boolean systemSection){
         if(showSystem==systemSection)return;
         showSystem=systemSection;
+        updateMatches();
         notifyDataSetChanged();
     }
     List<LibraryShelf.Album> importedAlbums(){return imported;}
     void updateImported(List<LibraryShelf.Album> previous,List<LibraryShelf.Album> next){
         if(imported!=previous)return;
+        List<LibraryShelf.Album> old=albums();
         imported=next;
-        List<LibraryShelf.Album> old=visibleImported;
         visibleImported=sorted(next,presentation.shelfOrder(false));
         if(showSystem)return;
+        updateMatches();
+        List<LibraryShelf.Album> updated=albums();
+        if(old.size()!=updated.size()){
+            notifyDataSetChanged();
+            return;
+        }
         for(int i=0;i<old.size();i++){
-            if(!old.get(i).key.equals(visibleImported.get(i).key)){
+            if(!old.get(i).key.equals(updated.get(i).key)){
                 notifyDataSetChanged();
                 return;
             }
         }
-        for(int i=0;i<old.size();i++)if(old.get(i)!=visibleImported.get(i))notifyItemChanged(i);
+        for(int i=0;i<old.size();i++)if(old.get(i)!=updated.get(i))notifyItemChanged(i);
     }
 
     void replace(List<LibraryShelf.Album> system,List<LibraryShelf.Album> imported,boolean systemError,boolean importError) {
@@ -113,7 +122,27 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     void resort(){
         visibleSystem=sorted(system,presentation.shelfOrder(true));
         visibleImported=sorted(imported,presentation.shelfOrder(false));
+        updateMatches();
         notifyDataSetChanged();
+    }
+    boolean filtering(){return !query.isEmpty();}
+    boolean search(String text){
+        SearchQuery next=new SearchQuery(text);
+        if(query.sameAs(next))return false;
+        query=next;
+        updateMatches();
+        notifyDataSetChanged();
+        return true;
+    }
+    private void updateMatches(){
+        if(!filtering()){
+            matches=Collections.emptyList();
+            return;
+        }
+        List<LibraryShelf.Album> next=new ArrayList<>();
+        for(LibraryShelf.Album album:showSystem?visibleSystem:visibleImported)
+            if(query.matches(album.title(),album.location))next.add(album);
+        matches=next;
     }
     static List<LibraryShelf.Album> sorted(List<LibraryShelf.Album> albums,AlbumPresentation.Order order){
         if(order.field()==BrowseOrder.DEFAULT && !order.descending())return albums;
@@ -140,8 +169,8 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
     void hiddenAlbums(int count,boolean showing){hiddenCount=count;showingHidden=showing;}
 
-    private List<LibraryShelf.Album> albums(){return showSystem?visibleSystem:visibleImported;}
-    private boolean hasHiddenAction(){return showSystem && (hiddenCount>0 || showingHidden);}
+    private List<LibraryShelf.Album> albums(){return filtering()?matches:showSystem?visibleSystem:visibleImported;}
+    private boolean hasHiddenAction(){return showSystem && !filtering() && (hiddenCount>0 || showingHidden);}
     @Override public int getItemCount(){return loaded?(hasHiddenAction()?1:0)+Math.max(albums().size(),1):0;}
 
     private LibraryShelf.Album albumAt(int position) {
@@ -362,7 +391,8 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             return;
         }
         boolean retry=sys?systemError:importError;
-        label.setText(retry ? "暂时无法读取，点按重试" : sys ? (showingHidden?"暂无隐藏相册":"当前没有可显示的系统相册") : "可添加本地文件夹或 SMB 共享");
+        label.setText(retry?"暂时无法读取，点按重试":filtering()?"未找到匹配的相册":
+                sys?(showingHidden?"暂无隐藏相册":"当前没有可显示的系统相册"):"可添加本地文件夹或 SMB 共享");
         label.setOnClickListener(retry?v->actions.retry():null);
         label.setClickable(retry);
         label.setFocusable(retry);

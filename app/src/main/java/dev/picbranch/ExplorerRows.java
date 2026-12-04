@@ -42,6 +42,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     private boolean listMode,showLocations;
     private Set<ExplorerDisplay.Field> fields=Set.of();
     private int titleSp=15,detailSp=12;
+    private ExplorerDisplay.Density density=ExplorerDisplay.Density.STANDARD;
 
     ExplorerRows(Activity host,String source,AlbumPresentation presentation,LongSupplier generation,
                  boolean listMode,boolean pickingCover,Consumer<Entry> open,Consumer<Entry> menu) {
@@ -69,9 +70,10 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         notifyDataSetChanged();
     }
 
-    void displayOptions(Set<ExplorerDisplay.Field> visible,int titleSp,int detailSp){
-        if(fields.equals(visible) && this.titleSp==titleSp && this.detailSp==detailSp)return;
+    void displayOptions(Set<ExplorerDisplay.Field> visible,int titleSp,int detailSp,ExplorerDisplay.Density density){
+        if(fields.equals(visible) && this.titleSp==titleSp && this.detailSp==detailSp && this.density==density)return;
         fields=Set.copyOf(visible);this.titleSp=titleSp;this.detailSp=detailSp;
+        this.density=density;
         notifyDataSetChanged();
     }
 
@@ -124,6 +126,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         private final TextView name,detail,location;
         private final ImageButton operations;
         private int appliedTitleSp=titleSp,appliedDetailSp=detailSp;
+        private ExplorerDisplay.Density appliedDensity=density;
         private Entry bound;
 
         Holder(Tile tile){
@@ -132,14 +135,14 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             tile.setFocusable(true);
             tile.setGravity(line?Gravity.CENTER_VERTICAL:Gravity.TOP);
             tile.setOrientation(line?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
-            tile.setPaddingRelative(dp(line?6:4),dp(line?5:4),dp(line?2:4),dp(line?5:4));
-            tile.setMinimumHeight(dp(line?60:0));
+            if(line)layoutRow(tile,density);else tile.setPaddingRelative(dp(4),dp(4),dp(4),dp(4));
             tile.setBackground(ripple(Color.TRANSPARENT,10));
             icon=new Preview(!line);
             icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             icon.setBackground(surface(Appearance.color(host,R.color.pb_placeholder),9));
             icon.setClipToOutline(true);
-            tile.addView(icon,line?new LinearLayout.LayoutParams(dp(50),dp(50)):new LinearLayout.LayoutParams(-1,-2));
+            tile.addView(icon,line?new LinearLayout.LayoutParams(dp(density.thumbnailDp),dp(density.thumbnailDp))
+                    :new LinearLayout.LayoutParams(-1,-2));
             LinearLayout labels=new LinearLayout(host);
             labels.setOrientation(LinearLayout.VERTICAL);
             labels.setPaddingRelative(dp(line?11:2),dp(line?0:5),dp(2),0);
@@ -180,7 +183,19 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             menu.accept(bound);return true;
         }
 
+        private void layoutRow(Tile tile,ExplorerDisplay.Density style){
+            tile.setPaddingRelative(dp(6),dp(style.insetDp),dp(2),dp(style.insetDp));
+            tile.setMinimumHeight(dp(style.rowDp));
+        }
+
         void bind(Entry entry){
+            Tile tile=(Tile)itemView;
+            if(tile.line && appliedDensity!=density){
+                appliedDensity=density;layoutRow(tile,density);
+                ViewGroup.LayoutParams size=icon.getLayoutParams();
+                size.width=dp(density.thumbnailDp);size.height=size.width;
+                icon.setLayoutParams(size);
+            }
             bound=entry;
             itemView.setClickable(entry!=null);
             itemView.setFocusable(entry!=null);

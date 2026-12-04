@@ -9,11 +9,14 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.CancellationSignal;
+import android.os.OperationCanceledException;
 import android.provider.MediaStore;
 import dev.picbranch.core.Cancel;
 import dev.picbranch.core.AlbumStats;
 import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.core.Entry;
+import dev.picbranch.core.NameSearch;
 import dev.picbranch.core.Sink;
 import dev.picbranch.core.Source;
 import java.io.IOException;
@@ -210,27 +213,41 @@ public final class MediaAlbumSource implements Source {
         return query(projection,condition,arg,offset,limit,ID+" DESC");
     }
     private Cursor query(String[] projection,String condition,String arg,int offset,int limit,String order) throws IOException {
+        return query(projection,condition,arg,offset,limit,order,null,null);
+    }
+    private Cursor query(String[] projection,String condition,String arg,int offset,int limit,String order,String pattern,
+                         CancellationSignal signal) throws IOException {
         List<String> args=new ArrayList<>();
         String selection=albumSelection(args);
         if(condition!=null){
             selection+=" AND "+condition;
             if(arg!=null)args.add(arg);
         }
+        if(pattern!=null){
+            selection+=" AND "+NAME+" LIKE ? ESCAPE '\\'";
+            args.add(pattern);
+        }
         Bundle params=new Bundle();
         params.putString(ContentResolver.QUERY_ARG_SQL_SELECTION,selection);
         params.putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS,args.toArray(new String[0]));
         params.putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER,order);
-        return pageCursor(resolver,collection,projection,params,offset,limit,Build.VERSION.SDK_INT>=30);
+        return pageCursor(resolver,collection,projection,params,offset,limit,Build.VERSION.SDK_INT>=30,signal);
     }
     static Cursor pageCursor(ContentResolver resolver,Uri collection,String[] projection,Bundle params,
                              int offset,int limit,boolean supportsPaging)throws IOException{
+        return pageCursor(resolver,collection,projection,params,offset,limit,supportsPaging,null);
+    }
+    private static Cursor pageCursor(ContentResolver resolver,Uri collection,String[] projection,Bundle params,
+                                     int offset,int limit,boolean supportsPaging,CancellationSignal signal)throws IOException{
         if(limit>=0 && supportsPaging) {
             params.putInt(ContentResolver.QUERY_ARG_LIMIT,limit);
             params.putInt(ContentResolver.QUERY_ARG_OFFSET,offset);
         }
         Cursor c=null;
         try {
-            c=resolver.query(collection,projection,params,null);
+            check(signal);
+            c=resolver.query(collection,projection,params,signal);
+            check(signal);
             if(c==null)throw new IOException("系统相册无响应");
             if(offset>0 && limit>=0 && !supportsPaging){
                 c.moveToPosition(offset-1);
@@ -240,7 +257,10 @@ public final class MediaAlbumSource implements Source {
                     c.close();
                     params.remove(ContentResolver.QUERY_ARG_LIMIT);
                     params.remove(ContentResolver.QUERY_ARG_OFFSET);
-                    c=resolver.query(collection,projection,params,null);
+                    c=null;
+                    check(signal);
+                    c=resolver.query(collection,projection,params,signal);
+                    check(signal);
                     if(c==null)throw new IOException("系统相册无响应");
                     c.moveToPosition(offset-1);
                 }
@@ -248,15 +268,32 @@ public final class MediaAlbumSource implements Source {
             return c;
         } catch(RuntimeException failure) {
             if(c!=null)c.close();
-            throw new IOException("无法读取系统相册，请检查照片权限");
+            throw queryFailure(failure,"无法读取系统相册，请检查照片权限",signal);
         }
     }
+    private static void check(CancellationSignal signal){
+        if(signal!=null)signal.throwIfCanceled();
+    }
+    private static IOException queryFailure(RuntimeException failure,String message,CancellationSignal signal){
+        if(failure instanceof OperationCanceledException cancelled)throw cancelled;
+        check(signal);
+        return new IOException(message);
+    }
     public int count() throws IOException {
-        try(Cursor c=query(new String[]{ID},null,null,0,-1)){return c.getCount();}
-        catch(RuntimeException changed){throw new IOException("系统相册已变化，请刷新");}
+        return count(null);
+    }
+    public int count(String search) throws IOException {
+        return count(search,null);
+    }
+    public int count(String search,CancellationSignal signal) throws IOException {
+        String pattern=NameSearch.likePattern(search);
+        CancellationSignal cancellation=pattern==null?null:signal;
+        try(Cursor c=query(new String[]{ID},null,null,0,-1,ID+" DESC",pattern,cancellation)){
+            return c.getCount();
+        }catch(RuntimeException changed){throw queryFailure(changed,"系统相册已变化，请刷新",cancellation);}
     }
     public List<Entry> page(int offset,int limit) throws IOException {
-        return pageWithOrder(offset,limit,ID+" DESC");
+        return pageWithOrder(offset,limit,ID+" DESC",null,null);
     }
     private String order(BrowseOrder order,boolean desc){
         String column;
@@ -271,36 +308,47 @@ public final class MediaAlbumSource implements Source {
         return column+(desc?" DESC":" ASC")+","+ID+" DESC";
     }
     public List<Entry> page(int offset,int limit,BrowseOrder sort,boolean desc) throws IOException {
-        if(sort!=BrowseOrder.TAKEN)return pageWithOrder(offset,limit,order(sort,desc));
-        try{return pageWithOrder(offset,limit,order(sort,desc));}
+        return page(offset,limit,sort,desc,null);
+    }
+    public List<Entry> page(int offset,int limit,BrowseOrder sort,boolean desc,String search) throws IOException {
+        return page(offset,limit,sort,desc,search,null);
+    }
+    public List<Entry> page(int offset,int limit,BrowseOrder sort,boolean desc,String search,CancellationSignal signal) throws IOException {
+        String pattern=NameSearch.likePattern(search);
+        CancellationSignal cancellation=pattern==null?null:signal;
+        if(sort!=BrowseOrder.TAKEN)return pageWithOrder(offset,limit,order(sort,desc),pattern,cancellation);
+        try{return pageWithOrder(offset,limit,order(sort,desc),pattern,cancellation);}
         catch(IOException unsupported){
+            check(cancellation);
             List<Entry> page=new ArrayList<>(Math.min(96,limit));
-            visitInCaptureOrder(desc,(row,index)->{
+            visitInCaptureOrder(desc,pattern,cancellation,(row,index)->{
                 if(index>=offset)page.add(entry(row));
                 return page.size()<limit;
             });
             return page;
         }
     }
-    private List<Entry> pageWithOrder(int offset,int limit,String order) throws IOException {
+    private List<Entry> pageWithOrder(int offset,int limit,String order,String pattern,CancellationSignal signal) throws IOException {
         if(offset<0||limit<0)throw new IllegalArgumentException("无效分页");
         if(limit==0)return Collections.emptyList();
         List<Entry> list=new ArrayList<>(Math.min(96,limit));
-        try(Cursor c=query(CAPTURE_ITEMS,null,null,offset,limit,order)){
+        try(Cursor c=query(CAPTURE_ITEMS,null,null,offset,limit,order,pattern,signal)){
             while(list.size()<limit&&c.moveToNext())list.add(entry(c));
-        }catch(RuntimeException changed){throw new IOException("系统相册已变化，请刷新");}
+            check(signal);
+        }catch(RuntimeException changed){throw queryFailure(changed,"系统相册已变化，请刷新",signal);}
         return list;
     }
     private interface PhotoVisitor { boolean visit(Cursor row,int index); }
-    private void visitInCaptureOrder(boolean desc,PhotoVisitor visitor)throws IOException{
+    private void visitInCaptureOrder(boolean desc,String pattern,CancellationSignal signal,PhotoVisitor visitor)throws IOException{
         // Merge the two dated streams if a media provider only accepts column names in ORDER BY.
         String direction=desc?" DESC":" ASC";
         String missing="(datetaken IS NULL OR datetaken<=0)";
         int index=0;
-        try(Cursor captured=query(CAPTURE_ITEMS,"datetaken>0",null,0,-1,"datetaken"+direction+","+ID+" DESC");
-            Cursor fallback=query(CAPTURE_ITEMS,missing+" AND date_modified>0",null,0,-1,MODIFIED+direction+","+ID+" DESC")){
+        try(Cursor captured=query(CAPTURE_ITEMS,"datetaken>0",null,0,-1,"datetaken"+direction+","+ID+" DESC",pattern,signal);
+            Cursor fallback=query(CAPTURE_ITEMS,missing+" AND date_modified>0",null,0,-1,MODIFIED+direction+","+ID+" DESC",pattern,signal)){
             boolean haveCaptured=captured.moveToNext(),haveFallback=fallback.moveToNext();
             while(haveCaptured || haveFallback){
+                if((index&63)==0)check(signal);
                 boolean takeCaptured=haveCaptured && (!haveFallback || first(captured,fallback,desc));
                 if(takeCaptured){
                     if(!visitor.visit(captured,index++))return;
@@ -311,8 +359,12 @@ public final class MediaAlbumSource implements Source {
                 }
             }
         }
-        try(Cursor unknown=query(CAPTURE_ITEMS,missing+" AND (date_modified IS NULL OR date_modified<=0)",null,0,-1)){
-            while(unknown.moveToNext())if(!visitor.visit(unknown,index++))return;
+        try(Cursor unknown=query(CAPTURE_ITEMS,missing+" AND (date_modified IS NULL OR date_modified<=0)",
+                null,0,-1,ID+" DESC",pattern,signal)){
+            while(unknown.moveToNext()){
+                if((index&63)==0)check(signal);
+                if(!visitor.visit(unknown,index++))return;
+            }
         }
     }
     private static boolean first(Cursor a,Cursor b,boolean desc){
@@ -332,12 +384,15 @@ public final class MediaAlbumSource implements Source {
     }
     /** Looks up a single image under this album's current MediaStore scope. */
     public Entry lookup(String id) throws IOException {
+        return lookup(id,null,null);
+    }
+    private Entry lookup(String id,String pattern,CancellationSignal signal) throws IOException {
         long n=rowId(id);
-        try(Cursor c=query(ITEM,ID+"=?",Long.toString(n),0,-1)){
+        try(Cursor c=query(ITEM,ID+"=?",Long.toString(n),0,-1,ID+" DESC",pattern,signal)){
             if(!c.moveToFirst())return null;
             Entry item=entry(c);
             return item.id.equals(id)?item:null;
-        }catch(RuntimeException changed){throw new IOException("照片已变化或无权查看");}
+        }catch(RuntimeException changed){throw queryFailure(changed,"照片已变化或无权查看",signal);}
     }
     Uri videoUri(String id) throws IOException {
         Entry item=lookup(id);
@@ -351,22 +406,40 @@ public final class MediaAlbumSource implements Source {
         catch(RuntimeException changed){throw new IOException("系统相册已变化，请刷新");}
     }
     public int position(String id,BrowseOrder sort,boolean desc) throws IOException {
-        if(sort==BrowseOrder.DEFAULT && desc)return position(id);
+        return position(id,sort,desc,null);
+    }
+    public int position(String id,BrowseOrder sort,boolean desc,String search) throws IOException {
+        return position(id,sort,desc,search,null);
+    }
+    public int position(String id,BrowseOrder sort,boolean desc,String search,CancellationSignal signal) throws IOException {
+        String pattern=NameSearch.likePattern(search);
+        CancellationSignal cancellation=pattern==null?null:signal;
+        if(sort==BrowseOrder.DEFAULT && desc){
+            if(pattern==null)return position(id);
+            if(lookup(id,pattern,cancellation)==null)return -1;
+            try(Cursor c=query(new String[]{ID},ID+">?",Long.toString(rowId(id)),0,-1,ID+" DESC",pattern,cancellation)){
+                return c.getCount();
+            }catch(RuntimeException changed){throw queryFailure(changed,"系统相册已变化，请刷新",cancellation);}
+        }
         long wanted=rowId(id);
-        if(includeVideos && lookup(id)==null)return -1;
-        try(Cursor c=query(new String[]{ID},null,null,0,-1,order(sort,desc))){
-            while(c.moveToNext())if(c.getLong(0)==wanted)return c.getPosition();
+        if(includeVideos && lookup(id,pattern,cancellation)==null)return -1;
+        try(Cursor c=query(new String[]{ID},null,null,0,-1,order(sort,desc),pattern,cancellation)){
+            while(c.moveToNext()){
+                if((c.getPosition()&63)==0)check(cancellation);
+                if(c.getLong(0)==wanted)return c.getPosition();
+            }
             return -1;
         }catch(IOException unsupported){
             if(sort!=BrowseOrder.TAKEN)throw unsupported;
+            check(cancellation);
             int[] found={-1};
-            visitInCaptureOrder(desc,(row,index)->{
+            visitInCaptureOrder(desc,pattern,cancellation,(row,index)->{
                 if(row.getLong(0)!=wanted)return true;
                 found[0]=index;
                 return false;
             });
             return found[0];
-        }catch(RuntimeException changed){throw new IOException("系统相册已变化，请刷新");}
+        }catch(RuntimeException changed){throw queryFailure(changed,"系统相册已变化，请刷新",cancellation);}
     }
     public String displayPath(String id) throws IOException {
         Entry item=lookup(id);

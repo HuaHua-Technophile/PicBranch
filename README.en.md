@@ -25,6 +25,10 @@ Tap a breadcrumb to jump to a parent folder. Folder view shows all files availab
 
 [Explorer grid](docs/media/explorer.webp) · [Details list](docs/media/explorer-details.webp) · [Recursive media](docs/media/explorer-media.webp) · [Fields and text sizes](docs/media/explorer-settings.webp) · [Video player](docs/media/video.webp)
 
+The toolbar in each page includes search. Album tabs look up names and locations, history looks up photos and albums, and Settings looks up available controls. Explorer search finds filenames in the current folder or recursive media view. Its display panel previews two, three, or four thumbnail columns and three details-list densities.
+
+[Album search](docs/media/search-system.webp) · [History search](docs/media/search-history.webp) · [Settings search](docs/media/search-settings.webp) · [Explorer search](docs/media/search-explorer.webp)
+
 ### Album views and viewing history
 
 [![Three light-theme screens from the current PicBranch development branch: system albums, custom albums, and viewing history](docs/showcase/current-branch-preview.jpg)](docs/showcase/current-branch-preview.jpg)

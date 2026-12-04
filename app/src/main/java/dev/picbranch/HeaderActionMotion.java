@@ -51,6 +51,7 @@ final class HeaderActionMotion {
     private ValueAnimator animation;
     private ViewTreeObserver.OnPreDrawListener preDraw;
     private int tab=HomeNavigation.SYSTEM;
+    private boolean searching;
 
     HeaderActionMotion(GlassPane header,View[] albumActions,View add,View[] historyActions){
         this.header=header;
@@ -63,7 +64,7 @@ final class HeaderActionMotion {
         boolean waitingForLayout=preDraw!=null;
         stop();
         tab=next;
-        if(!animate || !header.isLaidOut()){
+        if(searching || !animate || !header.isLaidOut()){
             finish();
             return;
         }
@@ -104,6 +105,11 @@ final class HeaderActionMotion {
     void cancel(){
         stop();
         finish();
+    }
+
+    void searching(boolean value){
+        searching=value;
+        cancel();
     }
 
     private void stop(){
@@ -173,7 +179,7 @@ final class HeaderActionMotion {
             removeGhost(action);
             action.pose=null;
             View view=action.view;
-            boolean visible=action.visibleOn(tab);
+            boolean visible=!searching && action.visibleOn(tab);
             view.setVisibility(visible?View.VISIBLE:View.GONE);
             view.setAlpha(1);
             view.setScaleX(1);

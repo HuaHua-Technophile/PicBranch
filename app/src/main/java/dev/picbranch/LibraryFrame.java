@@ -19,7 +19,10 @@ final class LibraryFrame extends FrameLayout {
     final FrameLayout content,chrome;
     final GlassPane header;
     private final GlassPane.Scene scene;
+    private final ImageView mark;
     private final TextView title;
+    private boolean searching;
+    private int actionSlots;
 
     LibraryFrame(Activity host,String heading) {
         this(host,heading,null);
@@ -56,13 +59,10 @@ final class LibraryFrame extends FrameLayout {
         header.setMinimumHeight(dp(48));
         header.setPadding(dp(9),0,dp(6),0);
         header.setElevation(dp(3));
-        boolean showMark=screenWidth>=350;
-        if(showMark){
-            ImageView mark=new ImageView(host);
-            mark.setImageResource(R.drawable.ic_branch);
-            mark.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-            header.addView(mark,new LinearLayout.LayoutParams(dp(25),dp(25)));
-        }
+        mark=new ImageView(host);
+        mark.setImageResource(R.drawable.ic_branch);
+        mark.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        header.addView(mark,new LinearLayout.LayoutParams(dp(25),dp(25)));
         title=new TextView(host);
         title.setText(heading);
         title.setTextColor(Appearance.color(host,R.color.pb_text));
@@ -71,14 +71,42 @@ final class LibraryFrame extends FrameLayout {
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams brand=new LinearLayout.LayoutParams(0,-2,1);
-        if(showMark)brand.setMarginStart(dp(8));
         header.addView(title,brand);
         ViewCompat.setAccessibilityHeading(title,true);
         LayoutParams top=new LayoutParams(-1,-2,Gravity.TOP);
         top.topMargin=dp(4);
         chrome.addView(header,top);
+        header.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+            if(r-l!=or-ol)updateBrand();
+        });
+        updateBrand();
     }
-    void title(String heading){title.setText(heading);}
+    void title(String heading,int slots){
+        title.setText(heading);
+        actionSlots=slots;
+        updateBrand();
+    }
+    void searching(boolean value){
+        searching=value;
+        updateBrand();
+    }
+    private void updateBrand(){
+        int screenWidth=getResources().getConfiguration().screenWidthDp;
+        int width=header.getWidth();
+        if(width==0)width=dp(Math.min(screenWidth,720))-chrome.getPaddingLeft()-chrome.getPaddingRight();
+        int available=width-header.getPaddingLeft()-header.getPaddingRight()-dp(48)*actionSlots;
+        float captionWidth=title.getPaint().measureText(title.getText().toString())+dp(3);
+        boolean showTitle=!searching && available>=captionWidth;
+        boolean showMark=showTitle && screenWidth>=350 && available>=captionWidth+dp(33);
+        title.setVisibility(searching?GONE:showTitle?VISIBLE:INVISIBLE);
+        mark.setVisibility(showMark?VISIBLE:GONE);
+        LinearLayout.LayoutParams brand=(LinearLayout.LayoutParams)title.getLayoutParams();
+        int gap=showMark?dp(8):0;
+        if(brand.getMarginStart()!=gap){
+            brand.setMarginStart(gap);
+            title.setLayoutParams(brand);
+        }
+    }
     void addDock(HomeNavigation dock){
         LayoutParams bottom=new LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
         bottom.setMargins(dp(4),0,dp(4),dp(8));
@@ -86,6 +114,16 @@ final class LibraryFrame extends FrameLayout {
         chrome.addView(dock,bottom);
     }
     int topInset(){return Math.max(dp(64),header.getHeight()+dp(16));}
+
+    @Override protected void onMeasure(int widthSpec,int heightSpec){
+        int available=MeasureSpec.getSize(widthSpec)-getPaddingLeft()-getPaddingRight();
+        boolean wide=available>=dp(380);
+        int gutter=dp(wide?15:8),start=dp(wide?9:7),end=dp(wide?6:4);
+        if(chrome.getPaddingLeft()!=gutter)chrome.setPadding(gutter,0,gutter,0);
+        if(header.getPaddingStart()!=start || header.getPaddingEnd()!=end)
+            header.setPaddingRelative(start,0,end,0);
+        super.onMeasure(widthSpec,heightSpec);
+    }
 
     private class CappedFrame extends FrameLayout {
         CappedFrame(){super(LibraryFrame.this.getContext());}

@@ -10,6 +10,7 @@ import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -18,11 +19,12 @@ import android.widget.TextView;
 import androidx.core.view.OneShotPreDrawListener;
 import androidx.core.view.ViewCompat;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
 /** Navigation and presentation controls for the current album directory. */
 final class ExplorerChrome extends LinearLayout {
-    record Model(String title,List<String> crumbs,boolean listMode,String sortLabel,boolean descending,
+    record Model(List<String> crumbs,boolean listMode,String sortLabel,boolean descending,
                  boolean scanning,boolean scopeVisible,boolean traversing,boolean atAlbumRoot,
                  boolean pickingCover,String status,boolean includeVideos) {
         Model {
@@ -32,41 +34,44 @@ final class ExplorerChrome extends LinearLayout {
 
     private final BranchActivity host;
     private final IntConsumer jump;
-    private final TextView title,folderScope,traversalScope,resetCover,status;
-    private final ImageButton layout,sort,refresh;
+    private final TextView folderScope,traversalScope,status;
+    private final ImageButton layout,sort,refresh,searchButton;
     private final HorizontalScrollView pathScroll;
-    private final LinearLayout path,scopes;
+    private final LinearLayout toolbar,path,scopes,coverActions;
+    private final TopSearch search;
     private Model previous;
 
     ExplorerChrome(BranchActivity host,Runnable back,Runnable toggleLayout,Runnable sortOrder,Runnable refreshScan,
-                   Runnable folders,Runnable traversal,Runnable reset,IntConsumer jump,Runnable displayOptions){
+                   Runnable folders,Runnable traversal,Runnable reset,IntConsumer jump,Runnable displayOptions,
+                   Runnable openSearch,Consumer<String> onQuery,Runnable closeSearch){
         super(host);
         this.host=host;
         this.jump=jump;
         setOrientation(VERTICAL);
         setBackgroundColor(host.ink(R.color.pb_surface));
 
-        LinearLayout toolbar=new LinearLayout(host);
+        FrameLayout controls=new FrameLayout(host);
+        controls.setMinimumHeight(dp(56));
+        toolbar=new LinearLayout(host);
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
         toolbar.setMinimumHeight(dp(56));
-        toolbar.setPaddingRelative(dp(4),0,dp(8),0);
-        addView(toolbar,new LayoutParams(-1,-2));
+        toolbar.setPaddingRelative(dp(8),0,dp(8),0);
         toolbar.addView(icon(R.drawable.ic_explorer_back,"返回",back),dp(48),dp(48));
-        title=label(21,R.color.pb_text);
-        title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-        title.setMaxLines(2);
-        title.setEllipsize(TextUtils.TruncateAt.END);
-        ViewCompat.setAccessibilityHeading(title,true);
-        LayoutParams titleSpace=new LayoutParams(0,-2,1);
-        titleSpace.setMarginStart(dp(3));
-        titleSpace.setMarginEnd(dp(4));
-        toolbar.addView(title,titleSpace);
+        toolbar.addView(new View(host),new LayoutParams(0,0,1));
+        searchButton=icon(R.drawable.ic_search,"搜索",openSearch);
+        toolbar.addView(searchButton,dp(48),dp(48));
         layout=icon(R.drawable.ic_home_list,"切换为文件列表",toggleLayout);
         sort=icon(R.drawable.ic_home_sort,"排序",sortOrder);
         refresh=icon(R.drawable.ic_explorer_refresh,"刷新",refreshScan);
         toolbar.addView(layout,dp(48),dp(48));
         toolbar.addView(sort,dp(48),dp(48));
         toolbar.addView(refresh,dp(48),dp(48));
+        toolbar.addView(icon(R.drawable.ic_home_display,ExplorerDisplayOptions.TITLE,displayOptions),dp(48),dp(48));
+        controls.addView(toolbar,new FrameLayout.LayoutParams(-1,-2));
+        search=new TopSearch(host,onQuery,closeSearch);
+        search.setVisibility(GONE);
+        controls.addView(search,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER_VERTICAL));
+        addView(controls,new LayoutParams(-1,-2));
 
         pathScroll=new HorizontalScrollView(host);
         pathScroll.setHorizontalScrollBarEnabled(false);
@@ -76,12 +81,7 @@ final class ExplorerChrome extends LinearLayout {
         path=new LinearLayout(host);
         path.setGravity(Gravity.CENTER_VERTICAL);
         pathScroll.addView(path,new HorizontalScrollView.LayoutParams(-2,-2));
-        LinearLayout location=new LinearLayout(host);
-        location.setGravity(Gravity.CENTER_VERTICAL);
-        location.setPaddingRelative(0,0,dp(8),0);
-        location.addView(pathScroll,new LayoutParams(0,-2,1));
-        location.addView(icon(R.drawable.ic_home_display,ExplorerDisplayOptions.TITLE,displayOptions),dp(48),dp(48));
-        addView(location,new LayoutParams(-1,-2));
+        addView(pathScroll,new LayoutParams(-1,-2));
 
         scopes=new LinearLayout(host);
         scopes.setGravity(Gravity.CENTER_VERTICAL);
@@ -95,13 +95,19 @@ final class ExplorerChrome extends LinearLayout {
         scopes.addView(folderScope,new LayoutParams(0,-2,1));
         scopes.addView(traversalScope,new LayoutParams(0,-2,1));
 
-        resetCover=action("恢复默认",reset);
+        coverActions=new LinearLayout(host);
+        coverActions.setGravity(Gravity.CENTER_VERTICAL);
+        coverActions.setPaddingRelative(dp(16),0,dp(9),0);
+        TextView coverTitle=label(16,R.color.pb_text);
+        coverTitle.setText("选择封面");
+        coverTitle.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        ViewCompat.setAccessibilityHeading(coverTitle,true);
+        coverActions.addView(coverTitle,new LayoutParams(0,-2,1));
+        TextView resetCover=action("恢复默认",reset);
         resetCover.setTextColor(host.ink(R.color.pb_accent));
         resetCover.setBackground(ripple(Color.TRANSPARENT,10,false));
-        LayoutParams resetSpace=new LayoutParams(-2,-2);
-        resetSpace.gravity=Gravity.END;
-        resetSpace.setMarginEnd(dp(12));
-        addView(resetCover,resetSpace);
+        coverActions.addView(resetCover,-2,-2);
+        addView(coverActions,-1,-2);
 
         status=label(12,R.color.pb_secondary);
         status.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
@@ -117,10 +123,6 @@ final class ExplorerChrome extends LinearLayout {
         Model before=previous;
         if(model.equals(before))return;
         previous=model;
-        if(before==null || !model.title().equals(before.title())){
-            title.setText(model.title());
-            title.setTooltipText(model.title());
-        }
         if(before==null || model.listMode()!=before.listMode()){
             layout.setImageResource(model.listMode()?R.drawable.ic_home_grid:R.drawable.ic_home_list);
             describe(layout,model.listMode()?"切换为缩略图":"切换为文件列表");
@@ -134,7 +136,7 @@ final class ExplorerChrome extends LinearLayout {
         if(before==null || model.scopeVisible()!=before.scopeVisible())
             scopes.setVisibility(model.scopeVisible()?VISIBLE:GONE);
         if(before==null || model.pickingCover()!=before.pickingCover())
-            resetCover.setVisibility(model.pickingCover()?VISIBLE:GONE);
+            coverActions.setVisibility(model.pickingCover()?VISIBLE:GONE);
         if(before==null || model.traversing()!=before.traversing()){
             select(folderScope,!model.traversing());
             select(traversalScope,model.traversing());
@@ -162,6 +164,18 @@ final class ExplorerChrome extends LinearLayout {
             status.setVisibility(model.status().isEmpty()?GONE:VISIBLE);
         }
     }
+
+    void openSearch(String hint,String query,boolean focus){
+        toolbar.setVisibility(GONE);
+        search.open(hint,query,focus);
+    }
+    void closeSearch(){
+        boolean restoreFocus=search.hasFocus() && !search.isInTouchMode();
+        search.close();
+        toolbar.setVisibility(VISIBLE);
+        if(restoreFocus)searchButton.requestFocus();
+    }
+    String query(){return search.query();}
 
     private void renderPath(Model model,boolean transition){
         boolean restoreFocus=path.hasFocus();

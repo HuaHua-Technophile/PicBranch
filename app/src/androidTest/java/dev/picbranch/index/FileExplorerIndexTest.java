@@ -2,6 +2,8 @@ package dev.picbranch.index;
 
 import android.content.Context;
 import android.database.sqlite.SQLiteDatabase;
+import android.os.CancellationSignal;
+import android.os.OperationCanceledException;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import dev.picbranch.core.BrowseOrder;
@@ -173,6 +175,74 @@ public final class FileExplorerIndexTest {
                 assertTrue(listing(migrated,"new-photo").isImage());
                 assertEquals(2,migrated.explorerCount("album",null,true,true));
             }
+        }finally{context.deleteDatabase(db);}
+    }
+
+    @Test public void nameSearchFollowsTheCurrentScopeAndUsesLiteralWildcards()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="explorer-search-"+UUID.randomUUID()+".db";
+        try(Index index=new Index(context,db)){
+            index.scan("search",new Tree(){
+                @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                    if(root().equals(id)){
+                        sink.accept(new Entry("branch","Plan_50%\\Kit","",true,0,3));
+                        sink.accept(new Entry("sibling","另一个目录","",true,0,2));
+                        sink.accept(new Entry("note","plan_50%\\kit.txt","text/plain",false,4,1));
+                        sink.accept(new Entry("similar","PlanX500Kit.jpg","image/jpeg",false,8,8));
+                    }else if("branch".equals(id)){
+                        sink.accept(new Entry("child","更深处","",true,0,4));
+                        sink.accept(new Entry("picture","Plan_50%\\Kit.jpg","image/jpeg",false,10,10));
+                        sink.accept(new Entry("film","Plan_50%\\Kit.mp4","video/mp4",false,30,30));
+                    }else if("child".equals(id)){
+                        sink.accept(new Entry("deep","Plan_50%\\Kit.jpg","image/jpeg",false,20,20));
+                    }else if("sibling".equals(id)){
+                        sink.accept(new Entry("other","Plan_50%\\Kit.jpg","image/jpeg",false,40,40));
+                    }
+                }
+            },()->{},()->{},2);
+            String needle="plan_50%\\kit";
+            assertEquals(4,index.explorerCount("search",null,false,true," \t\u3000"));
+            assertEquals(2,index.explorerCount("search",null,false,false,needle));
+            List<Entry> directory=index.explorerPage("search",null,false,false,BrowseOrder.SIZE,true,0,8,needle);
+            assertEquals("branch",directory.get(0).id);
+            assertEquals(60,directory.get(0).size);
+            assertEquals("note",directory.get(1).id);
+            assertEquals(1,index.explorerPosition("search",null,false,false,
+                    BrowseOrder.SIZE,true,"note",false,needle));
+            assertEquals(2,index.explorerCount("search","branch",true,false,needle));
+            assertEquals(3,index.explorerCount("search","branch",true,true,needle));
+            assertEquals(4,index.explorerCount("search",null,true,true,needle));
+            assertEquals(0,index.explorerCount("search",null,true,true,"' OR 1=1 --"));
+            assertEquals(-1,index.explorerPosition("search","branch",true,true,
+                    BrowseOrder.TAKEN,true,"other",false,needle));
+            assertEquals(-1,index.explorerPosition("search","branch",true,false,
+                    BrowseOrder.TAKEN,true,"film",false,needle));
+            List<Entry> branch=index.explorerPage("search","branch",true,true,BrowseOrder.TAKEN,true,0,3,needle);
+            assertEquals("film",branch.get(0).id);
+            assertEquals("deep",branch.get(1).id);
+            assertEquals("更深处",branch.get(1).relativeFolder);
+            assertEquals("",branch.get(2).relativeFolder);
+            for(boolean mixed:new boolean[]{false,true}){
+                List<Entry> root=index.explorerPage("search",null,true,mixed,BrowseOrder.TAKEN,true,0,8,needle);
+                assertEquals(index.explorerCount("search",null,true,mixed,needle),root.size());
+                for(int i=0;i<root.size();i++){
+                    Entry item=root.get(i);
+                    assertEquals(item.id,index.explorerPage("search",null,true,mixed,
+                            BrowseOrder.TAKEN,true,i,1,needle).get(0).id);
+                    assertEquals(i,index.explorerPosition("search",null,true,mixed,
+                            BrowseOrder.TAKEN,true,item.id,false,needle));
+                }
+            }
+            CancellationSignal obsolete=new CancellationSignal();
+            obsolete.cancel();
+            assertThrows(OperationCanceledException.class,()->index.explorerPage("search",null,true,true,
+                    BrowseOrder.TAKEN,true,0,2,needle,obsolete));
+            assertThrows(OperationCanceledException.class,()->index.explorerPage("search","branch",true,false,
+                    BrowseOrder.NAME,false,0,2,needle,obsolete));
+            assertThrows(OperationCanceledException.class,()->index.explorerCount("search","branch",true,true,needle,obsolete));
+            assertThrows(OperationCanceledException.class,()->index.explorerPosition("search","branch",true,true,
+                    BrowseOrder.TAKEN,true,"film",false,needle,obsolete));
+            assertEquals(4,index.explorerCount("search",null,false,false," ",obsolete));
         }finally{context.deleteDatabase(db);}
     }
 

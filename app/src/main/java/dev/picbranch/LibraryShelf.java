@@ -171,6 +171,12 @@ final class LibraryShelf extends LinearLayout {
         updateInsets();
     }
     void listen(RecyclerView.OnScrollListener listener){list.addOnScrollListener(listener);}
+    void search(String query){
+        rememberAnchor();
+        if(!adapter.search(query))return;
+        if(adapter.filtering() || anchorKey[section]==null)layout.scrollToPositionWithOffset(0,0);
+        else restoreAnchor();
+    }
     void select(boolean system){
         int next=system?0:1;
         if(next!=section){
@@ -337,7 +343,7 @@ final class LibraryShelf extends LinearLayout {
         }
     }
     private void rememberAnchor() {
-        if(!list.isShown() || list.hasPendingAdapterUpdates() || !adapter.loaded())return;
+        if(adapter.filtering() || !list.isShown() || list.hasPendingAdapterUpdates() || !adapter.loaded())return;
         int position=layout.findFirstVisibleItemPosition();
         if(position<0 || position>=adapter.getItemCount())return;
         View view=layout.findViewByPosition(position);
@@ -347,7 +353,7 @@ final class LibraryShelf extends LinearLayout {
         anchorTop[section]=layout.getDecoratedTop(view)-list.getPaddingTop();
     }
     private void restoreAnchor() {
-        if(anchorKey[section]==null || !adapter.loaded())return;
+        if(adapter.filtering() || anchorKey[section]==null || !adapter.loaded())return;
         int position=adapter.positionOf(anchorKey[section]);
         if(position<0)position=Math.min(fallbackPosition[section],adapter.getItemCount()-1);
         if(position>=0)layout.scrollToPositionWithOffset(position,anchorTop[section]);

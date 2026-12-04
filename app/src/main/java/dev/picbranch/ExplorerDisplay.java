@@ -10,6 +10,7 @@ import java.util.Set;
 public final class ExplorerDisplay {
     private static final String STORE="explorer-display";
     private static final String FIELDS="fields",TITLE_SIZE="titleSize",DETAIL_SIZE="detailSize",VIDEOS="videos";
+    private static final String COLUMNS="thumbnailColumns",DENSITY="listDensity";
     static final int TITLE_MIN=12,TITLE_MAX=22,DETAIL_MIN=10,DETAIL_MAX=18;
     private static final int TITLE_DEFAULT=15,DETAIL_DEFAULT=12;
 
@@ -22,6 +23,15 @@ public final class ExplorerDisplay {
         private final String label;
         Field(int bit,String label){this.bit=bit;this.label=label;}
         public String label(){return label;}
+    }
+
+    enum Density {
+        COMPACT("紧凑",52,36,2), STANDARD("标准",60,50,5), ROOMY("宽松",80,64,8);
+        final String label;
+        final int rowDp,thumbnailDp,insetDp;
+        Density(String label,int rowDp,int thumbnailDp,int insetDp){
+            this.label=label;this.rowDp=rowDp;this.thumbnailDp=thumbnailDp;this.insetDp=insetDp;
+        }
     }
 
     private static final int DEFAULT_FIELDS=Field.TYPE.bit|Field.SIZE.bit|Field.MODIFIED.bit|Field.LOCATION.bit;
@@ -41,12 +51,22 @@ public final class ExplorerDisplay {
     public int titleSp(){return clamp(settings.getInt(TITLE_SIZE,TITLE_DEFAULT),TITLE_MIN,TITLE_MAX);}
     public int detailSp(){return clamp(settings.getInt(DETAIL_SIZE,DETAIL_DEFAULT),DETAIL_MIN,DETAIL_MAX);}
     public boolean includeVideos(){return settings.getBoolean(VIDEOS,false);}
+    int thumbnailColumns(){return clamp(settings.getInt(COLUMNS,3),2,4);}
+    Density density(){
+        String stored=settings.getString(DENSITY,Density.STANDARD.name());
+        for(Density density:Density.values())if(density.name().equals(stored))return density;
+        return Density.STANDARD;
+    }
 
     void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos){
+        save(fields,titleSp,detailSp,includeVideos,thumbnailColumns(),density());
+    }
+    void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos,int columns,Density density){
         int mask=0;
         for(Field field:fields)mask|=field.bit;
         settings.edit().putInt(FIELDS,mask).putInt(TITLE_SIZE,clamp(titleSp,TITLE_MIN,TITLE_MAX))
-                .putInt(DETAIL_SIZE,clamp(detailSp,DETAIL_MIN,DETAIL_MAX)).putBoolean(VIDEOS,includeVideos).apply();
+                .putInt(DETAIL_SIZE,clamp(detailSp,DETAIL_MIN,DETAIL_MAX)).putBoolean(VIDEOS,includeVideos)
+                .putInt(COLUMNS,clamp(columns,2,4)).putString(DENSITY,density.name()).apply();
     }
 
     private static int clamp(int value,int min,int max){return Math.max(min,Math.min(max,value));}

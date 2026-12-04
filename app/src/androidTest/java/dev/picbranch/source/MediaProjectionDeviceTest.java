@@ -9,9 +9,11 @@ import android.content.pm.PackageManager;
 import android.content.pm.ProviderInfo;
 import android.database.Cursor;
 import android.database.MatrixCursor;
+import android.database.sqlite.SQLiteDatabase;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.CancellationSignal;
+import android.os.OperationCanceledException;
 import android.provider.MediaStore;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -211,6 +213,78 @@ public class MediaProjectionDeviceTest {
         MediaAlbumSource photos=new MediaAlbumSource(resolver,key);
         assertEquals(1,photos.count());
         assertEquals(image,photos.page(0,2,BrowseOrder.NAME,false).get(0).id);
+    }
+
+    @Test @SdkSuppress(minSdkVersion=29)
+    public void filteredMediaPagesAndRanksStayInTheirAlbumDuringTimeSortFallback()throws Exception{
+        try(SQLiteDatabase db=SQLiteDatabase.create(null)){
+            db.execSQL("CREATE TABLE fixture(_id INTEGER,_display_name TEXT,mime_type TEXT,_size INTEGER,date_modified INTEGER,"
+                    +"datetaken INTEGER,bucket_id TEXT,relative_path TEXT,volume_name TEXT,media_type INTEGER,is_pending INTEGER,is_trashed INTEGER)");
+            Object[][] items={
+                    {9,"Plan_50%.jpg","image/jpeg",80,2,1000,"42","DCIM/Camera/","external_primary",1,0,0},
+                    {10,"Plan_50%.mp4","video/mp4",180,3,null,"42","DCIM/Camera/","external_primary",3,0,0},
+                    {11,"PlanX500.jpg","image/jpeg",80,2,9000,"42","DCIM/Camera/","external_primary",1,0,0},
+                    {12,"Plan_50%.jpg","image/jpeg",80,2,9000,"43","DCIM/Camera/","external_primary",1,0,0},
+                    {13,"Plan_50%.jpg","image/jpeg",80,2,9000,"42","Pictures/Camera/","external_primary",1,0,0},
+                    {14,"Plan_50%.jpg","image/jpeg",80,2,9000,"42","DCIM/Camera/","abcd-1234",1,0,0},
+                    {15,"Plan_50%.jpg","image/jpeg",80,2,9000,"42","DCIM/Camera/","external_primary",1,1,0}
+            };
+            for(Object[] item:items)db.execSQL("INSERT INTO fixture VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",item);
+            ContentResolver resolver=wrap(new Provider(){
+                @Override public Cursor query(Uri u,String[] columns,Bundle args,CancellationSignal cancel){
+                    String sort=args.getString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER);
+                    if(sort.contains("CASE"))throw new IllegalArgumentException("Only column orders allowed");
+                    String filter=args.getString(ContentResolver.QUERY_ARG_SQL_SELECTION);
+                    assertTrue(filter.contains("bucket_id=? AND relative_path=?"));
+                    assertTrue(filter.contains("_display_name LIKE ? ESCAPE '\\'"));
+                    String[] values=args.getStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS);
+                    assertEquals("%plan\\_50\\%%",values[values.length-1]);
+                    List<String> bound=new java.util.ArrayList<>(java.util.Arrays.asList(values));
+                    bound.add(u.getPathSegments().get(0));
+                    return db.query("fixture",columns,filter+" AND volume_name=?",
+                            bound.toArray(new String[0]),null,null,sort);
+                }
+            });
+            String key=MediaAlbumSource.key("external_primary","42","DCIM/Camera/");
+            MediaAlbumSource mixed=new MediaAlbumSource(resolver,key,true);
+            String query="plan_50%";
+            String image="content://media/external_primary/images/media/9";
+            String video="content://media/external_primary/video/media/10";
+            assertEquals(2,mixed.count(query));
+            assertEquals(video,mixed.page(0,1,BrowseOrder.TAKEN,true,query).get(0).id);
+            assertEquals(image,mixed.page(1,1,BrowseOrder.TAKEN,true,query).get(0).id);
+            assertEquals(1,mixed.position(image,BrowseOrder.TAKEN,true,query));
+            assertEquals(1,mixed.position(image,BrowseOrder.DEFAULT,true,query));
+            assertEquals(-1,mixed.position("content://media/external_primary/images/media/11",BrowseOrder.TAKEN,true,query));
+            MediaAlbumSource photos=new MediaAlbumSource(resolver,key);
+            assertEquals(1,photos.count(query));
+            assertEquals(image,photos.page(0,1,BrowseOrder.TAKEN,true,query).get(0).id);
+        }
+    }
+
+    @Test @SdkSuppress(minSdkVersion=29)
+    public void canceledSearchDoesNotStartTheTimeSortFallback()throws Exception{
+        AtomicInteger calls=new AtomicInteger();
+        CancellationSignal running=new CancellationSignal();
+        ContentResolver resolver=wrap(new Provider(){
+            @Override public Cursor query(Uri u,String[] columns,Bundle args,CancellationSignal signal){
+                calls.incrementAndGet();
+                assertNotNull(signal);
+                assertTrue(args.getString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER).contains("CASE"));
+                running.cancel();
+                throw new IllegalArgumentException("排序表达式不受支持");
+            }
+        });
+        MediaAlbumSource source=new MediaAlbumSource(resolver,MediaAlbumSource.key("external_primary","42","DCIM/Camera/"));
+        CancellationSignal obsolete=new CancellationSignal();
+        obsolete.cancel();
+        assertThrows(OperationCanceledException.class,()->source.count("样片",obsolete));
+        assertThrows(OperationCanceledException.class,()->source.page(0,1,BrowseOrder.TAKEN,true,"样片",obsolete));
+        assertThrows(OperationCanceledException.class,()->source.position("content://media/external_primary/images/media/9",
+                BrowseOrder.TAKEN,true,"样片",obsolete));
+        assertEquals(0,calls.get());
+        assertThrows(OperationCanceledException.class,()->source.page(0,1,BrowseOrder.TAKEN,true,"样片",running));
+        assertEquals(1,calls.get());
     }
 
     @Test @SdkSuppress(minSdkVersion=29)

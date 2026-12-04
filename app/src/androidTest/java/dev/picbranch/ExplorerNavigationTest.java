@@ -7,9 +7,14 @@ import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
 import android.view.inspector.WindowInspector;
+import android.widget.EditText;
+import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.Switch;
 import android.widget.TextView;
+import androidx.lifecycle.Lifecycle;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
@@ -152,9 +157,16 @@ public final class ExplorerNavigationTest {
                     });
                     int[] anchor={0};
                     screen.onActivity(a->{
-                        anchor[0]=((GridLayoutManager)recycler(a).getLayoutManager()).findFirstVisibleItemPosition();
-                        assertTrue(action(a,"查看画册所有子目录的图片").performClick());
+                        anchor[0]=firstVisible(a);
+                        assertTrue(action(a,"搜索").performClick());
+                        a.<EditText>findViewById(R.id.pb_search_input).setText("样片120");
                     });
+                    await(screen,"从深页查找时使用独立结果列表",a->recycler(a).getAdapter().getItemCount()==1 &&
+                            action(a,"样片120.png，图片")!=null);
+                    screen.onActivity(ExplorerActivity::onBackPressed);
+                    await(screen,"关闭搜索后保留原深页",a->firstVisible(a)==anchor[0] &&
+                            action(a,"样片120.png，图片")!=null && action(a,"搜索")!=null);
+                    screen.onActivity(a->assertTrue(action(a,"查看画册所有子目录的图片").performClick()));
                     await(screen,"切换遍历后使用该模式自己的位置",a->action(a,"返回文件夹展示")!=null &&
                             firstVisible(a)==0 && recycler(a).getAdapter().getItemCount()==155);
                     screen.onActivity(a->assertTrue(action(a,"返回文件夹展示").performClick()));
@@ -201,14 +213,15 @@ public final class ExplorerNavigationTest {
     @Test public void directoryShowsFilesWhileVideoTraversalAndMetadataAreOptional() throws Exception {
         ExplorerDisplay display=new ExplorerDisplay(ctx);
         Set<ExplorerDisplay.Field> priorFields=display.fields();
-        int priorTitle=display.titleSp(),priorDetails=display.detailSp();
+        int priorTitle=display.titleSp(),priorDetails=display.detailSp(),priorColumns=display.thumbnailColumns();
+        ExplorerDisplay.Density priorDensity=display.density();
         boolean priorVideos=display.includeVideos();
         String sub="slice";
         byte[] png=UiImageFixture.png(0xff408560,120,80);
         UiImageFixture.install(ctx,key,new AtomicReference<>(png));
         new Prefs(ctx).setExplorerGrid("list");
         display.save(Set.of(ExplorerDisplay.Field.EXTENSION,ExplorerDisplay.Field.MODIFIED,ExplorerDisplay.Field.CREATED,
-                ExplorerDisplay.Field.TAKEN,ExplorerDisplay.Field.LOCATION),18,14,false);
+                ExplorerDisplay.Field.TAKEN,ExplorerDisplay.Field.LOCATION),18,14,false,3,ExplorerDisplay.Density.STANDARD);
         try(Index db=new Index(ctx)){
             db.scan(key,new Source(){
                 @Override public String root(){return "root";}
@@ -248,10 +261,13 @@ public final class ExplorerNavigationTest {
                     await(screen,"默认遍历仅列图片",a->recycler(a).getAdapter().getItemCount()==1 &&
                             action(a,"风景.png，图片")!=null && action(a,"短片.mp4，视频")==null && action(a,"说明.txt，文本文档")==null);
                     screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
-                    await(screen,"遍历显示设置可编辑",a->dialogText("画册显示视频") instanceof Switch && dialogText("应用")!=null);
+                    await(screen,"遍历显示设置可编辑",a->dialogText("画册显示视频") instanceof Switch &&
+                            dialogText("应用")!=null && dialogText("4 列")!=null && dialogText("紧凑")!=null);
                     screen.onActivity(a->{
                         Switch videos=(Switch)dialogText("画册显示视频");
                         assertFalse(videos.isChecked());videos.setChecked(true);
+                        assertTrue(dialogText("4 列").performClick());
+                        assertTrue(dialogText("紧凑").performClick());
                         assertTrue(dialogText("应用").performClick());
                     });
                     await(screen,"开启后同一范围混显视频",a->recycler(a).getAdapter().getItemCount()==3 &&
@@ -260,9 +276,102 @@ public final class ExplorerNavigationTest {
                     screen.onActivity(a->assertTrue(action(a,"返回文件夹展示").performClick()));
                     await(screen,"返回目录仍可浏览普通文件",a->recycler(a).getAdapter().getItemCount()==4 &&
                             action(a,"说明.txt，文本文档")!=null);
+                    await(screen,"紧凑密度缩小详情列表的文件图标",a->{
+                        View tile=action(a,"说明.txt，文本文档");
+                        if(tile==null)return false;
+                        View icon=find(tile,v->v instanceof ImageView && !(v instanceof ImageButton));
+                        return icon!=null && icon.getWidth()==Math.round(36*a.getResources().getDisplayMetrics().density);
+                    });
+                    screen.onActivity(a->assertTrue(action(a,"切换为缩略图").performClick()));
+                    await(screen,"缩略图改为四列",a->((GridLayoutManager)recycler(a).getLayoutManager()).getSpanCount()==4);
+                    screen.recreate();
+                    await(screen,"重建后保持四列",a->((GridLayoutManager)recycler(a).getLayoutManager()).getSpanCount()==4 &&
+                            action(a,"说明.txt，文本文档")!=null);
+                    assertEquals(18,display.titleSp());assertEquals(14,display.detailSp());
                 }
             }finally{db.clear(key);}
-        }finally{display.save(priorFields,priorTitle,priorDetails,priorVideos);}
+        }finally{display.save(priorFields,priorTitle,priorDetails,priorVideos,priorColumns,priorDensity);}
+    }
+
+    @Test public void searchKeepsCurrentScopeAndViewerOrder() throws Exception {
+        ExplorerDisplay display=new ExplorerDisplay(ctx);
+        Set<ExplorerDisplay.Field> fields=display.fields();
+        boolean videos=display.includeVideos();
+        display.save(Set.of(ExplorerDisplay.Field.TYPE,ExplorerDisplay.Field.LOCATION),
+                display.titleSp(),display.detailSp(),false);
+        String child="guide";
+        byte[] png=UiImageFixture.png(0xff408560,120,80);
+        UiImageFixture.install(ctx,key,new AtomicReference<>(png));
+        new Prefs(ctx).setExplorerGrid("grid");
+        try(Index db=new Index(ctx)){
+            db.scan(key,new Source(){
+                @Override public String root(){return "root";}
+                @Override public void list(String dir,Sink sink,Cancel cancel) throws IOException{
+                    if(dir.equals(root())){
+                        sink.accept(new Entry(child,"说明目录","",true,-1,-1));
+                        sink.accept(new Entry("notes","说明.txt","text/plain",false,35,7));
+                        sink.accept(file("coast","海岸.png",png.length));
+                        sink.accept(file("snow","雪线.png",png.length));
+                    }else sink.accept(file("sub-photo","说明深图.png",png.length));
+                }
+                @Override public InputStream open(String id){throw new UnsupportedOperationException();}
+                @Override public void close(){}
+            },()->{},()->{});
+            try{
+                DeviceUi.foreground();
+                try(ActivityScenario<ExplorerActivity> screen=ActivityScenario.launch(new Intent(ctx,ExplorerActivity.class)
+                        .putExtra("key",key).putExtra("label","搜索样片").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))){
+                    await(screen,"资源管理器基础目录",a->recycler(a).getAdapter().getItemCount()==4 &&
+                            action(a,"说明目录，文件夹")!=null && action(a,"搜索")!=null);
+                    screen.onActivity(a->{
+                        assertTrue(action(a,"搜索").performClick());
+                        EditText input=a.findViewById(R.id.pb_search_input);
+                        input.setText("不匹配");input.onEditorAction(EditorInfo.IME_ACTION_SEARCH);
+                        input.setText("说明");input.onEditorAction(EditorInfo.IME_ACTION_SEARCH);
+                    });
+                    await(screen,"当前层搜索只列匹配的文件和目录",a->recycler(a).getAdapter().getItemCount()==2 &&
+                            action(a,"说明.txt，文本文档")!=null && action(a,"说明目录，文件夹")!=null &&
+                            action(a,"说明深图.png，图片")==null);
+                    screen.moveToState(Lifecycle.State.CREATED);
+                    screen.moveToState(Lifecycle.State.RESUMED);
+                    await(screen,"停止再恢复后重开当前搜索",a->recycler(a).getAdapter().getItemCount()==2 &&
+                            "说明".contentEquals(a.<EditText>findViewById(R.id.pb_search_input).getText()) &&
+                            action(a,"说明.txt，文本文档")!=null);
+                    screen.recreate();
+                    await(screen,"旋转后保存查询和位置",a->{
+                        EditText input=a.findViewById(R.id.pb_search_input);
+                        return input.isShown() && "说明".contentEquals(input.getText()) &&
+                                action(a,"当前位置，搜索样片")!=null && action(a,"说明目录，文件夹")!=null;
+                    });
+                    screen.onActivity(a->assertTrue(action(a,"说明目录，文件夹").performClick()));
+                    await(screen,"打开匹配文件夹时清空搜索",a->action(a,"搜索")!=null &&
+                            action(a,"当前位置，说明目录")!=null && action(a,"说明深图.png，图片")!=null);
+                    screen.onActivity(a->assertTrue(action(a,"返回 搜索样片").performClick()));
+                    await(screen,"回到父层保留未过滤列表",a->action(a,"海岸.png，图片")!=null);
+                    screen.onActivity(a->{
+                        assertTrue(action(a,"搜索").performClick());
+                        a.<EditText>findViewById(R.id.pb_search_input).setText("海岸");
+                    });
+                    await(screen,"搜索匹配一张照片",a->recycler(a).getAdapter().getItemCount()==1 &&
+                            action(a,"海岸.png，图片")!=null);
+                    openAndCheckScope(screen,"海岸.png，图片","coast",null,true,2);
+                    await(screen,"返回搜索保留查询",a->a.hasWindowFocus() && action(a,"海岸.png，图片")!=null &&
+                            action(a,"关闭搜索")!=null);
+                    screen.onActivity(ExplorerActivity::onBackPressed);
+                    await(screen,"返回键先关闭搜索",a->action(a,"搜索")!=null && recycler(a).getAdapter().getItemCount()==4);
+                    screen.onActivity(a->assertTrue(action(a,"查看画册所有子目录的图片").performClick()));
+                    await(screen,"遍历范围已打开",a->action(a,"返回文件夹展示")!=null && action(a,"说明深图.png，图片")!=null);
+                    screen.onActivity(a->{
+                        assertTrue(action(a,"搜索").performClick());
+                        a.<EditText>findViewById(R.id.pb_search_input).setText("说明");
+                    });
+                    await(screen,"遍历搜索仅列当前子树图片",a->recycler(a).getAdapter().getItemCount()==1 &&
+                            action(a,"说明深图.png，图片，位置：说明目录")!=null && action(a,"说明.txt，文本文档")==null);
+                    screen.onActivity(a->assertTrue(action(a,"返回文件夹展示").performClick()));
+                    await(screen,"切换范围时关闭搜索",a->action(a,"搜索")!=null && action(a,"说明.txt，文本文档")!=null);
+                }
+            }finally{db.clear(key);new ReadingProgress(ctx).clear(key);}
+        }finally{display.save(fields,display.titleSp(),display.detailSp(),videos);}
     }
     private void openAndCheckScope(ActivityScenario<ExplorerActivity> screen,String label,String imageId,
                                    String scope,boolean direct,int count){
