@@ -141,6 +141,40 @@ public final class HomeDisplayOptionsTest {
         }
     }
 
+    @Test public void completeCoversSelectAutoColorByDefaultAndRememberManualFill()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<MainActivity> home=ActivityScenario.launch(MainActivity.class)){
+            home.onActivity(a->{
+                Prefs prefs=new Prefs(a);
+                prefs.resetHomeDisplay();
+                HomeDisplayOptions.show(a,prefs,()->{});
+            });
+            dialog(home);
+            home.onActivity(a->{
+                Prefs prefs=new Prefs(a);
+                View auto=inDialog("留白填充，自动取色"),blur=inDialog("留白填充，模糊");
+                assertFalse(auto.isShown());
+                toggle("等比完整显示，不裁剪");
+                assertTrue(auto.isShown());
+                assertTrue(auto.isSelected());
+                assertEquals("auto",prefs.homeBackdrop());
+                assertTrue(blur.performClick());
+                toggle("等比填满，裁剪边缘");
+                toggle("等比完整显示，不裁剪");
+                assertTrue(blur.isSelected());
+                assertEquals("blur",prefs.homeBackdrop());
+                assertTrue(inDialog("恢复默认值").performClick());
+                assertTrue(prefs.homeCrop());
+            });
+            dialog(home);
+            home.onActivity(a->{
+                toggle("等比完整显示，不裁剪");
+                assertTrue(inDialog("留白填充，自动取色").isSelected());
+                assertTrue(inDialog("完成").performClick());
+            });
+        }
+    }
+
     private static RadioButton previewOption(AlertDialog dialog,String label){
         return (RadioButton)find(dialog.getWindow().getDecorView(),
                 v->v instanceof RadioButton && label.equals(v.getContentDescription()));

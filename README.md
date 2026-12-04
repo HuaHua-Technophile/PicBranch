@@ -35,7 +35,7 @@
 - 系统相册和自定义相册的列表把封面放在每行开头。「首页显示」的紧凑、标准、宽松三档会同时调整字号、列表内的图文间距及缩略图网格间距。默认显示相册名称和数量，位置、最新影像时间、最近修改及阅读进度可按需勾选。「来源」仅用于自定义相册列表，可识别本地文件夹、SMB 共享和从系统文件选择器导入的 DAVx⁵ WebDAV 挂载。
 - 在「首页显示」拖拽后的字段顺序会应用到列表和缩略图卡片，名称也可移动。
 - 首页与资源管理器用同一套字号预设。名称有 12、14、15、18、22 sp，详情有 10、11、12、15、18 sp。缩略图选项在上，列表密度和字号在下。[首页实机字号](docs/media/home-font-presets.webp) · [资源管理器实机字号](docs/media/explorer-font-presets.webp)
-- 首页封面选择「等比完整显示」后，可在「留白填充」中选「透出背景」。封面留白会显示当前应用的主题背景或自定义壁纸。[留白选项](docs/media/home-fill-options.webp) · [透明留白实拍](docs/media/home-transparent-fill.webp)
+- 首页封面切到「等比完整显示」时，留白默认使用「自动取色」。手动选择的填充方式会保留。「透出背景」可让留白显示应用主题背景或自定义壁纸。[留白选项](docs/media/home-fill-options.webp) · [透明留白实拍](docs/media/home-transparent-fill.webp)
 - 在自定义相册顶栏点加号可添加本地文件夹或 SMB 共享。长按画册可编辑标题、更换封面或管理显示。
 - 看图历史支持按图查看、按相册分组和按时段清除记录。点按或横滑切换页面时，顶栏和底栏各自过渡，应用内玻璃弹窗共用进退场动效。
 - 设置面板的「恢复默认值」只还原当前面板。应用设置底部的「恢复应用默认值」会还原全局设置，保留已导入的相册、文件和阅读记录。[全局恢复确认](docs/media/settings-reset.webp) · [阅读与导航](docs/media/reader-settings.webp) · [渲染设置](docs/media/render-settings.webp) · [图像调整](docs/media/image-adjustments.webp)
