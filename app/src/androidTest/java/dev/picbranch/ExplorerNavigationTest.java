@@ -215,13 +215,15 @@ public final class ExplorerNavigationTest {
         Set<ExplorerDisplay.Field> priorFields=display.fields();
         int priorTitle=display.titleSp(),priorDetails=display.detailSp(),priorColumns=display.thumbnailColumns();
         ExplorerDisplay.Density priorDensity=display.density();
+        ThumbnailRatio priorRatio=display.thumbnailRatio();
         boolean priorVideos=display.includeVideos();
         String sub="slice";
         byte[] png=UiImageFixture.png(0xff408560,120,80);
         UiImageFixture.install(ctx,key,new AtomicReference<>(png));
         new Prefs(ctx).setExplorerGrid("list");
         display.save(Set.of(ExplorerDisplay.Field.EXTENSION,ExplorerDisplay.Field.MODIFIED,ExplorerDisplay.Field.CREATED,
-                ExplorerDisplay.Field.TAKEN,ExplorerDisplay.Field.LOCATION),18,14,false,3,ExplorerDisplay.Density.STANDARD);
+                ExplorerDisplay.Field.TAKEN,ExplorerDisplay.Field.LOCATION),
+                18,14,false,3,ExplorerDisplay.Density.STANDARD,ThumbnailRatio.SQUARE);
         try(Index db=new Index(ctx)){
             db.scan(key,new Source(){
                 @Override public String root(){return "root";}
@@ -269,6 +271,9 @@ public final class ExplorerNavigationTest {
                         var columns=(android.widget.RadioButton)dialogText("4 列");
                         columns.performClick();
                         assertTrue("选中四列缩略图",columns.isChecked());
+                        var ratio=(android.widget.RadioButton)dialogText("3:4");
+                        ratio.performClick();
+                        assertTrue("选中 3:4",ratio.isChecked());
                         var density=(android.widget.RadioButton)dialogText("紧凑");
                         density.performClick();
                         assertTrue("选中紧凑详情密度",density.isChecked());
@@ -284,17 +289,35 @@ public final class ExplorerNavigationTest {
                         View tile=action(a,"说明.txt，文本文档");
                         if(tile==null)return false;
                         View icon=find(tile,v->v instanceof ImageView && !(v instanceof ImageButton));
-                        return icon!=null && icon.getWidth()==Math.round(36*a.getResources().getDisplayMetrics().density);
+                        return icon!=null && icon.getWidth()==Math.round(36*a.getResources().getDisplayMetrics().density)
+                                && icon.getHeight()==icon.getWidth();
                     });
                     screen.onActivity(a->assertTrue(action(a,"切换为缩略图").performClick()));
-                    await(screen,"缩略图改为四列",a->((GridLayoutManager)recycler(a).getLayoutManager()).getSpanCount()==4);
+                    await(screen,"四列缩略图按 3:4 显示",a->((GridLayoutManager)recycler(a).getLayoutManager()).getSpanCount()==4
+                            && hasThumbnailRatio(a,ThumbnailRatio.CLASSIC));
+                    screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
+                    await(screen,"可调整缩略图比例",a->dialogText("2:3")!=null && dialogText("应用")!=null);
+                    screen.onActivity(a->{
+                        var ratio=(android.widget.RadioButton)dialogText("2:3");
+                        ratio.performClick();
+                        assertTrue("选中 2:3",ratio.isChecked());
+                        assertTrue(dialogText("应用").performClick());
+                    });
+                    await(screen,"缩略图按 2:3 显示",a->hasThumbnailRatio(a,ThumbnailRatio.PORTRAIT));
                     screen.recreate();
-                    await(screen,"重建后保持四列",a->((GridLayoutManager)recycler(a).getLayoutManager()).getSpanCount()==4 &&
-                            action(a,"说明.txt，文本文档")!=null);
+                    await(screen,"重建后保持四列和 2:3",a->((GridLayoutManager)recycler(a).getLayoutManager()).getSpanCount()==4
+                            && hasThumbnailRatio(a,ThumbnailRatio.PORTRAIT));
                     assertEquals(18,display.titleSp());assertEquals(14,display.detailSp());
                 }
             }finally{db.clear(key);}
-        }finally{display.save(priorFields,priorTitle,priorDetails,priorVideos,priorColumns,priorDensity);}
+        }finally{display.save(priorFields,priorTitle,priorDetails,priorVideos,priorColumns,priorDensity,priorRatio);}
+    }
+
+    private static boolean hasThumbnailRatio(ExplorerActivity activity,ThumbnailRatio ratio){
+        View tile=action(activity,"风景.png，图片");
+        if(tile==null)return false;
+        View icon=find(tile,v->v instanceof ImageView && !(v instanceof ImageButton));
+        return icon!=null && icon.getWidth()>0 && icon.getHeight()==ratio.heightFor(icon.getWidth());
     }
 
     @Test public void searchKeepsCurrentScopeAndViewerOrder() throws Exception {

@@ -43,6 +43,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     private Set<ExplorerDisplay.Field> fields=Set.of();
     private int titleSp=15,detailSp=12;
     private ExplorerDisplay.Density density=ExplorerDisplay.Density.STANDARD;
+    private ThumbnailRatio thumbnailRatio=ThumbnailRatio.SQUARE;
 
     ExplorerRows(Activity host,String source,AlbumPresentation presentation,LongSupplier generation,
                  boolean listMode,boolean pickingCover,Consumer<Entry> open,Consumer<Entry> menu) {
@@ -70,10 +71,12 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         notifyDataSetChanged();
     }
 
-    void displayOptions(Set<ExplorerDisplay.Field> visible,int titleSp,int detailSp,ExplorerDisplay.Density density){
-        if(fields.equals(visible) && this.titleSp==titleSp && this.detailSp==detailSp && this.density==density)return;
+    void displayOptions(Set<ExplorerDisplay.Field> visible,int titleSp,int detailSp,
+                        ExplorerDisplay.Density density,ThumbnailRatio ratio){
+        if(fields.equals(visible) && this.titleSp==titleSp && this.detailSp==detailSp
+                && this.density==density && thumbnailRatio==ratio)return;
         fields=Set.copyOf(visible);this.titleSp=titleSp;this.detailSp=detailSp;
-        this.density=density;
+        this.density=density;thumbnailRatio=ratio;
         notifyDataSetChanged();
     }
 
@@ -112,17 +115,23 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         Tile(boolean line){super(host);this.line=line;}
     }
     private final class Preview extends ImageView {
-        final boolean square;
-        Preview(boolean square){super(host);this.square=square;}
+        private final boolean grid;
+        private ThumbnailRatio ratio=ThumbnailRatio.SQUARE;
+        Preview(boolean grid){super(host);this.grid=grid;}
+        void ratio(ThumbnailRatio value){
+            if(ratio==value)return;
+            ratio=value;
+            requestLayout();
+        }
         @Override protected void onMeasure(int width,int height){
-            if(square && MeasureSpec.getMode(width)==MeasureSpec.EXACTLY)
-                height=MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(width),MeasureSpec.EXACTLY);
+            if(grid && MeasureSpec.getMode(width)==MeasureSpec.EXACTLY)
+                height=MeasureSpec.makeMeasureSpec(ratio.heightFor(MeasureSpec.getSize(width)),MeasureSpec.EXACTLY);
             super.onMeasure(width,height);
         }
     }
 
     final class Holder extends RecyclerView.ViewHolder {
-        private final ImageView icon;
+        private final Preview icon;
         private final TextView name,detail,location;
         private final ImageButton operations;
         private int appliedTitleSp=titleSp,appliedDetailSp=detailSp;
@@ -196,6 +205,8 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
                 size.width=dp(density.thumbnailDp);size.height=size.width;
                 icon.setLayoutParams(size);
             }
+            ThumbnailRatio ratio=tile.line?ThumbnailRatio.SQUARE:thumbnailRatio;
+            icon.ratio(ratio);
             bound=entry;
             itemView.setClickable(entry!=null);
             itemView.setFocusable(entry!=null);
@@ -231,15 +242,11 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             if(!metadata.isEmpty())summary+="，"+metadata;
             itemView.setContentDescription(summary);
             if(operations!=null)operations.setContentDescription(name.getText()+"，更多操作");
-            if(entry.isImage()){
-                icon.setImageTintList(null);
-                AlbumCover.show(host,icon,source,entry,generation.getAsLong());
-                return;
-            }
             String cover=entry.directory?presentation.cover(source,entry.id):null;
-            if(cover!=null){
+            Entry photo=entry.isImage()?entry:cover==null?null:new Entry(cover,"","",false,-1,-1);
+            if(photo!=null){
                 icon.setImageTintList(null);
-                AlbumCover.show(host,icon,source,new Entry(cover,"","",false,-1,-1),generation.getAsLong());
+                AlbumCover.show(host,icon,source,photo,generation.getAsLong(),true,ratio.width,ratio.height);
                 return;
             }
             AlbumCover.clear(host,icon);

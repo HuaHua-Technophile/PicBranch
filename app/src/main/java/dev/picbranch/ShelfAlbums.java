@@ -52,7 +52,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private List<LibraryShelf.Album> matches=Collections.emptyList();
     private SearchQuery query=new SearchQuery("");
     private boolean loaded, showSystem=true, grid, crop, showName, showLocation, showCount, showLast;
-    private Prefs.HomeShape shape;
+    private ThumbnailRatio shape;
     private List<HomeField> fieldOrder=Collections.emptyList();
     private int columns, fillColor;
     private String fill;
@@ -208,9 +208,9 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         LabelHolder(View row,TextView label){super(row);this.label=label;}
     }
     private final class Tile extends FrameLayout {
-        private Prefs.HomeShape ratio=Prefs.HomeShape.SQUARE;
+        private ThumbnailRatio ratio=ThumbnailRatio.SQUARE;
         Tile(){super(host);}
-        void ratio(Prefs.HomeShape value){
+        void ratio(ThumbnailRatio value){
             if(ratio==value)return;
             ratio=value;
             requestLayout();

@@ -49,9 +49,9 @@
 
 点面包屑可以跳到任一上级目录。文件夹页显示已获授权的各类文件，详情和缩略图都可选择显示字段，文件名与详情字号独立可调。普通文件可点开详情，视频可直接播放并切换 0.5× 到 2×。「画册显示视频」关闭时，视频仍可从文件夹页打开。开启后，遍历入口显示为「遍历媒体」，图片和视频一起列出。
 
-资源管理器顶栏可按文件名查找。文件夹视图搜当前层，遍历视图搜当前子树中正在展示的媒体。顶栏的显示设置可看图选择 2、3、4 列缩略图，以及三档详情密度。
+资源管理器顶栏可按文件名查找。文件夹视图搜当前层，遍历视图搜当前子树中正在展示的媒体。首页和资源管理器共用列数与比例图示，各自保存 2、3、4 列及 1:1、3:4、2:3 的选择。详情列表另有三档密度。
 
-[子目录](docs/media/explorer-folder.webp) · [资源管理器搜索](docs/media/search-explorer.webp) · [显示配置](docs/media/explorer-settings.webp) · [视频播放](docs/media/video.webp) · [改版说明与验收](docs/explorer-redesign.md)
+[子目录](docs/media/explorer-folder.webp) · [资源管理器搜索](docs/media/search-explorer.webp) · [首页显示图示](docs/media/thumbnail-options-home.webp) · [资源管理器显示图示](docs/media/explorer-settings.webp) · [2:3 缩略图](docs/media/explorer-portrait.webp) · [视频播放](docs/media/video.webp) · [改版说明与验收](docs/explorer-redesign.md)
 
 ## 从画册到下一张
 

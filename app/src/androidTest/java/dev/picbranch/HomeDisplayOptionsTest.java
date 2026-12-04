@@ -1,10 +1,13 @@
 package dev.picbranch;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Rect;
+import android.graphics.Bitmap;
+import android.graphics.drawable.BitmapDrawable;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -55,8 +58,8 @@ public final class HomeDisplayOptionsTest {
                 assertFalse(inDialog("留白填充，自定义").isShown());
                 toggle("3 列");assertEquals(3,layout.getSpanCount());
                 toggle("4 列");assertEquals(4,layout.getSpanCount());
-                toggle("2:3");assertEquals(Prefs.HomeShape.PORTRAIT,p.homeShape());
-                toggle("3:4");assertEquals(Prefs.HomeShape.CLASSIC,p.homeShape());
+                toggle("2:3");assertEquals(ThumbnailRatio.PORTRAIT,p.homeShape());
+                toggle("3:4");assertEquals(ThumbnailRatio.CLASSIC,p.homeShape());
                 toggle("等比完整显示，不裁剪");
                 assertTrue(inDialog("留白填充，自定义").performClick());
                 ((EditText)inDialog("RGB 颜色")).setText("#173B5F");
@@ -102,6 +105,40 @@ public final class HomeDisplayOptionsTest {
                 toggle("位置");toggle("张数");assertFalse(p.homeShowLocation());assertFalse(p.homeShowCount());
                 assertTrue(inDialog("完成").performClick());});
         }
+    }
+
+    @Test public void homeAndExplorerUseIdenticalThumbnailPreviews()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<MainActivity> home=ActivityScenario.launch(MainActivity.class)){
+            String[] labels={"2 列","3 列","4 列","1:1","3:4","2:3"};
+            Bitmap[] expected=new Bitmap[labels.length];
+            AlertDialog[] panel=new AlertDialog[1];
+            home.onActivity(a->panel[0]=HomeDisplayOptions.show(a,new Prefs(a),()->{}));
+            await(home,"首页缩略图图示已挂载",a->previewOption(panel[0],"2 列")!=null);
+            home.onActivity(a->{
+                for(int i=0;i<labels.length;i++)expected[i]=preview(panel[0],labels[i]);
+                panel[0].dismiss();
+                panel[0]=ExplorerDisplayOptions.show(a,null);
+            });
+            await(home,"资源管理器缩略图图示已挂载",a->previewOption(panel[0],"2 列")!=null);
+            home.onActivity(a->{
+                try{
+                    for(int i=0;i<labels.length;i++)
+                        assertTrue("图示一致 "+labels[i],expected[i].sameAs(preview(panel[0],labels[i])));
+                }finally{panel[0].dismiss();}
+            });
+        }
+    }
+
+    private static RadioButton previewOption(AlertDialog dialog,String label){
+        return (RadioButton)find(dialog.getWindow().getDecorView(),
+                v->v instanceof RadioButton && label.equals(v.getContentDescription()));
+    }
+
+    private static Bitmap preview(AlertDialog dialog,String label){
+        RadioButton option=previewOption(dialog,label);
+        assertNotNull("显示选项 "+label,option);
+        return ((BitmapDrawable)option.getCompoundDrawables()[1]).getBitmap();
     }
 
     @Test public void draggingAFieldChangesTheSavedCoverOrder()throws Exception{

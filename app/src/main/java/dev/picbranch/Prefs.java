@@ -24,16 +24,6 @@ public final class Prefs {
     static final String[] ORIENTATION = {"auto","portrait","landscape"};
     private static final String[] HOME_BACKDROPS = {"theme","custom","auto","blur"};
 
-    enum HomeShape {
-        SQUARE("1:1",1,1), CLASSIC("3:4",3,4), PORTRAIT("2:3",2,3);
-        final String label;
-        final int width, height;
-        HomeShape(String label,int width,int height) {
-            this.label=label; this.width=width; this.height=height;
-        }
-        int heightFor(int widthPx) { return Math.round(widthPx*height/(float)width); }
-    }
-
     enum HomeField {
         COUNT("张数","homeShowCount",true),
         NAME("名字","homeShowName",true),
@@ -83,11 +73,7 @@ public final class Prefs {
     public boolean homeShowCount(){return homeShows(HomeField.COUNT);}
     public boolean homeCrop(){return settings.getBoolean("homeCrop",true);}
     int homeColumns(){return Math.max(2,Math.min(4,settings.getInt("homeColumns",2)));}
-    HomeShape homeShape(){
-        String label=settings.getString("homeShape",HomeShape.SQUARE.label);
-        for(HomeShape shape:HomeShape.values())if(shape.label.equals(label))return shape;
-        return HomeShape.SQUARE;
-    }
+    ThumbnailRatio homeShape(){return ThumbnailRatio.fromLabel(settings.getString("homeShape",null));}
     String homeBackdrop(){return option("homeBackdrop",HOME_BACKDROPS);}
     int homeBackdropColor(){return settings.getInt("homeBackdropColor",0xff000000)|0xff000000;}
     List<HomeField> homeFieldOrder(){
@@ -106,7 +92,7 @@ public final class Prefs {
     public void setHomeShowCount(boolean v){setHomeShows(HomeField.COUNT,v);}
     public void setHomeCrop(boolean v){settings.edit().putBoolean("homeCrop",v).apply();}
     void setHomeColumns(int v){settings.edit().putInt("homeColumns",Math.max(2,Math.min(4,v))).apply();}
-    void setHomeShape(HomeShape v){settings.edit().putString("homeShape",v.label).apply();}
+    void setHomeShape(ThumbnailRatio v){settings.edit().putString("homeShape",v.label).apply();}
     void setHomeBackdrop(String v){setOption("homeBackdrop",v,HOME_BACKDROPS);}
     void setHomeBackdropColor(int v){settings.edit().putInt("homeBackdropColor",v).apply();}
     public String orientation() { return option("orientation",ORIENTATION); }

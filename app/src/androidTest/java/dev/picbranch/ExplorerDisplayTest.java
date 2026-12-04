@@ -30,12 +30,18 @@ public final class ExplorerDisplayTest {
             assertEquals(15,defaults.titleSp());
             assertEquals(12,defaults.detailSp());
             assertFalse(defaults.includeVideos());
+            assertEquals(ThumbnailRatio.SQUARE,defaults.thumbnailRatio());
+            Prefs home=new Prefs(isolated);
+            home.setHomeShape(ThumbnailRatio.CLASSIC);
+            defaults.save(defaults.fields(),15,12,false,3,ExplorerDisplay.Density.STANDARD,ThumbnailRatio.PORTRAIT);
             defaults.save(Set.of(),19,14,true);
 
             var changed=new ExplorerDisplay(isolated);
             assertTrue(changed.fields().isEmpty());
             assertEquals(19,changed.titleSp());
             assertEquals(14,changed.detailSp());
+            assertEquals(ThumbnailRatio.PORTRAIT,changed.thumbnailRatio());
+            assertEquals(ThumbnailRatio.CLASSIC,home.homeShape());
             assertTrue(changed.includeVideos());
         }finally{
             base.deleteSharedPreferences(store);

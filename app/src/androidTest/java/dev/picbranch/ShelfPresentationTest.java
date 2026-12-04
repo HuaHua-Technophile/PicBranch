@@ -90,7 +90,7 @@ public final class ShelfPresentationTest {
                 assertEquals(card.itemView.getWidth(),card.itemView.getHeight());
                 assertTrue(card.itemView.performClick());
                 prefs.setHomeFieldOrder(List.of(Prefs.HomeField.LOCATION,Prefs.HomeField.NAME,Prefs.HomeField.COUNT));
-                prefs.setHomeShape(Prefs.HomeShape.PORTRAIT);
+                prefs.setHomeShape(ThumbnailRatio.PORTRAIT);
                 prefs.setHomeShowLocation(false);prefs.setHomeShowCount(false);
                 prefs.setHomeShowLast(true);
                 adapter[0].configure(true);
@@ -111,7 +111,7 @@ public final class ShelfPresentationTest {
                 assertEquals("4/12张",card.count.getText().toString());
                 assertEquals(View.VISIBLE,card.title.getVisibility());
                 prefs.setHomeShowLast(false);
-                prefs.setHomeShape(Prefs.HomeShape.CLASSIC);adapter[0].configure(true);
+                prefs.setHomeShape(ThumbnailRatio.CLASSIC);adapter[0].configure(true);
             });
             waitUi(lifecycle,()->{
                 ShelfAlbums.AlbumHolder h=holder(list[0],0);

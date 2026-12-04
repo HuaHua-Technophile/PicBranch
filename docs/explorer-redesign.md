@@ -15,7 +15,7 @@
 | 遍历媒体 | 在「资源管理器显示」开启「画册显示视频」后出现。遍历页混显照片与视频，系统相册也可展示已获授权的视频。视频可以独立播放。 |
 | 路径与返回 | 点任一祖先直接跳转。遍历时点祖先会相应扩大范围，点当前路径或返回则回到按文件夹。不同目录及两种范围各自保留可见条目的身份和像素偏移。 |
 | 查找文件 | 顶栏搜索跟随当前浏览范围。普通目录查当前层的文件及文件夹，递归视图查当前子树的照片及已启用的可见视频，系统相册查本相册的授权媒体。打开结果沿用所在范围的看图顺序，关闭搜索恢复原位置。 |
-| 自定义显示 | 顶栏的显示设置与应用设置使用同一个面板。缩略图支持 2、3、4 列，详情列表支持紧凑、标准、宽松三档，均有图示。名称、详情字号及文件类型、扩展名、大小、各类时间和所在目录可以分别配置。 |
+| 自定义显示 | 顶栏的显示设置与应用设置使用同一个面板。缩略图的 2、3、4 列及 1:1、3:4、2:3 比例与首页共用图示，各自保存选择。详情列表支持紧凑、标准、宽松三档，名称与详情字号及类型、大小、时间等字段也可配置。 |
 | 播放器 | 可暂停、继续、拖进度和重播。倍速有 0.5×、0.75×、1×、1.25×、1.5×、2×。本地通过 Android URI 读取，SMB 按播放器请求的字节区间读取。 [Android MediaPlayer](https://developer.android.com/reference/android/media/MediaPlayer) · [Android MediaDataSource](https://developer.android.com/reference/android/media/MediaDataSource) |
 
 系统相册继续使用 Android 的选择和授权范围。导入的文件夹使用已有 SAF 或 SMB 权限。切换应用显示选项后，可通过系统相册页的授权入口选择要开放的视频。 [Android 部分照片及视频访问](https://developer.android.com/about/versions/14/changes/partial-photo-video-access)
@@ -42,4 +42,4 @@
 - 公开样片在实机走通 SAF 全文件浏览、照片和视频范围切换、1.5× 播放与返回原位置。另通过已获授权的 MediaStore 图片与视频混合相册、纯视频相册及播放验证。只读 SMB3 回环夹具通过视频分段读取和暂停后定位到第 7 秒。生产 NAS 和弱网长视频表现仍待现场测量。
 - 离线原型验证了面包屑、目录与遍历的范围切换、返回和续读。项目介绍页通过 360、480、800、1280 px 的布局检查。
 
-[文件夹网格](media/explorer.webp) · [详情列表](media/explorer-details.webp) · [遍历图片](media/explorer-traversal.webp) · [混合媒体](media/explorer-media.webp) · [系统相册混显](media/system-media.webp) · [字段和字号](media/explorer-settings.webp) · [1.5× 视频](media/video.webp)
+[文件夹网格](media/explorer.webp) · [2:3 缩略图](media/explorer-portrait.webp) · [详情列表](media/explorer-details.webp) · [遍历图片](media/explorer-traversal.webp) · [混合媒体](media/explorer-media.webp) · [首页图示](media/thumbnail-options-home.webp) · [资源管理器图示](media/explorer-settings.webp) · [1.5× 视频](media/video.webp)

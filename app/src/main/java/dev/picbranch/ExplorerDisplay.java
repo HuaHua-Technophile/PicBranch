@@ -10,7 +10,7 @@ import java.util.Set;
 public final class ExplorerDisplay {
     private static final String STORE="explorer-display";
     private static final String FIELDS="fields",TITLE_SIZE="titleSize",DETAIL_SIZE="detailSize",VIDEOS="videos";
-    private static final String COLUMNS="thumbnailColumns",DENSITY="listDensity";
+    private static final String COLUMNS="thumbnailColumns",DENSITY="listDensity",RATIO="thumbnailRatio";
     static final int TITLE_MIN=12,TITLE_MAX=22,DETAIL_MIN=10,DETAIL_MAX=18;
     private static final int TITLE_DEFAULT=15,DETAIL_DEFAULT=12;
 
@@ -52,6 +52,7 @@ public final class ExplorerDisplay {
     public int detailSp(){return clamp(settings.getInt(DETAIL_SIZE,DETAIL_DEFAULT),DETAIL_MIN,DETAIL_MAX);}
     public boolean includeVideos(){return settings.getBoolean(VIDEOS,false);}
     int thumbnailColumns(){return clamp(settings.getInt(COLUMNS,3),2,4);}
+    ThumbnailRatio thumbnailRatio(){return ThumbnailRatio.fromLabel(settings.getString(RATIO,null));}
     Density density(){
         String stored=settings.getString(DENSITY,Density.STANDARD.name());
         for(Density density:Density.values())if(density.name().equals(stored))return density;
@@ -62,11 +63,14 @@ public final class ExplorerDisplay {
         save(fields,titleSp,detailSp,includeVideos,thumbnailColumns(),density());
     }
     void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos,int columns,Density density){
+        save(fields,titleSp,detailSp,includeVideos,columns,density,thumbnailRatio());
+    }
+    void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos,int columns,Density density,ThumbnailRatio ratio){
         int mask=0;
         for(Field field:fields)mask|=field.bit;
         settings.edit().putInt(FIELDS,mask).putInt(TITLE_SIZE,clamp(titleSp,TITLE_MIN,TITLE_MAX))
                 .putInt(DETAIL_SIZE,clamp(detailSp,DETAIL_MIN,DETAIL_MAX)).putBoolean(VIDEOS,includeVideos)
-                .putInt(COLUMNS,clamp(columns,2,4)).putString(DENSITY,density.name()).apply();
+                .putInt(COLUMNS,clamp(columns,2,4)).putString(DENSITY,density.name()).putString(RATIO,ratio.label).apply();
     }
 
     private static int clamp(int value,int min,int max){return Math.max(min,Math.min(max,value));}

@@ -1,0 +1,164 @@
+package dev.picbranch;
+
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.StateListDrawable;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
+import android.widget.TextView;
+import androidx.core.graphics.ColorUtils;
+import androidx.core.view.ViewCompat;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
+
+/** Shared illustrated choices for display settings. Callers decide when to persist a selection. */
+final class DisplayChoiceRow {
+    static final int HORIZONTAL_INSET_DP=16;
+
+    private DisplayChoiceRow(){}
+
+    static void columns(LinearLayout body,int selected,IntConsumer save){
+        Context context=body.getContext();
+        heading(body,"每行缩略图数量");
+        add(body,new String[]{"2 列","3 列","4 列"},selected-2,
+                i->columnPreview(context,i+2),i->save.accept(i+2));
+    }
+
+    static void ratios(LinearLayout body,String title,ThumbnailRatio selected,Consumer<ThumbnailRatio> save){
+        Context context=body.getContext();
+        Drawable picture=samplePhoto(context);
+        ThumbnailRatio[] ratios=ThumbnailRatio.values();
+        String[] labels=new String[ratios.length];
+        for(int i=0;i<ratios.length;i++)labels[i]=ratios[i].label;
+        heading(body,title);
+        add(body,labels,selected.ordinal(),i->{
+            float height=ratios[i].heightFor(26);
+            RectF frame=new RectF(17,(44-height)/2,43,(44+height)/2);
+            return preview(context,60,44,canvas->drawPhoto(context,canvas,picture,frame,true));
+        },i->save.accept(ratios[i]));
+    }
+
+    static void heading(LinearLayout body,String title){
+        Context context=body.getContext();
+        TextView label=new TextView(context);
+        label.setText(title);
+        label.setTextSize(15);
+        label.setTextColor(Appearance.color(context,R.color.pb_text));
+        label.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        label.setPadding(0,dp(context,13),0,dp(context,6));
+        ViewCompat.setAccessibilityHeading(label,true);
+        body.addView(label);
+    }
+
+    static void add(LinearLayout body,String[] labels,int selected,IntFunction<Drawable> previews,IntConsumer save){
+        Context context=body.getContext();
+        RadioGroup row=new RadioGroup(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        int[] ids=new int[labels.length];
+        for(int i=0;i<labels.length;i++){
+            RadioButton button=new RadioButton(context);
+            ids[i]=View.generateViewId();
+            button.setId(ids[i]);
+            button.setButtonDrawable((Drawable)null);
+            button.setText(labels[i].replace('，','\n'));
+            button.setContentDescription(labels[i]);
+            button.setTextColor(Appearance.color(context,R.color.pb_text));
+            button.setTextSize(13);
+            button.setGravity(Gravity.CENTER);
+            button.setMinHeight(dp(context,48));
+            button.setCompoundDrawablePadding(dp(context,4));
+            button.setCompoundDrawablesWithIntrinsicBounds(null,previews.apply(i),null,null);
+            button.setBackground(choiceBackground(context));
+            button.setPadding(dp(context,4),dp(context,6),dp(context,4),dp(context,6));
+            RadioGroup.LayoutParams cell=new RadioGroup.LayoutParams(0,-2,1);
+            if(i>0)cell.setMarginStart(dp(context,6));
+            row.addView(button,cell);
+        }
+        row.check(ids[selected]);
+        row.setOnCheckedChangeListener((group,id)->{
+            for(int i=0;i<ids.length;i++)if(ids[i]==id){save.accept(i);return;}
+        });
+        body.addView(row,-1,-2);
+    }
+
+    private static Drawable choiceBackground(Context context){
+        StateListDrawable states=new StateListDrawable();
+        states.addState(new int[]{android.R.attr.state_checked},GlassPane.surface(context,10,GlassPane.Layer.SELECTED));
+        states.addState(new int[]{android.R.attr.state_focused},GlassPane.surface(context,10,GlassPane.Layer.SELECTED));
+        states.addState(new int[0],GlassPane.surface(context,10,GlassPane.Layer.CONTROL));
+        return new RippleDrawable(ColorStateList.valueOf(Appearance.color(context,R.color.pb_ripple)),states,null);
+    }
+
+    private static Drawable columnPreview(Context context,int count){
+        return preview(context,60,44,canvas->{
+            Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+            int accent=Appearance.color(context,R.color.pb_accent),soft=Appearance.color(context,R.color.pb_soft);
+            float cell=(52-3f*(count-1))/count;
+            for(int row=0;row<2;row++){
+                paint.setColor(ColorUtils.blendARGB(accent,soft,row==0?.37f:.58f));
+                for(int i=0;i<count;i++){
+                    float x=4+i*(cell+3),y=8+15*row;
+                    canvas.drawRoundRect(x,y,x+cell,y+12,2.5f,2.5f,paint);
+                }
+            }
+        });
+    }
+
+    static Drawable photoFit(Context context,boolean crop){
+        Drawable picture=samplePhoto(context);
+        return preview(context,68,56,canvas->drawPhoto(context,canvas,picture,new RectF(8,2,60,54),crop));
+    }
+
+    private static Drawable samplePhoto(Context context){
+        Drawable picture=context.getDrawable(R.drawable.pb_fill_sample).mutate();
+        picture.setFilterBitmap(true);
+        return picture;
+    }
+
+    private static void drawPhoto(Context context,Canvas canvas,Drawable picture,RectF frame,boolean crop){
+        Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        Path clip=new Path();
+        clip.addRoundRect(frame,4,4,Path.Direction.CW);
+        int save=canvas.save();
+        canvas.clipPath(clip);
+        paint.setColor(Appearance.color(context,R.color.pb_placeholder));
+        canvas.drawRect(frame,paint);
+        float w=picture.getIntrinsicWidth(),h=picture.getIntrinsicHeight();
+        float scale=crop?Math.max(frame.width()/w,frame.height()/h):Math.min(frame.width()/w,frame.height()/h);
+        canvas.translate(frame.centerX()-w*scale/2,frame.centerY()-h*scale/2);
+        canvas.scale(scale,scale);
+        picture.setBounds(0,0,(int)w,(int)h);
+        picture.draw(canvas);
+        canvas.restoreToCount(save);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(1);
+        paint.setColor(Appearance.color(context,R.color.pb_divider));
+        canvas.drawRoundRect(frame,4,4,paint);
+    }
+
+    private static Drawable preview(Context context,int width,int height,Consumer<Canvas> draw){
+        Bitmap bitmap=Bitmap.createBitmap(dp(context,width),dp(context,height),Bitmap.Config.ARGB_8888);
+        bitmap.setDensity(context.getResources().getDisplayMetrics().densityDpi);
+        Canvas canvas=new Canvas(bitmap);
+        canvas.scale(bitmap.getWidth()/(float)width,bitmap.getHeight()/(float)height);
+        draw.accept(canvas);
+        return new BitmapDrawable(context.getResources(),bitmap);
+    }
+
+    private static int dp(Context context,int size){
+        return Math.round(size*context.getResources().getDisplayMetrics().density);
+    }
+}

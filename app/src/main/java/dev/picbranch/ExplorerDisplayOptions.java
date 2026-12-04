@@ -1,22 +1,17 @@
 package dev.picbranch;
 
 import android.app.AlertDialog;
-import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.RippleDrawable;
-import android.graphics.drawable.StateListDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.CheckBox;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.Switch;
@@ -26,8 +21,6 @@ import dev.picbranch.ExplorerDisplay.Density;
 import dev.picbranch.ExplorerDisplay.Field;
 import java.util.EnumSet;
 import java.util.StringJoiner;
-import java.util.function.IntConsumer;
-import java.util.function.IntFunction;
 
 /** Edits geometry and metadata display with layout and typography previews. */
 final class ExplorerDisplayOptions {
@@ -38,6 +31,7 @@ final class ExplorerDisplayOptions {
     private final EnumSet<Field> selected=EnumSet.noneOf(Field.class);
     private final TextView sampleName,sampleDetails;
     private int titleSize,detailSize,thumbnailColumns;
+    private ThumbnailRatio thumbnailRatio;
     private Density density;
 
     private ExplorerDisplayOptions(BranchActivity host){
@@ -47,6 +41,7 @@ final class ExplorerDisplayOptions {
         titleSize=display.titleSp();
         detailSize=display.detailSp();
         thumbnailColumns=display.thumbnailColumns();
+        thumbnailRatio=display.thumbnailRatio();
         density=display.density();
         sampleName=text("海岸 · 冬日.webp",titleSize,R.color.pb_text);
         sampleName.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
@@ -60,18 +55,18 @@ final class ExplorerDisplayOptions {
     private AlertDialog dialog(Runnable onChanged){
         LinearLayout content=new LinearLayout(host);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPaddingRelative(dp(20),dp(12),dp(20),dp(8));
+        int inset=dp(DisplayChoiceRow.HORIZONTAL_INSET_DP);
+        content.setPaddingRelative(inset,dp(12),inset,dp(8));
         ScrollView viewport=new ScrollView(host);
         viewport.setFillViewport(true);
         viewport.addView(content);
 
-        heading(content,"缩略图列数");
-        choice(content,new String[]{"2 列","3 列","4 列"},thumbnailColumns-2,
-                i->new LayoutDiagram(i+2,null),i->thumbnailColumns=i+2);
-        heading(content,"详情列表密度");
+        DisplayChoiceRow.columns(content,thumbnailColumns,count->thumbnailColumns=count);
+        DisplayChoiceRow.ratios(content,"缩略图比例（宽:高）",thumbnailRatio,ratio->thumbnailRatio=ratio);
+        DisplayChoiceRow.heading(content,"详情列表密度");
         Density[] densities=Density.values();
-        choice(content,new String[]{densities[0].label,densities[1].label,densities[2].label},density.ordinal(),
-                i->new LayoutDiagram(0,densities[i]),i->density=densities[i]);
+        DisplayChoiceRow.add(content,new String[]{densities[0].label,densities[1].label,densities[2].label},density.ordinal(),
+                i->new DensityPreview(densities[i]),i->density=densities[i]);
 
         LinearLayout preview=new LinearLayout(host);
         preview.setOrientation(LinearLayout.VERTICAL);
@@ -88,7 +83,7 @@ final class ExplorerDisplayOptions {
         addSizeControl(content,"名称字号",true,ExplorerDisplay.TITLE_MIN,ExplorerDisplay.TITLE_MAX);
         addSizeControl(content,"详情字号",false,ExplorerDisplay.DETAIL_MIN,ExplorerDisplay.DETAIL_MAX);
 
-        heading(content,"文件详情");
+        DisplayChoiceRow.heading(content,"文件详情");
         TextView coverage=text("用于缩略图和文件列表。来源未提供的字段会隐藏。",13,R.color.pb_secondary);
         coverage.setPadding(0,0,0,dp(5));
         content.addView(coverage,new LinearLayout.LayoutParams(-1,-2));
@@ -130,8 +125,8 @@ final class ExplorerDisplayOptions {
                 .setNegativeButton("取消",null).setPositiveButton("应用",(d,button)->{
                     if(selected.equals(display.fields()) && titleSize==display.titleSp() && detailSize==display.detailSp()
                             && videos.isChecked()==display.includeVideos() && thumbnailColumns==display.thumbnailColumns()
-                            && density==display.density())return;
-                    display.save(selected,titleSize,detailSize,videos.isChecked(),thumbnailColumns,density);
+                            && density==display.density() && thumbnailRatio==display.thumbnailRatio())return;
+                    display.save(selected,titleSize,detailSize,videos.isChecked(),thumbnailColumns,density,thumbnailRatio);
                     if(onChanged!=null)onChanged.run();
                 }).create();
         dialog.show();
@@ -139,78 +134,26 @@ final class ExplorerDisplayOptions {
         return dialog;
     }
 
-    private void heading(LinearLayout content,String value){
-        TextView title=text(value,15,R.color.pb_text);
-        title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-        title.setPadding(0,dp(9),0,dp(5));
-        ViewCompat.setAccessibilityHeading(title,true);
-        content.addView(title,-1,-2);
-    }
-    private void choice(LinearLayout content,String[] labels,int selected,IntFunction<Drawable> previews,IntConsumer onSelected){
-        RadioGroup row=new RadioGroup(host);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        int[] ids=new int[labels.length];
-        for(int i=0;i<labels.length;i++){
-            RadioButton button=new RadioButton(host);
-            ids[i]=View.generateViewId();button.setId(ids[i]);
-            button.setButtonDrawable((Drawable)null);
-            button.setText(labels[i]);
-            button.setContentDescription(labels[i]);
-            button.setTextColor(host.ink(R.color.pb_text));
-            button.setTextSize(13);
-            button.setGravity(Gravity.CENTER);
-            button.setMinHeight(dp(48));
-            button.setPadding(dp(3),dp(6),dp(3),dp(6));
-            button.setCompoundDrawablePadding(dp(3));
-            button.setCompoundDrawablesWithIntrinsicBounds(null,previews.apply(i),null,null);
-            StateListDrawable background=new StateListDrawable();
-            background.addState(new int[]{android.R.attr.state_checked},GlassPane.surface(host,10,GlassPane.Layer.SELECTED));
-            background.addState(new int[]{android.R.attr.state_focused},GlassPane.surface(host,10,GlassPane.Layer.SELECTED));
-            background.addState(new int[0],GlassPane.surface(host,10,GlassPane.Layer.CONTROL));
-            button.setBackground(new RippleDrawable(ColorStateList.valueOf(host.ink(R.color.pb_ripple)),background,null));
-            RadioGroup.LayoutParams space=new RadioGroup.LayoutParams(0,-2,1);
-            if(i>0)space.setMarginStart(dp(6));
-            row.addView(button,space);
-        }
-        row.check(ids[selected]);
-        row.setOnCheckedChangeListener((group,id)->{
-            for(int i=0;i<ids.length;i++)if(ids[i]==id){onSelected.accept(i);return;}
-        });
-        content.addView(row,-1,-2);
-    }
-
-    private final class LayoutDiagram extends Drawable {
-        private final int columns;
+    private final class DensityPreview extends Drawable {
         private final Density density;
         private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
         private final int accent=host.ink(R.color.pb_accent),soft=host.ink(R.color.pb_soft);
         private int alpha=255;
-        LayoutDiagram(int columns,Density density){this.columns=columns;this.density=density;}
+        DensityPreview(Density density){this.density=density;}
         @Override public int getIntrinsicWidth(){return dp(54);}
         @Override public int getIntrinsicHeight(){return dp(38);}
         @Override public void draw(Canvas canvas){
             int saved=canvas.save();
             canvas.translate(getBounds().left,getBounds().top);
             canvas.scale(getBounds().width()/54f,getBounds().height()/38f);
-            if(columns>0){
-                float width=(48-3f*(columns-1))/columns;
-                for(int row=0;row<2;row++){
-                    color(row==0?accent:soft);
-                    for(int i=0;i<columns;i++){
-                        float x=3+i*(width+3),y=4+16*row;
-                        canvas.drawRoundRect(x,y,x+width,y+13,2,2,paint);
-                    }
-                }
-            }else{
-                float rowHeight=density.rowDp*.21f,thumb=density.thumbnailDp*.2f;
-                for(int i=0;i<2;i++){
-                    float y=1+i*(rowHeight+2),center=y+rowHeight/2;
-                    color(soft);canvas.drawRoundRect(3,y,51,y+rowHeight,3,3,paint);
-                    color(accent);
-                    canvas.drawRoundRect(6,center-thumb/2,6+thumb,center+thumb/2,2,2,paint);
-                    canvas.drawRoundRect(25,center-3,46,center-1,1,1,paint);
-                    canvas.drawRoundRect(25,center+1,41,center+3,1,1,paint);
-                }
+            float rowHeight=density.rowDp*.21f,thumb=density.thumbnailDp*.2f;
+            for(int i=0;i<2;i++){
+                float y=1+i*(rowHeight+2),center=y+rowHeight/2;
+                color(soft);canvas.drawRoundRect(3,y,51,y+rowHeight,3,3,paint);
+                color(accent);
+                canvas.drawRoundRect(6,center-thumb/2,6+thumb,center+thumb/2,2,2,paint);
+                canvas.drawRoundRect(25,center-3,46,center-1,1,1,paint);
+                canvas.drawRoundRect(25,center+1,41,center+3,1,1,paint);
             }
             canvas.restoreToCount(saved);
         }
