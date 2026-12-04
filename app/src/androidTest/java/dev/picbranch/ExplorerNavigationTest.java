@@ -226,7 +226,7 @@ public final class ExplorerNavigationTest {
         ExplorerDisplay display=new ExplorerDisplay(ctx);
         Set<ExplorerDisplay.Field> priorFields=display.fields();
         int priorTitle=display.titleSp(),priorDetails=display.detailSp(),priorColumns=display.thumbnailColumns();
-        ListDensity priorDensity=display.density();
+        DisplayDensity priorDensity=display.density();
         ThumbnailRatio priorRatio=display.thumbnailRatio();
         boolean priorVideos=display.includeVideos();
         boolean priorOverlay=display.thumbnailOverlay();
@@ -236,7 +236,7 @@ public final class ExplorerNavigationTest {
         new Prefs(ctx).setExplorerGrid("list");
         display.save(Set.of(ExplorerDisplay.Field.EXTENSION,ExplorerDisplay.Field.MODIFIED,ExplorerDisplay.Field.CREATED,
                 ExplorerDisplay.Field.TAKEN,ExplorerDisplay.Field.LOCATION),
-                18,14,false,3,ListDensity.STANDARD,ThumbnailRatio.SQUARE,true);
+                18,14,false,3,DisplayDensity.STANDARD,ThumbnailRatio.SQUARE,true);
         try(Index db=new Index(ctx)){
             db.scan(key,new Source(){
                 @Override public String root(){return "root";}
@@ -298,28 +298,32 @@ public final class ExplorerNavigationTest {
                     screen.onActivity(a->assertTrue(action(a,"返回文件夹展示").performClick()));
                     await(screen,"返回目录仍可浏览普通文件",a->recycler(a).getAdapter().getItemCount()==4 &&
                             action(a,"说明.txt，文本文档")!=null);
-                    await(screen,"紧凑密度缩小详情列表的文件图标",a->{
+                    await(screen,"紧凑密度缩小详情列表的图标、字号和文字间距",a->{
                         View tile=action(a,"说明.txt，文本文档");
                         if(tile==null)return false;
                         View icon=find(tile,v->v instanceof ImageView && !(v instanceof ImageButton));
+                        TextView name=fileLabel(tile,"说明.txt");
                         return icon!=null && icon.getWidth()==Math.round(36*a.getResources().getDisplayMetrics().density)
-                                && icon.getHeight()==icon.getWidth();
+                                && icon.getHeight()==icon.getWidth() && name!=null && textSizeIs(name,17)
+                                && ((View)name.getParent()).getPaddingStart()==toDp(tile,DisplayDensity.COMPACT.labelGapDp);
                     });
                     screen.onActivity(a->assertTrue(action(a,"切换为缩略图").performClick()));
                     await(screen,"四列缩略图按 3:4 显示",a->((GridLayoutManager)recycler(a).getLayoutManager()).getSpanCount()==4
-                            && hasThumbnailRatio(a,ThumbnailRatio.CLASSIC));
+                            && hasThumbnailRatio(a,ThumbnailRatio.CLASSIC) && gridDensity(a,DisplayDensity.COMPACT,17));
                     screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
                     await(screen,"可调整缩略图比例",a->dialogText("2:3")!=null && dialogText("应用")!=null);
                     screen.onActivity(a->{
                         var ratio=(android.widget.RadioButton)dialogText("2:3");
                         ratio.performClick();
                         assertTrue("选中 2:3",ratio.isChecked());
+                        ((android.widget.RadioButton)dialogText("宽松")).performClick();
                         assertTrue(dialogText("应用").performClick());
                     });
-                    await(screen,"缩略图按 2:3 显示",a->hasThumbnailRatio(a,ThumbnailRatio.PORTRAIT));
+                    await(screen,"宽松模式加大缩略图字号和列间距",a->hasThumbnailRatio(a,ThumbnailRatio.PORTRAIT)
+                            && gridDensity(a,DisplayDensity.ROOMY,20));
                     screen.recreate();
                     await(screen,"重建后保持四列和 2:3",a->((GridLayoutManager)recycler(a).getLayoutManager()).getSpanCount()==4
-                            && hasThumbnailRatio(a,ThumbnailRatio.PORTRAIT));
+                            && hasThumbnailRatio(a,ThumbnailRatio.PORTRAIT) && gridDensity(a,DisplayDensity.ROOMY,20));
                     assertEquals(18,display.titleSp());assertEquals(14,display.detailSp());
                     await(screen,"缩略图叠字位于图片框内",a->onThumbnail(a,"风景.png"));
                     screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
@@ -356,6 +360,24 @@ public final class ExplorerNavigationTest {
         View label=find(tile,v->v instanceof TextView name && filename.contentEquals(name.getText()));
         return label instanceof TextView name && name.getShadowRadius()>0 && ((View)name.getParent()).getParent() instanceof FrameLayout;
     }
+
+    private static boolean gridDensity(ExplorerActivity activity,DisplayDensity density,int titleSp){
+        View tile=action(activity,"风景.png，图片");
+        if(tile==null)return false;
+        TextView name=fileLabel(tile,"风景.png");
+        return name!=null && textSizeIs(name,titleSp) && tile.getPaddingStart()==toDp(tile,density.gridGapDp/2);
+    }
+
+    private static TextView fileLabel(View tile,String filename){
+        return (TextView)find(tile,v->v instanceof TextView text && filename.contentEquals(text.getText()));
+    }
+
+    private static boolean textSizeIs(TextView label,int sp){
+        return Math.abs(label.getTextSize()-TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,sp,
+                label.getResources().getDisplayMetrics()))<.5f;
+    }
+
+    private static int toDp(View view,int units){return Math.round(view.getResources().getDisplayMetrics().density*units);}
 
     private static boolean hasThumbnailRatio(ExplorerActivity activity,ThumbnailRatio ratio){
         View tile=action(activity,"风景.png，图片");

@@ -132,10 +132,10 @@ final class SettingsPanel extends ScrollView {
             prefs.setHome(value);homeChanged.run();
         },restore,0);
         panel("首页显示",()->HomeDisplayOptions.show(host,prefs,homeChanged),restore,
-                "画册封面","封面比例","列数","阅读进度","显示位置","显示张数");
+                "画册封面","封面比例","列数","显示密度","字号","间距","阅读进度","显示位置","显示张数");
         choice("资源管理器视图",Prefs.GRID,new String[]{"缩略图网格","文件列表"},prefs::explorerGrid,prefs::setExplorerGrid,restore,0);
         panel(ExplorerDisplayOptions.TITLE,()->ExplorerDisplayOptions.show(host,null),restore,
-                "文件管理","缩略图列数","缩略图比例","文字叠在缩略图上","1:1","3:4","2:3","详情列表密度","紧凑","宽松","名称字号","详情字号",
+                "文件管理","缩略图列数","缩略图比例","文字叠在缩略图上","1:1","3:4","2:3","详情列表密度","显示密度","间距","紧凑","宽松","名称字号","详情字号",
                 "文件详情","画册显示视频","遍历图片时包含视频");
         section("看图");
         panel("阅读与导航",()->ReaderSettings.show(host,new ReaderOptions(host),this::syncShortcut),restore,

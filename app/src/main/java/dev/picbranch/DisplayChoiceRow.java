@@ -51,28 +51,29 @@ final class DisplayChoiceRow {
         },i->save.accept(ratios[i]));
     }
 
-    static void density(LinearLayout body,String title,ListDensity selected,Consumer<ListDensity> save){
+    static void density(LinearLayout body,String title,DisplayDensity selected,Consumer<DisplayDensity> save){
         Context context=body.getContext();
-        ListDensity[] densities=ListDensity.values();
+        DisplayDensity[] densities=DisplayDensity.values();
         String[] labels=new String[densities.length];
         for(int i=0;i<densities.length;i++)labels[i]=densities[i].label;
         heading(body,title);
         add(body,labels,selected.ordinal(),i->densityPreview(context,densities[i]),i->save.accept(densities[i]));
     }
 
-    private static Drawable densityPreview(Context context,ListDensity density){
+    private static Drawable densityPreview(Context context,DisplayDensity density){
         return preview(context,54,38,canvas->{
             Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
             int soft=Appearance.color(context,R.color.pb_soft),accent=Appearance.color(context,R.color.pb_accent);
             float rowHeight=density.rowDp*.21f,thumb=density.thumbnailDp*.2f;
+            float textX=10+thumb+density.labelGapDp*.55f,stroke=2+density.textOffsetSp*.25f;
             for(int i=0;i<2;i++){
                 float y=1+i*(rowHeight+2),center=y+rowHeight/2;
                 paint.setColor(soft);
                 canvas.drawRoundRect(3,y,51,y+rowHeight,3,3,paint);
                 paint.setColor(accent);
                 canvas.drawRoundRect(6,center-thumb/2,6+thumb,center+thumb/2,2,2,paint);
-                canvas.drawRoundRect(25,center-3,46,center-1,1,1,paint);
-                canvas.drawRoundRect(25,center+1,41,center+3,1,1,paint);
+                canvas.drawRoundRect(textX,center-3.5f,46,center-3.5f+stroke,1,1,paint);
+                canvas.drawRoundRect(textX,center+1,43,center+1+stroke,1,1,paint);
             }
         });
     }

@@ -26,7 +26,7 @@ final class ExplorerDisplayOptions {
     private TextView sampleName,sampleDetails;
     private int titleSize,detailSize,thumbnailColumns;
     private ThumbnailRatio thumbnailRatio;
-    private ListDensity density;
+    private DisplayDensity density;
     private boolean includeVideos,overlay;
 
     private ExplorerDisplayOptions(BranchActivity host){
@@ -70,7 +70,7 @@ final class ExplorerDisplayOptions {
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
             selected.clear();selected.addAll(ExplorerDisplay.DEFAULT_FIELDS);
             titleSize=ExplorerDisplay.TITLE_DEFAULT;detailSize=ExplorerDisplay.DETAIL_DEFAULT;
-            thumbnailColumns=ExplorerDisplay.COLUMNS_DEFAULT;density=ListDensity.STANDARD;
+            thumbnailColumns=ExplorerDisplay.COLUMNS_DEFAULT;density=DisplayDensity.STANDARD;
             thumbnailRatio=ThumbnailRatio.SQUARE;
             includeVideos=ExplorerDisplay.VIDEOS_DEFAULT;overlay=ExplorerDisplay.OVERLAY_DEFAULT;
             populate(content);
@@ -86,7 +86,7 @@ final class ExplorerDisplayOptions {
         DisplayChoiceRow.columns(content,thumbnailColumns,count->thumbnailColumns=count);
         DisplayChoiceRow.ratios(content,"缩略图比例（宽:高）",thumbnailRatio,ratio->thumbnailRatio=ratio);
         switchRow(content,"文字叠在缩略图上",overlay,value->overlay=value);
-        DisplayChoiceRow.density(content,"详情列表密度",density,value->density=value);
+        DisplayChoiceRow.density(content,"显示密度",density,value->{density=value;updatePreview();});
 
         LinearLayout preview=new LinearLayout(host);
         preview.setOrientation(LinearLayout.VERTICAL);
@@ -105,6 +105,8 @@ final class ExplorerDisplayOptions {
 
         addSizeControl(content,"名称字号",true,ExplorerDisplay.TITLE_MIN,ExplorerDisplay.TITLE_MAX);
         addSizeControl(content,"详情字号",false,ExplorerDisplay.DETAIL_MIN,ExplorerDisplay.DETAIL_MAX);
+        TextView sizing=text("字号以标准档为基准。切换密度会同步调整字号和间距。",13,R.color.pb_secondary);
+        content.addView(sizing,new LinearLayout.LayoutParams(-1,-2));
 
         DisplayChoiceRow.heading(content,"文件详情");
         TextView coverage=text("用于缩略图和文件列表。来源未提供的字段会隐藏。",13,R.color.pb_secondary);
@@ -192,8 +194,8 @@ final class ExplorerDisplayOptions {
     }
 
     private void updatePreview(){
-        sampleName.setTextSize(TypedValue.COMPLEX_UNIT_SP,titleSize);
-        sampleDetails.setTextSize(TypedValue.COMPLEX_UNIT_SP,detailSize);
+        sampleName.setTextSize(TypedValue.COMPLEX_UNIT_SP,density.textSp(titleSize));
+        sampleDetails.setTextSize(TypedValue.COMPLEX_UNIT_SP,density.textSp(detailSize));
         StringJoiner details=new StringJoiner(" · ");
         for(Field field:selected)details.add(switch(field){
             case TYPE -> "图片";

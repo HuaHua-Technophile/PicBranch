@@ -27,7 +27,9 @@ Text breadcrumbs appear in subfolders. Tap any parent folder in the path to jump
 
 The toolbar in each page includes search. Album tabs look up names and locations, history looks up photos and albums, and Settings looks up available controls. Explorer search finds filenames in the current folder or recursive media view. The album home and explorer use the same illustrated controls for two, three, or four columns and 1:1, 3:4, or 2:3 thumbnails. Each view remembers its own choices.
 
-[Home display options](docs/media/thumbnail-options-home.webp) · [Explorer display options](docs/media/explorer-settings.webp) · [2:3 explorer thumbnails](docs/media/explorer-portrait.webp)
+[Home display options](docs/media/thumbnail-options-home.webp) · [Explorer display options](docs/media/explorer-settings.webp) · [2:3 explorer thumbnails](docs/media/explorer-portrait.webp) · [Density comparison](docs/media/display-density.webp)
+
+Compact, Standard, and Spacious adjust text size and spacing in both list and grid views. In the explorer, the font-size sliders set the Standard baseline.
 
 Explorer thumbnails show their names and selected details over the image by default. You can put the text below the image in Explorer display options. Settings panels reset their own options, and the application-wide reset keeps imported albums, files, and reading history. [Application reset](docs/media/settings-reset.webp) · [Reading settings](docs/media/reader-settings.webp) · [Rendering settings](docs/media/render-settings.webp)
 

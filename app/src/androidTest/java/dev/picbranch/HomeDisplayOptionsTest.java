@@ -51,8 +51,8 @@ public final class HomeDisplayOptionsTest {
                 GridLayoutManager layout=(GridLayoutManager)list.getLayoutManager();
                 assertEquals(2,layout.getSpanCount());assertTrue(checked("1:1"));
                 assertTrue(checked("标准"));
-                ListDensity explorerDensity=new ExplorerDisplay(a).density();
-                toggle("宽松");assertEquals(ListDensity.ROOMY,p.homeDensity());
+                DisplayDensity explorerDensity=new ExplorerDisplay(a).density();
+                toggle("宽松");assertEquals(DisplayDensity.ROOMY,p.homeDensity());
                 assertEquals(explorerDensity,new ExplorerDisplay(a).density());
                 for(String name:new String[]{"2 列","3 列","4 列","1:1","3:4","2:3","等比填满，裁剪边缘","等比完整显示，不裁剪"})
                     assertNotNull(((RadioButton)inDialog(name)).getCompoundDrawables()[1]);

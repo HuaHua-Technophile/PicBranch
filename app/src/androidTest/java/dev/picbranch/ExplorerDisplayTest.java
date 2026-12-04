@@ -33,7 +33,7 @@ public final class ExplorerDisplayTest {
             assertEquals(ThumbnailRatio.SQUARE,defaults.thumbnailRatio());
             Prefs home=new Prefs(isolated);
             home.setHomeShape(ThumbnailRatio.CLASSIC);
-            defaults.save(defaults.fields(),15,12,false,3,ListDensity.STANDARD,ThumbnailRatio.PORTRAIT);
+            defaults.save(defaults.fields(),15,12,false,3,DisplayDensity.STANDARD,ThumbnailRatio.PORTRAIT);
             defaults.save(Set.of(),19,14,true);
 
             var changed=new ExplorerDisplay(isolated);

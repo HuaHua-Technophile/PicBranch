@@ -47,7 +47,7 @@ public final class ExplorerActivity extends BranchActivity {
     private Anchor searchAnchor=new Anchor();
     private int thumbnailColumns;
     private ThumbnailRatio thumbnailRatio;
-    private ListDensity listDensity;
+    private DisplayDensity displayDensity;
     private String coverFolder,pendingId,pendingName;
     private ExplorerMutation mutation;
     private String key;
@@ -156,7 +156,7 @@ public final class ExplorerActivity extends BranchActivity {
             searchAnchor=new Anchor(folder().anchor(recursiveListing()));
         catalog=App.get(this).catalog();prefs=new Prefs(this);listMode=prefs.explorerGrid().equals("list");
         display=new ExplorerDisplay(this);includeVideos=display.includeVideos();
-        thumbnailColumns=display.thumbnailColumns();thumbnailRatio=display.thumbnailRatio();listDensity=display.density();
+        thumbnailColumns=display.thumbnailColumns();thumbnailRatio=display.thumbnailRatio();displayDensity=display.density();
         presentation=new AlbumPresentation(this);order=presentation.order(key);descending=presentation.descending(key);
         ExplorerMutation previous=(ExplorerMutation)getLastNonConfigurationInstance();
         mutation=previous==null?new ExplorerMutation(this):previous;
@@ -272,10 +272,10 @@ public final class ExplorerActivity extends BranchActivity {
             thumbnailRatio=ratio;
             if(!listMode)anchor().offset=0;
         }
-        ListDensity density=display.density();
-        if(density!=listDensity){
-            listDensity=density;
-            if(listMode)anchor().offset=0;
+        DisplayDensity density=display.density();
+        if(density!=displayDensity){
+            displayDensity=density;
+            anchor().offset=0;
         }
         adapter.displayOptions(display.fields(),display.titleSp(),display.detailSp(),density,ratio,display.thumbnailOverlay());
         return rangeChanged;

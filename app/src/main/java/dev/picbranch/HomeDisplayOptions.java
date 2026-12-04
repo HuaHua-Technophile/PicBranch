@@ -30,7 +30,7 @@ final class HomeDisplayOptions {
         LinearLayout body=new LinearLayout(a);
         body.setOrientation(LinearLayout.VERTICAL);
 
-        DisplayChoiceRow.density(body,"画册列表密度",p.homeDensity(),density->{
+        DisplayChoiceRow.density(body,"画册显示密度",p.homeDensity(),density->{
             p.setHomeDensity(density);
             changed.run();
         });

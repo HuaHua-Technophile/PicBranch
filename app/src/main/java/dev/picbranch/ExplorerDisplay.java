@@ -47,19 +47,19 @@ public final class ExplorerDisplay {
     boolean thumbnailOverlay(){return settings.getBoolean(OVERLAY,OVERLAY_DEFAULT);}
     int thumbnailColumns(){return clamp(settings.getInt(COLUMNS,COLUMNS_DEFAULT),2,4);}
     ThumbnailRatio thumbnailRatio(){return ThumbnailRatio.fromLabel(settings.getString(RATIO,null));}
-    ListDensity density(){return ListDensity.fromName(settings.getString(DENSITY,null));}
+    DisplayDensity density(){return DisplayDensity.fromName(settings.getString(DENSITY,null));}
     void reset(){settings.edit().clear().apply();}
 
     void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos){
         save(fields,titleSp,detailSp,includeVideos,thumbnailColumns(),density());
     }
-    void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos,int columns,ListDensity density){
+    void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos,int columns,DisplayDensity density){
         save(fields,titleSp,detailSp,includeVideos,columns,density,thumbnailRatio());
     }
-    void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos,int columns,ListDensity density,ThumbnailRatio ratio){
+    void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos,int columns,DisplayDensity density,ThumbnailRatio ratio){
         save(fields,titleSp,detailSp,includeVideos,columns,density,ratio,thumbnailOverlay());
     }
-    void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos,int columns,ListDensity density,ThumbnailRatio ratio,
+    void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos,int columns,DisplayDensity density,ThumbnailRatio ratio,
               boolean overlay){
         int mask=0;
         for(Field field:fields)mask|=field.bit;

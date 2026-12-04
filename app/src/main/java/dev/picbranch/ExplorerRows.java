@@ -43,7 +43,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     private boolean listMode,showLocations,thumbnailOverlay=ExplorerDisplay.OVERLAY_DEFAULT;
     private Set<ExplorerDisplay.Field> fields=Set.of();
     private int titleSp=15,detailSp=12;
-    private ListDensity density=ListDensity.STANDARD;
+    private DisplayDensity density=DisplayDensity.STANDARD;
     private ThumbnailRatio thumbnailRatio=ThumbnailRatio.SQUARE;
 
     ExplorerRows(Activity host,String source,AlbumPresentation presentation,LongSupplier generation,
@@ -73,7 +73,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     }
 
     void displayOptions(Set<ExplorerDisplay.Field> visible,int titleSp,int detailSp,
-                        ListDensity density,ThumbnailRatio ratio,boolean overlay){
+                        DisplayDensity density,ThumbnailRatio ratio,boolean overlay){
         if(fields.equals(visible) && this.titleSp==titleSp && this.detailSp==detailSp
                 && this.density==density && thumbnailRatio==ratio && thumbnailOverlay==overlay)return;
         fields=Set.copyOf(visible);this.titleSp=titleSp;this.detailSp=detailSp;
@@ -137,8 +137,8 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         private final GradientDrawable labelShade;
         private final TextView name,detail,location;
         private final ImageButton operations;
-        private int appliedTitleSp=titleSp,appliedDetailSp=detailSp;
-        private ListDensity appliedDensity=density;
+        private int appliedTitleSp=density.textSp(titleSp),appliedDetailSp=density.textSp(detailSp);
+        private DisplayDensity appliedDensity=density;
         private boolean appliedOverlay;
         private Entry bound;
 
@@ -148,7 +148,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             tile.setFocusable(true);
             tile.setGravity(line?Gravity.CENTER_VERTICAL:Gravity.TOP);
             tile.setOrientation(line?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
-            if(line)layoutRow(tile,density);else tile.setPaddingRelative(dp(4),dp(4),dp(4),dp(4));
+            if(line)layoutRow(tile,density);else layoutGrid(tile,density);
             tile.setBackground(ripple(Color.TRANSPARENT,10));
             icon=new ImageView(host);
             icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -167,17 +167,17 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             }
             labels=new LinearLayout(host);
             labels.setOrientation(LinearLayout.VERTICAL);
-            labels.setPaddingRelative(dp(line?11:2),dp(line?0:5),dp(2),0);
+            labels.setPaddingRelative(dp(line?density.labelGapDp:2),dp(line?0:5),dp(2),0);
             labels.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-            name=text(titleSp,R.color.pb_text);
+            name=text(appliedTitleSp,R.color.pb_text);
             name.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
             if(!line){
                 name.setSingleLine(false);
                 name.setMaxLines(2);
             }
-            detail=text(detailSp,R.color.pb_secondary);
+            detail=text(appliedDetailSp,R.color.pb_secondary);
             detail.setSingleLine(false);
-            location=text(detailSp,R.color.pb_secondary);
+            location=text(appliedDetailSp,R.color.pb_secondary);
             location.setEllipsize(TextUtils.TruncateAt.MIDDLE);
             location.setVisibility(View.GONE);
             labels.addView(name);
@@ -206,9 +206,14 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             menu.accept(bound);return true;
         }
 
-        private void layoutRow(Tile tile,ListDensity style){
+        private void layoutRow(Tile tile,DisplayDensity style){
             tile.setPaddingRelative(dp(6),dp(style.insetDp),dp(2),dp(style.insetDp));
             tile.setMinimumHeight(dp(style.rowDp));
+        }
+
+        private void layoutGrid(Tile tile,DisplayDensity style){
+            int inset=dp(style.gridGapDp/2);
+            tile.setPaddingRelative(inset,inset,inset,inset);
         }
 
         private void placeLabels(Tile tile,boolean overlay){
@@ -236,11 +241,15 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
 
         void bind(Entry entry){
             Tile tile=(Tile)itemView;
-            if(tile.line && appliedDensity!=density){
-                appliedDensity=density;layoutRow(tile,density);
-                ViewGroup.LayoutParams size=icon.getLayoutParams();
-                size.width=dp(density.thumbnailDp);size.height=size.width;
-                icon.setLayoutParams(size);
+            if(appliedDensity!=density){
+                appliedDensity=density;
+                if(tile.line){
+                    layoutRow(tile,density);
+                    labels.setPaddingRelative(dp(density.labelGapDp),0,dp(2),0);
+                    ViewGroup.LayoutParams size=icon.getLayoutParams();
+                    size.width=dp(density.thumbnailDp);size.height=size.width;
+                    icon.setLayoutParams(size);
+                }else layoutGrid(tile,density);
             }
             ThumbnailRatio ratio=tile.line?ThumbnailRatio.SQUARE:thumbnailRatio;
             if(thumbnail!=null){
@@ -263,9 +272,10 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
                 icon.setImageDrawable(null);
                 return;
             }
-            if(appliedTitleSp!=titleSp){appliedTitleSp=titleSp;name.setTextSize(titleSp);}
-            if(appliedDetailSp!=detailSp){
-                appliedDetailSp=detailSp;detail.setTextSize(detailSp);location.setTextSize(detailSp);
+            int effectiveTitle=density.textSp(titleSp),effectiveDetail=density.textSp(detailSp);
+            if(appliedTitleSp!=effectiveTitle){appliedTitleSp=effectiveTitle;name.setTextSize(effectiveTitle);}
+            if(appliedDetailSp!=effectiveDetail){
+                appliedDetailSp=effectiveDetail;detail.setTextSize(effectiveDetail);location.setTextSize(effectiveDetail);
             }
             name.setText(entry.directory?presentation.title(source,entry.id,entry.name):entry.name);
             String metadata=metadata(entry);

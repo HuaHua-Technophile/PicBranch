@@ -9,6 +9,7 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.drawable.BitmapDrawable;
 import android.os.SystemClock;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -107,11 +108,13 @@ public final class ShelfPresentationTest {
                 assertSame(card.title,card.fields.getChildAt(1));
                 assertSame(card.location,card.fields.getChildAt(2));
                 assertNull(card.fields.getBackground());
+                assertGridStyle(card,DisplayDensity.STANDARD,16,12);
                 assertTrue(card.title.getShadowRadius()>0);
                 assertEquals(card.itemView.getWidth(),card.itemView.getHeight());
                 assertTrue(card.itemView.performClick());
                 prefs.setHomeFieldOrder(List.of(Prefs.HomeField.LOCATION,Prefs.HomeField.NAME,Prefs.HomeField.COUNT));
                 prefs.setHomeShape(ThumbnailRatio.PORTRAIT);
+                prefs.setHomeDensity(DisplayDensity.ROOMY);
                 prefs.setHomeShowLocation(false);prefs.setHomeShowCount(false);
                 prefs.setHomeShowLast(true);
                 adapter[0].configure(true);
@@ -125,6 +128,7 @@ public final class ShelfPresentationTest {
                 ShelfAlbums.AlbumHolder card=holder(list[0],0);
                 assertEquals(card.itemView.getHeight(),card.cover.getHeight());
                 assertEquals(card.itemView.getWidth(),card.cover.getWidth());
+                assertGridStyle(card,DisplayDensity.ROOMY,18,14);
                 assertSame(card.location,card.fields.getChildAt(0));
                 assertSame(card.title,card.fields.getChildAt(1));
                 assertEquals(View.GONE,card.location.getVisibility());
@@ -132,6 +136,7 @@ public final class ShelfPresentationTest {
                 assertEquals("4/12张",card.count.getText().toString());
                 assertEquals(View.VISIBLE,card.title.getVisibility());
                 prefs.setHomeShowLast(false);
+                prefs.setHomeDensity(DisplayDensity.STANDARD);
                 prefs.setHomeShape(ThumbnailRatio.CLASSIC);adapter[0].configure(true);
             });
             waitUi(lifecycle,()->{
@@ -171,7 +176,7 @@ public final class ShelfPresentationTest {
                 prefs.setHomeShows(Prefs.HomeField.SOURCE,true);
                 prefs.setHomeShows(Prefs.HomeField.RECENT,true);
                 prefs.setHomeShows(Prefs.HomeField.MODIFIED,true);
-                prefs.setHomeDensity(ListDensity.COMPACT);
+                prefs.setHomeDensity(DisplayDensity.COMPACT);
                 ((GridLayoutManager)list[0].getLayoutManager()).setSpanCount(1);
                 adapter[0].configure(false);
                 adapter[0].replace(Collections.singletonList(system),Collections.singletonList(withCover),false,false);
@@ -182,7 +187,9 @@ public final class ShelfPresentationTest {
                 ThemeDeviceTest.assertPanelLightweight(row.itemView);
                 assertSame(row.cover,((ViewGroup)row.itemView).getChildAt(0));
                 assertEquals(ImageView.ScaleType.CENTER_CROP,row.cover.getScaleType());
-                assertEquals(size(a,ListDensity.COMPACT.thumbnailDp),row.cover.getWidth());
+                assertEquals(size(a,DisplayDensity.COMPACT.thumbnailDp),row.cover.getWidth());
+                assertEquals(size(a,DisplayDensity.COMPACT.labelGapDp),row.fields.getPaddingStart());
+                assertSize(row.title,14);assertSize(row.count,11);
                 String details=row.itemView.getContentDescription().toString();
                 assertTrue(details.contains("SMB 共享"));
                 assertTrue(details.contains("最新影像 "));
@@ -195,16 +202,18 @@ public final class ShelfPresentationTest {
                 assertFalse(details.contains("系统相册"));
                 assertFalse(details.contains("SMB 共享"));
                 adapter[0].select(false);
-                prefs.setHomeDensity(ListDensity.ROOMY);
+                prefs.setHomeDensity(DisplayDensity.ROOMY);
                 adapter[0].configure(false);
             });
             waitUi(lifecycle,()->holder(list[0],0)!=null && imported.key.equals(holder(list[0],0).itemView.getTag())
-                    && holder(list[0],0).cover.getWidth()==size(context,ListDensity.ROOMY.thumbnailDp));
+                    && holder(list[0],0).cover.getWidth()==size(context,DisplayDensity.ROOMY.thumbnailDp));
             lifecycle.onActivity(a->{
                 ShelfAlbums.AlbumHolder row=holder(list[0],0);
                 assertEquals(View.GONE,row.title.getVisibility());
                 assertEquals(View.VISIBLE,row.location.getVisibility());
                 assertEquals(View.VISIBLE,row.count.getVisibility());
+                assertEquals(size(a,DisplayDensity.ROOMY.labelGapDp),row.fields.getPaddingStart());
+                assertSize(row.title,17);assertSize(row.count,14);
                 assertTrue(row.itemView.performClick());
                 assertTrue(row.itemView.performLongClick());
                 assertEquals(1,resumeCount[0]);
@@ -223,6 +232,17 @@ public final class ShelfPresentationTest {
             for(String key:new String[]{"display-preferences","image-rotations","album-reading","picture-sources"})
                 context.deleteSharedPreferences(prefix+key);
         }
+    }
+
+    private static void assertGridStyle(ShelfAlbums.AlbumHolder card,DisplayDensity density,int titleSp,int detailSp){
+        var layout=(RecyclerView.LayoutParams)card.itemView.getLayoutParams();
+        assertEquals(size(card.itemView.getContext(),density.gridGapDp/2),layout.leftMargin);
+        assertSize(card.title,titleSp);assertSize(card.count,detailSp);
+    }
+
+    private static void assertSize(android.widget.TextView view,int sp){
+        assertEquals(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,sp,view.getResources().getDisplayMetrics()),
+                view.getTextSize(),.5f);
     }
     private static int size(Context c,int dp){return Math.round(c.getResources().getDisplayMetrics().density*dp);}
     private static ShelfAlbums.AlbumHolder holder(RecyclerView list,int pos){
