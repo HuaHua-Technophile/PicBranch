@@ -445,10 +445,11 @@ public final class GalleryActivity extends BranchActivity {
         root.addView(panel,-1,-1);
         gridPane = new FrameLayout(this);
         panel.addView(gridPane,-1,-1);
-        topChrome = new GlassPane(this,0);
+        topChrome = new GlassPane(this,16,GlassPane.Layer.MEDIA_CHROME);
         topChrome.backdrop(scene);
         topChrome.setOrientation(LinearLayout.VERTICAL);
         topChrome.setClickable(true);
+        topChrome.setElevation(dp(3));
         header = new LinearLayout(this);
         header.setPadding(dp(4), dp(3), dp(6), dp(3));
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -460,7 +461,7 @@ public final class GalleryActivity extends BranchActivity {
         heading.setGravity(Gravity.CENTER_VERTICAL);
         title = text(21, R.color.pb_text);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        subhead = text(12, R.color.pb_secondary);
+        subhead = text(12, R.color.pb_text);
         heading.addView(title); heading.addView(subhead);
         header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
         action = button("刷新", () -> { if (state != null && state.scanning) catalog.cancel(key); else catalog.refresh(key); });
@@ -611,7 +612,8 @@ public final class GalleryActivity extends BranchActivity {
     // The grid and interactive overlays alone reserve space for system controls.
     private void positionChrome() {
         Insets i=controlsInsets;
-        topChrome.setPadding(i.left,i.top,i.right,0);
+        int gutter=dp(getResources().getConfiguration().screenWidthDp>=380?14:8);
+        margins(topChrome,i.left+gutter,i.top+dp(4),i.right+gutter,0);
         navigation.setPadding(i.left,0,i.right,i.bottom);
         margins(toolGlass,i.left+dp(8),i.top+dp(8),i.right+dp(8),0);
         positionBottomOverlays();
@@ -626,7 +628,9 @@ public final class GalleryActivity extends BranchActivity {
     }
     private void positionGrid() {
         if(gridPane.getVisibility()!=View.VISIBLE)return;
-        margins(gridPane,controlsInsets.left,topChrome.getHeight(),controlsInsets.right,controlsInsets.bottom);
+        margins(gridPane,controlsInsets.left,0,controlsInsets.right,controlsInsets.bottom);
+        int top=controlsInsets.top+dp(4)+Math.max(dp(58),topChrome.getHeight())+dp(2);
+        if(grid.getPaddingTop()!=top)grid.setPaddingRelative(dp(3),top,dp(3),dp(4));
     }
     private static void margins(View view,int left,int top,int right,int bottom) {
         FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)view.getLayoutParams();
@@ -964,7 +968,6 @@ public final class GalleryActivity extends BranchActivity {
             appliedViewerStyle = reading;
             int paper=ink(reading ? R.color.pb_viewer : R.color.pb_background);
             root.setBackgroundColor(paper);
-            title.setTextColor(ink(reading ? R.color.pb_on_viewer : R.color.pb_text));
             Appearance.systemBars(this, reading);
             if(reading){
                 getWindow().setStatusBarColor(Color.TRANSPARENT);

@@ -84,6 +84,7 @@ final class LibraryShelf extends LinearLayout {
     private final AlbumPresentation presentation;
     private final long coverEpoch;
     private final RecyclerView list;
+    private final GridThumbnailSpacing thumbnailEdges=new GridThumbnailSpacing();
     private final GridLayoutManager layout;
     private final ShelfAlbums adapter;
     private final Button access;
@@ -149,6 +150,7 @@ final class LibraryShelf extends LinearLayout {
             }
         });
         list.setLayoutManager(layout);
+        list.addItemDecoration(thumbnailEdges);
         list.setAdapter(adapter);
         addView(list,new LayoutParams(-1,0,1));
         if(state!=null){
@@ -204,6 +206,8 @@ final class LibraryShelf extends LinearLayout {
         adapter.configure(grid);
         int spans=grid?prefs.homeColumns():1;
         if(layout.getSpanCount()!=spans)layout.setSpanCount(spans);
+        thumbnailEdges.configure(list,grid?prefs.homeThumbnailSpacing():null);
+        updateInsets();
         restoreAnchor();
         if(requestStats && adapter.loaded())reload();
     }
@@ -339,7 +343,12 @@ final class LibraryShelf extends LinearLayout {
         boolean prompt=access.getVisibility()==VISIBLE;
         LayoutParams params=(LayoutParams)access.getLayoutParams();
         int margin=prompt?topInset:0;
-        if(params.topMargin!=margin){params.topMargin=margin;access.setLayoutParams(params);}
+        int horizontal=dp(3+("albums".equals(prefs.home())?LibraryFrame.CONTENT_GUTTER_DP:0));
+        if(params.topMargin!=margin || params.getMarginStart()!=horizontal){
+            params.topMargin=margin;
+            params.setMarginStart(horizontal);
+            access.setLayoutParams(params);
+        }
         list.setPadding(0,prompt?0:topInset,0,bottomInset);
     }
     void save(Bundle state) {

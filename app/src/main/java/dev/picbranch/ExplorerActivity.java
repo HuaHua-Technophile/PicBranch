@@ -13,6 +13,9 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import dev.picbranch.core.Entry;
@@ -37,6 +40,7 @@ public final class ExplorerActivity extends BranchActivity {
     private final ThreadPoolExecutor loader=new ThreadPoolExecutor(1,1,5,TimeUnit.SECONDS,new LinkedBlockingQueue<>());
     private final Runnable changed=this::catalogChanged;
     private final Runnable read=this::readDirectory;
+    private final GridThumbnailSpacing thumbnailEdges=new GridThumbnailSpacing();
     private Catalog catalog;
     private Prefs prefs;
     private ExplorerDisplay display;
@@ -58,6 +62,7 @@ public final class ExplorerActivity extends BranchActivity {
     private PageWindow rows;
     private CancellationSignal directoryQuery,pageQuery;
     private ExplorerChrome navigation;
+    private LinearLayout messages;
     private TextView empty,noticeTitle;
     private View noPictures;
     private int motion,restoreSequence;
@@ -67,6 +72,20 @@ public final class ExplorerActivity extends BranchActivity {
     private long emptyScanRevision=Long.MIN_VALUE;
     private boolean readPosted;
     private BackHandler back;
+
+    private final class ExplorerViewport extends FrameLayout {
+        ExplorerViewport(){super(ExplorerActivity.this);}
+        @Override protected void onMeasure(int widthSpec,int heightSpec){
+            int available=MeasureSpec.getSize(heightSpec)-getPaddingTop()-getPaddingBottom();
+            navigation.compactSearch(searching && MeasureSpec.getMode(heightSpec)!=MeasureSpec.UNSPECIFIED && available<dp(240));
+            // Reserve the measured glass height before the first row or empty state is laid out.
+            measureChildWithMargins(navigation,widthSpec,0,heightSpec,0);
+            int top=navigation.getMeasuredHeight()+dp(6);
+            if(messages.getPaddingTop()!=top)messages.setPadding(0,top,0,0);
+            updateFilePadding(top);
+            super.onMeasure(widthSpec,heightSpec);
+        }
+    }
 
     private static final class Folder {
         final String id,name;
@@ -168,18 +187,21 @@ public final class ExplorerActivity extends BranchActivity {
         visited=saved!=null && catalog.state(key)!=null;
         if(android.os.Build.VERSION.SDK_INT>=33)back=new BackHandler(this);
         Appearance.systemBars(this,false);
-        FrameLayout root=new FrameLayout(this);
+        FrameLayout root=new ExplorerViewport();
         root.setBackgroundColor(ink(R.color.pb_background));
-        root.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),
-                i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i.consumeSystemWindowInsets();});
+        ViewCompat.setOnApplyWindowInsetsListener(root,(v,insets)->{
+            Insets safe=insets.getInsets(WindowInsetsCompat.Type.systemBars()|WindowInsetsCompat.Type.displayCutout());
+            int bottom=Math.max(safe.bottom,insets.getInsets(WindowInsetsCompat.Type.ime()).bottom);
+            if(v.getPaddingLeft()!=safe.left || v.getPaddingTop()!=safe.top || v.getPaddingRight()!=safe.right || v.getPaddingBottom()!=bottom)
+                v.setPadding(safe.left,safe.top,safe.right,bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
         GlassPane.Scene scene=new GlassPane.Scene(this);
         root.addView(scene,-1,-1);
-        LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);
-        scene.addView(body,-1,-1);
         navigation=new ExplorerChrome(this,this::goBack,this::toggleMode,this::sortMenu,this::refreshScan,
                 ()->setTraversal(false),()->setTraversal(true),()->saveCover(null),this::jumpTo,this::showDisplayOptions,
                 this::startSearch,this::searchChanged,this::finishSearch);
-        body.addView(navigation,-1,-2);
+        messages=new LinearLayout(this);messages.setOrientation(LinearLayout.VERTICAL);
         LinearLayout notice=new LinearLayout(this);
         notice.setOrientation(LinearLayout.VERTICAL);
         notice.setPadding(dp(13),dp(11),dp(13),dp(11));
@@ -196,14 +218,15 @@ public final class ExplorerActivity extends BranchActivity {
         notice.addView(noticeDetail);
         LinearLayout.LayoutParams noticeSpace=new LinearLayout.LayoutParams(-1,-2);
         noticeSpace.setMargins(dp(12),dp(2),dp(12),dp(10));
-        body.addView(notice,noticeSpace);
+        messages.addView(notice,noticeSpace);
         noPictures=notice;
         empty=text(15,R.color.pb_secondary);empty.setGravity(Gravity.CENTER);empty.setSingleLine(false);
         empty.setPadding(dp(24),0,dp(24),0);
-        body.addView(empty,new LinearLayout.LayoutParams(-1,0,1));
-        files=new RecyclerView(this);files.setPadding(dp(10),dp(6),dp(10),dp(7));
+        messages.addView(empty,new LinearLayout.LayoutParams(-1,0,1));
+        files=new RecyclerView(this);
         files.setClipToPadding(false);files.setItemAnimator(null);
         layout=new GridLayoutManager(this,columns());files.setLayoutManager(layout);
+        files.addItemDecoration(thumbnailEdges);
         adapter=new ExplorerRows(this,key,presentation,()->{
             Catalog.State state=catalog.state(key);
             return state==null?0:state.generation;
@@ -217,7 +240,12 @@ public final class ExplorerActivity extends BranchActivity {
                 if(!pendingAnchor || dx!=0 || dy!=0){motion++;pendingAnchor=false;}
             }
         });
-        body.addView(files,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);
+        scene.addView(files,-1,-1);
+        scene.addView(messages,-1,-1);
+        // The glass samples the sibling Scene, so neither the toolbar nor its shadow is captured.
+        navigation.backdrop(scene);
+        root.addView(navigation,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
+        setContentView(root);
         if(searching)navigation.openSearch(searchHint(),searchQuery,false);
         newWindow();chrome();
     }
@@ -284,6 +312,7 @@ public final class ExplorerActivity extends BranchActivity {
             thumbnailSpacing=spacing;
             if(!listMode)anchor().offset=0;
         }
+        thumbnailEdges.configure(files,listMode?null:spacing);
         adapter.displayOptions(display.fields(),display.titleSp(),display.detailSp(),density,ratio,spacing,display.thumbnailOverlay());
         return rangeChanged;
     }
@@ -336,6 +365,8 @@ public final class ExplorerActivity extends BranchActivity {
         if(listMode!=preferredList){
             anchor().offset=0;
             listMode=preferredList;layout.setSpanCount(columns());adapter.listMode(listMode);
+            thumbnailEdges.configure(files,listMode?null:thumbnailSpacing);
+            updateFilePadding(files.getPaddingTop());
         }
         else adapter.notifyDataSetChanged();
         chrome();readDirectory();
@@ -610,9 +641,21 @@ public final class ExplorerActivity extends BranchActivity {
         jumpTo(trail.size()-2);
     }
     private int columns(){return listMode?1:thumbnailColumns;}
+    private void updateFilePadding(int top){
+        int side=listMode?dp(10):0,bottom=dp(7);
+        if(!listMode){
+            float density=getResources().getDisplayMetrics().density;
+            int seam=thumbnailSpacing.pixels(density);
+            bottom=Math.max(0,thumbnailSpacing.edgePixels(density)-(seam-seam/2));
+        }
+        if(files.getPaddingLeft()!=side || files.getPaddingTop()!=top || files.getPaddingBottom()!=bottom)
+            files.setPadding(side,top,side,bottom);
+    }
     private void toggleMode(){
         remember();listMode=!listMode;prefs.setExplorerGrid(listMode?"list":"grid");
-        layout.setSpanCount(columns());adapter.listMode(listMode);chrome();
+        layout.setSpanCount(columns());adapter.listMode(listMode);
+        thumbnailEdges.configure(files,listMode?null:thumbnailSpacing);
+        updateFilePadding(files.getPaddingTop());chrome();
         if(rows.size()>0)restoreAfterLayout(anchor().position,0);
     }
     private void chrome(){
@@ -638,6 +681,7 @@ public final class ExplorerActivity extends BranchActivity {
         empty.setText(readFailed?failure:filtering?(resolved?"没有匹配的项目":"正在搜索…")
                 :incomplete?message:scanning||!resolved?"正在读取目录…":"此文件夹暂无可显示的项目");
         empty.setVisibility(n==0 && !showNotice?View.VISIBLE:View.GONE);
+        messages.setVisibility(n==0 || showNotice?View.VISIBLE:View.GONE);
         files.setVisibility(n==0?View.GONE:View.VISIBLE);
         files.setContentDescription(listMode?"资源管理器列表":"资源管理器缩略图");
     }

@@ -232,7 +232,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             appliedSpacing=thumbnailSpacing;
             int gap=thumbnailSpacing.pixels(host.getResources().getDisplayMetrics().density);
             int leading=gap/2,trailing=gap-leading;
-            tile.setPaddingRelative(leading,leading,trailing,trailing);
+            tile.setPaddingRelative(0,leading,0,trailing);
             ((GradientDrawable)thumbnail.getBackground()).setCornerRadius(dp(thumbnailSpacing.cornerDp));
             thumbnail.invalidateOutline();
         }

@@ -3,6 +3,7 @@ package dev.picbranch;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.RectF;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -140,8 +141,10 @@ public final class HomeSearchDeviceTest {
                 float density=a.getResources().getDisplayMetrics().density;
                 int target=Math.round(48*density);
                 ImageButton[] actions=new ImageButton[6];
+                int[] icons={R.drawable.ic_home_grid,R.drawable.ic_home_list,R.drawable.ic_home_sort,
+                        R.drawable.ic_home_display,R.drawable.ic_home_add,R.drawable.ic_search};
                 for(int i=0;i<actions.length;i++){
-                    actions[i]=a.iconButton(R.drawable.ic_search,"动作 "+i,()->{});
+                    actions[i]=a.iconButton(icons[i],"动作 "+i,()->{});
                     frame.header.addView(actions[i],new LinearLayout.LayoutParams(target,target));
                 }
                 frame.title("图枝",actions.length);
@@ -152,11 +155,16 @@ public final class HomeSearchDeviceTest {
                     frame.measure(w,h);
                     frame.layout(0,0,width,height);
                 }
-                for(View action:actions){
+                int iconSize=target-2*Math.round(12*density);
+                for(ImageButton action:actions){
                     assertEquals(target,action.getWidth());
                     assertEquals(target,action.getHeight());
                     assertTrue(action.getLeft()>=frame.header.getPaddingLeft());
                     assertTrue(action.getRight()<=frame.header.getWidth()-frame.header.getPaddingRight());
+                    RectF glyph=new RectF(0,0,action.getDrawable().getIntrinsicWidth(),action.getDrawable().getIntrinsicHeight());
+                    action.getImageMatrix().mapRect(glyph);
+                    assertEquals(iconSize,glyph.width(),1f);
+                    assertEquals(iconSize,glyph.height(),1f);
                 }
             });
         }

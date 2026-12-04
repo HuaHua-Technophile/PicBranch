@@ -16,12 +16,14 @@ import java.util.function.IntConsumer;
 
 /** Shared library background and glass chrome for the tabs and the reader's settings entry. */
 final class LibraryFrame extends FrameLayout {
+    static final int CONTENT_GUTTER_DP=12;
     final FrameLayout content,chrome;
     final GlassPane header;
     private final GlassPane.Scene scene;
     private final ImageView mark;
     private final TextView title;
     private boolean searching;
+    private boolean fullWidthContent;
     private int actionSlots;
 
     LibraryFrame(Activity host,String heading) {
@@ -42,7 +44,7 @@ final class LibraryFrame extends FrameLayout {
         scene=new GlassPane.Scene(host);
         viewport.addView(scene,-1,-1);
         content=swipePage==null?new CappedFrame():new SwipeContent(swipePage);
-        content.setPadding(dp(12),0,dp(12),0);
+        content.setPadding(dp(CONTENT_GUTTER_DP),0,dp(CONTENT_GUTTER_DP),0);
         scene.addView(content,new LayoutParams(-1,-1,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
         chrome=new CappedFrame();
         int screenWidth=getResources().getConfiguration().screenWidthDp;
@@ -90,6 +92,12 @@ final class LibraryFrame extends FrameLayout {
         searching=value;
         updateBrand();
     }
+    void contentFullWidth(boolean fullWidth){
+        if(fullWidthContent==fullWidth)return;
+        fullWidthContent=fullWidth;
+        int gutter=fullWidth?0:dp(CONTENT_GUTTER_DP);
+        content.setPadding(gutter,0,gutter,0);
+    }
     private void updateBrand(){
         int screenWidth=getResources().getConfiguration().screenWidthDp;
         int width=header.getWidth();
@@ -128,7 +136,8 @@ final class LibraryFrame extends FrameLayout {
     private class CappedFrame extends FrameLayout {
         CappedFrame(){super(LibraryFrame.this.getContext());}
         @Override protected void onMeasure(int width,int height){
-            int available=Math.min(MeasureSpec.getSize(width),dp(720));
+            int available=MeasureSpec.getSize(width);
+            if(this!=content || !fullWidthContent)available=Math.min(available,dp(720));
             super.onMeasure(MeasureSpec.makeMeasureSpec(available,MeasureSpec.EXACTLY),height);
         }
     }

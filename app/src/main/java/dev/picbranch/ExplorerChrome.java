@@ -12,8 +12,6 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
-import android.widget.ImageButton;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.core.view.OneShotPreDrawListener;
@@ -34,12 +32,14 @@ final class ExplorerChrome extends LinearLayout {
 
     private final BranchActivity host;
     private final IntConsumer jump;
+    private final GlassPane pane;
     private final TextView folderScope,traversalScope,status;
-    private final ImageButton backButton,layout,sort,refresh,searchButton;
-    private final HorizontalScrollView pathScroll;
-    private final LinearLayout toolbar,path,scopes,coverActions;
+    private final ChromeIconButton backButton,layout,sort,refresh,searchButton;
+    private final HorizontalScrollView toolbarScroll,pathScroll;
+    private final LinearLayout path,scopes,coverActions;
     private final TopSearch search;
     private Model previous;
+    private boolean compactSearch;
 
     ExplorerChrome(BranchActivity host,Runnable back,Runnable toggleLayout,Runnable sortOrder,Runnable refreshScan,
                    Runnable folders,Runnable traversal,Runnable reset,IntConsumer jump,Runnable displayOptions,
@@ -48,31 +48,46 @@ final class ExplorerChrome extends LinearLayout {
         this.host=host;
         this.jump=jump;
         setOrientation(VERTICAL);
-        setBackgroundColor(host.ink(R.color.pb_surface));
+        setGravity(Gravity.CENTER_HORIZONTAL);
+        setClipChildren(false);
+        setClipToPadding(false);
+        setPaddingRelative(dp(8),dp(4),dp(8),0);
+
+        pane=new GlassPane(host,18,GlassPane.Layer.MEDIA_CHROME);
+        pane.setOrientation(VERTICAL);
+        pane.setElevation(dp(3));
+        addView(pane,new LayoutParams(-1,-2));
 
         FrameLayout controls=new FrameLayout(host);
         controls.setMinimumHeight(dp(56));
-        toolbar=new LinearLayout(host);
+        LinearLayout toolbar=new LinearLayout(host);
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
         toolbar.setMinimumHeight(dp(56));
-        toolbar.setPaddingRelative(dp(8),0,dp(8),0);
-        backButton=icon(R.drawable.ic_explorer_back,"返回",back);
-        toolbar.addView(backButton,dp(48),dp(48));
-        toolbar.addView(new View(host),new LayoutParams(0,0,1));
-        searchButton=icon(R.drawable.ic_search,"搜索",openSearch);
-        toolbar.addView(searchButton,dp(48),dp(48));
-        layout=icon(R.drawable.ic_home_list,"切换为文件列表",toggleLayout);
-        sort=icon(R.drawable.ic_home_sort,"排序",sortOrder);
-        refresh=icon(R.drawable.ic_explorer_refresh,"刷新",refreshScan);
-        toolbar.addView(layout,dp(48),dp(48));
-        toolbar.addView(sort,dp(48),dp(48));
-        toolbar.addView(refresh,dp(48),dp(48));
-        toolbar.addView(icon(R.drawable.ic_home_display,ExplorerDisplayOptions.TITLE,displayOptions),dp(48),dp(48));
-        controls.addView(toolbar,new FrameLayout.LayoutParams(-1,-2));
+        toolbar.setPaddingRelative(dp(4),0,dp(4),0);
+        backButton=new ChromeIconButton(host,R.drawable.ic_explorer_back,"返回",back);
+        searchButton=new ChromeIconButton(host,R.drawable.ic_search,"搜索",openSearch);
+        layout=new ChromeIconButton(host,R.drawable.ic_home_list,"切换为文件列表",toggleLayout);
+        sort=new ChromeIconButton(host,R.drawable.ic_home_sort,"排序",sortOrder);
+        refresh=new ChromeIconButton(host,R.drawable.ic_explorer_refresh,"刷新",refreshScan);
+        ChromeIconButton display=new ChromeIconButton(host,R.drawable.ic_home_display,ExplorerDisplayOptions.TITLE,displayOptions);
+        int target=dp(ChromeIconButton.TARGET_DP);
+        for(ChromeIconButton action:new ChromeIconButton[]{backButton,searchButton,layout,sort,refresh,display})
+            toolbar.addView(action,new LinearLayout.LayoutParams(target,target,1));
+        toolbarScroll=new HorizontalScrollView(host){
+            @Override public boolean shouldDelayChildPressedState(){return toolbar.getWidth()>getWidth();}
+        };
+        toolbarScroll.setFillViewport(true);
+        toolbarScroll.setFocusable(false);
+        toolbarScroll.setHorizontalScrollBarEnabled(false);
+        toolbarScroll.setHorizontalFadingEdgeEnabled(true);
+        toolbarScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        toolbarScroll.addView(toolbar,new HorizontalScrollView.LayoutParams(-2,-2));
+        controls.addView(toolbarScroll,new FrameLayout.LayoutParams(-1,-2));
         search=new TopSearch(host,onQuery,closeSearch);
+        search.setPaddingRelative(dp(4),0,dp(4),0);
         search.setVisibility(GONE);
         controls.addView(search,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER_VERTICAL));
-        addView(controls,new LayoutParams(-1,-2));
+        pane.addView(controls,new LayoutParams(-1,-2));
 
         pathScroll=new HorizontalScrollView(host);
         pathScroll.setVisibility(GONE);
@@ -83,15 +98,15 @@ final class ExplorerChrome extends LinearLayout {
         path=new LinearLayout(host);
         path.setGravity(Gravity.CENTER_VERTICAL);
         pathScroll.addView(path,new HorizontalScrollView.LayoutParams(-2,-2));
-        addView(pathScroll,new LayoutParams(-1,-2));
+        pane.addView(pathScroll,new LayoutParams(-1,-2));
 
         scopes=new LinearLayout(host);
         scopes.setGravity(Gravity.CENTER_VERTICAL);
-        scopes.setBackground(surface(host.ink(R.color.pb_background),14,true));
+        scopes.setBackground(GlassPane.surface(host,14,GlassPane.Layer.CONTROL));
         scopes.setPadding(dp(3),dp(3),dp(3),dp(3));
         LayoutParams switchSpace=new LayoutParams(-1,-2);
         switchSpace.setMargins(dp(12),dp(4),dp(12),0);
-        addView(scopes,switchSpace);
+        pane.addView(scopes,switchSpace);
         folderScope=action("按文件夹",folders);
         traversalScope=action("遍历图片",traversal);
         scopes.addView(folderScope,new LayoutParams(0,-2,1));
@@ -107,18 +122,43 @@ final class ExplorerChrome extends LinearLayout {
         coverActions.addView(coverTitle,new LayoutParams(0,-2,1));
         TextView resetCover=action("恢复默认",reset);
         resetCover.setTextColor(host.ink(R.color.pb_accent));
-        resetCover.setBackground(ripple(Color.TRANSPARENT,10,false));
+        resetCover.setBackground(ripple(false));
         coverActions.addView(resetCover,-2,-2);
-        addView(coverActions,-1,-2);
+        pane.addView(coverActions,-1,-2);
 
-        status=label(12,R.color.pb_secondary);
+        status=label(12,R.color.pb_text);
         status.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
-        status.setPaddingRelative(dp(16),dp(7),dp(16),dp(8));
-        addView(status,new LayoutParams(-1,-2));
-        View divider=new View(host);
-        divider.setBackgroundColor(host.ink(R.color.pb_divider));
-        divider.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        addView(divider,new LayoutParams(-1,dp(1)));
+        status.setSingleLine(true);
+        status.setEllipsize(TextUtils.TruncateAt.END);
+        status.setPaddingRelative(dp(16),dp(5),dp(16),dp(8));
+        pane.addView(status,new LayoutParams(-1,-2));
+    }
+
+    void backdrop(GlassPane.Scene scene){pane.backdrop(scene);}
+
+    void compactSearch(boolean compact){
+        if(compactSearch==compact)return;
+        compactSearch=compact;
+        if(previous!=null)updateAuxiliaryVisibility(previous);
+    }
+
+    private void updateAuxiliaryVisibility(Model model){
+        boolean showPath=!compactSearch && model.crumbs().size()>1;
+        if(showPath && pathScroll.getVisibility()!=VISIBLE)scrollToCurrentPath();
+        pathScroll.setVisibility(showPath?VISIBLE:GONE);
+        scopes.setVisibility(!compactSearch && model.scopeVisible()?VISIBLE:GONE);
+        coverActions.setVisibility(!compactSearch && model.pickingCover()?VISIBLE:GONE);
+        status.setVisibility(!compactSearch && !model.status().isEmpty()?VISIBLE:GONE);
+    }
+
+    @Override protected void onMeasure(int width,int height){
+        if(MeasureSpec.getMode(width)!=MeasureSpec.UNSPECIFIED){
+            int available=MeasureSpec.getSize(width);
+            int gutter=dp(available>=dp(380)?14:available>=dp(320)?8:4);
+            if(getPaddingStart()!=gutter)setPaddingRelative(gutter,dp(4),gutter,0);
+            pane.getLayoutParams().width=Math.max(0,Math.min(dp(560),available-2*gutter));
+        }
+        super.onMeasure(width,height);
     }
 
     void render(Model model) {
@@ -135,10 +175,6 @@ final class ExplorerChrome extends LinearLayout {
             refresh.setImageResource(model.scanning()?R.drawable.ic_explorer_close:R.drawable.ic_explorer_refresh);
             describe(refresh,model.scanning()?"取消扫描":"刷新");
         }
-        if(before==null || model.scopeVisible()!=before.scopeVisible())
-            scopes.setVisibility(model.scopeVisible()?VISIBLE:GONE);
-        if(before==null || model.pickingCover()!=before.pickingCover())
-            coverActions.setVisibility(model.pickingCover()?VISIBLE:GONE);
         if(before==null || model.traversing()!=before.traversing()){
             select(folderScope,!model.traversing());
             select(traversalScope,model.traversing());
@@ -163,18 +199,18 @@ final class ExplorerChrome extends LinearLayout {
             path.getChildAt(path.getChildCount()-1).setClickable(model.traversing());
         if(before==null || !model.status().equals(before.status())){
             status.setText(model.status());
-            status.setVisibility(model.status().isEmpty()?GONE:VISIBLE);
         }
+        updateAuxiliaryVisibility(model);
     }
 
     void openSearch(String hint,String query,boolean focus){
-        toolbar.setVisibility(GONE);
+        toolbarScroll.setVisibility(GONE);
         search.open(hint,query,focus);
     }
     void closeSearch(){
         boolean restoreFocus=search.hasFocus() && !search.isInTouchMode();
         search.close();
-        toolbar.setVisibility(VISIBLE);
+        toolbarScroll.setVisibility(VISIBLE);
         if(restoreFocus)searchButton.requestFocus();
     }
     String query(){return search.query();}
@@ -183,14 +219,13 @@ final class ExplorerChrome extends LinearLayout {
         boolean restoreFocus=path.hasFocus();
         path.removeAllViews();
         int count=model.crumbs().size();
-        pathScroll.setVisibility(count>1?VISIBLE:GONE);
         if(count<=1){
             if(restoreFocus)backButton.requestFocus();
             return;
         }
         for(int i=0;i<count;i++){
             if(i>0){
-                TextView divider=label(16,R.color.pb_secondary);
+                TextView divider=label(16,R.color.pb_text);
                 divider.setText("/");
                 divider.setGravity(Gravity.CENTER);
                 divider.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -205,15 +240,20 @@ final class ExplorerChrome extends LinearLayout {
             crumb.setEllipsize(TextUtils.TruncateAt.MIDDLE);
             crumb.setTooltipText(folder);
             crumb.setContentDescription(current?"当前位置，"+folder:"返回 "+folder);
-            crumb.setTextColor(host.ink(current?R.color.pb_text:R.color.pb_secondary));
+            crumb.setTextColor(host.ink(R.color.pb_text));
             crumb.setTypeface(Typeface.DEFAULT,current?Typeface.BOLD:Typeface.NORMAL);
-            crumb.setBackground(ripple(Color.TRANSPARENT,10,false));
+            crumb.setBackground(pathRipple());
+            crumb.setShadowLayer(dp(1),0,0,Appearance.light(host)?0xbfffffff:0xc2000000);
             path.addView(crumb,new LayoutParams(-2,-2));
             if(current){
                 if(restoreFocus)crumb.requestFocus();
                 if(transition)emphasize(crumb);
             }
         }
+        if(pathScroll.getVisibility()==VISIBLE)scrollToCurrentPath();
+    }
+
+    private void scrollToCurrentPath(){
         OneShotPreDrawListener.add(pathScroll,
                 ()->pathScroll.scrollTo(getLayoutDirection()==LAYOUT_DIRECTION_RTL?0:path.getWidth(),0));
     }
@@ -221,26 +261,13 @@ final class ExplorerChrome extends LinearLayout {
     private void select(TextView action,boolean selected){
         action.setSelected(selected);
         action.setTypeface(Typeface.DEFAULT,selected?Typeface.BOLD:Typeface.NORMAL);
-        action.setBackground(ripple(selected?host.ink(R.color.pb_soft):Color.TRANSPARENT,10,selected));
+        action.setBackground(ripple(selected));
     }
 
     private static void emphasize(View control){
         if(!ValueAnimator.areAnimatorsEnabled())return;
         control.setAlpha(.72f);
         control.animate().alpha(1f).setDuration(140).start();
-    }
-
-    private ImageButton icon(int resource,String name,Runnable action){
-        ImageButton button=new ImageButton(host);
-        button.setPadding(dp(12),dp(12),dp(12),dp(12));
-        button.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        button.setImageResource(resource);
-        button.setImageTintList(ColorStateList.valueOf(host.ink(R.color.pb_accent)));
-        button.setBackground(ripple(Color.TRANSPARENT,12,false));
-        button.setFocusable(true);
-        button.setOnClickListener(v->action.run());
-        describe(button,name);
-        return button;
     }
 
     private static void describe(View button,String label){
@@ -273,16 +300,20 @@ final class ExplorerChrome extends LinearLayout {
         return view;
     }
 
-    private RippleDrawable ripple(int tone,int radius,boolean border){
+    private RippleDrawable ripple(boolean selected){
         return new RippleDrawable(ColorStateList.valueOf(host.ink(R.color.pb_ripple)),
-                surface(tone,radius,border),surface(Color.WHITE,radius,false));
+                selected?GlassPane.surface(host,10,GlassPane.Layer.SELECTED):null,surface(Color.WHITE));
     }
 
-    private GradientDrawable surface(int tone,int radius,boolean border){
+    private RippleDrawable pathRipple(){
+        return new RippleDrawable(ColorStateList.valueOf(host.ink(R.color.pb_ripple)),
+                surface(Color.TRANSPARENT),surface(Color.WHITE));
+    }
+
+    private GradientDrawable surface(int tone){
         GradientDrawable shape=new GradientDrawable();
         shape.setColor(tone);
-        shape.setCornerRadius(dp(radius));
-        if(border)shape.setStroke(dp(1),host.ink(R.color.pb_divider));
+        shape.setCornerRadius(dp(10));
         return shape;
     }
 

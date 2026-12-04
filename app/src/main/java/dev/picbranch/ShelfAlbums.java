@@ -374,10 +374,10 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             appliedColumns=columns;
             RecyclerView.LayoutParams cell=(RecyclerView.LayoutParams)itemView.getLayoutParams();
             int gap=tiled?spacing.pixels(host.getResources().getDisplayMetrics().density):0;
-            int leading=tiled?gap/2:dp(3),trailing=tiled?gap-leading:leading;
-            cell.setMarginStart(leading);cell.setMarginEnd(trailing);
-            cell.topMargin=tiled?leading:dp(density.insetDp);
-            cell.bottomMargin=tiled?trailing:cell.topMargin;
+            int horizontal=tiled?0:dp(3);
+            cell.setMarginStart(horizontal);cell.setMarginEnd(horizontal);
+            cell.topMargin=tiled?gap/2:dp(density.insetDp);
+            cell.bottomMargin=tiled?gap-cell.topMargin:cell.topMargin;
             itemView.setLayoutParams(cell);
             boolean narrow=tiled && columns>=3;
             int detailBase=narrow?10:12;
@@ -430,6 +430,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     @Override public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent,int type) {
         if(type==HIDDEN_ACTION){
             FrameLayout row=new FrameLayout(host);
+            row.setLayoutParams(new RecyclerView.LayoutParams(-1,-2));
             Button hidden=new Button(host,null,android.R.attr.borderlessButtonStyle);
             hidden.setTextColor(color(R.color.pb_accent));hidden.setAllCaps(false);
             hidden.setOnClickListener(v->actions.hiddenAlbums());
@@ -455,6 +456,12 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             return;
         }
         TextView label=((LabelHolder)holder).label;
+        RecyclerView.LayoutParams params=(RecyclerView.LayoutParams)holder.itemView.getLayoutParams();
+        int margin=dp((grid?LibraryFrame.CONTENT_GUTTER_DP:0)+(holder.getItemViewType()==NOTICE?3:0));
+        if(params.getMarginStart()!=margin || params.getMarginEnd()!=margin){
+            params.setMarginStart(margin);params.setMarginEnd(margin);
+            holder.itemView.setLayoutParams(params);
+        }
         boolean sys=showSystem;
         if(holder.getItemViewType()==HIDDEN_ACTION){
             label.setText(showingHidden?"返回系统相册":"已隐藏 ("+hiddenCount+")");

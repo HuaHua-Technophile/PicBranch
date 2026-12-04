@@ -109,10 +109,40 @@ public final class ExplorerNavigationTest {
                 try(ActivityScenario<ExplorerActivity> screen=ActivityScenario.launch(new Intent(ctx,ExplorerActivity.class)
                         .putExtra("key",key).putExtra("label","测试画册").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))){
                     await(screen,"根目录与图片",a->recycler(a).getAdapter().getItemCount()==155 && action(a,"B层，文件夹")!=null);
+                    await(screen,"首行初始位于悬浮栏下方",a->firstRowBelowChrome(a,true));
+                    screen.onActivity(a->{
+                        RecyclerView list=recycler(a);
+                        ExplorerChrome chrome=chrome(a);
+                        assertNotSame("玻璃与文件独立叠放",chrome.getParent(),list.getParent());
+                        assertFalse("滚动时允许内容进入顶栏背后",list.getClipToPadding());
+                        list.scrollBy(0,toDp(list,24));
+                    });
+                    await(screen,"滚动时首行进入悬浮栏后方",a->firstRowBelowChrome(a,false));
+                    screen.onActivity(a->((GridLayoutManager)recycler(a).getLayoutManager()).scrollToPositionWithOffset(0,0));
+                    await(screen,"回到顶部时保留首行间距",a->firstRowBelowChrome(a,true));
                     screen.onActivity(a->assertNull("根目录收起路径栏",action(a,"当前位置，测试画册")));
                     screen.onActivity(a->assertTrue(action(a,"B层，文件夹").performClick()));
                     await(screen,"子目录",a->recycler(a).getAdapter().getItemCount()==2 &&
                             action(a,"同名.png，图片")!=null && action(a,"下级，文件夹")!=null);
+                    screen.onActivity(a->{
+                        View viewport=(View)chrome(a).getParent();
+                        int width=View.MeasureSpec.makeMeasureSpec(viewport.getWidth(),View.MeasureSpec.EXACTLY);
+                        int previousHeight=viewport.getHeight();
+                        assertTrue(action(a,"搜索").performClick());
+                        // Use the same measured space that a short split window or landscape IME leaves.
+                        int verticalInsets=viewport.getPaddingTop()+viewport.getPaddingBottom();
+                        viewport.measure(width,View.MeasureSpec.makeMeasureSpec(verticalInsets+toDp(viewport,200),View.MeasureSpec.EXACTLY));
+                        assertNotNull("搜索框和退出始终可达",action(a,"关闭搜索"));
+                        assertNull(action(a,"当前位置，B层"));
+                        assertNull(action(a,"按文件夹"));
+                        viewport.measure(width,View.MeasureSpec.makeMeasureSpec(
+                                Math.max(previousHeight,verticalInsets+toDp(viewport,300)),View.MeasureSpec.EXACTLY));
+                        assertNotNull("恢复空间后路径重新显示",action(a,"当前位置，B层"));
+                        assertNotNull(action(a,"按文件夹"));
+                        a.onBackPressed();
+                        viewport.requestLayout();
+                    });
+                    await(screen,"收起搜索后保留原有子目录",a->action(a,"搜索")!=null && action(a,"同名.png，图片")!=null);
                     openAndCheckScope(screen,"同名.png，图片",branch+";photo",branch,true,1);
                     await(screen,"从普通看图返回原文件夹",a->a.hasWindowFocus() && action(a,"下级，文件夹")!=null);
                     screen.onActivity(a->assertTrue(action(a,"下级，文件夹").performClick()));
@@ -371,9 +401,26 @@ public final class ExplorerNavigationTest {
         View tile=action(activity,"风景.png，图片");
         if(tile==null)return false;
         TextView name=fileLabel(tile,"风景.png");
-        int gap=spacing.pixels(activity.getResources().getDisplayMetrics().density);
-        return name!=null && textSizeIs(name,titleSp) && tile.getPaddingStart()+tile.getPaddingEnd()==gap
-                && tile.getPaddingTop()+tile.getPaddingBottom()==gap;
+        float density=activity.getResources().getDisplayMetrics().density;
+        int gap=spacing.pixels(density);
+        return name!=null && textSizeIs(name,titleSp) && tile.getPaddingTop()+tile.getPaddingBottom()==gap
+                && gridEdgesAndSeams(recycler(activity),spacing.edgePixels(density),gap);
+    }
+
+    private static boolean gridEdgesAndSeams(RecyclerView list,int edge,int gap){
+        if(list.isLayoutRequested() || list.getPaddingLeft()!=0 || list.getPaddingRight()!=0)return false;
+        int columns=((GridLayoutManager)list.getLayoutManager()).getSpanCount();
+        int expectedStart=edge,lastEnd=0;
+        for(int column=0;column<columns;column++){
+            RecyclerView.ViewHolder holder=list.findViewHolderForAdapterPosition(column);
+            if(holder==null)return false;
+            View tile=holder.itemView;
+            int start=list.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL?list.getWidth()-tile.getRight():tile.getLeft();
+            if(start!=expectedStart || tile.getPaddingStart()!=0 || tile.getPaddingEnd()!=0)return false;
+            lastEnd=start+tile.getWidth();
+            expectedStart=lastEnd+gap;
+        }
+        return list.getWidth()-lastEnd==edge;
     }
 
     private static TextView fileLabel(View tile,String filename){
@@ -500,6 +547,17 @@ public final class ExplorerNavigationTest {
     }
     private static Entry file(String id,String name,int size){return new Entry(id,name,"image/png",false,size,7);}
     private static RecyclerView recycler(ExplorerActivity a){return (RecyclerView)find(a.getWindow().getDecorView(),v->v instanceof RecyclerView);}
+    private static ExplorerChrome chrome(ExplorerActivity a){return (ExplorerChrome)find(a.getWindow().getDecorView(),v->v instanceof ExplorerChrome);}
+    private static boolean firstRowBelowChrome(ExplorerActivity activity,boolean expected){
+        RecyclerView list=recycler(activity);
+        RecyclerView.ViewHolder first=list.findViewHolderForAdapterPosition(0);
+        ExplorerChrome chrome=chrome(activity);
+        if(first==null || !chrome.isLaidOut() || list.isLayoutRequested())return false;
+        int[] item=new int[2],bar=new int[2];
+        first.itemView.getLocationOnScreen(item);chrome.getLocationOnScreen(bar);
+        boolean below=item[1]>=bar[1]+chrome.getHeight();
+        return below==expected && item[1]+first.itemView.getHeight()>bar[1]+chrome.getHeight();
+    }
     private static int firstVisible(ExplorerActivity a){
         return ((GridLayoutManager)recycler(a).getLayoutManager()).findFirstVisibleItemPosition();
     }

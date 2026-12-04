@@ -13,6 +13,7 @@ enum ThumbnailSpacing {
     }
 
     int pixels(float density){return gapDp==0?1:Math.max(1,Math.round(gapDp*density));}
+    int edgePixels(float density){return this==NONE?0:pixels(density);}
 
     static ThumbnailSpacing saved(String name){
         for(ThumbnailSpacing spacing:values())if(spacing.name().equals(name))return spacing;

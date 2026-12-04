@@ -69,6 +69,7 @@ public final class ShelfPresentationTest {
                 .putBoolean("overlay."+imported.key,false).apply();
         ShelfAlbums[] adapter={null};
         RecyclerView[] list={null};
+        GridThumbnailSpacing edges=new GridThumbnailSpacing();
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> lifecycle=ActivityScenario.launch(SettingsActivity.class)){
             lifecycle.onActivity(a->{
@@ -84,6 +85,8 @@ public final class ShelfPresentationTest {
                     public int getSpanSize(int position){return adapter[0].isAlbum(position)?1:layout.getSpanCount();}
                 });
                 list[0].setLayoutManager(layout);list[0].setAdapter(adapter[0]);
+                list[0].addItemDecoration(edges);
+                edges.configure(list[0],prefs.homeThumbnailSpacing());
                 a.setContentView(list[0]);
                 adapter[0].configure(true);
                 adapter[0].replace(Collections.singletonList(system),Collections.singletonList(imported),false,false);
@@ -116,6 +119,7 @@ public final class ShelfPresentationTest {
                 prefs.setHomeShape(ThumbnailRatio.PORTRAIT);
                 prefs.setHomeDensity(DisplayDensity.ROOMY);
                 prefs.setHomeThumbnailSpacing(ThumbnailSpacing.NONE);
+                edges.configure(list[0],prefs.homeThumbnailSpacing());
                 prefs.setHomeShowLocation(false);prefs.setHomeShowCount(false);
                 prefs.setHomeShowLast(true);
                 adapter[0].configure(true);
@@ -139,6 +143,7 @@ public final class ShelfPresentationTest {
                 prefs.setHomeShowLast(false);
                 prefs.setHomeDensity(DisplayDensity.STANDARD);
                 prefs.setHomeThumbnailSpacing(ThumbnailSpacing.STANDARD);
+                edges.configure(list[0],prefs.homeThumbnailSpacing());
                 prefs.setHomeShape(ThumbnailRatio.CLASSIC);adapter[0].configure(true);
             });
             waitUi(lifecycle,()->{
@@ -181,6 +186,7 @@ public final class ShelfPresentationTest {
                 prefs.setHomeFieldOrder(Prefs.HomeField.orderFrom("SOURCE,COUNT,LOCATION,NAME,MODIFIED,RECENT"));
                 prefs.setHomeDensity(DisplayDensity.COMPACT);
                 ((GridLayoutManager)list[0].getLayoutManager()).setSpanCount(1);
+                edges.configure(list[0],null);
                 adapter[0].configure(false);
                 adapter[0].replace(Collections.singletonList(system),Collections.singletonList(withCover),false,false);
             });
@@ -254,7 +260,15 @@ public final class ShelfPresentationTest {
 
     private static void assertGridStyle(ShelfAlbums.AlbumHolder card,ThumbnailSpacing spacing,int titleSp,int detailSp){
         var layout=(RecyclerView.LayoutParams)card.itemView.getLayoutParams();
-        assertEquals(spacing.pixels(card.itemView.getResources().getDisplayMetrics().density),layout.getMarginStart()+layout.getMarginEnd());
+        View tile=card.itemView;
+        float density=tile.getResources().getDisplayMetrics().density;
+        assertEquals(0,layout.getMarginStart()+layout.getMarginEnd());
+        assertEquals(spacing.pixels(density),layout.topMargin+layout.bottomMargin);
+        RecyclerView parent=(RecyclerView)tile.getParent();
+        int outer=spacing.edgePixels(density);
+        if(parent.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL)
+            assertEquals(outer,parent.getWidth()-parent.getPaddingRight()-tile.getRight());
+        else assertEquals(outer,tile.getLeft()-parent.getPaddingLeft());
         assertSize(card.title,titleSp);assertSize(card.count,detailSp);
     }
 

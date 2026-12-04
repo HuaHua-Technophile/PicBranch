@@ -37,6 +37,7 @@ import java.util.WeakHashMap;
 public class GlassPane extends LinearLayout {
     public enum Layer {
         CHROME(.23f,.30f,.54f,.60f),
+        MEDIA_CHROME(.67f,.72f,.77f,.80f),
         DOCK(.17f,.24f,.48f,.56f),
         DIALOG(.36f,.39f,.62f,.65f),
         PANEL(.32f,.33f),
@@ -79,7 +80,7 @@ public class GlassPane extends LinearLayout {
         super(context);
         radius=dp(context,radiusDp);
         dock=layer==Layer.DOCK;
-        boolean chrome=layer==Layer.CHROME;
+        boolean chrome=layer==Layer.CHROME || layer==Layer.MEDIA_CHROME;
         blurRadius=dp(context,dock?13:chrome?11:15);
         refraction=dp(context,dock?8:radiusDp>0?4:0);
         bendWidth=dp(context,dock?16:10);
@@ -185,7 +186,7 @@ public class GlassPane extends LinearLayout {
         panel.setCornerRadius(dp(context,radiusDp));
         int rim=selected?accent:ColorUtils.blendARGB(
                 Appearance.color(context,R.color.pb_divider),light?Color.WHITE:accent,light?.47f:.16f);
-        int rimAlpha=selected?216:layer==Layer.DOCK||layer==Layer.CHROME?84:128;
+        int rimAlpha=selected?216:layer==Layer.DOCK||layer==Layer.CHROME||layer==Layer.MEDIA_CHROME?84:128;
         panel.setStroke(dp(context,selected?2:1),ColorUtils.setAlphaComponent(rim,rimAlpha));
         return panel;
     }

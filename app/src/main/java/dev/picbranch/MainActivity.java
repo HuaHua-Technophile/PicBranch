@@ -5,10 +5,7 @@ import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.Build;
@@ -48,6 +45,7 @@ public final class MainActivity extends BranchActivity {
     private ImageButton searchButton;
     private TopSearch topSearch;
     private boolean searching;
+    private boolean homeGrid;
     private HeaderActionMotion headerMotion;
     private LibraryFrame frame;
     private HomeNavigation navigation;
@@ -166,6 +164,7 @@ public final class MainActivity extends BranchActivity {
             page.setAlpha(1);page.setTranslationX(0);
             page.setVisibility(page==activePage?View.VISIBLE:View.GONE);
         }
+        frame.contentFullWidth(albums&&homeGrid);
         headerMotion.select(value,direction,animate);
         frame.title(value==HomeNavigation.SETTINGS?"设置":value==HomeNavigation.HISTORY?"看图历史":"图枝",
                 value==HomeNavigation.SYSTEM?5:value==HomeNavigation.CUSTOM?6:value==HomeNavigation.HISTORY?4:1);
@@ -469,20 +468,15 @@ public final class MainActivity extends BranchActivity {
         TextView view = new TextView(this); view.setText(s); view.setTextSize(size); view.setTextColor(ink(color)); return view;
     }
     ImageButton iconButton(int icon, String name, Runnable click) {
-        ImageButton button = new ImageButton(this);
-        button.setImageResource(icon);
-        button.setScaleType(ImageView.ScaleType.CENTER);
-        button.setPadding(0, 0, 0, 0);
-        button.setContentDescription(name);
-        button.setTooltipText(name);
-        button.setFocusable(true);
-        button.setOnClickListener(v->{if(v.isEnabled() && v.isClickable())click.run();});
-        return button;
+        return new ChromeIconButton(this,icon,name,click);
     }
     private LinearLayout.LayoutParams iconLayout() {
-        return new LinearLayout.LayoutParams(dp(48), dp(48));
+        int size=dp(ChromeIconButton.TARGET_DP);
+        return new LinearLayout.LayoutParams(size,size);
     }
     void showHomeMode(boolean grid) {
+        homeGrid=grid;
+        frame.contentFullWidth(grid&&(tab==HomeNavigation.SYSTEM || tab==HomeNavigation.CUSTOM));
         selectMode(albumMode, grid);
         selectMode(locationMode, !grid);
     }
@@ -491,12 +485,6 @@ public final class MainActivity extends BranchActivity {
         styleIcon(button,selected,selected?R.color.pb_accent:R.color.pb_text);
     }
     void styleIcon(ImageButton button,boolean selected,int ink) {
-        button.setImageTintList(ColorStateList.valueOf(ink(ink)));
-        GradientDrawable mask=new GradientDrawable();
-        mask.setColor(Color.WHITE);
-        mask.setCornerRadius(dp(10));
-        GradientDrawable fill=selected?GlassPane.surface(this,10,GlassPane.Layer.SELECTED):null;
-        RippleDrawable ripple=new RippleDrawable(ColorStateList.valueOf(ink(R.color.pb_ripple)),fill,mask);
-        button.setBackground(new InsetDrawable(ripple,dp(7)));
+        ChromeIconButton.applyStyle(button,selected,ink);
     }
 }

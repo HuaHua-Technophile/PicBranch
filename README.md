@@ -56,6 +56,8 @@
 
 资源管理器顶栏可按文件名查找。文件夹视图搜当前层，遍历视图搜当前子树中正在展示的媒体。首页和资源管理器共用列数、比例和间距图示。缩略图间距有无（1 px）、极窄（2 dp）、较窄（4 dp）和标准（8 dp），首页默认标准，资源管理器默认无。手动选择间距后会保留该选择。
 
+间距同时控制缩略图之间的缝和页面两侧留白。「无」让最外列贴住屏幕安全区，图与图之间保留 1 px。资源管理器和看图索引采用悬浮玻璃顶栏，内容滚动时从栏下经过。资源管理器的搜索按钮与其他操作等距，按压有缩放与波纹反馈。[首页无边距](docs/media/home-edge-to-edge.webp) · [资源管理器浮层](docs/media/explorer-floating.webp) · [搜索态](docs/media/floating-search.webp) · [看图索引浮层](docs/media/gallery-floating.webp)
+
 [子目录](docs/media/explorer-folder.webp) · [资源管理器搜索](docs/media/search-explorer.webp) · [首页显示图示](docs/media/thumbnail-options-home.webp) · [资源管理器显示图示](docs/media/explorer-settings.webp) · [2:3 缩略图](docs/media/explorer-portrait.webp) · [视频播放](docs/media/video.webp) · [改版说明与验收](docs/explorer-redesign.md)
 
 [四档间距实机对比](docs/media/thumbnail-spacing.webp) · [缩略图文字预览](docs/media/explorer-text-preview.webp) · [网格和列表图示](docs/media/settings-layout.webp) · [默认缩放图示](docs/media/settings-zoom.webp) · [阅读排版图示](docs/media/settings-reader-flow.webp)
