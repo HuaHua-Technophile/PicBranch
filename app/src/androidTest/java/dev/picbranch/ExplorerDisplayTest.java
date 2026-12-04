@@ -31,9 +31,12 @@ public final class ExplorerDisplayTest {
             assertEquals(12,defaults.detailSp());
             assertFalse(defaults.includeVideos());
             assertEquals(ThumbnailRatio.SQUARE,defaults.thumbnailRatio());
+            assertEquals(ThumbnailSpacing.NONE,defaults.thumbnailSpacing());
+            assertEquals(13,ExplorerDisplay.thumbnailTextSp(defaults.titleSp()));
+            assertEquals(10,ExplorerDisplay.thumbnailTextSp(defaults.detailSp()));
             Prefs home=new Prefs(isolated);
             home.setHomeShape(ThumbnailRatio.CLASSIC);
-            defaults.save(defaults.fields(),15,12,false,3,DisplayDensity.STANDARD,ThumbnailRatio.PORTRAIT);
+            defaults.save(defaults.fields(),15,12,false,3,DisplayDensity.STANDARD,ThumbnailRatio.PORTRAIT,true,ThumbnailSpacing.EXTRA_NARROW);
             defaults.save(Set.of(),19,14,true);
 
             var changed=new ExplorerDisplay(isolated);
@@ -41,6 +44,7 @@ public final class ExplorerDisplayTest {
             assertEquals(19,changed.titleSp());
             assertEquals(14,changed.detailSp());
             assertEquals(ThumbnailRatio.PORTRAIT,changed.thumbnailRatio());
+            assertEquals(ThumbnailSpacing.EXTRA_NARROW,changed.thumbnailSpacing());
             assertEquals(ThumbnailRatio.CLASSIC,home.homeShape());
             assertTrue(changed.includeVideos());
         }finally{

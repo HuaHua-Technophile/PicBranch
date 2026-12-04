@@ -82,6 +82,10 @@ public final class Prefs {
     int homeColumns(){return Math.max(2,Math.min(4,settings.getInt("homeColumns",2)));}
     ThumbnailRatio homeShape(){return ThumbnailRatio.fromLabel(settings.getString("homeShape",null));}
     DisplayDensity homeDensity(){return DisplayDensity.fromName(settings.getString("homeListDensity",null));}
+    ThumbnailSpacing homeThumbnailSpacing(){
+        ThumbnailSpacing saved=ThumbnailSpacing.saved(settings.getString("homeThumbnailSpacing",null));
+        return saved==null?homeDensity().homeSpacing():saved;
+    }
     boolean homeListUsesStats(){return homeShows(HomeField.RECENT) || homeShows(HomeField.MODIFIED);}
     String homeBackdrop(){return option("homeBackdrop",HOME_BACKDROPS);}
     int homeBackdropColor(){return settings.getInt("homeBackdropColor",0xff000000)|0xff000000;}
@@ -103,6 +107,7 @@ public final class Prefs {
     void setHomeColumns(int v){settings.edit().putInt("homeColumns",Math.max(2,Math.min(4,v))).apply();}
     void setHomeShape(ThumbnailRatio v){settings.edit().putString("homeShape",v.label).apply();}
     void setHomeDensity(DisplayDensity v){settings.edit().putString("homeListDensity",v.name()).apply();}
+    void setHomeThumbnailSpacing(ThumbnailSpacing v){settings.edit().putString("homeThumbnailSpacing",v.name()).apply();}
     void setHomeBackdrop(String v){setOption("homeBackdrop",v,HOME_BACKDROPS);}
     void setHomeBackdropColor(int v){settings.edit().putInt("homeBackdropColor",v).apply();}
     public String orientation() { return option("orientation",ORIENTATION); }
@@ -119,7 +124,7 @@ public final class Prefs {
     void resetHomeDisplay(){
         SharedPreferences.Editor edit=settings.edit();
         for(String key:new String[]{"homeShowLast","homeColumns","homeShape","homeListDensity","homeCrop",
-                "homeBackdrop","homeBackdropColor","homeFieldOrder"})edit.remove(key);
+                "homeBackdrop","homeBackdropColor","homeFieldOrder","homeThumbnailSpacing"})edit.remove(key);
         for(HomeField field:HomeField.values())edit.remove(field.key);
         edit.apply();
     }

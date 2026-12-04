@@ -1,5 +1,9 @@
 package dev.picbranch.ui;
 
+import dev.picbranch.DialogChoice;
+import dev.picbranch.SettingsDefaults;
+import dev.picbranch.SettingsIllustrations;
+
 import dev.picbranch.BranchActivity;
 import dev.picbranch.GlassPane;
 import android.app.Activity;
@@ -674,8 +678,11 @@ public final class GalleryActivity extends BranchActivity {
         renderDialog=RenderSettings.show(this,renderOptions,this::applyPreferences);
     }
     private void choice(String title,String[] names,String[] values,String current,java.util.function.Consumer<String> save) {
-        menuDialog=Appearance.dialog(this).setTitle(title).setSingleChoiceItems(names,java.util.Arrays.asList(values).indexOf(current),
-            (dialog,which)-> { save.accept(values[which]); dialog.dismiss(); applyPreferences(); }).show();
+        java.util.function.IntConsumer choose=index->{save.accept(values[index]);applyPreferences();};
+        var builder=Appearance.dialog(this).setTitle(title).setNegativeButton("取消",null)
+                .setNeutralButton(SettingsDefaults.LABEL,(dialog,button)->choose.accept(0));
+        menuDialog=DialogChoice.options(builder,names,java.util.Arrays.asList(values).indexOf(current),
+                (dialog,which)->{ dialog.dismiss();choose.accept(which); },i->SettingsIllustrations.zoom(this,values[i])).show();
         Appearance.styleDialog(this,menuDialog);
     }
     private int angle(String id) {

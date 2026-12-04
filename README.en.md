@@ -31,7 +31,9 @@ The toolbar in each page includes search. Album tabs look up names and locations
 
 Compact, Standard, and Spacious adjust text size and spacing in both list and grid views. In the explorer, the font-size sliders set the Standard baseline.
 
-Explorer thumbnails show their names and selected details over the image by default. You can put the text below the image in Explorer display options. Settings panels reset their own options, and the application-wide reset keeps imported albums, files, and reading history. [Application reset](docs/media/settings-reset.webp) · [Reading settings](docs/media/reader-settings.webp) · [Rendering settings](docs/media/render-settings.webp)
+Explorer thumbnails default to three columns, with shadowed names and details over the image at 13 sp and 10 sp. A live preview shows the text over or below the image. Thumbnail spacing is selectable in both views, with Standard at home and 1 px in the explorer by default. [Spacing comparison](docs/media/thumbnail-spacing.webp) · [Text preview](docs/media/explorer-text-preview.webp) · [Reader layout illustrations](docs/media/settings-reader-flow.webp) · [Zoom illustrations](docs/media/settings-zoom.webp)
+
+Settings panels reset their own options, and the application-wide reset keeps imported albums, files, and reading history. [Application reset](docs/media/settings-reset.webp) · [Reading settings](docs/media/reader-settings.webp) · [Rendering settings](docs/media/render-settings.webp)
 
 [Album search](docs/media/search-system.webp) · [History search](docs/media/search-history.webp) · [Settings search](docs/media/search-settings.webp) · [Explorer search](docs/media/search-explorer.webp)
 

@@ -108,13 +108,14 @@ public final class ShelfPresentationTest {
                 assertSame(card.title,card.fields.getChildAt(1));
                 assertSame(card.location,card.fields.getChildAt(2));
                 assertNull(card.fields.getBackground());
-                assertGridStyle(card,DisplayDensity.STANDARD,16,12);
+                assertGridStyle(card,ThumbnailSpacing.STANDARD,16,12);
                 assertTrue(card.title.getShadowRadius()>0);
                 assertEquals(card.itemView.getWidth(),card.itemView.getHeight());
                 assertTrue(card.itemView.performClick());
                 prefs.setHomeFieldOrder(List.of(Prefs.HomeField.LOCATION,Prefs.HomeField.NAME,Prefs.HomeField.COUNT));
                 prefs.setHomeShape(ThumbnailRatio.PORTRAIT);
                 prefs.setHomeDensity(DisplayDensity.ROOMY);
+                prefs.setHomeThumbnailSpacing(ThumbnailSpacing.NONE);
                 prefs.setHomeShowLocation(false);prefs.setHomeShowCount(false);
                 prefs.setHomeShowLast(true);
                 adapter[0].configure(true);
@@ -128,7 +129,7 @@ public final class ShelfPresentationTest {
                 ShelfAlbums.AlbumHolder card=holder(list[0],0);
                 assertEquals(card.itemView.getHeight(),card.cover.getHeight());
                 assertEquals(card.itemView.getWidth(),card.cover.getWidth());
-                assertGridStyle(card,DisplayDensity.ROOMY,18,14);
+                assertGridStyle(card,ThumbnailSpacing.NONE,18,14);
                 assertSame(card.location,card.fields.getChildAt(0));
                 assertSame(card.title,card.fields.getChildAt(1));
                 assertEquals(View.GONE,card.location.getVisibility());
@@ -137,6 +138,7 @@ public final class ShelfPresentationTest {
                 assertEquals(View.VISIBLE,card.title.getVisibility());
                 prefs.setHomeShowLast(false);
                 prefs.setHomeDensity(DisplayDensity.STANDARD);
+                prefs.setHomeThumbnailSpacing(ThumbnailSpacing.STANDARD);
                 prefs.setHomeShape(ThumbnailRatio.CLASSIC);adapter[0].configure(true);
             });
             waitUi(lifecycle,()->{
@@ -250,9 +252,9 @@ public final class ShelfPresentationTest {
         return result;
     }
 
-    private static void assertGridStyle(ShelfAlbums.AlbumHolder card,DisplayDensity density,int titleSp,int detailSp){
+    private static void assertGridStyle(ShelfAlbums.AlbumHolder card,ThumbnailSpacing spacing,int titleSp,int detailSp){
         var layout=(RecyclerView.LayoutParams)card.itemView.getLayoutParams();
-        assertEquals(size(card.itemView.getContext(),density.gridGapDp/2),layout.leftMargin);
+        assertEquals(spacing.pixels(card.itemView.getResources().getDisplayMetrics().density),layout.getMarginStart()+layout.getMarginEnd());
         assertSize(card.title,titleSp);assertSize(card.count,detailSp);
     }
 

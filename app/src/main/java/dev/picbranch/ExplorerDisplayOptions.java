@@ -2,10 +2,15 @@ package dev.picbranch;
 
 import android.app.AlertDialog;
 import android.graphics.Typeface;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.CheckBox;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
@@ -24,9 +29,13 @@ final class ExplorerDisplayOptions {
     private final ExplorerDisplay display;
     private final EnumSet<Field> selected=EnumSet.noneOf(Field.class);
     private TextView sampleName,sampleDetails;
+    private TextView titleValue,detailValue;
+    private FrameLayout sampleFrame;
+    private LinearLayout sampleTile,sampleLabels;
     private int titleSize,detailSize,thumbnailColumns;
     private ThumbnailRatio thumbnailRatio;
     private DisplayDensity density;
+    private ThumbnailSpacing spacing;
     private boolean includeVideos,overlay;
 
     private ExplorerDisplayOptions(BranchActivity host){
@@ -38,6 +47,7 @@ final class ExplorerDisplayOptions {
         thumbnailColumns=display.thumbnailColumns();
         thumbnailRatio=display.thumbnailRatio();
         density=display.density();
+        spacing=display.savedSpacing();
         includeVideos=display.includeVideos();
         overlay=display.thumbnailOverlay();
     }
@@ -62,8 +72,8 @@ final class ExplorerDisplayOptions {
                     if(selected.equals(display.fields()) && titleSize==display.titleSp() && detailSize==display.detailSp()
                             && includeVideos==display.includeVideos() && thumbnailColumns==display.thumbnailColumns()
                             && density==display.density() && thumbnailRatio==display.thumbnailRatio()
-                            && overlay==display.thumbnailOverlay())return;
-                    display.save(selected,titleSize,detailSize,includeVideos,thumbnailColumns,density,thumbnailRatio,overlay);
+                            && overlay==display.thumbnailOverlay() && spacing==display.savedSpacing())return;
+                    display.save(selected,titleSize,detailSize,includeVideos,thumbnailColumns,density,thumbnailRatio,overlay,spacing);
                     if(onChanged!=null)onChanged.run();
                 }).create();
         dialog.show();
@@ -72,6 +82,7 @@ final class ExplorerDisplayOptions {
             titleSize=ExplorerDisplay.TITLE_DEFAULT;detailSize=ExplorerDisplay.DETAIL_DEFAULT;
             thumbnailColumns=ExplorerDisplay.COLUMNS_DEFAULT;density=DisplayDensity.STANDARD;
             thumbnailRatio=ThumbnailRatio.SQUARE;
+            spacing=null;
             includeVideos=ExplorerDisplay.VIDEOS_DEFAULT;overlay=ExplorerDisplay.OVERLAY_DEFAULT;
             populate(content);
             viewport.scrollTo(0,0);
@@ -82,30 +93,25 @@ final class ExplorerDisplayOptions {
 
     private void populate(LinearLayout content){
         content.removeAllViews();
+        titleValue=null;detailValue=null;
 
         DisplayChoiceRow.columns(content,thumbnailColumns,count->thumbnailColumns=count);
-        DisplayChoiceRow.ratios(content,"缩略图比例（宽:高）",thumbnailRatio,ratio->thumbnailRatio=ratio);
-        switchRow(content,"文字叠在缩略图上",overlay,value->overlay=value);
-        DisplayChoiceRow.density(content,"显示密度",density,value->{density=value;updatePreview();});
-
-        LinearLayout preview=new LinearLayout(host);
-        preview.setOrientation(LinearLayout.VERTICAL);
-        preview.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        preview.setPaddingRelative(dp(12),dp(10),dp(12),dp(10));
-        preview.setBackground(GlassPane.surface(host,12,GlassPane.Layer.CONTROL));
-        sampleName=text("海岸 · 冬日.webp",titleSize,R.color.pb_text);
-        sampleName.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-        sampleDetails=text("",detailSize,R.color.pb_secondary);
-        preview.addView(sampleName,new LinearLayout.LayoutParams(-1,-2));
-        preview.addView(sampleDetails,new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout.LayoutParams sampleSpace=new LinearLayout.LayoutParams(-1,-2);
-        sampleSpace.topMargin=dp(12);
-        content.addView(preview,sampleSpace);
-        updatePreview();
+        DisplayChoiceRow.ratios(content,"缩略图比例（宽:高）",thumbnailRatio,ratio->{thumbnailRatio=ratio;updatePreview();});
+        LinearLayout gaps=new LinearLayout(host);
+        gaps.setOrientation(LinearLayout.VERTICAL);
+        var gapChoices=DisplayChoiceRow.spacing(gaps,effectiveSpacing(),value->spacing=value);
+        DisplayChoiceRow.density(content,"显示密度",density,value->{
+            density=value;
+            DisplayChoiceRow.select(gapChoices,effectiveSpacing().ordinal());
+            updatePreview();
+        });
+        content.addView(gaps);
+        switchRow(content,"文字叠在缩略图上",overlay,value->{overlay=value;updatePreview();});
+        addThumbnailPreview(content);
 
         addSizeControl(content,"名称字号",true,ExplorerDisplay.TITLE_MIN,ExplorerDisplay.TITLE_MAX);
         addSizeControl(content,"详情字号",false,ExplorerDisplay.DETAIL_MIN,ExplorerDisplay.DETAIL_MAX);
-        TextView sizing=text("字号以标准档为基准。切换密度会同步调整字号和间距。",13,R.color.pb_secondary);
+        TextView sizing=text("字号依次为详情列表基准和当前缩略图。",13,R.color.pb_secondary);
         content.addView(sizing,new LinearLayout.LayoutParams(-1,-2));
 
         DisplayChoiceRow.heading(content,"文件详情");
@@ -139,6 +145,39 @@ final class ExplorerDisplayOptions {
         switchRow(content,"画册显示视频",includeVideos,value->includeVideos=value);
         TextView videoScope=text("开启后，遍历结果和系统相册会显示可访问的视频。",13,R.color.pb_secondary);
         content.addView(videoScope,new LinearLayout.LayoutParams(-1,-2));
+    }
+
+    private ThumbnailSpacing effectiveSpacing(){return spacing==null?density.explorerSpacing():spacing;}
+
+    private void addThumbnailPreview(LinearLayout content){
+        sampleTile=new LinearLayout(host);
+        sampleTile.setOrientation(LinearLayout.VERTICAL);
+        sampleTile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        sampleFrame=new FrameLayout(host);
+        GradientDrawable backing=new GradientDrawable();
+        backing.setColor(host.ink(R.color.pb_placeholder));
+        backing.setCornerRadius(dp(5));
+        sampleFrame.setBackground(backing);
+        sampleFrame.setClipToOutline(true);
+        ImageView photo=new ImageView(host);
+        photo.setImageResource(R.drawable.pb_fill_sample);
+        photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        sampleFrame.addView(photo,new FrameLayout.LayoutParams(-1,-1));
+        sampleTile.addView(sampleFrame,-1,dp(108));
+        sampleLabels=new LinearLayout(host);
+        sampleLabels.setOrientation(LinearLayout.VERTICAL);
+        sampleLabels.setPaddingRelative(dp(5),dp(3),dp(5),dp(4));
+        sampleName=text("冬日海岸.webp",titleSize,R.color.pb_text);
+        sampleName.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        sampleName.setMaxLines(1);sampleName.setEllipsize(TextUtils.TruncateAt.END);
+        sampleDetails=text("",detailSize,R.color.pb_secondary);
+        sampleDetails.setMaxLines(2);sampleDetails.setEllipsize(TextUtils.TruncateAt.END);
+        sampleLabels.addView(sampleName,-1,-2);
+        sampleLabels.addView(sampleDetails,-1,-2);
+        LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(dp(108),-2);
+        size.gravity=Gravity.CENTER_HORIZONTAL;
+        content.addView(sampleTile,size);
+        updatePreview();
     }
 
     private void switchRow(LinearLayout content,String title,boolean enabled,java.util.function.Consumer<Boolean> change){
@@ -175,15 +214,15 @@ final class ExplorerDisplayOptions {
         ViewCompat.setStateDescription(range,range.getProgress()+" sp");
         range.setMinimumHeight(dp(48));
         row.addView(range,new LinearLayout.LayoutParams(0,-2,1));
-        TextView value=text(range.getProgress()+" sp",13,R.color.pb_secondary);
+        TextView value=text(sizeLabel(range.getProgress()),13,R.color.pb_secondary);
+        if(title)titleValue=value;else detailValue=value;
         value.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
-        value.setMinimumWidth(dp(39));
+        value.setMinimumWidth(dp(72));
         value.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         row.addView(value,new LinearLayout.LayoutParams(-2,-2));
         range.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             @Override public void onProgressChanged(SeekBar bar,int progress,boolean fromUser){
                 if(title)titleSize=progress;else detailSize=progress;
-                value.setText(progress+" sp");
                 ViewCompat.setStateDescription(bar,progress+" sp");
                 updatePreview();
             }
@@ -194,8 +233,28 @@ final class ExplorerDisplayOptions {
     }
 
     private void updatePreview(){
-        sampleName.setTextSize(TypedValue.COMPLEX_UNIT_SP,density.textSp(titleSize));
-        sampleDetails.setTextSize(TypedValue.COMPLEX_UNIT_SP,density.textSp(detailSize));
+        if(titleValue!=null)titleValue.setText(sizeLabel(titleSize));
+        if(detailValue!=null)detailValue.setText(sizeLabel(detailSize));
+        sampleName.setTextSize(TypedValue.COMPLEX_UNIT_SP,thumbnailSp(titleSize));
+        sampleDetails.setTextSize(TypedValue.COMPLEX_UNIT_SP,thumbnailSp(detailSize));
+        int height=thumbnailRatio.heightFor(dp(108));
+        if(sampleFrame.getLayoutParams().height!=height){
+            sampleFrame.getLayoutParams().height=height;
+            sampleFrame.requestLayout();
+        }
+        android.view.ViewGroup parent=(android.view.ViewGroup)sampleLabels.getParent();
+        if(parent!=(overlay?sampleFrame:sampleTile)){
+            if(parent!=null)parent.removeView(sampleLabels);
+            if(overlay){
+                Appearance.thumbnailLabel(sampleName);Appearance.thumbnailLabel(sampleDetails);
+                sampleFrame.addView(sampleLabels,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
+            }else{
+                sampleName.setTextColor(host.ink(R.color.pb_text));
+                sampleDetails.setTextColor(host.ink(R.color.pb_secondary));
+                sampleName.setShadowLayer(0,0,0,Color.TRANSPARENT);sampleDetails.setShadowLayer(0,0,0,Color.TRANSPARENT);
+                sampleTile.addView(sampleLabels,-1,-2);
+            }
+        }
         StringJoiner details=new StringJoiner(" · ");
         for(Field field:selected)details.add(switch(field){
             case TYPE -> "图片";
@@ -211,6 +270,9 @@ final class ExplorerDisplayOptions {
         sampleDetails.setText(details.toString());
         sampleDetails.setVisibility(details.length()==0?View.GONE:View.VISIBLE);
     }
+
+    private int thumbnailSp(int base){return ExplorerDisplay.thumbnailTextSp(density.textSp(base));}
+    private String sizeLabel(int base){return base+" / "+thumbnailSp(base)+" sp";}
 
     private TextView text(String value,int sp,int color){
         TextView text=new TextView(host);

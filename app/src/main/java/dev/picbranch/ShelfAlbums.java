@@ -59,6 +59,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private ThumbnailRatio shape;
     private List<HomeField> cardOrder=Collections.emptyList(),listOrder=Collections.emptyList();
     private DisplayDensity density;
+    private ThumbnailSpacing spacing;
     private int columns, fillColor;
     private String fill;
     private boolean systemError, importError;
@@ -79,6 +80,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         columns=prefs.homeColumns();
         shape=prefs.homeShape();
         density=prefs.homeDensity();
+        spacing=prefs.homeThumbnailSpacing();
         cardOrder=new ArrayList<>();
         listOrder=new ArrayList<>();
         for(HomeField field:prefs.homeFieldOrder()){
@@ -258,7 +260,9 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         private final EnumMap<HomeField,TextView> listDetails=new EnumMap<>(HomeField.class);
         private List<HomeField> appliedOrder=Collections.emptyList();
         private DisplayDensity appliedDensity;
+        private ThumbnailSpacing appliedSpacing;
         private int appliedColumns;
+        private final GradientDrawable surface;
         private ReadingProgress.Mark mark;
         LibraryShelf.Album album;
 
@@ -267,7 +271,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             tiled=type!=LIST;
             card.setFocusable(true);
             card.setLayoutParams(new RecyclerView.LayoutParams(-1,-2));
-            GradientDrawable surface=new GradientDrawable();
+            surface=new GradientDrawable();
             surface.setColor(color(R.color.pb_surface));
             surface.setStroke(dp(1),color(R.color.pb_divider));
             surface.setCornerRadius(dp(16));
@@ -364,13 +368,16 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         }
 
         private void applyDensity(){
-            if(appliedDensity==density && (!tiled || appliedColumns==columns))return;
+            if(appliedDensity==density && (!tiled || appliedColumns==columns && appliedSpacing==spacing))return;
             appliedDensity=density;
+            appliedSpacing=spacing;
             appliedColumns=columns;
             RecyclerView.LayoutParams cell=(RecyclerView.LayoutParams)itemView.getLayoutParams();
-            int outer=dp(tiled?density.gridGapDp/2:3);
-            int vertical=tiled?outer:dp(density.insetDp);
-            cell.setMargins(outer,vertical,outer,vertical);
+            int gap=tiled?spacing.pixels(host.getResources().getDisplayMetrics().density):0;
+            int leading=tiled?gap/2:dp(3),trailing=tiled?gap-leading:leading;
+            cell.setMarginStart(leading);cell.setMarginEnd(trailing);
+            cell.topMargin=tiled?leading:dp(density.insetDp);
+            cell.bottomMargin=tiled?trailing:cell.topMargin;
             itemView.setLayoutParams(cell);
             boolean narrow=tiled && columns>=3;
             int detailBase=narrow?10:12;
@@ -378,6 +385,8 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             location.setTextSize(density.textSp(detailBase));
             count.setTextSize(density.textSp(detailBase));
             if(tiled){
+                surface.setCornerRadius(dp(spacing==ThumbnailSpacing.STANDARD?16:spacing.cornerDp));
+                itemView.invalidateOutline();
                 fields.setPaddingRelative(dp(narrow?6:11),dp(narrow?3:7),dp(narrow?6:11),dp(narrow?4:9));
             }else{
                 itemView.setMinimumHeight(dp(density.rowDp));

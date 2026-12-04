@@ -2,11 +2,17 @@ package dev.picbranch;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.CheckedTextView;
 import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
 
 /** A compact selection control backed by the application's themed dialog. */
 public final class DialogChoice extends Button {
@@ -15,6 +21,10 @@ public final class DialogChoice extends Button {
     private AlertDialog popup;
 
     public DialogChoice(Activity host,String title,String[] labels,int index,int defaultIndex,IntConsumer changed){
+        this(host,title,labels,index,defaultIndex,changed,null);
+    }
+
+    public DialogChoice(Activity host,String title,String[] labels,int index,int defaultIndex,IntConsumer changed,IntFunction<Drawable> previews){
         super(host,null,android.R.attr.borderlessButtonStyle);
         this.labels=labels;
         setAllCaps(false);
@@ -35,14 +45,34 @@ public final class DialogChoice extends Button {
         IntConsumer choose=next->{if(next!=selected){select(next);changed.accept(next);}};
         setOnClickListener(v->{
             if(popup!=null && popup.isShowing())return;
-            popup=Appearance.dialog(host).setTitle(title).setNegativeButton("取消",null)
-                    .setNeutralButton(SettingsDefaults.LABEL,(d,button)->choose.accept(defaultIndex))
-                    .setSingleChoiceItems(labels,selected,(d,next)->{
-                        d.dismiss();
-                        choose.accept(next);
-                    }).show();
+            AlertDialog.Builder builder=Appearance.dialog(host).setTitle(title).setNegativeButton("取消",null)
+                    .setNeutralButton(SettingsDefaults.LABEL,(d,button)->choose.accept(defaultIndex));
+            popup=options(builder,labels,selected,(d,next)->{
+                d.dismiss();
+                choose.accept(next);
+            },previews).show();
             Appearance.styleDialog(host,popup);
         });
+    }
+
+    public static AlertDialog.Builder options(AlertDialog.Builder builder,String[] labels,int selected,
+                                               DialogInterface.OnClickListener changed,IntFunction<Drawable> previews){
+        if(previews==null)return builder.setSingleChoiceItems(labels,selected,changed);
+        var context=builder.getContext();
+        Drawable[] icons=new Drawable[labels.length];
+        for(int i=0;i<icons.length;i++)icons[i]=previews.apply(i);
+        int gap=Math.round(8*context.getResources().getDisplayMetrics().density);
+        int height=Math.round(58*context.getResources().getDisplayMetrics().density);
+        ArrayAdapter<String> rows=new ArrayAdapter<>(context,android.R.layout.select_dialog_singlechoice,labels){
+            @Override public View getView(int position,View reusable,ViewGroup parent){
+                CheckedTextView row=(CheckedTextView)super.getView(position,reusable,parent);
+                row.setCompoundDrawablePadding(gap);
+                row.setCompoundDrawablesRelativeWithIntrinsicBounds(icons[position],null,null,null);
+                row.setMinHeight(height);
+                return row;
+            }
+        };
+        return builder.setSingleChoiceItems(rows,selected,changed);
     }
 
     public void select(int index){

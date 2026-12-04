@@ -9,6 +9,7 @@ import android.view.ScaleGestureDetector;
 import android.widget.ImageView;
 import dev.picbranch.render.RenderOptions;
 import dev.picbranch.render.PictureSurface;
+import dev.picbranch.render.PictureFit;
 
 /** Pans within the image first. An outward single-finger drag at an edge goes to the pager. */
 final class ZoomImage extends ImageView {
@@ -156,14 +157,7 @@ final class ZoomImage extends ImageView {
     private float baseScale(boolean x) {
         float w=dimension(true), h=dimension(false);
         if (w<=0 || h<=0 || getWidth()<=0 || getHeight()<=0) return 0;
-        float sx=getWidth()/w, sy=getHeight()/h;
-        switch (fit) {
-            case "cover": return Math.max(sx,sy);
-            case "stretch": return x?sx:sy;
-            case "width": return sx;
-            case "height": return sy;
-            default: return Math.min(sx,sy);
-        }
+        return PictureFit.scale(fit,getWidth()/w,getHeight()/h,x);
     }
     private float drawnWidth() { return dimension(true)*baseScale(true)*zoom; }
     private float drawnHeight() { return dimension(false)*baseScale(false)*zoom; }

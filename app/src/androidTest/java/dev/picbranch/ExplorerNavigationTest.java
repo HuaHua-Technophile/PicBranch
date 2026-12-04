@@ -230,13 +230,14 @@ public final class ExplorerNavigationTest {
         ThumbnailRatio priorRatio=display.thumbnailRatio();
         boolean priorVideos=display.includeVideos();
         boolean priorOverlay=display.thumbnailOverlay();
+        ThumbnailSpacing priorSpacing=display.savedSpacing();
         String sub="slice";
         byte[] png=UiImageFixture.png(0xff408560,120,80);
         UiImageFixture.install(ctx,key,new AtomicReference<>(png));
         new Prefs(ctx).setExplorerGrid("list");
         display.save(Set.of(ExplorerDisplay.Field.EXTENSION,ExplorerDisplay.Field.MODIFIED,ExplorerDisplay.Field.CREATED,
                 ExplorerDisplay.Field.TAKEN,ExplorerDisplay.Field.LOCATION),
-                18,14,false,3,DisplayDensity.STANDARD,ThumbnailRatio.SQUARE,true);
+                18,14,false,3,DisplayDensity.STANDARD,ThumbnailRatio.SQUARE,true,null);
         try(Index db=new Index(ctx)){
             db.scan(key,new Source(){
                 @Override public String root(){return "root";}
@@ -309,7 +310,7 @@ public final class ExplorerNavigationTest {
                     });
                     screen.onActivity(a->assertTrue(action(a,"切换为缩略图").performClick()));
                     await(screen,"四列缩略图按 3:4 显示",a->((GridLayoutManager)recycler(a).getLayoutManager()).getSpanCount()==4
-                            && hasThumbnailRatio(a,ThumbnailRatio.CLASSIC) && gridDensity(a,DisplayDensity.COMPACT,17));
+                            && hasThumbnailRatio(a,ThumbnailRatio.CLASSIC) && gridStyle(a,ThumbnailSpacing.NONE,15));
                     screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
                     await(screen,"可调整缩略图比例",a->dialogText("2:3")!=null && dialogText("应用")!=null);
                     screen.onActivity(a->{
@@ -320,19 +321,21 @@ public final class ExplorerNavigationTest {
                         assertTrue(dialogText("应用").performClick());
                     });
                     await(screen,"宽松模式加大缩略图字号和列间距",a->hasThumbnailRatio(a,ThumbnailRatio.PORTRAIT)
-                            && gridDensity(a,DisplayDensity.ROOMY,20));
+                            && gridStyle(a,ThumbnailSpacing.NARROW,18));
                     screen.recreate();
                     await(screen,"重建后保持四列和 2:3",a->((GridLayoutManager)recycler(a).getLayoutManager()).getSpanCount()==4
-                            && hasThumbnailRatio(a,ThumbnailRatio.PORTRAIT) && gridDensity(a,DisplayDensity.ROOMY,20));
+                            && hasThumbnailRatio(a,ThumbnailRatio.PORTRAIT) && gridStyle(a,ThumbnailSpacing.NARROW,18));
                     assertEquals(18,display.titleSp());assertEquals(14,display.detailSp());
                     await(screen,"缩略图叠字位于图片框内",a->onThumbnail(a,"风景.png"));
                     screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
                     await(screen,"可关闭叠字",a->dialogText("文字叠在缩略图上") instanceof Switch);
                     screen.onActivity(a->{
                         ((Switch)dialogText("文字叠在缩略图上")).setChecked(false);
+                        ((android.widget.RadioButton)dialogText("极窄")).performClick();
                         assertTrue(dialogText("应用").performClick());
                     });
-                    await(screen,"关闭后文字回到图片下方",a->!onThumbnail(a,"风景.png") && hasThumbnailRatio(a,ThumbnailRatio.PORTRAIT));
+                    await(screen,"关闭后文字回到图片下方并保留自选间距",a->!onThumbnail(a,"风景.png") &&
+                            hasThumbnailRatio(a,ThumbnailRatio.PORTRAIT) && gridStyle(a,ThumbnailSpacing.EXTRA_NARROW,18));
                     screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
                     await(screen,"资源管理器提供当前面板重置",a->dialogText(SettingsDefaults.LABEL)!=null);
                     screen.onActivity(a->{
@@ -340,6 +343,7 @@ public final class ExplorerNavigationTest {
                         assertTrue(((Switch)dialogText("文字叠在缩略图上")).isChecked());
                         assertTrue(dialogText("取消").performClick());
                         assertFalse(display.thumbnailOverlay());
+                        assertEquals(ThumbnailSpacing.EXTRA_NARROW,display.thumbnailSpacing());
                     });
                     screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
                     await(screen,"可以提交默认值",a->dialogText(SettingsDefaults.LABEL)!=null);
@@ -347,25 +351,29 @@ public final class ExplorerNavigationTest {
                         assertTrue(dialogText(SettingsDefaults.LABEL).performClick());
                         assertTrue(dialogText("应用").performClick());
                     });
-                    await(screen,"应用后恢复默认缩略图布局",a->onThumbnail(a,"风景.png") && hasThumbnailRatio(a,ThumbnailRatio.SQUARE));
+                    await(screen,"应用后恢复默认缩略图布局",a->onThumbnail(a,"风景.png") && hasThumbnailRatio(a,ThumbnailRatio.SQUARE)
+                            && gridStyle(a,ThumbnailSpacing.NONE,13));
                     assertEquals(ExplorerDisplay.DEFAULT_FIELDS,display.fields());
                 }
             }finally{db.clear(key);}
-        }finally{display.save(priorFields,priorTitle,priorDetails,priorVideos,priorColumns,priorDensity,priorRatio,priorOverlay);}
+        }finally{display.save(priorFields,priorTitle,priorDetails,priorVideos,priorColumns,priorDensity,priorRatio,priorOverlay,priorSpacing);}
     }
 
     private static boolean onThumbnail(ExplorerActivity activity,String filename){
         View tile=action(activity,filename);
         if(tile==null)return false;
         View label=find(tile,v->v instanceof TextView name && filename.contentEquals(name.getText()));
-        return label instanceof TextView name && name.getShadowRadius()>0 && ((View)name.getParent()).getParent() instanceof FrameLayout;
+        return label instanceof TextView name && name.getShadowRadius()>0 && ((View)name.getParent()).getBackground()==null
+                && ((View)name.getParent()).getParent() instanceof FrameLayout;
     }
 
-    private static boolean gridDensity(ExplorerActivity activity,DisplayDensity density,int titleSp){
+    private static boolean gridStyle(ExplorerActivity activity,ThumbnailSpacing spacing,int titleSp){
         View tile=action(activity,"风景.png，图片");
         if(tile==null)return false;
         TextView name=fileLabel(tile,"风景.png");
-        return name!=null && textSizeIs(name,titleSp) && tile.getPaddingStart()==toDp(tile,density.gridGapDp/2);
+        int gap=spacing.pixels(activity.getResources().getDisplayMetrics().density);
+        return name!=null && textSizeIs(name,titleSp) && tile.getPaddingStart()+tile.getPaddingEnd()==gap
+                && tile.getPaddingTop()+tile.getPaddingBottom()==gap;
     }
 
     private static TextView fileLabel(View tile,String filename){

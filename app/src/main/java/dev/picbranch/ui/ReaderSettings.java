@@ -15,9 +15,12 @@ import android.widget.Switch;
 import android.widget.TextView;
 import dev.picbranch.R;
 import dev.picbranch.SettingsDefaults;
+import dev.picbranch.SettingsIllustrations;
+import android.graphics.drawable.Drawable;
 import dev.picbranch.DialogChoice;
 import java.util.Arrays;
 import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
 
 public final class ReaderSettings {
     private final Activity host;
@@ -51,7 +54,9 @@ public final class ReaderSettings {
         section("翻页与显示");
         toggle("底部胶片带","film",p.film());
         toggle("翻页进度条","seek",p.seek());
-        pick("阅读排版","flow",new String[]{"分页","纵向连续滚动","横向连续滚动"},new String[]{"pages","vertical","horizontal"},p.flow());
+        String[] flows={"pages","vertical","horizontal"};
+        pick("阅读排版","flow",new String[]{"分页","纵向连续滚动","横向连续滚动"},flows,p.flow(),0,
+                i->SettingsIllustrations.readerFlow(host,flows[i]));
         pick("首尾翻页","boundary",new String[]{"无操作","询问是否循环","首尾循环","上一个 / 下一个文件夹"},
             new String[]{"none","ask","wrap","folder"},p.boundary());
         pick("分页转场","transition",new String[]{"无效果","翻转","淡出","滑动"},new String[]{"none","flip","fade","slide"},p.transition(),3);
@@ -108,12 +113,18 @@ public final class ReaderSettings {
         pick(title,key,names,codes,current,0);
     }
     private void pick(String title,String key,String[] names,String[] codes,String current,int defaultIndex) {
+        pick(title,key,names,codes,current,defaultIndex,null);
+    }
+    private void pick(String title,String key,String[] names,String[] codes,String current,int defaultIndex,IntFunction<Drawable> previews){
         int idx=Math.max(0,Arrays.asList(codes).indexOf(current));
-        choices(title,names,idx,defaultIndex,i->{p.put(key,codes[i]);changed.run();});
+        choices(title,names,idx,defaultIndex,i->{p.put(key,codes[i]);changed.run();},previews);
     }
     private DialogChoice choices(String title,String[] names,int index,int defaultIndex,IntConsumer apply) {
+        return choices(title,names,index,defaultIndex,apply,null);
+    }
+    private DialogChoice choices(String title,String[] names,int index,int defaultIndex,IntConsumer apply,IntFunction<Drawable> previews){
         label(title,14);
-        DialogChoice choice=new DialogChoice(host,title,names,index,defaultIndex,apply);
+        DialogChoice choice=new DialogChoice(host,title,names,index,defaultIndex,apply,previews);
         body.addView(choice,-1,-2);
         return choice;
     }

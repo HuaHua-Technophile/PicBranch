@@ -11,6 +11,7 @@ public final class ExplorerDisplay {
     private static final String STORE="explorer-display";
     private static final String FIELDS="fields",TITLE_SIZE="titleSize",DETAIL_SIZE="detailSize",VIDEOS="videos";
     private static final String COLUMNS="thumbnailColumns",DENSITY="listDensity",RATIO="thumbnailRatio",OVERLAY="thumbnailTextOverlay";
+    private static final String SPACING="thumbnailSpacing";
     static final int TITLE_MIN=12,TITLE_MAX=22,DETAIL_MIN=10,DETAIL_MAX=18;
     static final int TITLE_DEFAULT=15,DETAIL_DEFAULT=12,COLUMNS_DEFAULT=3;
     static final boolean VIDEOS_DEFAULT=false,OVERLAY_DEFAULT=true;
@@ -48,6 +49,12 @@ public final class ExplorerDisplay {
     int thumbnailColumns(){return clamp(settings.getInt(COLUMNS,COLUMNS_DEFAULT),2,4);}
     ThumbnailRatio thumbnailRatio(){return ThumbnailRatio.fromLabel(settings.getString(RATIO,null));}
     DisplayDensity density(){return DisplayDensity.fromName(settings.getString(DENSITY,null));}
+    ThumbnailSpacing savedSpacing(){return ThumbnailSpacing.saved(settings.getString(SPACING,null));}
+    ThumbnailSpacing thumbnailSpacing(){
+        ThumbnailSpacing spacing=savedSpacing();
+        return spacing==null?density().explorerSpacing():spacing;
+    }
+    static int thumbnailTextSp(int base){return Math.max(9,base-2);}
     void reset(){settings.edit().clear().apply();}
 
     void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos){
@@ -61,12 +68,16 @@ public final class ExplorerDisplay {
     }
     void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos,int columns,DisplayDensity density,ThumbnailRatio ratio,
               boolean overlay){
+        save(fields,titleSp,detailSp,includeVideos,columns,density,ratio,overlay,savedSpacing());
+    }
+    void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos,int columns,DisplayDensity density,ThumbnailRatio ratio,
+              boolean overlay,ThumbnailSpacing spacing){
         int mask=0;
         for(Field field:fields)mask|=field.bit;
         settings.edit().putInt(FIELDS,mask).putInt(TITLE_SIZE,clamp(titleSp,TITLE_MIN,TITLE_MAX))
                 .putInt(DETAIL_SIZE,clamp(detailSp,DETAIL_MIN,DETAIL_MAX)).putBoolean(VIDEOS,includeVideos)
                 .putInt(COLUMNS,clamp(columns,2,4)).putString(DENSITY,density.name()).putString(RATIO,ratio.label)
-                .putBoolean(OVERLAY,overlay).apply();
+                .putBoolean(OVERLAY,overlay).putString(SPACING,spacing==null?null:spacing.name()).apply();
     }
 
     private static int clamp(int value,int min,int max){return Math.max(min,Math.min(max,value));}

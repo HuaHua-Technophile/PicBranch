@@ -29,9 +29,16 @@ final class HomeDisplayOptions {
     private static HomeFieldOptions options(Activity a,Prefs p,Runnable changed){
         LinearLayout body=new LinearLayout(a);
         body.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout spacing=new LinearLayout(a);
+        spacing.setOrientation(LinearLayout.VERTICAL);
+        var spacingChoices=DisplayChoiceRow.spacing(spacing,p.homeThumbnailSpacing(),value->{
+            p.setHomeThumbnailSpacing(value);
+            changed.run();
+        });
 
         DisplayChoiceRow.density(body,"画册显示密度",p.homeDensity(),density->{
             p.setHomeDensity(density);
+            DisplayChoiceRow.select(spacingChoices,p.homeThumbnailSpacing().ordinal());
             changed.run();
         });
 
@@ -44,6 +51,7 @@ final class HomeDisplayOptions {
             p.setHomeShape(ratio);
             changed.run();
         });
+        body.addView(spacing);
 
         DisplayChoiceRow.heading(body,"封面图片适配方式");
         BackgroundChoices fill=new BackgroundChoices(a,"留白填充",p::homeBackdrop,p::setHomeBackdrop,

@@ -48,6 +48,7 @@ public final class ExplorerActivity extends BranchActivity {
     private int thumbnailColumns;
     private ThumbnailRatio thumbnailRatio;
     private DisplayDensity displayDensity;
+    private ThumbnailSpacing thumbnailSpacing;
     private String coverFolder,pendingId,pendingName;
     private ExplorerMutation mutation;
     private String key;
@@ -157,6 +158,7 @@ public final class ExplorerActivity extends BranchActivity {
         catalog=App.get(this).catalog();prefs=new Prefs(this);listMode=prefs.explorerGrid().equals("list");
         display=new ExplorerDisplay(this);includeVideos=display.includeVideos();
         thumbnailColumns=display.thumbnailColumns();thumbnailRatio=display.thumbnailRatio();displayDensity=display.density();
+        thumbnailSpacing=display.thumbnailSpacing();
         presentation=new AlbumPresentation(this);order=presentation.order(key);descending=presentation.descending(key);
         ExplorerMutation previous=(ExplorerMutation)getLastNonConfigurationInstance();
         mutation=previous==null?new ExplorerMutation(this):previous;
@@ -277,7 +279,12 @@ public final class ExplorerActivity extends BranchActivity {
             displayDensity=density;
             anchor().offset=0;
         }
-        adapter.displayOptions(display.fields(),display.titleSp(),display.detailSp(),density,ratio,display.thumbnailOverlay());
+        ThumbnailSpacing spacing=display.thumbnailSpacing();
+        if(spacing!=thumbnailSpacing){
+            thumbnailSpacing=spacing;
+            if(!listMode)anchor().offset=0;
+        }
+        adapter.displayOptions(display.fields(),display.titleSp(),display.detailSp(),density,ratio,spacing,display.thumbnailOverlay());
         return rangeChanged;
     }
     private static String normalizeQuery(String value){

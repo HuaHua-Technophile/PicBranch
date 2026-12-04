@@ -20,6 +20,7 @@ import android.widget.RadioGroup;
 import android.widget.TextView;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.view.ViewCompat;
+import dev.picbranch.render.PictureFit;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
@@ -60,7 +61,31 @@ final class DisplayChoiceRow {
         add(body,labels,selected.ordinal(),i->densityPreview(context,densities[i]),i->save.accept(densities[i]));
     }
 
-    private static Drawable densityPreview(Context context,DisplayDensity density){
+    static RadioGroup spacing(LinearLayout body,ThumbnailSpacing selected,Consumer<ThumbnailSpacing> save){
+        Context context=body.getContext();
+        ThumbnailSpacing[] choices=ThumbnailSpacing.values();
+        String[] labels=new String[choices.length];
+        for(int i=0;i<choices.length;i++)labels[i]=choices[i].label;
+        heading(body,"缩略图间距");
+        return add(body,labels,selected.ordinal(),i->spacingPreview(context,choices[i]),i->save.accept(choices[i]),true);
+    }
+
+    static void select(RadioGroup row,int index){row.check(row.getChildAt(index).getId());}
+
+    private static Drawable spacingPreview(Context context,ThumbnailSpacing spacing){
+        return preview(context,44,37,canvas->{
+            Paint fill=new Paint(Paint.ANTI_ALIAS_FLAG);
+            fill.setColor(Appearance.color(context,R.color.pb_accent));
+            float gap=spacing==ThumbnailSpacing.NONE?1:spacing.gapDp;
+            float size=(32-gap)/2;
+            for(int y=0;y<2;y++)for(int x=0;x<2;x++){
+                float left=6+x*(size+gap),top=2.5f+y*(size+gap);
+                canvas.drawRoundRect(left,top,left+size,top+size,spacing.cornerDp*.28f,spacing.cornerDp*.28f,fill);
+            }
+        });
+    }
+
+    static Drawable densityPreview(Context context,DisplayDensity density){
         return preview(context,54,38,canvas->{
             Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
             int soft=Appearance.color(context,R.color.pb_soft),accent=Appearance.color(context,R.color.pb_accent);
@@ -91,6 +116,11 @@ final class DisplayChoiceRow {
     }
 
     static void add(LinearLayout body,String[] labels,int selected,IntFunction<Drawable> previews,IntConsumer save){
+        add(body,labels,selected,previews,save,false);
+    }
+
+    private static RadioGroup add(LinearLayout body,String[] labels,int selected,IntFunction<Drawable> previews,IntConsumer save,
+                                  boolean saveOnClick){
         Context context=body.getContext();
         RadioGroup row=new RadioGroup(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -110,15 +140,20 @@ final class DisplayChoiceRow {
             button.setCompoundDrawablesWithIntrinsicBounds(null,previews.apply(i),null,null);
             button.setBackground(choiceBackground(context));
             button.setPadding(dp(context,4),dp(context,6),dp(context,4),dp(context,6));
+            if(saveOnClick){
+                int choice=i;
+                button.setOnClickListener(v->save.accept(choice));
+            }
             RadioGroup.LayoutParams cell=new RadioGroup.LayoutParams(0,-2,1);
             if(i>0)cell.setMarginStart(dp(context,6));
             row.addView(button,cell);
         }
         row.check(ids[selected]);
-        row.setOnCheckedChangeListener((group,id)->{
+        if(!saveOnClick)row.setOnCheckedChangeListener((group,id)->{
             for(int i=0;i<ids.length;i++)if(ids[i]==id){save.accept(i);return;}
         });
         body.addView(row,-1,-2);
+        return row;
     }
 
     private static Drawable choiceBackground(Context context){
@@ -129,7 +164,7 @@ final class DisplayChoiceRow {
         return new RippleDrawable(ColorStateList.valueOf(Appearance.color(context,R.color.pb_ripple)),states,null);
     }
 
-    private static Drawable columnPreview(Context context,int count){
+    static Drawable columnPreview(Context context,int count){
         return preview(context,60,44,canvas->{
             Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
             int accent=Appearance.color(context,R.color.pb_accent),soft=Appearance.color(context,R.color.pb_soft);
@@ -149,13 +184,17 @@ final class DisplayChoiceRow {
         return preview(context,68,56,canvas->drawPhoto(context,canvas,picture,new RectF(8,2,60,54),crop));
     }
 
-    private static Drawable samplePhoto(Context context){
+    static Drawable samplePhoto(Context context){
         Drawable picture=context.getDrawable(R.drawable.pb_fill_sample).mutate();
         picture.setFilterBitmap(true);
         return picture;
     }
 
     private static void drawPhoto(Context context,Canvas canvas,Drawable picture,RectF frame,boolean crop){
+        drawPhoto(context,canvas,picture,frame,crop?"cover":"contain");
+    }
+
+    static void drawPhoto(Context context,Canvas canvas,Drawable picture,RectF frame,String fit){
         Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
         Path clip=new Path();
         clip.addRoundRect(frame,4,4,Path.Direction.CW);
@@ -164,9 +203,10 @@ final class DisplayChoiceRow {
         paint.setColor(Appearance.color(context,R.color.pb_placeholder));
         canvas.drawRect(frame,paint);
         float w=picture.getIntrinsicWidth(),h=picture.getIntrinsicHeight();
-        float scale=crop?Math.max(frame.width()/w,frame.height()/h):Math.min(frame.width()/w,frame.height()/h);
-        canvas.translate(frame.centerX()-w*scale/2,frame.centerY()-h*scale/2);
-        canvas.scale(scale,scale);
+        float sx=PictureFit.scale(fit,frame.width()/w,frame.height()/h,true);
+        float sy=PictureFit.scale(fit,frame.width()/w,frame.height()/h,false);
+        canvas.translate(frame.centerX()-w*sx/2,frame.centerY()-h*sy/2);
+        canvas.scale(sx,sy);
         picture.setBounds(0,0,(int)w,(int)h);
         picture.draw(canvas);
         canvas.restoreToCount(save);
@@ -176,7 +216,7 @@ final class DisplayChoiceRow {
         canvas.drawRoundRect(frame,4,4,paint);
     }
 
-    private static Drawable preview(Context context,int width,int height,Consumer<Canvas> draw){
+    static Drawable preview(Context context,int width,int height,Consumer<Canvas> draw){
         Bitmap bitmap=Bitmap.createBitmap(dp(context,width),dp(context,height),Bitmap.Config.ARGB_8888);
         bitmap.setDensity(context.getResources().getDisplayMetrics().densityDpi);
         Canvas canvas=new Canvas(bitmap);

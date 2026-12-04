@@ -45,6 +45,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     private int titleSp=15,detailSp=12;
     private DisplayDensity density=DisplayDensity.STANDARD;
     private ThumbnailRatio thumbnailRatio=ThumbnailRatio.SQUARE;
+    private ThumbnailSpacing thumbnailSpacing=ThumbnailSpacing.NONE;
 
     ExplorerRows(Activity host,String source,AlbumPresentation presentation,LongSupplier generation,
                  boolean listMode,boolean pickingCover,Consumer<Entry> open,Consumer<Entry> menu) {
@@ -73,11 +74,11 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     }
 
     void displayOptions(Set<ExplorerDisplay.Field> visible,int titleSp,int detailSp,
-                        DisplayDensity density,ThumbnailRatio ratio,boolean overlay){
+                        DisplayDensity density,ThumbnailRatio ratio,ThumbnailSpacing spacing,boolean overlay){
         if(fields.equals(visible) && this.titleSp==titleSp && this.detailSp==detailSp
-                && this.density==density && thumbnailRatio==ratio && thumbnailOverlay==overlay)return;
+                && this.density==density && thumbnailRatio==ratio && thumbnailSpacing==spacing && thumbnailOverlay==overlay)return;
         fields=Set.copyOf(visible);this.titleSp=titleSp;this.detailSp=detailSp;
-        this.density=density;thumbnailRatio=ratio;thumbnailOverlay=overlay;
+        this.density=density;thumbnailRatio=ratio;thumbnailSpacing=spacing;thumbnailOverlay=overlay;
         notifyDataSetChanged();
     }
 
@@ -130,16 +131,27 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         }
     }
 
+    private final class ThumbnailImage extends ImageView {
+        private Runnable imageChanged;
+        ThumbnailImage(){super(host);}
+        @Override public void setImageDrawable(android.graphics.drawable.Drawable drawable){
+            super.setImageDrawable(drawable);
+            if(imageChanged!=null)imageChanged.run();
+        }
+    }
+
     final class Holder extends RecyclerView.ViewHolder {
         private final ImageView icon;
         private final ThumbnailFrame thumbnail;
         private final LinearLayout labels;
-        private final GradientDrawable labelShade;
         private final TextView name,detail,location;
         private final ImageButton operations;
-        private int appliedTitleSp=density.textSp(titleSp),appliedDetailSp=density.textSp(detailSp);
+        private int appliedTitleSp,appliedDetailSp;
         private DisplayDensity appliedDensity=density;
+        private ThumbnailSpacing appliedSpacing;
         private boolean appliedOverlay;
+        private boolean imageRequested;
+        private Boolean photoCaption;
         private Entry bound;
 
         Holder(Tile tile){
@@ -148,12 +160,12 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             tile.setFocusable(true);
             tile.setGravity(line?Gravity.CENTER_VERTICAL:Gravity.TOP);
             tile.setOrientation(line?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
-            if(line)layoutRow(tile,density);else layoutGrid(tile,density);
+            if(line)layoutRow(tile,density);
             tile.setBackground(ripple(Color.TRANSPARENT,10));
-            icon=new ImageView(host);
+            icon=line?new ImageView(host):new ThumbnailImage();
             icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             if(line){
-                thumbnail=null;labelShade=null;
+                thumbnail=null;
                 icon.setBackground(surface(Appearance.color(host,R.color.pb_placeholder),9));
                 icon.setClipToOutline(true);
                 tile.addView(icon,dp(density.thumbnailDp),dp(density.thumbnailDp));
@@ -163,12 +175,14 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
                 thumbnail.setClipToOutline(true);
                 tile.addView(thumbnail,-1,-2);
                 thumbnail.addView(icon,new FrameLayout.LayoutParams(-1,-1));
-                labelShade=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x42000000,0xa9000000,0xe0000000});
+                layoutGrid(tile);
             }
             labels=new LinearLayout(host);
             labels.setOrientation(LinearLayout.VERTICAL);
             labels.setPaddingRelative(dp(line?density.labelGapDp:2),dp(line?0:5),dp(2),0);
             labels.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            appliedTitleSp=textSp(titleSp,line);
+            appliedDetailSp=textSp(detailSp,line);
             name=text(appliedTitleSp,R.color.pb_text);
             name.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
             if(!line){
@@ -184,7 +198,10 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             labels.addView(detail);
             labels.addView(location);
             if(line)tile.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
-            else placeLabels(tile,thumbnailOverlay);
+            else{
+                ((ThumbnailImage)icon).imageChanged=this::updateCaptionTone;
+                placeLabels(tile,thumbnailOverlay);
+            }
             operations=line && !pickingCover?new ImageButton(host):null;
             if(operations!=null){
                 operations.setBackground(ripple(Color.TRANSPARENT,14));
@@ -211,31 +228,55 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             tile.setMinimumHeight(dp(style.rowDp));
         }
 
-        private void layoutGrid(Tile tile,DisplayDensity style){
-            int inset=dp(style.gridGapDp/2);
-            tile.setPaddingRelative(inset,inset,inset,inset);
+        private void layoutGrid(Tile tile){
+            appliedSpacing=thumbnailSpacing;
+            int gap=thumbnailSpacing.pixels(host.getResources().getDisplayMetrics().density);
+            int leading=gap/2,trailing=gap-leading;
+            tile.setPaddingRelative(leading,leading,trailing,trailing);
+            ((GradientDrawable)thumbnail.getBackground()).setCornerRadius(dp(thumbnailSpacing.cornerDp));
+            thumbnail.invalidateOutline();
+        }
+
+        private int textSp(int base,boolean line){
+            int size=density.textSp(base);
+            return line?size:ExplorerDisplay.thumbnailTextSp(size);
         }
 
         private void placeLabels(Tile tile,boolean overlay){
             appliedOverlay=overlay;
+            photoCaption=null;
             if(labels.getParent() instanceof ViewGroup previous)previous.removeView(labels);
             if(overlay){
                 labels.setPaddingRelative(dp(6),dp(4),dp(6),dp(5));
-                labels.setBackground(labelShade);
-                Appearance.thumbnailLabel(name);
-                Appearance.thumbnailLabel(detail);
-                Appearance.thumbnailLabel(location);
+                updateCaptionTone();
                 detail.setMaxLines(2);
                 thumbnail.addView(labels,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
             }else{
                 labels.setPaddingRelative(dp(2),dp(5),dp(2),0);
-                labels.setBackground(null);
                 name.setTextColor(Appearance.color(host,R.color.pb_text));
                 detail.setTextColor(Appearance.color(host,R.color.pb_secondary));
                 location.setTextColor(Appearance.color(host,R.color.pb_secondary));
                 for(TextView label:new TextView[]{name,detail,location})label.setShadowLayer(0,0,0,Color.TRANSPARENT);
                 detail.setMaxLines(Integer.MAX_VALUE);
                 tile.addView(labels,-1,-2);
+            }
+        }
+
+        private void updateCaptionTone(){
+            if(!appliedOverlay)return;
+            boolean overPhoto=imageRequested && icon.getDrawable()!=null && icon.getScaleType()==ImageView.ScaleType.CENTER_CROP;
+            if(photoCaption!=null && photoCaption==overPhoto)return;
+            photoCaption=overPhoto;
+            if(overPhoto){
+                Appearance.thumbnailLabel(name);
+                Appearance.thumbnailLabel(detail);
+                Appearance.thumbnailLabel(location);
+            }else{
+                int shadow=Appearance.color(host,R.color.pb_placeholder);
+                name.setTextColor(Appearance.color(host,R.color.pb_text));
+                int secondary=Appearance.color(host,R.color.pb_secondary);
+                detail.setTextColor(secondary);location.setTextColor(secondary);
+                for(TextView label:new TextView[]{name,detail,location})label.setShadowLayer(dp(1),0,0,shadow);
             }
         }
 
@@ -249,10 +290,11 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
                     ViewGroup.LayoutParams size=icon.getLayoutParams();
                     size.width=dp(density.thumbnailDp);size.height=size.width;
                     icon.setLayoutParams(size);
-                }else layoutGrid(tile,density);
+                }
             }
             ThumbnailRatio ratio=tile.line?ThumbnailRatio.SQUARE:thumbnailRatio;
             if(thumbnail!=null){
+                if(appliedSpacing!=thumbnailSpacing)layoutGrid(tile);
                 thumbnail.ratio(ratio);
                 if(appliedOverlay!=thumbnailOverlay)placeLabels(tile,thumbnailOverlay);
             }
@@ -264,6 +306,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             itemView.setLongClickable(entry!=null && !pickingCover);
             if(operations!=null)operations.setVisibility(entry==null?View.INVISIBLE:View.VISIBLE);
             if(entry==null){
+                imageRequested=false;
                 name.setText("");
                 detail.setVisibility(View.GONE);
                 location.setVisibility(View.GONE);
@@ -272,7 +315,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
                 icon.setImageDrawable(null);
                 return;
             }
-            int effectiveTitle=density.textSp(titleSp),effectiveDetail=density.textSp(detailSp);
+            int effectiveTitle=textSp(titleSp,tile.line),effectiveDetail=textSp(detailSp,tile.line);
             if(appliedTitleSp!=effectiveTitle){appliedTitleSp=effectiveTitle;name.setTextSize(effectiveTitle);}
             if(appliedDetailSp!=effectiveDetail){
                 appliedDetailSp=effectiveDetail;detail.setTextSize(effectiveDetail);location.setTextSize(effectiveDetail);
@@ -294,11 +337,13 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             if(operations!=null)operations.setContentDescription(name.getText()+"，更多操作");
             String cover=entry.directory?presentation.cover(source,entry.id):null;
             Entry photo=entry.isImage()?entry:cover==null?null:new Entry(cover,"","",false,-1,-1);
+            imageRequested=photo!=null;
             int glyphInset=photo==null && thumbnail!=null && appliedOverlay?dp(28):0;
             if(icon.getPaddingBottom()!=glyphInset)icon.setPadding(0,0,0,glyphInset);
             if(photo!=null){
                 icon.setImageTintList(null);
                 AlbumCover.show(host,icon,source,photo,generation.getAsLong(),true,ratio.width,ratio.height);
+                updateCaptionTone();
                 return;
             }
             AlbumCover.clear(host,icon);
@@ -306,6 +351,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             icon.setImageTintList(entry.directory?null:glyphTint);
             icon.setImageResource(entry.directory?R.drawable.ic_explorer_folder
                     :entry.isVideo()?android.R.drawable.ic_media_play:R.drawable.ic_explorer_file);
+            updateCaptionTone();
         }
 
         private String metadata(Entry entry){

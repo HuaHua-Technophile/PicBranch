@@ -39,6 +39,7 @@ jobs:
           cp docs/media/home-list-{system,custom,fields}.webp site/media/
           cp docs/media/{settings-reset,reader-settings,render-settings,image-adjustments}.webp site/media/
           cp docs/media/display-density.webp site/media/
+          cp docs/media/{thumbnail-spacing,explorer-text-preview,settings-layout,settings-zoom,settings-reader-flow}.webp site/media/
           touch site/.nojekyll
       - uses: actions/upload-pages-artifact@v4
         id: upload

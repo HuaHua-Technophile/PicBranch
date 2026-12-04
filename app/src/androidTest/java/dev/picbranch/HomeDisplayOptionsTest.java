@@ -51,8 +51,11 @@ public final class HomeDisplayOptionsTest {
                 GridLayoutManager layout=(GridLayoutManager)list.getLayoutManager();
                 assertEquals(2,layout.getSpanCount());assertTrue(checked("1:1"));
                 assertTrue(checked("标准"));
+                assertEquals(ThumbnailSpacing.STANDARD,p.homeThumbnailSpacing());
+                toggle("无（1 px）");assertEquals(ThumbnailSpacing.NONE,p.homeThumbnailSpacing());
                 DisplayDensity explorerDensity=new ExplorerDisplay(a).density();
                 toggle("宽松");assertEquals(DisplayDensity.ROOMY,p.homeDensity());
+                assertEquals(ThumbnailSpacing.NONE,p.homeThumbnailSpacing());
                 assertEquals(explorerDensity,new ExplorerDisplay(a).density());
                 for(String name:new String[]{"2 列","3 列","4 列","1:1","3:4","2:3","等比填满，裁剪边缘","等比完整显示，不裁剪"})
                     assertNotNull(((RadioButton)inDialog(name)).getCompoundDrawables()[1]);
@@ -115,7 +118,7 @@ public final class HomeDisplayOptionsTest {
     @Test public void homeAndExplorerUseIdenticalThumbnailPreviews()throws Exception{
         DeviceUi.foreground();
         try(ActivityScenario<MainActivity> home=ActivityScenario.launch(MainActivity.class)){
-            String[] labels={"2 列","3 列","4 列","1:1","3:4","2:3","紧凑","标准","宽松"};
+            String[] labels={"2 列","3 列","4 列","1:1","3:4","2:3","紧凑","标准","宽松","无（1 px）","极窄","较窄"};
             Bitmap[] expected=new Bitmap[labels.length];
             AlertDialog[] panel=new AlertDialog[1];
             home.onActivity(a->panel[0]=HomeDisplayOptions.show(a,new Prefs(a),()->{}));

@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -30,6 +31,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.IntFunction;
 import java.util.function.Supplier;
 
 final class SettingsPanel extends ScrollView {
@@ -128,20 +130,21 @@ final class SettingsPanel extends ScrollView {
         searchable(backgroundRow,BACKGROUND_TITLE,"壁纸","更换图片");
         if(BACKGROUND_TITLE.equals(restore))reopen=backgroundRow;
         section("浏览");
-        choice("首页视图",Prefs.HOME,new String[]{"缩略图画册","位置索引"},prefs::home,value->{
+        choice(body,"首页视图",Prefs.HOME,new String[]{"缩略图画册","位置索引"},prefs::home,value->{
             prefs.setHome(value);homeChanged.run();
-        },restore,0);
+        },restore,0,i->SettingsIllustrations.layout(host,i==0));
         panel("首页显示",()->HomeDisplayOptions.show(host,prefs,homeChanged),restore,
                 "画册封面","封面比例","列数","显示密度","字号","间距","阅读进度","显示位置","显示张数");
-        choice("资源管理器视图",Prefs.GRID,new String[]{"缩略图网格","文件列表"},prefs::explorerGrid,prefs::setExplorerGrid,restore,0);
+        choice(body,"资源管理器视图",Prefs.GRID,new String[]{"缩略图网格","文件列表"},prefs::explorerGrid,
+                prefs::setExplorerGrid,restore,0,i->SettingsIllustrations.layout(host,i==0));
         panel(ExplorerDisplayOptions.TITLE,()->ExplorerDisplayOptions.show(host,null),restore,
                 "文件管理","缩略图列数","缩略图比例","文字叠在缩略图上","1:1","3:4","2:3","详情列表密度","显示密度","间距","紧凑","宽松","名称字号","详情字号",
                 "文件详情","画册显示视频","遍历图片时包含视频");
         section("看图");
         panel("阅读与导航",()->ReaderSettings.show(host,new ReaderOptions(host),this::syncShortcut),restore,
                 "胶片带","进度条","分页","阅读排版","横向连续","纵向连续","手势","幻灯片","随机");
-        choice("默认缩放",Prefs.FIT,new String[]{"适应图","填满并裁切","拉伸全屏","宽度占满","高度占满"},
-                prefs::fit,prefs::setFit,restore,0);
+        choice(body,"默认缩放",Prefs.FIT,new String[]{"适应图","填满并裁切","拉伸全屏","宽度占满","高度占满"},
+                prefs::fit,prefs::setFit,restore,0,i->SettingsIllustrations.zoom(host,Prefs.FIT[i]));
         choice("屏幕方向",Prefs.ORIENTATION,new String[]{"跟随系统","固定竖屏","固定横屏"},
                 prefs::orientation,prefs::setOrientation,restore,0);
         ReaderOptions navigation=new ReaderOptions(host);
@@ -431,6 +434,10 @@ final class SettingsPanel extends ScrollView {
     }
     private void choice(LinearLayout group,String name,String[] codes,String[] names,Supplier<String> get,
                         Consumer<String> set,String restore,int defaultIndex) {
+        choice(group,name,codes,names,get,set,restore,defaultIndex,null);
+    }
+    private void choice(LinearLayout group,String name,String[] codes,String[] names,Supplier<String> get,
+                        Consumer<String> set,String restore,int defaultIndex,IntFunction<Drawable> previews) {
         LinearLayout line=row(group,label(host,name,16,R.color.pb_text));
         searchable(line,name,names);
         TextView current=label(host,"",14,R.color.pb_secondary);
@@ -439,12 +446,11 @@ final class SettingsPanel extends ScrollView {
         java.util.function.IntConsumer choose=index->{set.accept(codes[index]);current.setText(names[index]);};
         line.setOnClickListener(v -> {
             openChoice=name;
-            AlertDialog dialog=Appearance.dialog(host).setTitle(name)
-                    .setSingleChoiceItems(names,Arrays.asList(codes).indexOf(get.get()),(d,i) -> {
-                        d.dismiss();
-                        choose.accept(i);
-                    }).setNegativeButton("取消",null)
-                    .setNeutralButton(SettingsDefaults.LABEL,(d,button)->choose.accept(defaultIndex)).create();
+            AlertDialog.Builder builder=Appearance.dialog(host).setTitle(name).setNegativeButton("取消",null)
+                    .setNeutralButton(SettingsDefaults.LABEL,(d,button)->choose.accept(defaultIndex));
+            AlertDialog dialog=DialogChoice.options(builder,names,Arrays.asList(codes).indexOf(get.get()),(d,i)->{
+                d.dismiss();choose.accept(i);
+            },previews).create();
             activeDialog=dialog;
             dialog.setOnDismissListener(d -> { openChoice=null; activeDialog=null; });
             dialog.show();
