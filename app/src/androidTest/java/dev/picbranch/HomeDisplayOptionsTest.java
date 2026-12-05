@@ -84,8 +84,13 @@ public final class HomeDisplayOptionsTest {
             showFields(home);
             home.onActivity(a->{
                 View name=inDialog("名字"),lines=inDialog(DisplayFieldOptions.TITLE_LINES_LABEL);
-                assertTrue(lines instanceof DialogChoice);
-                assertSame(name.getParent(),lines.getParent());
+                assertTrue(lines instanceof android.widget.RadioGroup);
+                assertSame(fieldList().findContainingItemView(name),fieldList().findContainingItemView(lines));
+                ViewGroup choices=(ViewGroup)lines;
+                assertEquals(3,choices.getChildCount());
+                assertTrue(((RadioButton)choices.getChildAt(0)).isChecked());
+                choices.getChildAt(1).performClick();
+                assertEquals(2,p.homeThumbnailTitleLines());
                 View count=inDialog("张数"),progress=inDialog("显示阅读进度");
                 assertSame("张数和阅读进度同一行",count.getParent(),progress.getParent());
                 assertSame(progress,((ViewGroup)count.getParent()).getChildAt(1));

@@ -129,33 +129,16 @@ final class DisplayChoiceRow {
         boolean compact=previews==null;
         int[] ids=new int[labels.length];
         for(int i=0;i<labels.length;i++){
-            RadioButton button=new RadioButton(context);
+            RadioButton button=compact?compactChoice(context,false):choice(context,false);
             ids[i]=View.generateViewId();
             button.setId(ids[i]);
-            button.setButtonDrawable((Drawable)null);
             button.setText(labels[i].replace('，','\n'));
             button.setContentDescription(labels[i]);
-            button.setTextColor(Appearance.color(context,R.color.pb_text));
-            button.setTextSize(13);
-            button.setGravity(Gravity.CENTER);
-            button.setMinHeight(dp(context,48));
             if(previews!=null){
                 button.setCompoundDrawablePadding(dp(context,4));
                 button.setCompoundDrawablesWithIntrinsicBounds(null,previews.apply(i),null,null);
+                button.setPadding(dp(context,4),dp(context,6),dp(context,4),dp(context,6));
             }
-            Drawable background=choiceBackground(context);
-            if(compact){
-                int side=dp(context,2),vertical=dp(context,8);
-                background=new InsetDrawable(background,side,vertical,side,vertical);
-                button.setMaxLines(1);
-                button.setEllipsize(TextUtils.TruncateAt.END);
-                button.setAutoSizeTextTypeUniformWithConfiguration(9,13,1,TypedValue.COMPLEX_UNIT_SP);
-                button.setMinWidth(0);
-            }
-            button.setBackground(background);
-            int vertical=compact?0:dp(context,6);
-            int side=dp(context,compact?3:4);
-            button.setPadding(side,vertical,side,vertical);
             RadioGroup.LayoutParams cell=new RadioGroup.LayoutParams(0,compact?dp(context,48):-2,1);
             if(i>0)cell.setMarginStart(dp(context,compact?3:6));
             row.addView(button,cell);
@@ -167,10 +150,41 @@ final class DisplayChoiceRow {
         body.addView(row,-1,-2);
     }
 
-    private static Drawable choiceBackground(Context context){
+    private static RadioButton choice(Context context,boolean separateFocus){
+        RadioButton button=new RadioButton(context);
+        button.setButtonDrawable((Drawable)null);
+        button.setTextColor(Appearance.color(context,R.color.pb_text));
+        button.setTextSize(13);
+        button.setGravity(Gravity.CENTER);
+        button.setMinHeight(dp(context,48));
+        button.setBackground(choiceBackground(context,separateFocus));
+        return button;
+    }
+
+    static RadioButton compactChoice(Context context,boolean separateFocus){
+        RadioButton button=choice(context,separateFocus);
+        int side=dp(context,2),vertical=dp(context,8);
+        button.setBackground(new InsetDrawable(button.getBackground(),side,vertical,side,vertical));
+        button.setMaxLines(1);
+        button.setEllipsize(TextUtils.TruncateAt.END);
+        button.setAutoSizeTextTypeUniformWithConfiguration(9,13,1,TypedValue.COMPLEX_UNIT_SP);
+        button.setMinWidth(0);
+        int padding=dp(context,3);
+        button.setPadding(padding,0,padding,0);
+        return button;
+    }
+
+    private static Drawable choiceBackground(Context context,boolean separateFocus){
         StateListDrawable states=new StateListDrawable();
+        if(separateFocus){
+            var selectedFocus=GlassPane.surface(context,10,GlassPane.Layer.SELECTED);
+            selectedFocus.setStroke(dp(context,3),Appearance.color(context,R.color.pb_text));
+            states.addState(new int[]{android.R.attr.state_checked,android.R.attr.state_focused},selectedFocus);
+        }
         states.addState(new int[]{android.R.attr.state_checked},GlassPane.surface(context,10,GlassPane.Layer.SELECTED));
-        states.addState(new int[]{android.R.attr.state_focused},GlassPane.surface(context,10,GlassPane.Layer.SELECTED));
+        var focus=GlassPane.surface(context,10,separateFocus?GlassPane.Layer.CONTROL:GlassPane.Layer.SELECTED);
+        if(separateFocus)focus.setStroke(dp(context,2),Appearance.color(context,R.color.pb_secondary));
+        states.addState(new int[]{android.R.attr.state_focused},focus);
         states.addState(new int[0],GlassPane.surface(context,10,GlassPane.Layer.CONTROL));
         return new RippleDrawable(ColorStateList.valueOf(Appearance.color(context,R.color.pb_ripple)),states,null);
     }

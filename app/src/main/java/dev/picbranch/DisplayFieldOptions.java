@@ -3,6 +3,7 @@ package dev.picbranch;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.res.ColorStateList;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -10,6 +11,8 @@ import android.view.ViewGroup;
 import android.widget.CheckBox;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -105,7 +108,7 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
                 if(index>0){
                     FieldRow row=(FieldRow)holder;
                     bind(row,fieldAt(index));
-                    if(row.lines!=null)row.lines.select(ThumbnailTitle.clampLines(titleLines.current().getAsInt())-1);
+                    if(row.lines!=null)row.lines.bind(titleLines.current().getAsInt());
                 }
             }
         };
@@ -199,31 +202,20 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
 
     private static final class FieldRow extends ViewHolder {
         private final CheckBox check,secondary;
-        private final DialogChoice lines;
+        private final InlineTitleLines lines;
         private final ImageButton handle;
 
         FieldRow(Activity host,boolean withSupplement,TitleLines titleLines){
-            super(new LinearLayout(host));
-            LinearLayout line=(LinearLayout)itemView;
+            super(titleLines==null?new LinearLayout(host):new TitleFieldLayout(host));
+            LinearLayout line=titleLines==null?(LinearLayout)itemView:new LinearLayout(host);
             float scale=host.getResources().getDisplayMetrics().density;
             int target=Math.round(48*scale);
-            line.setLayoutParams(new LayoutParams(-1,-2));
+            itemView.setLayoutParams(new LayoutParams(-1,-2));
             Checks checks=addChecks(host,line,withSupplement);
             check=checks.first();
             secondary=checks.second();
 
-            if(titleLines!=null){
-                lines=new DialogChoice(host,TITLE_LINES_LABEL,new String[]{"1 行","2 行","3 行"},
-                        ThumbnailTitle.clampLines(titleLines.current().getAsInt())-1,ThumbnailTitle.DEFAULT_LINES-1,
-                        next->titleLines.change().accept(next+1));
-                int side=Math.round(4*scale);
-                lines.setPaddingRelative(side,0,side,0);
-                lines.setMinWidth(0);
-                lines.setMinimumWidth(0);
-                lines.setMaxLines(1);
-                lines.setTextSize(13);
-                line.addView(lines,new LinearLayout.LayoutParams(-2,-2));
-            }else lines=null;
+            lines=titleLines==null?null:new InlineTitleLines(host,titleLines.change());
 
             handle=new ImageButton(host);
             handle.setImageResource(R.drawable.ic_home_reorder);
@@ -232,7 +224,100 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
             TypedValue feedback=new TypedValue();
             if(host.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless,feedback,true))
                 handle.setBackgroundResource(feedback.resourceId);
-            line.addView(handle,new LinearLayout.LayoutParams(target,target));
+            if(lines==null)line.addView(handle,new LinearLayout.LayoutParams(target,target));
+            else{
+                compactLabel(check);
+                if(withSupplement){
+                    compactLabel(secondary);
+                    ((LinearLayout.LayoutParams)secondary.getLayoutParams()).setMarginStart(0);
+                }
+                TitleFieldLayout layout=(TitleFieldLayout)itemView;
+                layout.addView(line);
+                layout.addView(lines);
+                layout.addView(handle);
+            }
         }
+
+        private static void compactLabel(CheckBox label){
+            label.setTextSize(13);
+            label.setMaxLines(1);
+            label.setEllipsize(TextUtils.TruncateAt.END);
+            label.setAutoSizeTextTypeUniformWithConfiguration(9,13,1,TypedValue.COMPLEX_UNIT_SP);
+        }
+    }
+
+    private static final class InlineTitleLines extends RadioGroup {
+        private final int[] ids=new int[ThumbnailTitle.MAX_LINES];
+        private boolean binding;
+
+        InlineTitleLines(Activity host,IntConsumer change){
+            super(host);
+            setOrientation(HORIZONTAL);
+            setContentDescription(TITLE_LINES_LABEL);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            for(int i=0;i<ids.length;i++){
+                RadioButton choice=DisplayChoiceRow.compactChoice(host,true);
+                ids[i]=View.generateViewId();
+                choice.setId(ids[i]);
+                String label=(i+1)+" 行";
+                choice.setText(label);
+                choice.setContentDescription(TITLE_LINES_LABEL+"，"+label);
+                addView(choice,new RadioGroup.LayoutParams(0,-2,1));
+            }
+            setOnCheckedChangeListener((group,id)->{
+                if(binding)return;
+                for(int i=0;i<ids.length;i++)if(ids[i]==id){change.accept(i+1);return;}
+            });
+        }
+
+        void bind(int lines){
+            binding=true;
+            check(ids[ThumbnailTitle.clampLines(lines)-1]);
+            binding=false;
+        }
+
+    }
+
+    /** Fits the labels, line choices and drag handle on one horizontal row. */
+    private static final class TitleFieldLayout extends ViewGroup {
+        private final int target,minChoiceWidth;
+
+        TitleFieldLayout(Activity host){
+            super(host);
+            float scale=host.getResources().getDisplayMetrics().density;
+            target=Math.round(48*scale);
+            minChoiceWidth=Math.round(27*scale);
+        }
+
+        @Override protected void onMeasure(int widthSpec,int heightSpec){
+            View checks=getChildAt(0),handle=getChildAt(2);
+            InlineTitleLines choices=(InlineTitleLines)getChildAt(1);
+            int width=MeasureSpec.getSize(widthSpec);
+            int available=Math.max(0,width-target);
+            int free=MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED);
+            checks.measure(free,free);
+            int remaining=available-checks.getMeasuredWidth();
+            int choiceWidth=Math.min(available,Math.max(minChoiceWidth*ThumbnailTitle.MAX_LINES,
+                    Math.min(target*ThumbnailTitle.MAX_LINES,remaining)));
+            checks.measure(exact(available-choiceWidth),free);
+            choices.measure(exact(choiceWidth),exact(target));
+            handle.measure(exact(target),exact(target));
+            setMeasuredDimension(width,resolveSize(Math.max(target,checks.getMeasuredHeight()),heightSpec));
+        }
+
+        @Override protected void onLayout(boolean changed,int left,int top,int right,int bottom){
+            View checks=getChildAt(0),choices=getChildAt(1),handle=getChildAt(2);
+            place(checks,0,(getHeight()-checks.getMeasuredHeight())/2);
+            place(choices,checks.getMeasuredWidth(),(getHeight()-target)/2);
+            place(handle,getWidth()-target,(getHeight()-target)/2);
+        }
+
+        private void place(View view,int start,int top){
+            int width=view.getMeasuredWidth();
+            int left=getLayoutDirection()==LAYOUT_DIRECTION_RTL?getWidth()-start-width:start;
+            view.layout(left,top,left+width,top+view.getMeasuredHeight());
+        }
+
+        private static int exact(int size){return MeasureSpec.makeMeasureSpec(size,MeasureSpec.EXACTLY);}
     }
 }

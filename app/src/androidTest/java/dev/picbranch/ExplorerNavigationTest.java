@@ -398,20 +398,26 @@ public final class ExplorerNavigationTest {
                         var suffix=(android.widget.CheckBox)dialogText("扩展名");
                         assertSame(name.getParent(),suffix.getParent());
                         View lines=dialogView(v->DisplayFieldOptions.TITLE_LINES_LABEL.contentEquals(String.valueOf(v.getContentDescription())));
-                        assertTrue(lines instanceof DialogChoice);
-                        assertSame(name.getParent(),lines.getParent());
+                        assertTrue(lines instanceof android.widget.RadioGroup);
+                        var fields=(RecyclerView)dialogView(v->v instanceof DisplayFieldOptions<?>);
+                        assertSame(fields.findContainingItemView(name),fields.findContainingItemView(lines));
                         assertTrue(name.isChecked());
                         assertTrue(suffix.isChecked());
                         suffix.performClick();
                         assertFalse(suffix.isChecked());
-                        assertTrue(lines.performClick());
-                    });
-                    await(screen,"文件名行数菜单",a->dialogText("3 行") instanceof android.widget.CheckedTextView);
-                    screen.onActivity(a->{
-                        View option=dialogView(v->v instanceof android.widget.CheckedTextView text && "3 行".contentEquals(text.getText()));
-                        ListView choices=(ListView)option.getParent();
-                        int index=choices.getPositionForView(option);
-                        assertTrue(choices.performItemClick(option,index,choices.getItemIdAtPosition(index)));
+                        ViewGroup choices=(ViewGroup)lines;
+                        assertEquals(3,choices.getChildCount());
+                        for(int i=0;i<choices.getChildCount();i++){
+                            View option=choices.getChildAt(i);
+                            assertTrue(option.isShown() && option.isClickable());
+                            assertTrue(option.getHeight()>=Math.round(48*a.getResources().getDisplayMetrics().density));
+                            assertTrue(option.getWidth()>=Math.round(27*a.getResources().getDisplayMetrics().density));
+                            assertEquals(name.getParent()==null?0:((View)name.getParent()).getTop(),lines.getTop(),1);
+                        }
+                        var option=(android.widget.RadioButton)choices.getChildAt(2);
+                        option.performClick();
+                        assertTrue(option.isChecked());
+                        assertEquals(1,display.thumbnailTitleLines());
                     });
                     showFieldHeader(screen);
                     screen.onActivity(a->{
@@ -438,6 +444,7 @@ public final class ExplorerNavigationTest {
                         assertTrue(dialogText("取消").performClick());
                         assertFalse(display.thumbnailOverlay());
                         assertEquals(ThumbnailSpacing.EXTRA_NARROW,display.thumbnailSpacing());
+                        assertEquals(3,display.thumbnailTitleLines());
                     });
                     screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
                     await(screen,"可以提交默认值",a->dialogText(SettingsDefaults.LABEL)!=null);
