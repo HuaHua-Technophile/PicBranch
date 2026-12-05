@@ -7,23 +7,35 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import dev.picbranch.ExplorerDisplay.Field;
+import dev.picbranch.core.Entry;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.StringJoiner;
 
 /** Edits geometry and metadata display with layout and typography previews. */
 final class ExplorerDisplayOptions {
     static final String TITLE="资源管理器显示";
+    private static final Entry SAMPLE=new Entry("preview","冬日海岸观景路线与沿途照片记录.webp","image/webp",
+            false,2400000,sampleTime(12,2),null,null,sampleTime(11,29),sampleTime(12,3),sampleTime(12,2))
+            .withTaken(sampleTime(11,28)).withRelativeFolder("海岸 / 冬季");
 
     private final BranchActivity host;
     private final ExplorerDisplay display;
+    private final ExplorerMetadata metadata;
     private final EnumSet<Field> selected=EnumSet.noneOf(Field.class);
     private List<Field> fieldOrder;
     private ExplorerCaption sampleLabels;
     private FrameLayout sampleFrame;
     private LinearLayout sampleTile;
+    private TextView previewOrder;
+    private Switch previewOverlay;
+    private int previewWidth;
     private int titleSize,detailSize,thumbnailColumns,titleLines;
     private ThumbnailRatio thumbnailRatio;
     private DisplayDensity density;
@@ -33,6 +45,7 @@ final class ExplorerDisplayOptions {
     private ExplorerDisplayOptions(BranchActivity host){
         this.host=host;
         display=new ExplorerDisplay(host);
+        metadata=new ExplorerMetadata(host);
         selected.addAll(display.fields());
         fieldOrder=display.fieldOrder();
         titleSize=display.titleSp();
@@ -51,8 +64,18 @@ final class ExplorerDisplayOptions {
     }
 
     private AlertDialog dialog(Runnable onChanged){
-        FrameLayout panel=new FrameLayout(host);
-        panel.addView(options(),-1,-2);
+        boolean compactHeight=host.getResources().getConfiguration().screenHeightDp<490;
+        LinearLayout panel=new LinearLayout(host);
+        panel.setOrientation(compactHeight?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
+        FrameLayout controls=new FrameLayout(host);
+        controls.addView(options(),-1,-1);
+        panel.addView(controls,new LinearLayout.LayoutParams(compactHeight?0:-1,compactHeight?-1:0,1));
+        LinearLayout preview=preview(compactHeight);
+        if(compactHeight){
+            ScrollView side=new ScrollView(host);
+            side.addView(preview,-1,-2);
+            panel.addView(side,dp(155),-1);
+        }else panel.addView(preview,-1,-2);
         AlertDialog dialog=Appearance.dialog(host).setTitle(TITLE).setView(panel)
                 .setNeutralButton(SettingsDefaults.LABEL,null)
                 .setNegativeButton("取消",null).setPositiveButton("应用",(d,button)->{
@@ -76,8 +99,10 @@ final class ExplorerDisplayOptions {
             thumbnailRatio=ThumbnailRatio.SQUARE;
             spacing=null;
             includeVideos=ExplorerDisplay.VIDEOS_DEFAULT;overlay=ExplorerDisplay.OVERLAY_DEFAULT;
-            panel.removeAllViews();
-            panel.addView(options(),-1,-2);
+            previewOverlay.setChecked(overlay);
+            updatePreview();
+            controls.removeAllViews();
+            controls.addView(options(),-1,-1);
         });
         Appearance.styleDialog(host,dialog);
         return dialog;
@@ -89,13 +114,11 @@ final class ExplorerDisplayOptions {
         DisplayChoiceRow.columns(content,thumbnailColumns,count->thumbnailColumns=count);
         DisplayChoiceRow.ratios(content,thumbnailRatio,ratio->{thumbnailRatio=ratio;updatePreview();});
         DisplayChoiceRow.spacing(content,spacing==null?ExplorerDisplay.SPACING_DEFAULT:spacing,value->spacing=value);
-        switchRow(content,"文字叠在缩略图上",overlay,value->{overlay=value;updatePreview();});
-        addThumbnailPreview(content);
 
         DisplayChoiceRow.density(content,"列表显示密度",density,value->density=value);
         DisplayTextSize.NAME.addTo(content,titleSize,size->{titleSize=size;updatePreview();});
         DisplayTextSize.DETAIL.addTo(content,detailSize,size->{detailSize=size;updatePreview();});
-        TextView sizing=text("预设为标准列表字号，缩略图的实际字号见上方预览。",13,R.color.pb_secondary);
+        TextView sizing=text("预设为标准列表字号，缩略图字号可在示意中查看。",13,R.color.pb_secondary);
         content.addView(sizing,new LinearLayout.LayoutParams(-1,-2));
 
         switchRow(content,"画册显示视频",includeVideos,value->includeVideos=value);
@@ -122,7 +145,21 @@ final class ExplorerDisplayOptions {
         updatePreview();
     }
 
-    private void addThumbnailPreview(LinearLayout content){
+    private LinearLayout preview(boolean compactHeight){
+        LinearLayout dock=new LinearLayout(host);
+        dock.setOrientation(compactHeight?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);
+        dock.setGravity(Gravity.CENTER_VERTICAL);
+        dock.setPadding(dp(16),dp(5),dp(16),dp(5));
+        dock.setBackground(GlassPane.surface(host,14,GlassPane.Layer.CONTROL));
+        LinearLayout description=new LinearLayout(host);
+        description.setOrientation(LinearLayout.VERTICAL);
+        dock.addView(description,new LinearLayout.LayoutParams(compactHeight?-1:0,-2,compactHeight?0:1));
+        description.addView(text("缩略图示意",15,R.color.pb_text),-1,-2);
+        previewOverlay=switchRow(description,"文字叠在缩略图上",overlay,value->{overlay=value;updatePreview();});
+        previewOverlay.setTextSize(13);
+        previewOrder=text("",12,R.color.pb_secondary);
+        previewOrder.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        description.addView(previewOrder,-1,-2);
         sampleTile=new LinearLayout(host);
         sampleTile.setOrientation(LinearLayout.VERTICAL);
         sampleTile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
@@ -136,16 +173,19 @@ final class ExplorerDisplayOptions {
         photo.setImageResource(R.drawable.pb_fill_sample);
         photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
         sampleFrame.addView(photo,new FrameLayout.LayoutParams(-1,-1));
-        sampleTile.addView(sampleFrame,-1,dp(108));
+        previewWidth=dp(compactHeight?84:106);
+        sampleTile.addView(sampleFrame,-1,previewWidth);
         sampleLabels=new ExplorerCaption(host,false,titleSize,detailSize);
         sampleLabels.setPaddingRelative(dp(5),dp(3),dp(5),dp(4));
-        LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(dp(108),-2);
+        LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(previewWidth,-2);
         size.gravity=Gravity.CENTER_HORIZONTAL;
-        content.addView(sampleTile,size);
+        if(!compactHeight)size.setMarginStart(dp(10));
+        dock.addView(sampleTile,size);
         updatePreview();
+        return dock;
     }
 
-    private void switchRow(LinearLayout content,String title,boolean enabled,java.util.function.Consumer<Boolean> change){
+    private Switch switchRow(LinearLayout content,String title,boolean enabled,java.util.function.Consumer<Boolean> change){
         Switch option=new Switch(host);
         option.setText(title);
         option.setTextColor(host.ink(R.color.pb_text));
@@ -154,15 +194,16 @@ final class ExplorerDisplayOptions {
         option.setChecked(enabled);
         option.setOnCheckedChangeListener((view,on)->change.accept(on));
         content.addView(option,new LinearLayout.LayoutParams(-1,-2));
+        return option;
     }
 
     private void updatePreview(){
-        String title=ExplorerRows.fileTitle("冬日海岸观景路线与沿途照片记录.webp",".webp",
+        String title=ExplorerRows.fileTitle(SAMPLE.name,ExplorerRows.extension(SAMPLE),
                 selected.contains(Field.NAME),selected.contains(Field.EXTENSION));
         sampleLabels.setTitleSize(ExplorerDisplay.thumbnailTextSp(titleSize));
         sampleLabels.setTitleLines(titleLines);
         sampleLabels.setDetailSize(ExplorerDisplay.thumbnailTextSp(detailSize));
-        int height=thumbnailRatio.heightFor(dp(108));
+        int height=thumbnailRatio.heightFor(previewWidth);
         if(sampleFrame.getLayoutParams().height!=height){
             sampleFrame.getLayoutParams().height=height;
             sampleFrame.requestLayout();
@@ -171,20 +212,23 @@ final class ExplorerDisplayOptions {
         if(parent!=(overlay?sampleFrame:sampleTile)){
             if(parent!=null)parent.removeView(sampleLabels);
             sampleLabels.setTone(overlay,overlay);
-            sampleLabels.setDetailLimit(overlay?2:Integer.MAX_VALUE);
+            sampleLabels.setDetailLimit(2);
             if(overlay)sampleFrame.addView(sampleLabels,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
             else sampleTile.addView(sampleLabels,-1,-2);
         }
-        sampleLabels.bind(fieldOrder,title,field->selected.contains(field)?switch(field){
-            case EXTENSION,NAME -> "";
-            case SIZE -> "2.4 MB";
-            case MODIFIED -> "修改 2026/12/02";
-            case TAKEN -> "拍摄 2026/11/28";
-            case CREATED -> "创建 2026/11/29";
-            case ACCESSED -> "访问 2026/12/03";
-            case CHANGED -> "属性更改 2026/12/02";
-            case LOCATION -> "海岸 / 冬季";
-        }:"");
+        sampleLabels.bind(fieldOrder,title,field->selected.contains(field)?metadata.value(field,SAMPLE,SAMPLE.relativeFolder):"");
+        StringJoiner orderedLabels=new StringJoiner(" · ");
+        for(Field field:fieldOrder){
+            if(field==Field.NAME){
+                if(selected.contains(Field.NAME))orderedLabels.add(selected.contains(Field.EXTENSION)?"文件名／扩展名":field.label());
+                else if(selected.contains(Field.EXTENSION))orderedLabels.add(Field.EXTENSION.label());
+            }else if(selected.contains(field))orderedLabels.add(field.label());
+        }
+        previewOrder.setText(orderedLabels.length()==0?"未选择展示字段":orderedLabels.toString());
+    }
+
+    private static long sampleTime(int month,int day){
+        return LocalDateTime.of(2026,month,day,10,30).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
     }
 
     private TextView text(String value,int sp,int color){

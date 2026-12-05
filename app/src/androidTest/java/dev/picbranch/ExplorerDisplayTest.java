@@ -14,6 +14,25 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public final class ExplorerDisplayTest {
+    @Test public void historyDatePickerShowsTwoDigitsButKeepsTheSelectedYear(){
+        var instrumentation=InstrumentationRegistry.getInstrumentation();
+        instrumentation.runOnMainSync(()->{
+            java.time.LocalDate selected=java.time.LocalDate.of(2026,2,28);
+            HistoryDatePicker picker=new HistoryDatePicker(instrumentation.getTargetContext(),selected,
+                    java.time.LocalDate.of(1926,1,1),java.time.LocalDate.of(2026,2,28));
+            var col=(android.widget.LinearLayout)picker.getChildAt(0);
+            var year=(android.widget.NumberPicker)col.getChildAt(1);
+            assertEquals(2026,year.getValue());
+            assertFalse(year.getWrapSelectorWheel());
+            assertEquals(selected,picker.selected());
+            for(int i=0;i<year.getChildCount();i++)if(year.getChildAt(i) instanceof android.widget.EditText text){
+                assertEquals(2,text.getText().length());
+                return;
+            }
+            org.junit.Assert.fail("No displayed year in the picker");
+        });
+    }
+
     @Test public void firstOpenUsesDefaultsAndAllFieldsCanBeHidden() {
         Context base=InstrumentationRegistry.getInstrumentation().getTargetContext();
         String store="explorer-display-test-"+UUID.randomUUID();

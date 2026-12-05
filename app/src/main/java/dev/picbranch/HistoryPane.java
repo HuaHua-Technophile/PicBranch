@@ -9,7 +9,6 @@ import android.net.Uri;
 import android.os.Parcelable;
 import android.provider.MediaStore;
 import android.text.TextUtils;
-import android.text.format.DateUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -26,6 +25,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import dev.picbranch.ViewingHistory.Visit;
 import dev.picbranch.source.Sources;
 import dev.picbranch.ui.AlbumCover;
+import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -45,6 +45,7 @@ final class HistoryPane extends FrameLayout {
     private final ViewingHistory history;
     private final HistoryClearDialog clearDialog;
     private final AlbumPresentation presentation;
+    private final DateFormat historyDate=DisplayDates.date(DateFormat.MEDIUM);
     private final Rows rows=new Rows();
     private final LinearLayoutManager layout;
     private List<Visit> visits=Collections.emptyList();
@@ -265,7 +266,7 @@ final class HistoryPane extends FrameLayout {
         void bind(Visit visit){
             bound=visit;
             title.setText(visit.picture().name);
-            CharSequence time=DateUtils.getRelativeTimeSpanString(visit.time(),System.currentTimeMillis(),DateUtils.MINUTE_IN_MILLIS);
+            CharSequence time=DisplayDates.historyTime(visit.time(),System.currentTimeMillis(),historyDate);
             String album=albumTitle(visit);
             detail.setText(grouped?time:album+" · "+time);
             itemView.setContentDescription(visit.picture().name+"，"+album+"，"+time);

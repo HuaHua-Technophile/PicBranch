@@ -6,7 +6,6 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
-import android.text.format.Formatter;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -20,8 +19,6 @@ import dev.picbranch.ExplorerDisplay.Field;
 import dev.picbranch.core.Entry;
 import dev.picbranch.ui.AlbumCover;
 import dev.picbranch.ui.PageWindow;
-import java.text.DateFormat;
-import java.util.Date;
 import java.util.List;
 import java.util.StringJoiner;
 import java.util.function.Consumer;
@@ -36,7 +33,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     private final Consumer<Entry> open;
     private final Consumer<Entry> menu;
     private final boolean pickingCover;
-    private final DateFormat dateFormat;
+    private final ExplorerMetadata metadata;
     private final ColorStateList glyphTint;
     private PageWindow window;
     private boolean listMode,showLocations,thumbnailOverlay=ExplorerDisplay.OVERLAY_DEFAULT;
@@ -58,7 +55,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         this.pickingCover=pickingCover;
         this.open=open;
         this.menu=menu;
-        dateFormat=DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT);
+        metadata=new ExplorerMetadata(host);
         glyphTint=ColorStateList.valueOf(Appearance.color(host,R.color.pb_accent));
     }
 
@@ -342,24 +339,12 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             StringBuilder summary=new StringBuilder(name).append('，').append(kind(entry));
             if(relative!=null)summary.append("，位置：").append(visibleLocation);
             labels.bind(fields,title,field->{
-                String value=switch(field){
-                    case SIZE -> entry.size<0?"":Formatter.formatShortFileSize(host,entry.size);
-                    case MODIFIED -> date("修改",entry.modified);
-                    case TAKEN -> date("拍摄",entry.taken);
-                    case CREATED -> date("创建",entry.created);
-                    case ACCESSED -> date("访问",entry.accessed);
-                    case CHANGED -> date("属性更改",entry.changed);
-                    case LOCATION -> visibleLocation;
-                    case EXTENSION,NAME -> "";
-                };
+                String value=metadata.value(field,entry,visibleLocation);
                 if(field!=Field.LOCATION && !value.isEmpty())details.add(value);
                 return value;
             });
             if(details.length()>0)summary.append('，').append(details);
             itemView.setContentDescription(summary.toString());
-        }
-        private String date(String label,long time){
-            return time>0?label+" "+dateFormat.format(new Date(time)):"";
         }
     }
 

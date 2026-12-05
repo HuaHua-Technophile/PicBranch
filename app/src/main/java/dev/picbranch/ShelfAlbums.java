@@ -9,7 +9,6 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.text.TextUtils;
-import android.text.format.DateFormat;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -72,7 +71,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         this.progress=progress;
         this.actions=actions;
         presentation=new AlbumPresentation(host);
-        dateFormat=DateFormat.getDateFormat(host);
+        dateFormat=DisplayDates.date(host);
     }
 
     void configure(boolean grid) {

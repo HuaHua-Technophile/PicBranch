@@ -28,7 +28,9 @@ The preview uses photographs from the [NASA Image and Video Library](https://ima
 
 Text breadcrumbs appear in subfolders. Tap any parent folder in the path to jump to it. Folder view shows all files available in the imported location. You can choose the displayed metadata and set separate text sizes for names and details. Videos play at 0.5× to 2×. Enable **Show videos in albums** to include videos in recursive browsing.
 
-[Explorer grid](docs/media/explorer.webp) · [Details list](docs/media/explorer-details.webp) · [Recursive media](docs/media/explorer-media.webp) · [Fields and text sizes](docs/media/explorer-settings.webp) · [Video player](docs/media/video.webp)
+[Explorer grid](docs/media/explorer.webp) · [Details list](docs/media/explorer-details.webp) · [Recursive media](docs/media/explorer-media.webp) · [Live thumbnail preview](docs/media/explorer-field-order.webp) · [Video player](docs/media/video.webp)
+
+Dates use two-digit years. The thumbnail preview stays visible as you change the field order, visibility, or text placement. [Custom history date range](docs/media/history-date-picker.webp)
 
 The toolbar in each page includes search. Album tabs look up names and locations, history looks up photos and albums, and Settings looks up available controls. Explorer search finds filenames in the current folder or recursive media view. The album home and explorer use the same illustrated controls for two, three, or four columns and 1:1, 3:4, or 2:3 thumbnails. Each view remembers its own choices.
 

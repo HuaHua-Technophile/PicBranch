@@ -579,7 +579,7 @@ public final class ExplorerActivity extends BranchActivity {
         if(entry.size>=0)appendDetail(details,entry.directory?"已索引大小":"大小",Formatter.formatFileSize(this,entry.size));
         if(entry.relativeFolder!=null && !entry.relativeFolder.isEmpty())
             appendDetail(details,"相对目录",entry.relativeFolder);
-        java.text.DateFormat time=java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM,java.text.DateFormat.SHORT);
+        java.text.DateFormat time=DisplayDates.dateTime(java.text.DateFormat.MEDIUM);
         appendDate(details,time,"修改时间",entry.modified);
         appendDate(details,time,"拍摄时间",entry.taken);
         appendDate(details,time,"创建时间",entry.created);

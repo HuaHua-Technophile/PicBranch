@@ -394,6 +394,9 @@ public final class ExplorerNavigationTest {
                     showFieldRows(screen);
                     await(screen,"文件名和扩展名同一可排序行",a->dialogText("文件名")!=null && dialogText("扩展名")!=null);
                     screen.onActivity(a->{
+                        View order=dialogText("所在目录 · 文件名／扩展名 · 修改时间 · 拍摄时间 · 创建时间");
+                        assertNotNull("排序同步到示意",order);
+                        assertTrue(order.getGlobalVisibleRect(new android.graphics.Rect()));
                         var name=(android.widget.CheckBox)dialogText("文件名");
                         var suffix=(android.widget.CheckBox)dialogText("扩展名");
                         assertSame(name.getParent(),suffix.getParent());
@@ -405,6 +408,7 @@ public final class ExplorerNavigationTest {
                         assertTrue(suffix.isChecked());
                         suffix.performClick();
                         assertFalse(suffix.isChecked());
+                        assertNotNull("勾选同步到示意",dialogText("所在目录 · 文件名 · 修改时间 · 拍摄时间 · 创建时间"));
                         ViewGroup choices=(ViewGroup)lines;
                         assertEquals(3,choices.getChildCount());
                         for(int i=0;i<choices.getChildCount();i++){
