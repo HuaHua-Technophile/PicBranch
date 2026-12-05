@@ -76,7 +76,7 @@ final class HomeDisplayOptions {
             DisplayChoiceRow.columns(body,prefs.homeColumns(),count->{prefs.setHomeColumns(count);update();});
             DisplayChoiceRow.ratios(body,prefs.homeShape(),ratio->{prefs.setHomeShape(ratio);update();});
             DisplayChoiceRow.spacing(body,prefs.homeThumbnailSpacing(),value->{prefs.setHomeThumbnailSpacing(value);update();});
-            DisplayChoiceRow.heading(body,"封面显示方式");
+            DisplayChoiceRow.heading(body,"封面显示方式",R.drawable.ic_home_photos);
             BackgroundChoices fill=new BackgroundChoices(host,"留白填充",prefs::homeBackdrop,prefs::setHomeBackdrop,
                     prefs::homeBackdropColor,prefs::setHomeBackdropColor,App.get(host).homeBackground()::show,this::update);
             fill.setVisibility(prefs.homeCrop()?View.GONE:View.VISIBLE);
@@ -96,7 +96,7 @@ final class HomeDisplayOptions {
             prefs.setHomeFonts(grid,new DisplayFonts.Size(prefs.homeFonts().forMode(grid).title(),size));
             update();
         });
-        DisplayChoiceRow.heading(body,"画册展示字段");
+        DisplayChoiceRow.heading(body,"画册展示字段",R.drawable.ic_home_list);
         TextView hint=text("勾选需要显示的字段，按住右侧手柄拖动排序。",R.color.pb_secondary);
         hint.setTextSize(12);
         body.addView(hint);

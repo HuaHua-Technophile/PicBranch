@@ -124,7 +124,7 @@ final class ExplorerDisplayOptions {
             DisplayChoiceRow.columns(content,thumbnailColumns,count->thumbnailColumns=count);
             DisplayChoiceRow.ratios(content,thumbnailRatio,ratio->{thumbnailRatio=ratio;updatePreview();});
             DisplayChoiceRow.spacing(content,spacing==null?ExplorerDisplay.SPACING_DEFAULT:spacing,value->spacing=value);
-            switchRow(content,"文字叠在缩略图上",overlay,value->{overlay=value;updatePreview();});
+            switchRow(content,"文字叠在缩略图上",R.drawable.ic_display_caption,overlay,value->{overlay=value;updatePreview();});
         }else DisplayChoiceRow.density(content,"列表显示密度",density,value->{density=value;updatePreview();});
         DisplayModePanel.typography(content,fonts.forMode(grid),size->{
             fonts=fonts.withMode(grid,new DisplayFonts.Size(size,fonts.forMode(grid).detail()));
@@ -134,11 +134,11 @@ final class ExplorerDisplayOptions {
             updatePreview();
         });
 
-        switchRow(content,"画册显示视频",includeVideos,value->includeVideos=value);
+        switchRow(content,"画册显示视频",R.drawable.ic_display_video,includeVideos,value->includeVideos=value);
         TextView videoScope=text("开启后，遍历结果和系统相册会显示可访问的视频。",13,R.color.pb_secondary);
         content.addView(videoScope,new LinearLayout.LayoutParams(-1,-2));
 
-        DisplayChoiceRow.heading(content,"展示字段");
+        DisplayChoiceRow.heading(content,"展示字段",R.drawable.ic_home_list);
         TextView coverage=text("长按右侧手柄拖动排序。所在目录在遍历时显示，缺少数据的字段会隐藏。",13,R.color.pb_secondary);
         coverage.setPadding(0,0,0,dp(5));
         content.addView(coverage,new LinearLayout.LayoutParams(-1,-2));
@@ -156,12 +156,13 @@ final class ExplorerDisplayOptions {
         updatePreview();
     }
 
-    private void switchRow(LinearLayout content,String title,boolean enabled,java.util.function.Consumer<Boolean> change){
+    private void switchRow(LinearLayout content,String title,int icon,boolean enabled,java.util.function.Consumer<Boolean> change){
         Switch option=new Switch(host);
         option.setText(title);
         option.setTextColor(host.ink(R.color.pb_text));
         option.setTextSize(15);
         option.setMinHeight(dp(48));
+        SettingsIcons.action(option,icon);
         option.setChecked(enabled);
         option.setOnCheckedChangeListener((view,on)->change.accept(on));
         content.addView(option,new LinearLayout.LayoutParams(-1,-2));

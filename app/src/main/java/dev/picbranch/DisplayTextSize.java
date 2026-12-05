@@ -30,7 +30,8 @@ enum DisplayTextSize {
             labels[i]=presets[i]+" sp";
             if(presets[i]==current)selected=i;
         }
-        var heading=DisplayChoiceRow.heading(body,selected<0?label+"（当前 "+current+" sp）":label);
+        var heading=DisplayChoiceRow.heading(body,selected<0?label+"（当前 "+current+" sp）":label,
+                R.drawable.ic_display_text_size);
         DisplayChoiceRow.add(body,labels,selected,null,index->{
             heading.setText(label);
             onChoose.accept(presets[index]);

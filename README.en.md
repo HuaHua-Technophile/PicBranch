@@ -93,7 +93,7 @@ The [user guide](docs/usage.md) covers cover views, slideshows, EXIF orientation
 
 ## 📦 Install or build
 
-- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. Stable 2.4.2 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.4.2 release notes](docs/release-2.4.2.md)
+- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. Stable 2.4.3 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.4.3 release notes](docs/release-2.4.3.md)
 - **Build the current source.** Use JDK 17, Android SDK Platform 35, and Build Tools 35.0.0. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')` on Windows.
 
 <a name="try-the-development-build"></a>

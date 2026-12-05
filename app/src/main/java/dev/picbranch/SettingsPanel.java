@@ -51,6 +51,7 @@ import java.util.function.Supplier;
 
 final class SettingsPanel extends ScrollView {
     private static final int MATCH=ViewGroup.LayoutParams.MATCH_PARENT, WRAP=ViewGroup.LayoutParams.WRAP_CONTENT;
+    private static final int INLINE_CARD_VERTICAL_INSET_DP=8;
     private record Setting(View view,FrameLayout slot,String title,String keywords,CharSequence description,
                            Supplier<String> collapsedValue) {}
     private record Match(int score,Runnable add) {}
@@ -454,10 +455,9 @@ final class SettingsPanel extends ScrollView {
         Appearance.styleDialog(host,dialog);
     }
     private void addBackground() {
-        LinearLayout card=inlineCard();
+        LinearLayout card=inlineCard(INLINE_CARD_VERTICAL_INSET_DP);
         LinearLayout heading=new LinearLayout(host);
         heading.setGravity(Gravity.CENTER_VERTICAL);
-        heading.setPadding(0,dp(host,8),0,0);
         card.addView(heading,MATCH,WRAP);
         LinearLayout title=column(host);
         heading.addView(title,new LinearLayout.LayoutParams(0,WRAP,1));
@@ -485,13 +485,17 @@ final class SettingsPanel extends ScrollView {
 
     private void addThemeColors(){
         String title="主题色";
-        LinearLayout card=inlineCard();
+        LinearLayout card=inlineCard(INLINE_CARD_VERTICAL_INSET_DP);
+        TextView heading=DisplayChoiceRow.heading(card,title);
+        heading.setPadding(0,0,0,heading.getPaddingBottom());
         int selected=Arrays.asList(Appearance.ACCENTS).indexOf(Appearance.accent(host));
-        RadioGroup options=InlineChoice.add(card,title,Appearance.ACCENT_NAMES,selected,
+        RadioGroup options=InlineChoice.add(card,null,Appearance.ACCENT_NAMES,selected,
                 i->accentDot(Appearance.ACCENTS[i]),null);
         for(int i=0;i<Appearance.ACCENTS.length;i++){
             String code=Appearance.ACCENTS[i];
-            options.getChildAt(i).setOnClickListener(v->{
+            View option=options.getChildAt(i);
+            option.setContentDescription(title+"，"+Appearance.ACCENT_NAMES[i]);
+            option.setOnClickListener(v->{
                 if(Appearance.accent(host).equals(code))return;
                 Appearance.accent(host,code);
                 host.recreate();
@@ -558,7 +562,7 @@ final class SettingsPanel extends ScrollView {
     }
     private void addThemeModes(){
         String title="主题";
-        LinearLayout card=inlineCard();
+        LinearLayout card=inlineCard(INLINE_CARD_VERTICAL_INSET_DP);
         List<String> modes=Arrays.asList(Appearance.MODES);
         Supplier<String> current=()->Appearance.mode(host);
         int[] icons={R.drawable.ic_theme_system,R.drawable.ic_theme_light,R.drawable.ic_theme_dark,R.drawable.ic_theme_black};
@@ -712,8 +716,12 @@ final class SettingsPanel extends ScrollView {
     }
 
     private LinearLayout inlineCard(){
+        return inlineCard(0);
+    }
+
+    private LinearLayout inlineCard(int topInsetDp){
         LinearLayout card=column(host);
-        card.setPadding(dp(host,12),0,dp(host,12),dp(host,8));
+        card.setPadding(dp(host,12),dp(host,topInsetDp),dp(host,12),dp(host,INLINE_CARD_VERTICAL_INSET_DP));
         card.setBackground(GlassPane.panel(card,12));
         LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(MATCH,WRAP);
         layout.bottomMargin=dp(host,4);

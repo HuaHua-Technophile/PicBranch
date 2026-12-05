@@ -37,7 +37,7 @@ final class DisplayChoiceRow {
 
     static void columns(LinearLayout body,int selected,IntConsumer save){
         Context context=body.getContext();
-        heading(body,GRID_COLUMNS);
+        heading(body,GRID_COLUMNS,R.drawable.ic_home_grid);
         add(body,new String[]{"2 列","3 列","4 列"},selected-2,
                 i->columnPreview(context,i+2),i->save.accept(i+2));
     }
@@ -48,7 +48,7 @@ final class DisplayChoiceRow {
         ThumbnailRatio[] ratios=ThumbnailRatio.values();
         String[] labels=new String[ratios.length];
         for(int i=0;i<ratios.length;i++)labels[i]=ratios[i].label;
-        heading(body,GRID_RATIO);
+        heading(body,GRID_RATIO,R.drawable.ic_display_ratio);
         add(body,labels,selected.ordinal(),i->{
             float height=ratios[i].heightFor(26);
             RectF frame=new RectF(17,(44-height)/2,43,(44+height)/2);
@@ -61,7 +61,7 @@ final class DisplayChoiceRow {
         DisplayDensity[] densities=DisplayDensity.values();
         String[] labels=new String[densities.length];
         for(int i=0;i<densities.length;i++)labels[i]=densities[i].label;
-        heading(body,title);
+        heading(body,title,R.drawable.ic_display_density);
         add(body,labels,selected.ordinal(),i->densityPreview(context,densities[i]),i->save.accept(densities[i]));
     }
 
@@ -70,7 +70,7 @@ final class DisplayChoiceRow {
         ThumbnailSpacing[] choices=ThumbnailSpacing.values();
         String[] labels=new String[choices.length];
         for(int i=0;i<choices.length;i++)labels[i]=choices[i].label;
-        heading(body,GRID_SPACING);
+        heading(body,GRID_SPACING,R.drawable.ic_display_spacing);
         add(body,labels,selected.ordinal(),i->spacingPreview(context,choices[i]),i->save.accept(choices[i]));
     }
 
@@ -110,6 +110,10 @@ final class DisplayChoiceRow {
     }
 
     static TextView heading(LinearLayout body,String title){
+        return heading(body,title,0);
+    }
+
+    static TextView heading(LinearLayout body,String title,int icon){
         Context context=body.getContext();
         TextView label=new TextView(context);
         label.setText(title);
@@ -117,7 +121,8 @@ final class DisplayChoiceRow {
         label.setTextColor(Appearance.color(context,R.color.pb_text));
         label.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
         label.setPadding(0,dp(context,13),0,dp(context,6));
-        ViewCompat.setAccessibilityHeading(label,true);
+        if(icon==0)ViewCompat.setAccessibilityHeading(label,true);
+        else SettingsIcons.heading(label,icon);
         body.addView(label);
         return label;
     }

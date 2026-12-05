@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.content.res.TypedArray;
+import android.graphics.Rect;
 import android.os.Build;
 import android.os.SystemClock;
 import android.util.TypedValue;
@@ -75,6 +76,7 @@ public final class AppearanceNavigationDeviceTest {
                 ThemeDeviceTest.assertPanelLightweight((View)settingLabel(a,"首页视图").getParent());
                 RadioButton first=inlineOption(a,"主题，跟随系统");
                 assertSame(stripe,((View)first.getParent()).getParent());
+                assertAppearanceCardInsets(a);
                 for(String name:Appearance.MODE_NAMES){
                     RadioButton option=inlineOption(a,"主题，"+name);
                     assertSame(first.getParent(),option.getParent());
@@ -94,11 +96,13 @@ public final class AppearanceNavigationDeviceTest {
             screen.onActivity(a->assertTrue(inlineOption(a,"主题色，海蓝").performClick()));
             await(screen,"暗色海蓝已应用",a->a.ink(R.color.pb_accent)==0xff9ccaff);
             screen.recreate();
+            await(screen,"新主题完成布局",a->settingLabel(a,"首页视图").isLaidOut());
             screen.onActivity(a->{
                 assertEquals(0xff9ccaff,a.ink(R.color.pb_accent));
                 assertEquals(0xff9ccaff,nativeAccent(a));
                 assertEquals(0xff000000,a.ink(R.color.pb_background));
                 assertTrue(inlineOption(a,"主题色，海蓝").isChecked());
+                assertAppearanceCardInsets(a);
             });
             screen.onActivity(a->assertTrue(inlineOption(a,"主题色，适配系统").performClick()));
             try{
@@ -475,6 +479,32 @@ public final class AppearanceNavigationDeviceTest {
     }
     private static View settingLabel(Activity a,String name){
         return find(a.getWindow().getDecorView(),v->v instanceof TextView t && name.contentEquals(t.getText()));
+    }
+    private static void assertAppearanceCardInsets(Activity a){
+        int inset=Math.round(8*a.getResources().getDisplayMetrics().density);
+        View scroll=(View)((View)settingLabel(a,"主题").getParent()).getParent();
+        assertCardInsets("主题",(ViewGroup)scroll.getParent(),scroll,scroll,inset);
+
+        View appearanceHeading=settingLabel(a,"主题色");
+        View choices=(View)inlineOption(a,"主题色，适配系统").getParent();
+        assertCardInsets("主题色",(ViewGroup)appearanceHeading.getParent(),appearanceHeading,choices,inset);
+
+        ViewGroup background=(ViewGroup)a.findViewById(R.id.pb_wallpaper_preview).getParent();
+        View first=background.getChildAt(0);
+        View last=first;
+        for(int i=1;i<background.getChildCount();i++){
+            View child=background.getChildAt(i);
+            if(child.getVisibility()==View.VISIBLE)last=child;
+        }
+        assertCardInsets("自定义背景",background,first,last,inset);
+    }
+    private static void assertCardInsets(String name,ViewGroup card,View first,View last,int inset){
+        Rect top=new Rect(0,first.getPaddingTop(),first.getWidth(),first.getHeight());
+        Rect bottom=new Rect(0,0,last.getWidth(),last.getHeight());
+        card.offsetDescendantRectToMyCoords(first,top);
+        card.offsetDescendantRectToMyCoords(last,bottom);
+        assertEquals(name+"可见内容上边距",inset,top.top);
+        assertEquals(name+"可见内容下边距",inset,card.getHeight()-bottom.bottom);
     }
     private static View description(View root,String label){return find(root,v->label.equals(v.getContentDescription()));}
     private static View find(View root,Predicate<View> test){
