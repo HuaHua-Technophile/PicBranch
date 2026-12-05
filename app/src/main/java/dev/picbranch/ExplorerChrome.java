@@ -190,7 +190,7 @@ final class ExplorerChrome extends LinearLayout {
                 || model.includeVideos()!=before.includeVideos()){
             String title=model.includeVideos()?"遍历媒体":"遍历图片";
             traversalScope.setText(title);
-            String scope=model.atAlbumRoot()?"查看画册所有子目录的":"查看此文件夹及其子文件夹的";
+            String scope=model.atAlbumRoot()?"查看整册的":"查看此文件夹及其子文件夹的";
             traversalScope.setContentDescription(model.traversing()?title:scope+(model.includeVideos()?"图片和视频":"图片"));
         }
         if(before==null || !model.crumbs().equals(before.crumbs()))

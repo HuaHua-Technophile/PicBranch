@@ -115,7 +115,7 @@ public final class ThemeDeviceTest {
                 Drawable tint=GlassPane.surface(a,16,GlassPane.Layer.CHROME,true);
                 tint.setBounds(0,0,100,50);
                 assertEquals("实时模糊模式的栏位底色",dark?77:59,Color.alpha(centerPixel(tint)),1);
-                for(String label:new String[]{"位置索引","首页显示"}){
+                for(String label:new String[]{"相册列表","首页显示"}){
                     ImageButton action=(ImageButton)icon(content(a),label);
                     assertSame(top.getParent(),action.getParent());
                     assertEquals(top.getTop(),action.getTop());

@@ -12,21 +12,29 @@ import dev.picbranch.render.BackgroundChoices;
 import java.util.Date;
 
 final class HomeDisplayOptions {
+    private static final LibraryShelf.Album SAMPLE=new LibraryShelf.Album("preview","山海画册 · 冬日海岸","海岸 / 冬季",12,null,0);
+    private static final ReadingProgress.Mark SAMPLE_PROGRESS=new ReadingProgress.Mark("preview",4,12,null,false);
     private final Activity host;
     private final Prefs prefs;
     private final Runnable changed;
+    private final boolean customPreview;
     private DisplayModePanel panel;
     private DisplaySample sample;
     private LinearLayout labels;
     private boolean grid;
 
-    private HomeDisplayOptions(Activity host,Prefs prefs,Runnable changed){
+    private HomeDisplayOptions(Activity host,Prefs prefs,boolean customPreview,Runnable changed){
         this.host=host;this.prefs=prefs;this.changed=changed;
+        this.customPreview=customPreview;
         grid="albums".equals(prefs.home());
     }
 
     static AlertDialog show(Activity host,Prefs prefs,Runnable changed){
-        return new HomeDisplayOptions(host,prefs,changed).dialog();
+        return show(host,prefs,true,changed);
+    }
+
+    static AlertDialog show(Activity host,Prefs prefs,boolean customPreview,Runnable changed){
+        return new HomeDisplayOptions(host,prefs,customPreview,changed).dialog();
     }
 
     private AlertDialog dialog(){
@@ -105,7 +113,8 @@ final class HomeDisplayOptions {
         labels.removeAllViews();
         DisplayFonts.Size fonts=prefs.homeFonts().forMode(grid);
         for(HomeField field:HomeFieldOptions.visibleOrder(prefs,grid)){
-            if(!prefs.homeShows(field) && !(field==HomeField.COUNT && prefs.homeShowLast()))continue;
+            String value=sampleText(field);
+            if(value==null)continue;
             boolean title=field==HomeField.NAME;
             TextView label=grid && title?new ThumbnailTitle(host):text("",title?R.color.pb_text:R.color.pb_secondary);
             if(label instanceof ThumbnailTitle name)name.setTitleLines(prefs.homeThumbnailTitleLines());
@@ -114,16 +123,17 @@ final class HomeDisplayOptions {
             DisplayTextSize kind=title?DisplayTextSize.NAME:DisplayTextSize.DETAIL;
             label.setTextSize(kind.homeSp(title?fonts.title():fonts.detail(),density,grid,prefs.homeColumns()));
             if(grid)Appearance.thumbnailLabel(label);
-            label.setText(sampleText(field));
+            label.setText(value);
             labels.addView(label,-1,-2);
         }
     }
 
     private String sampleText(HomeField field){
+        if((field!=HomeField.COUNT && !prefs.homeShows(field)) || (field==HomeField.SOURCE && !customPreview))return null;
         return switch(field){
-            case NAME -> "山海画册 · 冬日海岸";
-            case COUNT -> prefs.homeShowLast()?"5/12 张":"12 张图片";
-            case LOCATION -> "海岸 / 冬季";
+            case NAME -> SAMPLE.title();
+            case COUNT -> SAMPLE.visibleCount(prefs.homeShowCount(),prefs.homeShowLast(),SAMPLE_PROGRESS);
+            case LOCATION -> SAMPLE.location;
             case SOURCE -> "本地文件夹";
             case RECENT -> "最新影像 "+DisplayDates.date(host).format(new Date(1796119200000L));
             case MODIFIED -> "修改 "+DisplayDates.date(host).format(new Date(1796205600000L));

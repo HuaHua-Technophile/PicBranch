@@ -176,7 +176,7 @@ public final class ExplorerNavigationTest {
                     screen.onActivity(a->assertTrue(action(a,"返回 测试画册").performClick()));
                     await(screen,"回到根目录",a->action(a,"A层，文件夹")!=null && recycler(a).getAdapter().getItemCount()==155);
                     screen.onActivity(a->assertNull("返回根目录后收起路径栏",action(a,"当前位置，测试画册")));
-                    screen.onActivity(a->assertTrue(action(a,"查看画册所有子目录的图片").performClick()));
+                    screen.onActivity(a->assertTrue(action(a,"查看整册的图片").performClick()));
                     await(screen,"根目录平铺全册",a->recycler(a).getAdapter().getItemCount()==155 &&
                             action(a,"样片000.png，图片")!=null && action(a,"A层，文件夹")==null);
                     screen.onActivity(ExplorerActivity::onBackPressed);
@@ -211,7 +211,7 @@ public final class ExplorerNavigationTest {
                     screen.onActivity(ExplorerActivity::onBackPressed);
                     await(screen,"关闭搜索后保留原深页",a->firstVisible(a)==anchor[0] &&
                             action(a,"样片120.png，图片")!=null && action(a,"搜索")!=null);
-                    screen.onActivity(a->assertTrue(action(a,"查看画册所有子目录的图片").performClick()));
+                    screen.onActivity(a->assertTrue(action(a,"查看整册的图片").performClick()));
                     await(screen,"切换遍历后使用该模式自己的位置",a->action(a,"返回文件夹展示")!=null &&
                             firstVisible(a)==0 && recycler(a).getAdapter().getItemCount()==155);
                     screen.onActivity(a->assertTrue(action(a,"返回文件夹展示").performClick()));
@@ -314,7 +314,7 @@ public final class ExplorerNavigationTest {
                     });
                     await(screen,"普通文件打开信息面板",a->dialogText("文件详情")!=null && dialogText("关闭")!=null);
                     screen.onActivity(a->assertTrue(dialogText("关闭").performClick()));
-                    screen.onActivity(a->assertTrue(action(a,"查看画册所有子目录的图片").performClick()));
+                    screen.onActivity(a->assertTrue(action(a,"查看整册的图片").performClick()));
                     await(screen,"默认遍历仅列图片",a->recycler(a).getAdapter().getItemCount()==1 &&
                             action(a,"风景.png，图片")!=null && action(a,"短片.mp4，视频")==null && action(a,"说明.txt，文本文档")==null);
                     screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
@@ -409,7 +409,7 @@ public final class ExplorerNavigationTest {
                     showFieldRows(screen);
                     await(screen,"文件名和扩展名同一可排序行",a->dialogText("文件名")!=null && dialogText("扩展名")!=null);
                     screen.onActivity(a->{
-                        View order=dialogText("所在目录 · 文件名／扩展名 · 修改时间 · 拍摄时间 · 创建时间");
+                        View order=dialogText("文件名／扩展名 · 修改时间 · 拍摄时间 · 创建时间");
                         assertNotNull("排序同步到示意",order);
                         assertTrue(order.getGlobalVisibleRect(new android.graphics.Rect()));
                         var name=(android.widget.CheckBox)dialogText("文件名");
@@ -423,7 +423,7 @@ public final class ExplorerNavigationTest {
                         assertTrue(suffix.isChecked());
                         suffix.performClick();
                         assertFalse(suffix.isChecked());
-                        assertNotNull("勾选同步到示意",dialogText("所在目录 · 文件名 · 修改时间 · 拍摄时间 · 创建时间"));
+                        assertNotNull("勾选同步到示意",dialogText("文件名 · 修改时间 · 拍摄时间 · 创建时间"));
                         ViewGroup choices=(ViewGroup)lines;
                         assertEquals(3,choices.getChildCount());
                         for(int i=0;i<choices.getChildCount();i++){
@@ -652,7 +652,7 @@ public final class ExplorerNavigationTest {
                             action(a,"关闭搜索")!=null);
                     screen.onActivity(ExplorerActivity::onBackPressed);
                     await(screen,"返回键先关闭搜索",a->action(a,"搜索")!=null && recycler(a).getAdapter().getItemCount()==4);
-                    screen.onActivity(a->assertTrue(action(a,"查看画册所有子目录的图片").performClick()));
+                    screen.onActivity(a->assertTrue(action(a,"查看整册的图片").performClick()));
                     await(screen,"遍历范围已打开",a->action(a,"返回文件夹展示")!=null && action(a,"说明深图.png，图片")!=null);
                     screen.onActivity(a->{
                         assertTrue(action(a,"搜索").performClick());

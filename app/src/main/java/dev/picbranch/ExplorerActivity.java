@@ -329,7 +329,7 @@ public final class ExplorerActivity extends BranchActivity {
     }
     private void finishSearch(){if(clearSearch())locationChanged();}
     private void showDisplayOptions(){
-        ExplorerDisplayOptions.show(this,()->{
+        ExplorerDisplayOptions.show(this,traversing,()->{
             if(isDestroyed() || isFinishing())return;
             remember();
             applyViewMode(prefs.explorerGrid().equals("list"));
@@ -558,7 +558,7 @@ public final class ExplorerActivity extends BranchActivity {
                 value->{if(!entry.name.equals(value))mutation.submit(key,entry,value,false);}));
         labels.add("删除");
         choices.add(()->AlbumPresentation.show(this,Appearance.dialog(this)
-                .setTitle(entry.directory?"确认删除文件夹？":"确认删除图片？")
+                .setTitle("确认删除"+(entry.directory?"文件夹":entry.isImage()?"图片":entry.isVideo()?"视频":"文件")+"？")
                 .setMessage(entry.directory?"将永久删除「"+entry.name+"」及其中所有文件。":"将永久删除「"+entry.name+"」。")
                 .setNegativeButton("取消",null).setPositiveButton("确认删除",(d,w)->mutation.submit(key,entry,null,false))));
         labels.add("文件详情");choices.add(()->fileDetails(entry));

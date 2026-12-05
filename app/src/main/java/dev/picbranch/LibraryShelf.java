@@ -71,6 +71,10 @@ final class LibraryShelf extends LinearLayout {
             return count==0?clips:count+" 张图片 · "+clips;
         }
 
+        String visibleCount(boolean showCount,boolean showProgress,ReadingProgress.Mark mark){
+            return showProgress && mark!=null?mark.label(count):showCount?countLabel():null;
+        }
+
         String title() {
             if(displayTitle!=null)return displayTitle;
             if (!key.startsWith("smb.")) return name;

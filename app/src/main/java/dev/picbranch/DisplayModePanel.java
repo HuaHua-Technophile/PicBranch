@@ -5,6 +5,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
@@ -58,6 +59,11 @@ final class DisplayModePanel extends LinearLayout {
     static void typography(LinearLayout body,DisplayFonts.Size fonts,IntConsumer title,IntConsumer detail){
         DisplayTextSize.NAME.addTo(body,fonts.title(),title);
         DisplayTextSize.DETAIL.addTo(body,fonts.detail(),detail);
+        TextView note=new TextView(body.getContext());
+        note.setText("选项为基准字号。实际大小见顶部示意。");
+        note.setTextSize(12);
+        note.setTextColor(Appearance.color(body.getContext(),R.color.pb_secondary));
+        body.addView(note,-1,-2);
     }
 
     private int dp(int value){return Math.round(getResources().getDisplayMetrics().density*value);}

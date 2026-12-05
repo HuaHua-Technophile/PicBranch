@@ -16,6 +16,7 @@ import dev.picbranch.render.ImageBackdrop;
 final class DisplaySample extends FrameLayout {
     private final LinearLayout item;
     private final FrameLayout photo;
+    private final GradientDrawable frame;
     private final Art artwork;
     private final View labels;
     private final boolean grid,compact;
@@ -31,7 +32,7 @@ final class DisplaySample extends FrameLayout {
         item.setGravity(grid?Gravity.TOP:Gravity.CENTER_VERTICAL);
         addView(item,new LayoutParams(grid?imageWidth:-1,-2,Gravity.CENTER_HORIZONTAL));
         photo=new FrameLayout(context);
-        GradientDrawable frame=new GradientDrawable();
+        frame=new GradientDrawable();
         frame.setColor(Appearance.color(context,R.color.pb_placeholder));
         frame.setCornerRadius(dp(8));
         photo.setBackground(frame);
@@ -63,6 +64,7 @@ final class DisplaySample extends FrameLayout {
 
     void cover(boolean crop,String fill,int color){
         if(!grid)return;
+        frame.setColor(!crop && "transparent".equals(fill)?Color.TRANSPARENT:Appearance.color(getContext(),R.color.pb_placeholder));
         artwork.mode=crop?"theme":fill;
         artwork.color=color;
         artwork.setScaleType(crop?ImageView.ScaleType.CENTER_CROP:ImageView.ScaleType.FIT_CENTER);

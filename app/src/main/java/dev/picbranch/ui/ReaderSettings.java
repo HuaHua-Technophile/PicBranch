@@ -57,7 +57,7 @@ public final class ReaderSettings {
         String[] flows={"pages","vertical","horizontal"};
         pick("阅读排版","flow",new String[]{"分页","纵向连续滚动","横向连续滚动"},flows,p.flow(),0,
                 i->SettingsIllustrations.readerFlow(host,flows[i]));
-        pick("首尾翻页","boundary",new String[]{"无操作","询问是否循环","首尾循环","上一个 / 下一个文件夹"},
+        pick("首尾翻页","boundary",new String[]{"无操作","询问是否循环","首尾循环","相邻文件夹或系统相册"},
             new String[]{"none","ask","wrap","folder"},p.boundary());
         pick("分页转场","transition",new String[]{"无效果","翻转","淡出","滑动"},new String[]{"none","flip","fade","slide"},p.transition(),3);
         toggle("随机顺序翻页","random",p.random());

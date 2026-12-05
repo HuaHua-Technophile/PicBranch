@@ -58,7 +58,7 @@ public class HomeModeTest {
                     View tab=find(a.getWindow().getDecorView(),v->"自定义相册".equals(v.getContentDescription()));
                     assertNotNull(tab);assertTrue(tab.performClick());
                 });
-                for(String mode:new String[]{"缩略图画册","位置索引"}){
+                for(String mode:new String[]{"缩略图画册","相册列表"}){
                     Instrumentation.ActivityMonitor explorer=ins.addMonitor(ExplorerActivity.class.getName(),null,false);
                     try {
                     home.onActivity(a->{

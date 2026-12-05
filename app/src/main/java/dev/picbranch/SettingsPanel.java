@@ -144,9 +144,9 @@ final class SettingsPanel extends ScrollView {
         searchable(backgroundRow,BACKGROUND_TITLE,"壁纸","更换图片");
         if(BACKGROUND_TITLE.equals(restore))reopen=backgroundRow;
         section("浏览");
-        browsingChoice("首页视图",Prefs.HOME,new String[]{"缩略图画册","位置索引"},prefs::home,value->{
+        browsingChoice("首页视图",Prefs.HOME,new String[]{"缩略图画册","相册列表"},prefs::home,value->{
             if(!value.equals(prefs.home())){prefs.setHome(value);homeChanged.run();}
-        },prefs::homeColumns,prefs::homeDensity);
+        },prefs::homeColumns,prefs::homeDensity,"位置索引");
         panel("首页显示",()->HomeDisplayOptions.show(host,prefs,homeChanged),restore,
                 "画册封面","封面显示方式","封面比例",DisplayChoiceRow.GRID_COLUMNS,DisplayChoiceRow.GRID_RATIO,
                 DisplayChoiceRow.GRID_SPACING,DisplayFieldOptions.TITLE_LINES_LABEL,"名称行数","留白填充","透明","透出背景",
@@ -395,7 +395,7 @@ final class SettingsPanel extends ScrollView {
     }
     private void fontLabel() {
         String code=UiFonts.choice(host);
-        fontValue.setText(code.equals("custom")?"导入字体":code.equals("serif")?"衬线":code.equals("monospace")?"等宽":"跟随系统");
+        fontValue.setText(code.equals("custom")?"已导入字体":code.equals("serif")?"衬线":code.equals("monospace")?"等宽":"跟随系统");
     }
     private void chooseFont(){
         String[] names=UiFonts.hasCustom(host)?new String[]{"跟随系统","衬线","等宽","使用已导入字体","导入 TTF / OTF / TTC…"}:
@@ -450,11 +450,11 @@ final class SettingsPanel extends ScrollView {
     }
 
     private void browsingChoice(String title,String[] codes,String[] names,Supplier<String> get,Consumer<String> set,
-                                IntSupplier columns,Supplier<DisplayDensity> density){
+                                IntSupplier columns,Supplier<DisplayDensity> density,String... aliases){
         int count=columns.getAsInt();
         DisplayDensity style=density.get();
         RadioGroup options=inlineChoice(title,codes,names,get,set,i->i==0
-                ?DisplayChoiceRow.columnPreview(host,count):DisplayChoiceRow.densityPreview(host,style));
+                ?DisplayChoiceRow.columnPreview(host,count):DisplayChoiceRow.densityPreview(host,style),aliases);
         watchPreview((TextView)options.getChildAt(0),count,columns::getAsInt,value->DisplayChoiceRow.columnPreview(host,value));
         watchPreview((TextView)options.getChildAt(1),style,density,value->DisplayChoiceRow.densityPreview(host,value));
     }
@@ -472,7 +472,7 @@ final class SettingsPanel extends ScrollView {
     }
 
     private RadioGroup inlineChoice(String title,String[] codes,String[] names,Supplier<String> get,
-                              Consumer<String> set,IntFunction<Drawable> previews){
+                              Consumer<String> set,IntFunction<Drawable> previews,String... aliases){
         LinearLayout card=column(host);
         card.setPadding(dp(host,12),0,dp(host,12),dp(host,8));
         card.setBackground(GlassPane.panel(card,12));
@@ -493,7 +493,9 @@ final class SettingsPanel extends ScrollView {
             int index=values.indexOf(get.get());
             if(index>=0)options.check(options.getChildAt(index).getId());
         });
-        searchable(card,title,names);
+        String[] keywords=Arrays.copyOf(names,names.length+aliases.length);
+        System.arraycopy(aliases,0,keywords,names.length,aliases.length);
+        searchable(card,title,keywords);
         return options;
     }
 

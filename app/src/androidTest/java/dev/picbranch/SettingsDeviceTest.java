@@ -36,7 +36,7 @@ public class SettingsDeviceTest {
             screen.onActivity(a->{
                 Prefs prefs=new Prefs(a);
                 View root=a.getWindow().getDecorView();
-                RadioButton home=option(root,"位置索引"),explorer=option(root,"文件列表"),landscape=option(root,"固定横屏");
+                RadioButton home=option(root,"相册列表"),explorer=option(root,"文件列表"),landscape=option(root,"固定横屏");
                 assertSame(option(root,"缩略图画册").getParent(),home.getParent());
                 assertSame(option(root,"缩略图网格").getParent(),explorer.getParent());
                 assertEquals(3,((RadioGroup)landscape.getParent()).getChildCount());
@@ -44,6 +44,9 @@ public class SettingsDeviceTest {
                 assertTrue(home.isChecked() && explorer.isChecked());
                 assertEquals("directories",prefs.home());assertEquals("list",prefs.explorerGrid());
                 SettingsPanel panel=(SettingsPanel)find(root,v->v instanceof SettingsPanel);
+                panel.search("位置索引");
+                assertTrue(home.isShown());
+                assertFalse(explorer.isShown());
                 panel.search("固定横屏");
                 assertTrue(landscape.isShown());
                 assertTrue(option(root,"跟随系统").isShown());
@@ -86,7 +89,7 @@ public class SettingsDeviceTest {
             screen.onActivity(a->{
                 Prefs home=new Prefs(a);
                 View root=a.getWindow().getDecorView();
-                RadioButton homeGrid=option(root,"缩略图画册"),homeList=option(root,"位置索引");
+                RadioButton homeGrid=option(root,"缩略图画册"),homeList=option(root,"相册列表");
                 RadioButton filesGrid=option(root,"缩略图网格"),filesList=option(root,"文件列表");
                 Drawable initialFilesGrid=filesGrid.getCompoundDrawables()[1];
                 Drawable initialFilesList=filesList.getCompoundDrawables()[1];

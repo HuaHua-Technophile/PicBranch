@@ -63,9 +63,9 @@
 
 | 文件夹缩略图 | 详情列表 | 遍历媒体 |
 | --- | --- | --- |
-| [<img src="docs/media/explorer.webp" width="250" alt="画册根目录展示文件夹、图片、视频和文档">](docs/media/explorer.webp) | [<img src="docs/media/explorer-details.webp" width="250" alt="根目录的文件详情列表">](docs/media/explorer-details.webp) | [<img src="docs/media/explorer-media.webp" width="250" alt="遍历媒体结果和每个文件的来源目录">](docs/media/explorer-media.webp) |
+| [<img src="docs/media/explorer.webp" width="250" alt="画册根目录展示文件夹、视频和文档">](docs/media/explorer.webp) | [<img src="docs/media/explorer-details.webp" width="250" alt="根目录的文件详情列表">](docs/media/explorer-details.webp) | [<img src="docs/media/explorer-media.webp" width="250" alt="遍历媒体结果示例，已显示来源目录">](docs/media/explorer-media.webp) |
 
-画册根目录收起路径栏。进入子目录后，可点纯文字路径中的上级目录直接跳转。文件夹页显示已获授权的各类文件，详情和缩略图都可选择显示字段，文件名与详情字号独立可调。资源管理器默认三列，名称 13 sp、详情 10 sp，图内文字只加阴影。可在「资源管理器显示」切到图下。普通文件可点开详情，视频可直接播放并切换 0.5× 到 2×。「画册显示视频」关闭时，视频仍可从文件夹页打开。开启后，遍历入口显示为「遍历媒体」，图片和视频一起列出。
+画册根目录收起路径栏。进入子目录后，可点纯文字路径中的上级目录直接跳转。文件夹页显示已获授权的各类文件，详情和缩略图都可选择显示字段，文件名与详情字号独立可调。资源管理器默认三列，名称 13 sp、详情 10 sp，图内文字只加阴影。在「资源管理器显示」的缩略图模式关闭「文字叠在缩略图上」，文字即显示在图下。普通文件可点开详情，视频可直接播放并切换 0.5× 到 2×。「画册显示视频」关闭时，视频仍可从文件夹页打开。开启后，遍历入口显示为「遍历媒体」，图片和视频一起列出。
 
 资源管理器顶栏可按文件名查找。文件夹视图搜当前层，遍历视图搜当前子树中正在展示的媒体。两级显示设置共用「网格列数」「缩略图宽高比」和「网格间距与边距」。间距有无（1 px）、极窄（2 dp）、较窄（4 dp）和标准（8 dp），首页默认标准，资源管理器默认无。手动选择间距后会保留该选择。
 
@@ -75,7 +75,7 @@
 
 [子目录](docs/media/explorer-folder.webp) · [资源管理器搜索](docs/media/search-explorer.webp) · [首页显示图示](docs/media/thumbnail-options-home.webp) · [2:3 缩略图](docs/media/explorer-portrait.webp) · [视频播放](docs/media/video.webp) · [改版说明与验收](docs/explorer-redesign.md)
 
-[四档间距实机对比](docs/media/thumbnail-spacing.webp) · [缩略图文字预览](docs/media/explorer-text-preview.webp) · [网格和列表图示](docs/media/settings-layout.webp) · [默认缩放图示](docs/media/settings-zoom.webp) · [阅读排版图示](docs/media/settings-reader-flow.webp)
+[四档间距实机对比](docs/media/thumbnail-spacing.webp) · [缩略图文字预览](docs/media/explorer-settings.webp) · [网格和列表图示](docs/media/settings.webp) · [默认缩放图示](docs/media/settings-zoom.webp) · [阅读排版图示](docs/media/settings-reader-flow.webp)
 
 [相近页面共用组件走查](docs/explorer-redesign.md#相近页面走查)
 

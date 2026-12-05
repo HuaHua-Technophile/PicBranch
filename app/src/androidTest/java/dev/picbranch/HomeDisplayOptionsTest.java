@@ -102,11 +102,14 @@ public final class HomeDisplayOptionsTest {
                 choices.getChildAt(1).performClick();
                 assertEquals(2,p.homeThumbnailTitleLines());
                 View count=inDialog("张数"),progress=inDialog("显示阅读进度");
+                assertNotNull(inDialog("12张"));
+                assertNull(inDialog("12 张图片"));
                 assertSame("张数和阅读进度同一行",count.getParent(),progress.getParent());
                 assertSame(progress,((ViewGroup)count.getParent()).getChildAt(1));
                 assertFalse(checked("显示阅读进度"));
                 toggle("张数");toggle("显示阅读进度");
                 assertFalse(p.homeShowCount());assertTrue(p.homeShowLast());
+                assertNotNull(inDialog("5/12张"));
                 toggle("张数");toggle("名字");toggle("位置");
                 assertTrue(p.homeShowLast());assertFalse(p.homeShowName());assertTrue(p.homeShowLocation());assertTrue(p.homeShowCount());
             });

@@ -63,7 +63,7 @@ public final class MainActivity extends BranchActivity {
         frame=new LibraryFrame(this,"图枝",this::swipeTab);
 
         albumMode = iconButton(R.drawable.ic_home_grid, "缩略图画册", () -> shelf.mode("albums"));
-        locationMode = iconButton(R.drawable.ic_home_list, "位置索引", () -> shelf.mode("directories"));
+        locationMode = iconButton(R.drawable.ic_home_list, "相册列表", () -> shelf.mode("directories"));
         frame.header.addView(albumMode,iconLayout());
         frame.header.addView(locationMode,iconLayout());
         ImageButton albumSort=iconButton(R.drawable.ic_home_sort,"首页排序",()->shelf.showSort());
@@ -239,7 +239,7 @@ public final class MainActivity extends BranchActivity {
     }
     @Override protected void onPause() { shelf.pause(); super.onPause(); }
     private void showShelfOptions(){
-        appearanceDialog=HomeDisplayOptions.show(this,new Prefs(this),shelf::presentationChanged);
+        appearanceDialog=HomeDisplayOptions.show(this,new Prefs(this),tab==HomeNavigation.CUSTOM,shelf::presentationChanged);
     }
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);

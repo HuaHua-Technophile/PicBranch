@@ -23,6 +23,7 @@ final class ExplorerDisplayOptions {
     private final Prefs prefs;
     private final ExplorerDisplay display;
     private final ExplorerMetadata metadata;
+    private final boolean showLocations;
     private final EnumSet<Field> selected=EnumSet.noneOf(Field.class);
     private List<Field> fieldOrder;
     private DisplayModePanel panel;
@@ -36,8 +37,9 @@ final class ExplorerDisplayOptions {
     private ThumbnailSpacing spacing;
     private boolean grid,includeVideos,overlay;
 
-    private ExplorerDisplayOptions(BranchActivity host){
+    private ExplorerDisplayOptions(BranchActivity host,boolean showLocations){
         this.host=host;
+        this.showLocations=showLocations;
         prefs=new Prefs(host);
         display=new ExplorerDisplay(host);
         metadata=new ExplorerMetadata(host);
@@ -55,7 +57,11 @@ final class ExplorerDisplayOptions {
     }
 
     static AlertDialog show(BranchActivity host,Runnable onChanged){
-        return new ExplorerDisplayOptions(host).dialog(onChanged);
+        return show(host,true,onChanged);
+    }
+
+    static AlertDialog show(BranchActivity host,boolean showLocations,Runnable onChanged){
+        return new ExplorerDisplayOptions(host,showLocations).dialog(onChanged);
     }
 
     private AlertDialog dialog(Runnable onChanged){
@@ -129,7 +135,7 @@ final class ExplorerDisplayOptions {
         content.addView(videoScope,new LinearLayout.LayoutParams(-1,-2));
 
         DisplayChoiceRow.heading(content,"展示字段");
-        TextView coverage=text("勾选显示，按住右侧手柄拖动排序。来源未提供的字段会隐藏。",13,R.color.pb_secondary);
+        TextView coverage=text("长按右侧手柄拖动排序。所在目录在遍历时显示，缺少数据的字段会隐藏。",13,R.color.pb_secondary);
         coverage.setPadding(0,0,0,dp(5));
         content.addView(coverage,new LinearLayout.LayoutParams(-1,-2));
         return new DisplayFieldOptions<>(host,content,fieldOrder,
@@ -168,16 +174,18 @@ final class ExplorerDisplayOptions {
         sampleLabels.setDetailSize(grid?ExplorerDisplay.thumbnailTextSp(size.detail()):density.textSp(size.detail()));
         sampleLabels.setTone(grid&&overlay,grid&&overlay);
         sampleLabels.setDetailLimit(2);
-        sampleLabels.bind(fieldOrder,title,field->selected.contains(field)?metadata.value(field,SAMPLE,SAMPLE.relativeFolder):"");
+        sampleLabels.bind(fieldOrder,title,field->shownInPreview(field)?metadata.value(field,SAMPLE,SAMPLE.relativeFolder):"");
         StringJoiner orderedLabels=new StringJoiner(" · ");
         for(Field field:fieldOrder){
             if(field==Field.NAME){
                 if(selected.contains(Field.NAME))orderedLabels.add(selected.contains(Field.EXTENSION)?"文件名／扩展名":field.label());
                 else if(selected.contains(Field.EXTENSION))orderedLabels.add(Field.EXTENSION.label());
-            }else if(selected.contains(field))orderedLabels.add(field.label());
+            }else if(shownInPreview(field))orderedLabels.add(field.label());
         }
         previewOrder.setText(orderedLabels.length()==0?"未选择展示字段":orderedLabels.toString());
     }
+
+    private boolean shownInPreview(Field field){return selected.contains(field) && (field!=Field.LOCATION || showLocations);}
 
     private static long sampleTime(int month,int day){
         return LocalDateTime.of(2026,month,day,10,30).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();

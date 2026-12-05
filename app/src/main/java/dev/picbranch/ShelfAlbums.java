@@ -369,7 +369,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             bindText(location,showLocation?a.location:null);
             mark=progress.get(a.key);
             itemView.setLongClickable(mark!=null || actions.hasAlbumMenu());
-            bindText(count,showLast && mark!=null?mark.label(a.count):showCount?a.countLabel():null);
+            bindText(count,a.visibleCount(showCount,showLast,mark));
             applyDensity();
             applyTextSizes();
             if(!tiled){

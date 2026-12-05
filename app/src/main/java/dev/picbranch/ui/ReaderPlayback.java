@@ -122,7 +122,7 @@ final class ReaderPlayback {
                     if(!valid(request,index,selected.id))return;
                     if(folderTarget>=0 && folderTarget<host.count())direct(folderTarget,true);
                     else if(album!=null){stop();host.openAlbum(album);}
-                    else hint(direction>0?"已是最后一个文件夹":"已是第一个文件夹");
+                    else hint((direction>0?"已是最后一个":"已是第一个")+(key.startsWith("media.")?"相册":"文件夹"));
                 });
             });return;
         }

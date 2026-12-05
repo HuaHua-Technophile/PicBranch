@@ -32,7 +32,7 @@ Text breadcrumbs appear in subfolders. Tap any parent folder in the path to jump
 
 Dates use two-digit years. The thumbnail preview stays visible as you change the field order, visibility, or text placement. [Custom history date range](docs/media/history-date-picker.webp)
 
-The toolbar in each page includes search. Album tabs look up names and locations, history looks up photos and albums, and Settings looks up available controls. Explorer search finds filenames in the current folder or recursive media view. The album home and explorer use the same illustrated controls for two, three, or four columns and 1:1, 3:4, or 2:3 thumbnails. Each view remembers its own choices.
+The Home tabs, Settings, and Explorer include toolbar search. Album tabs look up names and locations, history looks up photos and albums, and Settings looks up available controls. Explorer search finds filenames in the current folder or recursive media view. The album home and explorer use the same illustrated controls for two, three, or four columns and 1:1, 3:4, or 2:3 thumbnails. Each view remembers its own choices.
 
 [Home display options](docs/media/thumbnail-options-home.webp) · [2:3 explorer thumbnails](docs/media/explorer-portrait.webp) · [Density comparison](docs/media/display-density.webp)
 
@@ -83,7 +83,7 @@ Open the [system albums](docs/media/system.webp), [custom albums](docs/media/hom
 
 1. Add a folder that contains a couple of subfolders. Use Android's file picker, grant access to a system album, or add an SMB 2 or SMB 3 share you can access.
 2. Open one subfolder to browse by location. Back at the album root, choose **Recursive photos** in the development build or **All images** in 2.1 to view the whole album across subfolders.
-3. In the viewer, try paged, vertical or horizontal reading, or turn on the filmstrip. After viewing a picture, long-press the album cover to resume when progress tracking is enabled.
+3. In the viewer, try paged, vertical or horizontal reading, or turn on the filmstrip. After viewing a picture, long-press its album and choose Resume reading.
 
 The [2.1 user guide](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/usage.md) covers cover views, slideshows, EXIF orientation, and file actions. Deleting a file can remove the original when the source allows it.
 
