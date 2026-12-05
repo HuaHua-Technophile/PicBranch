@@ -11,13 +11,13 @@ import android.graphics.drawable.RippleDrawable;
 import android.widget.ImageButton;
 
 /** Consistent optical bounds and feedback for buttons in floating toolbars. */
-final class ChromeIconButton extends ImageButton {
+public final class ChromeIconButton extends ImageButton {
     static final int TARGET_DP=48;
     private boolean pressed;
     private float glyphScale=1f;
     private ValueAnimator motion;
 
-    ChromeIconButton(Context context,int icon,String label,Runnable action){
+    public ChromeIconButton(Context context,int icon,String label,Runnable action){
         super(context);
         setScaleType(ScaleType.FIT_CENTER);
         setImageResource(icon);

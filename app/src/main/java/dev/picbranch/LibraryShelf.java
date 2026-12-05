@@ -144,6 +144,7 @@ final class LibraryShelf extends LinearLayout {
                 showingHidden=!showingHidden;anchorKey[0]=null;reload();layout.scrollToPositionWithOffset(0,0);
             }
             @Override public void retry() { reload(); }
+            @Override public void addConnection(){host.showAddConnections();}
         });
         layout.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup(){
             @Override public int getSpanSize(int pos) {

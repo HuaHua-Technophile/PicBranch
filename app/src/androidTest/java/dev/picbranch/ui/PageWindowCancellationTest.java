@@ -15,6 +15,42 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public final class PageWindowCancellationTest {
+    @Test public void failedBlockWaitsForExplicitRetryWithoutLosingVisibleRows()throws Exception{
+        CountDownLatch failed=new CountDownLatch(1),loaded=new CountDownLatch(1);
+        AtomicInteger reads=new AtomicInteger();
+        AtomicReference<PageWindow> ref=new AtomicReference<>();
+        Entry current=new Entry("current","current.jpg","image/jpeg",false,4,10);
+        Entry restored=new Entry("restored","restored.jpg","image/jpeg",false,4,10);
+        var device=InstrumentationRegistry.getInstrumentation();
+        try{
+            device.runOnMainSync(()->{
+                PageWindow window=new PageWindow((offset,limit,signal)->{
+                    if(reads.incrementAndGet()==1)throw new IllegalStateException("temporary index failure");
+                    return List.of(restored);
+                },(offset,count)->loaded.countDown(),failed::countDown);
+                ref.set(window);
+                window.replace(PageWindow.BLOCK+1,0,List.of(current));
+                assertNull(window.get(PageWindow.BLOCK));
+            });
+            assertTrue(failed.await(5,TimeUnit.SECONDS));
+            device.runOnMainSync(()->{
+                PageWindow window=ref.get();
+                assertTrue(window.failed(PageWindow.BLOCK));
+                assertSame(current,window.get(0));
+                assertNull(window.get(PageWindow.BLOCK));
+                assertNull(window.get(PageWindow.BLOCK));
+                assertEquals(1,reads.get());
+                window.retry(PageWindow.BLOCK);
+            });
+            assertTrue(loaded.await(5,TimeUnit.SECONDS));
+            device.runOnMainSync(()->{
+                assertSame(restored,ref.get().peek(PageWindow.BLOCK));
+                assertFalse(ref.get().failed(PageWindow.BLOCK));
+                assertEquals(2,reads.get());
+            });
+        }finally{device.runOnMainSync(()->{if(ref.get()!=null)ref.get().close();});}
+    }
+
     @Test public void stoppingCancelsInFlightReadsWithoutDiscardingBoundRows() throws Exception {
         CountDownLatch firstRead=new CountDownLatch(1),canceled=new CountDownLatch(1),delivered=new CountDownLatch(1);
         AtomicInteger reads=new AtomicInteger(),callbacks=new AtomicInteger();

@@ -79,7 +79,7 @@ public final class MainActivity extends BranchActivity {
         frame.header.addView(addConnection,iconLayout());
 
         shelf=new LibraryShelf(this,io,state);frame.content.addView(shelf,-1,-1);
-        history=new HistoryPane(this,io);frame.content.addView(history,-1,-1);
+        history=new HistoryPane(this,io,state==null?null:state.getBundle("home.history"));frame.content.addView(history,-1,-1);
         View[] historyActions=history.headerActions();
         for(View action:historyActions)frame.header.addView(action,iconLayout());
         headerMotion=new HeaderActionMotion(frame.header,new View[]{albumMode,locationMode,albumSort,displayMode},
@@ -248,6 +248,7 @@ public final class MainActivity extends BranchActivity {
         shelf.save(out);
         out.putInt("home.tab",tab);
         out.putInt("home.settingsReturn",returnTab);
+        out.putBundle("home.history",history.save());
         if(searching)out.putString("home.search",topSearch.query());
         Bundle settingsState=new Bundle();
         settings.save(settingsState);

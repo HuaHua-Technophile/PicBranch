@@ -28,8 +28,8 @@ public final class UiImageFixture {
         });
     }
     static void install(Context context,String key,File file){install(context,key,()->new FileInputStream(file));}
-    private interface Open { InputStream stream()throws IOException; }
-    private static void install(Context context,String key,Open open) {
+    interface Open { InputStream stream()throws IOException; }
+    static void install(Context context,String key,Open open) {
         PhotoRequests.install(context);
         Glide.get(context).getRegistry().prepend(PhotoRequests.Photo.class,InputStream.class,
             new ModelLoaderFactory<PhotoRequests.Photo,InputStream>() {

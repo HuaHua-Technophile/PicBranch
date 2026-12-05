@@ -2,6 +2,7 @@ package dev.picbranch;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.SharedPreferences;
 import android.graphics.RectF;
 import android.os.SystemClock;
@@ -12,6 +13,8 @@ import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.lifecycle.Lifecycle;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.platform.app.InstrumentationRegistry;
 import dev.picbranch.core.Entry;
@@ -133,6 +136,96 @@ public final class HomeSearchDeviceTest {
             screen.onActivity(SettingsActivity::onBackPressed);
             await(screen,"独立设置返回先关闭搜索",a->!editor(a).isShown() && described(a,"返回")!=null);
         }
+    }
+
+    @Test public void historyRestoresVisiblePhotoAfterAlbumReorderAndSearchRecreation()throws Exception{
+        var ins=InstrumentationRegistry.getInstrumentation();
+        Context ctx=ins.getTargetContext();
+        App app=App.get(ctx);
+        ViewingHistory original=app.history();
+        String storage="history-anchor-"+UUID.randomUUID();
+        Context isolated=new ContextWrapper(ctx){
+            @Override public SharedPreferences getSharedPreferences(String ignored,int mode){return ctx.getSharedPreferences(storage,mode);}
+        };
+        ViewingHistory history=new ViewingHistory(isolated);
+        var historyField=App.class.getDeclaredField("history");
+        historyField.setAccessible(true);
+        Prefs prefs=new Prefs(ctx);
+        boolean oldGrouping=prefs.groupHistoryByAlbum();
+        String first="local.A-"+storage,second="local.B-"+storage;
+        SharedPreferences sources=ctx.getSharedPreferences("picture-sources",Context.MODE_PRIVATE);
+        String tree="content://com.android.externalstorage.documents/tree/primary%3APicBranchHistoryAnchor";
+        try{
+            historyField.set(app,history);
+            sources.edit().putString(first,tree).putString(second,tree).commit();
+            prefs.setGroupHistoryByAlbum(true);
+            for(int i=0;i<30;i++)history.record(first,"回看甲",entry("a"+i,"甲-"+i+".png"),1);
+            for(int i=0;i<30;i++)history.record(second,"回看乙",entry("b"+i,"乙-"+i+".png"),1);
+            DeviceUi.foreground();
+            try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(MainActivity.class)){
+                screen.onActivity(a->a.selectTab(HomeNavigation.HISTORY));
+                await(screen,"两组回看历史均加载",a->historyList(a)!=null&&historyList(a).getAdapter().getItemCount()==62);
+                // 乙20 是第十张图。组头占一个位置，故首屏稳定锚点为位置 10。
+                int offset=-6;
+                screen.onActivity(a->historyLayout(a).scrollToPositionWithOffset(10,offset));
+                await(screen,"历史区域已滚到旧图",a->atHistoryAnchor(a,10,"乙-20.png",offset));
+                screen.moveToState(Lifecycle.State.STARTED);
+                history.record(first,"回看甲",entry("a1","甲-1.png"),1);
+                screen.moveToState(Lifecycle.State.RESUMED);
+                await(screen,"同一旧图跟随整个分组重排，偏移不变",a->atHistoryAnchor(a,41,"乙-20.png",offset));
+
+                screen.onActivity(a->{open(a);input(a,"乙-3.png");});
+                await(screen,"搜索只显示匹配照片及其组头",a->historyList(a).getAdapter().getItemCount()==2&&shownText(a,"乙-3.png"));
+                screen.recreate();
+                await(screen,"重建后恢复查询",a->editor(a).isShown()&&"乙-3.png".contentEquals(editor(a).getText())&&shownText(a,"乙-3.png"));
+                screen.onActivity(MainActivity::onBackPressed);
+                await(screen,"退出搜索回到原来深度",a->atHistoryAnchor(a,41,"乙-20.png",offset));
+                int[] followingOffset={0};
+                screen.onActivity(a->{
+                    View neighbour=historyLayout(a).findViewByPosition(42);
+                    assertNotNull(neighbour);
+                    followingOffset[0]=historyLayout(a).getDecoratedTop(neighbour)-historyList(a).getPaddingTop();
+                });
+                screen.moveToState(Lifecycle.State.STARTED);
+                history.record(second,"回看乙",entry("b20","乙-20.png"),1);
+                screen.moveToState(Lifecycle.State.RESUMED);
+                await(screen,"首个可见照片被提到最近区时仍保持原片段",a->historyList(a)!=null&&
+                        historyLayout(a).findFirstVisibleItemPosition()>0&&
+                        atHistoryRow(a,11,"乙-19.png",followingOffset[0]));
+                screen.onActivity(a->historyLayout(a).scrollToPositionWithOffset(0,0));
+                await(screen,"真实滚动回到最近记录",a->historyLayout(a).findFirstVisibleItemPosition()==0);
+                screen.moveToState(Lifecycle.State.STARTED);
+                history.record(second,"回看乙",entry("b1","乙-1.png"),1);
+                screen.moveToState(Lifecycle.State.RESUMED);
+                await(screen,"顶部继续展示最新组和记录",a->historyLayout(a).findFirstVisibleItemPosition()==0&&shownText(a,"乙-1.png"));
+            }
+        }finally{
+            historyField.set(app,original);
+            sources.edit().remove(first).remove(second).commit();
+            prefs.setGroupHistoryByAlbum(oldGrouping);
+            ctx.deleteSharedPreferences(storage);
+        }
+    }
+
+    private static RecyclerView historyList(Activity activity){
+        return (RecyclerView)described(activity,"看图历史列表");
+    }
+
+    private static LinearLayoutManager historyLayout(Activity activity){
+        return (LinearLayoutManager)historyList(activity).getLayoutManager();
+    }
+
+    private static boolean atHistoryAnchor(Activity activity,int position,String title,int offset){
+        return historyList(activity)!=null && historyLayout(activity).findFirstVisibleItemPosition()==position &&
+                atHistoryRow(activity,position,title,offset);
+    }
+
+    private static boolean atHistoryRow(Activity activity,int position,String title,int offset){
+        RecyclerView list=historyList(activity);
+        LinearLayoutManager layout=(LinearLayoutManager)list.getLayoutManager();
+        View child=layout.findViewByPosition(position);
+        return child!=null && String.valueOf(child.getContentDescription()).startsWith(title+"，") &&
+                layout.getDecoratedTop(child)-list.getPaddingTop()==offset;
     }
 
     @Test public void sixToolbarActionsFitA320DpHeader() throws Exception {

@@ -7,6 +7,8 @@ import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 import android.widget.ImageView;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import dev.picbranch.render.RenderOptions;
 import dev.picbranch.render.PictureSurface;
 import dev.picbranch.render.PictureFit;
@@ -20,7 +22,8 @@ final class ZoomImage extends ImageView {
     private boolean pinching;
     private boolean tracking;
     private boolean readerScrolling;
-    private Runnable released;
+    private Runnable touchStarted, released;
+    private Runnable accessibleClick, drawableChanged;
     private String fit = "contain";
     private int angle;
     private java.util.function.Consumer<Float> tap;
@@ -52,7 +55,7 @@ final class ZoomImage extends ImageView {
             @Override public boolean onSingleTapConfirmed(MotionEvent e) {
                 if(gesturesForReader!=null)gesturesForReader.tap(e.getX()/Math.max(1,getWidth()),e.getY()/Math.max(1,getHeight()),false);
                 else if (tap != null) tap.accept(e.getX()/Math.max(1f,getWidth()));
-                return performClick();
+                return reportTouchClick();
             }
             @Override public boolean onScroll(MotionEvent a, MotionEvent b, float dx, float dy) {
                 if (pinching || b.getPointerCount() > 1) return true;
@@ -90,6 +93,7 @@ final class ZoomImage extends ImageView {
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
             tracking=true;
+            if(touchStarted!=null)touchStarted.run();
             pinching = false;
             multi=false;consumedPan=false;downX=event.getX();downY=event.getY();
             // Give the pager the first horizontal movement at fit-to-screen scale.
@@ -118,11 +122,19 @@ final class ZoomImage extends ImageView {
 
     void onTap(java.util.function.Consumer<Float> listener) { tap=listener; }
     void onGesture(Taps listener){gesturesForReader=listener;}
+    void onAccessibleClick(Runnable listener){
+        accessibleClick=listener;
+        setFocusable(true);
+        ViewCompat.replaceAccessibilityAction(this,AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
+                "显示或隐藏看图工具",(view,args)->performClick());
+    }
     void onPageSwipe(java.util.function.IntConsumer handler){pageSwipe=handler;}
     void zoomAt(float x,float y){zoomTo(Math.abs(zoom-initialZoom)<.05f?Math.min(8,initialZoom*2.5f):initialZoom,
             x*getWidth(),y*getHeight());}
     boolean isTracking() { return tracking; }
+    void onTouchStarted(Runnable listener) { touchStarted=listener; }
     void onReleased(Runnable listener) { released=listener; }
+    void onDrawableChanged(Runnable listener) { drawableChanged=listener; }
     void readerMotion(boolean scrolling) {
         if(readerScrolling==scrolling)return;
         readerScrolling=scrolling;
@@ -203,9 +215,11 @@ final class ZoomImage extends ImageView {
         setImageMatrix(transform);
     }
     @Override public void setImageDrawable(Drawable drawable) {
-        if(surface!=null && getDrawable()!=drawable)surface.clear();
+        boolean changed=getDrawable()!=drawable;
+        if(surface!=null && changed)surface.clear();
         super.setImageDrawable(drawable);
         applyTransform();
+        if(changed && drawableChanged!=null)drawableChanged.run();
     }
     @Override protected void onDraw(android.graphics.Canvas canvas){
         if(options==null || surface==null || !surface.draw(canvas,getDrawable(),getImageMatrix(),options,
@@ -228,5 +242,11 @@ final class ZoomImage extends ImageView {
         super.onSizeChanged(w, h, oldW, oldH);
         applyTransform();
     }
-    @Override public boolean performClick() { super.performClick(); return true; }
+    private boolean reportTouchClick(){super.performClick();return true;}
+    @Override public boolean performClick(){
+        if(accessibleClick==null)return super.performClick();
+        accessibleClick.run();
+        super.performClick();
+        return true;
+    }
 }

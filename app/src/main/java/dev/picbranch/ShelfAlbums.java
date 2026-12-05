@@ -41,6 +41,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         default boolean hasAlbumMenu(){return false;}
         default void manage(LibraryShelf.Album album,ReadingProgress.Mark mark){resume(album,mark);}
         default void hiddenAlbums(){}
+        default void addConnection(){}
         void retry();
     }
 
@@ -519,11 +520,12 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             return;
         }
         boolean retry=sys?systemError:importError;
+        boolean add=!retry && !sys && !filtering();
         label.setText(retry?"暂时无法读取，点按重试":filtering()?"未找到匹配的相册":
-                sys?(showingHidden?"暂无隐藏相册":"当前没有可显示的系统相册"):"可添加本地文件夹或 SMB 共享");
-        label.setOnClickListener(retry?v->actions.retry():null);
-        label.setClickable(retry);
-        label.setFocusable(retry);
+                sys?(showingHidden?"暂无隐藏相册":"当前没有可显示的系统相册"):"添加本地文件夹或 SMB 共享");
+        label.setOnClickListener(retry?v->actions.retry():add?v->actions.addConnection():null);
+        label.setClickable(retry || add);
+        label.setFocusable(retry || add);
     }
     @Override public void onViewRecycled(RecyclerView.ViewHolder holder){
         if(holder instanceof AlbumHolder){

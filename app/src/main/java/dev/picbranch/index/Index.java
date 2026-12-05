@@ -216,7 +216,7 @@ public final class Index extends SQLiteOpenHelper {
         return page(key,offset,limit,null);
     }
 
-    private List<Entry> page(String key,int offset,int limit,CancellationSignal signal){
+    public List<Entry> page(String key,int offset,int limit,CancellationSignal signal){
         if (offset < 0 || limit < 0) throw new IllegalArgumentException("分页参数必须为非负数");
         List<Entry> result = new ArrayList<>(Math.min(limit, BATCH));
         try (Cursor c = rawBrowseQuery(
@@ -330,7 +330,11 @@ public final class Index extends SQLiteOpenHelper {
         return browse(key,parent,flat?Scope.RECURSIVE:Scope.ITEMS,order,desc,offset,limit);
     }
     public List<Entry> browsePhotos(String key,String parent,boolean direct,BrowseOrder order,boolean desc,int offset,int limit){
-        return browse(key,parent,direct?Scope.DIRECT:Scope.RECURSIVE,order,desc,offset,limit);
+        return browsePhotos(key,parent,direct,order,desc,offset,limit,null);
+    }
+    public List<Entry> browsePhotos(String key,String parent,boolean direct,BrowseOrder order,boolean desc,
+                                   int offset,int limit,CancellationSignal signal){
+        return browse(key,parent,direct?Scope.DIRECT:Scope.RECURSIVE,order,desc,offset,limit,ExtraFiles.NONE,null,signal);
     }
     private List<Entry> browse(String key,String parent,Scope scope,BrowseOrder order,boolean desc,int offset,int limit){
         return browse(key,parent,scope,order,desc,offset,limit,ExtraFiles.NONE,null,null);

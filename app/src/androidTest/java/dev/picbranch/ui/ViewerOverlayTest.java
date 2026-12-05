@@ -17,7 +17,9 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.view.PixelCopy;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inspector.WindowInspector;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -120,6 +122,40 @@ public final class ViewerOverlayTest {
             screen.onActivity(a->singleCenterTap(actualPhoto(a,false)));
             GalleryDeviceTest.waitFor(screen,a->filmstrip(a).getAdapter()==null && visible(a,"图片进度")==null);
             stable(screen,rotated,false);assertMarkers(screen,rotated);
+        }
+    }
+
+    @Test public void nativePhotoActionAndCollapseWorkWithTapGesturesDisabled()throws Exception{
+        options.put("flow","pages");
+        options.put("single","none");
+        options.put("double","none");
+        try(ActivityScenario<GalleryActivity> screen=open(true,false)){
+            ready(screen,false);assertHidden(screen);
+            Geometry before=measure(screen,false);
+            screen.onActivity(a->singleCenterTap(actualPhoto(a,false)));
+            SystemClock.sleep(ViewConfiguration.getDoubleTapTimeout()+80);
+            assertHidden(screen);
+
+            screen.onActivity(a->{
+                ZoomImage image=actualPhoto(a,false);
+                int click=AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK.getId();
+                assertTrue(image.createAccessibilityNodeInfo().getActionList().stream().anyMatch(action->
+                        action.getId()==click && "显示或隐藏看图工具".equals(String.valueOf(action.getLabel()))));
+                assertTrue(image.performAccessibilityAction(click,null));
+            });
+            GalleryDeviceTest.waitFor(screen,a->{
+                View collapse=visible(a,"隐藏看图工具");
+                return collapse!=null && collapse.isLaidOut() && collapse.getWidth()>0;
+            });
+            screen.onActivity(a->{
+                View collapse=visible(a,"隐藏看图工具");
+                int target=Math.round(48*a.getResources().getDisplayMetrics().density);
+                Rect visibleBounds=new Rect();
+                assertTrue(collapse.getGlobalVisibleRect(visibleBounds));
+                assertTrue(visibleBounds.width()>=target && visibleBounds.height()>=target);
+                assertTrue(collapse.performClick());
+            });
+            assertHidden(screen);stable(screen,before,false);
         }
     }
 
@@ -255,7 +291,7 @@ public final class ViewerOverlayTest {
     private static void assertHidden(ActivityScenario<GalleryActivity> screen){
         screen.onActivity(a->{
             assertNull("收起胶片带时应释放缩略图列表",filmstrip(a).getAdapter());
-            for(String control:new String[]{"接触印样带","图片进度","上一张","下一张","显示与旋转"})
+            for(String control:new String[]{"接触印样带","图片进度","上一张","下一张","显示与旋转","隐藏看图工具"})
                 assertNull("首次打开应收起 "+control,visible(a,control));
         });
     }

@@ -3,7 +3,9 @@ package dev.picbranch;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.IntentSender;
+import android.content.res.ColorStateList;
 import android.graphics.Typeface;
+import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.SystemClock;
@@ -11,6 +13,7 @@ import android.text.TextUtils;
 import android.text.format.Formatter;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -68,6 +71,7 @@ public final class ExplorerActivity extends BranchActivity {
     private ExplorerChrome navigation;
     private LinearLayout messages;
     private TextView empty,noticeTitle;
+    private Button retry;
     private View noPictures;
     private int motion,restoreSequence;
     private volatile int request;
@@ -207,6 +211,21 @@ public final class ExplorerActivity extends BranchActivity {
         noticeSpace.setMargins(space(12),space(2),space(12),space(10));
         messages.addView(notice,noticeSpace);
         noPictures=notice;
+        retry=new Button(this,null,android.R.attr.borderlessButtonStyle);
+        retry.setAllCaps(false);
+        retry.setTextColor(ink(R.color.pb_accent));
+        retry.setMinHeight(dp(48));
+        retry.setBackground(new RippleDrawable(ColorStateList.valueOf(ink(R.color.pb_ripple)),GlassPane.panel(retry,14),null));
+        retry.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        retry.setOnClickListener(v->{
+            if(!readFailed || !active || loading)return;
+            files.removeCallbacks(read);
+            readDirectory();
+        });
+        LinearLayout.LayoutParams retrySpace=new LinearLayout.LayoutParams(-2,-2);
+        retrySpace.gravity=Gravity.CENTER_HORIZONTAL;
+        retrySpace.setMargins(space(12),space(2),space(12),space(8));
+        messages.addView(retry,retrySpace);
         empty=text(15,R.color.pb_secondary);empty.setGravity(Gravity.CENTER);empty.setSingleLine(false);
         empty.setPadding(space(24),0,space(24),0);
         messages.addView(empty,new LinearLayout.LayoutParams(-1,0,1));
@@ -412,6 +431,7 @@ public final class ExplorerActivity extends BranchActivity {
         // Publish an in-flight read even if the same folder received another scan batch.
         // Coalesce those notifications into one follow-up rather than starving a slow source.
         if(loading){readAgain=true;return;}loading=true;
+        if(readFailed)updateRetry();
         lastReadStarted=SystemClock.uptimeMillis();
         remember();Anchor saved=anchor();int version=request,gesture=motion,position=saved.position,offset=saved.offset;
         boolean idle=files.getScrollState()==RecyclerView.SCROLL_STATE_IDLE;
@@ -474,7 +494,7 @@ public final class ExplorerActivity extends BranchActivity {
             }catch(RuntimeException err){
                 if(obsolete(version,signal))return;
                 runOnUiThread(()->{if(active && !obsolete(version,signal)){
-                    readFailed=true;chrome();finishRead();
+                    readFailed=true;finishRead();chrome();
                 }});
             }
         });
@@ -703,24 +723,29 @@ public final class ExplorerActivity extends BranchActivity {
         boolean scanning=s!=null&&s.scanning;
         String message=s==null?"读取目录中":s.status;
         boolean showNotice=!readFailed && resolved && s!=null && s.complete && emptyScanRevision==s.revision;
-        String failure="目录读取失败，可点刷新重试";
         boolean mediaOnly=recursiveListing() || MediaAlbumSource.isMedia(key);
         String unit=!mediaOnly?" 个项目":!pickingCover && includeVideos?" 个媒体文件":" 张图片";
         boolean filtering=!searchQuery.isEmpty();
         String count=n+(filtering?" 项结果":unit);
-        String status=readFailed?(n>0?failure:""):(resolved?count+"  ·  "+(s!=null && s.complete && !s.capturePending
+        String status=readFailed?"":(resolved?count+"  ·  "+(s!=null && s.complete && !s.capturePending
                 ?order.label+" · "+(descending?"倒序":"正序"):message):"");
         navigation.render(new ExplorerChrome.Model(crumbs,listMode,order.label,descending,scanning,showScopes(),traversing,
                 folder().id==null,pickingCover,showNotice?"":status,includeVideos));
         noticeTitle.setText(includeVideos?"未找到图片或视频":"未找到图片");
         noPictures.setVisibility(showNotice?View.VISIBLE:View.GONE);
+        updateRetry();
         boolean incomplete=s!=null && !s.scanning && !s.complete;
-        empty.setText(readFailed?failure:filtering?(resolved?"没有匹配的项目":"正在搜索…")
+        empty.setText(filtering?(resolved?"没有匹配的项目":"正在搜索…")
                 :incomplete?message:scanning||!resolved?"正在读取目录…":"此文件夹暂无可显示的项目");
-        empty.setVisibility(n==0 && !showNotice?View.VISIBLE:View.GONE);
-        messages.setVisibility(n==0 || showNotice?View.VISIBLE:View.GONE);
+        empty.setVisibility(n==0 && !showNotice && !readFailed?View.VISIBLE:View.GONE);
+        messages.setVisibility(n==0 || showNotice || readFailed?View.VISIBLE:View.GONE);
         files.setVisibility(n==0?View.GONE:View.VISIBLE);
         files.setContentDescription(listMode?"资源管理器列表":"资源管理器缩略图");
+    }
+    private void updateRetry(){
+        retry.setVisibility(readFailed?View.VISIBLE:View.GONE);
+        retry.setEnabled(readFailed && !loading);
+        if(readFailed)retry.setText(loading?"正在重试…":"目录读取失败 · 点按重试");
     }
     private TextView text(int sp,int color){TextView t=new TextView(this);t.setTextSize(sp);t.setTextColor(ink(color));
         t.setSingleLine(true);t.setEllipsize(TextUtils.TruncateAt.END);return t;}

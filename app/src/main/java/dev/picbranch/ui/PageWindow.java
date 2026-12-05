@@ -3,10 +3,10 @@ package dev.picbranch.ui;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.CancellationSignal;
-import dev.picbranch.Catalog;
 import dev.picbranch.core.Entry;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -23,22 +23,24 @@ public final class PageWindow {
     private static final int MAX_PAGES = 12;
     private final LinkedHashMap<Integer, List<Entry>> pages = new LinkedHashMap<>(16, 0.75f, true);
     private final Map<Integer, Fetch> pending = new HashMap<>();
+    private final LinkedHashSet<Integer> failed = new LinkedHashSet<>();
     private final ThreadPoolExecutor reader = new ThreadPoolExecutor(1, 1, 10, TimeUnit.SECONDS, new LinkedBlockingQueue<>());
     private final Handler main = new Handler(Looper.getMainLooper());
     private final CancellableSource source;
     private final Loaded loaded;
+    private final Runnable loadFailed;
     private boolean closed,paused;
     private int epoch;
     int count;
 
-    PageWindow(Catalog catalog, String key, Loaded loaded) {
-        this((first,limit)->catalog.page(key,first,limit),loaded);
-    }
     public PageWindow(Source source,Loaded loaded){
         this((first,limit,signal)->source.read(first,limit),loaded);
     }
     public PageWindow(CancellableSource source,Loaded loaded){
-        this.source=source;this.loaded=loaded;
+        this(source,loaded,null);
+    }
+    PageWindow(CancellableSource source,Loaded loaded,Runnable loadFailed){
+        this.source=source;this.loaded=loaded;this.loadFailed=loadFailed;
     }
     public int size(){return count;}
     public void replace(int total,int first,List<Entry> primed){
@@ -72,8 +74,12 @@ public final class PageWindow {
 
     public Entry get(int index) {
         Entry known = peek(index);
-        if (closed || paused || known != null || index < 0 || index >= count) return known;
-        int block = index / BLOCK;
+        if (closed || paused || known != null || index < 0 || index >= count || failed(index)) return known;
+        fetch(index/BLOCK);
+        return null;
+    }
+
+    private void fetch(int block){
         if (!pending.containsKey(block)) {
             // Discard the oldest request the user flung past, leaving one slot for the latest viewport.
             if (reader.getQueue().size() >= MAX_PAGES) {
@@ -88,7 +94,22 @@ public final class PageWindow {
             pending.put(block, fetch);
             reader.execute(fetch);
         }
-        return null;
+    }
+
+    boolean failed(int index){
+        if(loadFailed==null || index<0 || index>=count)return false;
+        int block=index/BLOCK;
+        if(pending.containsKey(block))return false;
+        List<Entry> cached=pages.get(block);
+        return cached==null?failed.contains(block):index%BLOCK>=cached.size();
+    }
+
+    void retry(int index){
+        if(!closed && !paused && failed(index)){
+            int block=index/BLOCK;
+            failed.remove(block);
+            fetch(block);
+        }
     }
 
     private final class Fetch implements Runnable {
@@ -102,11 +123,18 @@ public final class PageWindow {
             catch (RuntimeException revoked) { entries=java.util.Collections.emptyList(); }
             List<Entry> result=entries;
             main.post(() -> {
-                if (closed || epoch != version || pending.remove(block) != this) return;
+                if (closed || epoch != version || !pending.remove(block,this)) return;
+                int valid = Math.min(result.size(), count - offset);
+                if(valid<=0 && offset<count && loadFailed!=null){
+                    failed.add(block);
+                    if(failed.size()>MAX_PAGES)failed.remove(failed.iterator().next());
+                    loadFailed.run();
+                    return;
+                }
                 pages.put(block, result);
                 if (pages.size() > MAX_PAGES) pages.remove(pages.keySet().iterator().next());
-                int valid = Math.min(result.size(), count - offset);
                 if (valid > 0) loaded.accept(offset, valid);
+                if(loadFailed!=null && valid<Math.min(BLOCK,count-offset))loadFailed.run();
             });
         }
     }
@@ -122,6 +150,7 @@ public final class PageWindow {
     void invalidate() {
         cancelReads();
         pages.clear();
+        failed.clear();
     }
 
     public void pauseReads(){paused=true;cancelReads();}

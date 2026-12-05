@@ -246,8 +246,12 @@ public final class Catalog {
         return sources.media(key);
     }
     public List<Entry> page(String key, int offset, int limit) {
-        if(MediaAlbumSource.isMedia(key))try{return media(key).page(offset,limit);}catch(IOException e){return Collections.emptyList();}
-        return index.page(key,offset,limit);
+        return page(key,offset,limit,null);
+    }
+    public List<Entry> page(String key,int offset,int limit,CancellationSignal signal){
+        if(!MediaAlbumSource.isMedia(key))return index.page(key,offset,limit,signal);
+        try{return media(key).page(offset,limit,BrowseOrder.DEFAULT,true,null,signal);}
+        catch(IOException e){return Collections.emptyList();}
     }
     public int position(String key, String id) {
         if(id==null)return -1;
@@ -322,8 +326,13 @@ public final class Catalog {
         catch(IOException e){return -1;}
     }
     public List<Entry> browsePhotos(String key,String parent,boolean direct,BrowseOrder order,boolean desc,int offset,int limit){
-        return MediaAlbumSource.isMedia(key)?browse(key,parent,true,order,desc,offset,limit)
-                :index.browsePhotos(key,parent,direct,order,desc,offset,limit);
+        return browsePhotos(key,parent,direct,order,desc,offset,limit,null);
+    }
+    public List<Entry> browsePhotos(String key,String parent,boolean direct,BrowseOrder order,boolean desc,
+                                   int offset,int limit,CancellationSignal signal){
+        if(!MediaAlbumSource.isMedia(key))return index.browsePhotos(key,parent,direct,order,desc,offset,limit,signal);
+        try{return media(key).page(offset,limit,order,desc,null,signal);}
+        catch(IOException e){return Collections.emptyList();}
     }
     public int browseCount(String key,String parent,boolean flat){
         return MediaAlbumSource.isMedia(key)?indexedCount(key):index.browseCount(key,parent,flat);

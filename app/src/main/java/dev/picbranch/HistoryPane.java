@@ -6,7 +6,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
-import android.os.Parcelable;
+import android.os.Bundle;
 import android.provider.MediaStore;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -36,6 +36,20 @@ import java.util.concurrent.ExecutorService;
 
 final class HistoryPane extends FrameLayout {
     private record HistoryRow(Visit visit,int albumCount) {}
+    private record Anchor(String source,String image,int position,int offset,boolean grouped,Anchor following) {
+        static Anchor read(Bundle state){
+            return state==null?null:new Anchor(state.getString("source"),state.getString("image"),
+                    state.getInt("position"),state.getInt("offset"),state.getBoolean("grouped"),
+                    read(state.getBundle("following")));
+        }
+        Bundle save(){
+            Bundle state=new Bundle();
+            state.putString("source",source);state.putString("image",image);
+            state.putInt("position",position);state.putInt("offset",offset);state.putBoolean("grouped",grouped);
+            if(following!=null)state.putBundle("following",following.save());
+            return state;
+        }
+    }
 
     private final MainActivity host;
     private final ExecutorService io;
@@ -52,11 +66,11 @@ final class HistoryPane extends FrameLayout {
     private List<Visit> visits=Collections.emptyList();
     private List<HistoryRow> displayed=Collections.emptyList();
     private SearchQuery query=new SearchQuery("");
-    private Parcelable beforeSearch;
+    private Anchor beforeSearch,pendingViewport;
     private int generation;
     private boolean loaded,grouped;
 
-    HistoryPane(MainActivity host,ExecutorService io){
+    HistoryPane(MainActivity host,ExecutorService io,Bundle state){
         super(host);
         this.host=host;this.io=io;
         spacing=UiSpacing.get(host);
@@ -68,6 +82,10 @@ final class HistoryPane extends FrameLayout {
             Toast.makeText(host,removed==0?"该时段暂无看图记录":"已清除 "+removed+" 条看图记录",Toast.LENGTH_SHORT).show();
         });
         grouped=prefs.groupHistoryByAlbum();
+        if(state!=null){
+            pendingViewport=Anchor.read(state.getBundle("viewport"));
+            beforeSearch=Anchor.read(state.getBundle("beforeSearch"));
+        }
         list=new RecyclerView(host);
         list.setContentDescription("看图历史列表");
         list.setClipToPadding(false);
@@ -96,13 +114,74 @@ final class HistoryPane extends FrameLayout {
     void search(String text){
         SearchQuery next=new SearchQuery(text);
         if(query.sameAs(next))return;
-        if(query.isEmpty())beforeSearch=layout.onSaveInstanceState();
+        if(query.isEmpty() && loaded)beforeSearch=viewport();
         query=next;
         publishRows();
-        if(query.isEmpty() && beforeSearch!=null){
-            layout.onRestoreInstanceState(beforeSearch);
+        if(query.isEmpty()){
+            restoreViewport(beforeSearch);
             beforeSearch=null;
-        }else layout.scrollToPositionWithOffset(0,0);
+        }else if(loaded)restoreViewport(null);
+    }
+
+    Bundle save(){
+        Bundle state=new Bundle();
+        Anchor anchor=viewport();
+        if(anchor!=null)state.putBundle("viewport",anchor.save());
+        if(beforeSearch!=null)state.putBundle("beforeSearch",beforeSearch.save());
+        return state;
+    }
+
+    private Anchor viewport(){
+        if(list.hasPendingAdapterUpdates())return pendingViewport;
+        int first=layout.findFirstVisibleItemPosition();
+        if(first<0 || first>=displayed.size())return pendingViewport;
+        View child=layout.findViewByPosition(first);
+        if(child==null)return pendingViewport;
+        int offset=layout.getDecoratedTop(child)-list.getPaddingTop();
+        if(first==0 && offset>=0)return null; // The latest item stays visible at the actual top.
+        View next=layout.findViewByPosition(first+1);
+        Anchor following=next==null || first+1>=displayed.size()?null:
+                anchorAt(first+1,layout.getDecoratedTop(next)-list.getPaddingTop(),null);
+        return anchorAt(first,offset,following);
+    }
+
+    private Anchor anchorAt(int first,int offset,Anchor following){
+        HistoryRow row=displayed.get(first);
+        return new Anchor(row.visit().source(),row.albumCount()>0?null:row.visit().picture().id,first,offset,grouped,following);
+    }
+
+    private void restoreViewport(Anchor anchor){
+        pendingViewport=anchor!=null && anchor.grouped()==grouped?anchor:null;
+        if(!loaded)return;
+        Anchor target=pendingViewport;
+        if(target==null || displayed.isEmpty()){
+            pendingViewport=null;
+            layout.scrollToPositionWithOffset(0,0);
+            return;
+        }
+        int position=positionOf(target);
+        Anchor following=target.following();
+        if(following!=null){
+            int next=positionOf(following);
+            // A revisited photo moves to newest without taking the neighbouring rows with it.
+            // If the whole group merely moved together, retain the original first row.
+            if(next>=0 && (position<0 || next!=position+1 &&
+                    Math.abs(next-following.position())<Math.abs(position-target.position()))){
+                target=following;position=next;pendingViewport=following;
+            }
+        }
+        if(position<0)position=Math.min(target.position(),displayed.size()-1);
+        layout.scrollToPositionWithOffset(position,target.offset());
+    }
+
+    private int positionOf(Anchor anchor){
+        for(int i=0;i<displayed.size();i++){
+            HistoryRow row=displayed.get(i);
+            if(!row.visit().source().equals(anchor.source()))continue;
+            String image=row.albumCount()>0?null:row.visit().picture().id;
+            if(java.util.Objects.equals(image,anchor.image()))return i;
+        }
+        return -1;
     }
 
     void dispose(){
@@ -114,7 +193,9 @@ final class HistoryPane extends FrameLayout {
         int request=++generation;
         Sources sources=App.get(host).sources();
         clear.setEnabled(history.hasRecords());
-        list.setVisibility(INVISIBLE);
+        // System thumbnails may no longer be authorized after returning to the app.
+        // Existing imported rows can stay visible while the unchanged refresh checks grants.
+        if(visits.stream().anyMatch(visit->visit.source().startsWith("media.")))list.setVisibility(INVISIBLE);
         io.execute(()->{
             List<Visit> available=new ArrayList<>();
             Set<String> imported=new HashSet<>(sources.keys());
@@ -126,8 +207,10 @@ final class HistoryPane extends FrameLayout {
             }
             host.runOnUiThread(()->{
                 if(host.isDestroyed() || request!=generation)return;
+                Anchor anchor=viewport();
                 visits=available;loaded=true;
                 publishRows();
+                restoreViewport(anchor);
                 clear.setEnabled(history.hasRecords());
                 list.setVisibility(VISIBLE);
             });
@@ -141,7 +224,7 @@ final class HistoryPane extends FrameLayout {
         prefs.setGroupHistoryByAlbum(mode);
         updateMode();
         publishRows();
-        list.scrollToPosition(0);
+        restoreViewport(null);
     }
 
     private void updateMode(){

@@ -16,6 +16,10 @@ import android.os.SystemClock;
 import android.provider.DocumentsContract;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.filters.SdkSuppress;
@@ -74,6 +78,55 @@ public final class ExplorerStartupTest {
                 assertEquals("等待中的 EXIF 未靠测试提前放行",1,fixture.provider.releaseMetadata.getCount());
             }finally{fixture.provider.releaseMetadata.countDown();}
         }
+    }
+
+    @Test public void directorySearchRetriesInPlaceAfterIndexBecomesReadable()throws Exception{
+        DeviceUi.foreground();
+        try(Fixture fixture=new Fixture()){
+            fixture.provider.releaseSubtree.countDown();
+            try(ActivityScenario<ExplorerActivity> screen=fixture.launch(TREE)){
+                await(screen,"来源扫描完成",a->{
+                    Catalog.State state=fixture.catalog.state(fixture.key(TREE));
+                    return state!=null && !state.scanning && state.complete && row(a,SLOW_FOLDER)!=null;
+                });
+                screen.onActivity(a->assertTrue(row(a,SLOW_FOLDER).performClick()));
+                await(screen,"子目录已可看",a->row(a,INSIDE_FOLDER)!=null);
+                // The fixture owns a disposable database. Temporarily hide its file table
+                // so the ordinary async query produces a real read failure.
+                var database=fixture.index.getWritableDatabase();
+                database.execSQL("ALTER TABLE files RENAME TO files_retry_fixture");
+                try{
+                    screen.onActivity(a->{
+                        View search=find(a.getWindow().getDecorView(),v->v.isShown()&&"搜索".equals(v.getContentDescription()));
+                        assertNotNull(search);
+                        assertTrue(search.performClick());
+                        submit(a,"分支");
+                    });
+                    await(screen,"搜索态直接显示重试入口",a->{View retry=retry(a);return retry!=null&&retry.isEnabled();});
+                }finally{
+                    database.execSQL("ALTER TABLE files_retry_fixture RENAME TO files");
+                }
+                screen.onActivity(a->assertTrue(retry(a).performClick()));
+                await(screen,"原子目录与搜索词就地恢复结果",a->{
+                    EditText editor=a.findViewById(R.id.pb_search_input);
+                    return editor.isShown()&&"分支".contentEquals(editor.getText())&&row(a,INSIDE_FOLDER)!=null&&retry(a)==null;
+                });
+                screen.onActivity(a->submit(a,"无匹配测试词"));
+                await(screen,"普通无结果不提供错误重试",a->retry(a)==null&&find(a.getWindow().getDecorView(),v->v.isShown()&&
+                        v instanceof TextView text&&"没有匹配的项目".contentEquals(text.getText()))!=null);
+            }
+        }
+    }
+
+    private static void submit(ExplorerActivity activity,String query){
+        EditText editor=activity.findViewById(R.id.pb_search_input);
+        editor.setText(query);
+        editor.onEditorAction(EditorInfo.IME_ACTION_SEARCH);
+    }
+
+    private static View retry(ExplorerActivity activity){
+        return find(activity.getWindow().getDecorView(),v->v.isShown()&&v instanceof Button button&&
+                "目录读取失败 · 点按重试".contentEquals(button.getText()));
     }
 
     private static boolean folderOrder(ExplorerActivity activity){

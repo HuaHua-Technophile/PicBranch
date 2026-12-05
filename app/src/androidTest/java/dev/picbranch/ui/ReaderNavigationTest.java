@@ -124,6 +124,7 @@ public final class ReaderNavigationTest {
     }
     private static void press(ActivityScenario<GalleryActivity> s,String label){
         waitFor(s,a->{
+            if(!a.hasWindowFocus())return false;
             View target=label(a,label);
             if(target!=null)return target.performClick();
             View handle=label(a,"显示看图工具");
@@ -283,7 +284,8 @@ public final class ReaderNavigationTest {
             press(s,"下一张");
             waitFor(s,a->{ReadingProgress.Mark m=marks.get(key);return m!=null&&!m.id.equals("A16");});
             String chosen=marks.get(key).id;
-            press(s,"上一张");assertMark(s,"A16");press(s,"下一张");assertMark(s,chosen);
+            press(s,"上一张");assertMark(s,"A16");
+            press(s,"下一张");assertMark(s,chosen);
             settings(s,()->{options.put("slideRandom",false);options.put("slideLoop",true);});
             int ordinal=marks.get(key).position, next=(ordinal+1)%33;
             String expected=index.page(key,next,1).get(0).id;
