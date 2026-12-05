@@ -1,5 +1,7 @@
 plugins { id 'com.android.application' }
 
+def previewRevision = providers.gradleProperty('picbranchPreviewRevision').getOrElse('local')
+
 android {
     namespace 'dev.picbranch'
     compileSdk 35
@@ -9,7 +11,16 @@ android {
         targetSdk 35
         versionCode 6
         versionName '2.2'
+        manifestPlaceholders = [picbranchLabel: '图枝']
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+    buildTypes {
+        preview {
+            initWith release
+            applicationIdSuffix '.preview'
+            versionNameSuffix "-test.${previewRevision}"
+            manifestPlaceholders = [picbranchLabel: '图枝测试版']
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
