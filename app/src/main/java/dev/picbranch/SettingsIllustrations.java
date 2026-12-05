@@ -10,10 +10,6 @@ import android.graphics.drawable.Drawable;
 public final class SettingsIllustrations {
     private SettingsIllustrations(){}
 
-    static Drawable layout(Context context,boolean grid){
-        return grid?DisplayChoiceRow.columnPreview(context,3):DisplayChoiceRow.densityPreview(context,DisplayDensity.STANDARD);
-    }
-
     public static Drawable zoom(Context context,String fit){
         Drawable picture=DisplayChoiceRow.samplePhoto(context);
         return DisplayChoiceRow.preview(context,79,44,canvas->{

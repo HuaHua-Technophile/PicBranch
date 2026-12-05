@@ -51,7 +51,7 @@
 
 应用日期使用两位年份。[历史自定义日期范围实机图](docs/media/history-date-picker.webp)
 
-「首页视图」「资源管理器视图」和「屏幕方向」可在设置里直接点选。[平铺设置实机图](docs/media/settings.webp)
+「首页视图」「资源管理器视图」和「屏幕方向」可在设置里直接点选。「浏览」中的图示显示本级已选的网格列数和列表密度。[平铺设置实机图](docs/media/settings.webp)
 
 [系统相册列表](docs/media/home-list-system.webp) · [自定义相册列表](docs/media/home-list-custom.webp) · [列表字段](docs/media/home-list-fields.webp) · [三档密度实机对比](docs/media/display-density.webp)
 

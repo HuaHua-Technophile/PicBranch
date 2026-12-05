@@ -39,6 +39,9 @@ public final class ExplorerDisplay {
         settings=context.getApplicationContext().getSharedPreferences(STORE,Context.MODE_PRIVATE);
     }
 
+    void listen(SharedPreferences.OnSharedPreferenceChangeListener listener){settings.registerOnSharedPreferenceChangeListener(listener);}
+    void unlisten(SharedPreferences.OnSharedPreferenceChangeListener listener){settings.unregisterOnSharedPreferenceChangeListener(listener);}
+
     public Set<Field> fields(){
         int mask=settings.getInt(FIELDS,0);
         EnumSet<Field> fields=settings.contains(FIELDS)?EnumSet.noneOf(Field.class):EnumSet.copyOf(DEFAULT_FIELDS);

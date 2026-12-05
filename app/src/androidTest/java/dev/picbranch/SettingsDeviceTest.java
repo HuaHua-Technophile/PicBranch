@@ -3,6 +3,8 @@ package dev.picbranch;
 import static org.junit.Assert.*;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -70,6 +72,53 @@ public class SettingsDeviceTest {
         View view=find(root,v->v instanceof RadioButton b && name.contentEquals(b.getText()));
         assertNotNull(name,view);
         return (RadioButton)view;
+    }
+
+    @Test public void browsingIllustrationsFollowEachScreensPreferencesInPlace()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        ExplorerDisplay explorer=new ExplorerDisplay(context);
+        int priorColumns=explorer.thumbnailColumns();
+        DisplayDensity priorDensity=explorer.density();
+        int nextColumns=priorColumns==2?3:2;
+        DisplayDensity nextDensity=priorDensity==DisplayDensity.COMPACT?DisplayDensity.STANDARD:DisplayDensity.COMPACT;
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            screen.onActivity(a->{
+                Prefs home=new Prefs(a);
+                View root=a.getWindow().getDecorView();
+                RadioButton homeGrid=option(root,"缩略图画册"),homeList=option(root,"位置索引");
+                RadioButton filesGrid=option(root,"缩略图网格"),filesList=option(root,"文件列表");
+                Drawable initialFilesGrid=filesGrid.getCompoundDrawables()[1];
+                Drawable initialFilesList=filesList.getCompoundDrawables()[1];
+                home.setHomeColumns(4);
+                home.setHomeDensity(DisplayDensity.ROOMY);
+                assertIllustration(homeGrid,DisplayChoiceRow.columnPreview(a,4));
+                assertIllustration(homeList,DisplayChoiceRow.densityPreview(a,DisplayDensity.ROOMY));
+                assertSame(initialFilesGrid,filesGrid.getCompoundDrawables()[1]);
+                assertSame(initialFilesList,filesList.getCompoundDrawables()[1]);
+                Drawable updatedHomeGrid=homeGrid.getCompoundDrawables()[1];
+                Drawable updatedHomeList=homeList.getCompoundDrawables()[1];
+                saveExplorerLayout(explorer,nextColumns,nextDensity);
+                assertIllustration(filesGrid,DisplayChoiceRow.columnPreview(a,nextColumns));
+                assertIllustration(filesList,DisplayChoiceRow.densityPreview(a,nextDensity));
+                assertNotSame(initialFilesGrid,filesGrid.getCompoundDrawables()[1]);
+                assertNotSame(initialFilesList,filesList.getCompoundDrawables()[1]);
+                assertSame(updatedHomeGrid,homeGrid.getCompoundDrawables()[1]);
+                assertSame(updatedHomeList,homeList.getCompoundDrawables()[1]);
+                assertSame(homeGrid,option(root,"缩略图画册"));
+                assertSame(filesGrid,option(root,"缩略图网格"));
+            });
+        }finally{saveExplorerLayout(explorer,priorColumns,priorDensity);}
+    }
+
+    private static void saveExplorerLayout(ExplorerDisplay display,int columns,DisplayDensity density){
+        display.save(display.fields(),display.fonts(),display.includeVideos(),columns,density,display.thumbnailRatio(),
+                display.thumbnailOverlay(),display.savedSpacing(),display.fieldOrder(),display.thumbnailTitleLines());
+    }
+
+    private static void assertIllustration(RadioButton option,Drawable expected){
+        Drawable shown=option.getCompoundDrawables()[1];
+        assertTrue(((BitmapDrawable)shown).getBitmap().sameAs(((BitmapDrawable)expected).getBitmap()));
     }
 
     @Test public void modeChoicesSaveAndAdjustmentsResetOnScreen() throws Exception {
