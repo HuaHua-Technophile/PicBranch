@@ -11,83 +11,242 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import dev.picbranch.render.ImageBackdrop;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.IntFunction;
 
-/** Shared photo-and-caption geometry for both display settings samples. */
-final class DisplaySample extends FrameLayout {
-    private final LinearLayout item;
-    private final FrameLayout photo;
-    private final GradientDrawable frame;
-    private final Art artwork;
-    private final View labels;
-    private final boolean grid,compact;
-    private final int imageWidth;
+/** One row of a thumbnail grid or up to two list rows in the available preview space. */
+final class DisplaySample<T extends View> extends ViewGroup {
+    private final boolean grid,compact,home;
     private final UiSpacing spacing;
+    private final IntFunction<T> labels;
+    private final ImageBackdrop backdrop=new ImageBackdrop();
+    private final List<Tile<T>> tiles=new ArrayList<>(4);
+    private ThumbnailRatio ratio=ThumbnailRatio.SQUARE;
+    private ThumbnailSpacing gridSpacing=ThumbnailSpacing.NONE;
+    private boolean overlay;
+    private int active,laidOut,edge,gap,gridWidth,listInset;
 
-    DisplaySample(Context context,boolean grid,boolean compact,View labels){
+    DisplaySample(Context context,boolean grid,boolean compact,boolean home,IntFunction<T> labels){
         super(context);
-        this.grid=grid;this.compact=compact;this.labels=labels;
+        this.grid=grid;this.compact=compact;this.home=home;this.labels=labels;
         spacing=UiSpacing.get(context);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        imageWidth=dp(compact?72:110);
-        item=new LinearLayout(context);
-        item.setOrientation(grid?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);
-        item.setGravity(grid?Gravity.TOP:Gravity.CENTER_VERTICAL);
-        addView(item,new LayoutParams(grid?imageWidth:-1,-2,Gravity.CENTER_HORIZONTAL));
-        photo=new FrameLayout(context);
-        frame=new GradientDrawable();
-        frame.setColor(Appearance.color(context,R.color.pb_placeholder));
-        frame.setCornerRadius(dp(8));
-        photo.setBackground(frame);
-        photo.setClipToOutline(true);
-        item.addView(photo,imageWidth,imageWidth);
-        artwork=new Art(context);
-        artwork.setImageResource(R.drawable.pb_fill_sample);
-        artwork.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        photo.addView(artwork,-1,-1);
     }
 
-    void layoutThumbnail(ThumbnailRatio ratio,boolean overlay){
-        resize(photo,imageWidth,ratio.heightFor(imageWidth));
-        ViewGroup parent=(ViewGroup)labels.getParent();
-        if(parent!=(overlay?photo:item)){
-            if(parent!=null)parent.removeView(labels);
-            if(overlay)photo.addView(labels,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
-            else item.addView(labels,-1,-2);
+    void layoutThumbnail(int columns,ThumbnailRatio ratio,ThumbnailSpacing spacing,boolean overlay){
+        showTiles(columns);
+        if(this.ratio!=ratio || this.gridSpacing!=spacing || this.overlay!=overlay){
+            this.ratio=ratio;this.gridSpacing=spacing;this.overlay=overlay;
+            requestLayout();
         }
-        labels.setPadding(space(5),space(3),space(5),space(5));
+        int corner=dp(home&&spacing==ThumbnailSpacing.STANDARD?16:spacing.cornerDp);
+        for(int i=0;i<active;i++)tiles.get(i).layoutThumbnail(home,columns,corner,overlay);
     }
 
     void layoutList(DisplayDensity density){
-        int edge=dp(compact?Math.min(40,density.thumbnailDp):density.thumbnailDp);
-        resize(photo,edge,edge);
-        if(labels.getParent()==null)item.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
-        labels.setPaddingRelative(space(density.labelGapDp),space(density.insetDp),0,space(density.insetDp));
+        showTiles(2);
+        listInset=home?spacing.px(getContext(),density.insetDp):0;
+        for(int i=0;i<active;i++)tiles.get(i).layoutList(home,density);
     }
 
     void cover(boolean crop,String fill,int color){
-        if(!grid)return;
-        frame.setColor(!crop && "transparent".equals(fill)?Color.TRANSPARENT:Appearance.color(getContext(),R.color.pb_placeholder));
-        artwork.mode=crop?"theme":fill;
-        artwork.color=color;
-        artwork.setScaleType(crop?ImageView.ScaleType.CENTER_CROP:ImageView.ScaleType.FIT_CENTER);
-        artwork.invalidate();
+        for(int i=0;i<active;i++)tiles.get(i).cover(crop,fill,color);
     }
 
-    private static void resize(View view,int w,int h){
-        ViewGroup.LayoutParams params=view.getLayoutParams();
-        if(params.width==w && params.height==h)return;
-        params.width=w;params.height=h;view.setLayoutParams(params);
+    void bind(BiConsumer<Integer,T> bindLabels){
+        for(int i=0;i<active;i++)bindLabels.accept(i,tiles.get(i).labels);
+    }
+
+    private void showTiles(int count){
+        if(active==count)return;
+        while(tiles.size()<count){
+            int index=tiles.size();
+            Tile<T> tile=new Tile<>(getContext(),grid,labels.apply(index),backdrop,index);
+            tiles.add(tile);
+            addView(tile,new LayoutParams(-1,-2));
+        }
+        for(int i=0;i<tiles.size();i++)tiles.get(i).setVisibility(i<count?VISIBLE:GONE);
+        active=count;
+    }
+
+    @Override protected void onMeasure(int widthSpec,int heightSpec){
+        int width=MeasureSpec.getSize(widthSpec);
+        int limit=dp(compact?106:186);
+        if(MeasureSpec.getMode(heightSpec)!=MeasureSpec.UNSPECIFIED)limit=Math.min(limit,MeasureSpec.getSize(heightSpec));
+        int height=active==0?0:grid?measureGrid(width,limit):measureList(width,limit);
+        setMeasuredDimension(resolveSize(grid?gridWidth:width,widthSpec),resolveSize(height,heightSpec));
+    }
+
+    private int measureGrid(int width,int limit){
+        gap=Math.min(gridSpacing.pixels(getContext(),spacing),width/(active+1));
+        edge=Math.min(gridSpacing.edgePixels(getContext(),spacing),width/(active+1));
+        int spacingWidth=edge*2+(active-1)*gap;
+        int availableHeight=Math.max(0,limit-edge*2);
+        int availableWidth=width-spacingWidth;
+        int cellWidthLimit=availableHeight*ratio.width/ratio.height;
+        if(!overlay){
+            int captionLimit=availableHeight*2/3;
+            // Reserve room for the selected caption fields and recheck after shrinking media.
+            for(int pass=0;pass<2;pass++){
+                int expectedWidth=Math.min(availableWidth/active,cellWidthLimit);
+                int captionHeight=0;
+                for(int i=0;i<active;i++){
+                    View caption=tiles.get(i).labels;
+                    caption.measure(exact(expectedWidth),atMost(captionLimit));
+                    captionHeight=Math.max(captionHeight,caption.getMeasuredHeight());
+                }
+                int next=(availableHeight-captionHeight)*ratio.width/ratio.height;
+                if(next>=cellWidthLimit)break;
+                cellWidthLimit=next;
+            }
+        }
+        int cellArea=Math.min(availableWidth,active*cellWidthLimit);
+        gridWidth=cellArea+spacingWidth;
+        int height=0;
+        for(int i=0;i<active;i++){
+            Tile<T> tile=tiles.get(i);
+            int cellWidth=(i+1)*cellArea/active-i*cellArea/active;
+            tile.measureThumbnail(cellWidth,ratio.heightFor(cellWidth),availableHeight);
+            height=Math.max(height,tile.getMeasuredHeight());
+        }
+        laidOut=active;
+        return height+edge*2;
+    }
+
+    private int measureList(int width,int limit){
+        int height=0;
+        int side=home?spacing.px(getContext(),3):0;
+        int rowWidth=Math.max(0,width-side*2);
+        int rowLimit=Math.max(0,limit-listInset*2);
+        laidOut=0;
+        for(int i=0;i<active;i++){
+            Tile<T> tile=tiles.get(i);
+            tile.measure(exact(rowWidth),i==0?atMost(rowLimit):MeasureSpec.UNSPECIFIED);
+            int rowHeight=tile.getMeasuredHeight()+listInset*2;
+            if(rowHeight>limit-height)break;
+            height+=rowHeight;
+            laidOut++;
+        }
+        return height;
+    }
+
+    @Override protected void onLayout(boolean changed,int left,int top,int right,int bottom){
+        int width=right-left;
+        int x=grid?(width-gridWidth)/2+edge:home?spacing.px(getContext(),3):0;
+        int y=grid?edge:listInset;
+        boolean rtl=grid&&getLayoutDirection()==LAYOUT_DIRECTION_RTL;
+        for(int i=0;i<active;i++){
+            Tile<T> tile=tiles.get(i);
+            if(i>=laidOut){tile.layout(0,0,0,0);continue;}
+            int w=tile.getMeasuredWidth(),h=tile.getMeasuredHeight();
+            int start=rtl?width-x-w:x;
+            tile.layout(start,y,start+w,y+h);
+            if(grid)x+=w+gap;else y+=h+listInset*2;
+        }
     }
 
     private int dp(int value){return Math.round(getResources().getDisplayMetrics().density*value);}
-    private int space(int value){return spacing.px(getContext(),value);}
+    private static int exact(int value){return MeasureSpec.makeMeasureSpec(value,MeasureSpec.EXACTLY);}
+    private static int atMost(int value){return MeasureSpec.makeMeasureSpec(value,MeasureSpec.AT_MOST);}
+
+    private static final class Tile<T extends View> extends LinearLayout {
+        private final FrameLayout photo;
+        private final GradientDrawable frame;
+        private final Art artwork;
+        private final T labels;
+        private final int placeholder;
+        private DisplayDensity listDensity;
+
+        Tile(Context context,boolean grid,T labels,ImageBackdrop backdrop,int index){
+            super(context);
+            this.labels=labels;
+            setOrientation(grid?VERTICAL:HORIZONTAL);
+            setGravity(grid?Gravity.TOP:Gravity.CENTER_VERTICAL);
+            photo=new FrameLayout(context);
+            frame=new GradientDrawable();
+            placeholder=Appearance.color(context,R.color.pb_placeholder);
+            frame.setColor(placeholder);
+            photo.setBackground(frame);
+            photo.setClipToOutline(true);
+            addView(photo,0,0);
+            artwork=new Art(context,backdrop);
+            artwork.setImageResource(R.drawable.pb_fill_sample);
+            artwork.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            if(index%2==1)artwork.setScaleX(-1);
+            photo.addView(artwork,-1,-1);
+        }
+
+        void layoutThumbnail(boolean home,int columns,int corner,boolean overlay){
+            markCorner(corner);
+            ViewGroup parent=(ViewGroup)labels.getParent();
+            if(parent!=(overlay?photo:this)){
+                if(parent!=null)parent.removeView(labels);
+                if(overlay)photo.addView(labels,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
+                else addView(labels,-1,-2);
+            }
+            boolean narrow=columns>=3;
+            int horizontal=space(home?(narrow?6:11):overlay?6:2);
+            int top=space(home?(narrow?3:7):overlay?4:5);
+            int bottom=space(home?(narrow?4:9):overlay?5:0);
+            labels.setPaddingRelative(horizontal,top,horizontal,bottom);
+        }
+
+        void layoutList(boolean home,DisplayDensity density){
+            if(listDensity==density)return;
+            listDensity=density;
+            markCorner(dp(home?10:9));
+            int edge=dp(density.thumbnailDp);
+            if(photo.getLayoutParams().width!=edge)photo.setLayoutParams(new LinearLayout.LayoutParams(edge,edge));
+            setMinimumHeight(dp(density.rowDp));
+            int inset=space(density.insetDp);
+            setPaddingRelative(space(home?8:6),inset,space(home?8:2),inset);
+            if(labels.getParent()==null)addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+            labels.setPaddingRelative(space(density.labelGapDp),0,space(home?4:2),0);
+        }
+
+        void measureThumbnail(int width,int height,int limit){
+            LayoutParams size=(LayoutParams)photo.getLayoutParams();
+            if(size.width!=width || size.height!=height){
+                size.width=width;size.height=height;
+                photo.forceLayout();
+                forceLayout();
+            }
+            measure(exact(width),atMost(limit));
+        }
+
+        void cover(boolean crop,String fill,int color){
+            int frameColor=!crop&&"transparent".equals(fill)?Color.TRANSPARENT:placeholder;
+            if(frame.getColor().getDefaultColor()!=frameColor)frame.setColor(frameColor);
+            artwork.cover(crop,fill,color);
+        }
+
+        private void markCorner(int corner){
+            if(frame.getCornerRadius()==corner)return;
+            frame.setCornerRadius(corner);
+            photo.invalidateOutline();
+        }
+
+        private int dp(int value){return Math.round(getResources().getDisplayMetrics().density*value);}
+        private int space(int value){return UiSpacing.pxFor(getContext(),value);}
+    }
 
     private static final class Art extends ImageView {
-        private final ImageBackdrop backdrop=new ImageBackdrop();
+        private final ImageBackdrop backdrop;
         private String mode="theme";
         private int color=Color.BLACK;
 
-        Art(Context context){super(context);}
+        Art(Context context,ImageBackdrop backdrop){super(context);this.backdrop=backdrop;}
+
+        void cover(boolean crop,String fill,int color){
+            ScaleType scale=crop?ScaleType.CENTER_CROP:ScaleType.FIT_CENTER;
+            if(getScaleType()==scale && mode.equals(fill) && this.color==color)return;
+            mode=fill;
+            this.color=color;
+            setScaleType(scale);
+            invalidate();
+        }
 
         @Override protected void onDraw(Canvas canvas){
             if(getScaleType()==ScaleType.FIT_CENTER && !"transparent".equals(mode)){

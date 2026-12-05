@@ -13,6 +13,7 @@ import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SdkSuppress;
+import dev.picbranch.render.RenderOptions;
 import dev.picbranch.ui.ReaderOptions;
 import java.util.ArrayList;
 import java.util.List;
@@ -161,6 +162,18 @@ public final class SettingsSearchDeviceTest {
             });
             closeDialog(screen,"渲染设置");
             screen.onActivity(a->assertEquals("不用滤镜",editor(a).getText().toString()));
+
+            search(screen,"Lanczos 3");
+            screen.onActivity(a->openResult(settings(a),"缩放采样","画质与背景","双线性"));
+            await(screen,"缩放采样的当前选项随搜索定位入屏",a->inViewport(label(dialog(a,"渲染设置"),"双线性")));
+            screen.onActivity(a->{
+                RadioButton sampling=radio(dialog(a,"渲染设置"),"Lanczos 3");
+                assertNotNull(sampling);
+                sampling.performClick();
+                assertTrue(sampling.isChecked());
+                assertEquals("lanczos",new RenderOptions(a).sampling());
+            });
+            closeDialog(screen,"渲染设置");
 
             search(screen,"3 列");
             screen.onActivity(a->{

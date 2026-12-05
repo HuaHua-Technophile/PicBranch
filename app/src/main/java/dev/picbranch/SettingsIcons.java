@@ -17,6 +17,19 @@ final class SettingsIcons {
         attach(label,iconResource);
     }
 
+    static void centeredAction(TextView label,int iconResource){
+        attach(label,iconResource);
+        int minimum=Math.max(label.getPaddingStart(),label.getPaddingEnd());
+        label.addOnLayoutChangeListener((view,left,top,right,bottom,oldLeft,oldTop,oldRight,oldBottom)->{
+            if(right-left==oldRight-oldLeft)return;
+            int iconSpace=label.getCompoundPaddingStart()-label.getPaddingStart();
+            int textWidth=(int)Math.ceil(label.getPaint().measureText(label.getText().toString()));
+            int padding=Math.max(minimum,(label.getWidth()-iconSpace-textWidth)/2);
+            if(padding!=label.getPaddingStart() || padding!=label.getPaddingEnd())
+                label.setPaddingRelative(padding,label.getPaddingTop(),padding,label.getPaddingBottom());
+        });
+    }
+
     private static void attach(TextView label,int iconResource){
         Drawable icon=label.getContext().getDrawable(iconResource).mutate();
         int size=dp(label,16);

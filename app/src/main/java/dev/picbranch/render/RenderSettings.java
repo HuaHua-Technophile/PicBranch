@@ -11,6 +11,7 @@ import android.widget.*;
 import dev.picbranch.R;
 import dev.picbranch.InlineChoice;
 import dev.picbranch.SettingsDefaults;
+import dev.picbranch.SettingsToggleRow;
 import dev.picbranch.UiSpacing;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -32,15 +33,15 @@ public final class RenderSettings {
             if(!tonesOnly) {
                 column.addView(new BackgroundChoices(a,"看图背景",p::background,v->p.set("background",v),
                         p::color,v->p.set("color",v),changed),-1,-2);
-                inline(column,"透明区域",new String[]{"棋盘格","白色","黑色","同自定义颜色"},
+                inlineStrip(column,"透明区域",new String[]{"棋盘格","白色","黑色","同自定义颜色"},
                         new String[]{"checker","white","black","custom"},p.transparency(),v->{p.set("transparency",v);changed.run();});
                 section(a,column,"解码与采样");
                 toggle(a,column,"按 EXIF 方向显示",p.exif(),v->{p.set("exif",v);changed.run();});
                 toggle(a,column,"显示 Ultra HDR",p.hdr(),v->{p.set("hdr",v);changed.run();});
                 toggle(a,column,"保留宽色域",p.wide(),v->{p.set("wide",v);changed.run();});
-                inline(column,"基础滤镜",new String[]{"不用滤镜","减淡","减淡 + 锐化"},new String[]{"none","light","sharp"},
+                inlineStrip(column,"基础滤镜",new String[]{"不用滤镜","减淡","减淡 + 锐化"},new String[]{"none","light","sharp"},
                         p.filter(),v->{p.set("filter",v);changed.run();});
-                inline(column,"缩放采样",new String[]{"双线性","双三次","Lanczos 3"},new String[]{"linear","cubic","lanczos"},
+                inlineStrip(column,"缩放采样",new String[]{"双线性","双三次","Lanczos 3"},new String[]{"linear","cubic","lanczos"},
                         p.sampling(),v->{p.set("sampling",v);changed.run();});
                 section(a,column,"初始缩放");
                 LinearLayout scale=dependentOption(a,column,"固定缩放比例",p.fixedScale(),v->{p.set("fixedScale",v);changed.run();});
@@ -50,14 +51,14 @@ public final class RenderSettings {
                         p.anchor(),index->{p.set("anchor",index);changed.run();});
                 section(a,column,"图像调整");
             }
-            toggle(a,column,"负片",p.basic.negative(),v->{p.basic.setNegative(v);changed.run();});
-            toggle(a,column,"黑白",p.basic.monochrome(),v->{p.basic.setMonochrome(v);changed.run();});
+            SettingsToggleRow.add(column,newToggle(a,"负片",p.basic.negative(),v->{p.basic.setNegative(v);changed.run();}),
+                    newToggle(a,"黑白",p.basic.monochrome(),v->{p.basic.setMonochrome(v);changed.run();}));
             slider(a,column,"色调","°",-180,180,p.basic.hue(),v->{p.basic.setHue(v);changed.run();});
             slider(a,column,"亮度","%",-100,100,p.basic.brightness(),v->{p.basic.setBrightness(v);changed.run();});
             slider(a,column,"伽玛补偿","%",20,300,p.gamma(),v->{p.set("gamma",v);changed.run();});
             numeric(a,column,p,"contrast","对比度",changed);numeric(a,column,p,"saturation","饱和度",changed);
-            toggle(a,column,"水平翻转",p.flipX(),v->{p.set("flipX",v);changed.run();});
-            toggle(a,column,"垂直翻转",p.flipY(),v->{p.set("flipY",v);changed.run();});
+            SettingsToggleRow.add(column,newToggle(a,"水平翻转",p.flipX(),v->{p.set("flipX",v);changed.run();}),
+                    newToggle(a,"垂直翻转",p.flipY(),v->{p.set("flipY",v);changed.run();}));
             toggle(a,column,"棕褐色",p.flag("sepia"),v->{p.set("sepia",v);changed.run();});
             numeric(a,column,p,"red","红色通道",changed);numeric(a,column,p,"green","绿色通道",changed);
             numeric(a,column,p,"blue","蓝色通道",changed);
@@ -86,12 +87,16 @@ public final class RenderSettings {
         UiSpacing spacing=UiSpacing.get(a);
         t.setPadding(0,spacing.px(a,12),0,spacing.px(a,6));l.addView(t);}
     private static void toggle(Activity a,LinearLayout l,String title,boolean initial,Consumer<Boolean> change){
-        Switch s=new Switch(a);s.setText(title);s.setTextColor(Appearance.color(a,R.color.pb_text));s.setChecked(initial);s.setMinHeight(dp(a,44));l.addView(s);
-        s.setOnCheckedChangeListener((v,on)->change.accept(on));
+        l.addView(newToggle(a,title,initial,change));
     }
-    private static void inline(LinearLayout l,String title,String[] labels,String[] values,String initial,Consumer<String> change){
+    private static Switch newToggle(Activity a,String title,boolean initial,Consumer<Boolean> change){
+        Switch s=new Switch(a);s.setText(title);s.setTextColor(Appearance.color(a,R.color.pb_text));s.setChecked(initial);s.setMinHeight(dp(a,44));
+        s.setOnCheckedChangeListener((v,on)->change.accept(on));
+        return s;
+    }
+    private static void inlineStrip(LinearLayout l,String title,String[] labels,String[] values,String initial,Consumer<String> change){
         int selected=Math.max(0,java.util.Arrays.asList(values).indexOf(initial));
-        InlineChoice.add(l,title,labels,selected,index->change.accept(values[index]));
+        InlineChoice.addHorizontal(l,title,labels,selected,null,index->change.accept(values[index]));
     }
     private static LinearLayout dependentOption(Activity a,LinearLayout parent,String title,boolean initial,Consumer<Boolean> change){
         LinearLayout options=new LinearLayout(a);

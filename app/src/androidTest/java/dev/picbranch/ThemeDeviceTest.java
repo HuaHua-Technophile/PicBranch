@@ -34,6 +34,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
+import android.widget.Switch;
 import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
@@ -213,16 +214,40 @@ public final class ThemeDeviceTest {
             RenderOptions render=new RenderOptions(ins.getTargetContext());
             try{
                 screen.onActivity(a->panel[0]=ReaderSettings.show(a,reader,()->{}));
+                await(screen,"胶片带和翻页进度条同组",5000,a->chooseFirstToggle(panel[0],"底部胶片带","翻页进度条"));
+                assertTrue(reader.film());
+                assertFalse(reader.seek());
                 await(screen,"阅读排版平铺选项",5000,a->chooseInline(panel[0],"阅读排版，纵向连续滚动",expectedMode(a)));
                 assertEquals("vertical",reader.flow());
                 await(screen,"首尾翻页平铺选项",5000,a->chooseInline(panel[0],"首尾翻页，首尾循环",expectedMode(a)));
                 assertEquals("wrap",reader.boundary());
+                await(screen,"分页转场同排",5000,a->chooseOnSameRow(panel[0],"分页转场",2,
+                        "无效果","翻转","淡出","滑动"));
+                assertEquals("fade",reader.transition());
+                await(screen,"随机后退同排",5000,a->chooseOnSameRow(panel[0],"随机后退",1,
+                        "也随机抽取","回看随机历史"));
+                assertEquals("history",reader.text("randomBack","draw"));
                 screen.onActivity(a->{
                     panel[0].dismiss();
                     panel[0]=RenderSettings.show(a,render,()->{});
                 });
                 await(screen,"透明区域平铺选项",5000,a->chooseInline(panel[0],"透明区域，白色",expectedMode(a)));
                 assertEquals("white",render.transparency());
+                await(screen,"透明区域同排",5000,a->chooseOnSameRow(panel[0],"透明区域",2,
+                        "棋盘格","白色","黑色","同自定义颜色"));
+                assertEquals("black",render.transparency());
+                await(screen,"基础滤镜同排",5000,a->chooseOnSameRow(panel[0],"基础滤镜",1,
+                        "不用滤镜","减淡","减淡 + 锐化"));
+                assertEquals("light",render.filter());
+                await(screen,"缩放采样同排",5000,a->chooseOnSameRow(panel[0],"缩放采样",2,
+                        "双线性","双三次","Lanczos 3"));
+                assertEquals("lanczos",render.sampling());
+                await(screen,"负片和黑白同组",5000,a->chooseFirstToggle(panel[0],"负片","黑白"));
+                assertTrue(render.basic.negative());
+                assertFalse(render.basic.monochrome());
+                await(screen,"水平和垂直翻转同组",5000,a->chooseFirstToggle(panel[0],"水平翻转","垂直翻转"));
+                assertTrue(render.flipX());
+                assertFalse(render.flipY());
             }finally{screen.onActivity(a->{if(panel[0]!=null)panel[0].dismiss();});}
         }
     }
@@ -335,6 +360,52 @@ public final class ThemeDeviceTest {
         assertTrue(choice.getWidth()>=target && choice.getHeight()>=target);
         choice.performClick();
         return choice.isChecked();
+    }
+
+    private static boolean chooseOnSameRow(AlertDialog dialog,String title,int selected,String... labels){
+        View root=dialog.getWindow().getDecorView();
+        View header=SettingsDestination.find(root,title);
+        View first=SettingsDestination.find(root,title+"，"+labels[0]);
+        if(first==null || !first.isAttachedToWindow() || !first.isLaidOut() || first.isLayoutRequested())return false;
+        assertTrue(first instanceof RadioButton);
+        assertTrue(header instanceof TextView && header.isLaidOut());
+        RadioGroup group=(RadioGroup)first.getParent();
+        assertSame(header.getParent(),group.getParent());
+        assertTrue(((View)group.getParent()).getParent() instanceof HorizontalScrollView);
+        AccessibilityNodeInfo.CollectionInfo collection=group.createAccessibilityNodeInfo().getCollectionInfo();
+        assertNotNull(collection);
+        assertEquals(1,collection.getRowCount());
+        assertEquals(labels.length,collection.getColumnCount());
+        assertEquals(labels.length,group.getChildCount());
+        int target=Math.round(48*group.getResources().getDisplayMetrics().density);
+        float headerCenter=header.getTop()+header.getHeight()/2f;
+        for(int i=0;i<labels.length;i++){
+            RadioButton option=(RadioButton)group.getChildAt(i);
+            assertEquals(labels[i],option.getText().toString());
+            assertEquals(title+"，"+labels[i],option.getContentDescription());
+            assertEquals(headerCenter,group.getTop()+option.getTop()+option.getHeight()/2f,1f);
+            assertTrue(option.getWidth()>=target && option.getHeight()>=target);
+        }
+        RadioButton choice=(RadioButton)group.getChildAt(selected);
+        choice.performClick();
+        return choice.isChecked();
+    }
+
+    private static boolean chooseFirstToggle(AlertDialog dialog,String firstLabel,String secondLabel){
+        View root=dialog.getWindow().getDecorView();
+        View first=SettingsDestination.find(root,firstLabel), second=SettingsDestination.find(root,secondLabel);
+        if(first==null || second==null || !first.isAttachedToWindow() || !first.isLaidOut() || first.isLayoutRequested())return false;
+        assertTrue(first instanceof Switch && second instanceof Switch);
+        assertTrue(first.getParent() instanceof SettingsToggleRow);
+        assertSame(first.getParent(),second.getParent());
+        int target=Math.round(48*first.getResources().getDisplayMetrics().density);
+        assertTrue(first.getHeight()>=target && second.getHeight()>=target);
+        assertTrue(first.getRight()<=second.getLeft() || second.getRight()<=first.getLeft()
+                || first.getBottom()<=second.getTop() || second.getBottom()<=first.getTop());
+        boolean original=((Switch)second).isChecked();
+        first.performClick();
+        assertEquals(original,((Switch)second).isChecked());
+        return ((Switch)first).isChecked();
     }
 
     @Test public void gridAndViewerFollowSystemAcrossRecreation() throws Exception {

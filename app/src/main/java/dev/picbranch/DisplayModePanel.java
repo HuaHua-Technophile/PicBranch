@@ -5,6 +5,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -17,30 +18,30 @@ final class DisplayModePanel extends LinearLayout {
     DisplayModePanel(Context context,boolean grid,Consumer<Boolean> onMode){
         super(context);
         setOrientation(VERTICAL);
-        compact=context.getResources().getConfiguration().screenHeightDp<490;
+        var configuration=context.getResources().getConfiguration();
+        compact=configuration.screenHeightDp<490;
+        boolean sideBySide=compact&&configuration.screenWidthDp>=420;
         UiSpacing spacing=UiSpacing.get(context);
         LinearLayout header=new LinearLayout(context);
-        header.setOrientation(compact?HORIZONTAL:VERTICAL);
+        header.setOrientation(sideBySide?HORIZONTAL:VERTICAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
         int side=spacing.px(context,DisplayChoiceRow.HORIZONTAL_INSET_DP);
-        header.setPadding(side,0,side,spacing.px(context,8));
+        header.setPadding(0,0,0,spacing.px(context,8));
         addView(header,-1,-2);
         LinearLayout choices=new LinearLayout(context);
         choices.setOrientation(VERTICAL);
-        header.addView(choices,new LayoutParams(compact?0:-1,-2,compact?1:0));
-        DisplayChoiceRow.add(choices,new String[]{"缩略图","详细信息"},grid?0:1,null,i->onMode.accept(i==0),true);
-        sample=new FrameLayout(context){
-            @Override protected void onMeasure(int widthSpec,int heightSpec){
-                if(compact){
-                    int limit=dp(116);
-                    if(MeasureSpec.getMode(heightSpec)!=MeasureSpec.UNSPECIFIED)limit=Math.min(limit,MeasureSpec.getSize(heightSpec));
-                    heightSpec=MeasureSpec.makeMeasureSpec(limit,MeasureSpec.AT_MOST);
-                }
-                super.onMeasure(widthSpec,heightSpec);
-            }
-        };
-        LayoutParams space=new LayoutParams(compact?0:-1,-2,compact?1:0);
-        if(compact)space.setMarginStart(spacing.px(context,12));
+        header.addView(choices,new LayoutParams(sideBySide?0:-1,-2,sideBySide?1:0));
+        choices.setPaddingRelative(side,0,sideBySide?0:side,spacing.px(context,4));
+        RadioGroup modes=DisplayChoiceRow.add(choices,new String[]{"缩略图","详细信息"},grid?0:1,null,
+                i->onMode.accept(i==0),true);
+        SettingsIcons.centeredAction((TextView)modes.getChildAt(0),R.drawable.ic_home_grid);
+        SettingsIcons.centeredAction((TextView)modes.getChildAt(1),R.drawable.ic_home_list);
+        sample=new FrameLayout(context);
+        LayoutParams space=new LayoutParams(sideBySide?0:-1,-2,sideBySide?1:0);
+        if(sideBySide){
+            space.setMarginStart(spacing.px(context,12));
+            space.setMarginEnd(side);
+        }
         header.addView(sample,space);
         controls=new FrameLayout(context);
         addView(controls,new LayoutParams(-1,0,1));
@@ -50,7 +51,7 @@ final class DisplayModePanel extends LinearLayout {
 
     void showSample(View view){
         sample.removeAllViews();
-        sample.addView(view,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER_HORIZONTAL));
+        sample.addView(view,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER_HORIZONTAL));
     }
 
     void showControls(View view){
@@ -68,5 +69,4 @@ final class DisplayModePanel extends LinearLayout {
         body.addView(note,-1,-2);
     }
 
-    private int dp(int value){return Math.round(getResources().getDisplayMetrics().density*value);}
 }

@@ -31,8 +31,8 @@ public final class InlineChoice {
         return add(body,null,labels,selected,swatches,null,Layout.PALETTE,null);
     }
 
-    static RadioGroup addHorizontal(LinearLayout body,String title,String[] labels,int selected,
-                                    IntFunction<Drawable> icons,IntConsumer change){
+    public static RadioGroup addHorizontal(LinearLayout body,String title,String[] labels,int selected,
+                                           IntFunction<Drawable> icons,IntConsumer change){
         return add(body,title,labels,selected,icons,change,Layout.STRIP,null);
     }
 

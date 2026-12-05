@@ -38,7 +38,7 @@ The Home tabs, Settings, and Explorer include toolbar search. Album tabs look up
 
 Thumbnail names default to one line. Select one, two, or three lines directly in the draggable name field. Home and Explorer remember their choices independently. Long names fade out at the end of the last visible line. [Home fields](docs/media/home-list-fields.webp) · [Explorer fields](docs/media/explorer-field-order.webp)
 
-Switch between thumbnails and details at the top of both display settings panels. The live sample updates with the selected mode. Home and Explorer each remember separate name and detail sizes for thumbnails and lists. List density is available in Details. Drag the filename and extension together to reorder them with the other fields. Video thumbnails carry a badge in the upper-right corner. [Home list settings](docs/media/home-font-presets.webp) · [Explorer list settings](docs/media/explorer-font-presets.webp) · [Explorer field order](docs/media/explorer-field-order.webp)
+Switch between thumbnails and details using the icons at the top of either display settings panel. The live preview reflects the thumbnail columns, aspect ratio, and spacing, or the list density. Home and Explorer each remember separate name and detail sizes for thumbnails and lists. Drag the filename and extension together to reorder them with the other fields. Video thumbnails carry a badge in the upper-right corner. [Home display settings](docs/media/thumbnail-options-home.webp) · [Explorer display settings](docs/media/explorer-settings.webp) · [Explorer list settings](docs/media/explorer-font-presets.webp)
 
 When a home cover shows the whole photo, the empty areas use an automatically sampled color by default. Manual fill choices are remembered. The transparent option reveals the current theme background or custom wallpaper. [Fill choices](docs/media/home-fill-options.webp) · [Transparent cover](docs/media/home-transparent-fill.webp)
 
@@ -47,6 +47,8 @@ When photo access is off, the System Albums tab shows a centered access button. 
 Explorer thumbnails default to three columns, with shadowed names and details over the image at 13 sp and 10 sp. A live preview shows the text over or below the image. Thumbnail spacing also controls the page edges. The 1 px option leaves a pixel between tiles and extends the outer columns to the safe screen edges. Standard is the home default. File and photo indexes scroll beneath their floating glass toolbars. [Spacing comparison](docs/media/thumbnail-spacing.webp) · [Floating explorer](docs/media/explorer-floating.webp) · [Floating photo index](docs/media/gallery-floating.webp) · [Text preview](docs/media/explorer-text-preview.webp)
 
 Settings panels reset their own options, and the application-wide reset keeps imported albums, files, and reading history. [Application reset](docs/media/settings-reset.webp) · [Reading settings](docs/media/reader-settings.webp) · [Rendering settings](docs/media/render-settings.webp)
+
+Page transitions, random back, transparency, filters, and sampling each fit on a single row. Swipe horizontally to reach all choices on narrow screens.
 
 Switch between System, Light, Dark, and Black in a single row. Choose a system accent or one of seven fixed colors. Settings also offers four interface spacing presets, three text sizes, and a single row for choosing or importing fonts. Reading layout, page turns, filters, and sampling are available in their respective panels. The color input appears when you select a custom fill. [Theme and background](docs/media/settings-appearance.webp) · [Interface settings](docs/media/settings-interface-profiles.webp) · [Custom color](docs/media/render-custom-color.webp)
 
@@ -93,7 +95,7 @@ The [user guide](docs/usage.md) covers cover views, slideshows, EXIF orientation
 
 ## 📦 Install or build
 
-- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. Stable 2.5.1 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.5.1 release notes](docs/release-2.5.1.md)
+- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. Stable 2.5.2 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.5.2 release notes](docs/release-2.5.2.md)
 - **Build the current source.** Use JDK 17, Android SDK Platform 35, and Build Tools 35.0.0. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')` on Windows.
 
 <a name="try-the-development-build"></a>

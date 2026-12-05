@@ -10,17 +10,22 @@ import android.widget.TextView;
 import dev.picbranch.Prefs.HomeField;
 import dev.picbranch.render.BackgroundChoices;
 import java.util.Date;
+import java.util.EnumMap;
+import java.util.List;
 
 final class HomeDisplayOptions {
-    private static final LibraryShelf.Album SAMPLE=new LibraryShelf.Album("preview","山海画册 · 冬日海岸","海岸 / 冬季",12,null,0);
+    private static final List<LibraryShelf.Album> SAMPLES=List.of(
+            new LibraryShelf.Album("preview","山海画册 · 冬日海岸","海岸 / 冬季",12,null,0),
+            new LibraryShelf.Album("shore","沿海公路","海岸 / 日落",8,null,0),
+            new LibraryShelf.Album("tides","潮汐记录","海岸 / 潮间带",18,null,0),
+            new LibraryShelf.Album("beach","海边散步","海岸 / 沙滩",6,null,0));
     private static final ReadingProgress.Mark SAMPLE_PROGRESS=new ReadingProgress.Mark("preview",4,12,null,false);
     private final Activity host;
     private final Prefs prefs;
     private final Runnable changed;
     private final boolean customPreview;
     private DisplayModePanel panel;
-    private DisplaySample sample;
-    private LinearLayout labels;
+    private DisplaySample<SampleLabels> sample;
     private boolean grid;
 
     private HomeDisplayOptions(Activity host,Prefs prefs,boolean customPreview,Runnable changed,Boolean initialGrid){
@@ -61,9 +66,7 @@ final class HomeDisplayOptions {
     }
 
     private void rebuild(){
-        labels=new LinearLayout(host);
-        labels.setOrientation(LinearLayout.VERTICAL);
-        sample=new DisplaySample(host,grid,panel.compact(),labels);
+        sample=new DisplaySample<>(host,grid,panel.compact(),true,index->new SampleLabels());
         panel.showSample(sample);
         panel.showControls(options());
         refreshSample();
@@ -110,34 +113,58 @@ final class HomeDisplayOptions {
 
     private void refreshSample(){
         DisplayDensity density=prefs.homeDensity();
+        int columns=prefs.homeColumns();
         if(grid){
-            sample.layoutThumbnail(prefs.homeShape(),true);
+            sample.layoutThumbnail(columns,prefs.homeShape(),prefs.homeThumbnailSpacing(),true);
             sample.cover(prefs.homeCrop(),prefs.homeBackdrop(),prefs.homeBackdropColor());
         }else sample.layoutList(density);
-        labels.removeAllViews();
         DisplayFonts.Size fonts=prefs.homeFonts().forMode(grid);
-        for(HomeField field:HomeFieldOptions.visibleOrder(prefs,grid)){
-            String value=sampleText(field);
-            if(value==null)continue;
+        int nameSize=DisplayTextSize.NAME.homeSp(fonts.title(),density,grid,columns);
+        int detailSize=DisplayTextSize.DETAIL.homeSp(fonts.detail(),density,grid,columns);
+        List<HomeField> order=HomeFieldOptions.visibleOrder(prefs,grid);
+        sample.bind((index,labels)->labels.bind(index,order,nameSize,detailSize));
+    }
+
+    private final class SampleLabels extends LinearLayout {
+        private final EnumMap<HomeField,TextView> fields=new EnumMap<>(HomeField.class);
+
+        SampleLabels(){super(HomeDisplayOptions.this.host);setOrientation(VERTICAL);}
+
+        void bind(int sampleIndex,List<HomeField> order,int nameSize,int detailSize){
+            int position=0;
+            for(HomeField field:order){
+                String value=sampleText(field,sampleIndex);
+                if(value==null)continue;
+                TextView label=fields.computeIfAbsent(field,this::newLabel);
+                if(indexOfChild(label)!=position){
+                    if(label.getParent()==this)removeView(label);
+                    addView(label,position,new LinearLayout.LayoutParams(-1,-2));
+                }
+                if(label instanceof ThumbnailTitle name)name.setTitleLines(prefs.homeThumbnailTitleLines());
+                label.setTextSize(field==HomeField.NAME?nameSize:detailSize);
+                if(!TextUtils.equals(value,label.getText()))label.setText(value);
+                position++;
+            }
+            if(position<getChildCount())removeViews(position,getChildCount()-position);
+        }
+
+        private TextView newLabel(HomeField field){
             boolean title=field==HomeField.NAME;
             TextView label=grid && title?new ThumbnailTitle(host):text("",title?R.color.pb_text:R.color.pb_secondary);
-            if(label instanceof ThumbnailTitle name)name.setTitleLines(prefs.homeThumbnailTitleLines());
-            else{label.setMaxLines(1);label.setEllipsize(TextUtils.TruncateAt.END);}
+            if(!(label instanceof ThumbnailTitle)){label.setMaxLines(1);label.setEllipsize(TextUtils.TruncateAt.END);}
             if(title)label.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-            DisplayTextSize kind=title?DisplayTextSize.NAME:DisplayTextSize.DETAIL;
-            label.setTextSize(kind.homeSp(title?fonts.title():fonts.detail(),density,grid,prefs.homeColumns()));
             if(grid)Appearance.thumbnailLabel(label);
-            label.setText(value);
-            labels.addView(label,-1,-2);
+            return label;
         }
     }
 
-    private String sampleText(HomeField field){
+    private String sampleText(HomeField field,int index){
         if((field!=HomeField.COUNT && !prefs.homeShows(field)) || (field==HomeField.SOURCE && !customPreview))return null;
+        LibraryShelf.Album album=SAMPLES.get(index);
         return switch(field){
-            case NAME -> SAMPLE.title();
-            case COUNT -> SAMPLE.countOrProgressLabel(prefs.homeShowCount(),prefs.homeShowLast(),SAMPLE_PROGRESS);
-            case LOCATION -> SAMPLE.location;
+            case NAME -> album.title();
+            case COUNT -> album.countOrProgressLabel(prefs.homeShowCount(),prefs.homeShowLast(),index==0?SAMPLE_PROGRESS:null);
+            case LOCATION -> album.location;
             case SOURCE -> "本地文件夹";
             case RECENT -> "最新影像 "+DisplayDates.date(host).format(new Date(1796119200000L));
             case MODIFIED -> "修改 "+DisplayDates.date(host).format(new Date(1796205600000L));

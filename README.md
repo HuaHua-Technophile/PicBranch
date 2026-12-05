@@ -40,12 +40,13 @@
 - 首页画册和画册内图片默认按拍摄时间从新到旧排列。缺少拍摄时间时使用文件修改时间。系统相册和自定义相册分别记住排序。
 - 系统相册和自定义相册的列表把封面放在每行开头。紧凑、标准、宽松调整列表的字号、行高和图文间距。网格间距由单独的选项控制。默认显示相册名称和数量，位置、最新影像时间、最近修改及阅读进度可按需勾选。「来源」仅用于自定义相册列表，可识别本地文件夹、SMB 共享和从系统文件选择器导入的 DAVx⁵ WebDAV 挂载。
 - 在「首页显示」拖拽后的字段顺序会应用到列表和缩略图卡片，名称也可移动。
-- 首页和资源管理器在显示设置顶部切换「缩略图」和「详细信息」，示意随设置更新。网格、间距、密度、字号和字段使用对应的设置图标。两级各自保存缩略图与列表的名称、详情字号，共四套。列表显示密度可在「详细信息」内调整。[首页列表设置](docs/media/home-font-presets.webp) · [资源管理器列表设置](docs/media/explorer-font-presets.webp)
+- 首页和资源管理器在显示设置顶部用图标切换「缩略图」和「详细信息」。缩略图示意跟随网格列数、比例与间距，列表示意跟随显示密度。两级各自保存缩略图与列表的名称、详情字号，共四套。[首页显示](docs/media/thumbnail-options-home.webp) · [资源管理器显示](docs/media/explorer-settings.webp) · [资源管理器列表设置](docs/media/explorer-font-presets.webp)
 - 在可拖拽的名称字段内直接点「1 行」「2 行」或「3 行」。两级分别保存，默认 1 行。超长名称在最后一行末尾渐隐。[首页字段](docs/media/home-list-fields.webp) · [资源管理器字段](docs/media/explorer-field-order.webp)
 - 首页封面切到「等比完整显示」时，留白默认使用「自动取色」。手动选择的填充方式会保留。「透出背景」可让留白显示应用主题背景或自定义壁纸。[留白选项](docs/media/home-fill-options.webp) · [透明留白实拍](docs/media/home-transparent-fill.webp)
 - 在自定义相册顶栏点加号可添加本地文件夹或 SMB 共享。长按画册可编辑标题、更换封面或管理显示。
 - 看图历史支持按图查看、按相册分组和按时段清除记录。点按或横滑切换页面时，顶栏和底栏各自过渡，应用内玻璃弹窗共用进退场动效。
 - 设置面板的「恢复默认值」只还原当前面板。应用设置底部的「恢复应用默认值」会还原全局设置，保留已导入的相册、文件和阅读记录。[全局恢复确认](docs/media/settings-reset.webp) · [阅读与导航](docs/media/reader-settings.webp) · [渲染设置](docs/media/render-settings.webp) · [图像调整](docs/media/image-adjustments.webp)
+- 分页转场、随机后退、透明区域、基础滤镜和缩放采样的标题与选项在同一行。界面较窄时可横向滑动。
 - 主题在同一横排切换「跟随系统」「亮色」「暗色」「黑色」。主题色提供七种固定色及系统动态色，软件字体可在同一行切换和导入。「界面与性能」可选择全局间距及软件字号。阅读排版、翻页行为、滤镜和采样可在各自面板直接点选。选择「自定义」留白后显示颜色输入。[主题与背景](docs/media/settings-appearance.webp) · [全局间距与字号](docs/media/settings-interface-profiles.webp) · [自定义颜色](docs/media/render-custom-color.webp)
 
 [系统相册排序](docs/media/home-album-sort.webp) · [自定义相册排序](docs/media/home-custom-sort.webp) · [选择清除历史时段](docs/media/history-clear.webp) · [设置](docs/media/settings.webp) · [自定义背景与玻璃栏](docs/media/glass-wallpaper.webp)
@@ -121,13 +122,13 @@
 
 ## 📦 安装与校验
 
-需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.5.1 的文件名，校验测试版时请换成下载的 APK 文件名。
+需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.5.2 的文件名，校验测试版时请换成下载的 APK 文件名。
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.5.1.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.5.2.apk
 ~~~
 
-稳定版 2.5.1 沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.5.1 更新说明](docs/release-2.5.1.md)
+稳定版 2.5.2 沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.5.2 更新说明](docs/release-2.5.2.md)
 
 > 「删除这张图片」删除来源中的原文件。系统相册在 Android 11 及以上由系统确认一次。本地文件夹或 SMB 由图枝确认一次。操作前请核对文件名和所在目录。
 

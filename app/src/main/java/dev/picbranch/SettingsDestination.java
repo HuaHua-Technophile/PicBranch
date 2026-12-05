@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.RadioGroup;
 import android.widget.SeekBar;
@@ -94,6 +95,13 @@ final class SettingsDestination {
         if(!target.isShown() || target.getWidth()==0 || target.getHeight()==0)return;
         Rect visible=new Rect(0,0,target.getWidth(),target.getHeight());
         if(target instanceof TextView && !target.isClickable() && target.getParent() instanceof LinearLayout parent){
+            if(parent.getParent() instanceof HorizontalScrollView strip){
+                // Reveal the row without scrolling back over its selected option.
+                Rect row=new Rect(strip.getScrollX(),0,strip.getScrollX()+strip.getWidth(),strip.getHeight());
+                strip.requestRectangleOnScreen(row,true);
+                emphasize(strip);
+                return;
+            }
             if(parent.getOrientation()==LinearLayout.VERTICAL){
                 View control=nextChild(parent,target);
                 if(control!=null && control.getVisibility()==View.VISIBLE

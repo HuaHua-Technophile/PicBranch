@@ -40,22 +40,82 @@ public final class DisplaySettingsIconsDeviceTest {
         }
     }
 
+    @Test public void homeAndExplorerPreviewsFollowColumnsAndListDensity()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            for(boolean home:new boolean[]{true,false}){
+                AlertDialog[] dialog={null};
+                screen.onActivity(host->dialog[0]=home?HomeDisplayOptions.show(host,new Prefs(host),true,()->{},true)
+                        :ExplorerDisplayOptions.show(host,true,null,true));
+                try{
+                    for(int count:new int[]{2,3,4}){
+                        select(screen,dialog[0],count+" 列");
+                        awaitLayout(screen,dialog[0],count+" 列预览完成布局",root->{
+                            DisplaySample<?> sample=sample(root);
+                            return laidOut(sample) && visibleTiles(sample)==count;
+                        });
+                        screen.onActivity(host->{
+                            DisplaySample<?> sample=sample(dialog[0].getWindow().getDecorView());
+                            assertGridTiles(sample);
+                        });
+                    }
+                    select(screen,dialog[0],"详细信息");
+                    int[] previous={0};
+                    for(DisplayDensity density:DisplayDensity.values()){
+                        select(screen,dialog[0],density.label);
+                        awaitLayout(screen,dialog[0],density.label+"列表预览完成布局",root->{
+                            DisplaySample<?> sample=sample(root);
+                            return laidOut(sample) && visibleTiles(sample)>=1 && laidOut(photoInFirstTile(sample))
+                                    && photoInFirstTile(sample).getWidth()==dp(sample,density.thumbnailDp);
+                        });
+                        screen.onActivity(host->{
+                            DisplaySample<?> sample=sample(dialog[0].getWindow().getDecorView());
+                            View firstRow=sample.getChildAt(0);
+                            assertTrue("列表密度依次增加预览行高",firstRow.getHeight()>previous[0]);
+                            assertTrue(firstRow.getHeight()>=dp(sample,density.rowDp));
+                            previous[0]=firstRow.getHeight();
+                        });
+                    }
+                    select(screen,dialog[0],"缩略图");
+                    awaitLayout(screen,dialog[0],"切回后保留四列预览",root->{
+                        DisplaySample<?> sample=sample(root);
+                        return laidOut(sample) && visibleTiles(sample)==4;
+                    });
+                }finally{screen.onActivity(host->dialog[0].dismiss());}
+            }
+        }
+    }
+
     private static Bitmap[] checkPanel(ActivityScenario<SettingsActivity> screen,boolean home,boolean grid,Bitmap[] original){
         List<String> modeTitles=grid?GRID:LIST;
         AlertDialog[] dialog={null};
-        Bitmap[] icons=original==null?new Bitmap[modeTitles.size()+TYPOGRAPHY.size()]:null;
+        Bitmap[] icons=original==null?new Bitmap[2+modeTitles.size()+TYPOGRAPHY.size()]:null;
         screen.onActivity(host->dialog[0]=home?HomeDisplayOptions.show(host,new Prefs(host),true,()->{},grid)
                 :ExplorerDisplayOptions.show(host,true,null,grid));
         try{
-            awaitHeader(screen,dialog[0],modeTitles.get(0));
+            String headerTitle=modeTitles.get(0);
+            awaitLayout(screen,dialog[0],"设置区和预览已布局 "+headerTitle,
+                    root->laidOut(SettingsDestination.find(root,headerTitle)) && laidOut(sample(root)));
             screen.onActivity(host->{
                 View root=dialog[0].getWindow().getDecorView();
                 RadioButton selected=(RadioButton)SettingsDestination.find(root,grid?"缩略图":"详细信息");
                 assertNotNull(selected);
                 assertTrue(selected.isChecked());
-                assertNotNull(find(root,view->view instanceof DisplaySample && view.isLaidOut()));
+                DisplaySample<?> sample=sample(root);
+                assertTrue(laidOut(sample));
+                assertNull("顶部预览没有附加背景",sample.getBackground());
+                DisplayModePanel panel=(DisplayModePanel)find(root,view->view instanceof DisplayModePanel);
+                View header=panel.getChildAt(0);
+                assertSame(sample,sample(header));
 
                 int index=0;
+                for(String title:List.of("缩略图","详细信息")){
+                    View mode=SettingsDestination.find(header,title);
+                    assertTrue(mode instanceof RadioButton && mode.isClickable());
+                    Drawable icon=((RadioButton)mode).getCompoundDrawablesRelative()[0];
+                    assertNotNull("模式选项保留首侧图标 "+title,icon);
+                    verifySharedIcon(icon,title,index++,original,icons);
+                }
                 for(String title:modeTitles)verifySharedIcon(root,title,index++,original,icons);
                 for(String title:TYPOGRAPHY)verifySharedIcon(root,title,index++,original,icons);
                 headingIcon(root,home?"画册展示字段":"展示字段");
@@ -81,8 +141,63 @@ public final class DisplaySettingsIconsDeviceTest {
         }finally{screen.onActivity(host->dialog[0].dismiss());}
     }
 
+    private static void select(ActivityScenario<SettingsActivity> screen,AlertDialog dialog,String label){
+        screen.onActivity(host->SettingsDestination.reveal(dialog,label,null));
+        awaitLayout(screen,dialog,label+"已挂载并布局",root->laidOut(SettingsDestination.find(root,label)));
+        screen.onActivity(host->{
+            View choice=SettingsDestination.find(dialog.getWindow().getDecorView(),label);
+            assertTrue(choice instanceof RadioButton);
+            RadioButton option=(RadioButton)choice;
+            option.performClick();
+            assertTrue(option.isChecked());
+        });
+    }
+
+    private static DisplaySample<?> sample(View root){
+        return (DisplaySample<?>)find(root,view->view instanceof DisplaySample<?>);
+    }
+
+    private static boolean laidOut(View view){
+        return view!=null && view.isAttachedToWindow() && view.isLaidOut() && !view.isLayoutRequested()
+                && view.getWidth()>0 && view.getHeight()>0;
+    }
+
+    private static int visibleTiles(DisplaySample<?> sample){
+        int count=0;
+        for(int i=0;i<sample.getChildCount();i++){
+            View tile=sample.getChildAt(i);
+            if(tile.getVisibility()==View.VISIBLE && laidOut(tile))count++;
+        }
+        return count;
+    }
+
+    private static View photoInFirstTile(DisplaySample<?> sample){
+        return sample.getChildAt(0) instanceof ViewGroup row?row.getChildAt(0):null;
+    }
+
+    private static void assertGridTiles(DisplaySample<?> sample){
+        View first=null,previous=null;
+        for(int i=0;i<sample.getChildCount();i++){
+            View tile=sample.getChildAt(i);
+            if(tile.getVisibility()!=View.VISIBLE || !laidOut(tile))continue;
+            if(first==null)first=tile;
+            assertEquals("缩略图在同一横排",first.getTop(),tile.getTop());
+            assertTrue(tile.getLeft()>=0 && tile.getRight()<=sample.getWidth());
+            if(previous!=null)assertTrue("相邻缩略图不能重叠",
+                    previous.getRight()<=tile.getLeft() || tile.getRight()<=previous.getLeft());
+            previous=tile;
+        }
+    }
+
+    private static int dp(View view,int value){
+        return Math.round(value*view.getResources().getDisplayMetrics().density);
+    }
+
     private static void verifySharedIcon(View root,String title,int index,Bitmap[] original,Bitmap[] result){
-        Drawable icon=headingIcon(root,title);
+        verifySharedIcon(headingIcon(root,title),title,index,original,result);
+    }
+
+    private static void verifySharedIcon(Drawable icon,String title,int index,Bitmap[] original,Bitmap[] result){
         Bitmap image=Bitmap.createBitmap(icon.getBounds().width(),icon.getBounds().height(),Bitmap.Config.ARGB_8888);
         icon.draw(new Canvas(image));
         if(original==null){result[index]=image;return;}
@@ -121,17 +236,15 @@ public final class DisplaySettingsIconsDeviceTest {
         assertNotNull("保留选项原来的示意图 "+name,((RadioButton)match).getCompoundDrawables()[1]);
     }
 
-    private static void awaitHeader(ActivityScenario<SettingsActivity> screen,AlertDialog dialog,String title){
+    private static void awaitLayout(ActivityScenario<SettingsActivity> screen,AlertDialog dialog,String label,
+                                    Predicate<View> condition){
         boolean[] ready={false};
         long deadline=SystemClock.uptimeMillis()+5000;
         while(!ready[0] && SystemClock.uptimeMillis()<deadline){
-            screen.onActivity(host->{
-                View header=SettingsDestination.find(dialog.getWindow().getDecorView(),title);
-                ready[0]=header!=null && header.isLaidOut();
-            });
+            screen.onActivity(host->ready[0]=condition.test(dialog.getWindow().getDecorView()));
             if(!ready[0])SystemClock.sleep(30);
         }
-        assertTrue("设置区已布局 "+title,ready[0]);
+        assertTrue(label,ready[0]);
     }
 
     private static View find(View view,Predicate<View> condition){

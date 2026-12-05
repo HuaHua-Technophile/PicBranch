@@ -1,6 +1,7 @@
 package dev.picbranch;
 
 import android.app.AlertDialog;
+import android.text.TextUtils;
 import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -15,9 +16,11 @@ import java.util.StringJoiner;
 /** Edits the explorer's mode, typography and metadata as one draft. */
 final class ExplorerDisplayOptions {
     static final String TITLE="资源管理器显示";
-    private static final Entry SAMPLE=new Entry("preview","冬日海岸观景路线与沿途照片记录.webp","image/webp",
-            false,2400000,sampleTime(12,2),null,null,sampleTime(11,29),sampleTime(12,3),sampleTime(12,2))
-            .withTaken(sampleTime(11,28)).withRelativeFolder("海岸 / 冬季");
+    private static final List<Entry> SAMPLES=List.of(
+            entry("shore","冬日海岸观景路线与沿途照片记录.webp",2400000,"海岸 / 冬季"),
+            entry("sunset","沿海公路的晚霞.webp",1800000,"海岸 / 日落"),
+            entry("tides","潮汐记录.webp",2160000,"海岸 / 潮间带"),
+            entry("beach","海边散步.webp",940000,"海岸 / 沙滩"));
 
     private final BranchActivity host;
     private final Prefs prefs;
@@ -27,8 +30,7 @@ final class ExplorerDisplayOptions {
     private final EnumSet<Field> selected=EnumSet.noneOf(Field.class);
     private List<Field> fieldOrder;
     private DisplayModePanel panel;
-    private DisplaySample sample;
-    private ExplorerCaption sampleLabels;
+    private DisplaySample<ExplorerCaption> sample;
     private TextView previewOrder;
     private DisplayFonts fonts;
     private int thumbnailColumns,titleLines;
@@ -103,13 +105,17 @@ final class ExplorerDisplayOptions {
 
     private void rebuild(){
         var size=fonts.forMode(grid);
-        sampleLabels=new ExplorerCaption(host,!grid,size.title(),size.detail());
-        sample=new DisplaySample(host,grid,panel.compact(),sampleLabels);
+        sample=new DisplaySample<>(host,grid,panel.compact(),false,
+                index->new ExplorerCaption(host,!grid,size.title(),size.detail()));
         LinearLayout preview=new LinearLayout(host);
         preview.setOrientation(LinearLayout.VERTICAL);
-        preview.addView(sample,-1,-2);
+        LinearLayout.LayoutParams samplePosition=new LinearLayout.LayoutParams(-2,-2);
+        samplePosition.gravity=android.view.Gravity.CENTER_HORIZONTAL;
+        preview.addView(sample,samplePosition);
         previewOrder=text("",12,R.color.pb_secondary);
         previewOrder.setGravity(android.view.Gravity.CENTER);
+        previewOrder.setSingleLine(true);
+        previewOrder.setEllipsize(TextUtils.TruncateAt.END);
         previewOrder.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
         preview.addView(previewOrder,-1,-2);
         panel.showSample(preview);
@@ -121,9 +127,9 @@ final class ExplorerDisplayOptions {
         LinearLayout content=new LinearLayout(host);
         content.setOrientation(LinearLayout.VERTICAL);
         if(grid){
-            DisplayChoiceRow.columns(content,thumbnailColumns,count->thumbnailColumns=count);
+            DisplayChoiceRow.columns(content,thumbnailColumns,count->{thumbnailColumns=count;updatePreview();});
             DisplayChoiceRow.ratios(content,thumbnailRatio,ratio->{thumbnailRatio=ratio;updatePreview();});
-            DisplayChoiceRow.spacing(content,spacing==null?ExplorerDisplay.SPACING_DEFAULT:spacing,value->spacing=value);
+            DisplayChoiceRow.spacing(content,thumbnailSpacing(),value->{spacing=value;updatePreview();});
             switchRow(content,"文字叠在缩略图上",R.drawable.ic_display_caption,overlay,value->{overlay=value;updatePreview();});
         }else DisplayChoiceRow.density(content,"列表显示密度",density,value->{density=value;updatePreview();});
         DisplayModePanel.typography(content,fonts.forMode(grid),size->{
@@ -169,17 +175,22 @@ final class ExplorerDisplayOptions {
     }
 
     private void updatePreview(){
-        if(grid)sample.layoutThumbnail(thumbnailRatio,overlay);
+        if(grid)sample.layoutThumbnail(thumbnailColumns,thumbnailRatio,thumbnailSpacing(),overlay);
         else sample.layoutList(density);
         var size=fonts.forMode(grid);
-        String title=ExplorerRows.fileTitle(SAMPLE.name,ExplorerRows.extension(SAMPLE),
-                selected.contains(Field.NAME),selected.contains(Field.EXTENSION));
-        sampleLabels.setTitleSize(grid?ExplorerDisplay.thumbnailTextSp(size.title()):density.textSp(size.title()));
-        sampleLabels.setTitleLines(titleLines);
-        sampleLabels.setDetailSize(grid?ExplorerDisplay.thumbnailTextSp(size.detail()):density.textSp(size.detail()));
-        sampleLabels.setTone(grid&&overlay,grid&&overlay);
-        sampleLabels.setDetailLimit(2);
-        sampleLabels.bind(fieldOrder,title,field->shownInPreview(field)?metadata.value(field,SAMPLE,SAMPLE.relativeFolder):"");
+        int titleSize=grid?ExplorerDisplay.thumbnailTextSp(size.title()):density.textSp(size.title());
+        int detailSize=grid?ExplorerDisplay.thumbnailTextSp(size.detail()):density.textSp(size.detail());
+        sample.bind((index,labels)->{
+            Entry entry=SAMPLES.get(index);
+            String title=ExplorerRows.fileTitle(entry.name,ExplorerRows.extension(entry),
+                    selected.contains(Field.NAME),selected.contains(Field.EXTENSION));
+            labels.setTitleSize(titleSize);
+            labels.setTitleLines(titleLines);
+            labels.setDetailSize(detailSize);
+            labels.setTone(grid&&overlay,grid&&overlay);
+            labels.setDetailLimit(grid&&overlay?2:Integer.MAX_VALUE);
+            labels.bind(fieldOrder,title,field->shownInPreview(field)?metadata.value(field,entry,entry.relativeFolder):"");
+        });
         StringJoiner orderedLabels=new StringJoiner(" · ");
         for(Field field:fieldOrder){
             if(field==Field.NAME){
@@ -191,6 +202,14 @@ final class ExplorerDisplayOptions {
     }
 
     private boolean shownInPreview(Field field){return selected.contains(field) && (field!=Field.LOCATION || showLocations);}
+
+    private ThumbnailSpacing thumbnailSpacing(){return spacing==null?ExplorerDisplay.SPACING_DEFAULT:spacing;}
+
+    private static Entry entry(String id,String name,long size,String folder){
+        return new Entry(id,name,"image/webp",false,size,sampleTime(12,2),null,null,
+                sampleTime(11,29),sampleTime(12,3),sampleTime(12,2))
+                .withTaken(sampleTime(11,28)).withRelativeFolder(folder);
+    }
 
     private static long sampleTime(int month,int day){
         return LocalDateTime.of(2026,month,day,10,30).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();

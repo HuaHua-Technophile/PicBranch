@@ -7,7 +7,6 @@ import android.app.AlertDialog;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -18,6 +17,7 @@ import dev.picbranch.R;
 import dev.picbranch.InlineChoice;
 import dev.picbranch.SettingsDefaults;
 import dev.picbranch.SettingsIllustrations;
+import dev.picbranch.SettingsToggleRow;
 import android.graphics.drawable.Drawable;
 import dev.picbranch.DialogChoice;
 import java.util.Arrays;
@@ -55,16 +55,18 @@ public final class ReaderSettings {
     private void populate(){
         body.removeAllViews();
         section("翻页与显示");
-        toggle("底部胶片带","film",p.film());
-        toggle("翻页进度条","seek",p.seek());
+        SettingsToggleRow.add(body,newToggle("底部胶片带","film",p.film()),
+                newToggle("翻页进度条","seek",p.seek()));
         String[] flows={"pages","vertical","horizontal"};
         inline("阅读排版","flow",new String[]{"分页","纵向连续滚动","横向连续滚动"},flows,p.flow(),
                 i->SettingsIllustrations.readerFlow(host,flows[i]));
         inline("首尾翻页","boundary",new String[]{"无操作","询问是否循环","首尾循环","相邻文件夹或系统相册"},
                 new String[]{"none","ask","wrap","folder"},p.boundary(),null);
-        inline("分页转场","transition",new String[]{"无效果","翻转","淡出","滑动"},new String[]{"none","flip","fade","slide"},p.transition(),null);
+        inlineStrip("分页转场","transition",new String[]{"无效果","翻转","淡出","滑动"},
+                new String[]{"none","flip","fade","slide"},p.transition());
         toggle("随机顺序翻页","random",p.random());
-        inline("随机后退","randomBack",new String[]{"也随机抽取","回看随机历史"},new String[]{"draw","history"},p.text("randomBack","draw"),null);
+        inlineStrip("随机后退","randomBack",new String[]{"也随机抽取","回看随机历史"},
+                new String[]{"draw","history"},p.text("randomBack","draw"));
         label("回看历史时，已经看过的上一张可以按原路返回。历史开头会再随机抽取一张。",12);
         toggle("允许阅读时自动息屏","sleep",p.flag("sleep",true));
         section("触控");
@@ -108,9 +110,13 @@ public final class ReaderSettings {
     }
     private void section(String name){TextView t=label(name,17);t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);t.setPadding(0,space(15),0,space(4));}
     private void toggle(String name,String key,boolean init) {
+        body.addView(newToggle(name,key,init),-1,-2);
+    }
+    private Switch newToggle(String name,String key,boolean init) {
         Switch sw=new Switch(host);sw.setText(name);sw.setMinHeight(dp(48));sw.setChecked(init);
-        sw.setTextColor(Appearance.color(host,R.color.pb_text));body.addView(sw,-1,-2);
+        sw.setTextColor(Appearance.color(host,R.color.pb_text));
         sw.setOnCheckedChangeListener((b,v)->{p.put(key,v);changed.run();});
+        return sw;
     }
     private void pick(String title,String key,String[] names,String[] codes,String current) {
         pick(title,key,names,codes,current,0);
@@ -122,6 +128,10 @@ public final class ReaderSettings {
     private void inline(String title,String key,String[] names,String[] codes,String current,IntFunction<Drawable> previews){
         int index=Math.max(0,Arrays.asList(codes).indexOf(current));
         InlineChoice.add(body,title,names,index,previews,i->{p.put(key,codes[i]);changed.run();});
+    }
+    private void inlineStrip(String title,String key,String[] names,String[] codes,String current){
+        int index=Math.max(0,Arrays.asList(codes).indexOf(current));
+        InlineChoice.addHorizontal(body,title,names,index,null,i->{p.put(key,codes[i]);changed.run();});
     }
     private DialogChoice choices(String title,String[] names,int index,int defaultIndex,IntConsumer apply) {
         label(title,14);
