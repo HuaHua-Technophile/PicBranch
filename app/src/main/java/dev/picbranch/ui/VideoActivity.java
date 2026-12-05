@@ -25,6 +25,7 @@ import dev.picbranch.Appearance;
 import dev.picbranch.BranchActivity;
 import dev.picbranch.DialogChoice;
 import dev.picbranch.R;
+import dev.picbranch.UiSpacing;
 import dev.picbranch.core.Entry;
 import java.io.IOException;
 import java.util.Locale;
@@ -45,6 +46,7 @@ public final class VideoActivity extends BranchActivity {
     private TextView status,time;
     private Button play,speed,retry;
     private SeekBar seek;
+    private UiSpacing uiSpacing;
     private AlertDialog speedDialog;
     private OpenVideo video;
     private Future<?> opening;
@@ -58,6 +60,7 @@ public final class VideoActivity extends BranchActivity {
 
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
+        uiSpacing=UiSpacing.get(this);
         source=getIntent().getStringExtra("source");
         id=getIntent().getStringExtra("videoId");
         if(source==null || id==null){finish();return;}
@@ -100,7 +103,7 @@ public final class VideoActivity extends BranchActivity {
         status=label(16,R.color.pb_text);
         status.setTextColor(0xfff6f7f1);
         status.setGravity(Gravity.CENTER);
-        status.setPadding(dp(20),dp(16),dp(20),dp(16));
+        status.setPadding(space(20),space(16),space(20),space(16));
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         stage.addView(status,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));
         root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
@@ -375,10 +378,11 @@ public final class VideoActivity extends BranchActivity {
     private LinearLayout row(){
         LinearLayout row=new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPaddingRelative(dp(4),0,dp(4),0);
+        row.setPaddingRelative(space(4),0,space(4),0);
         return row;
     }
     private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
+    private int space(int value){return uiSpacing.px(this,value);}
 
     private record OpenVideo(MediaPlayer player,MediaDataSource network){
         void close(){

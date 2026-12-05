@@ -8,6 +8,7 @@ import androidx.recyclerview.widget.RecyclerView;
 /** Keeps thumbnail seams and the viewport edges consistent across the two grids. */
 final class GridThumbnailSpacing extends RecyclerView.ItemDecoration {
     private ThumbnailSpacing spacing;
+    private UiSpacing uiSpacing=UiSpacing.STANDARD;
     private int spanCount,layoutDirection;
     private float configuredDensity;
 
@@ -15,8 +16,11 @@ final class GridThumbnailSpacing extends RecyclerView.ItemDecoration {
         int nextSpans=value!=null && parent.getLayoutManager() instanceof GridLayoutManager grid?grid.getSpanCount():0;
         int nextDirection=parent.getLayoutDirection();
         float nextDensity=parent.getResources().getDisplayMetrics().density;
-        if(spacing==value && spanCount==nextSpans && layoutDirection==nextDirection && configuredDensity==nextDensity)return;
+        UiSpacing nextSpacing=UiSpacing.get(parent.getContext());
+        if(spacing==value && spanCount==nextSpans && layoutDirection==nextDirection && configuredDensity==nextDensity
+                && uiSpacing==nextSpacing)return;
         spacing=value;
+        uiSpacing=nextSpacing;
         spanCount=nextSpans;
         layoutDirection=nextDirection;
         configuredDensity=nextDensity;
@@ -30,8 +34,7 @@ final class GridThumbnailSpacing extends RecyclerView.ItemDecoration {
                 !(view.getLayoutParams() instanceof GridLayoutManager.LayoutParams cell) || cell.getSpanSize()!=1)return;
         int spans=grid.getSpanCount(),column=cell.getSpanIndex();
         if(spans<2 || column<0 || column>=spans)return;
-        float density=parent.getResources().getDisplayMetrics().density;
-        int seam=spacing.pixels(density),edge=spacing.edgePixels(density);
+        int seam=spacing.pixels(parent.getContext(),uiSpacing),edge=spacing.edgePixels(parent.getContext(),uiSpacing);
         // Complementary boundaries keep an odd seam exact with equal GridLayoutManager spans.
         int start=startForColumn(seam,edge,spans,column);
         int end=seam-startForColumn(seam,edge,spans,column+1);

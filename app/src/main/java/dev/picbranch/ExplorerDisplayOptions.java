@@ -140,7 +140,7 @@ final class ExplorerDisplayOptions {
 
         DisplayChoiceRow.heading(content,"展示字段",R.drawable.ic_home_list);
         TextView coverage=text("长按右侧手柄拖动排序。所在目录在遍历时显示，缺少数据的字段会隐藏。",13,R.color.pb_secondary);
-        coverage.setPadding(0,0,0,dp(5));
+        coverage.setPadding(0,0,0,UiSpacing.pxFor(host,5));
         content.addView(coverage,new LinearLayout.LayoutParams(-1,-2));
         return new DisplayFieldOptions<>(host,content,fieldOrder,
                 field->new DisplayFieldOptions.FieldText(field.label()),
@@ -148,7 +148,7 @@ final class ExplorerDisplayOptions {
                         ()->selected.contains(Field.EXTENSION),on->toggleField(Field.EXTENSION,on)):null,
                 grid?Field.NAME:null,grid?new DisplayFieldOptions.TitleLines(()->titleLines,lines->{titleLines=lines;updatePreview();}):null,
                 selected::contains,this::toggleField,
-                order->{fieldOrder=order;updatePreview();},dp(DisplayChoiceRow.HORIZONTAL_INSET_DP));
+                order->{fieldOrder=order;updatePreview();},UiSpacing.pxFor(host,DisplayChoiceRow.HORIZONTAL_INSET_DP));
     }
 
     private void toggleField(Field field,boolean enabled){

@@ -53,6 +53,7 @@ import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.R;
 import dev.picbranch.Prefs;
 import dev.picbranch.SettingsActivity;
+import dev.picbranch.UiSpacing;
 import dev.picbranch.ReadingProgress;
 import dev.picbranch.render.RenderOptions;
 import dev.picbranch.render.RenderSettings;
@@ -129,6 +130,7 @@ public final class GalleryActivity extends BranchActivity {
     private boolean updateAfterGesture;
     private Boolean lastHidden;
     private Prefs prefs;
+    private UiSpacing uiSpacing;
     private OriginalSize dimensions;
     private android.util.LruCache<String,Integer> sessionAngles;
     private android.graphics.ColorFilter adjustment;
@@ -155,6 +157,7 @@ public final class GalleryActivity extends BranchActivity {
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        uiSpacing=UiSpacing.get(this);
         key = getIntent().getStringExtra("key");
         fromExplorer = getIntent().getBooleanExtra("fromExplorer", false);
         if (key == null || key.isEmpty()) { finish(); return; }
@@ -242,6 +245,7 @@ public final class GalleryActivity extends BranchActivity {
     }
 
     private int dp(float value) { return Math.round(getResources().getDisplayMetrics().density * value); }
+    private int space(int value){return uiSpacing.px(this,value);}
 
     @Override public Object onRetainNonConfigurationInstance() { return session; }
 
@@ -405,7 +409,7 @@ public final class GalleryActivity extends BranchActivity {
             new int[]{ink(R.color.pb_secondary),ink(R.color.pb_accent)}));
         b.setMinWidth(dp(48)); b.setMinimumWidth(dp(48));
         b.setMinimumHeight(dp(48)); b.setMinHeight(dp(48));
-        b.setPadding(dp(10), 0, dp(10), 0);
+        b.setPadding(space(10),0,space(10),0);
         b.setOnClickListener(v -> click.run());
         return b;
     }
@@ -437,7 +441,7 @@ public final class GalleryActivity extends BranchActivity {
         topChrome.setClickable(true);
         topChrome.setElevation(dp(3));
         header = new LinearLayout(this);
-        header.setPadding(dp(4), dp(3), dp(6), dp(3));
+        header.setPadding(space(4),space(3),space(6),space(3));
         header.setGravity(Gravity.CENTER_VERTICAL);
         Button back = button("‹", this::onBackPressed);
         back.setTextSize(32); back.setContentDescription("返回");
@@ -463,7 +467,7 @@ public final class GalleryActivity extends BranchActivity {
         topChrome.addView(progress, -1, dp(3));
         grid = new RecyclerView(this);
         grid.setContentDescription("图片网格");
-        grid.setPadding(dp(3), dp(2), dp(3), dp(4));
+        grid.setPadding(space(3),space(2),space(3),space(4));
         grid.setClipToPadding(false);
         grid.setItemAnimator(null);
         layout = new GridLayoutManager(this, listMode?1:3);
@@ -483,7 +487,7 @@ public final class GalleryActivity extends BranchActivity {
         });
         gridPane.addView(grid);
         empty = text(16, R.color.pb_secondary);
-        empty.setPadding(dp(24), 0, dp(24), 0);
+        empty.setPadding(space(24),0,space(24),0);
         empty.setSingleLine(false);
         empty.setGravity(Gravity.CENTER);
         panel.addView(empty);
@@ -537,7 +541,7 @@ public final class GalleryActivity extends BranchActivity {
         panel.addView(stream);
         caption=text(12,R.color.pb_text);
         caption.setSingleLine(false);caption.setMaxLines(3);
-        caption.setPadding(dp(8),dp(4),dp(8),dp(4));
+        caption.setPadding(space(8),space(4),space(8),space(4));
         captionGlass=new GlassPane(this,9,GlassPane.Layer.FLOATING);
         captionGlass.backdrop(scene);
         captionGlass.addView(caption,-2,-2);
@@ -553,7 +557,7 @@ public final class GalleryActivity extends BranchActivity {
         toolGlass.backdrop(scene);
         toolGlass.addView(toolHandle,-2,dp(48));
         FrameLayout.LayoutParams handleParams=new FrameLayout.LayoutParams(-2,-2,Gravity.END|Gravity.TOP);
-        handleParams.setMargins(dp(8),dp(8),dp(8),0);
+        handleParams.setMargins(space(8),space(8),space(8),0);
         root.addView(toolGlass,handleParams);
         navigation = new GlassPane(this,0);
         navigation.backdrop(scene);
@@ -576,7 +580,7 @@ public final class GalleryActivity extends BranchActivity {
         navigation.addView(seek,-1,dp(48));
         controls = new LinearLayout(this);
         controls.setBackgroundColor(Color.TRANSPARENT);
-        controls.setPadding(dp(8), 0, dp(8), 0);
+        controls.setPadding(space(8),0,space(8),0);
         controls.setGravity(Gravity.CENTER_VERTICAL);
         prior = button("上一张", () -> move(-1));
         next = button("下一张", () -> move(1));
@@ -598,10 +602,10 @@ public final class GalleryActivity extends BranchActivity {
     // The grid and interactive overlays alone reserve space for system controls.
     private void positionChrome() {
         Insets i=controlsInsets;
-        int gutter=dp(getResources().getConfiguration().screenWidthDp>=380?14:8);
-        margins(topChrome,i.left+gutter,i.top+dp(4),i.right+gutter,0);
+        int gutter=space(getResources().getConfiguration().screenWidthDp>=380?14:8);
+        margins(topChrome,i.left+gutter,i.top+space(4),i.right+gutter,0);
         navigation.setPadding(i.left,0,i.right,i.bottom);
-        margins(toolGlass,i.left+dp(8),i.top+dp(8),i.right+dp(8),0);
+        margins(toolGlass,i.left+space(8),i.top+space(8),i.right+space(8),0);
         positionBottomOverlays();
         positionGrid();
     }
@@ -615,8 +619,8 @@ public final class GalleryActivity extends BranchActivity {
     private void positionGrid() {
         if(gridPane.getVisibility()!=View.VISIBLE)return;
         margins(gridPane,controlsInsets.left,0,controlsInsets.right,controlsInsets.bottom);
-        int top=controlsInsets.top+dp(4)+Math.max(dp(58),topChrome.getHeight())+dp(2);
-        if(grid.getPaddingTop()!=top)grid.setPaddingRelative(dp(3),top,dp(3),dp(4));
+        int top=controlsInsets.top+space(4)+Math.max(dp(58),topChrome.getHeight())+space(2);
+        if(grid.getPaddingTop()!=top)grid.setPaddingRelative(space(3),top,space(3),space(4));
     }
     private static void margins(View view,int left,int top,int right,int bottom) {
         FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)view.getLayoutParams();
@@ -1199,26 +1203,26 @@ public final class GalleryActivity extends BranchActivity {
         final TextView name, meta;
         TileHolder(FrameLayout cell,boolean list) {
             super(cell);
-            cell.setPadding(dp(2),dp(2),dp(2),dp(2));
+            cell.setPadding(space(2),space(2),space(2),space(2));
             image = new ImageView(GalleryActivity.this);
             image.setScaleType(ImageView.ScaleType.CENTER_CROP);
             image.setBackgroundColor(ink(R.color.pb_placeholder));
             name = text(list?16:12, R.color.pb_text);
             name.setBackgroundColor(ink(R.color.pb_surface));
-            name.setPadding(dp(7), dp(3), dp(5), dp(3));
+            name.setPadding(space(7),space(3),space(5),space(3));
             if (list) {
                 cell.setBackgroundColor(ink(R.color.pb_surface));
                 cell.setLayoutParams(new RecyclerView.LayoutParams(-1,dp(76)));
                 FrameLayout.LayoutParams thumb=new FrameLayout.LayoutParams(dp(68),dp(68),Gravity.START|Gravity.CENTER_VERTICAL);
-                thumb.setMarginStart(dp(5)); cell.addView(image,thumb);
+                thumb.setMarginStart(space(5)); cell.addView(image,thumb);
                 LinearLayout lines=new LinearLayout(GalleryActivity.this);
                 lines.setOrientation(LinearLayout.VERTICAL);
                 lines.setGravity(Gravity.CENTER_VERTICAL);
                 FrameLayout.LayoutParams body=new FrameLayout.LayoutParams(-1,-1);
-                body.setMarginStart(dp(80)); body.setMarginEnd(dp(8));
+                body.setMarginStart(uiSpacing.px(GalleryActivity.this,68,12));body.setMarginEnd(space(8));
                 cell.addView(lines,body);
                 lines.addView(name); meta=text(12,R.color.pb_secondary);
-                meta.setPadding(dp(7),0,dp(5),0); lines.addView(meta);
+                meta.setPadding(space(7),0,space(5),0);lines.addView(meta);
             } else {
                 meta=null; cell.addView(image,-1,-1);
                 cell.addView(name, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));

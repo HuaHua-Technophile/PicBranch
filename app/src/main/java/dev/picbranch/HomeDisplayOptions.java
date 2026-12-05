@@ -100,7 +100,7 @@ final class HomeDisplayOptions {
         TextView hint=text("勾选需要显示的字段，按住右侧手柄拖动排序。",R.color.pb_secondary);
         hint.setTextSize(12);
         body.addView(hint);
-        return new HomeFieldOptions(host,body,prefs,grid,this::update,dp(DisplayChoiceRow.HORIZONTAL_INSET_DP));
+        return new HomeFieldOptions(host,body,prefs,grid,this::update,UiSpacing.pxFor(host,DisplayChoiceRow.HORIZONTAL_INSET_DP));
     }
 
     private void update(){
@@ -150,5 +150,4 @@ final class HomeDisplayOptions {
         return label;
     }
 
-    private int dp(int size){return Math.round(size*host.getResources().getDisplayMetrics().density);}
 }

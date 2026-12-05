@@ -22,6 +22,7 @@ final class LibraryFrame extends FrameLayout {
     private final GlassPane.Scene scene;
     private final ImageView mark;
     private final TextView title;
+    private final UiSpacing spacing;
     private boolean searching;
     private boolean fullWidthContent;
     private int actionSlots;
@@ -32,6 +33,7 @@ final class LibraryFrame extends FrameLayout {
 
     LibraryFrame(Activity host,String heading,IntConsumer swipePage) {
         super(host);
+        spacing=UiSpacing.get(host);
         setBackgroundColor(Appearance.color(host,R.color.pb_background));
         setOnApplyWindowInsetsListener((v,in)->{
             v.setPadding(in.getSystemWindowInsetLeft(),in.getSystemWindowInsetTop(),
@@ -44,11 +46,11 @@ final class LibraryFrame extends FrameLayout {
         scene=new GlassPane.Scene(host);
         viewport.addView(scene,-1,-1);
         content=swipePage==null?new CappedFrame():new SwipeContent(swipePage);
-        content.setPadding(dp(CONTENT_GUTTER_DP),0,dp(CONTENT_GUTTER_DP),0);
+        content.setPadding(space(CONTENT_GUTTER_DP),0,space(CONTENT_GUTTER_DP),0);
         scene.addView(content,new LayoutParams(-1,-1,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
         chrome=new CappedFrame();
         int screenWidth=getResources().getConfiguration().screenWidthDp;
-        int chromeGutter=dp(screenWidth>=380?15:8);
+        int chromeGutter=space(screenWidth>=380?15:8);
         chrome.setPadding(chromeGutter,0,chromeGutter,0);
         // The inset sets the bar position. Its elevation shadow can extend into the gutter.
         chrome.setClipToPadding(false);
@@ -59,7 +61,7 @@ final class LibraryFrame extends FrameLayout {
         header.backdrop(scene);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setMinimumHeight(dp(48));
-        header.setPadding(dp(9),0,dp(6),0);
+        header.setPadding(space(9),0,space(6),0);
         header.setElevation(dp(3));
         mark=new ImageView(host);
         mark.setImageResource(R.drawable.ic_branch);
@@ -76,7 +78,7 @@ final class LibraryFrame extends FrameLayout {
         header.addView(title,brand);
         ViewCompat.setAccessibilityHeading(title,true);
         LayoutParams top=new LayoutParams(-1,-2,Gravity.TOP);
-        top.topMargin=dp(4);
+        top.topMargin=space(4);
         chrome.addView(header,top);
         header.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
             if(r-l!=or-ol)updateBrand();
@@ -95,7 +97,7 @@ final class LibraryFrame extends FrameLayout {
     void contentFullWidth(boolean fullWidth){
         if(fullWidthContent==fullWidth)return;
         fullWidthContent=fullWidth;
-        int gutter=fullWidth?0:dp(CONTENT_GUTTER_DP);
+        int gutter=fullWidth?0:space(CONTENT_GUTTER_DP);
         content.setPadding(gutter,0,gutter,0);
     }
     private void updateBrand(){
@@ -103,13 +105,13 @@ final class LibraryFrame extends FrameLayout {
         int width=header.getWidth();
         if(width==0)width=dp(Math.min(screenWidth,720))-chrome.getPaddingLeft()-chrome.getPaddingRight();
         int available=width-header.getPaddingLeft()-header.getPaddingRight()-dp(48)*actionSlots;
-        float captionWidth=title.getPaint().measureText(title.getText().toString())+dp(3);
+        float captionWidth=title.getPaint().measureText(title.getText().toString())+space(3);
         boolean showTitle=!searching && available>=captionWidth;
-        boolean showMark=showTitle && screenWidth>=350 && available>=captionWidth+dp(33);
+        boolean showMark=showTitle && screenWidth>=350 && available>=captionWidth+spacing.px(getContext(),25,8);
         title.setVisibility(searching?GONE:showTitle?VISIBLE:INVISIBLE);
         mark.setVisibility(showMark?VISIBLE:GONE);
         LinearLayout.LayoutParams brand=(LinearLayout.LayoutParams)title.getLayoutParams();
-        int gap=showMark?dp(8):0;
+        int gap=showMark?space(8):0;
         if(brand.getMarginStart()!=gap){
             brand.setMarginStart(gap);
             title.setLayoutParams(brand);
@@ -117,16 +119,18 @@ final class LibraryFrame extends FrameLayout {
     }
     void addDock(HomeNavigation dock){
         LayoutParams bottom=new LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
-        bottom.setMargins(dp(4),0,dp(4),dp(8));
+        bottom.setMargins(space(4),0,space(4),space(8));
         dock.backdrop(scene);
         chrome.addView(dock,bottom);
     }
-    int topInset(){return Math.max(dp(64),header.getHeight()+dp(16));}
+    int topInset(){return Math.max(spacing.px(getContext(),48,16),header.getHeight()+space(16));}
+
+    int bottomInset(HomeNavigation dock){return Math.max(spacing.px(getContext(),56,20),dock.getHeight()+space(13));}
 
     @Override protected void onMeasure(int widthSpec,int heightSpec){
         int available=MeasureSpec.getSize(widthSpec)-getPaddingLeft()-getPaddingRight();
         boolean wide=available>=dp(380);
-        int gutter=dp(wide?15:8),start=dp(wide?9:7),end=dp(wide?6:4);
+        int gutter=space(wide?15:8),start=space(wide?9:7),end=space(wide?6:4);
         if(chrome.getPaddingLeft()!=gutter)chrome.setPadding(gutter,0,gutter,0);
         if(header.getPaddingStart()!=start || header.getPaddingEnd()!=end)
             header.setPaddingRelative(start,0,end,0);
@@ -197,4 +201,5 @@ final class LibraryFrame extends FrameLayout {
         }
     }
     private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
+    private int space(int value){return spacing.px(getContext(),value);}
 }

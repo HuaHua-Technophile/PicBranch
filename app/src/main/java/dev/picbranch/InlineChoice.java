@@ -16,6 +16,7 @@ import java.util.function.IntFunction;
 /** Directly visible single choices with a wrapped layout or a single horizontal strip. */
 public final class InlineChoice {
     private InlineChoice() {}
+    private enum Layout { GRID, PALETTE, STRIP }
 
     public static RadioGroup add(LinearLayout body,String title,String[] labels,int selected,IntConsumer change){
         return add(body,title,labels,selected,null,change);
@@ -23,19 +24,28 @@ public final class InlineChoice {
 
     public static RadioGroup add(LinearLayout body,String title,String[] labels,int selected,
                                  IntFunction<Drawable> previews,IntConsumer change){
-        return add(body,title,labels,selected,previews,change,false);
+        return add(body,title,labels,selected,previews,change,Layout.GRID,null);
+    }
+
+    static RadioGroup addPalette(LinearLayout body,String[] labels,int selected,IntFunction<Drawable> swatches){
+        return add(body,null,labels,selected,swatches,null,Layout.PALETTE,null);
     }
 
     static RadioGroup addHorizontal(LinearLayout body,String title,String[] labels,int selected,
                                     IntFunction<Drawable> icons,IntConsumer change){
-        return add(body,title,labels,selected,icons,change,true);
+        return add(body,title,labels,selected,icons,change,Layout.STRIP,null);
+    }
+
+    static RadioGroup addHorizontal(LinearLayout body,String title,String[] labels,int selected,View action){
+        return add(body,title,labels,selected,null,null,Layout.STRIP,action);
     }
 
     private static RadioGroup add(LinearLayout body,String title,String[] labels,int selected,
-                                  IntFunction<Drawable> previews,IntConsumer change,boolean singleRow){
+                                  IntFunction<Drawable> previews,IntConsumer change,Layout layout,View action){
+        boolean singleRow=layout==Layout.STRIP;
         if(title!=null && !singleRow)DisplayChoiceRow.heading(body,title);
         Context context=body.getContext();
-        ChoiceGrid group=new ChoiceGrid(context,singleRow);
+        ChoiceGrid group=new ChoiceGrid(context,layout);
         int[] ids=new int[labels.length];
         for(int i=0;i<labels.length;i++){
             RadioButton option=DisplayChoiceRow.choice(context,true);
@@ -44,9 +54,10 @@ public final class InlineChoice {
             option.setText(labels[i]);
             if(singleRow)option.setSingleLine(true);
             if(title!=null)option.setContentDescription(title+"，"+labels[i]);
-            option.setPadding(dp(context,6),dp(context,5),dp(context,6),dp(context,5));
+            int horizontal=UiSpacing.pxFor(context,6),vertical=UiSpacing.pxFor(context,5);
+            option.setPadding(horizontal,vertical,horizontal,vertical);
             if(previews!=null){
-                option.setCompoundDrawablePadding(dp(context,4));
+                option.setCompoundDrawablePadding(UiSpacing.pxFor(context,4));
                 Drawable preview=previews.apply(i);
                 if(singleRow)option.setCompoundDrawablesRelativeWithIntrinsicBounds(preview,null,null,null);
                 else option.setCompoundDrawablesWithIntrinsicBounds(null,preview,null,null);
@@ -58,12 +69,12 @@ public final class InlineChoice {
         if(change!=null)group.setOnCheckedChangeListener((view,id)->{
             for(int i=0;i<ids.length;i++)if(ids[i]==id){change.accept(i);return;}
         });
-        if(singleRow)addStrip(body,title,group);
+        if(singleRow)addStrip(body,title,group,action);
         else body.addView(group,-1,-2);
         return group;
     }
 
-    private static void addStrip(LinearLayout body,String title,RadioGroup group){
+    private static void addStrip(LinearLayout body,String title,RadioGroup group,View action){
         Context context=body.getContext();
         LinearLayout strip=new LinearLayout(context);
         strip.setOrientation(LinearLayout.HORIZONTAL);
@@ -72,9 +83,14 @@ public final class InlineChoice {
             TextView heading=DisplayChoiceRow.heading(strip,title);
             heading.setSingleLine(true);
             heading.setPadding(0,0,0,0);
-            ((LinearLayout.LayoutParams)heading.getLayoutParams()).setMarginEnd(dp(context,8));
+            ((LinearLayout.LayoutParams)heading.getLayoutParams()).setMarginEnd(UiSpacing.pxFor(context,8));
         }
         strip.addView(group,new LinearLayout.LayoutParams(0,-2,1));
+        if(action!=null){
+            LinearLayout.LayoutParams position=new LinearLayout.LayoutParams(-2,-2);
+            position.setMarginStart(UiSpacing.pxFor(context,4));
+            strip.addView(action,position);
+        }
         HorizontalScrollView scroll=new HorizontalScrollView(context);
         scroll.setFillViewport(true);
         scroll.setHorizontalScrollBarEnabled(false);
@@ -96,7 +112,7 @@ public final class InlineChoice {
     }
 
     private static final class ChoiceGrid extends RadioGroup {
-        private final int gap,target;
+        private final int gap,target,wrappedColumnLimit;
         private final boolean singleRow;
         private int columns=1;
         private int cellWidth;
@@ -110,11 +126,12 @@ public final class InlineChoice {
             }
         };
 
-        ChoiceGrid(Context context,boolean singleRow){
+        ChoiceGrid(Context context,Layout layout){
             super(context);
-            this.singleRow=singleRow;
+            singleRow=layout==Layout.STRIP;
+            wrappedColumnLimit=layout==Layout.PALETTE?4:3;
             if(singleRow)setOrientation(HORIZONTAL);
-            gap=dp(context,singleRow?4:6);
+            gap=UiSpacing.pxFor(context,singleRow?4:6);
             target=dp(context,48);
         }
 
@@ -149,7 +166,7 @@ public final class InlineChoice {
             }else{
                 columns=Math.max(1,Math.min(count,(width+gap)/(preferred+gap)));
                 if(count==4 && columns==3)columns=2;
-                if(count>4)columns=Math.min(columns,3);
+                if(count>4)columns=Math.min(columns,wrappedColumnLimit);
                 cellWidth=Math.max(0,(width-(columns-1)*gap)/columns);
             }
             int total=0;

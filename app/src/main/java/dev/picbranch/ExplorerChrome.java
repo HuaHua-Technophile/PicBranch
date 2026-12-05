@@ -38,6 +38,7 @@ final class ExplorerChrome extends LinearLayout {
     private final HorizontalScrollView toolbarScroll,pathScroll;
     private final LinearLayout path,scopes,coverActions;
     private final TopSearch search;
+    private final UiSpacing spacing;
     private Model previous;
     private boolean compactSearch;
 
@@ -47,11 +48,12 @@ final class ExplorerChrome extends LinearLayout {
         super(host);
         this.host=host;
         this.jump=jump;
+        spacing=UiSpacing.get(host);
         setOrientation(VERTICAL);
         setGravity(Gravity.CENTER_HORIZONTAL);
         setClipChildren(false);
         setClipToPadding(false);
-        setPaddingRelative(dp(8),dp(4),dp(8),0);
+        setPaddingRelative(space(8),space(4),space(8),0);
 
         pane=new GlassPane(host,18,GlassPane.Layer.MEDIA_CHROME);
         pane.setOrientation(VERTICAL);
@@ -63,7 +65,7 @@ final class ExplorerChrome extends LinearLayout {
         LinearLayout toolbar=new LinearLayout(host);
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
         toolbar.setMinimumHeight(dp(56));
-        toolbar.setPaddingRelative(dp(4),0,dp(4),0);
+        toolbar.setPaddingRelative(space(4),0,space(4),0);
         backButton=new ChromeIconButton(host,R.drawable.ic_explorer_back,"返回",back);
         searchButton=new ChromeIconButton(host,R.drawable.ic_search,"搜索",openSearch);
         layout=new ChromeIconButton(host,R.drawable.ic_home_list,"切换为文件列表",toggleLayout);
@@ -84,7 +86,7 @@ final class ExplorerChrome extends LinearLayout {
         toolbarScroll.addView(toolbar,new HorizontalScrollView.LayoutParams(-2,-2));
         controls.addView(toolbarScroll,new FrameLayout.LayoutParams(-1,-2));
         search=new TopSearch(host,onQuery,closeSearch);
-        search.setPaddingRelative(dp(4),0,dp(4),0);
+        search.setPaddingRelative(space(4),0,space(4),0);
         search.setVisibility(GONE);
         controls.addView(search,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER_VERTICAL));
         pane.addView(controls,new LayoutParams(-1,-2));
@@ -94,7 +96,7 @@ final class ExplorerChrome extends LinearLayout {
         pathScroll.setHorizontalScrollBarEnabled(false);
         pathScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         pathScroll.setClipToPadding(false);
-        pathScroll.setPaddingRelative(dp(12),0,dp(12),0);
+        pathScroll.setPaddingRelative(space(12),0,space(12),0);
         path=new LinearLayout(host);
         path.setGravity(Gravity.CENTER_VERTICAL);
         pathScroll.addView(path,new HorizontalScrollView.LayoutParams(-2,-2));
@@ -103,9 +105,9 @@ final class ExplorerChrome extends LinearLayout {
         scopes=new LinearLayout(host);
         scopes.setGravity(Gravity.CENTER_VERTICAL);
         scopes.setBackground(GlassPane.surface(host,14,GlassPane.Layer.CONTROL));
-        scopes.setPadding(dp(3),dp(3),dp(3),dp(3));
+        scopes.setPadding(space(3),space(3),space(3),space(3));
         LayoutParams switchSpace=new LayoutParams(-1,-2);
-        switchSpace.setMargins(dp(12),dp(4),dp(12),0);
+        switchSpace.setMargins(space(12),space(4),space(12),0);
         pane.addView(scopes,switchSpace);
         folderScope=action("按文件夹",folders);
         traversalScope=action("遍历图片",traversal);
@@ -114,7 +116,7 @@ final class ExplorerChrome extends LinearLayout {
 
         coverActions=new LinearLayout(host);
         coverActions.setGravity(Gravity.CENTER_VERTICAL);
-        coverActions.setPaddingRelative(dp(16),0,dp(9),0);
+        coverActions.setPaddingRelative(space(16),0,space(9),0);
         TextView coverTitle=label(16,R.color.pb_text);
         coverTitle.setText("选择封面");
         coverTitle.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
@@ -130,7 +132,7 @@ final class ExplorerChrome extends LinearLayout {
         status.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
         status.setSingleLine(true);
         status.setEllipsize(TextUtils.TruncateAt.END);
-        status.setPaddingRelative(dp(16),dp(5),dp(16),dp(8));
+        status.setPaddingRelative(space(16),space(5),space(16),space(8));
         pane.addView(status,new LayoutParams(-1,-2));
     }
 
@@ -154,8 +156,8 @@ final class ExplorerChrome extends LinearLayout {
     @Override protected void onMeasure(int width,int height){
         if(MeasureSpec.getMode(width)!=MeasureSpec.UNSPECIFIED){
             int available=MeasureSpec.getSize(width);
-            int gutter=dp(available>=dp(380)?14:available>=dp(320)?8:4);
-            if(getPaddingStart()!=gutter)setPaddingRelative(gutter,dp(4),gutter,0);
+            int gutter=space(available>=dp(380)?14:available>=dp(320)?8:4);
+            if(getPaddingStart()!=gutter)setPaddingRelative(gutter,space(4),gutter,0);
             pane.getLayoutParams().width=Math.max(0,Math.min(dp(560),available-2*gutter));
         }
         super.onMeasure(width,height);
@@ -229,7 +231,7 @@ final class ExplorerChrome extends LinearLayout {
                 divider.setText("/");
                 divider.setGravity(Gravity.CENTER);
                 divider.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-                path.addView(divider,dp(14),-2);
+                path.addView(divider,space(14),-2);
             }
             int target=i;
             String folder=model.crumbs().get(i);
@@ -286,7 +288,7 @@ final class ExplorerChrome extends LinearLayout {
         view.setMinWidth(dp(48));
         view.setMinimumHeight(dp(48));
         view.setMinimumWidth(dp(48));
-        view.setPaddingRelative(dp(10),dp(6),dp(10),dp(6));
+        view.setPaddingRelative(space(10),space(6),space(10),space(6));
         view.setMaxLines(2);
         view.setFocusable(true);
         view.setOnClickListener(v->click.run());
@@ -318,4 +320,5 @@ final class ExplorerChrome extends LinearLayout {
     }
 
     private int dp(int size){return Math.round(size*getResources().getDisplayMetrics().density);}
+    private int space(int size){return spacing.px(getContext(),size);}
 }

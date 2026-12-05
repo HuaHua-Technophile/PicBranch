@@ -46,6 +46,7 @@ public final class ExplorerActivity extends BranchActivity {
     private final GridThumbnailSpacing thumbnailEdges=new GridThumbnailSpacing();
     private Catalog catalog;
     private Prefs prefs;
+    private UiSpacing uiSpacing;
     private ExplorerDisplay display;
     private AlbumPresentation presentation;
     private BrowseOrder order;
@@ -84,7 +85,7 @@ public final class ExplorerActivity extends BranchActivity {
             navigation.compactSearch(searching && MeasureSpec.getMode(heightSpec)!=MeasureSpec.UNSPECIFIED && available<dp(240));
             // Reserve the measured glass height before the first row or empty state is laid out.
             measureChildWithMargins(navigation,widthSpec,0,heightSpec,0);
-            int top=navigation.getMeasuredHeight()+dp(6);
+            int top=navigation.getMeasuredHeight()+space(6);
             if(messages.getPaddingTop()!=top)messages.setPadding(0,top,0,0);
             updateFilePadding(top);
             super.onMeasure(widthSpec,heightSpec);
@@ -138,6 +139,7 @@ public final class ExplorerActivity extends BranchActivity {
 
     @Override protected void onCreate(Bundle saved){
         super.onCreate(saved);key=getIntent().getStringExtra("key");
+        uiSpacing=UiSpacing.get(this);
         if(key==null){finish();return;}
         String label=getIntent().getStringExtra("label");
         pickingCover=getIntent().getBooleanExtra(AlbumPresentation.PICK_COVER,false);
@@ -189,7 +191,7 @@ public final class ExplorerActivity extends BranchActivity {
         messages=new LinearLayout(this);messages.setOrientation(LinearLayout.VERTICAL);
         LinearLayout notice=new LinearLayout(this);
         notice.setOrientation(LinearLayout.VERTICAL);
-        notice.setPadding(dp(13),dp(11),dp(13),dp(11));
+        notice.setPadding(space(13),space(11),space(13),space(11));
         notice.setBackground(GlassPane.panel(notice,14));
         notice.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         noticeTitle=text(16,R.color.pb_text);
@@ -199,14 +201,14 @@ public final class ExplorerActivity extends BranchActivity {
         TextView noticeDetail=text(13,R.color.pb_secondary);
         noticeDetail.setSingleLine(false);
         noticeDetail.setText("已扫描此文件夹及其所有子文件夹。");
-        noticeDetail.setPadding(0,dp(4),0,0);
+        noticeDetail.setPadding(0,space(4),0,0);
         notice.addView(noticeDetail);
         LinearLayout.LayoutParams noticeSpace=new LinearLayout.LayoutParams(-1,-2);
-        noticeSpace.setMargins(dp(12),dp(2),dp(12),dp(10));
+        noticeSpace.setMargins(space(12),space(2),space(12),space(10));
         messages.addView(notice,noticeSpace);
         noPictures=notice;
         empty=text(15,R.color.pb_secondary);empty.setGravity(Gravity.CENTER);empty.setSingleLine(false);
-        empty.setPadding(dp(24),0,dp(24),0);
+        empty.setPadding(space(24),0,space(24),0);
         messages.addView(empty,new LinearLayout.LayoutParams(-1,0,1));
         files=new RecyclerView(this);
         files.setClipToPadding(false);files.setItemAnimator(null);
@@ -667,11 +669,10 @@ public final class ExplorerActivity extends BranchActivity {
     }
     private int columns(){return listMode?1:thumbnailColumns;}
     private void updateFilePadding(int top){
-        int side=listMode?dp(10):0,bottom=dp(7);
+        int side=listMode?space(10):0,bottom=space(7);
         if(!listMode){
-            float density=getResources().getDisplayMetrics().density;
-            int seam=thumbnailSpacing.pixels(density);
-            bottom=Math.max(0,thumbnailSpacing.edgePixels(density)-(seam-seam/2));
+            int seam=thumbnailSpacing.pixels(this,uiSpacing);
+            bottom=Math.max(0,thumbnailSpacing.edgePixels(this,uiSpacing)-(seam-seam/2));
         }
         if(files.getPaddingLeft()!=side || files.getPaddingTop()!=top || files.getPaddingBottom()!=bottom)
             files.setPadding(side,top,side,bottom);
@@ -724,4 +725,5 @@ public final class ExplorerActivity extends BranchActivity {
     private TextView text(int sp,int color){TextView t=new TextView(this);t.setTextSize(sp);t.setTextColor(ink(color));
         t.setSingleLine(true);t.setEllipsize(TextUtils.TruncateAt.END);return t;}
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
+    private int space(int n){return uiSpacing.px(this,n);}
 }

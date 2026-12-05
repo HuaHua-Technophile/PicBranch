@@ -48,7 +48,7 @@ Explorer thumbnails default to three columns, with shadowed names and details ov
 
 Settings panels reset their own options, and the application-wide reset keeps imported albums, files, and reading history. [Application reset](docs/media/settings-reset.webp) · [Reading settings](docs/media/reader-settings.webp) · [Rendering settings](docs/media/render-settings.webp)
 
-Switch between System, Light, Dark, and Black in a single row. Choose your accent, wallpaper, and font directly in Settings. Reading layout, page turns, filters, and sampling are available in their respective panels. The color input appears when you select a custom fill. [Theme and background](docs/media/settings-appearance.webp) · [Custom color](docs/media/render-custom-color.webp)
+Switch between System, Light, Dark, and Black in a single row. Choose a system accent or one of seven fixed colors. Settings also offers four interface spacing presets, three text sizes, and a single row for choosing or importing fonts. Reading layout, page turns, filters, and sampling are available in their respective panels. The color input appears when you select a custom fill. [Theme and background](docs/media/settings-appearance.webp) · [Interface settings](docs/media/settings-interface-profiles.webp) · [Custom color](docs/media/render-custom-color.webp)
 
 Choose the Home view, Explorer view, and reading orientation directly in Settings. The Browsing illustrations reflect each view’s selected column count and list density. [Device screenshot](docs/media/settings.webp)
 
@@ -93,7 +93,7 @@ The [user guide](docs/usage.md) covers cover views, slideshows, EXIF orientation
 
 ## 📦 Install or build
 
-- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. Stable 2.4.3 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.4.3 release notes](docs/release-2.4.3.md)
+- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. Stable 2.5 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.5 release notes](docs/release-2.5.md)
 - **Build the current source.** Use JDK 17, Android SDK Platform 35, and Build Tools 35.0.0. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')` on Windows.
 
 <a name="try-the-development-build"></a>

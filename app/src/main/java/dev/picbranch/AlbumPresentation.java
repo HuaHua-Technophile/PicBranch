@@ -106,7 +106,7 @@ public final class AlbumPresentation {
         input.setSingleLine(true);input.setText(value);input.setSelectAllOnFocus(true);
         input.setHint(file?"输入实际名称":"留空恢复原名");
         FrameLayout slot=new FrameLayout(builder.getContext());
-        int margin=Math.round(22*host.getResources().getDisplayMetrics().density);
+        int margin=UiSpacing.pxFor(host,22);
         slot.setPadding(margin,0,margin,0);
         slot.addView(input,new FrameLayout.LayoutParams(-1,-2));
         AlertDialog dialog=show(host,builder.setView(slot).setNegativeButton("取消",null).setPositiveButton("保存",null));

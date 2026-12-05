@@ -75,13 +75,14 @@ final class DisplayChoiceRow {
     }
 
     private static Drawable spacingPreview(Context context,ThumbnailSpacing spacing){
+        UiSpacing uiSpacing=UiSpacing.get(context);
         return preview(context,44,37,canvas->{
             Paint fill=new Paint(Paint.ANTI_ALIAS_FLAG);
             fill.setColor(Appearance.color(context,R.color.pb_accent));
             float gap=switch(spacing){
                 case NONE -> 1f;
-                case STANDARD -> 5.5f;
-                default -> spacing.gapDp;
+                case STANDARD -> uiSpacing.scaledDp(5.5f);
+                default -> uiSpacing.scaledDp(spacing.gapDp);
             };
             float size=(32-gap)/2;
             for(int y=0;y<2;y++)for(int x=0;x<2;x++){
@@ -92,11 +93,12 @@ final class DisplayChoiceRow {
     }
 
     static Drawable densityPreview(Context context,DisplayDensity density){
+        UiSpacing spacing=UiSpacing.get(context);
         return preview(context,54,38,canvas->{
             Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
             int soft=Appearance.color(context,R.color.pb_soft),accent=Appearance.color(context,R.color.pb_accent);
             float rowHeight=density.rowDp*.21f,thumb=density.thumbnailDp*.2f;
-            float textX=10+thumb+density.labelGapDp*.55f,stroke=2+density.textOffsetSp*.25f;
+            float textX=10+thumb+spacing.scaledDp(density.labelGapDp)*.55f,stroke=2+density.textOffsetSp*.25f;
             for(int i=0;i<2;i++){
                 float y=1+i*(rowHeight+2),center=y+rowHeight/2;
                 paint.setColor(soft);
@@ -120,7 +122,8 @@ final class DisplayChoiceRow {
         label.setTextSize(15);
         label.setTextColor(Appearance.color(context,R.color.pb_text));
         label.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-        label.setPadding(0,dp(context,13),0,dp(context,6));
+        UiSpacing spacing=UiSpacing.get(context);
+        label.setPadding(0,spacing.px(context,13),0,spacing.px(context,6));
         if(icon==0)ViewCompat.setAccessibilityHeading(label,true);
         else SettingsIcons.heading(label,icon);
         body.addView(label);
@@ -134,6 +137,7 @@ final class DisplayChoiceRow {
     static RadioGroup add(LinearLayout body,String[] labels,int selected,IntFunction<Drawable> previews,IntConsumer save,
                           boolean separateFocus){
         Context context=body.getContext();
+        UiSpacing spacing=UiSpacing.get(context);
         RadioGroup row=new RadioGroup(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         boolean compact=previews==null;
@@ -145,12 +149,13 @@ final class DisplayChoiceRow {
             button.setText(labels[i].replace('，','\n'));
             button.setContentDescription(labels[i]);
             if(previews!=null){
-                button.setCompoundDrawablePadding(dp(context,4));
+                button.setCompoundDrawablePadding(spacing.px(context,4));
                 button.setCompoundDrawablesWithIntrinsicBounds(null,previews.apply(i),null,null);
-                button.setPadding(dp(context,4),dp(context,6),dp(context,4),dp(context,6));
+                int horizontal=spacing.px(context,4),vertical=spacing.px(context,6);
+                button.setPadding(horizontal,vertical,horizontal,vertical);
             }
             RadioGroup.LayoutParams cell=new RadioGroup.LayoutParams(0,compact?dp(context,48):-2,1);
-            if(i>0)cell.setMarginStart(dp(context,compact?3:6));
+            if(i>0)cell.setMarginStart(spacing.px(context,compact?3:6));
             row.addView(button,cell);
         }
         if(selected>=0)row.check(ids[selected]);
@@ -174,13 +179,14 @@ final class DisplayChoiceRow {
 
     static RadioButton compactChoice(Context context,boolean separateFocus){
         RadioButton button=choice(context,separateFocus);
-        int side=dp(context,2),vertical=dp(context,8);
+        UiSpacing spacing=UiSpacing.get(context);
+        int side=spacing.px(context,2),vertical=spacing.px(context,8);
         button.setBackground(new InsetDrawable(button.getBackground(),side,vertical,side,vertical));
         button.setMaxLines(1);
         button.setEllipsize(TextUtils.TruncateAt.END);
         button.setAutoSizeTextTypeUniformWithConfiguration(9,13,1,TypedValue.COMPLEX_UNIT_SP);
         button.setMinWidth(0);
-        int padding=dp(context,3);
+        int padding=spacing.px(context,3);
         button.setPadding(padding,0,padding,0);
         return button;
     }

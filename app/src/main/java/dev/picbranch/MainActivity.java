@@ -118,7 +118,7 @@ public final class MainActivity extends BranchActivity {
     }
     private void panelInsets(){
         int top=frame.topInset();
-        int bottom=Math.max(dp(76),navigation.getHeight()+dp(13));
+        int bottom=frame.bottomInset(navigation);
         shelf.insets(top,bottom);history.insets(top,bottom);settings.insets(top,bottom);
     }
     private void swipeTab(int step){
@@ -286,7 +286,7 @@ public final class MainActivity extends BranchActivity {
 
     void showAddConnections() {
         LinearLayout choices = column();
-        choices.setPadding(dp(16), dp(4), dp(16), dp(8));
+        choices.setPadding(space(16),space(4),space(16),space(8));
         AlertDialog dialog = Appearance.dialog(this).setTitle("添加连接")
                 .setView(choices).setNegativeButton("取消", null).create();
         addDialog = dialog;
@@ -303,7 +303,7 @@ public final class MainActivity extends BranchActivity {
                                   String name, String hint, Runnable action) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPaddingRelative(dp(10), dp(8), dp(10), dp(8));
+        row.setPaddingRelative(space(10),space(8),space(10),space(8));
         row.setMinimumHeight(dp(62));
         row.setBackground(new RippleDrawable(ColorStateList.valueOf(ink(R.color.pb_ripple)),
                 GlassPane.surface(this,14,GlassPane.Layer.CONTROL),null));
@@ -323,7 +323,7 @@ public final class MainActivity extends BranchActivity {
         labels.addView(title);
         labels.addView(text(hint, 13, R.color.pb_secondary));
         LinearLayout.LayoutParams copy = new LinearLayout.LayoutParams(0, -2, 1);
-        copy.setMarginStart(dp(12));
+        copy.setMarginStart(space(12));
         row.addView(labels, copy);
         choices.addView(row, margins(5, 3));
     }
@@ -355,7 +355,7 @@ public final class MainActivity extends BranchActivity {
 
     private void smbDialog(String[] previous) {
         LinearLayout fields = column();
-        fields.setPadding(dp(24), dp(4), dp(24), dp(8));
+        fields.setPadding(space(24),space(4),space(24),space(8));
         EditText host = field(fields, "服务器地址", "主机名或 IP", 1);
         EditText share = field(fields, "共享名称", "例如 Photos", 1);
         EditText path = field(fields, "起始目录（可选）", "共享内的相对路径", 1);
@@ -442,10 +442,11 @@ public final class MainActivity extends BranchActivity {
     }
     private static String value(EditText field) { return field.getText().toString().trim(); }
     private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
+    private int space(int n){return UiSpacing.pxFor(this,n);}
     private LinearLayout column() { LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); return l; }
     private LinearLayout.LayoutParams margins(int top, int bottom) {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
-        p.setMargins(0, dp(top), 0, dp(bottom)); return p;
+        p.setMargins(0,space(top),0,space(bottom)); return p;
     }
     private TextView text(String s, int size, int color) {
         TextView view = new TextView(this); view.setText(s); view.setTextSize(size); view.setTextColor(ink(color)); return view;

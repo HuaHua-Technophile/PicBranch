@@ -12,6 +12,9 @@ import androidx.annotation.RequiresApi;
 /** Applies appearance and manages system back registration for a PicBranch window. */
 public abstract class BranchActivity extends Activity {
     private Appearance.Preference preference;
+    private InterfaceFontSize interfaceFontSize;
+    private float systemFontScale;
+    private UiSpacing interfaceSpacing;
     private WindowBack windowBack;
 
     protected enum BackPriority { NONE, PAGE, OVERLAY }
@@ -56,14 +59,23 @@ public abstract class BranchActivity extends Activity {
 
     @Override protected void attachBaseContext(Context base) {
         preference=Appearance.preference(base);
-        if(preference.mode().equals("system")){
+        interfaceFontSize=InterfaceFontSize.get(base);
+        systemFontScale=readSystemFontScale(base);
+        interfaceSpacing=UiSpacing.get(base);
+        boolean followsSystem=preference.mode().equals("system");
+        if(followsSystem && interfaceFontSize==InterfaceFontSize.MEDIUM){
             super.attachBaseContext(base);
             return;
         }
+        Configuration current=base.getResources().getConfiguration();
         Configuration override=new Configuration();
-        int ui=base.getResources().getConfiguration().uiMode;
-        override.uiMode=(ui & ~Configuration.UI_MODE_NIGHT_MASK) |
-                (preference.light()?Configuration.UI_MODE_NIGHT_NO:Configuration.UI_MODE_NIGHT_YES);
+        if(!followsSystem){
+            override.uiMode=(current.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) |
+                    (preference.light()?Configuration.UI_MODE_NIGHT_NO:Configuration.UI_MODE_NIGHT_YES);
+        }
+        // Read only the app's unmodified system scale, including after recreation.
+        if(interfaceFontSize!=InterfaceFontSize.MEDIUM)
+            override.fontScale=interfaceFontSize.configurationScale(systemFontScale);
         super.attachBaseContext(base.createConfigurationContext(override));
     }
 
@@ -75,7 +87,13 @@ public abstract class BranchActivity extends Activity {
 
     @Override protected void onResume(){
         super.onResume();
-        if(!preference.equals(Appearance.preference(this)))recreate();
+        boolean systemScaleChanged=interfaceFontSize!=InterfaceFontSize.MEDIUM && systemFontScale!=readSystemFontScale(this);
+        if(!preference.equals(Appearance.preference(this)) || interfaceFontSize!=InterfaceFontSize.get(this)
+                || systemScaleChanged || interfaceSpacing!=UiSpacing.get(this))recreate();
+    }
+
+    private static float readSystemFontScale(Context context){
+        return context.getApplicationContext().getResources().getConfiguration().fontScale;
     }
 
     @Override protected void onDestroy(){

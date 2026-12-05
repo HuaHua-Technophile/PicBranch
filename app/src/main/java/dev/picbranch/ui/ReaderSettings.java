@@ -1,6 +1,7 @@
 package dev.picbranch.ui;
 
 import dev.picbranch.Appearance;
+import dev.picbranch.UiSpacing;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.text.InputFilter;
@@ -32,12 +33,13 @@ public final class ReaderSettings {
     private ReaderSettings(Activity a,ReaderOptions p,Runnable change) {
         host=a; this.p=p; changed=change; body=new LinearLayout(a);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(18),dp(4),dp(18),dp(12));
+        body.setPadding(space(18),space(4),space(18),space(12));
     }
     public static AlertDialog show(Activity host,ReaderOptions prefs,Runnable changed) {
         return new ReaderSettings(host,prefs,changed).open();
     }
     private int dp(int n) {return Math.round(n*host.getResources().getDisplayMetrics().density);}
+    private int space(int n){return UiSpacing.pxFor(host,n);}
     private AlertDialog open() {
         populate();
         ScrollView scroll=new ScrollView(host);scroll.addView(body);
@@ -102,9 +104,9 @@ public final class ReaderSettings {
     private void updatePreview(){if(preview!=null)preview.setText("预览　"+ReaderCaption.example(p.template(),p.separator()));}
     private TextView label(String text,int sp) {
         TextView v=new TextView(host);v.setText(text);v.setTextSize(sp);v.setTextColor(Appearance.color(host,R.color.pb_text));
-        v.setPadding(0,dp(4),0,dp(2));body.addView(v);return v;
+        v.setPadding(0,space(4),0,space(2));body.addView(v);return v;
     }
-    private void section(String name){TextView t=label(name,17);t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);t.setPadding(0,dp(15),0,dp(4));}
+    private void section(String name){TextView t=label(name,17);t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);t.setPadding(0,space(15),0,space(4));}
     private void toggle(String name,String key,boolean init) {
         Switch sw=new Switch(host);sw.setText(name);sw.setMinHeight(dp(48));sw.setChecked(init);
         sw.setTextColor(Appearance.color(host,R.color.pb_text));body.addView(sw,-1,-2);

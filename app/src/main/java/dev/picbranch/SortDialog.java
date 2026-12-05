@@ -20,8 +20,9 @@ final class SortDialog {
         AlertDialog.Builder builder=Appearance.dialog(host).setTitle(title);
         LinearLayout content=new LinearLayout(builder.getContext());
         content.setOrientation(LinearLayout.VERTICAL);
-        int inset=dp(host,22);
-        content.setPadding(inset,dp(host,8),inset,0);
+        UiSpacing spacing=UiSpacing.get(host);
+        int inset=spacing.px(host,22);
+        content.setPadding(inset,spacing.px(host,8),inset,0);
         RadioGroup fields=new RadioGroup(builder.getContext());
         fields.setOrientation(RadioGroup.VERTICAL);
         for(String label:labels){
@@ -29,7 +30,7 @@ final class SortDialog {
             row.setId(View.generateViewId());
             row.setText(label);
             row.setMinHeight(dp(host,48));
-            row.setPadding(dp(host,8),0,0,0);
+            row.setPadding(spacing.px(host,8),0,0,0);
             fields.addView(row,-1,-2);
         }
         fields.check(fields.getChildAt(Math.max(0,selected)).getId());
@@ -39,7 +40,7 @@ final class SortDialog {
         divider.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         divider.setBackgroundColor(Appearance.color(host,R.color.pb_divider));
         LinearLayout.LayoutParams gap=new LinearLayout.LayoutParams(-1,dp(host,1));
-        gap.setMargins(0,dp(host,7),0,dp(host,3));
+        gap.setMargins(0,spacing.px(host,7),0,spacing.px(host,3));
         content.addView(divider,gap);
 
         RadioGroup direction=new RadioGroup(builder.getContext());

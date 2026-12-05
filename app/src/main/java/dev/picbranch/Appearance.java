@@ -27,8 +27,8 @@ public final class Appearance {
 
     static final String[] MODES={"system","light","dark","black"};
     static final String[] MODE_NAMES={"跟随系统","亮色","暗色","黑色"};
-    static final String[] ACCENTS={"system","green","blue","violet","amber","rose"};
-    static final String[] ACCENT_NAMES={"适配系统","森林绿","海蓝","雾紫","琥珀","玫瑰"};
+    static final String[] ACCENTS={"system","green","blue","violet","amber","rose","teal","vermilion"};
+    static final String[] ACCENT_NAMES={"适配系统","森林绿","海蓝","雾紫","琥珀","玫瑰","湖青","朱砂"};
     record Preference(String mode,String accent,boolean light,boolean gray,int systemColor) {}
 
     private static SharedPreferences prefs(Context c){
@@ -73,6 +73,8 @@ public final class Appearance {
             case "violet" -> context.getColor(R.color.pb_accent_violet);
             case "amber" -> context.getColor(R.color.pb_accent_amber);
             case "rose" -> context.getColor(R.color.pb_accent_rose);
+            case "teal" -> context.getColor(R.color.pb_accent_teal);
+            case "vermilion" -> context.getColor(R.color.pb_accent_vermilion);
             case "green" -> context.getColor(R.color.pb_accent);
             default -> context.getColor(R.color.pb_accent_system);
         };
@@ -83,6 +85,8 @@ public final class Appearance {
             case "violet" -> R.style.BranchTint_Violet;
             case "amber" -> R.style.BranchTint_Amber;
             case "rose" -> R.style.BranchTint_Rose;
+            case "teal" -> R.style.BranchTint_Teal;
+            case "vermilion" -> R.style.BranchTint_Vermilion;
             case "green" -> R.style.BranchTint_Green;
             default -> R.style.BranchTint_System;
         };

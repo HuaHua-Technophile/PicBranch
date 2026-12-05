@@ -22,7 +22,7 @@ final class SettingsIcons {
         int size=dp(label,16);
         icon.setBounds(0,0,size,size);
         icon.setTintList(label.getTextColors());
-        label.setCompoundDrawablePadding(dp(label,6));
+        label.setCompoundDrawablePadding(UiSpacing.pxFor(label.getContext(),6));
         label.setCompoundDrawablesRelative(icon,null,null,null);
     }
 

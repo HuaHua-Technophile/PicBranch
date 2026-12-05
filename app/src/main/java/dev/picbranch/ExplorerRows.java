@@ -35,6 +35,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     private final boolean pickingCover;
     private final ExplorerMetadata metadata;
     private final ColorStateList glyphTint;
+    private final UiSpacing uiSpacing;
     private PageWindow window;
     private long renderedGeneration=Long.MIN_VALUE;
     private boolean listMode,showLocations,thumbnailOverlay=ExplorerDisplay.OVERLAY_DEFAULT;
@@ -56,6 +57,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         this.pickingCover=pickingCover;
         this.open=open;
         this.menu=menu;
+        uiSpacing=UiSpacing.get(host);
         metadata=new ExplorerMetadata(host);
         glyphTint=ColorStateList.valueOf(Appearance.color(host,R.color.pb_accent));
     }
@@ -121,6 +123,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     }
 
     private int dp(int value){return Math.round(value*host.getResources().getDisplayMetrics().density);}
+    private int space(int value){return uiSpacing.px(host,value);}
 
     private GradientDrawable surface(int color,int radius){
         GradientDrawable shape=new GradientDrawable();
@@ -205,19 +208,19 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             videoBadge.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
             videoBadge.setIncludeFontPadding(false);
             videoBadge.setSingleLine(true);
-            videoBadge.setPadding(dp(line?3:4),dp(2),dp(line?3:4),dp(2));
+            videoBadge.setPadding(space(line?3:4),space(2),space(line?3:4),space(2));
             videoBadge.setBackground(surface(0xdd233037,5));
             videoBadge.setVisibility(View.GONE);
             videoBadge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             FrameLayout.LayoutParams badgePosition=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END);
-            badgePosition.setMarginEnd(dp(line?2:5));
-            badgePosition.topMargin=dp(line?2:5);
+            badgePosition.setMarginEnd(space(line?2:5));
+            badgePosition.topMargin=space(line?2:5);
             preview.addView(videoBadge,badgePosition);
             DisplayFonts.Size size=fonts.forMode(!line);
             appliedTitleSp=textSp(size.title(),line);
             appliedDetailSp=textSp(size.detail(),line);
             labels=new ExplorerCaption(host,line,appliedTitleSp,appliedDetailSp);
-            labels.setPaddingRelative(dp(line?density.labelGapDp:2),dp(line?0:5),dp(2),0);
+            labels.setPaddingRelative(space(line?density.labelGapDp:2),space(line?0:5),space(2),0);
             labels.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
             if(line)tile.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
             else{
@@ -246,13 +249,13 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         }
 
         private void layoutRow(Tile tile,DisplayDensity style){
-            tile.setPaddingRelative(dp(6),dp(style.insetDp),dp(2),dp(style.insetDp));
+            tile.setPaddingRelative(space(6),space(style.insetDp),space(2),space(style.insetDp));
             tile.setMinimumHeight(dp(style.rowDp));
         }
 
         private void layoutGrid(Tile tile){
             appliedSpacing=thumbnailSpacing;
-            int gap=thumbnailSpacing.pixels(host.getResources().getDisplayMetrics().density);
+            int gap=thumbnailSpacing.pixels(host,uiSpacing);
             int leading=gap/2,trailing=gap-leading;
             tile.setPaddingRelative(0,leading,0,trailing);
             ((GradientDrawable)thumbnail.getBackground()).setCornerRadius(dp(thumbnailSpacing.cornerDp));
@@ -268,13 +271,13 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             photoCaption=null;
             if(labels.getParent() instanceof ViewGroup previous)previous.removeView(labels);
             if(overlay){
-                labels.setPaddingRelative(dp(6),dp(4),dp(6),dp(5));
+                labels.setPaddingRelative(space(6),space(4),space(6),space(5));
                 updateCaptionTone();
                 labels.setDetailLimit(2);
                 thumbnail.addView(labels,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
                 videoBadge.bringToFront();
             }else{
-                labels.setPaddingRelative(dp(2),dp(5),dp(2),0);
+                labels.setPaddingRelative(space(2),space(5),space(2),0);
                 labels.setTone(false,false);
                 labels.setDetailLimit(Integer.MAX_VALUE);
                 tile.addView(labels,-1,-2);
@@ -295,7 +298,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
                 appliedDensity=density;
                 if(tile.line){
                     layoutRow(tile,density);
-                    labels.setPaddingRelative(dp(density.labelGapDp),0,dp(2),0);
+                    labels.setPaddingRelative(space(density.labelGapDp),0,space(2),0);
                     ViewGroup.LayoutParams size=preview.getLayoutParams();
                     size.width=dp(density.thumbnailDp);size.height=size.width;
                     preview.setLayoutParams(size);

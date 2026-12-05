@@ -92,6 +92,7 @@ final class LibraryShelf extends LinearLayout {
     private final ReadingProgress progress;
     private final AlbumPresentation presentation;
     private final long coverEpoch;
+    private final UiSpacing spacing;
     private final RecyclerView list;
     private final GridThumbnailSpacing thumbnailEdges=new GridThumbnailSpacing();
     private final GridLayoutManager layout;
@@ -113,6 +114,7 @@ final class LibraryShelf extends LinearLayout {
         super(host);
         this.host=host;
         this.io=io;
+        spacing=UiSpacing.get(host);
         App app=App.get(host);
         catalog=app.catalog();
         coverEpoch=catalog.nextCoverGeneration();
@@ -124,8 +126,8 @@ final class LibraryShelf extends LinearLayout {
         setOrientation(VERTICAL);
         manageAccess=permissionButton(GlassPane.Layer.CONTROL);
         LayoutParams accessLayout=new LayoutParams(-2,-2);
-        accessLayout.setMarginStart(dp(3));
-        accessLayout.bottomMargin=dp(5);
+        accessLayout.setMarginStart(space(3));
+        accessLayout.bottomMargin=space(5);
         addView(manageAccess,accessLayout);
 
         list=new RecyclerView(host);
@@ -156,8 +158,8 @@ final class LibraryShelf extends LinearLayout {
         permissionArea=new FrameLayout(host);
         requestAccess=permissionButton(GlassPane.Layer.SELECTED);
         FrameLayout.LayoutParams cardLayout=new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER);
-        cardLayout.setMarginStart(dp(16));
-        cardLayout.setMarginEnd(dp(16));
+        cardLayout.setMarginStart(space(16));
+        cardLayout.setMarginEnd(space(16));
         permissionArea.addView(permissionCard(),cardLayout);
         body.addView(permissionArea,-1,-1);
         addView(body,new LayoutParams(-1,0,1));
@@ -175,13 +177,14 @@ final class LibraryShelf extends LinearLayout {
     private int dp(int value) {
         return Math.round(value*getResources().getDisplayMetrics().density);
     }
+    private int space(int value){return spacing.px(getContext(),value);}
     private Button permissionButton(GlassPane.Layer layer){
         Button button=new Button(host);
         button.setAllCaps(false);
         button.setTextSize(14);
         button.setTextColor(Appearance.color(host,R.color.pb_accent));
         button.setMinHeight(dp(48));
-        button.setPadding(dp(16),dp(6),dp(16),dp(6));
+        button.setPadding(space(16),space(6),space(16),space(6));
         button.setBackground(new RippleDrawable(ColorStateList.valueOf(Appearance.color(host,R.color.pb_ripple)),
                 GlassPane.surface(host,14,layer),null));
         button.setOnClickListener(v->host.requestLibraryAccess());
@@ -192,7 +195,7 @@ final class LibraryShelf extends LinearLayout {
         card.setOrientation(VERTICAL);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
         card.setMinimumWidth(dp(264));
-        card.setPadding(dp(24),dp(22),dp(24),dp(22));
+        card.setPadding(space(24),space(22),space(24),space(22));
         card.setBackground(GlassPane.panel(card,24));
         card.setElevation(dp(3));
         ImageView icon=new ImageView(host);
@@ -210,10 +213,10 @@ final class LibraryShelf extends LinearLayout {
         title.setGravity(Gravity.CENTER);
         ViewCompat.setAccessibilityHeading(title,true);
         LayoutParams heading=new LayoutParams(-2,-2);
-        heading.topMargin=dp(12);
+        heading.topMargin=space(12);
         card.addView(title,heading);
         LayoutParams action=new LayoutParams(-1,-2);
-        action.topMargin=dp(14);
+        action.topMargin=space(14);
         card.addView(requestAccess,action);
         return card;
     }
@@ -398,7 +401,7 @@ final class LibraryShelf extends LinearLayout {
         boolean prompt=manageAccess.getVisibility()==VISIBLE;
         LayoutParams params=(LayoutParams)manageAccess.getLayoutParams();
         int margin=prompt?topInset:0;
-        int horizontal=dp(3+("albums".equals(prefs.home())?LibraryFrame.CONTENT_GUTTER_DP:0));
+        int horizontal=space(3+("albums".equals(prefs.home())?LibraryFrame.CONTENT_GUTTER_DP:0));
         if(params.topMargin!=margin || params.getMarginStart()!=horizontal){
             params.topMargin=margin;
             params.setMarginStart(horizontal);

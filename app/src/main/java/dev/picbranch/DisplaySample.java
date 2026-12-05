@@ -21,10 +21,12 @@ final class DisplaySample extends FrameLayout {
     private final View labels;
     private final boolean grid,compact;
     private final int imageWidth;
+    private final UiSpacing spacing;
 
     DisplaySample(Context context,boolean grid,boolean compact,View labels){
         super(context);
         this.grid=grid;this.compact=compact;this.labels=labels;
+        spacing=UiSpacing.get(context);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         imageWidth=dp(compact?72:110);
         item=new LinearLayout(context);
@@ -52,14 +54,14 @@ final class DisplaySample extends FrameLayout {
             if(overlay)photo.addView(labels,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
             else item.addView(labels,-1,-2);
         }
-        labels.setPadding(dp(5),dp(3),dp(5),dp(5));
+        labels.setPadding(space(5),space(3),space(5),space(5));
     }
 
     void layoutList(DisplayDensity density){
         int edge=dp(compact?Math.min(40,density.thumbnailDp):density.thumbnailDp);
         resize(photo,edge,edge);
         if(labels.getParent()==null)item.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
-        labels.setPaddingRelative(dp(density.labelGapDp),dp(density.insetDp),0,dp(density.insetDp));
+        labels.setPaddingRelative(space(density.labelGapDp),space(density.insetDp),0,space(density.insetDp));
     }
 
     void cover(boolean crop,String fill,int color){
@@ -78,6 +80,7 @@ final class DisplaySample extends FrameLayout {
     }
 
     private int dp(int value){return Math.round(getResources().getDisplayMetrics().density*value);}
+    private int space(int value){return spacing.px(getContext(),value);}
 
     private static final class Art extends ImageView {
         private final ImageBackdrop backdrop=new ImageBackdrop();

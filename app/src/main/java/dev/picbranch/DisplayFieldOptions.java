@@ -47,7 +47,7 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
         line.addView(first,new LinearLayout.LayoutParams(-2,-2));
         CheckBox second=newCheck(host);
         LinearLayout.LayoutParams next=new LinearLayout.LayoutParams(0,-2,1);
-        next.setMarginStart(Math.round(8*host.getResources().getDisplayMetrics().density));
+        next.setMarginStart(UiSpacing.pxFor(host,8));
         line.addView(second,next);
         return new Checks(first,second);
     }

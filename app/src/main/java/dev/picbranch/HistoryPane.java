@@ -39,6 +39,7 @@ final class HistoryPane extends FrameLayout {
 
     private final MainActivity host;
     private final ExecutorService io;
+    private final UiSpacing spacing;
     private final RecyclerView list;
     private final ImageButton byPicture,byAlbum,clear;
     private final Prefs prefs;
@@ -58,6 +59,7 @@ final class HistoryPane extends FrameLayout {
     HistoryPane(MainActivity host,ExecutorService io){
         super(host);
         this.host=host;this.io=io;
+        spacing=UiSpacing.get(host);
         prefs=new Prefs(host);
         presentation=new AlbumPresentation(host);
         history=App.get(host).history();
@@ -183,6 +185,7 @@ final class HistoryPane extends FrameLayout {
         } catch(RuntimeException unavailable){return false;}
     }
     private int dp(int size){return Math.round(size*getResources().getDisplayMetrics().density);}
+    private int space(int size){return spacing.px(getContext(),size);}
     private TextView text(int size,int color){
         TextView label=new TextView(host);
         label.setTextSize(size);label.setTextColor(host.ink(color));
@@ -200,9 +203,9 @@ final class HistoryPane extends FrameLayout {
             boolean heading=type==ALBUM;
             TextView label=text(heading?15:14,heading?R.color.pb_text:R.color.pb_secondary);
             RecyclerView.LayoutParams params=new RecyclerView.LayoutParams(-1,-2);
-            params.setMargins(dp(3),0,dp(3),dp(5));
+            params.setMargins(space(3),0,space(3),space(5));
             label.setLayoutParams(params);
-            label.setPadding(dp(12),dp(heading?12:14),dp(12),dp(heading?3:14));
+            label.setPadding(space(12),space(heading?12:14),space(12),space(heading?3:14));
             if(heading){
                 label.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
                 ViewCompat.setAccessibilityHeading(label,true);
@@ -234,10 +237,10 @@ final class HistoryPane extends FrameLayout {
         Item(LinearLayout line){
             super(line);
             RecyclerView.LayoutParams inset=new RecyclerView.LayoutParams(-1,-2);
-            inset.setMargins(dp(3),0,dp(3),dp(8));
+            inset.setMargins(space(3),0,space(3),space(8));
             line.setLayoutParams(inset);
             line.setGravity(Gravity.CENTER_VERTICAL);
-            line.setPadding(dp(9),dp(8),dp(12),dp(8));
+            line.setPadding(space(9),space(8),space(12),space(8));
             line.setFocusable(true);
             line.setBackground(new RippleDrawable(ColorStateList.valueOf(host.ink(R.color.pb_ripple)),
                     GlassPane.panel(line,15),null));
@@ -246,13 +249,13 @@ final class HistoryPane extends FrameLayout {
             cover.setBackground(thumbnail);cover.setClipToOutline(true);
             line.addView(cover,dp(54),dp(54));
             LinearLayout labels=new LinearLayout(host);labels.setOrientation(LinearLayout.VERTICAL);
-            labels.setPaddingRelative(dp(11),0,0,0);
+            labels.setPaddingRelative(space(11),0,0,0);
             title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
             title.setSingleLine(true);title.setEllipsize(TextUtils.TruncateAt.END);
             detail.setSingleLine(true);detail.setEllipsize(TextUtils.TruncateAt.END);
             labels.addView(title);
             LinearLayout.LayoutParams detailSpace=new LinearLayout.LayoutParams(-1,-2);
-            detailSpace.topMargin=dp(2);
+            detailSpace.topMargin=space(2);
             labels.addView(detail,detailSpace);
             line.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
             line.setOnClickListener(v->{

@@ -48,7 +48,8 @@ final class TopSearch extends LinearLayout {
         input.setTextColor(ink(R.color.pb_text));
         input.setHintTextColor(ink(R.color.pb_text));
         input.setBackground(null);
-        input.setPaddingRelative(dp(6),0,dp(6),0);
+        int textInset=UiSpacing.pxFor(context,6);
+        input.setPaddingRelative(textInset,0,textInset,0);
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         input.setImeOptions(EditorInfo.IME_ACTION_SEARCH|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);

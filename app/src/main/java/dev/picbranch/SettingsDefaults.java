@@ -17,6 +17,8 @@ public final class SettingsDefaults {
         new RenderOptions(context).reset();
         Appearance.reset(context);
         UiFonts.reset(context);
+        UiSpacing.set(context,UiSpacing.STANDARD);
+        InterfaceFontSize.reset(context);
         new AlbumPresentation(context).resetShelfOrder();
         background.reset();
     }

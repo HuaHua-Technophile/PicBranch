@@ -11,6 +11,7 @@ import android.widget.*;
 import dev.picbranch.R;
 import dev.picbranch.InlineChoice;
 import dev.picbranch.SettingsDefaults;
+import dev.picbranch.UiSpacing;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
@@ -23,7 +24,8 @@ public final class RenderSettings {
     private static AlertDialog panel(Activity a,RenderOptions p,Runnable changed,Runnable dismissed,boolean tonesOnly) {
         ScrollView scroll=new ScrollView(a);
         LinearLayout column=new LinearLayout(a);column.setOrientation(LinearLayout.VERTICAL);
-        int gap=dp(a,18);column.setPadding(gap,dp(a,4),gap,dp(a,12));
+        UiSpacing spacing=UiSpacing.get(a);
+        int gap=spacing.px(a,18);column.setPadding(gap,spacing.px(a,4),gap,spacing.px(a,12));
         scroll.addView(column);
         Runnable populate=new Runnable(){ public void run(){
             column.removeAllViews();
@@ -81,7 +83,8 @@ public final class RenderSettings {
     private static int dp(Activity a,int size){return Math.round(a.getResources().getDisplayMetrics().density*size);}
     private static TextView text(Activity a,String s){TextView t=new TextView(a);t.setText(s);t.setTextColor(Appearance.color(a,R.color.pb_text));t.setTextSize(15);return t;}
     private static void section(Activity a,LinearLayout l,String name){TextView t=text(a,name);t.setTypeface(null,Typeface.BOLD);
-        t.setPadding(0,dp(a,12),0,dp(a,6));l.addView(t);}
+        UiSpacing spacing=UiSpacing.get(a);
+        t.setPadding(0,spacing.px(a,12),0,spacing.px(a,6));l.addView(t);}
     private static void toggle(Activity a,LinearLayout l,String title,boolean initial,Consumer<Boolean> change){
         Switch s=new Switch(a);s.setText(title);s.setTextColor(Appearance.color(a,R.color.pb_text));s.setChecked(initial);s.setMinHeight(dp(a,44));l.addView(s);
         s.setOnCheckedChangeListener((v,on)->change.accept(on));

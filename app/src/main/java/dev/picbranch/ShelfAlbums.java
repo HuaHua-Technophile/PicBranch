@@ -50,6 +50,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private final Actions actions;
     private final AlbumPresentation presentation;
     private final java.text.DateFormat dateFormat;
+    private final UiSpacing uiSpacing;
     private List<LibraryShelf.Album> system=Collections.emptyList(), imported=Collections.emptyList();
     private List<LibraryShelf.Album> visibleSystem=Collections.emptyList(),visibleImported=Collections.emptyList();
     private List<LibraryShelf.Album> matches=Collections.emptyList();
@@ -70,6 +71,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         this.prefs=prefs;
         this.progress=progress;
         this.actions=actions;
+        uiSpacing=UiSpacing.get(host);
         presentation=new AlbumPresentation(host);
         dateFormat=DisplayDates.date(host);
     }
@@ -218,6 +220,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         return grid ? CARD : LIST;
     }
     private int dp(int n){return Math.round(n*host.getResources().getDisplayMetrics().density);}
+    private int space(int n){return uiSpacing.px(host,n);}
     private int color(int resource){return Appearance.color(host,resource);}
     private TextView text(int size,int ink) {
         TextView view=new TextView(host);
@@ -322,7 +325,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             count=text(12,secondary);
             fields=new LinearLayout(host);
             fields.setOrientation(LinearLayout.VERTICAL);
-            fields.setPadding(dp(10),dp(7),dp(8),dp(7));
+            fields.setPadding(space(10),space(7),space(8),space(7));
 
             if(tiled){
                 cover=new TileCover(surface);
@@ -411,10 +414,10 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             appliedSpacing=spacing;
             appliedColumns=columns;
             RecyclerView.LayoutParams cell=(RecyclerView.LayoutParams)itemView.getLayoutParams();
-            int gap=tiled?spacing.pixels(host.getResources().getDisplayMetrics().density):0;
-            int horizontal=tiled?0:dp(3);
+            int gap=tiled?spacing.pixels(host,uiSpacing):0;
+            int horizontal=tiled?0:space(3);
             cell.setMarginStart(horizontal);cell.setMarginEnd(horizontal);
-            cell.topMargin=tiled?gap/2:dp(density.insetDp);
+            cell.topMargin=tiled?gap/2:space(density.insetDp);
             cell.bottomMargin=tiled?gap-cell.topMargin:cell.topMargin;
             itemView.setLayoutParams(cell);
             boolean narrow=tiled && columns>=3;
@@ -423,11 +426,11 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 surface.setCornerRadius(radius);
                 coverMask.setCornerRadius(radius);
                 itemView.invalidateOutline();
-                fields.setPaddingRelative(dp(narrow?6:11),dp(narrow?3:7),dp(narrow?6:11),dp(narrow?4:9));
+                fields.setPaddingRelative(space(narrow?6:11),space(narrow?3:7),space(narrow?6:11),space(narrow?4:9));
             }else{
                 itemView.setMinimumHeight(dp(density.rowDp));
-                itemView.setPaddingRelative(dp(8),dp(density.insetDp),dp(8),dp(density.insetDp));
-                fields.setPaddingRelative(dp(density.labelGapDp),0,dp(4),0);
+                itemView.setPaddingRelative(space(8),space(density.insetDp),space(8),space(density.insetDp));
+                fields.setPaddingRelative(space(density.labelGapDp),0,space(4),0);
                 ViewGroup.LayoutParams size=cover.getLayoutParams();
                 size.width=dp(density.thumbnailDp);
                 size.height=size.width;
@@ -487,11 +490,11 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         if(type==NOTICE){
             TextView label=text(14,color(R.color.pb_secondary));
             label.setSingleLine(false);
-            label.setPadding(dp(12),dp(11),dp(12),dp(11));
+            label.setPadding(space(12),space(11),space(12),space(11));
             label.setBackground(new RippleDrawable(ColorStateList.valueOf(color(R.color.pb_ripple)),
                     GlassPane.panel(label,13),null));
             RecyclerView.LayoutParams params=new RecyclerView.LayoutParams(-1,-2);
-            params.setMargins(dp(3),0,dp(3),dp(5));
+            params.setMargins(space(3),0,space(3),space(5));
             label.setLayoutParams(params);
             return new LabelHolder(label,label);
         }
@@ -504,7 +507,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         }
         TextView label=((LabelHolder)holder).label;
         RecyclerView.LayoutParams params=(RecyclerView.LayoutParams)holder.itemView.getLayoutParams();
-        int margin=dp((grid?LibraryFrame.CONTENT_GUTTER_DP:0)+(holder.getItemViewType()==NOTICE?3:0));
+        int margin=space((grid?LibraryFrame.CONTENT_GUTTER_DP:0)+(holder.getItemViewType()==NOTICE?3:0));
         if(params.getMarginStart()!=margin || params.getMarginEnd()!=margin){
             params.setMarginStart(margin);params.setMarginEnd(margin);
             holder.itemView.setLayoutParams(params);

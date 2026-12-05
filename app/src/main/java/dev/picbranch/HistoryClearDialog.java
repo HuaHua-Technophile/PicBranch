@@ -57,7 +57,9 @@ final class HistoryClearDialog {
         AlertDialog.Builder builder=Appearance.dialog(host).setTitle("自定义日期");
         LinearLayout fields=new LinearLayout(builder.getContext());
         fields.setOrientation(LinearLayout.VERTICAL);
-        fields.setPadding(dp(18),dp(6),dp(18),dp(4));
+        UiSpacing spacing=UiSpacing.get(host);
+        int side=spacing.px(host,18);
+        fields.setPadding(side,spacing.px(host,6),side,spacing.px(host,4));
         DateRange range=new DateRange(today.minusDays(6),today);
         Button from=dateButton(builder.getContext()),through=dateButton(builder.getContext());
         DateFormat date=DisplayDates.date(DateFormat.MEDIUM);

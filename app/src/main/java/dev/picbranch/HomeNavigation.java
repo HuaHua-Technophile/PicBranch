@@ -31,14 +31,18 @@ final class HomeNavigation extends GlassPane {
     private final DockItem[] items=new DockItem[LABELS.length];
     private final View selection;
     private final LinearLayout row;
+    private final UiSpacing spacing;
+    private final int selectionInset;
     private int selectedIndex=-1;
     private ValueAnimator selectionMotion, visibilityMotion;
     private boolean shown=true;
     private int scrollDistance;
 
     HomeNavigation(MainActivity host){
-        super(host,30,Layer.DOCK,false);
-        setPadding(dp(5),dp(4),dp(5),dp(4));
+        super(host,18,Layer.DOCK,false);
+        spacing=UiSpacing.get(host);
+        selectionInset=space(2);
+        setPadding(space(5),space(4),space(5),space(4));
         setElevation(dp(6));
         setGravity(Gravity.CENTER_VERTICAL);
         FrameLayout controls=new FrameLayout(host);
@@ -55,11 +59,11 @@ final class HomeNavigation extends GlassPane {
                 ColorUtils.setAlphaComponent(accent,58),
                 ColorUtils.setAlphaComponent(ColorUtils.blendARGB(accent,paper,.19f),88)
         });
-        plate.setCornerRadius(dp(26));
+        plate.setCornerRadius(dp(14));
         plate.setStroke(dp(1),ColorUtils.setAlphaComponent(paper,105));
         selection.setBackground(plate);
         FrameLayout.LayoutParams glass=new FrameLayout.LayoutParams(dp(80),dp(52),Gravity.TOP|Gravity.START);
-        glass.topMargin=dp(2);
+        glass.topMargin=selectionInset;
         controls.addView(selection,glass);
         row=new LinearLayout(host);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -108,9 +112,9 @@ final class HomeNavigation extends GlassPane {
         cancelSelectionMotion();
         if(selectedIndex<0 || selection.getWidth()==0 || row.getWidth()==0)return;
         DockItem target=items[selectedIndex];
-        float left=row.getLeft()+target.getLeft()+dp(2)-selection.getLeft();
-        float width=target.getWidth()-dp(4);
-        float height=row.getHeight()-dp(4);
+        float left=row.getLeft()+target.getLeft()+selectionInset-selection.getLeft();
+        float width=target.getWidth()-space(4);
+        float height=row.getHeight()-space(4);
         selection.setScaleY(height/selection.getHeight());
         if(!animate || !dockAnimationEnabled() || selection.getVisibility()!=VISIBLE){
             selection.setVisibility(VISIBLE);
@@ -221,6 +225,7 @@ final class HomeNavigation extends GlassPane {
     private static float mix(float from,float to,float progress){return from+(to-from)*progress;}
     private static float pulse(float progress){return (float)Math.sin(Math.PI*progress);}
     private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
+    private int space(int value){return spacing.px(getContext(),value);}
 
     private final class DockItem extends LinearLayout {
         private final ImageView icon;
@@ -232,7 +237,7 @@ final class HomeNavigation extends GlassPane {
             setOrientation(VERTICAL);
             setGravity(Gravity.CENTER);
             setMinimumHeight(dp(56));
-            setPadding(dp(2),dp(3),dp(2),dp(3));
+            setPadding(space(2),space(3),space(2),space(3));
             setFocusable(true);
             setDefaultFocusHighlightEnabled(false);
             setContentDescription(LABELS[index]);
@@ -249,7 +254,7 @@ final class HomeNavigation extends GlassPane {
             label.setMaxLines(2);
             label.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             LayoutParams labelSpace=new LayoutParams(-1,-2);
-            labelSpace.topMargin=dp(3);
+            labelSpace.topMargin=space(3);
             addView(label,labelSpace);
             highlight(false,false);
         }

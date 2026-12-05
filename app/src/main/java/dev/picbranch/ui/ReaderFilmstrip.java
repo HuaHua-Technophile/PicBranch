@@ -10,6 +10,7 @@ import com.bumptech.glide.RequestManager;
 import dev.picbranch.Appearance;
 import dev.picbranch.GlassPane;
 import dev.picbranch.R;
+import dev.picbranch.UiSpacing;
 import dev.picbranch.core.Entry;
 import java.util.List;
 import java.util.function.Function;
@@ -38,7 +39,7 @@ final class ReaderFilmstrip extends RecyclerView {
         this.open = open;
         float density = getResources().getDisplayMetrics().density;
         cellWidth = Math.round(76 * density);
-        cellPadding = Math.round(3 * density);
+        cellPadding = UiSpacing.pxFor(context,3);
         placeholder = Appearance.color(context, R.color.pb_placeholder);
         layout = new LinearLayoutManager(context, HORIZONTAL, false);
         setLayoutManager(layout);

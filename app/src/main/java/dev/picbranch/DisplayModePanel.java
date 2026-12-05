@@ -18,10 +18,12 @@ final class DisplayModePanel extends LinearLayout {
         super(context);
         setOrientation(VERTICAL);
         compact=context.getResources().getConfiguration().screenHeightDp<490;
+        UiSpacing spacing=UiSpacing.get(context);
         LinearLayout header=new LinearLayout(context);
         header.setOrientation(compact?HORIZONTAL:VERTICAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(16),0,dp(16),dp(8));
+        int side=spacing.px(context,DisplayChoiceRow.HORIZONTAL_INSET_DP);
+        header.setPadding(side,0,side,spacing.px(context,8));
         addView(header,-1,-2);
         LinearLayout choices=new LinearLayout(context);
         choices.setOrientation(VERTICAL);
@@ -38,7 +40,7 @@ final class DisplayModePanel extends LinearLayout {
             }
         };
         LayoutParams space=new LayoutParams(compact?0:-1,-2,compact?1:0);
-        if(compact)space.setMarginStart(dp(12));
+        if(compact)space.setMarginStart(spacing.px(context,12));
         header.addView(sample,space);
         controls=new FrameLayout(context);
         addView(controls,new LayoutParams(-1,0,1));

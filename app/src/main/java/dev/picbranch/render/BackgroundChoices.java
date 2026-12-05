@@ -17,6 +17,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import dev.picbranch.R;
 import dev.picbranch.GlassPane;
+import dev.picbranch.UiSpacing;
 import java.util.Locale;
 import java.util.List;
 import java.util.function.Consumer;
@@ -59,12 +60,13 @@ public final class BackgroundChoices extends LinearLayout {
         reset.setTextColor(Appearance.color(a,R.color.pb_accent));reset.setOnClickListener(v->choose("theme"));heading.addView(reset);
         addView(heading);
         LinearLayout row=new LinearLayout(a);addView(row,-1,-2);
+        UiSpacing spacing=UiSpacing.get(a);
         for(int i=0;i<this.choices.size();i++){
             Choice choice=this.choices.get(i);
             LinearLayout card=new LinearLayout(a);cards[i]=card;card.setOrientation(VERTICAL);
-            int padding=dp(4);card.setPadding(padding,padding,padding,padding);card.setFocusable(true);
+            int padding=spacing.px(a,4);card.setPadding(padding,padding,padding,padding);card.setFocusable(true);
             card.setContentDescription(caption+"，"+choice.label);card.setOnClickListener(v->choose(choice.mode));
-            LayoutParams cell=new LayoutParams(0,-2,1);cell.setMarginEnd(i+1<this.choices.size()?dp(6):0);row.addView(card,cell);
+            LayoutParams cell=new LayoutParams(0,-2,1);cell.setMarginEnd(i+1<this.choices.size()?spacing.px(a,6):0);row.addView(card,cell);
             Sample sample=new Sample(a,choice.mode,color);
             samples[i]=sample;
             if(choice==Choice.TRANSPARENT){

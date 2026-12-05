@@ -61,6 +61,7 @@ final class SettingsPanel extends ScrollView {
         Section(TextView heading){this.heading=heading;}
     }
     private final BranchActivity host;
+    private final UiSpacing spacing;
     private final Prefs prefs;
     private final ExplorerDisplay explorerDisplay;
     private final SettingsSearchState searchState;
@@ -99,7 +100,7 @@ final class SettingsPanel extends ScrollView {
     private static final String BACKGROUND_TITLE="自定义背景";
     private static final String FONT_TITLE="软件字体";
     private static final String[] FONT_CODES={"system","serif","monospace","custom"};
-    private static final String[] FONT_NAMES={"跟随系统","衬线","等宽","已导入字体"};
+    private static final String[] FONT_NAMES={"系统","衬线","等宽","已导入"};
     private static final String RESET_APP="恢复应用默认值";
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener fontChanged=(p,k)->refreshFont();
     private void refreshFont(){
@@ -130,6 +131,7 @@ final class SettingsPanel extends ScrollView {
     SettingsPanel(BranchActivity host,Bundle state,Runnable homeChanged) {
         super(host);
         this.host=host;
+        spacing=UiSpacing.get(host);
         prefs=new Prefs(host);
         explorerDisplay=new ExplorerDisplay(host);
         searchState=new SettingsSearchState(host);
@@ -140,7 +142,7 @@ final class SettingsPanel extends ScrollView {
         pendingRestore=state!=null;
         setClipToPadding(false);
         body=column(host);
-        body.setPadding(dp(host,6),0,dp(host,6),dp(host,24));
+        body.setPadding(space(6),0,space(6),space(24));
         addView(body);
         searchResults=column(host);
         searchResults.setVisibility(GONE);
@@ -186,6 +188,10 @@ final class SettingsPanel extends ScrollView {
         panel(Panel.RENDER,mode->RenderSettings.show(host,renderOptions,update),restore);
         section("界面与性能",R.drawable.ic_settings_performance);
         addFontChoices();
+        interfaceChoice("软件字号",InterfaceFontSize.values(),size->size.label,()->InterfaceFontSize.get(host),
+                size->InterfaceFontSize.set(host,size),"全局字号","应用字号","文字大小");
+        interfaceChoice("界面间距",UiSpacing.values(),option->option.label,()->UiSpacing.get(host),
+                option->UiSpacing.set(host,option),"页面边距","全局边距","界面密度","留白","舒适","略宽");
         inlineChoice("扫描并发数",new String[]{"1","2","3","4"},new String[]{"1 线程","2 线程","3 线程","4 线程"},
                 ()->Integer.toString(prefs.scanThreads()),v->prefs.setScanThreads(Integer.parseInt(v)),null,"工作线程");
         section("还原设置",R.drawable.ic_explorer_refresh);
@@ -194,7 +200,7 @@ final class SettingsPanel extends ScrollView {
         searchable(reset,RESET_APP,SettingsDefaults.LABEL,"重置","全局设置");
         reset.setOnClickListener(v->confirmReset());
         noMatches=label(host,"未找到匹配的设置",14,R.color.pb_secondary);
-        noMatches.setPadding(dp(host,12),dp(host,13),dp(host,12),dp(host,13));
+        noMatches.setPadding(space(12),space(13),space(12),space(13));
         noMatches.setBackground(GlassPane.panel(noMatches,12));
         noMatches.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         noMatches.setVisibility(GONE);
@@ -284,7 +290,7 @@ final class SettingsPanel extends ScrollView {
         setting.slot().removeView(setting.view());
         block.addView(setting.view(),MATCH,WRAP);
         TextView path=subtitle(RESET_APP.equals(setting.title())?"全局设置":group);
-        path.setPadding(dp(host,12),0,dp(host,12),dp(host,7));
+        path.setPadding(space(12),0,space(12),space(7));
         block.addView(path,MATCH,WRAP);
         if(setting.view() instanceof Switch){
             setting.view().setContentDescription(setting.title()+"，"+group);
@@ -298,10 +304,10 @@ final class SettingsPanel extends ScrollView {
         if(binding!=null){
             LinearLayout block=searchCard(true);
             Switch toggle=switchView(host,entry.title(),binding.read().getAsBoolean());
-            toggle.setPadding(dp(host,12),0,dp(host,12),0);
+            toggle.setPadding(space(12),0,space(12),0);
             toggle.setOnClickListener(view->binding.write().accept(toggle.isChecked()));
             block.addView(toggle,MATCH,WRAP);
-            path.setPadding(dp(host,12),0,dp(host,12),dp(host,7));
+            path.setPadding(space(12),0,space(12),space(7));
             path.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             block.addView(path,MATCH,WRAP);
             searchUpdates.add(()->{
@@ -317,7 +323,7 @@ final class SettingsPanel extends ScrollView {
         text.addView(path,MATCH,WRAP);
         LinearLayout line=row(searchResults,text);
         TextView arrow=label(host,"›",20,R.color.pb_secondary);
-        arrow.setPaddingRelative(dp(host,8),0,0,0);
+        arrow.setPaddingRelative(space(8),0,0,0);
         line.addView(arrow);
         line.setOnClickListener(view->openSearchResult(entry,line));
         searchUpdates.add(()->{
@@ -333,7 +339,7 @@ final class SettingsPanel extends ScrollView {
         LinearLayout block=column(host);
         if(surface)block.setBackground(GlassPane.panel(block,12));
         LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(MATCH,WRAP);
-        layout.bottomMargin=dp(host,4);
+        layout.bottomMargin=space(4);
         searchResults.addView(block,layout);
         return block;
     }
@@ -461,7 +467,7 @@ final class SettingsPanel extends ScrollView {
         card.addView(heading,MATCH,WRAP);
         LinearLayout title=column(host);
         heading.addView(title,new LinearLayout.LayoutParams(0,WRAP,1));
-        DisplayChoiceRow.heading(title,BACKGROUND_TITLE).setPadding(0,0,dp(host,8),0);
+        DisplayChoiceRow.heading(title,BACKGROUND_TITLE).setPaddingRelative(0,0,space(8),0);
         backgroundPick=inlineAction(heading,"选择图片",this::chooseBackground);
         backgroundPick.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         backgroundPreview=new ImageView(host);
@@ -473,8 +479,8 @@ final class SettingsPanel extends ScrollView {
         backgroundPreview.setBackground(previewSurface);
         backgroundPreview.setClipToOutline(true);
         LinearLayout.LayoutParams preview=new LinearLayout.LayoutParams(MATCH,dp(host,122));
-        preview.topMargin=dp(host,6);
-        preview.bottomMargin=dp(host,6);
+        preview.topMargin=space(6);
+        preview.bottomMargin=space(6);
         card.addView(backgroundPreview,preview);
         backgroundPreview.setVisibility(GONE);
         backgroundReset=inlineAction(card,SettingsDefaults.LABEL,background::reset);
@@ -489,8 +495,8 @@ final class SettingsPanel extends ScrollView {
         TextView heading=DisplayChoiceRow.heading(card,title);
         heading.setPadding(0,0,0,heading.getPaddingBottom());
         int selected=Arrays.asList(Appearance.ACCENTS).indexOf(Appearance.accent(host));
-        RadioGroup options=InlineChoice.add(card,null,Appearance.ACCENT_NAMES,selected,
-                i->accentDot(Appearance.ACCENTS[i]),null);
+        RadioGroup options=InlineChoice.addPalette(card,Appearance.ACCENT_NAMES,selected,
+                i->accentDot(Appearance.ACCENTS[i]));
         for(int i=0;i<Appearance.ACCENTS.length;i++){
             String code=Appearance.ACCENTS[i];
             View option=options.getChildAt(i);
@@ -577,18 +583,9 @@ final class SettingsPanel extends ScrollView {
     }
 
     private void addFontChoices(){
-        LinearLayout card=inlineCard();
-        DisplayChoiceRow.heading(card,FONT_TITLE);
-        fontOptions=column(host);
-        card.addView(fontOptions,MATCH,WRAP);
+        fontOptions=inlineCard(INLINE_CARD_VERTICAL_INSET_DP);
         refreshFontChoices();
-        LinearLayout actions=new LinearLayout(host);
-        LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(MATCH,WRAP);
-        layout.topMargin=dp(host,4);
-        card.addView(actions,layout);
-        Button importFont=inlineAction(actions,"导入字体",()->chooseDocument("*/*",FONT_FILE,"此设备无法打开系统文件选择器"));
-        SettingsIcons.action(importFont,R.drawable.ic_settings_font_file);
-        searchable(card,FONT_TITLE,"导入字体","跟随系统","衬线","等宽","已导入字体","TTF","OTF","TTC");
+        searchable(fontOptions,FONT_TITLE,"导入字体","系统","跟随系统","衬线","等宽","已导入字体","TTF","OTF","TTC");
     }
 
     private void refreshFontChoices(){
@@ -601,11 +598,18 @@ final class SettingsPanel extends ScrollView {
         }
         fontOptions.removeAllViews();
         String[] labels=Arrays.copyOf(FONT_NAMES,count);
-        fontChoices=InlineChoice.add(fontOptions,null,labels,selected,null);
+        Button importFont=inlineAction("导入字体",()->chooseDocument("*/*",FONT_FILE,"此设备无法打开系统文件选择器"));
+        importFont.setTextSize(13);
+        importFont.setSingleLine(true);
+        importFont.setMinWidth(dp(host,48));
+        importFont.setPadding(space(6),space(3),space(6),space(3));
+        importFont.setTooltipText("导入 TTF、OTF 或 TTC 字体");
+        SettingsIcons.action(importFont,R.drawable.ic_settings_font_file);
+        fontChoices=InlineChoice.addHorizontal(fontOptions,FONT_TITLE,labels,selected,importFont);
         for(int i=0;i<count;i++){
             String code=FONT_CODES[i];
             View option=fontChoices.getChildAt(i);
-            option.setContentDescription(FONT_TITLE+"，"+labels[i]);
+            option.setContentDescription(FONT_TITLE+"，"+(i==0?"跟随系统":i==3?"已导入字体":labels[i]));
             option.setOnClickListener(v->{
                 if(code.equals(FONT_CODES[0]))UiFonts.reset(host);
                 else UiFonts.select(host,code);
@@ -634,7 +638,7 @@ final class SettingsPanel extends ScrollView {
     private void section(String name,int icon) {
         TextView v=label(host,name,14,R.color.pb_secondary);
         v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-        v.setPadding(dp(host,10),dp(host,20),0,dp(host,6));
+        v.setPaddingRelative(space(10),space(20),0,space(6));
         SettingsIcons.heading(v,icon);
         body.addView(v,MATCH,WRAP);
         currentSection=new Section(v);
@@ -698,6 +702,25 @@ final class SettingsPanel extends ScrollView {
         return options;
     }
 
+    private void inlineStrip(String title,String[] codes,String[] names,Supplier<String> get,
+                             Consumer<String> set,String... aliases){
+        LinearLayout card=inlineCard(INLINE_CARD_VERTICAL_INSET_DP);
+        List<String> values=Arrays.asList(codes);
+        RadioGroup options=InlineChoice.addHorizontal(card,title,names,values.indexOf(get.get()),null,null);
+        bindInlineChoices(card,options,title,values,names,get,set,aliases);
+    }
+
+    private <E extends Enum<E>> void interfaceChoice(String title,E[] values,Function<E,String> label,
+                                                    Supplier<E> current,Consumer<E> save,String... aliases){
+        String[] codes=Arrays.stream(values).map(Enum::name).toArray(String[]::new);
+        String[] names=Arrays.stream(values).map(label).toArray(String[]::new);
+        inlineStrip(title,codes,names,()->current.get().name(),code->{
+            E before=current.get();
+            E next=Enum.valueOf(before.getDeclaringClass(),code);
+            if(next!=before){save.accept(next);host.recreate();}
+        },aliases);
+    }
+
     private void bindInlineChoices(LinearLayout card,RadioGroup options,String title,List<String> values,String[] names,
                                    Supplier<String> get,Consumer<String> set,String... aliases){
         for(int i=0;i<names.length;i++){
@@ -721,26 +744,31 @@ final class SettingsPanel extends ScrollView {
 
     private LinearLayout inlineCard(int topInsetDp){
         LinearLayout card=column(host);
-        card.setPadding(dp(host,12),dp(host,topInsetDp),dp(host,12),dp(host,INLINE_CARD_VERTICAL_INSET_DP));
+        card.setPadding(space(12),space(topInsetDp),space(12),space(INLINE_CARD_VERTICAL_INSET_DP));
         card.setBackground(GlassPane.panel(card,12));
         LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(MATCH,WRAP);
-        layout.bottomMargin=dp(host,4);
+        layout.bottomMargin=space(4);
         body.addView(card,layout);
         return card;
     }
 
     private Button inlineAction(LinearLayout actions,String title,Runnable run){
+        Button button=inlineAction(title,run);
+        actions.addView(button,WRAP,WRAP);
+        return button;
+    }
+
+    private Button inlineAction(String title,Runnable run){
         Button button=new Button(host,null,android.R.attr.borderlessButtonStyle);
         button.setAllCaps(false);
         button.setText(title);
         button.setTextColor(ink(R.color.pb_text));
         button.setTextSize(14);
         button.setMinimumHeight(dp(host,48));
-        button.setPadding(dp(host,8),dp(host,6),dp(host,8),dp(host,6));
+        button.setPadding(space(8),space(6),space(8),space(6));
         button.setBackground(GlassPane.surface(host,10,GlassPane.Layer.CONTROL));
         rowFeedback(host,button);
         button.setOnClickListener(v->run.run());
-        actions.addView(button,WRAP,WRAP);
         return button;
     }
 
@@ -773,8 +801,8 @@ final class SettingsPanel extends ScrollView {
     private LinearLayout row(LinearLayout target,View title) {
         LinearLayout line=new LinearLayout(host);
         line.setGravity(Gravity.CENTER_VERTICAL);
-        line.setPadding(dp(host,12),dp(host,4),dp(host,12),dp(host,4));
-        line.setMinimumHeight(dp(host,52));
+        line.setPadding(space(12),space(4),space(12),space(4));
+        line.setMinimumHeight(dp(host,48)+space(4));
         rowBackground(host,line);
         line.setFocusable(true);
         line.addView(title,new LinearLayout.LayoutParams(0,WRAP,1f));
@@ -784,7 +812,7 @@ final class SettingsPanel extends ScrollView {
     private Switch toggle(String title,boolean initial,Consumer<Boolean> change) {
         Switch control=switchView(host,title,initial);
         rowBackground(host,control);
-        control.setPadding(dp(host,12),0,dp(host,12),0);
+        control.setPadding(space(12),0,space(12),0);
         body.addView(control);
         control.setOnCheckedChangeListener((v,checked) -> change.accept(checked));
         searchable(control,title);
@@ -803,7 +831,7 @@ final class SettingsPanel extends ScrollView {
         v.setBackground(GlassPane.panel(v,12));
         rowFeedback(c,v);
         LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(MATCH,WRAP);
-        layout.bottomMargin=dp(c,4);
+        layout.bottomMargin=UiSpacing.pxFor(c,4);
         v.setLayoutParams(layout);
     }
     private static void rowFeedback(Context c,View v) {
@@ -817,4 +845,6 @@ final class SettingsPanel extends ScrollView {
     private static int dp(Context c,int value) {
         return Math.round(value*c.getResources().getDisplayMetrics().density);
     }
+
+    private int space(int value){return spacing.px(host,value);}
 }

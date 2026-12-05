@@ -43,4 +43,6 @@
     <style name="BranchTint_Violet" parent=""><item name="android:colorAccent">@color/pb_accent_violet</item></style>
     <style name="BranchTint_Amber" parent=""><item name="android:colorAccent">@color/pb_accent_amber</item></style>
     <style name="BranchTint_Rose" parent=""><item name="android:colorAccent">@color/pb_accent_rose</item></style>
+    <style name="BranchTint_Teal" parent=""><item name="android:colorAccent">@color/pb_accent_teal</item></style>
+    <style name="BranchTint_Vermilion" parent=""><item name="android:colorAccent">@color/pb_accent_vermilion</item></style>
 </resources>

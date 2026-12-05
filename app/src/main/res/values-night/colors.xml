@@ -17,4 +17,6 @@
     <color name="pb_accent_violet">#CCB8FF</color>
     <color name="pb_accent_amber">#F7C67D</color>
     <color name="pb_accent_rose">#F6AECD</color>
+    <color name="pb_accent_teal">#82DED9</color>
+    <color name="pb_accent_vermilion">#FFB6A8</color>
 </resources>
