@@ -6,8 +6,6 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.text.InputFilter;
 import android.text.InputType;
-import android.view.Gravity;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -16,6 +14,7 @@ import android.widget.TextView;
 import dev.picbranch.R;
 import dev.picbranch.InlineChoice;
 import dev.picbranch.SettingsDefaults;
+import dev.picbranch.SettingsEditorRow;
 import dev.picbranch.SettingsIllustrations;
 import dev.picbranch.SettingsToggleRow;
 import android.graphics.drawable.Drawable;
@@ -23,6 +22,7 @@ import dev.picbranch.DialogChoice;
 import java.util.Arrays;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
+import java.util.function.Predicate;
 
 public final class ReaderSettings {
     private final Activity host;
@@ -75,32 +75,46 @@ public final class ReaderSettings {
         pick("单击分区","single",names,codes,p.single());
         pick("双击操作","double",names,codes,p.twice(),5);
         section("幻灯片");
-        EditText delay=input("每张停留秒数",Integer.toString(p.seconds()),true);
-        button("应用间隔",()->{try {
-            int sec=Integer.parseInt(delay.getText().toString().trim());
-            if(sec<1 || sec>300)throw new NumberFormatException();
-            p.put("seconds",sec); changed.run();
-        }catch(NumberFormatException e){delay.setError("请输入 1–300 秒");}});
+        input("每张停留秒数",Integer.toString(p.seconds()),true,"应用间隔","300",field->{
+            try{
+                int seconds=Integer.parseInt(field.getText().toString().trim());
+                if(seconds<1 || seconds>300)throw new NumberFormatException();
+                p.put("seconds",seconds);changed.run();
+                return true;
+            }catch(NumberFormatException e){
+                field.setError("请输入 1–300 秒");
+                return false;
+            }
+        });
         toggle("播放完毕后循环","slideLoop",p.flag("slideLoop",false));
         toggle("显示每张播放进度","slideProgress",p.flag("slideProgress",true));
         toggle("幻灯片遵循随机顺序","slideRandom",p.flag("slideRandom",true));
         section("沉浸文字");
         toggle("沉浸时显示图片信息","caption",p.caption());
         String[] previews=new String[8];
-        for(int i=0;i<7;i++)previews[i]=ReaderCaption.example(ReaderCaption.PATTERNS[i],p.separator());
-        previews[7]="自定义";
-        DialogChoice templates=choices("信息模板",previews,Math.max(0,Math.min(7,p.number("template",0))),0,i->{
+        updateExamples(previews);
+        DialogChoice templates=choices("信息模板",previews,templateIndex(),0,i->{
             p.put("template",i); change();
         });
-        EditText sep=input("文件夹分隔符",p.separator(),false);
-        button("应用分隔符",()->{p.put("sep",sep.getText().toString());change();});
-        EditText custom=input("自定义模板",p.text("custom",ReaderCaption.PATTERNS[6]),false);
-        label("可用变量  ${folder}  ${file}  ${pathname}  ${page}  ${total}  ${width}  ${height}  ${filesize}  ${sep}",12);
-        button("采用自定义模板",()->{
-            p.put("sep",sep.getText().toString()); p.put("custom",custom.getText().toString());
-            p.put("template",7);templates.select(7);change();
+        EditText separator=input("文件夹分隔符",p.separator(),false,"应用分隔符"," / ",field->{
+            p.put("sep",field.getText().toString());
+            updateExamples(previews);templates.select(templateIndex());change();
+            return true;
         });
+        input("自定义模板",p.text("custom",ReaderCaption.PATTERNS[6]),false,"采用自定义模板","${folder}",field->{
+            p.put("sep",separator.getText().toString());p.put("custom",field.getText().toString());
+            p.put("template",7);updateExamples(previews);templates.select(7);change();
+            return true;
+        });
+        label("可用变量  ${folder}  ${file}  ${pathname}  ${page}  ${total}  ${width}  ${height}  ${filesize}  ${sep}",12);
         preview=label("",14); updatePreview();
+    }
+
+    private int templateIndex(){return Math.max(0,Math.min(7,p.number("template",0)));}
+    private void updateExamples(String[] previews){
+        String separator=p.separator();
+        for(int i=0;i<ReaderCaption.PATTERNS.length;i++)previews[i]=ReaderCaption.example(ReaderCaption.PATTERNS[i],separator);
+        previews[ReaderCaption.PATTERNS.length]="自定义";
     }
     private void change(){updatePreview();changed.run();}
     private void updatePreview(){if(preview!=null)preview.setText("预览　"+ReaderCaption.example(p.template(),p.separator()));}
@@ -139,11 +153,11 @@ public final class ReaderSettings {
         body.addView(choice,-1,-2);
         return choice;
     }
-    private EditText input(String name,String val,boolean number) {
-        label(name,14); EditText field=new EditText(host); field.setSingleLine();field.setContentDescription(name);
+    private EditText input(String name,String val,boolean number,String action,String sample,Predicate<EditText> submit) {
+        EditText field=new EditText(host);field.setContentDescription(name);
         field.setInputType(number?InputType.TYPE_CLASS_NUMBER:InputType.TYPE_CLASS_TEXT);
-        field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(number?3:350)});
-        field.setText(val);body.addView(field,-1,-2);return field;
+        field.setSingleLine(true);
+        field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(number?10:350)});
+        field.setText(val);body.addView(new SettingsEditorRow(field,name,action,sample,submit),-1,-2);return field;
     }
-    private void button(String name,Runnable action){Button b=new Button(host);b.setText(name);b.setGravity(Gravity.CENTER);b.setOnClickListener(v->action.run());body.addView(b,-1,-2);}
 }

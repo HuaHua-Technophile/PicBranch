@@ -27,6 +27,8 @@ import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inspector.WindowInspector;
+import android.view.inputmethod.EditorInfo;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageButton;
@@ -227,7 +229,12 @@ public final class ThemeDeviceTest {
                 await(screen,"随机后退同排",5000,a->chooseOnSameRow(panel[0],"随机后退",1,
                         "也随机抽取","回看随机历史"));
                 assertEquals("history",reader.text("randomBack","draw"));
+                await(screen,"阅读编辑控件完成布局",5000,a->{
+                    EditText editor=settingsEditor(panel[0],"自定义模板");
+                    return editor!=null && editor.isAttachedToWindow() && editor.isLaidOut();
+                });
                 screen.onActivity(a->{
+                    verifyReaderEditors(panel[0],reader);
                     panel[0].dismiss();
                     panel[0]=RenderSettings.show(a,render,()->{});
                 });
@@ -236,12 +243,40 @@ public final class ThemeDeviceTest {
                 await(screen,"透明区域同排",5000,a->chooseOnSameRow(panel[0],"透明区域",2,
                         "棋盘格","白色","黑色","同自定义颜色"));
                 assertEquals("black",render.transparency());
+                screen.onActivity(a->{
+                    assertFalse(settingsEditor(panel[0],"RGB 颜色").isShown());
+                    assertTrue(chooseOnSameRow(panel[0],"透明区域",3,"棋盘格","白色","黑色","同自定义颜色"));
+                    assertEquals("theme",render.background());
+                    assertEquals("custom",render.transparency());
+                });
+                await(screen,"透明区域可直接编辑颜色",5000,a->{
+                    EditText editor=settingsEditor(panel[0],"RGB 颜色");
+                    return editor.isShown() && editor.isLaidOut() && !editor.isLayoutRequested() && editor.getWidth()>0;
+                });
+                screen.onActivity(a->verifySharedViewerColor(panel[0],render));
                 await(screen,"基础滤镜同排",5000,a->chooseOnSameRow(panel[0],"基础滤镜",1,
                         "不用滤镜","减淡","减淡 + 锐化"));
                 assertEquals("light",render.filter());
                 await(screen,"缩放采样同排",5000,a->chooseOnSameRow(panel[0],"缩放采样",2,
                         "双线性","双三次","Lanczos 3"));
                 assertEquals("lanczos",render.sampling());
+                if(RenderOptions.supportsUltraHdr()){
+                    await(screen,"Ultra HDR 和宽色域同组",5000,a->chooseFirstToggle(panel[0],"显示 Ultra HDR","保留宽色域"));
+                    assertTrue(render.hdr());
+                }else screen.onActivity(a->{
+                    View root=panel[0].getWindow().getDecorView();
+                    assertNull(SettingsDestination.find(root,"显示 Ultra HDR"));
+                    assertTrue(SettingsDestination.find(root,"保留宽色域") instanceof Switch);
+                });
+                assertFalse(render.wide());
+                await(screen,"固定缩放选项各自控制后续设置",5000,a->chooseFirstToggle(panel[0],"固定缩放比例","固定缩放位置"));
+                assertTrue(render.fixedScale());
+                assertFalse(render.fixedPosition());
+                screen.onActivity(a->{
+                    View root=panel[0].getWindow().getDecorView();
+                    assertNotNull(SettingsDestination.find(root,"初始比例"));
+                    assertNull(SettingsDestination.find(root,"初始位置"));
+                });
                 await(screen,"负片和黑白同组",5000,a->chooseFirstToggle(panel[0],"负片","黑白"));
                 assertTrue(render.basic.negative());
                 assertFalse(render.basic.monochrome());
@@ -406,6 +441,73 @@ public final class ThemeDeviceTest {
         first.performClick();
         assertEquals(original,((Switch)second).isChecked());
         return ((Switch)first).isChecked();
+    }
+
+    private static EditText settingsEditor(AlertDialog dialog,String title){
+        return (EditText)find(dialog.getWindow().getDecorView(),view->view instanceof EditText &&
+                title.contentEquals(String.valueOf(view.getContentDescription())));
+    }
+
+    private static Button editorSubmit(AlertDialog dialog,EditText editor,String title,String action){
+        assertNotNull(editor);
+        View controls=(View)editor.getParent();
+        assertTrue(controls.getParent() instanceof SettingsEditorRow);
+        assertNotNull(SettingsDestination.find((View)controls.getParent(),title));
+        View apply=SettingsDestination.find(dialog.getWindow().getDecorView(),action);
+        assertTrue(apply instanceof Button && apply.isAttachedToWindow() && apply.isLaidOut());
+        assertSame(controls,apply.getParent());
+        assertEquals(EditorInfo.IME_ACTION_DONE,editor.getImeOptions()&EditorInfo.IME_MASK_ACTION);
+        return (Button)apply;
+    }
+
+    private static void verifyReaderEditors(AlertDialog dialog,ReaderOptions reader){
+        EditText interval=settingsEditor(dialog,"每张停留秒数");
+        editorSubmit(dialog,interval,"每张停留秒数","应用间隔");
+        int original=reader.seconds();
+        interval.setText("1000");
+        interval.onEditorAction(EditorInfo.IME_ACTION_DONE);
+        assertNotNull(interval.getError());
+        assertEquals(original,reader.seconds());
+        interval.setText("17");
+        interval.onEditorAction(EditorInfo.IME_ACTION_DONE);
+        assertNull(interval.getError());
+        assertEquals(17,reader.seconds());
+
+        EditText separator=settingsEditor(dialog,"文件夹分隔符");
+        Button applySeparator=editorSubmit(dialog,separator,"文件夹分隔符","应用分隔符");
+        separator.setText(" / ");
+        assertTrue(applySeparator.performClick());
+        assertEquals(" / ",reader.separator());
+
+        EditText template=settingsEditor(dialog,"自定义模板");
+        editorSubmit(dialog,template,"自定义模板","采用自定义模板");
+        template.setText("样片 ${file}");
+        template.onEditorAction(EditorInfo.IME_ACTION_DONE);
+        assertEquals("样片 ${file}",reader.template());
+        assertNotNull(find(dialog.getWindow().getDecorView(),view->view instanceof TextView text &&
+                text.getText().toString().startsWith("预览　样片 ")));
+    }
+
+    private static void verifySharedViewerColor(AlertDialog dialog,RenderOptions render){
+        EditText color=settingsEditor(dialog,"RGB 颜色");
+        color.setText("#173B5F");
+        color.onEditorAction(EditorInfo.IME_ACTION_DONE);
+        assertEquals(0xff173b5f,render.color());
+        assertEquals("theme",render.background());
+        View root=dialog.getWindow().getDecorView();
+        View checker=SettingsDestination.find(root,"透明区域，棋盘格");
+        View customTransparency=SettingsDestination.find(root,"透明区域，同自定义颜色");
+        checker.performClick();
+        assertEquals("checker",render.transparency());
+        assertFalse(color.isShown());
+        View customBackground=SettingsDestination.find(root,"看图背景，自定义");
+        assertTrue(customBackground.performClick());
+        customTransparency.performClick();
+        checker.performClick();
+        assertEquals("custom",render.background());
+        assertEquals("checker",render.transparency());
+        assertSame(color,settingsEditor(dialog,"RGB 颜色"));
+        assertTrue(color.isShown());
     }
 
     @Test public void gridAndViewerFollowSystemAcrossRecreation() throws Exception {

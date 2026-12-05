@@ -26,7 +26,7 @@ The preview uses photographs from the [NASA Image and Video Library](https://ima
 
 ### File explorer
 
-Text breadcrumbs appear in subfolders. Tap any parent folder in the path to jump to it. Folder view shows all files available in the imported location. You can choose the displayed metadata and set separate text sizes for names and details. Videos play at 0.5× to 2×. Enable **Show videos in albums** to include videos in recursive browsing.
+Text breadcrumbs appear in subfolders. Tap any parent folder in the path to jump to it. In a custom album, tap the stacked photos beside Back to browse the current folder and its subfolders. Tap the highlighted folder to switch back. Folder view shows all files available in the imported location. You can choose the displayed metadata and set separate text sizes for names and details. Videos play at 0.5× to 2×. Enable **Show videos in albums** to include videos in recursive browsing.
 
 [Explorer grid](docs/media/explorer.webp) · [Details list](docs/media/explorer-details.webp) · [Recursive media](docs/media/explorer-media.webp) · [Live thumbnail preview](docs/media/explorer-field-order.webp) · [Video player](docs/media/video.webp)
 
@@ -55,6 +55,8 @@ Switch between System, Light, Dark, and Black in a single row. Choose a system a
 Choose the Home view, Explorer view, and reading orientation directly in Settings. System, Landscape, and Portrait appear with icons in one row. The Browsing illustrations reflect each view’s selected column count and list density. [Device screenshot](docs/media/settings.webp)
 
 [Album search](docs/media/search-system.webp) · [History search](docs/media/search-history.webp) · [Settings search](docs/media/search-settings.webp) · [Explorer search](docs/media/search-explorer.webp)
+
+Change the filter or sampling directly in Settings search. Slideshow timing, path separators, custom templates, and RGB values can be submitted with the Apply button or Done on the keyboard. [Search with direct controls](docs/media/search-settings-render.webp) · [Reader editing rows](docs/media/reader-editors.webp)
 
 ### Album views and viewing history
 
@@ -86,7 +88,7 @@ Open the [system albums](docs/media/system.webp), [custom albums](docs/media/hom
 [![In the same mountain-trip album, browse the Winter or Autumn folder on its own, or browse both recursively without moving any photographs.](docs/showcase/browse-two-ways-en.jpg)](docs/showcase/browse-two-ways-en.jpg)
 
 1. Add a folder that contains a couple of subfolders. Use Android's file picker, grant access to a system album, or add an SMB 2 or SMB 3 share you can access.
-2. Open a subfolder to browse by location. From the album root, choose **Recursive photos** to view images across subfolders.
+2. Open a subfolder to browse by location. Tap the stacked photos in the toolbar to browse images across the current folder and its subfolders.
 3. In the viewer, try paged, vertical or horizontal reading, or turn on the filmstrip. After viewing a picture, long-press its album and choose Resume reading.
 
 The [user guide](docs/usage.md) covers cover views, slideshows, EXIF orientation, and file actions. Deleting a file can remove the original when the source allows it.
@@ -95,7 +97,7 @@ The [user guide](docs/usage.md) covers cover views, slideshows, EXIF orientation
 
 ## 📦 Install or build
 
-- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. Stable 2.5.2 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.5.2 release notes](docs/release-2.5.2.md)
+- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. Stable 2.5.3 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.5.3 release notes](docs/release-2.5.3.md)
 - **Build the current source.** Use JDK 17, Android SDK Platform 35, and Build Tools 35.0.0. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')` on Windows.
 
 <a name="try-the-development-build"></a>

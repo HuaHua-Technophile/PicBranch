@@ -31,22 +31,30 @@ public final class RenderSettings {
         Runnable populate=new Runnable(){ public void run(){
             column.removeAllViews();
             if(!tonesOnly) {
-                column.addView(new BackgroundChoices(a,"看图背景",p::background,v->p.set("background",v),
-                        p::color,v->p.set("color",v),changed),-1,-2);
+                BackgroundChoices background=new BackgroundChoices(a,"看图背景",p::background,v->p.set("background",v),
+                        p::color,v->p.set("color",v),changed);
+                column.addView(background,-1,-2);
                 inlineStrip(column,"透明区域",new String[]{"棋盘格","白色","黑色","同自定义颜色"},
-                        new String[]{"checker","white","black","custom"},p.transparency(),v->{p.set("transparency",v);changed.run();});
+                        new String[]{"checker","white","black","custom"},p.transparency(),v->{
+                            p.set("transparency",v);background.refreshColorVisibility();changed.run();
+                        });
+                background.placeColorEditorIn(column,p::usesCustomColor);
                 section(a,column,"解码与采样");
                 toggle(a,column,"按 EXIF 方向显示",p.exif(),v->{p.set("exif",v);changed.run();});
-                toggle(a,column,"显示 Ultra HDR",p.hdr(),v->{p.set("hdr",v);changed.run();});
-                toggle(a,column,"保留宽色域",p.wide(),v->{p.set("wide",v);changed.run();});
-                inlineStrip(column,"基础滤镜",new String[]{"不用滤镜","减淡","减淡 + 锐化"},new String[]{"none","light","sharp"},
-                        p.filter(),v->{p.set("filter",v);changed.run();});
-                inlineStrip(column,"缩放采样",new String[]{"双线性","双三次","Lanczos 3"},new String[]{"linear","cubic","lanczos"},
-                        p.sampling(),v->{p.set("sampling",v);changed.run();});
+                Switch wide=newToggle(a,"保留宽色域",p.wide(),v->{p.set("wide",v);changed.run();});
+                if(RenderOptions.supportsUltraHdr()){
+                    SettingsToggleRow.add(column,newToggle(a,"显示 Ultra HDR",p.hdr(),v->{p.set("hdr",v);changed.run();}),wide);
+                }else column.addView(wide);
+                RenderChoices.FILTER.addTo(column,p,changed);
+                RenderChoices.SAMPLING.addTo(column,p,changed);
                 section(a,column,"初始缩放");
-                LinearLayout scale=dependentOption(a,column,"固定缩放比例",p.fixedScale(),v->{p.set("fixedScale",v);changed.run();});
+                LinearLayout scale=dependentOptions(a,p.fixedScale()),position=dependentOptions(a,p.fixedPosition());
+                SettingsToggleRow.add(column,
+                        dependentToggle(a,"固定缩放比例",p.fixedScale(),scale,v->{p.set("fixedScale",v);changed.run();}),
+                        dependentToggle(a,"固定缩放位置",p.fixedPosition(),position,v->{p.set("fixedPosition",v);changed.run();}));
+                column.addView(scale,-1,-2);
                 slider(a,scale,"初始比例","%",10,800,p.zoomPercent(),v->{p.set("zoom",v);changed.run();});
-                LinearLayout position=dependentOption(a,column,"固定缩放位置",p.fixedPosition(),v->{p.set("fixedPosition",v);changed.run();});
+                column.addView(position,-1,-2);
                 InlineChoice.add(position,"初始位置",new String[]{"左上","上方","右上","左侧","居中","右侧","左下","下方","右下"},
                         p.anchor(),index->{p.set("anchor",index);changed.run();});
                 section(a,column,"图像调整");
@@ -98,13 +106,14 @@ public final class RenderSettings {
         int selected=Math.max(0,java.util.Arrays.asList(values).indexOf(initial));
         InlineChoice.addHorizontal(l,title,labels,selected,null,index->change.accept(values[index]));
     }
-    private static LinearLayout dependentOption(Activity a,LinearLayout parent,String title,boolean initial,Consumer<Boolean> change){
+    private static LinearLayout dependentOptions(Activity a,boolean initial){
         LinearLayout options=new LinearLayout(a);
         options.setOrientation(LinearLayout.VERTICAL);
         options.setVisibility(initial?View.VISIBLE:View.GONE);
-        toggle(a,parent,title,initial,on->{options.setVisibility(on?View.VISIBLE:View.GONE);change.accept(on);});
-        parent.addView(options,-1,-2);
         return options;
+    }
+    private static Switch dependentToggle(Activity a,String title,boolean initial,LinearLayout options,Consumer<Boolean> change){
+        return newToggle(a,title,initial,on->{options.setVisibility(on?View.VISIBLE:View.GONE);change.accept(on);});
     }
     private static void slider(Activity a,LinearLayout l,String title,String unit,int lo,int hi,int value,IntConsumer change){
         LinearLayout r=new LinearLayout(a);r.setGravity(Gravity.CENTER_VERTICAL);

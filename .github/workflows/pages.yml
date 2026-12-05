@@ -45,6 +45,7 @@ jobs:
           cp docs/media/history-date-picker.webp site/media/
           cp docs/media/{home-fill-options,home-transparent-fill}.webp site/media/
           cp docs/media/system-album-permission.webp site/media/
+          cp docs/media/{explorer-scope-search,search-settings-render,reader-editors}.webp site/media/
           touch site/.nojekyll
       - uses: actions/upload-pages-artifact@v4
         id: upload

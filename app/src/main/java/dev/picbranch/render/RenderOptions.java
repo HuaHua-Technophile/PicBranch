@@ -23,8 +23,12 @@ public final class RenderOptions {
     public String sampling(){return values.getString("sampling","linear");}
     public String filter(){return values.getString("filter","none");}
     public int color(){return values.getInt("color",Color.BLACK)|0xff000000;}
+    public boolean usesCustomColor(){return "custom".equals(background()) || "custom".equals(transparency());}
     public boolean exif(){return values.getBoolean("exif",true);}
     public boolean hdr(){return values.getBoolean("hdr",false);}
+    public static boolean supportsUltraHdr(){
+        return android.os.Build.VERSION.SDK_INT>=android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE;
+    }
     public boolean wide(){return values.getBoolean("wide",false);}
     public boolean legacyPixels(){
         return android.os.Build.VERSION.SDK_INT<33 && (!sampling().equals("linear") || gamma()!=100 || !filter().equals("none"));

@@ -4,12 +4,14 @@ import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.EditorInfo;
 import android.view.inspector.WindowInspector;
 import android.widget.EditText;
@@ -19,6 +21,8 @@ import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.Switch;
 import android.widget.TextView;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.lifecycle.Lifecycle;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -33,6 +37,8 @@ import dev.picbranch.ui.GalleryActivity;
 import dev.picbranch.ui.UiImageFixture;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -116,6 +122,17 @@ public final class ExplorerNavigationTest {
                     screen.onActivity(a->{
                         RecyclerView list=recycler(a);
                         ExplorerChrome chrome=chrome(a);
+                        assertTraversalAction(a,"查看整册的图片","按文件夹",false);
+                        View scope=a.findViewById(R.id.pb_explorer_scope);
+                        View back=action(a,"返回"),search=action(a,"搜索");
+                        assertNotNull(back);assertNotNull(search);
+                        ViewGroup toolbar=(ViewGroup)scope.getParent();
+                        assertSame(toolbar,back.getParent());assertSame(toolbar,search.getParent());
+                        assertEquals(toolbar.indexOfChild(back)+1,toolbar.indexOfChild(scope));
+                        assertEquals(toolbar.indexOfChild(scope)+1,toolbar.indexOfChild(search));
+                        assertEquals(back.getTop(),scope.getTop());assertEquals(search.getTop(),scope.getTop());
+                        assertNull("范围状态只用顶栏图标呈现",find(chrome,v->v.isShown() && v instanceof TextView text &&
+                                Set.of("按文件夹","遍历图片","遍历媒体").contains(text.getText().toString())));
                         assertNotSame("玻璃与文件独立叠放",chrome.getParent(),list.getParent());
                         assertFalse("滚动时允许内容进入顶栏背后",list.getClipToPadding());
                         list.scrollBy(0,toDp(list,24));
@@ -128,6 +145,9 @@ public final class ExplorerNavigationTest {
                     await(screen,"子目录",a->recycler(a).getAdapter().getItemCount()==2 &&
                             action(a,"同名.png，图片")!=null && action(a,"下级，文件夹")!=null);
                     screen.onActivity(a->{
+                        assertTraversalAction(a,"查看此文件夹及其子文件夹的图片","按文件夹",false);
+                        View scope=a.findViewById(R.id.pb_explorer_scope);
+                        ViewGroup toolbar=(ViewGroup)scope.getParent();
                         View viewport=(View)chrome(a).getParent();
                         int width=View.MeasureSpec.makeMeasureSpec(viewport.getWidth(),View.MeasureSpec.EXACTLY);
                         int previousHeight=viewport.getHeight();
@@ -137,12 +157,14 @@ public final class ExplorerNavigationTest {
                         viewport.measure(width,View.MeasureSpec.makeMeasureSpec(verticalInsets+toDp(viewport,200),View.MeasureSpec.EXACTLY));
                         assertNotNull("搜索框和退出始终可达",action(a,"关闭搜索"));
                         assertNull(action(a,"当前位置，B层"));
-                        assertNull(action(a,"按文件夹"));
+                        assertNull(action(a,"查看此文件夹及其子文件夹的图片"));
                         viewport.measure(width,View.MeasureSpec.makeMeasureSpec(
                                 Math.max(previousHeight,verticalInsets+toDp(viewport,300)),View.MeasureSpec.EXACTLY));
                         assertNotNull("恢复空间后路径重新显示",action(a,"当前位置，B层"));
-                        assertNotNull(action(a,"按文件夹"));
+                        assertSame("搜索使用同一个范围按钮",scope,action(a,"查看此文件夹及其子文件夹的图片"));
+                        assertNotSame(toolbar,scope.getParent());
                         a.onBackPressed();
+                        assertSame(toolbar,scope.getParent());
                         viewport.requestLayout();
                     });
                     await(screen,"收起搜索后保留原有子目录",a->action(a,"搜索")!=null && action(a,"同名.png，图片")!=null);
@@ -162,17 +184,22 @@ public final class ExplorerNavigationTest {
                     await(screen,"面包屑跳回祖先",a->action(a,"当前位置，B层")!=null && action(a,"下级，文件夹")!=null);
                     screen.onActivity(a->assertTrue(action(a,"查看此文件夹及其子文件夹的图片").performClick()));
                     await(screen,"递归平铺当前子目录",a->recycler(a).getAdapter().getItemCount()==2 &&
-                            action(a,"当前位置，B层")!=null && action(a,"遍历图片")!=null && action(a,"遍历图片").isSelected() &&
+                            action(a,"当前位置，B层")!=null && action(a,"返回文件夹展示")!=null &&
                             action(a,"同名.png，图片，位置：当前文件夹")!=null &&
                             action(a,"下级.png，图片，位置：下级")!=null &&
                             action(a,"样片000.png，图片")==null && action(a,"下级，文件夹")==null);
+                    screen.onActivity(a->assertTraversalAction(a,"返回文件夹展示","遍历图片",true));
                     openAndCheckScope(screen,"同名.png，图片，位置：当前文件夹",branch+";photo",branch,false,2);
                     await(screen,"返回同一平铺子目录",a->a.hasWindowFocus() && action(a,"下级.png，图片")!=null);
                     screen.recreate();
                     await(screen,"重建时恢复同一真实路径和遍历模式",a->action(a,"当前位置，B层")!=null &&
                             action(a,"返回文件夹展示")!=null && action(a,"下级.png，图片，位置：下级")!=null);
-                    screen.onActivity(a->assertTrue(action(a,"返回文件夹展示").performClick()));
+                    screen.onActivity(a->{
+                        assertTraversalAction(a,"返回文件夹展示","遍历图片",true);
+                        assertTrue(action(a,"返回文件夹展示").performClick());
+                    });
                     await(screen,"平铺返回原子目录",a->action(a,"下级，文件夹")!=null && action(a,"同名.png，图片")!=null);
+                    screen.onActivity(a->assertTraversalAction(a,"查看此文件夹及其子文件夹的图片","按文件夹",false));
                     screen.onActivity(a->assertTrue(action(a,"返回 测试画册").performClick()));
                     await(screen,"回到根目录",a->action(a,"A层，文件夹")!=null && recycler(a).getAdapter().getItemCount()==155);
                     screen.onActivity(a->assertNull("返回根目录后收起路径栏",action(a,"当前位置，测试画册")));
@@ -231,6 +258,35 @@ public final class ExplorerNavigationTest {
                     assertEquals("list",prefs.grid());
                 }
             }finally{db.clear(key);new ReadingProgress(ctx).clear(key);}
+        }
+    }
+
+    @Test public void traversalActionIsHiddenInSystemAlbumsAndCoverSelection()throws Exception{
+        DeviceUi.foreground();
+        String album="external_primary\u0000-1\u0000DCIM/"+key+"/";
+        String mediaKey="media."+Base64.getUrlEncoder().withoutPadding().encodeToString(album.getBytes(StandardCharsets.UTF_8));
+        try(Index db=new Index(ctx)){
+            try{
+                for(boolean pickingCover:new boolean[]{false,true}){
+                    Intent intent=new Intent(ctx,ExplorerActivity.class).putExtra("key",pickingCover?key:mediaKey)
+                            .putExtra("label","样片").putExtra(AlbumPresentation.PICK_COVER,pickingCover)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    try(ActivityScenario<ExplorerActivity> screen=ActivityScenario.launch(intent)){
+                        await(screen,"专用相册顶栏完成布局",a->chrome(a)!=null && chrome(a).isLaidOut());
+                        screen.onActivity(a->{
+                            View scope=a.findViewById(R.id.pb_explorer_scope);
+                            assertNotNull(scope);
+                            assertEquals(View.GONE,scope.getVisibility());
+                            assertNotNull(action(a,"搜索"));
+                        });
+                    }
+                }
+            }finally{
+                App.get(ctx).catalog().cancel(mediaKey);
+                App.get(ctx).catalog().cancel(key);
+                db.clear(mediaKey);
+                db.clear(key);
+            }
         }
     }
     private static void scrollToVisiblePage(ActivityScenario<ExplorerActivity> screen,int target){
@@ -348,10 +404,11 @@ public final class ExplorerNavigationTest {
                     await(screen,"回到列表密度选项",a->dialogText("紧凑") instanceof android.widget.RadioButton);
                     screen.onActivity(a->assertTrue(dialogText("应用").performClick()));
                     await(screen,"开启后同一范围混显视频",a->recycler(a).getAdapter().getItemCount()==3 &&
-                            action(a,"遍历媒体")!=null && action(a,"短片.mp4，视频，位置：当前文件夹")!=null &&
+                            action(a,"返回文件夹展示")!=null && action(a,"短片.mp4，视频，位置：当前文件夹")!=null &&
                             action(a,"深层.mp4，视频，位置：子目录")!=null && action(a,"说明.txt，文本文档")==null);
                     assertEquals(ExplorerDisplay.Field.LOCATION,display.fieldOrder().get(0));
                     screen.onActivity(a->{
+                        assertTraversalAction(a,"返回文件夹展示","遍历媒体",true);
                         View video=action(a,"深层.mp4，视频，位置：子目录");
                         assertNotNull("路径按保存顺序插入图文详情",find(video,v->v instanceof TextView text &&
                                 text.getText().toString().startsWith("子目录 · 修改 ")));
@@ -359,6 +416,7 @@ public final class ExplorerNavigationTest {
                     screen.onActivity(a->assertTrue(action(a,"返回文件夹展示").performClick()));
                     await(screen,"返回目录仍可浏览普通文件",a->recycler(a).getAdapter().getItemCount()==4 &&
                             action(a,"说明.txt，文本文档")!=null);
+                    screen.onActivity(a->assertTraversalAction(a,"查看整册的图片和视频","按文件夹",false));
                     await(screen,"紧凑密度缩小详情列表的图标、字号和文字间距",a->{
                         View tile=action(a,"说明.txt，文本文档");
                         if(tile==null)return false;
@@ -656,11 +714,26 @@ public final class ExplorerNavigationTest {
                     await(screen,"遍历范围已打开",a->action(a,"返回文件夹展示")!=null && action(a,"说明深图.png，图片")!=null);
                     screen.onActivity(a->{
                         assertTrue(action(a,"搜索").performClick());
-                        a.<EditText>findViewById(R.id.pb_search_input).setText("说明");
+                        EditText input=a.findViewById(R.id.pb_search_input);
+                        input.setText("说明");
+                        input.onEditorAction(EditorInfo.IME_ACTION_SEARCH);
                     });
-                    await(screen,"遍历搜索仅列当前子树图片",a->recycler(a).getAdapter().getItemCount()==1 &&
-                            action(a,"说明深图.png，图片，位置：说明目录")!=null && action(a,"说明.txt，文本文档")==null);
-                    screen.onActivity(a->assertTrue(action(a,"返回文件夹展示").performClick()));
+                    await(screen,"遍历搜索仅列当前子树图片且搜索栏进场完成",a->{
+                        View scope=action(a,"返回文件夹展示");
+                        return recycler(a).getAdapter().getItemCount()==1 && action(a,"说明深图.png，图片，位置：说明目录")!=null
+                                && action(a,"说明.txt，文本文档")==null && scope!=null && scope.isLaidOut()
+                                && !scope.isLayoutRequested() && ((View)scope.getParent()).getTranslationX()==0f;
+                    });
+                    screen.onActivity(a->{
+                        assertTraversalAction(a,"返回文件夹展示","遍历图片",true);
+                        View scope=a.findViewById(R.id.pb_explorer_scope);
+                        View editor=a.findViewById(R.id.pb_search_input);
+                        int[] scopeAt=new int[2],editorAt=new int[2];
+                        scope.getLocationOnScreen(scopeAt);editor.getLocationOnScreen(editorAt);
+                        assertEquals("搜索输入和范围按钮同排",editorAt[1]+editor.getHeight()/2,
+                                scopeAt[1]+scope.getHeight()/2,1);
+                        assertTrue(scope.performClick());
+                    });
                     await(screen,"切换范围时关闭搜索",a->action(a,"搜索")!=null && action(a,"说明.txt，文本文档")!=null);
                 }
             }finally{db.clear(key);new ReadingProgress(ctx).clear(key);}
@@ -691,6 +764,28 @@ public final class ExplorerNavigationTest {
         }finally{ins.removeMonitor(monitor);}
     }
     private static Entry file(String id,String name,int size){return new Entry(id,name,"image/png",false,size,7);}
+
+    private static void assertTraversalAction(ExplorerActivity activity,String description,String state,boolean selected){
+        View scope=activity.findViewById(R.id.pb_explorer_scope);
+        assertNotNull(scope);
+        assertSame(scope,action(activity,description));
+        assertTrue(scope instanceof ImageButton button && button.getDrawable()!=null);
+        assertTrue(scope.isAttachedToWindow() && scope.isLaidOut() && scope.isShown());
+        int target=toDp(scope,48);
+        assertTrue(scope.getWidth()>=target && scope.getHeight()>=target);
+        Rect visible=new Rect();
+        boolean inViewport=scope.getLocalVisibleRect(visible);
+        View row=(View)scope.getParent();
+        assertTrue("范围按钮保留完整可见的触控区，边界 "+visible+"，实际 "+scope.getWidth()+"×"+scope.getHeight()
+                        +"，期望 "+target+"，所在行宽 "+row.getWidth()+"，所在行横移 "+row.getTranslationX(),
+                inViewport && visible.width()>=target && visible.height()>=target);
+        AccessibilityNodeInfo node=scope.createAccessibilityNodeInfo();
+        assertTrue(node.isClickable() && node.isFocusable());
+        assertEquals(description,node.getContentDescription());
+        assertEquals(selected,node.isSelected());
+        assertEquals(state,AccessibilityNodeInfoCompat.wrap(node).getStateDescription());
+        assertEquals(state,ViewCompat.getStateDescription(scope));
+    }
     private static RecyclerView recycler(ExplorerActivity a){return (RecyclerView)find(a.getWindow().getDecorView(),v->v instanceof RecyclerView);}
     private static ExplorerChrome chrome(ExplorerActivity a){return (ExplorerChrome)find(a.getWindow().getDecorView(),v->v instanceof ExplorerChrome);}
     private static boolean firstRowBelowChrome(ExplorerActivity activity,boolean expected){

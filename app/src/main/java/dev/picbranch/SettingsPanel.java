@@ -30,6 +30,7 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
+import dev.picbranch.render.RenderChoices;
 import dev.picbranch.render.RenderOptions;
 import dev.picbranch.render.RenderSettings;
 import dev.picbranch.SettingsSearchCatalog.Entry;
@@ -64,6 +65,7 @@ final class SettingsPanel extends ScrollView {
     private final UiSpacing spacing;
     private final Prefs prefs;
     private final ExplorerDisplay explorerDisplay;
+    private final RenderOptions renderOptions;
     private final SettingsSearchState searchState;
     private final LinearLayout body,searchResults;
     private final EnumMap<Panel,Function<Boolean,AlertDialog>> destinations=new EnumMap<>(Panel.class);
@@ -134,6 +136,7 @@ final class SettingsPanel extends ScrollView {
         spacing=UiSpacing.get(host);
         prefs=new Prefs(host);
         explorerDisplay=new ExplorerDisplay(host);
+        renderOptions=new RenderOptions(host);
         searchState=new SettingsSearchState(host);
         background=App.get(host).homeBackground();
         restoredScroll=state==null?0:state.getInt("scroll");
@@ -174,12 +177,15 @@ final class SettingsPanel extends ScrollView {
         });
         toggle("记住图片旋转",prefs.rememberRotation(),prefs::setRememberRotation);
         String adjustments=Panel.ADJUSTMENTS.title();
-        TextView adjust=label(host,adjustments,16,R.color.pb_text);
-        LinearLayout line=row(adjust);
+        LinearLayout line=row(panelTitle(Panel.ADJUSTMENTS));
         TextView value=label(host,"",14,R.color.pb_secondary);
         line.addView(value);
-        RenderOptions renderOptions=new RenderOptions(host);
-        Runnable update=() -> value.setText(renderOptions.hasAdjustments() ? "已调整" : "原色");
+        line.addView(panelChevron());
+        Runnable update=()->{
+            String summary=renderOptions.hasAdjustments()?"已调整":"原色";
+            if(!summary.contentEquals(value.getText()))value.setText(summary);
+        };
+        inlineUpdates.add(update);
         update.run();
         destinations.put(Panel.ADJUSTMENTS,mode->SettingsActivity.showAdjustments(host,prefs,update,()->{
             activeDialog=null;openChoice=null;openDestination=null;
@@ -301,6 +307,11 @@ final class SettingsPanel extends ScrollView {
     }
 
     private void addDestinationResult(Entry entry){
+        RenderChoices choice=entry.directChoice();
+        if(choice!=null){
+            addChoiceResult(entry,choice);
+            return;
+        }
         SettingsSearchState.Toggle binding=searchState.toggle(entry);
         TextView path=subtitle("");
         if(binding!=null){
@@ -321,12 +332,11 @@ final class SettingsPanel extends ScrollView {
             return;
         }
         LinearLayout text=column(host);
-        text.addView(label(host,entry.title(),16,R.color.pb_text),MATCH,WRAP);
+        TextView title=entry.panelLink()?panelTitle(entry.panel()):label(host,entry.title(),16,R.color.pb_text);
+        text.addView(title,MATCH,WRAP);
         text.addView(path,MATCH,WRAP);
         LinearLayout line=row(searchResults,text);
-        TextView arrow=label(host,"›",20,R.color.pb_secondary);
-        arrow.setPaddingRelative(space(8),0,0,0);
-        line.addView(arrow);
+        line.addView(panelChevron());
         line.setOnClickListener(view->openSearchResult(entry,line));
         searchUpdates.add(()->{
             String subtitle=resultPath(entry);
@@ -335,6 +345,14 @@ final class SettingsPanel extends ScrollView {
             path.setText(subtitle);
             line.setContentDescription(entry.title()+"，"+subtitle);
         });
+    }
+
+    private void addChoiceResult(Entry entry,RenderChoices choice){
+        LinearLayout block=searchCard(true);
+        block.setPadding(space(12),0,space(12),space(7));
+        RadioGroup options=choice.addTo(block,renderOptions,()->{});
+        block.addView(subtitle(resultPath(entry)),MATCH,WRAP);
+        searchUpdates.add(()->choice.refresh(options,renderOptions));
     }
 
     private LinearLayout searchCard(boolean surface){
@@ -557,11 +575,32 @@ final class SettingsPanel extends ScrollView {
 
     private void panel(Panel panel,Function<Boolean,AlertDialog> make,String restore) {
         String title=panel.title();
-        LinearLayout line=row(label(host,title,16,R.color.pb_text));line.addView(label(host,"›",20,R.color.pb_secondary));
+        LinearLayout line=row(panelTitle(panel));
+        line.addView(panelChevron());
         destinations.put(panel,make);
         line.setOnClickListener(v->openPanel(panel));
         panelRows.add(settingSlot(line));
         if(title.equals(restore))reopen=line;
+    }
+
+    private TextView panelTitle(Panel panel){
+        int icon=switch(panel){
+            case HOME -> R.drawable.ic_home_grid;
+            case EXPLORER -> R.drawable.ic_explorer_folder;
+            case READER -> R.drawable.ic_home_photos;
+            case RENDER -> R.drawable.ic_settings_appearance;
+            case ADJUSTMENTS -> R.drawable.ic_home_display;
+        };
+        TextView title=label(host,panel.title(),16,R.color.pb_text);
+        SettingsIcons.action(title,icon);
+        return title;
+    }
+
+    private TextView panelChevron(){
+        TextView arrow=label(host,"›",20,R.color.pb_secondary);
+        arrow.setPaddingRelative(space(8),0,0,0);
+        arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return arrow;
     }
 
     private void openPanel(Panel panel){

@@ -93,6 +93,11 @@ final class SettingsDestination {
 
     private static void revealTarget(View target){
         if(!target.isShown() || target.getWidth()==0 || target.getHeight()==0)return;
+        if(target.getParent() instanceof SettingsEditorRow editor){
+            editor.requestRectangleOnScreen(new Rect(0,0,editor.getWidth(),editor.getHeight()),true);
+            emphasize(editor);
+            return;
+        }
         Rect visible=new Rect(0,0,target.getWidth(),target.getHeight());
         if(target instanceof TextView && !target.isClickable() && target.getParent() instanceof LinearLayout parent){
             if(parent.getParent() instanceof HorizontalScrollView strip){

@@ -1,9 +1,9 @@
 package dev.picbranch;
 
 import android.content.SharedPreferences;
-import android.os.Build;
 import dev.picbranch.SettingsSearchCatalog.Entry;
 import dev.picbranch.SettingsSearchCatalog.Panel;
+import dev.picbranch.render.RenderChoices;
 import dev.picbranch.render.RenderOptions;
 import dev.picbranch.ui.ReaderOptions;
 import java.util.Locale;
@@ -41,12 +41,14 @@ final class SettingsSearchState {
 
     boolean available(Entry entry){
         return entry.panel()!=Panel.RENDER || !"显示 Ultra HDR".equals(entry.title())
-                || Build.VERSION.SDK_INT>=Build.VERSION_CODES.UPSIDE_DOWN_CAKE;
+                || RenderOptions.supportsUltraHdr();
     }
 
     Detail describe(Entry entry,boolean grid){
         Toggle toggle=toggle(entry);
         if(toggle!=null)return state(toggle.read().getAsBoolean());
+        RenderChoices choice=entry.directChoice();
+        if(choice!=null)return value(choice.label(render));
         return switch(entry.panel()){
             case HOME -> home(entry.title(),grid);
             case EXPLORER -> explorer(entry.title(),grid);
@@ -218,22 +220,12 @@ final class SettingsSearchState {
     private Detail render(String title){
         return switch(title){
             case "看图背景" -> backdrop(render.background());
-            case "自定义颜色" -> "custom".equals(render.background())?color(render.color()):blocked("需将「看图背景」设为自定义");
+            case "自定义颜色" -> render.usesCustomColor()?color(render.color()):blocked(SettingsSearchCatalog.RENDER_COLOR_CONDITION);
             case "透明区域" -> value(switch(render.transparency()){
                 case "white" -> "白色";
                 case "black" -> "黑色";
                 case "custom" -> "同自定义颜色";
                 default -> "棋盘格";
-            });
-            case "基础滤镜" -> value(switch(render.filter()){
-                case "light" -> "减淡";
-                case "sharp" -> "减淡 + 锐化";
-                default -> "不用滤镜";
-            });
-            case "缩放采样" -> value(switch(render.sampling()){
-                case "cubic" -> "双三次";
-                case "lanczos" -> "Lanczos 3";
-                default -> "双线性";
             });
             case "固定缩放比例" -> state(render.fixedScale());
             case "初始比例" -> render.fixedScale()?percent(render.zoomPercent()):blocked("需开启「固定缩放比例」");

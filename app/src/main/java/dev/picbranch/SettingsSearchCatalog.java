@@ -1,5 +1,6 @@
 package dev.picbranch;
 
+import dev.picbranch.render.RenderChoices;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -34,6 +35,7 @@ final class SettingsSearchCatalog {
 
         String key(){return panel.name()+"/"+title;}
         boolean panelLink(){return anchor==null;}
+        RenderChoices directChoice(){return panel==Panel.RENDER?RenderChoices.byTitle(title):null;}
     }
 
     private record Hit(Entry entry,int score) {}
@@ -45,6 +47,7 @@ final class SettingsSearchCatalog {
     private static final String HOME_FIELDS="画册展示字段";
     private static final String EXPLORER_FIELDS="展示字段";
     private static final String CUSTOM_COLOR="自定义颜色";
+    static final String RENDER_COLOR_CONDITION="「看图背景」选「自定义」，或「透明区域」选「同自定义颜色」后可用";
     private static final String RESET=SettingsDefaults.LABEL;
     private static final List<Entry> ENTRIES=entries();
 
@@ -223,15 +226,14 @@ final class SettingsSearchCatalog {
 
     private static void addRendering(Directory d){
         d.setting("看图背景","看图留白 背景色 自定义 自动取色 模糊 跟随主题");
-        d.item(CUSTOM_COLOR,CUSTOM_COLOR,"看图背景",Mode.CURRENT,"RGB 颜色 自定义背景颜色 十六进制颜色 颜色值",
-                "看图背景选为「自定义」后可用");
+        d.item(CUSTOM_COLOR,CUSTOM_COLOR,"看图背景",Mode.CURRENT,"RGB 颜色 自定义背景颜色 透明区域颜色 十六进制颜色 颜色值",
+                RENDER_COLOR_CONDITION);
         d.setting("透明区域","棋盘格 白色 黑色 同自定义颜色 透明色");
         d.section("解码与采样","图片解码 画质采样");
         d.setting("按 EXIF 方向显示","自动旋转 相机方向");
         d.setting("显示 Ultra HDR","高动态范围 HDR");
         d.setting("保留宽色域","广色域 P3");
-        d.setting("基础滤镜","不用滤镜 减淡 减淡 + 锐化");
-        d.setting("缩放采样","双线性 双三次 Lanczos 3");
+        for(RenderChoices choice:RenderChoices.values())d.setting(choice.title(),choice.searchTerms());
         d.section("初始缩放","首次缩放");
         d.setting("固定缩放比例","锁定比例");
         d.item("初始比例","初始比例","固定缩放比例",Mode.CURRENT,"初始缩放比例","需开启「固定缩放比例」");

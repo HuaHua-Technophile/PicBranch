@@ -151,27 +151,50 @@ public final class SettingsSearchDeviceTest {
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
             search(screen,"不用滤镜");
+            await(screen,"搜索直接显示滤镜选项",a->inViewport(visibleRadio(settings(a),"不用滤镜")) && visibleRadio(settings(a),"减淡")!=null);
             screen.onActivity(a->{
                 SettingsPanel panel=settings(a);
                 assertEquals(1,labels(panel,"基础滤镜").size());
-                openResult(panel,"基础滤镜","画质与背景","解码与采样","不用滤镜");
+                RadioButton none=radio(panel,"不用滤镜"),light=radio(panel,"减淡");
+                assertTrue(none.isChecked());
+                assertSame(none.getParent(),light.getParent());
+                light.performClick();
+                assertTrue(light.isChecked());
+                assertEquals("light",new RenderOptions(a).filter());
+                assertNull(dialog(a,"渲染设置"));
             });
-            await(screen,"滤镜选项随定位一起入屏",a->{
-                View target=label(dialog(a,"渲染设置"),"不用滤镜");
-                return target instanceof RadioButton button && button.isChecked() && inViewport(target);
-            });
-            closeDialog(screen,"渲染设置");
-            screen.onActivity(a->assertEquals("不用滤镜",editor(a).getText().toString()));
 
             search(screen,"Lanczos 3");
-            screen.onActivity(a->openResult(settings(a),"缩放采样","画质与背景","双线性"));
-            await(screen,"缩放采样的当前选项随搜索定位入屏",a->inViewport(label(dialog(a,"渲染设置"),"双线性")));
+            await(screen,"搜索直接显示采样选项",a->visibleRadio(settings(a),"Lanczos 3")!=null && inViewport(visibleRadio(settings(a),"双线性")));
             screen.onActivity(a->{
-                RadioButton sampling=radio(dialog(a,"渲染设置"),"Lanczos 3");
-                assertNotNull(sampling);
+                SettingsPanel panel=settings(a);
+                RadioButton sampling=radio(panel,"Lanczos 3"),linear=radio(panel,"双线性");
+                assertTrue(linear.isChecked());
+                assertSame(linear.getParent(),sampling.getParent());
                 sampling.performClick();
                 assertTrue(sampling.isChecked());
                 assertEquals("lanczos",new RenderOptions(a).sampling());
+            });
+
+            search(screen,"渲染设置");
+            screen.onActivity(a->openResult(settings(a),"画质与背景"));
+            await(screen,"原面板反映搜索中已保存的选项",a->{
+                View root=dialog(a,"渲染设置");
+                RadioButton filter=visibleRadio(root,"减淡"),sampling=visibleRadio(root,"Lanczos 3");
+                return filter!=null && filter.isChecked() && sampling!=null && sampling.isChecked();
+            });
+            screen.onActivity(a->{
+                radio(dialog(a,"渲染设置"),"同自定义颜色").performClick();
+                assertEquals("custom",new RenderOptions(a).transparency());
+                assertEquals("theme",new RenderOptions(a).background());
+            });
+            closeDialog(screen,"渲染设置");
+
+            search(screen,"自定义颜色");
+            screen.onActivity(a->openResult(settings(a),"自定义颜色","画质与背景"));
+            await(screen,"透明区域使用自定义色时直接定位 RGB",a->{
+                View root=dialog(a,"渲染设置");
+                return inViewport(find(root,v->v instanceof EditText && "RGB 颜色".equals(v.getContentDescription())));
             });
             closeDialog(screen,"渲染设置");
 
@@ -407,9 +430,13 @@ public final class SettingsSearchDeviceTest {
     }
 
     private static RadioButton radio(View root,String text){
-        RadioButton button=(RadioButton)find(root,v->v instanceof RadioButton b && text.contentEquals(b.getText()));
+        RadioButton button=visibleRadio(root,text);
         assertNotNull(text,button);
         return button;
+    }
+
+    private static RadioButton visibleRadio(View root,String text){
+        return (RadioButton)find(root,v->v instanceof RadioButton b && text.contentEquals(b.getText()));
     }
 
     private static View find(View view,Predicate<View> match){
