@@ -163,8 +163,10 @@ final class SettingsPanel extends ScrollView {
         section("看图",R.drawable.ic_home_photos);
         panel(Panel.READER,mode->ReaderSettings.show(host,new ReaderOptions(host),this::syncShortcut),restore);
         defaultZoom(restore);
-        inlineChoice("屏幕方向",Prefs.ORIENTATION,new String[]{"跟随系统","固定竖屏","固定横屏"},
-                prefs::orientation,prefs::setOrientation,null);
+        inlineStrip("屏幕方向",new String[]{"auto","landscape","portrait"},new String[]{"跟随","横屏","竖屏"},
+                prefs::orientation,prefs::setOrientation,
+                new int[]{R.drawable.ic_orientation_follow,R.drawable.ic_orientation_landscape,R.drawable.ic_orientation_portrait},
+                "跟随系统","固定竖屏","固定横屏");
         ReaderOptions navigation=new ReaderOptions(host);
         tapShortcut=toggle("点按两侧翻页","sides".equals(navigation.single()),v->{
             if(syncingShortcut)return;
@@ -192,7 +194,7 @@ final class SettingsPanel extends ScrollView {
                 size->InterfaceFontSize.set(host,size),"全局字号","应用字号","文字大小");
         interfaceChoice("界面间距",UiSpacing.values(),option->option.label,()->UiSpacing.get(host),
                 option->UiSpacing.set(host,option),"页面边距","全局边距","界面密度","留白","舒适","略宽");
-        inlineChoice("扫描并发数",new String[]{"1","2","3","4"},new String[]{"1 线程","2 线程","3 线程","4 线程"},
+        inlineStrip("扫描并发数",new String[]{"1","2","3","4"},new String[]{"1 线程","2 线程","3 线程","4 线程"},
                 ()->Integer.toString(prefs.scanThreads()),v->prefs.setScanThreads(Integer.parseInt(v)),null,"工作线程");
         section("还原设置",R.drawable.ic_explorer_refresh);
         LinearLayout reset=row(label(host,RESET_APP,16,R.color.pb_text));
@@ -567,19 +569,11 @@ final class SettingsPanel extends ScrollView {
         activeDialog=destinations.get(panel).apply(null);
     }
     private void addThemeModes(){
-        String title="主题";
-        LinearLayout card=inlineCard(INLINE_CARD_VERTICAL_INSET_DP);
-        List<String> modes=Arrays.asList(Appearance.MODES);
         Supplier<String> current=()->Appearance.mode(host);
         int[] icons={R.drawable.ic_theme_system,R.drawable.ic_theme_light,R.drawable.ic_theme_dark,R.drawable.ic_theme_black};
-        RadioGroup options=InlineChoice.addHorizontal(card,title,Appearance.MODE_NAMES,modes.indexOf(current.get()),i->{
-            Drawable icon=host.getDrawable(icons[i]).mutate();
-            icon.setTint(ink(R.color.pb_text));
-            return icon;
-        },null);
-        bindInlineChoices(card,options,title,modes,Appearance.MODE_NAMES,current,value->{
+        inlineStrip("主题",Appearance.MODES,Appearance.MODE_NAMES,current,value->{
             if(!value.equals(current.get())){Appearance.mode(host,value);host.recreate();}
-        },"适配系统","纯黑");
+        },icons,"适配系统","纯黑");
     }
 
     private void addFontChoices(){
@@ -703,10 +697,14 @@ final class SettingsPanel extends ScrollView {
     }
 
     private void inlineStrip(String title,String[] codes,String[] names,Supplier<String> get,
-                             Consumer<String> set,String... aliases){
+                             Consumer<String> set,int[] icons,String... aliases){
         LinearLayout card=inlineCard(INLINE_CARD_VERTICAL_INSET_DP);
         List<String> values=Arrays.asList(codes);
-        RadioGroup options=InlineChoice.addHorizontal(card,title,names,values.indexOf(get.get()),null,null);
+        RadioGroup options=InlineChoice.addHorizontal(card,title,names,values.indexOf(get.get()),icons==null?null:i->{
+            Drawable icon=host.getDrawable(icons[i]).mutate();
+            icon.setTint(ink(R.color.pb_text));
+            return icon;
+        },null);
         bindInlineChoices(card,options,title,values,names,get,set,aliases);
     }
 
@@ -718,7 +716,7 @@ final class SettingsPanel extends ScrollView {
             E before=current.get();
             E next=Enum.valueOf(before.getDeclaringClass(),code);
             if(next!=before){save.accept(next);host.recreate();}
-        },aliases);
+        },null,aliases);
     }
 
     private void bindInlineChoices(LinearLayout card,RadioGroup options,String title,List<String> values,String[] names,

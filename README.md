@@ -52,7 +52,7 @@
 
 应用日期使用两位年份。[历史自定义日期范围实机图](docs/media/history-date-picker.webp)
 
-「首页视图」「资源管理器视图」和「屏幕方向」可在设置里直接点选。「浏览」中的图示显示本级已选的网格列数和列表密度。[平铺设置实机图](docs/media/settings.webp)
+「首页视图」「资源管理器视图」和「屏幕方向」可在设置里直接点选。屏幕方向的「跟随」「横屏」「竖屏」与图标排在同一行。「浏览」中的图示显示本级已选的网格列数和列表密度。[平铺设置实机图](docs/media/settings.webp)
 
 [系统相册列表](docs/media/home-list-system.webp) · [自定义相册列表](docs/media/home-list-custom.webp) · [列表字段](docs/media/home-list-fields.webp) · [三档密度实机对比](docs/media/display-density.webp)
 
@@ -121,13 +121,13 @@
 
 ## 📦 安装与校验
 
-需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.5 的文件名，校验测试版时请换成下载的 APK 文件名。
+需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.5.1 的文件名，校验测试版时请换成下载的 APK 文件名。
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.5.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.5.1.apk
 ~~~
 
-稳定版 2.5 沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.5 更新说明](docs/release-2.5.md)
+稳定版 2.5.1 沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.5.1 更新说明](docs/release-2.5.1.md)
 
 > 「删除这张图片」删除来源中的原文件。系统相册在 Android 11 及以上由系统确认一次。本地文件夹或 SMB 由图枝确认一次。操作前请核对文件名和所在目录。
 

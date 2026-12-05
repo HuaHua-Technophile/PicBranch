@@ -8,7 +8,9 @@ import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inspector.WindowInspector;
+import android.widget.HorizontalScrollView;
 import android.widget.ListView;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
@@ -31,12 +33,16 @@ import org.junit.runner.RunWith;
 public class SettingsDeviceTest {
     @org.junit.Rule public final dev.picbranch.DisplayPrefsRule displayPrefs = new dev.picbranch.DisplayPrefsRule();
     @Test public void shortChoicesAreDirectSearchableAndSyncWithPreferences()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        Prefs stored=new Prefs(context);
+        int originalThreads=stored.scanThreads(), targetThreads=originalThreads==3?4:3;
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            View[] threadRow={null};
             screen.onActivity(a->{
                 Prefs prefs=new Prefs(a);
                 View root=a.getWindow().getDecorView();
-                RadioButton home=option(root,"相册列表"),explorer=option(root,"文件列表"),landscape=option(root,"固定横屏");
+                RadioButton home=option(root,"相册列表"),explorer=option(root,"文件列表"),landscape=option(root,"横屏");
                 assertSame(option(root,"缩略图画册").getParent(),home.getParent());
                 assertSame(option(root,"缩略图网格").getParent(),explorer.getParent());
                 assertEquals(3,((RadioGroup)landscape.getParent()).getChildCount());
@@ -49,7 +55,7 @@ public class SettingsDeviceTest {
                 assertFalse(explorer.isShown());
                 panel.search("固定横屏");
                 assertTrue(landscape.isShown());
-                assertTrue(option(root,"跟随系统").isShown());
+                assertTrue(option(root,"跟随").isShown());
                 assertFalse(home.isShown());
                 int settingsOrientation=a.getRequestedOrientation();
                 landscape.performClick();
@@ -59,6 +65,20 @@ public class SettingsDeviceTest {
                 panel.search("工作线程");
                 assertTrue(option(root,"3 线程").isShown());
                 assertFalse(landscape.isShown());
+                TextView heading=text(root,"扫描并发数");
+                assertNotNull(heading);
+                threadRow[0]=(View)heading.getParent();
+            });
+            await(screen,"扫描并发数完成布局",()->threadRow[0].isLaidOut() && !threadRow[0].isLayoutRequested());
+            screen.onActivity(a->{
+                View root=a.getWindow().getDecorView();
+                RadioButton threadChoice=option(root,targetThreads+" 线程");
+                RadioGroup group=(RadioGroup)threadChoice.getParent();
+                assertOneRow(text(root,"扫描并发数"),group,"1 线程","2 线程","3 线程","4 线程");
+                assertTrue(threadChoice.performClick());
+                assertTrue(threadChoice.isChecked());
+                assertEquals(targetThreads,stored.scanThreads());
+                SettingsPanel panel=(SettingsPanel)find(root,v->v instanceof SettingsPanel);
                 panel.search("导入字体");
                 assertTrue(text(root,"导入字体").isShown());
                 assertFalse(option(root,"3 线程").isShown());
@@ -67,16 +87,90 @@ public class SettingsDeviceTest {
                 assertFalse(text(root,"导入字体").isShown());
                 panel.search("");
                 // The album toolbar can update the same preference while the settings view is attached.
-                prefs.setHome("albums");
-                assertFalse(home.isChecked());
+                new Prefs(a).setHome("albums");
+                assertFalse(option(root,"相册列表").isChecked());
                 assertTrue(option(root,"缩略图画册").isChecked());
             });
             screen.recreate();
             screen.onActivity(a->{
                 View root=a.getWindow().getDecorView();
                 assertTrue(option(root,"文件列表").isChecked());
-                assertTrue(option(root,"固定横屏").isChecked());
+                assertTrue(option(root,"横屏").isChecked());
+                assertTrue(option(root,targetThreads+" 线程").isChecked());
+                assertEquals(targetThreads,stored.scanThreads());
             });
+        }finally{stored.setScanThreads(originalThreads);}
+    }
+
+    @Test public void orientationChoicesHaveIconsOnOneScrollableRowAndKeepStoredValues()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            HorizontalScrollView[] viewport={null};
+            RadioButton[] lastChoice={null};
+            int[] narrowWidth={0};
+            screen.onActivity(a->{
+                View root=a.getWindow().getDecorView();
+                SettingsPanel panel=(SettingsPanel)find(root,v->v instanceof SettingsPanel);
+                RadioButton follow=option(root,"跟随"), portrait=option(root,"竖屏");
+                RadioGroup group=(RadioGroup)follow.getParent();
+                TextView heading=text(root,"屏幕方向");
+                assertTrue(follow.isChecked());
+                assertSame(heading.getParent(),group.getParent());
+                for(String alias:new String[]{"跟随系统","固定横屏","固定竖屏"}){
+                    panel.search(alias);
+                    assertTrue(alias,group.isShown());
+                }
+                viewport[0]=(HorizontalScrollView)((View)group.getParent()).getParent();
+                lastChoice[0]=portrait;
+                narrowWidth[0]=Math.round(160*a.getResources().getDisplayMetrics().density);
+                ViewGroup.LayoutParams params=viewport[0].getLayoutParams();
+                params.width=narrowWidth[0];
+                viewport[0].setLayoutParams(params);
+            });
+            await(screen,"横向视口重新布局",()->viewport[0].getWidth()==narrowWidth[0]
+                    && viewport[0].getChildAt(0).getWidth()>narrowWidth[0]);
+            screen.onActivity(a->{
+                View root=a.getWindow().getDecorView();
+                TextView heading=text(root,"屏幕方向");
+                RadioGroup group=(RadioGroup)lastChoice[0].getParent();
+                String[] expected={"跟随","横屏","竖屏"};
+                assertOneRow(heading,group,expected);
+                for(int i=0;i<expected.length;i++){
+                    RadioButton choice=(RadioButton)group.getChildAt(i);
+                    assertNotNull(choice.getCompoundDrawablesRelative()[0]);
+                }
+                int right=group.getLeft()+lastChoice[0].getRight();
+                int width=viewport[0].getWidth();
+                assertTrue(right>viewport[0].getScrollX()+width);
+                viewport[0].scrollTo(right-width,0);
+                int offset=viewport[0].getScrollX();
+                assertTrue(group.getLeft()+lastChoice[0].getLeft()>=offset);
+                assertTrue(right<=offset+width);
+                Prefs prefs=new Prefs(a);
+                assertTrue(lastChoice[0].performClick());
+                assertEquals("portrait",prefs.orientation());
+                assertTrue(option(root,"跟随").performClick());
+                assertEquals("auto",prefs.orientation());
+            });
+        }
+    }
+
+    private static void assertOneRow(TextView heading,RadioGroup group,String... expected){
+        assertSame(heading.getParent(),group.getParent());
+        assertEquals(expected.length,group.getChildCount());
+        AccessibilityNodeInfo.CollectionInfo collection=group.createAccessibilityNodeInfo().getCollectionInfo();
+        assertNotNull(collection);
+        assertEquals(1,collection.getRowCount());
+        assertEquals(expected.length,collection.getColumnCount());
+        int touchTarget=Math.round(48*group.getResources().getDisplayMetrics().density);
+        for(int i=0;i<expected.length;i++){
+            assertTrue(group.getChildAt(i) instanceof RadioButton);
+            RadioButton choice=(RadioButton)group.getChildAt(i);
+            assertEquals(expected[i],choice.getText().toString());
+            assertEquals(heading.getText()+"，"+expected[i],choice.getContentDescription());
+            assertEquals(heading.getTop()+heading.getHeight()/2f,
+                    group.getTop()+choice.getTop()+choice.getHeight()/2f,1f);
+            assertTrue(choice.getWidth()>=touchTarget && choice.getHeight()>=touchTarget);
         }
     }
 
