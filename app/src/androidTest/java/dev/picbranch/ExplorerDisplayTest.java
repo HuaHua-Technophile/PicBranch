@@ -35,9 +35,13 @@ public final class ExplorerDisplayTest {
             assertFalse(defaults.includeVideos());
             assertEquals(ThumbnailRatio.SQUARE,defaults.thumbnailRatio());
             assertEquals(ThumbnailSpacing.NONE,defaults.thumbnailSpacing());
+            assertEquals(1,defaults.thumbnailTitleLines());
             assertEquals(13,ExplorerDisplay.thumbnailTextSp(defaults.titleSp()));
             assertEquals(10,ExplorerDisplay.thumbnailTextSp(defaults.detailSp()));
             Prefs home=new Prefs(isolated);
+            assertEquals(1,home.homeThumbnailTitleLines());
+            home.setHomeThumbnailTitleLines(2);
+            assertEquals(1,defaults.thumbnailTitleLines());
             home.setHomeShape(ThumbnailRatio.CLASSIC);
             home.setHomeDensity(DisplayDensity.COMPACT);
             assertEquals(ThumbnailSpacing.STANDARD,home.homeThumbnailSpacing());
@@ -45,7 +49,7 @@ public final class ExplorerDisplayTest {
             assertEquals(ThumbnailSpacing.NONE,defaults.thumbnailSpacing());
             List<ExplorerDisplay.Field> reordered=DisplayFieldOrder.decode(ExplorerDisplay.DEFAULT_FIELD_ORDER,"LOCATION,SIZE");
             defaults.save(defaults.fields(),15,12,false,3,DisplayDensity.STANDARD,ThumbnailRatio.PORTRAIT,true,
-                    ThumbnailSpacing.EXTRA_NARROW,reordered);
+                    ThumbnailSpacing.EXTRA_NARROW,reordered,3);
             assertEquals(List.of(ExplorerDisplay.Field.LOCATION,ExplorerDisplay.Field.SIZE,
                     ExplorerDisplay.Field.MODIFIED,ExplorerDisplay.Field.NAME),defaults.visibleFieldOrder(defaults.fields()));
             defaults.save(Set.of(),19,14,true);
@@ -57,8 +61,13 @@ public final class ExplorerDisplayTest {
             assertEquals(14,changed.detailSp());
             assertEquals(ThumbnailRatio.PORTRAIT,changed.thumbnailRatio());
             assertEquals(ThumbnailSpacing.EXTRA_NARROW,changed.thumbnailSpacing());
+            assertEquals(3,changed.thumbnailTitleLines());
+            assertEquals(2,home.homeThumbnailTitleLines());
             assertEquals(ThumbnailRatio.CLASSIC,home.homeShape());
             assertTrue(changed.includeVideos());
+            home.resetHomeDisplay();
+            assertEquals(1,home.homeThumbnailTitleLines());
+            assertEquals(3,changed.thumbnailTitleLines());
 
             isolated.getSharedPreferences("explorer-display",Context.MODE_PRIVATE).edit()
                     .putInt("fields",1|2|4|256).putString("fieldOrder","TYPE,LOCATION,EXTENSION,SIZE")

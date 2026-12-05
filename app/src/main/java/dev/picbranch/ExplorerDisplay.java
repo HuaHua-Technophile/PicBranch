@@ -14,6 +14,7 @@ public final class ExplorerDisplay {
     private static final String COLUMNS="thumbnailColumns",DENSITY="listDensity",RATIO="thumbnailRatio",OVERLAY="thumbnailTextOverlay";
     private static final String SPACING="thumbnailSpacing";
     private static final String FIELD_ORDER="fieldOrder",FILE_NAME="showFileName";
+    private static final String THUMBNAIL_TITLE_LINES="thumbnailTitleLines";
     static final int TITLE_DEFAULT=DisplayTextSize.NAME.defaultSp,DETAIL_DEFAULT=DisplayTextSize.DETAIL.defaultSp,COLUMNS_DEFAULT=3;
     static final boolean VIDEOS_DEFAULT=false,OVERLAY_DEFAULT=true;
     static final ThumbnailSpacing SPACING_DEFAULT=ThumbnailSpacing.NONE;
@@ -58,6 +59,9 @@ public final class ExplorerDisplay {
     public int detailSp(){return DisplayTextSize.DETAIL.clamp(settings.getInt(DETAIL_SIZE,DETAIL_DEFAULT));}
     public boolean includeVideos(){return settings.getBoolean(VIDEOS,VIDEOS_DEFAULT);}
     boolean thumbnailOverlay(){return settings.getBoolean(OVERLAY,OVERLAY_DEFAULT);}
+    int thumbnailTitleLines(){
+        return ThumbnailTitle.clampLines(settings.getInt(THUMBNAIL_TITLE_LINES,ThumbnailTitle.DEFAULT_LINES));
+    }
     int thumbnailColumns(){return clamp(settings.getInt(COLUMNS,COLUMNS_DEFAULT),2,4);}
     ThumbnailRatio thumbnailRatio(){return ThumbnailRatio.fromLabel(settings.getString(RATIO,null));}
     DisplayDensity density(){return DisplayDensity.fromName(settings.getString(DENSITY,null));}
@@ -88,6 +92,10 @@ public final class ExplorerDisplay {
     }
     void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos,int columns,DisplayDensity density,ThumbnailRatio ratio,
               boolean overlay,ThumbnailSpacing spacing,List<Field> fieldOrder){
+        save(fields,titleSp,detailSp,includeVideos,columns,density,ratio,overlay,spacing,fieldOrder,thumbnailTitleLines());
+    }
+    void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos,int columns,DisplayDensity density,ThumbnailRatio ratio,
+              boolean overlay,ThumbnailSpacing spacing,List<Field> fieldOrder,int titleLines){
         int mask=0;
         for(Field field:fields)mask|=field.bit;
         settings.edit().putInt(FIELDS,mask).putInt(TITLE_SIZE,DisplayTextSize.NAME.clamp(titleSp))
@@ -95,6 +103,7 @@ public final class ExplorerDisplay {
                 .putInt(COLUMNS,clamp(columns,2,4)).putString(DENSITY,density.name()).putString(RATIO,ratio.label)
                 .putBoolean(OVERLAY,overlay).putString(SPACING,spacing==null?null:spacing.name())
                 .putBoolean(FILE_NAME,fields.contains(Field.NAME))
+                .putInt(THUMBNAIL_TITLE_LINES,ThumbnailTitle.clampLines(titleLines))
                 .putString(FIELD_ORDER,fieldOrder.equals(DEFAULT_FIELD_ORDER)?null:DisplayFieldOrder.encode(fieldOrder)).apply();
     }
 

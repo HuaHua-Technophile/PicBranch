@@ -21,9 +21,11 @@ final class ExplorerCaption extends LinearLayout {
         super(context);
         setOrientation(VERTICAL);
         beforeName=label(detailSp);
-        name=label(titleSp);
+        name=list?label(titleSp):new ThumbnailTitle(context);
         name.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-        name.setMaxLines(list?1:2);
+        name.setTextSize(titleSp);
+        name.setVisibility(GONE);
+        if(list)name.setMaxLines(1);
         afterName=label(detailSp);
         location=label(detailSp);
         location.setSingleLine(true);
@@ -45,6 +47,10 @@ final class ExplorerCaption extends LinearLayout {
     }
 
     void setTitleSize(int sp){name.setTextSize(sp);}
+
+    void setTitleLines(int lines){
+        if(name instanceof ThumbnailTitle title)title.setTitleLines(lines);
+    }
 
     void setDetailSize(int sp){
         for(TextView detail:details)detail.setTextSize(sp);

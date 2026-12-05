@@ -43,6 +43,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     private boolean showFileName=true,showExtension;
     private List<ExplorerDisplay.Field> fields=List.of();
     private int titleSp=ExplorerDisplay.TITLE_DEFAULT,detailSp=ExplorerDisplay.DETAIL_DEFAULT;
+    private int titleLines=ThumbnailTitle.DEFAULT_LINES;
     private DisplayDensity density=DisplayDensity.STANDARD;
     private ThumbnailRatio thumbnailRatio=ThumbnailRatio.SQUARE;
     private ThumbnailSpacing thumbnailSpacing=ThumbnailSpacing.NONE;
@@ -77,16 +78,20 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         var selected=display.fields();
         var visible=display.visibleFieldOrder(selected);
         int titleSp=display.titleSp(),detailSp=display.detailSp();
+        int lines=display.thumbnailTitleLines();
         boolean overlay=display.thumbnailOverlay(),fileName=selected.contains(Field.NAME);
         boolean extension=selected.contains(Field.EXTENSION);
         boolean styleChanged=!fields.equals(visible) || this.titleSp!=titleSp || this.detailSp!=detailSp
                 || thumbnailRatio!=ratio || thumbnailSpacing!=spacing || thumbnailOverlay!=overlay
                 || showFileName!=fileName || showExtension!=extension;
-        if(!styleChanged && this.density==density)return;
+        boolean linesChanged=titleLines!=lines;
+        boolean densityChanged=this.density!=density;
+        if(!styleChanged && !linesChanged && !densityChanged)return;
         fields=List.copyOf(visible);this.titleSp=titleSp;this.detailSp=detailSp;
+        titleLines=lines;
         showFileName=fileName;showExtension=extension;
         this.density=density;thumbnailRatio=ratio;thumbnailSpacing=spacing;thumbnailOverlay=overlay;
-        if(styleChanged || listMode)notifyDataSetChanged();
+        if(styleChanged || (listMode?densityChanged:linesChanged))notifyDataSetChanged();
     }
 
     @Override public int getItemCount(){return window==null?0:window.size();}
@@ -283,6 +288,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
                 if(appliedSpacing!=thumbnailSpacing)layoutGrid(tile);
                 thumbnail.ratio(ratio);
                 if(appliedOverlay!=thumbnailOverlay)placeLabels(tile,thumbnailOverlay);
+                labels.setTitleLines(titleLines);
             }
             bound=entry;
             itemView.setClickable(entry!=null);

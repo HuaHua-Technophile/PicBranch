@@ -75,6 +75,9 @@ public final class Prefs {
     DisplayDensity homeDensity(){return DisplayDensity.fromName(settings.getString("homeListDensity",null));}
     int homeTitleSp(){return homeTextSp("homeTitleSp",DisplayTextSize.NAME);}
     int homeDetailSp(){return homeTextSp("homeDetailSp",DisplayTextSize.DETAIL);}
+    int homeThumbnailTitleLines(){
+        return ThumbnailTitle.clampLines(settings.getInt("homeThumbnailTitleLines",ThumbnailTitle.DEFAULT_LINES));
+    }
     private int homeTextSp(String key,DisplayTextSize kind){return kind.clamp(settings.getInt(key,kind.defaultSp));}
     ThumbnailSpacing homeThumbnailSpacing(){
         ThumbnailSpacing saved=ThumbnailSpacing.saved(settings.getString("homeThumbnailSpacing",null));
@@ -101,6 +104,9 @@ public final class Prefs {
     void setHomeDensity(DisplayDensity v){settings.edit().putString("homeListDensity",v.name()).apply();}
     void setHomeTitleSp(int v){settings.edit().putInt("homeTitleSp",DisplayTextSize.NAME.clamp(v)).apply();}
     void setHomeDetailSp(int v){settings.edit().putInt("homeDetailSp",DisplayTextSize.DETAIL.clamp(v)).apply();}
+    void setHomeThumbnailTitleLines(int lines){
+        settings.edit().putInt("homeThumbnailTitleLines",ThumbnailTitle.clampLines(lines)).apply();
+    }
     void setHomeThumbnailSpacing(ThumbnailSpacing v){settings.edit().putString("homeThumbnailSpacing",v.name()).apply();}
     void setHomeBackdrop(String v){setOption("homeBackdrop",v,HOME_BACKDROPS);}
     void setHomeBackdropColor(int v){settings.edit().putInt("homeBackdropColor",v).apply();}
@@ -118,7 +124,8 @@ public final class Prefs {
     void resetHomeDisplay(){
         SharedPreferences.Editor edit=settings.edit();
         for(String key:new String[]{"homeShowLast","homeColumns","homeShape","homeListDensity","homeCrop",
-                "homeBackdrop","homeBackdropColor","homeFieldOrder","homeThumbnailSpacing","homeTitleSp","homeDetailSp"})edit.remove(key);
+                "homeBackdrop","homeBackdropColor","homeFieldOrder","homeThumbnailSpacing","homeTitleSp","homeDetailSp",
+                "homeThumbnailTitleLines"})edit.remove(key);
         for(HomeField field:HomeField.values())edit.remove(field.key);
         edit.apply();
     }

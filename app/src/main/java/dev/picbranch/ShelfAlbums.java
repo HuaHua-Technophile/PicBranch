@@ -60,7 +60,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private List<HomeField> cardOrder=Collections.emptyList(),listOrder=Collections.emptyList();
     private DisplayDensity density;
     private ThumbnailSpacing spacing;
-    private int columns,fillColor,titleSp,detailSp;
+    private int columns,fillColor,titleSp,detailSp,titleLines;
     private String fill;
     private boolean systemError, importError, systemAccessRequired;
     private int hiddenCount;
@@ -81,6 +81,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         shape=prefs.homeShape();
         density=prefs.homeDensity();
         titleSp=prefs.homeTitleSp();detailSp=prefs.homeDetailSp();
+        titleLines=prefs.homeThumbnailTitleLines();
         spacing=prefs.homeThumbnailSpacing();
         cardOrder=new ArrayList<>();
         listOrder=new ArrayList<>();
@@ -315,7 +316,8 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
             int ink=tiled?Color.WHITE:color(R.color.pb_text);
             int secondary=tiled?Color.WHITE:color(R.color.pb_secondary);
-            title=text(15,ink);title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+            title=tiled?new ThumbnailTitle(host):text(15,ink);
+            title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
             location=text(12,secondary);location.setEllipsize(TextUtils.TruncateAt.MIDDLE);
             count=text(12,secondary);
             fields=new LinearLayout(host);
@@ -363,6 +365,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 appliedOrder=order;
             }
             bindText(title,showName?a.title():null);
+            if(title instanceof ThumbnailTitle thumbnailTitle)thumbnailTitle.setTitleLines(titleLines);
             bindText(location,showLocation?a.location:null);
             mark=progress.get(a.key);
             itemView.setLongClickable(mark!=null || actions.hasAlbumMenu());

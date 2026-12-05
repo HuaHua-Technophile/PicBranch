@@ -56,6 +56,10 @@ final class HomeDisplayOptions {
             changed.run();
         });
         body.addView(spacing);
+        DisplayChoiceRow.thumbnailTitleLines(body,p.homeThumbnailTitleLines(),lines->{
+            p.setHomeThumbnailTitleLines(lines);
+            changed.run();
+        });
 
         DisplayChoiceRow.heading(body,"封面显示方式");
         BackgroundChoices fill=new BackgroundChoices(a,"留白填充",p::homeBackdrop,p::setHomeBackdrop,

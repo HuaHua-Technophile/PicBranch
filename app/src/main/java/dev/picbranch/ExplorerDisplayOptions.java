@@ -24,7 +24,7 @@ final class ExplorerDisplayOptions {
     private ExplorerCaption sampleLabels;
     private FrameLayout sampleFrame;
     private LinearLayout sampleTile;
-    private int titleSize,detailSize,thumbnailColumns;
+    private int titleSize,detailSize,thumbnailColumns,titleLines;
     private ThumbnailRatio thumbnailRatio;
     private DisplayDensity density;
     private ThumbnailSpacing spacing;
@@ -38,6 +38,7 @@ final class ExplorerDisplayOptions {
         titleSize=display.titleSp();
         detailSize=display.detailSp();
         thumbnailColumns=display.thumbnailColumns();
+        titleLines=display.thumbnailTitleLines();
         thumbnailRatio=display.thumbnailRatio();
         density=display.density();
         spacing=display.savedSpacing();
@@ -58,10 +59,11 @@ final class ExplorerDisplayOptions {
                     if(selected.equals(display.fields()) && fieldOrder.equals(display.fieldOrder())
                             && titleSize==display.titleSp() && detailSize==display.detailSp()
                             && includeVideos==display.includeVideos() && thumbnailColumns==display.thumbnailColumns()
+                            && titleLines==display.thumbnailTitleLines()
                             && density==display.density() && thumbnailRatio==display.thumbnailRatio()
                             && overlay==display.thumbnailOverlay() && spacing==display.savedSpacing())return;
                     display.save(selected,titleSize,detailSize,includeVideos,thumbnailColumns,density,thumbnailRatio,overlay,spacing,
-                            fieldOrder);
+                            fieldOrder,titleLines);
                     if(onChanged!=null)onChanged.run();
                 }).create();
         dialog.show();
@@ -70,6 +72,7 @@ final class ExplorerDisplayOptions {
             fieldOrder=ExplorerDisplay.DEFAULT_FIELD_ORDER;
             titleSize=ExplorerDisplay.TITLE_DEFAULT;detailSize=ExplorerDisplay.DETAIL_DEFAULT;
             thumbnailColumns=ExplorerDisplay.COLUMNS_DEFAULT;density=DisplayDensity.STANDARD;
+            titleLines=ThumbnailTitle.DEFAULT_LINES;
             thumbnailRatio=ThumbnailRatio.SQUARE;
             spacing=null;
             includeVideos=ExplorerDisplay.VIDEOS_DEFAULT;overlay=ExplorerDisplay.OVERLAY_DEFAULT;
@@ -86,6 +89,7 @@ final class ExplorerDisplayOptions {
         DisplayChoiceRow.columns(content,thumbnailColumns,count->thumbnailColumns=count);
         DisplayChoiceRow.ratios(content,thumbnailRatio,ratio->{thumbnailRatio=ratio;updatePreview();});
         DisplayChoiceRow.spacing(content,spacing==null?ExplorerDisplay.SPACING_DEFAULT:spacing,value->spacing=value);
+        DisplayChoiceRow.thumbnailTitleLines(content,titleLines,lines->{titleLines=lines;updatePreview();});
         switchRow(content,"文字叠在缩略图上",overlay,value->{overlay=value;updatePreview();});
         addThumbnailPreview(content);
 
@@ -153,8 +157,10 @@ final class ExplorerDisplayOptions {
     }
 
     private void updatePreview(){
-        String title=ExplorerRows.fileTitle("冬日海岸.webp",".webp",selected.contains(Field.NAME),selected.contains(Field.EXTENSION));
+        String title=ExplorerRows.fileTitle("冬日海岸观景路线与沿途照片记录.webp",".webp",
+                selected.contains(Field.NAME),selected.contains(Field.EXTENSION));
         sampleLabels.setTitleSize(ExplorerDisplay.thumbnailTextSp(titleSize));
+        sampleLabels.setTitleLines(titleLines);
         sampleLabels.setDetailSize(ExplorerDisplay.thumbnailTextSp(detailSize));
         int height=thumbnailRatio.heightFor(dp(108));
         if(sampleFrame.getLayoutParams().height!=height){
