@@ -123,13 +123,18 @@ final class DisplayChoiceRow {
     }
 
     static void add(LinearLayout body,String[] labels,int selected,IntFunction<Drawable> previews,IntConsumer save){
+        add(body,labels,selected,previews,save,false);
+    }
+
+    static RadioGroup add(LinearLayout body,String[] labels,int selected,IntFunction<Drawable> previews,IntConsumer save,
+                          boolean separateFocus){
         Context context=body.getContext();
         RadioGroup row=new RadioGroup(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         boolean compact=previews==null;
         int[] ids=new int[labels.length];
         for(int i=0;i<labels.length;i++){
-            RadioButton button=compact?compactChoice(context,false):choice(context,false);
+            RadioButton button=compact?compactChoice(context,separateFocus):choice(context,separateFocus);
             ids[i]=View.generateViewId();
             button.setId(ids[i]);
             button.setText(labels[i].replace('，','\n'));
@@ -148,6 +153,7 @@ final class DisplayChoiceRow {
             for(int i=0;i<ids.length;i++)if(ids[i]==id){save.accept(i);return;}
         });
         body.addView(row,-1,-2);
+        return row;
     }
 
     private static RadioButton choice(Context context,boolean separateFocus){

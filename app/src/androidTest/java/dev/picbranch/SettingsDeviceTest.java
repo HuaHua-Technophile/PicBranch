@@ -8,6 +8,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.ListView;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -26,6 +28,50 @@ import org.junit.runner.RunWith;
 @SdkSuppress(minSdkVersion = 29)
 public class SettingsDeviceTest {
     @org.junit.Rule public final dev.picbranch.DisplayPrefsRule displayPrefs = new dev.picbranch.DisplayPrefsRule();
+    @Test public void shortChoicesAreDirectSearchableAndSyncWithPreferences()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            screen.onActivity(a->{
+                Prefs prefs=new Prefs(a);
+                View root=a.getWindow().getDecorView();
+                RadioButton home=option(root,"位置索引"),explorer=option(root,"文件列表"),landscape=option(root,"固定横屏");
+                assertSame(option(root,"缩略图画册").getParent(),home.getParent());
+                assertSame(option(root,"缩略图网格").getParent(),explorer.getParent());
+                assertEquals(3,((RadioGroup)landscape.getParent()).getChildCount());
+                home.performClick();explorer.performClick();
+                assertTrue(home.isChecked() && explorer.isChecked());
+                assertEquals("directories",prefs.home());assertEquals("list",prefs.explorerGrid());
+                SettingsPanel panel=(SettingsPanel)find(root,v->v instanceof SettingsPanel);
+                panel.search("固定横屏");
+                assertTrue(landscape.isShown());
+                assertTrue(option(root,"跟随系统").isShown());
+                assertFalse(home.isShown());
+                int settingsOrientation=a.getRequestedOrientation();
+                landscape.performClick();
+                assertEquals("landscape",prefs.orientation());
+                assertTrue(landscape.isChecked());
+                assertEquals(settingsOrientation,a.getRequestedOrientation());
+                panel.search("");
+                // The album toolbar can update the same preference while the settings view is attached.
+                prefs.setHome("albums");
+                assertFalse(home.isChecked());
+                assertTrue(option(root,"缩略图画册").isChecked());
+            });
+            screen.recreate();
+            screen.onActivity(a->{
+                View root=a.getWindow().getDecorView();
+                assertTrue(option(root,"文件列表").isChecked());
+                assertTrue(option(root,"固定横屏").isChecked());
+            });
+        }
+    }
+
+    private static RadioButton option(View root,String name){
+        View view=find(root,v->v instanceof RadioButton b && name.contentEquals(b.getText()));
+        assertNotNull(name,view);
+        return (RadioButton)view;
+    }
+
     @Test public void modeChoicesSaveAndAdjustmentsResetOnScreen() throws Exception {
         Context c=ApplicationProvider.getApplicationContext();
         Prefs p=new Prefs(c);

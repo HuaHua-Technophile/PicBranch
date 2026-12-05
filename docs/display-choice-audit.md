@@ -10,9 +10,10 @@
 
 ## 其他可减少点按的地方
 
+首页视图、资源管理器视图和看图时的屏幕方向已经平铺到设置页。可搜索选项名称，并在同组内直接点选。
+
 | 优先级 | 位置 | 建议 |
 | --- | --- | --- |
-| 高 | [首页视图、资源管理器视图、屏幕方向](../app/src/main/java/dev/picbranch/SettingsPanel.java) | 分别平铺 2、2、3 个短选项。视图切换与各自页面使用同样的命名。 |
 | 中 | [主题](../app/src/main/java/dev/picbranch/SettingsPanel.java) | 把 4 种主题就地展示，选中后预览。 |
 | 中 | [分页转场和随机后退](../app/src/main/java/dev/picbranch/ui/ReaderSettings.java) | 分别直接展示 4 项和 2 项。 |
 | 低 | [扫描并发数](../app/src/main/java/dev/picbranch/SettingsPanel.java)、[基础滤镜和缩放采样](../app/src/main/java/dev/picbranch/render/RenderSettings.java) | 选项少，可以考虑平铺。先在高级设置区确认术语的可读性和纵向占用。 |

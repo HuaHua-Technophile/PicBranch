@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.Drawable;
@@ -19,6 +20,7 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -50,6 +52,8 @@ final class SettingsPanel extends ScrollView {
     private boolean pendingRestore;
     private boolean restoringScroll;
     private final List<Section> sections=new ArrayList<>();
+    private final List<Runnable> inlineSelections=new ArrayList<>(3);
+    private final SharedPreferences.OnSharedPreferenceChangeListener displayChanged=(prefs,key)->refreshInlineSelections();
     private final TextView noMatches;
     private SearchQuery query=new SearchQuery("");
     private Section currentSection;
@@ -78,6 +82,8 @@ final class SettingsPanel extends ScrollView {
     @Override protected void onAttachedToWindow(){
         super.onAttachedToWindow();
         host.getSharedPreferences("interface-font",Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(fontChanged);
+        prefs.listen(displayChanged);
+        refreshInlineSelections();
         fontLabel();
         background.listen(backgroundChanged);
         refreshBackground();
@@ -85,6 +91,7 @@ final class SettingsPanel extends ScrollView {
     @Override protected void onDetachedFromWindow(){
         background.unlisten(backgroundChanged);
         host.getSharedPreferences("interface-font",Context.MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(fontChanged);
+        prefs.unlisten(displayChanged);
         if(activeDialog!=null)activeDialog.dismiss();
         super.onDetachedFromWindow();
     }
@@ -130,15 +137,15 @@ final class SettingsPanel extends ScrollView {
         searchable(backgroundRow,BACKGROUND_TITLE,"壁纸","更换图片");
         if(BACKGROUND_TITLE.equals(restore))reopen=backgroundRow;
         section("浏览");
-        choice(body,"首页视图",Prefs.HOME,new String[]{"缩略图画册","位置索引"},prefs::home,value->{
+        inlineChoice("首页视图",Prefs.HOME,new String[]{"缩略图画册","位置索引"},prefs::home,value->{
             prefs.setHome(value);homeChanged.run();
-        },restore,0,i->SettingsIllustrations.layout(host,i==0));
+        },i->SettingsIllustrations.layout(host,i==0));
         panel("首页显示",()->HomeDisplayOptions.show(host,prefs,homeChanged),restore,
                 "画册封面","封面显示方式","封面比例",DisplayChoiceRow.GRID_COLUMNS,DisplayChoiceRow.GRID_RATIO,
                 DisplayChoiceRow.GRID_SPACING,DisplayFieldOptions.TITLE_LINES_LABEL,"名称行数","留白填充","透明","透出背景",
                 "显示密度","字号","阅读进度","显示位置","显示张数");
-        choice(body,"资源管理器视图",Prefs.GRID,new String[]{"缩略图网格","文件列表"},prefs::explorerGrid,
-                prefs::setExplorerGrid,restore,0,i->SettingsIllustrations.layout(host,i==0));
+        inlineChoice("资源管理器视图",Prefs.GRID,new String[]{"缩略图网格","文件列表"},prefs::explorerGrid,
+                prefs::setExplorerGrid,i->SettingsIllustrations.layout(host,i==0));
         panel(ExplorerDisplayOptions.TITLE,()->ExplorerDisplayOptions.show(host,null),restore,
                 "文件管理","缩略图列数","缩略图比例",DisplayChoiceRow.GRID_COLUMNS,DisplayChoiceRow.GRID_RATIO,
                 DisplayChoiceRow.GRID_SPACING,DisplayFieldOptions.TITLE_LINES_LABEL,"名称行数","文字叠在缩略图上",
@@ -148,8 +155,8 @@ final class SettingsPanel extends ScrollView {
         panel("阅读与导航",()->ReaderSettings.show(host,new ReaderOptions(host),this::syncShortcut),restore,
                 "胶片带","进度条","分页","阅读排版","横向连续","纵向连续","手势","幻灯片","随机");
         defaultZoom(restore);
-        choice("屏幕方向",Prefs.ORIENTATION,new String[]{"跟随系统","固定竖屏","固定横屏"},
-                prefs::orientation,prefs::setOrientation,restore,0);
+        inlineChoice("屏幕方向",Prefs.ORIENTATION,new String[]{"跟随系统","固定竖屏","固定横屏"},
+                prefs::orientation,prefs::setOrientation,null);
         ReaderOptions navigation=new ReaderOptions(host);
         tapShortcut=toggle("点按两侧翻页","sides".equals(navigation.single()),v->{
             if(syncingShortcut)return;
@@ -435,6 +442,33 @@ final class SettingsPanel extends ScrollView {
         currentSection.rows.add(new Setting(row,title,String.join(" ",keywords)));
     }
 
+    private void inlineChoice(String title,String[] codes,String[] names,Supplier<String> get,
+                              Consumer<String> set,IntFunction<Drawable> previews){
+        LinearLayout card=column(host);
+        card.setPadding(dp(host,12),0,dp(host,12),dp(host,8));
+        card.setBackground(GlassPane.panel(card,12));
+        LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(MATCH,WRAP);
+        layout.bottomMargin=dp(host,4);
+        body.addView(card,layout);
+        DisplayChoiceRow.heading(card,title);
+        List<String> values=Arrays.asList(codes);
+        RadioGroup options=DisplayChoiceRow.add(card,names,values.indexOf(get.get()),previews,index->{
+            if(!codes[index].equals(get.get()))set.accept(codes[index]);
+        },true);
+        for(int i=0;i<names.length;i++){
+            View option=options.getChildAt(i);
+            option.setContentDescription(title+"，"+names[i]);
+            if(previews!=null)option.getLayoutParams().height=MATCH;
+        }
+        inlineSelections.add(()->{
+            int index=values.indexOf(get.get());
+            if(index>=0)options.check(options.getChildAt(index).getId());
+        });
+        searchable(card,title,names);
+    }
+
+    private void refreshInlineSelections(){for(Runnable selection:inlineSelections)selection.run();}
+
     private void defaultZoom(String restore){
         String name=DefaultZoomChoice.TITLE;
         LinearLayout line=row(label(host,name,16,R.color.pb_text));
@@ -453,10 +487,6 @@ final class SettingsPanel extends ScrollView {
     }
     private void choice(LinearLayout group,String name,String[] codes,String[] names,Supplier<String> get,
                         Consumer<String> set,String restore,int defaultIndex) {
-        choice(group,name,codes,names,get,set,restore,defaultIndex,null);
-    }
-    private void choice(LinearLayout group,String name,String[] codes,String[] names,Supplier<String> get,
-                        Consumer<String> set,String restore,int defaultIndex,IntFunction<Drawable> previews) {
         LinearLayout line=row(group,label(host,name,16,R.color.pb_text));
         searchable(line,name,names);
         TextView current=label(host,"",14,R.color.pb_secondary);
@@ -464,7 +494,7 @@ final class SettingsPanel extends ScrollView {
         current.setText(names[Arrays.asList(codes).indexOf(get.get())]);
         java.util.function.IntConsumer choose=index->{set.accept(codes[index]);current.setText(names[index]);};
         line.setOnClickListener(v->showChoice(name,DialogChoice.create(host,name,names,
-                Arrays.asList(codes).indexOf(get.get()),defaultIndex,choose,previews)));
+                Arrays.asList(codes).indexOf(get.get()),defaultIndex,choose,null)));
         if (name.equals(restore)) reopen=line;
     }
 

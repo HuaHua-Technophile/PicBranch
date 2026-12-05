@@ -55,6 +55,9 @@ public final class Prefs {
         rotations = app.getSharedPreferences("image-rotations",Context.MODE_PRIVATE);
     }
 
+    void listen(SharedPreferences.OnSharedPreferenceChangeListener listener){settings.registerOnSharedPreferenceChangeListener(listener);}
+    void unlisten(SharedPreferences.OnSharedPreferenceChangeListener listener){settings.unregisterOnSharedPreferenceChangeListener(listener);}
+
     public String home() { return option("home",HOME); }
     boolean groupHistoryByAlbum(){return settings.getBoolean("groupHistoryByAlbum",false);}
     void setGroupHistoryByAlbum(boolean grouped){settings.edit().putBoolean("groupHistoryByAlbum",grouped).apply();}

@@ -49,6 +49,8 @@
 
 [系统相册排序](docs/media/home-album-sort.webp) · [自定义相册排序](docs/media/home-custom-sort.webp) · [选择清除历史时段](docs/media/history-clear.webp) · [设置](docs/media/settings.webp) · [自定义背景与玻璃栏](docs/media/glass-wallpaper.webp)
 
+「首页视图」「资源管理器视图」和「屏幕方向」可在设置里直接点选。[平铺设置实机图](docs/media/settings.webp)
+
 [系统相册列表](docs/media/home-list-system.webp) · [自定义相册列表](docs/media/home-list-custom.webp) · [列表字段](docs/media/home-list-fields.webp) · [三档密度实机对比](docs/media/display-density.webp)
 
 系统相册、自定义相册、看图历史、设置都可从顶栏搜索。相册页查名称和位置，历史查照片名或相册名，设置查选项、分组及常用关键词。
