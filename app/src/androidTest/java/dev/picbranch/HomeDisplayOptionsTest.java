@@ -42,6 +42,7 @@ public final class HomeDisplayOptionsTest {
         c.getSharedPreferences("display-preferences",Context.MODE_PRIVATE).edit().putString("fit","original").commit();
         assertEquals("contain",p.fit());
         assertEquals("contain",c.getSharedPreferences("display-preferences",0).getString("fit",""));
+        DisplayDensity explorerDensity=new ExplorerDisplay(c).density();
         DeviceUi.foreground();
         try(ActivityScenario<MainActivity> home=ActivityScenario.launch(new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))){
             home.onActivity(HomeDisplayOptionsTest::openFromToolbar);
@@ -53,8 +54,17 @@ public final class HomeDisplayOptionsTest {
                 assertTrue(checked("标准"));
                 assertEquals(ThumbnailSpacing.STANDARD,p.homeThumbnailSpacing());
                 toggle("无（1 px）");assertEquals(ThumbnailSpacing.NONE,p.homeThumbnailSpacing());
-                DisplayDensity explorerDensity=new ExplorerDisplay(a).density();
+                toggle("详细信息");
+            });
+            await(home,"显示列表密度选项",a->inDialog("宽松")!=null);
+            home.onActivity(a->{
                 toggle("宽松");assertEquals(DisplayDensity.ROOMY,p.homeDensity());
+                toggle("缩略图");
+            });
+            await(home,"切回缩略图设置",a->inDialog("4 列")!=null);
+            home.onActivity(a->{
+                RecyclerView list=(RecyclerView)named(a.getWindow().getDecorView(),"首页相册");
+                GridLayoutManager layout=(GridLayoutManager)list.getLayoutManager();
                 assertEquals(ThumbnailSpacing.NONE,p.homeThumbnailSpacing());
                 assertEquals(explorerDensity,new ExplorerDisplay(a).density());
                 for(String name:new String[]{"2 列","3 列","4 列","1:1","3:4","2:3","等比填满，裁剪边缘","等比完整显示，不裁剪"})
@@ -103,7 +113,7 @@ public final class HomeDisplayOptionsTest {
             home.recreate();dialog(home);
             home.onActivity(a->{
                 assertTrue(checked("等比完整显示，不裁剪"));
-                assertTrue(checked("宽松"));
+                assertEquals(DisplayDensity.ROOMY,p.homeDensity());
                 assertTrue(checked("4 列"));assertTrue(checked("3:4"));
                 assertTrue(inDialog("留白填充，透出背景").isSelected());
             });
@@ -129,7 +139,7 @@ public final class HomeDisplayOptionsTest {
     @Test public void homeAndExplorerUseIdenticalThumbnailPreviews()throws Exception{
         DeviceUi.foreground();
         try(ActivityScenario<MainActivity> home=ActivityScenario.launch(MainActivity.class)){
-            String[] labels={"2 列","3 列","4 列","1:1","3:4","2:3","紧凑","标准","宽松","无（1 px）","极窄","较窄"};
+            String[] labels={"2 列","3 列","4 列","1:1","3:4","2:3","标准","无（1 px）","极窄","较窄"};
             Bitmap[] expected=new Bitmap[labels.length];
             AlertDialog[] panel=new AlertDialog[1];
             home.onActivity(a->panel[0]=HomeDisplayOptions.show(a,new Prefs(a),()->{}));
@@ -197,19 +207,30 @@ public final class HomeDisplayOptionsTest {
                 RadioButton option=previewOption(panel[0],"22 sp");
                 return option!=null && option.isLaidOut();
             });
+            int explorerTitle=new ExplorerDisplay(InstrumentationRegistry.getInstrumentation().getTargetContext()).titleSp();
             home.onActivity(a->{
                 checkTextPresets(panel[0]);
                 Prefs prefs=new Prefs(a);
-                int explorerTitle=new ExplorerDisplay(a).titleSp();
                 previewOption(panel[0],"22 sp").performClick();
                 previewOption(panel[0],"10 sp").performClick();
-                assertEquals(22,prefs.homeTitleSp());
-                assertEquals(10,prefs.homeDetailSp());
+                assertEquals(new DisplayFonts.Size(22,10),prefs.homeFonts().thumbnails());
+                assertEquals(DisplayFonts.DEFAULT.list(),prefs.homeFonts().list());
+                previewOption(panel[0],"详细信息").performClick();
+                assertNull(previewOption(panel[0],"2 列"));
+            });
+            await(home,"首页列表字号预设",a->previewOption(panel[0],"12 sp")!=null);
+            home.onActivity(a->{
+                Prefs prefs=new Prefs(a);
+                previewOption(panel[0],"12 sp").performClick();
+                assertEquals(new DisplayFonts.Size(12,12),prefs.homeFonts().list());
+                assertEquals(new DisplayFonts.Size(22,10),prefs.homeFonts().thumbnails());
                 assertEquals(explorerTitle,new ExplorerDisplay(a).titleSp());
                 panel[0].dismiss();
                 panel[0]=ExplorerDisplayOptions.show(a,null);
             });
             await(home,"二级字号预设",a->previewOption(panel[0],"22 sp")!=null);
+            home.onActivity(a->previewOption(panel[0],"详细信息").performClick());
+            await(home,"二级列表密度选项",a->previewOption(panel[0],"宽松")!=null);
             for(DisplayDensity density:DisplayDensity.values()){
                 home.onActivity(a->{
                     var choices=(ViewGroup)previewOption(panel[0],"宽松").getParent();
@@ -223,11 +244,17 @@ public final class HomeDisplayOptionsTest {
                 });
                 home.onActivity(a->{
                     checkTextPresets(panel[0]);
-                    var gaps=(ViewGroup)previewOption(panel[0],ThumbnailSpacing.NONE.label).getParent();
-                    assertTrue(((RadioButton)gaps.getChildAt(new ExplorerDisplay(a).thumbnailSpacing().ordinal())).isChecked());
+                    assertNull(previewOption(panel[0],ThumbnailSpacing.NONE.label));
                 });
             }
-            home.onActivity(a->panel[0].dismiss());
+            home.onActivity(a->previewOption(panel[0],"缩略图").performClick());
+            await(home,"二级缩略图间距选项",a->previewOption(panel[0],ThumbnailSpacing.NONE.label)!=null);
+            home.onActivity(a->{
+                assertNull(previewOption(panel[0],"宽松"));
+                var gaps=(ViewGroup)previewOption(panel[0],ThumbnailSpacing.NONE.label).getParent();
+                assertTrue(((RadioButton)gaps.getChildAt(new ExplorerDisplay(a).thumbnailSpacing().ordinal())).isChecked());
+                panel[0].dismiss();
+            });
         }
     }
 

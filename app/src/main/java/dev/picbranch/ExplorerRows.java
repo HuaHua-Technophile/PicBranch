@@ -39,7 +39,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     private boolean listMode,showLocations,thumbnailOverlay=ExplorerDisplay.OVERLAY_DEFAULT;
     private boolean showFileName=true,showExtension;
     private List<ExplorerDisplay.Field> fields=List.of();
-    private int titleSp=ExplorerDisplay.TITLE_DEFAULT,detailSp=ExplorerDisplay.DETAIL_DEFAULT;
+    private DisplayFonts fonts=DisplayFonts.DEFAULT;
     private int titleLines=ThumbnailTitle.DEFAULT_LINES;
     private DisplayDensity density=DisplayDensity.STANDARD;
     private ThumbnailRatio thumbnailRatio=ThumbnailRatio.SQUARE;
@@ -74,17 +74,18 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     void displayOptions(ExplorerDisplay display,DisplayDensity density,ThumbnailRatio ratio,ThumbnailSpacing spacing){
         var selected=display.fields();
         var visible=display.visibleFieldOrder(selected);
-        int titleSp=display.titleSp(),detailSp=display.detailSp();
+        DisplayFonts nextFonts=display.fonts();
         int lines=display.thumbnailTitleLines();
         boolean overlay=display.thumbnailOverlay(),fileName=selected.contains(Field.NAME);
         boolean extension=selected.contains(Field.EXTENSION);
-        boolean styleChanged=!fields.equals(visible) || this.titleSp!=titleSp || this.detailSp!=detailSp
+        boolean styleChanged=!fields.equals(visible) || !fonts.forMode(!listMode).equals(nextFonts.forMode(!listMode))
                 || thumbnailRatio!=ratio || thumbnailSpacing!=spacing || thumbnailOverlay!=overlay
                 || showFileName!=fileName || showExtension!=extension;
         boolean linesChanged=titleLines!=lines;
         boolean densityChanged=this.density!=density;
+        fonts=nextFonts;
         if(!styleChanged && !linesChanged && !densityChanged)return;
-        fields=List.copyOf(visible);this.titleSp=titleSp;this.detailSp=detailSp;
+        fields=List.copyOf(visible);
         titleLines=lines;
         showFileName=fileName;showExtension=extension;
         this.density=density;thumbnailRatio=ratio;thumbnailSpacing=spacing;thumbnailOverlay=overlay;
@@ -193,8 +194,9 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             badgePosition.setMarginEnd(dp(line?2:5));
             badgePosition.topMargin=dp(line?2:5);
             preview.addView(videoBadge,badgePosition);
-            appliedTitleSp=textSp(titleSp,line);
-            appliedDetailSp=textSp(detailSp,line);
+            DisplayFonts.Size size=fonts.forMode(!line);
+            appliedTitleSp=textSp(size.title(),line);
+            appliedDetailSp=textSp(size.detail(),line);
             labels=new ExplorerCaption(host,line,appliedTitleSp,appliedDetailSp);
             labels.setPaddingRelative(dp(line?density.labelGapDp:2),dp(line?0:5),dp(2),0);
             labels.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
@@ -303,7 +305,8 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
                 icon.setImageDrawable(null);
                 return;
             }
-            int effectiveTitle=textSp(titleSp,tile.line),effectiveDetail=textSp(detailSp,tile.line);
+            DisplayFonts.Size size=fonts.forMode(!tile.line);
+            int effectiveTitle=textSp(size.title(),tile.line),effectiveDetail=textSp(size.detail(),tile.line);
             if(appliedTitleSp!=effectiveTitle){appliedTitleSp=effectiveTitle;labels.setTitleSize(effectiveTitle);}
             if(appliedDetailSp!=effectiveDetail){
                 appliedDetailSp=effectiveDetail;labels.setDetailSize(effectiveDetail);

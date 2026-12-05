@@ -258,7 +258,8 @@ public final class ExplorerNavigationTest {
     @Test public void directoryShowsFilesWhileVideoTraversalAndMetadataAreOptional() throws Exception {
         ExplorerDisplay display=new ExplorerDisplay(ctx);
         Set<ExplorerDisplay.Field> priorFields=display.fields();
-        int priorTitle=display.titleSp(),priorDetails=display.detailSp(),priorColumns=display.thumbnailColumns();
+        DisplayFonts priorFonts=display.fonts();
+        int priorColumns=display.thumbnailColumns();
         DisplayDensity priorDensity=display.density();
         ThumbnailRatio priorRatio=display.thumbnailRatio();
         boolean priorVideos=display.includeVideos();
@@ -323,22 +324,29 @@ public final class ExplorerNavigationTest {
                     assertEquals(initialOrder,display.fieldOrder());
                     screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
                     await(screen,"遍历显示设置可编辑",a->dialogText("画册显示视频") instanceof Switch &&
-                            dialogText("应用")!=null && dialogText("4 列")!=null && dialogText("紧凑")!=null);
+                            dialogText("应用")!=null && dialogText("紧凑")!=null);
                     moveFieldUp(screen,"所在目录");
                     screen.onActivity(a->{
                         Switch videos=(Switch)dialogText("画册显示视频");
                         assertFalse(videos.isChecked());videos.setChecked(true);
+                        var density=(android.widget.RadioButton)dialogText("紧凑");
+                        density.performClick();
+                        assertTrue("选中紧凑详情密度",density.isChecked());
+                        assertNull(dialogText("4 列"));
+                        displayMode("缩略图");
+                    });
+                    await(screen,"缩略图选项已装载",a->dialogText("4 列") instanceof android.widget.RadioButton);
+                    screen.onActivity(a->{
                         var columns=(android.widget.RadioButton)dialogText("4 列");
                         columns.performClick();
                         assertTrue("选中四列缩略图",columns.isChecked());
                         var ratio=(android.widget.RadioButton)dialogText("3:4");
                         ratio.performClick();
                         assertTrue("选中 3:4",ratio.isChecked());
-                        var density=(android.widget.RadioButton)dialogText("紧凑");
-                        density.performClick();
-                        assertTrue("选中紧凑详情密度",density.isChecked());
-                        assertTrue(dialogText("应用").performClick());
+                        displayMode("详细信息");
                     });
+                    await(screen,"回到列表密度选项",a->dialogText("紧凑") instanceof android.widget.RadioButton);
+                    screen.onActivity(a->assertTrue(dialogText("应用").performClick()));
                     await(screen,"开启后同一范围混显视频",a->recycler(a).getAdapter().getItemCount()==3 &&
                             action(a,"遍历媒体")!=null && action(a,"短片.mp4，视频，位置：当前文件夹")!=null &&
                             action(a,"深层.mp4，视频，位置：子目录")!=null && action(a,"说明.txt，文本文档")==null);
@@ -360,7 +368,9 @@ public final class ExplorerNavigationTest {
                                 && icon.getHeight()==icon.getWidth() && name!=null && textSizeIs(name,17)
                                 && ((View)name.getParent()).getPaddingStart()==toDp(tile,DisplayDensity.COMPACT.labelGapDp);
                     });
-                    screen.onActivity(a->assertTrue(action(a,"切换为缩略图").performClick()));
+                    screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
+                    await(screen,"从设置切换实际视图",a->dialogText("缩略图") instanceof android.widget.RadioButton);
+                    screen.onActivity(a->{displayMode("缩略图");assertTrue(dialogText("应用").performClick());});
                     await(screen,"四列缩略图按 3:4 显示",a->((GridLayoutManager)recycler(a).getLayoutManager()).getSpanCount()==4
                             && hasThumbnailRatio(a,ThumbnailRatio.CLASSIC) && gridStyle(a,"风景.png",ThumbnailSpacing.NONE,16));
                     screen.onActivity(a->{
@@ -378,7 +388,12 @@ public final class ExplorerNavigationTest {
                         var ratio=(android.widget.RadioButton)dialogText("2:3");
                         ratio.performClick();
                         assertTrue("选中 2:3",ratio.isChecked());
+                        displayMode("详细信息");
+                    });
+                    await(screen,"列表密度已装载",a->dialogText("宽松") instanceof android.widget.RadioButton);
+                    screen.onActivity(a->{
                         ((android.widget.RadioButton)dialogText("宽松")).performClick();
+                        displayMode("缩略图");
                         assertTrue(dialogText("应用").performClick());
                     });
                     await(screen,"列表宽松模式独立于缩略图字号和间距",a->hasThumbnailRatio(a,ThumbnailRatio.PORTRAIT)
@@ -463,7 +478,14 @@ public final class ExplorerNavigationTest {
                     assertEquals(1,display.thumbnailTitleLines());
                 }
             }finally{db.clear(key);}
-        }finally{display.save(priorFields,priorTitle,priorDetails,priorVideos,priorColumns,priorDensity,priorRatio,priorOverlay,priorSpacing,priorOrder,priorTitleLines);}
+        }finally{display.save(priorFields,priorFonts,priorVideos,priorColumns,priorDensity,priorRatio,priorOverlay,priorSpacing,priorOrder,priorTitleLines);}
+    }
+
+    private static void displayMode(String label){
+        var mode=(android.widget.RadioButton)dialogText(label);
+        assertNotNull(mode);
+        mode.performClick();
+        assertTrue(mode.isChecked());
     }
 
     private static void showFieldRows(ActivityScenario<ExplorerActivity> screen){

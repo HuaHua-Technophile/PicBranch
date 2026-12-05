@@ -79,7 +79,8 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         columns=prefs.homeColumns();
         shape=prefs.homeShape();
         density=prefs.homeDensity();
-        titleSp=prefs.homeTitleSp();detailSp=prefs.homeDetailSp();
+        DisplayFonts.Size font=prefs.homeFonts().forMode(grid);
+        titleSp=font.title();detailSp=font.detail();
         titleLines=prefs.homeThumbnailTitleLines();
         spacing=prefs.homeThumbnailSpacing();
         cardOrder=new ArrayList<>();

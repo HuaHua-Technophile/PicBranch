@@ -332,6 +332,7 @@ public final class ExplorerActivity extends BranchActivity {
         ExplorerDisplayOptions.show(this,()->{
             if(isDestroyed() || isFinishing())return;
             remember();
+            applyViewMode(prefs.explorerGrid().equals("list"));
             if(syncDisplay()){locationChanged();return;}
             chrome();
             if(rows.size()>0)restoreAfterLayout(anchor().position,anchor().offset);
@@ -344,13 +345,7 @@ public final class ExplorerActivity extends BranchActivity {
         boolean media=key.startsWith("media.");
         if(media || catalog.state(key)==null || !visited){catalog.enter(key);visited=true;}
         boolean preferredList=prefs.explorerGrid().equals("list");
-        if(listMode!=preferredList){
-            anchor().offset=0;
-            listMode=preferredList;layout.setSpanCount(columns());adapter.listMode(listMode);
-            thumbnailEdges.configure(files,listMode?null:thumbnailSpacing);
-            updateFilePadding(files.getPaddingTop());
-        }
-        else adapter.notifyDataSetChanged();
+        if(!applyViewMode(preferredList))adapter.notifyDataSetChanged();
         chrome();readDirectory();
     }
     private boolean visited;
@@ -635,11 +630,21 @@ public final class ExplorerActivity extends BranchActivity {
             files.setPadding(side,top,side,bottom);
     }
     private void toggleMode(){
-        remember();listMode=!listMode;prefs.setExplorerGrid(listMode?"list":"grid");
+        remember();
+        prefs.setExplorerGrid(listMode?"grid":"list");
+        applyViewMode(!listMode);
+        chrome();
+        if(rows.size()>0)restoreAfterLayout(anchor().position,anchor().offset);
+    }
+
+    private boolean applyViewMode(boolean nextList){
+        if(nextList==listMode)return false;
+        listMode=nextList;
+        anchor().offset=0;
         layout.setSpanCount(columns());adapter.listMode(listMode);
         thumbnailEdges.configure(files,listMode?null:thumbnailSpacing);
-        updateFilePadding(files.getPaddingTop());chrome();
-        if(rows.size()>0)restoreAfterLayout(anchor().position,0);
+        updateFilePadding(files.getPaddingTop());
+        return true;
     }
     private void chrome(){
         List<String> crumbs=new ArrayList<>(trail.size());

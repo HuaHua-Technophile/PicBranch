@@ -3,17 +3,35 @@ package dev.picbranch;
 import android.app.Activity;
 import android.view.View;
 import dev.picbranch.Prefs.HomeField;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Supplies the album fields and reading progress toggle to the shared checklist. */
 final class HomeFieldOptions extends DisplayFieldOptions<HomeField> {
-    HomeFieldOptions(Activity host,View header,Prefs prefs,Runnable changed,int pad){
-        super(host,header,prefs.homeFieldOrder(),HomeFieldOptions::fieldText,
+    HomeFieldOptions(Activity host,View header,Prefs prefs,boolean grid,Runnable changed,int pad){
+        super(host,header,visibleOrder(prefs,grid),HomeFieldOptions::fieldText,
                 field->field==HomeField.COUNT?new Supplement("显示阅读进度",prefs::homeShowLast,on->{
                     prefs.setHomeShowLast(on);changed.run();
-                }):null,HomeField.NAME,new TitleLines(prefs::homeThumbnailTitleLines,lines->{
+                }):null,grid?HomeField.NAME:null,grid?new TitleLines(prefs::homeThumbnailTitleLines,lines->{
                     prefs.setHomeThumbnailTitleLines(lines);changed.run();
-                }),prefs::homeShows,(field,on)->{prefs.setHomeShows(field,on);changed.run();},
-                order->{prefs.setHomeFieldOrder(order);changed.run();},pad);
+                }):null,prefs::homeShows,(field,on)->{prefs.setHomeShows(field,on);changed.run();},
+                order->{prefs.setHomeFieldOrder(mergeOrder(prefs,grid,order));changed.run();},pad);
+    }
+
+    static List<HomeField> visibleOrder(Prefs prefs,boolean grid){
+        List<HomeField> order=prefs.homeFieldOrder();
+        if(!grid)return order;
+        List<HomeField> visible=new ArrayList<>();
+        for(HomeField field:order)if(!field.listOnly)visible.add(field);
+        return visible;
+    }
+
+    private static List<HomeField> mergeOrder(Prefs prefs,boolean grid,List<HomeField> visible){
+        if(!grid)return visible;
+        var next=visible.iterator();
+        List<HomeField> order=new ArrayList<>();
+        for(HomeField field:prefs.homeFieldOrder())order.add(field.listOnly?field:next.next());
+        return order;
     }
 
     private static FieldText fieldText(HomeField field){

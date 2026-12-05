@@ -14,6 +14,36 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public final class ExplorerDisplayTest {
+    @Test public void migratesSharedSizesIntoFourIndependentModes(){
+        Context base=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        String name="mode-fonts-"+UUID.randomUUID();
+        Context context=new ContextWrapper(base){
+            @Override public Context getApplicationContext(){return this;}
+            @Override public SharedPreferences getSharedPreferences(String ignored,int mode){return base.getSharedPreferences(name,mode);}
+        };
+        try{
+            var saved=context.getSharedPreferences(name,0);
+            saved.edit().putInt("homeTitleSp",18).putInt("homeDetailSp",15).putInt("titleSize",14).putInt("detailSize",11).apply();
+            Prefs home=new Prefs(context);
+            ExplorerDisplay explorer=new ExplorerDisplay(context);
+            assertEquals(new DisplayFonts.Size(18,15),home.homeFonts().thumbnails());
+            assertEquals(home.homeFonts().thumbnails(),home.homeFonts().list());
+            assertEquals(new DisplayFonts.Size(14,11),explorer.fonts().list());
+            assertEquals(explorer.fonts().list(),explorer.fonts().thumbnails());
+            home.setHomeFonts(false,new DisplayFonts.Size(22,18));
+            assertEquals(new DisplayFonts.Size(18,15),home.homeFonts().thumbnails());
+            home.setHomeFonts(true,new DisplayFonts.Size(12,10));
+            var fonts=new DisplayFonts(new DisplayFonts.Size(18,11),new DisplayFonts.Size(15,12));
+            explorer.save(explorer.fields(),fonts,false,3,DisplayDensity.STANDARD,ThumbnailRatio.SQUARE,true,null,
+                    explorer.fieldOrder(),1);
+            assertEquals(new DisplayFonts(new DisplayFonts.Size(12,10),new DisplayFonts.Size(22,18)),new Prefs(context).homeFonts());
+            assertEquals(fonts,new ExplorerDisplay(context).fonts());
+            home.resetHomeDisplay();
+            assertEquals(DisplayFonts.DEFAULT,home.homeFonts());
+            assertEquals(fonts,explorer.fonts());
+        }finally{base.deleteSharedPreferences(name);}
+    }
+
     @Test public void historyDatePickerShowsTwoDigitsButKeepsTheSelectedYear(){
         var instrumentation=InstrumentationRegistry.getInstrumentation();
         instrumentation.runOnMainSync(()->{

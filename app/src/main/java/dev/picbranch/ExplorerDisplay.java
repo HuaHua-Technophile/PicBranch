@@ -55,8 +55,9 @@ public final class ExplorerDisplay {
         return order;
     }
 
-    public int titleSp(){return DisplayTextSize.NAME.clamp(settings.getInt(TITLE_SIZE,TITLE_DEFAULT));}
-    public int detailSp(){return DisplayTextSize.DETAIL.clamp(settings.getInt(DETAIL_SIZE,DETAIL_DEFAULT));}
+    DisplayFonts fonts(){return DisplayFonts.read(settings,TITLE_SIZE,DETAIL_SIZE);}
+    public int titleSp(){return fonts().list().title();}
+    public int detailSp(){return fonts().list().detail();}
     public boolean includeVideos(){return settings.getBoolean(VIDEOS,VIDEOS_DEFAULT);}
     boolean thumbnailOverlay(){return settings.getBoolean(OVERLAY,OVERLAY_DEFAULT);}
     int thumbnailTitleLines(){
@@ -96,10 +97,14 @@ public final class ExplorerDisplay {
     }
     void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos,int columns,DisplayDensity density,ThumbnailRatio ratio,
               boolean overlay,ThumbnailSpacing spacing,List<Field> fieldOrder,int titleLines){
+        var size=new DisplayFonts.Size(titleSp,detailSp);
+        save(fields,new DisplayFonts(size,size),includeVideos,columns,density,ratio,overlay,spacing,fieldOrder,titleLines);
+    }
+    void save(Set<Field> fields,DisplayFonts fonts,boolean includeVideos,int columns,DisplayDensity density,ThumbnailRatio ratio,
+              boolean overlay,ThumbnailSpacing spacing,List<Field> fieldOrder,int titleLines){
         int mask=0;
         for(Field field:fields)mask|=field.bit;
-        settings.edit().putInt(FIELDS,mask).putInt(TITLE_SIZE,DisplayTextSize.NAME.clamp(titleSp))
-                .putInt(DETAIL_SIZE,DisplayTextSize.DETAIL.clamp(detailSp)).putBoolean(VIDEOS,includeVideos)
+        fonts.write(settings.edit(),TITLE_SIZE,DETAIL_SIZE).putInt(FIELDS,mask).putBoolean(VIDEOS,includeVideos)
                 .putInt(COLUMNS,clamp(columns,2,4)).putString(DENSITY,density.name()).putString(RATIO,ratio.label)
                 .putBoolean(OVERLAY,overlay).putString(SPACING,spacing==null?null:spacing.name())
                 .putBoolean(FILE_NAME,fields.contains(Field.NAME))

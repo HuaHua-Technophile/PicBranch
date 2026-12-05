@@ -76,12 +76,10 @@ public final class Prefs {
     int homeColumns(){return Math.max(2,Math.min(4,settings.getInt("homeColumns",2)));}
     ThumbnailRatio homeShape(){return ThumbnailRatio.fromLabel(settings.getString("homeShape",null));}
     DisplayDensity homeDensity(){return DisplayDensity.fromName(settings.getString("homeListDensity",null));}
-    int homeTitleSp(){return homeTextSp("homeTitleSp",DisplayTextSize.NAME);}
-    int homeDetailSp(){return homeTextSp("homeDetailSp",DisplayTextSize.DETAIL);}
+    DisplayFonts homeFonts(){return DisplayFonts.read(settings,"homeTitleSp","homeDetailSp");}
     int homeThumbnailTitleLines(){
         return ThumbnailTitle.clampLines(settings.getInt("homeThumbnailTitleLines",ThumbnailTitle.DEFAULT_LINES));
     }
-    private int homeTextSp(String key,DisplayTextSize kind){return kind.clamp(settings.getInt(key,kind.defaultSp));}
     ThumbnailSpacing homeThumbnailSpacing(){
         ThumbnailSpacing saved=ThumbnailSpacing.saved(settings.getString("homeThumbnailSpacing",null));
         return saved==null?ThumbnailSpacing.STANDARD:saved;
@@ -105,8 +103,9 @@ public final class Prefs {
     void setHomeColumns(int v){settings.edit().putInt("homeColumns",Math.max(2,Math.min(4,v))).apply();}
     void setHomeShape(ThumbnailRatio v){settings.edit().putString("homeShape",v.label).apply();}
     void setHomeDensity(DisplayDensity v){settings.edit().putString("homeListDensity",v.name()).apply();}
-    void setHomeTitleSp(int v){settings.edit().putInt("homeTitleSp",DisplayTextSize.NAME.clamp(v)).apply();}
-    void setHomeDetailSp(int v){settings.edit().putInt("homeDetailSp",DisplayTextSize.DETAIL.clamp(v)).apply();}
+    void setHomeFonts(boolean grid,DisplayFonts.Size value){
+        DisplayFonts.writeMode(settings.edit(),"homeTitleSp","homeDetailSp",grid,value).apply();
+    }
     void setHomeThumbnailTitleLines(int lines){
         settings.edit().putInt("homeThumbnailTitleLines",ThumbnailTitle.clampLines(lines)).apply();
     }
@@ -128,7 +127,7 @@ public final class Prefs {
         SharedPreferences.Editor edit=settings.edit();
         for(String key:new String[]{"homeShowLast","homeColumns","homeShape","homeListDensity","homeCrop",
                 "homeBackdrop","homeBackdropColor","homeFieldOrder","homeThumbnailSpacing","homeTitleSp","homeDetailSp",
-                "homeThumbnailTitleLines"})edit.remove(key);
+                "homeThumbnailTitleLines","homeTitleSpGrid","homeDetailSpGrid","homeTitleSpList","homeDetailSpList"})edit.remove(key);
         for(HomeField field:HomeField.values())edit.remove(field.key);
         edit.apply();
     }

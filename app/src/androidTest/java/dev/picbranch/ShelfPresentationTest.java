@@ -218,7 +218,7 @@ public final class ShelfPresentationTest {
                 assertTrue(details.contains("SMB 共享"));
                 assertTrue(details.contains("最新影像 "));
                 assertTrue(details.contains("修改 "));
-                prefs.setHomeTitleSp(18);prefs.setHomeDetailSp(15);
+                prefs.setHomeFonts(false,new DisplayFonts.Size(18,15));
                 adapter[0].configure(false);
             });
             waitUi(lifecycle,()->holder(list[0],0)!=null&&styled(holder(list[0],0).title,17));
@@ -235,7 +235,7 @@ public final class ShelfPresentationTest {
                 assertEquals(List.of("17张",system.location,"Camera"),visibleFields(row));
                 adapter[0].select(false);
                 prefs.setHomeDensity(DisplayDensity.ROOMY);
-                prefs.setHomeTitleSp(15);prefs.setHomeDetailSp(12);
+                prefs.setHomeFonts(false,new DisplayFonts.Size(15,12));
                 prefs.setHomeShowName(false);
                 adapter[0].configure(false);
             });
