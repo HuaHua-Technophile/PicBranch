@@ -127,7 +127,7 @@
 Get-FileHash -Algorithm SHA256 .\PicBranch-2.2.apk
 ~~~
 
-2.2 沿用 2.1 的发布签名，可覆盖安装。想试用主分支的最新改动，可在 Actions 下载开发构建。[2.2 更新说明](docs/release-2.2.md)
+2.2 沿用 2.1 的发布签名，可覆盖安装。[2.2 更新说明](docs/release-2.2.md)
 
 > 「删除这张图片」删除来源中的原文件。系统相册在 Android 11 及以上由系统确认一次。本地文件夹或 SMB 由图枝确认一次。操作前请核对文件名和所在目录。
 
@@ -146,7 +146,7 @@ Get-FileHash -Algorithm SHA256 .\PicBranch-2.2.apk
 
 ## 🧪 试用开发版
 
-主分支每次推送会构建开发包。在 GitHub 登录后，从成功的运行记录下载 **PicBranch-debug**。构建产物保留 14 天。发布版使用固定签名，推送与应用版本匹配的 `v` 标签后自动上传至 Releases。[Android CI](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
+每次推送到 `main`，通过编译、单元测试和 Lint 后，会更新 Releases 中的「滚动测试版」。测试版在手机上显示为「图枝测试版」，可与正式版同时安装。版本名带有提交短编号，发布页提供 APK 和 SHA-256 校验文件。正式版由 `v` 版本标签触发，继续通过 Releases 的 Latest 下载。[下载测试版](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev) · [Android CI](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 
 <a name="从当前源码构建"></a>
 

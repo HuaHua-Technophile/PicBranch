@@ -100,6 +100,6 @@ The [user guide](docs/usage.md) covers cover views, slideshows, EXIF orientation
 
 ## 🧪 Try the development build
 
-Sign in to GitHub and download **PicBranch-debug** from a successful main branch run. Artifacts are kept for 14 days. Pushing a version tag that matches the app version publishes a signed APK to GitHub Releases. [Android CI](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
+Each push to `main` updates the rolling prerelease after the build, unit tests, and Lint pass. The preview installs alongside the stable app with its own data. Its version includes the short commit ID, and the release page provides the APK and SHA-256 checksum. A `v` version tag publishes a stable release, which remains available through Latest. [Download the preview](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev) · [Android CI](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 
 [Explorer design and verification](docs/explorer-redesign.md) · [December audit and test results](docs/audit-20261203.md) · [Architecture](docs/architecture.md) · [Project website](https://huahua-technophile.github.io/PicBranch/) · [Report an issue](https://github.com/HuaHua-Technophile/PicBranch/issues)
