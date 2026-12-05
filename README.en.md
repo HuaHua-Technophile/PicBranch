@@ -9,7 +9,7 @@
 **An Android image viewer for nested folders, local albums, and SMB shares.** Open a folder to find a picture by location, or browse its subfolders in a single gallery. Your folder structure stays where you put it.
 
 <p align="center">
-  <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.1"><strong>Download 2.1</strong></a> · <a href="#try-the-development-build">Try the dev build</a><br>
+  <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest"><strong>Download the latest release</strong></a> · <a href="#try-the-development-build">Try the dev build</a><br>
   <a href="#device-preview">Device preview</a> · <a href="#one-folder-two-ways-to-read-it">Two ways to browse</a><br>
   <a href="https://huahua-technophile.github.io/PicBranch/">Project site</a> · <a href="README.md">简体中文</a>
 </p>
@@ -24,7 +24,7 @@
 
 The preview uses photographs from the [NASA Image and Video Library](https://images.nasa.gov/). Screenshots of the 2.1 release are available separately for the [album grid](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/media/home.webp), [gallery](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/media/gallery.webp), and [viewer](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/media/reader.webp).
 
-### File explorer in the development build
+### File explorer
 
 Text breadcrumbs appear in subfolders. Tap any parent folder in the path to jump to it. Folder view shows all files available in the imported location. You can choose the displayed metadata and set separate text sizes for names and details. Videos play at 0.5× to 2×. Enable **Show videos in albums** to include videos in recursive browsing.
 
@@ -84,22 +84,22 @@ Open the [system albums](docs/media/system.webp), [custom albums](docs/media/hom
 [![In the same mountain-trip album, browse the Winter or Autumn folder on its own, or browse both recursively without moving any photographs.](docs/showcase/browse-two-ways-en.jpg)](docs/showcase/browse-two-ways-en.jpg)
 
 1. Add a folder that contains a couple of subfolders. Use Android's file picker, grant access to a system album, or add an SMB 2 or SMB 3 share you can access.
-2. Open one subfolder to browse by location. Back at the album root, choose **Recursive photos** in the development build or **All images** in 2.1 to view the whole album across subfolders.
+2. Open a subfolder to browse by location. From the album root, choose **Recursive photos** to view images across subfolders.
 3. In the viewer, try paged, vertical or horizontal reading, or turn on the filmstrip. After viewing a picture, long-press its album and choose Resume reading.
 
-The [2.1 user guide](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/usage.md) covers cover views, slideshows, EXIF orientation, and file actions. Deleting a file can remove the original when the source allows it.
+The [user guide](docs/usage.md) covers cover views, slideshows, EXIF orientation, and file actions. Deleting a file can remove the original when the source allows it.
 
 <a name="install-or-build"></a>
 
 ## 📦 Install or build
 
-- **Install 2.1.** The debug-signed APK supports Android 8.0 and later. Download the APK and its SHA-256 file together from the [2.1 release](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.1). See the [release verification notes](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/release-2.1.md).
+- **Install the release.** Download the APK and its SHA-256 file together. It supports Android 8.0 and later. Version 2.2 uses the same signing certificate as 2.1 for in-place updates. [GitHub Releases](https://github.com/HuaHua-Technophile/PicBranch/releases/latest)
 - **Build the current source.** Use JDK 17, Android SDK Platform 35, and Build Tools 35.0.0. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')` on Windows.
 
 <a name="try-the-development-build"></a>
 
 ## 🧪 Try the development build
 
-Sign in to GitHub and open the latest successful run from the main branch. Download and unzip **PicBranch-debug** under **Artifacts** to get the APK. Artifacts are kept for 14 days. [Android CI](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
+Sign in to GitHub and download **PicBranch-debug** from a successful main branch run. Artifacts are kept for 14 days. Pushing a version tag that matches the app version publishes a signed APK to GitHub Releases. [Android CI](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 
 [Explorer design and verification](docs/explorer-redesign.md) · [December audit and test results](docs/audit-20261203.md) · [Architecture](docs/architecture.md) · [Project website](https://huahua-technophile.github.io/PicBranch/) · [Report an issue](https://github.com/HuaHua-Technophile/PicBranch/issues)

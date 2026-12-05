@@ -133,12 +133,12 @@ public final class ShelfPresentationTest {
                 ShelfAlbums.AlbumHolder card=holder(list[0],0);
                 assertEquals(card.itemView.getHeight(),card.cover.getHeight());
                 assertEquals(card.itemView.getWidth(),card.cover.getWidth());
-                assertGridStyle(card,ThumbnailSpacing.NONE,18,14);
+                assertGridStyle(card,ThumbnailSpacing.NONE,16,12);
                 assertSame(card.location,card.fields.getChildAt(0));
                 assertSame(card.title,card.fields.getChildAt(1));
                 assertEquals(View.GONE,card.location.getVisibility());
                 assertEquals(View.VISIBLE,card.count.getVisibility());
-                assertEquals("4/12张",card.count.getText().toString());
+                assertEquals("读至第4张",card.count.getText().toString());
                 assertEquals(View.VISIBLE,card.title.getVisibility());
                 prefs.setHomeShowLast(false);
                 prefs.setHomeDensity(DisplayDensity.STANDARD);
@@ -219,11 +219,15 @@ public final class ShelfPresentationTest {
                 assertTrue(details.contains("最新影像 "));
                 assertTrue(details.contains("修改 "));
                 prefs.setHomeFonts(false,new DisplayFonts.Size(18,15));
+                prefs.setHomeShowLast(true);
+                prefs.setHomeShowCount(false);
                 adapter[0].configure(false);
             });
             waitUi(lifecycle,()->holder(list[0],0)!=null&&styled(holder(list[0],0).title,17));
             lifecycle.onActivity(a->{
-                assertSize(holder(list[0],0).count,14);
+                ShelfAlbums.AlbumHolder row=holder(list[0],0);
+                assertSize(row.count,14);
+                assertEquals(List.of("SMB 共享","读至第4张",imported.location,"Camera"),visibleFields(row).subList(0,4));
                 adapter[0].select(true);
             });
             waitUi(lifecycle,()->holder(list[0],0)!=null && system.key.equals(holder(list[0],0).itemView.getTag()));
@@ -232,11 +236,19 @@ public final class ShelfPresentationTest {
                 String details=row.itemView.getContentDescription().toString();
                 assertFalse(details.contains("系统相册"));
                 assertFalse(details.contains("SMB 共享"));
-                assertEquals(List.of("17张",system.location,"Camera"),visibleFields(row));
+                assertEquals(List.of(system.location,"Camera"),visibleFields(row));
+                progress.record(system.key,"photo",0,17);
+                adapter[0].configure(false);
+            });
+            waitUi(lifecycle,()->holder(list[0],0)!=null && "读至第1张".contentEquals(holder(list[0],0).count.getText()));
+            lifecycle.onActivity(a->{
+                assertEquals(List.of("读至第1张",system.location,"Camera"),visibleFields(holder(list[0],0)));
                 adapter[0].select(false);
                 prefs.setHomeDensity(DisplayDensity.ROOMY);
                 prefs.setHomeFonts(false,new DisplayFonts.Size(15,12));
                 prefs.setHomeShowName(false);
+                prefs.setHomeShowLast(false);
+                prefs.setHomeShowCount(true);
                 adapter[0].configure(false);
             });
             waitUi(lifecycle,()->holder(list[0],0)!=null && imported.key.equals(holder(list[0],0).itemView.getTag())

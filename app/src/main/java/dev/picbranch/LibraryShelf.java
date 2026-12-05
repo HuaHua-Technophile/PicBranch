@@ -71,8 +71,11 @@ final class LibraryShelf extends LinearLayout {
             return count==0?clips:count+" 张图片 · "+clips;
         }
 
-        String visibleCount(boolean showCount,boolean showProgress,ReadingProgress.Mark mark){
-            return showProgress && mark!=null?mark.label(count):showCount?countLabel():null;
+        String countOrProgressLabel(boolean showCount,boolean showProgress,ReadingProgress.Mark mark){
+            if(showProgress && mark!=null){
+                return showCount?mark.label(count):"读至第"+(mark.position+1)+"张";
+            }
+            return showCount?countLabel():null;
         }
 
         String title() {

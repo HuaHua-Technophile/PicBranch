@@ -132,7 +132,7 @@ final class HomeDisplayOptions {
         if((field!=HomeField.COUNT && !prefs.homeShows(field)) || (field==HomeField.SOURCE && !customPreview))return null;
         return switch(field){
             case NAME -> SAMPLE.title();
-            case COUNT -> SAMPLE.visibleCount(prefs.homeShowCount(),prefs.homeShowLast(),SAMPLE_PROGRESS);
+            case COUNT -> SAMPLE.countOrProgressLabel(prefs.homeShowCount(),prefs.homeShowLast(),SAMPLE_PROGRESS);
             case LOCATION -> SAMPLE.location;
             case SOURCE -> "本地文件夹";
             case RECENT -> "最新影像 "+DisplayDates.date(host).format(new Date(1796119200000L));

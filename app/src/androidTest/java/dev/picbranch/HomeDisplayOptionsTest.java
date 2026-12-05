@@ -59,6 +59,15 @@ public final class HomeDisplayOptionsTest {
             await(home,"显示列表密度选项",a->inDialog("宽松")!=null);
             home.onActivity(a->{
                 toggle("宽松");assertEquals(DisplayDensity.ROOMY,p.homeDensity());
+            });
+            showFields(home);
+            home.onActivity(a->{
+                toggle("显示阅读进度");
+                assertNotNull(inDialog("5/12张"));
+                toggle("张数");
+                assertNotNull(inDialog("读至第5张"));
+                assertNull(inDialog("5/12张"));
+                toggle("显示阅读进度");toggle("张数");
                 toggle("缩略图");
             });
             await(home,"切回缩略图设置",a->inDialog("4 列")!=null);
@@ -107,10 +116,13 @@ public final class HomeDisplayOptionsTest {
                 assertSame("张数和阅读进度同一行",count.getParent(),progress.getParent());
                 assertSame(progress,((ViewGroup)count.getParent()).getChildAt(1));
                 assertFalse(checked("显示阅读进度"));
-                toggle("张数");toggle("显示阅读进度");
+                toggle("张数");assertNull(inDialog("12张"));
+                toggle("显示阅读进度");
                 assertFalse(p.homeShowCount());assertTrue(p.homeShowLast());
-                assertNotNull(inDialog("5/12张"));
-                toggle("张数");toggle("名字");toggle("位置");
+                assertNotNull(inDialog("读至第5张"));
+                assertNull(inDialog("5/12张"));
+                toggle("张数");assertNotNull(inDialog("5/12张"));
+                toggle("名字");toggle("位置");
                 assertTrue(p.homeShowLast());assertFalse(p.homeShowName());assertTrue(p.homeShowLocation());assertTrue(p.homeShowCount());
             });
             home.recreate();dialog(home);
