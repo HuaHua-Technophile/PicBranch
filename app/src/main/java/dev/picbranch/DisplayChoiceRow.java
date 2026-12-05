@@ -78,7 +78,11 @@ final class DisplayChoiceRow {
         return preview(context,44,37,canvas->{
             Paint fill=new Paint(Paint.ANTI_ALIAS_FLAG);
             fill.setColor(Appearance.color(context,R.color.pb_accent));
-            float gap=spacing==ThumbnailSpacing.NONE?1:spacing.gapDp;
+            float gap=switch(spacing){
+                case NONE -> 1f;
+                case STANDARD -> 5.5f;
+                default -> spacing.gapDp;
+            };
             float size=(32-gap)/2;
             for(int y=0;y<2;y++)for(int x=0;x<2;x++){
                 float left=6+x*(size+gap),top=2.5f+y*(size+gap);
