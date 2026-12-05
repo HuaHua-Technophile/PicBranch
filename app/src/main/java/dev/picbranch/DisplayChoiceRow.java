@@ -149,7 +149,7 @@ final class DisplayChoiceRow {
             row.addView(button,cell);
         }
         if(selected>=0)row.check(ids[selected]);
-        row.setOnCheckedChangeListener((group,id)->{
+        if(save!=null)row.setOnCheckedChangeListener((group,id)->{
             for(int i=0;i<ids.length;i++)if(ids[i]==id){save.accept(i);return;}
         });
         body.addView(row,-1,-2);

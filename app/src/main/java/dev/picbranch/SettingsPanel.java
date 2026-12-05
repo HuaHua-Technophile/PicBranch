@@ -138,7 +138,7 @@ final class SettingsPanel extends ScrollView {
         if(BACKGROUND_TITLE.equals(restore))reopen=backgroundRow;
         section("浏览");
         inlineChoice("首页视图",Prefs.HOME,new String[]{"缩略图画册","位置索引"},prefs::home,value->{
-            prefs.setHome(value);homeChanged.run();
+            if(!value.equals(prefs.home())){prefs.setHome(value);homeChanged.run();}
         },i->SettingsIllustrations.layout(host,i==0));
         panel("首页显示",()->HomeDisplayOptions.show(host,prefs,homeChanged),restore,
                 "画册封面","封面显示方式","封面比例",DisplayChoiceRow.GRID_COLUMNS,DisplayChoiceRow.GRID_RATIO,
@@ -452,13 +452,13 @@ final class SettingsPanel extends ScrollView {
         body.addView(card,layout);
         DisplayChoiceRow.heading(card,title);
         List<String> values=Arrays.asList(codes);
-        RadioGroup options=DisplayChoiceRow.add(card,names,values.indexOf(get.get()),previews,index->{
-            if(!codes[index].equals(get.get()))set.accept(codes[index]);
-        },true);
+        RadioGroup options=DisplayChoiceRow.add(card,names,values.indexOf(get.get()),previews,null,true);
         for(int i=0;i<names.length;i++){
             View option=options.getChildAt(i);
             option.setContentDescription(title+"，"+names[i]);
             if(previews!=null)option.getLayoutParams().height=MATCH;
+            String code=codes[i];
+            option.setOnClickListener(v->set.accept(code));
         }
         inlineSelections.add(()->{
             int index=values.indexOf(get.get());
