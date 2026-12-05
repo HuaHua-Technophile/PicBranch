@@ -463,12 +463,14 @@ public final class MediaAlbumSource implements Source {
             return in;
         }catch(SecurityException|IllegalArgumentException|java.io.FileNotFoundException e){throw new IOException("无法打开照片");}
     }
-    IntentSender deleteConfirmed(String id) throws IOException {
+    IntentSender prepareDelete(String id) throws IOException {
         if(lookup(id)==null)throw new IOException("照片不在当前授权的相册内");
         Uri item=Uri.parse(id);
         try {
             if(Build.VERSION.SDK_INT>=30)return MediaStore.createDeleteRequest(resolver,Collections.singleton(item)).getIntentSender();
-            if(resolver.delete(item,null,null)!=1)throw new IOException("系统未删除该照片");
+            // Android 10 checks writes on the item URI before processing an empty update.
+            // Match no rows and send no values so this permission check cannot change the file.
+            if(Build.VERSION.SDK_INT==29)resolver.update(item,new ContentValues(),ID+"=?",new String[]{"-1"});
             return null;
         } catch(SecurityException denied) {
             if(Build.VERSION.SDK_INT==29 && denied instanceof RecoverableSecurityException)
@@ -476,14 +478,17 @@ public final class MediaAlbumSource implements Source {
             throw new IOException("需要照片删除授权");
         } catch(IllegalArgumentException unavailable){throw new IOException("系统未接受删除请求");}
     }
+    void deleteConfirmed(String id) throws IOException {
+        if(Build.VERSION.SDK_INT>=30)throw new IOException("需要系统删除确认");
+        if(lookup(id)==null)throw new IOException("照片不在当前授权的相册内");
+        try{
+            if(resolver.delete(Uri.parse(id),null,null)!=1)throw new IOException("系统未删除该照片");
+        }catch(SecurityException denied){throw new IOException("需要照片删除授权");}
+        catch(IllegalArgumentException unavailable){throw new IOException("系统未接受删除请求");}
+    }
     void finishDelete(String id) throws IOException {
         rowId(id);
-        Uri item=Uri.parse(id);
-        if(Build.VERSION.SDK_INT==29){
-            if(lookup(id)==null)throw new IOException("该照片已变化或不在当前授权范围");
-            try{if(resolver.delete(item,null,null)!=1)throw new IOException("系统未删除该照片");}
-            catch(RuntimeException denied){throw new IOException("系统未授权删除该照片");}
-        }
+        if(Build.VERSION.SDK_INT==29)deleteConfirmed(id);
         if(lookup(id)!=null)throw new IOException("该照片仍在相册中");
     }
     @android.annotation.TargetApi(30)

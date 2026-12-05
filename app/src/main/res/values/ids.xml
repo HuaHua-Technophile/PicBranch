@@ -4,5 +4,6 @@
     <item name="pb_font_watch" type="id"/>
     <item name="pb_font_state" type="id"/>
     <item name="pb_home_background" type="id"/>
+    <item name="pb_wallpaper_preview" type="id"/>
     <item name="pb_dock_selection" type="id"/>
 </resources>

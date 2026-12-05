@@ -56,6 +56,15 @@ public class SettingsDeviceTest {
                 assertEquals("landscape",prefs.orientation());
                 assertTrue(landscape.isChecked());
                 assertEquals(settingsOrientation,a.getRequestedOrientation());
+                panel.search("工作线程");
+                assertTrue(option(root,"3 线程").isShown());
+                assertFalse(landscape.isShown());
+                panel.search("导入字体");
+                assertTrue(text(root,"导入字体").isShown());
+                assertFalse(option(root,"3 线程").isShown());
+                panel.search("壁纸");
+                assertTrue(text(root,"自定义背景").isShown());
+                assertFalse(text(root,"导入字体").isShown());
                 panel.search("");
                 // The album toolbar can update the same preference while the settings view is attached.
                 prefs.setHome("albums");
@@ -132,7 +141,7 @@ public class SettingsDeviceTest {
         int hue=p.hue(), brightness=p.brightness();
         DeviceUi.foreground();
         try (ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)) {
-            choose(screen,"扫描并发数","3 个工作线程");
+            screen.onActivity(a->assertTrue(option(a.getWindow().getDecorView(),"3 线程").performClick()));
             choose(screen,"默认缩放","填满并裁切");
             screen.onActivity(a -> {
                 Switch taps=(Switch)text(a.getWindow().getDecorView(),"点按两侧翻页");
@@ -141,7 +150,7 @@ public class SettingsDeviceTest {
             screen.recreate();
             screen.onActivity(a -> {
                 View root=a.getWindow().getDecorView();
-                assertNotNull(text(root,"3 个工作线程")); assertNotNull(text(root,"填满并裁切"));
+                assertTrue(option(root,"3 线程").isChecked()); assertNotNull(text(root,"填满并裁切"));
                 assertEquals(!priorTap,((Switch)text(root,"点按两侧翻页")).isChecked());
                 assertEquals(3,new Prefs(a).scanThreads()); assertEquals("cover",new Prefs(a).fit());
                 clickRow(root,"图像调整");

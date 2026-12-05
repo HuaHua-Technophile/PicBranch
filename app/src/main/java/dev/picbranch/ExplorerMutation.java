@@ -13,7 +13,7 @@ import java.util.function.Consumer;
 
 /** Keeps a directory operation and its result alive across Activity recreation. */
 final class ExplorerMutation {
-    record Result(String id,String name,IntentSender consent,String error) {}
+    record Result(String id,String name,Entry unconfirmedDelete,IntentSender consent,String error) {}
 
     private static final Executor WORKER=Executors.newSingleThreadExecutor();
     private final Handler main=new Handler(Looper.getMainLooper());
@@ -35,11 +35,19 @@ final class ExplorerMutation {
         deliver();
     }
 
+    void prepareDelete(String source,Entry entry){
+        submit(source,entry,null,false,true);
+    }
+
     void submit(String source,Entry entry,String name,boolean approved){
+        submit(source,entry,name,approved,false);
+    }
+
+    private void submit(String source,Entry entry,String name,boolean approved,boolean prepareDelete){
         if(busy)return;
         busy=true;
         WORKER.execute(()->{
-            Result result=perform(source,entry,name,approved);
+            Result result=perform(source,entry,name,approved,prepareDelete);
             main.post(()->{
                 pending=result;
                 deliver();
@@ -55,16 +63,19 @@ final class ExplorerMutation {
         receiver.accept(result);
     }
 
-    private Result perform(String source,Entry entry,String name,boolean approved){
+    private Result perform(String source,Entry entry,String name,boolean approved,boolean prepareDelete){
         Catalog catalog=app.catalog();
         IntentSender consent=null;
         String error=null;
         try{
-            if(name==null){
+            if(prepareDelete){
+                consent=catalog.prepareMediaDelete(source,entry.id);
+                return new Result(entry.id,null,consent==null?entry:null,consent,null);
+            }else if(name==null){
                 if(entry.directory)catalog.deleteFolder(source,entry);
                 else if(approved)catalog.finishSystemDelete(source,entry.id);
-                else consent=catalog.deleteConfirmed(source,entry.id);
-                if(!entry.directory && consent==null)presentation.carryCover(source,entry.id,null);
+                else catalog.deleteConfirmed(source,entry.id);
+                if(!entry.directory)presentation.carryCover(source,entry.id,null);
             }else if(MediaAlbumSource.isMedia(source)){
                 consent=catalog.renameMedia(source,entry.id,name,approved);
             }else{
@@ -77,6 +88,6 @@ final class ExplorerMutation {
         }catch(RuntimeException failure){
             error="操作失败，请检查来源权限或连接";
         }
-        return new Result(entry.id,name,consent,error);
+        return new Result(entry.id,name,null,consent,error);
     }
 }

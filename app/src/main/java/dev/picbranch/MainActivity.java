@@ -34,6 +34,7 @@ public final class MainActivity extends BranchActivity {
     private static final int LIBRARY_ACCESS = 72;
     private static final int DELETE_ALBUM = 73;
     private boolean askingForPhotos;
+    private boolean albumDeletePending;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private LibraryShelf shelf;
     private Sources sources;
@@ -57,6 +58,7 @@ public final class MainActivity extends BranchActivity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        albumDeletePending=state!=null && state.getBoolean("library.deletePending");
         Appearance.systemBars(this, false);
         App app = App.get(this);
         sources = app.sources();
@@ -251,6 +253,7 @@ public final class MainActivity extends BranchActivity {
         settings.save(settingsState);
         out.putBundle("home.settings",settingsState);
         out.putBoolean("library.request",askingForPhotos);
+        out.putBoolean("library.deletePending",albumDeletePending);
         out.putBoolean("appearance.open",appearanceDialog!=null && appearanceDialog.isShowing());
         out.putBoolean("connections.open", addDialog != null && addDialog.isShowing());
         if (connectionFields != null) {
@@ -328,8 +331,9 @@ public final class MainActivity extends BranchActivity {
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request,result,data);
         settings.activityResult(request,result,data);
-        if(request==DELETE_ALBUM && result==RESULT_OK){
-            sources.invalidateSystemAlbums();shelf.permissionsChanged();
+        if(request==DELETE_ALBUM){
+            albumDeletePending=false;
+            if(result==RESULT_OK){sources.invalidateSystemAlbums();shelf.permissionsChanged();}
         }
         if (request == PICK_TREE && result == RESULT_OK && data != null && data.getData() != null) {
             Uri uri = data.getData();
@@ -338,9 +342,13 @@ public final class MainActivity extends BranchActivity {
         }
     }
 
+    boolean albumDeletePending(){return albumDeletePending;}
     void confirmSystemAlbumDelete(android.content.IntentSender request){
+        if(albumDeletePending)return;
+        albumDeletePending=true;
         try{startIntentSenderForResult(request,DELETE_ALBUM,null,0,0,0);}
         catch(android.content.IntentSender.SendIntentException failure){
+            albumDeletePending=false;
             Toast.makeText(this,"无法打开系统删除确认",Toast.LENGTH_LONG).show();
         }
     }

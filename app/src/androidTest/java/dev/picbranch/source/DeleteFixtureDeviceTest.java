@@ -1,12 +1,12 @@
 package dev.picbranch.source;
 
+import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.Instrumentation;
 import android.app.UiAutomation;
 import android.content.ContentProvider;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
-import android.content.IntentSender;
 import android.content.Intent;
 import android.content.pm.ProviderInfo;
 import android.database.Cursor;
@@ -17,6 +17,7 @@ import android.os.SystemClock;
 import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
@@ -32,7 +33,6 @@ import dev.picbranch.App;
 import dev.picbranch.Catalog;
 import dev.picbranch.DeviceUi;
 import dev.picbranch.FixtureGrantTest;
-import dev.picbranch.SettingsActivity;
 import dev.picbranch.core.Source;
 import dev.picbranch.index.Index;
 import dev.picbranch.ui.GalleryActivity;
@@ -93,7 +93,8 @@ public class DeleteFixtureDeviceTest {
         Context context=ApplicationProvider.getApplicationContext();
         ContentResolver r=context.getContentResolver();
         String token=UUID.randomUUID().toString(),directory="Pictures/PicBranch-Accept-"+token+"/";
-        Uri one=insert(r,directory,"probe-"+token+".png"),two=null;
+        String name="probe-"+token+".png";
+        Uri one=insert(r,directory,name),two=null;
         try{
             two=insert(r,directory,"keep-"+token+".png");
             // Restrict discovery to the freshly generated folder even on a device with a full read grant.
@@ -107,18 +108,27 @@ public class DeleteFixtureDeviceTest {
             assertArrayEquals(PNG,read(media.open(one.toString())));
             assertNotEquals(album.key,MediaAlbumSource.key("another_volume","bucket",directory));
             Catalog catalog=App.get(context).catalog();
-            IntentSender sender=catalog.deleteConfirmed(album.key,one.toString());
-            assertNotNull(sender);
+            assertNotNull(catalog.prepareMediaDelete(album.key,one.toString()));
             assertTrue(present(r,one));
             DeviceUi.foreground();
-            try(ActivityScenario<SettingsActivity> host=ActivityScenario.launch(SettingsActivity.class)){
-                host.onActivity(a->{
-                    try{a.startIntentSenderForResult(sender,481,null,0,0,0);}
-                    catch(IntentSender.SendIntentException e){throw new AssertionError(e);}
-                });
-                confirmSystemRequest(r,one);
+            Intent open=new Intent(context,GalleryActivity.class).putExtra("key",album.key)
+                    .putExtra("label","一次性删除验收").putExtra("openId",one.toString())
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            UiAutomation ui=InstrumentationRegistry.getInstrumentation().getUiAutomation();
+            AccessibilityServiceInfo info=ui.getServiceInfo();
+            int originalFlags=info.flags;
+            info.flags|=AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+            ui.setServiceInfo(info);
+            try(ActivityScenario<GalleryActivity> screen=ActivityScenario.launch(open)){
+                showDeleteFor(screen,name);
+                respondToSystemRequest(r,one,false);
+                assertTrue(present(r,one));
+                showDeleteFor(screen,name);
+                respondToSystemRequest(r,one,true);
+            }finally{
+                info.flags=originalFlags;
+                ui.setServiceInfo(info);
             }
-            catalog.finishSystemDelete(album.key,one.toString());
             assertFalse(present(r,one));assertTrue(present(r,two));
             assertEquals(1,media.count());assertEquals(0,media.position(two.toString()));
             assertArrayEquals(PNG,read(media.open(two.toString())));
@@ -128,30 +138,90 @@ public class DeleteFixtureDeviceTest {
             if(two!=null&&present(r,two))r.delete(two,null,null);
         }
     }
-    private static void confirmSystemRequest(ContentResolver r,Uri owned){
+
+    @Test @SdkSuppress(minSdkVersion=29,maxSdkVersion=29)
+    public void android10OwnedMediaUsesAppConfirmation()throws Exception{
+        require("media");
+        Context context=ApplicationProvider.getApplicationContext();
+        ContentResolver r=context.getContentResolver();
+        String token=UUID.randomUUID().toString(),directory="Pictures/PicBranch-Accept-"+token+"/";
+        String name="probe-"+token+".png";
+        Uri item=insert(r,directory,name);
+        try{
+            List<SystemAlbum> albums=MediaAlbumSource.albums(r,directory);
+            assertEquals(1,albums.size());
+            String key=albums.get(0).key,id=item.toString();
+            assertNull(App.get(context).catalog().prepareMediaDelete(key,id));
+            assertArrayEquals(PNG,read(r.openInputStream(item)));
+            DeviceUi.foreground();
+            Intent open=new Intent(context,GalleryActivity.class).putExtra("key",key)
+                    .putExtra("label","一次性删除验收").putExtra("openId",id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try(ActivityScenario<GalleryActivity> screen=ActivityScenario.launch(open)){
+                showDeleteFor(screen,name);
+                clickConfirmedDialog(screen,name,false);
+                assertTrue(present(r,item));
+                showDeleteFor(screen,name);
+                clickConfirmedDialog(screen,name,true);
+                long until=SystemClock.elapsedRealtime()+9000;
+                while(present(r,item) && SystemClock.elapsedRealtime()<until)SystemClock.sleep(40);
+                assertFalse(present(r,item));
+            }
+        }finally{if(present(r,item))r.delete(item,null,null);}
+    }
+
+    private static void respondToSystemRequest(ContentResolver r,Uri owned,boolean approve){
         Instrumentation ins=InstrumentationRegistry.getInstrumentation();
         UiAutomation ui=ins.getUiAutomation();long deadline=SystemClock.elapsedRealtime()+14000;
+        String[] actions=approve?new String[]{"删除","删除照片","Delete","Delete photo","移除","刪除","允许","Allow"}
+                :new String[]{"取消","Cancel","不允许","Don't allow"};
         boolean pressed=false;
+        boolean[] appAsked={false};
         while(SystemClock.elapsedRealtime()<deadline){
-            if(!present(r,owned))return;
-            AccessibilityNodeInfo root=ui.getRootInActiveWindow();
-            if(!pressed&&root!=null && root.getPackageName()!=null){
-                String pkg=root.getPackageName().toString();
-                if(pkg.equals("com.google.android.providers.media.module")||pkg.equals("com.android.providers.media.module")
-                        ||pkg.equals("com.android.providers.media")||pkg.equals("com.android.providers.media.photopicker")){
-                    for(String title:new String[]{"删除","删除照片","Delete","Delete photo","移除","刪除","允许","Allow"}){
-                        for(AccessibilityNodeInfo n:root.findAccessibilityNodeInfosByText(title)){
-                            if(n.getText()==null||!title.equalsIgnoreCase(n.getText().toString()))continue;
-                            while(n!=null&&!n.isClickable())n=n.getParent();
-                            if(n!=null&&n.isEnabled()&&n.performAction(AccessibilityNodeInfo.ACTION_CLICK)){pressed=true;break;}
-                        }
-                        if(pressed)break;
+            ins.runOnMainSync(()->appAsked[0]=windowContaining("删除原文件？")!=null);
+            assertFalse("系统删除不应先出现应用确认",appAsked[0]);
+            if(approve && pressed && !present(r,owned))return;
+            if(!pressed)assertTrue("系统确认前图片应保留",present(r,owned));
+            AccessibilityNodeInfo root=mediaPermissionWindow(ui);
+            if(!pressed&&root!=null){
+                for(String title:actions){
+                    for(AccessibilityNodeInfo n:root.findAccessibilityNodeInfosByText(title)){
+                        if(n.getText()==null||!title.equalsIgnoreCase(n.getText().toString()))continue;
+                        while(n!=null&&!n.isClickable())n=n.getParent();
+                        if(n!=null&&n.isEnabled()&&n.performAction(AccessibilityNodeInfo.ACTION_CLICK)){pressed=true;break;}
+                    }
+                    if(pressed){
+                        if(!approve){ins.waitForIdleSync();return;}
+                        break;
                     }
                 }
             }
             SystemClock.sleep(100);
         }
-        fail("系统没有完成专用图片的确认删除，请查看系统媒体提供方的确认按钮");
+        fail("系统没有完成本次专用图片的"+(approve?"确认删除":"取消删除"));
+    }
+
+    @android.annotation.TargetApi(30)
+    private static AccessibilityNodeInfo mediaPermissionWindow(UiAutomation ui){
+        int display=Integer.parseInt(InstrumentationRegistry.getArguments().getString("fixtureDisplay","0"));
+        List<AccessibilityWindowInfo> windows=ui.getWindowsOnAllDisplays().get(display);
+        if(windows!=null){
+            for(AccessibilityWindowInfo window:windows){
+                AccessibilityNodeInfo root=window.getRoot();
+                if(isMediaPermissionRoot(root))return root;
+            }
+        }
+        if(display==0){
+            AccessibilityNodeInfo active=ui.getRootInActiveWindow();
+            if(isMediaPermissionRoot(active))return active;
+        }
+        return null;
+    }
+
+    private static boolean isMediaPermissionRoot(AccessibilityNodeInfo root){
+        if(root==null || root.getPackageName()==null)return false;
+        String pkg=root.getPackageName().toString();
+        return pkg.equals("com.google.android.providers.media.module") || pkg.equals("com.android.providers.media.module")
+                || pkg.equals("com.android.providers.media") || pkg.equals("com.android.providers.media.photopicker");
     }
 
     @Test public void grantedSafTreeDeletesOnlyNewMarkerFile() throws Exception{
@@ -215,7 +285,7 @@ public class DeleteFixtureDeviceTest {
             try {
                 testIndex.scan(key,source,()->{},()->{},2);
                 assertEquals(0,app.catalog().position(key,fixture.id));
-                assertNull(app.catalog().deleteConfirmed(key,fixture.id));
+                app.catalog().deleteConfirmed(key,fixture.id);
                 fixture.verifyDeleted(source);
                 assertEquals(0,app.catalog().indexedCount(key));
                 assertEquals(-1,app.catalog().position(key,fixture.id));

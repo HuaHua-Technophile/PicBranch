@@ -249,13 +249,17 @@ public final class GalleryActivity extends BranchActivity {
         super.onResume();
         if (prefs==null || rows==null) return;
         foreground=true;playback.foreground(true);
-        session.deletion.attach((source,id,sender,failed)->{
+        session.deletion.attach(result->{
             deleting=false;
-            if(!source.equals(key))return;
-            pendingDeleteKey=source;pendingDeleteId=id;
-            if(failed){finishDelete("未能删除，请检查此来源的写入授权");return;}
-            if(sender==null){finishDelete("图片已删除");return;}
-            try{startIntentSenderForResult(sender,DELETE_SYSTEM,null,0,0,0);}
+            if(!result.source().equals(key))return;
+            if(result.failed()){finishDelete("未能删除，请检查此来源的写入授权");return;}
+            if(result.consent()==null){
+                if(result.unconfirmed()!=null)showDeleteConfirmation(result.unconfirmed());
+                else finishDelete("图片已删除");
+                return;
+            }
+            pendingDeleteKey=result.source();pendingDeleteId=result.id();
+            try{startIntentSenderForResult(result.consent(),DELETE_SYSTEM,null,0,0,0);}
             catch(android.content.IntentSender.SendIntentException ex){finishDelete("无法启动系统删除确认");}
         });
         if(mediaPaused && key.startsWith("media.")){
@@ -780,12 +784,19 @@ public final class GalleryActivity extends BranchActivity {
     }
     private void confirmDelete() {
         Entry e=rows.peek(readerIndex());
-        if(e==null || deleting || session.deletion.busy() || pendingDeleteId!=null)return;
+        if(e==null || deleting || session.deletion.busy() || pendingDeleteId!=null
+                || deleteDialog!=null && deleteDialog.isShowing())return;
         playback.stop();
+        if(key.startsWith("media.") && android.os.Build.VERSION.SDK_INT>=29){
+            deleting=true;
+            session.deletion.prepare(catalog,key,e);
+        }else showDeleteConfirmation(e);
+    }
+    private void showDeleteConfirmation(Entry entry){
         deleteDialog=Appearance.dialog(this).setTitle("删除原文件？")
-            .setMessage("将从原位置删除「"+e.name+"」。删除后可能无法恢复。")
+            .setMessage("将从原位置删除「"+entry.name+"」。删除后可能无法恢复。")
             .setNegativeButton("取消",null).setPositiveButton("删除",(d,i)->{
-                pendingDeleteKey=key;pendingDeleteId=e.id;
+                pendingDeleteKey=key;pendingDeleteId=entry.id;
                 if(key.startsWith("media.") && android.os.Build.VERSION.SDK_INT<29 &&
                     checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
                     requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE},DELETE_PERMISSION);

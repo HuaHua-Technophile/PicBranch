@@ -105,16 +105,13 @@ public final class HomeBackgroundDeviceTest {
         try {
             try (ActivityScenario<SettingsActivity> settings = ActivityScenario.launch(settingsIntent)) {
                 settings.onActivity(a -> {
-                    View row = text(a.getWindow().getDecorView(), "自定义背景");
-                    assertNotNull(row);
-                    assertTrue(((View) row.getParent()).performClick());
+                    View root = a.getWindow().getDecorView();
+                    assertNotNull(text(root,"自定义背景"));
+                    assertFalse(root.findViewById(R.id.pb_wallpaper_preview).isShown());
                 });
                 importFromPicker(ins, settings, red, "选择图片", true);
                 settings.recreate();
-                await("red preview after recreation", () -> {
-                    View root = dialog();
-                    return root != null && find(root, v -> hasColor(v, true)) != null;
-                });
+                await("red preview after recreation", () -> hasColor(backgroundPreview(settingsRoot()),true));
                 importFromPicker(ins, settings, blue, "更换图片", false);
             }
             assertTrue(red.delete());
@@ -129,15 +126,15 @@ public final class HomeBackgroundDeviceTest {
             }
             DeviceUi.foreground();
             try (ActivityScenario<SettingsActivity> settings = ActivityScenario.launch(settingsIntent)) {
-                settings.onActivity(a -> {
-                    View row = text(a.getWindow().getDecorView(), "自定义背景");
-                    assertNotNull(row);
-                    assertTrue(((View) row.getParent()).performClick());
-                });
-                await("reset action", () -> text(dialog(), SettingsDefaults.LABEL) != null);
-                settings.onActivity(a -> assertTrue(text(dialog(), SettingsDefaults.LABEL).performClick()));
+                await("reset action", () -> text(settingsRoot(),SettingsDefaults.LABEL)!=null);
+                settings.onActivity(a -> assertTrue(text(a.getWindow().getDecorView(),SettingsDefaults.LABEL).performClick()));
                 await("default background", () -> !background.hasImage() && !background.busy());
                 assertFalse(new HomeBackground(context).hasImage());
+                settings.onActivity(a -> {
+                    View root=a.getWindow().getDecorView();
+                    assertFalse(root.findViewById(R.id.pb_wallpaper_preview).isShown());
+                    assertNull(text(root,SettingsDefaults.LABEL));
+                });
             }
             DeviceUi.foreground();
             try (ActivityScenario<MainActivity> home = ActivityScenario.launch(homeIntent)) {
@@ -166,9 +163,9 @@ public final class HomeBackgroundDeviceTest {
         Instrumentation.ActivityMonitor monitor = ins.addMonitor(picker,
                 new Instrumentation.ActivityResult(Activity.RESULT_OK, result), true);
         try {
-            await(label, () -> text(dialog(), label) != null);
-            settings.onActivity(a -> assertTrue(text(dialog(), label).performClick()));
-            await("selected preview", () -> find(dialog(), v -> hasColor(v, red)) != null);
+            await(label, () -> text(settingsRoot(),label)!=null);
+            settings.onActivity(a -> assertTrue(text(a.getWindow().getDecorView(),label).performClick()));
+            await("selected preview", () -> hasColor(backgroundPreview(settingsRoot()),red));
             assertEquals(1, monitor.getHits());
         } finally {
             ins.removeMonitor(monitor);
@@ -202,10 +199,14 @@ public final class HomeBackgroundDeviceTest {
         return null;
     }
 
-    private static View dialog() {
+    private static View settingsRoot() {
         for (View root : WindowInspector.getGlobalWindowViews())
-            if (root.isShown() && text(root, "首页背景") != null) return root;
+            if (root.isShown() && backgroundPreview(root)!=null) return root;
         return null;
+    }
+
+    private static View backgroundPreview(View root) {
+        return root==null ? null : root.findViewById(R.id.pb_wallpaper_preview);
     }
 
     private static View text(View root, String label) {

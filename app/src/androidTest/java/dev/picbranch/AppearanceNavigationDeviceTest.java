@@ -16,9 +16,8 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
-import android.view.inspector.WindowInspector;
 import android.widget.ImageButton;
-import android.widget.ListView;
+import android.widget.RadioButton;
 import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
@@ -70,25 +69,22 @@ public final class AppearanceNavigationDeviceTest {
             assertEquals("system",Appearance.mode(app));assertEquals("system",Appearance.accent(app));
             await(screen,"主题区完成布局",a->settingLabel(a,"主题").isLaidOut() && settingLabel(a,"首页视图").isLaidOut());
             screen.onActivity(a->{
-                ThemeDeviceTest.assertPanelLightweight((View)settingLabel(a,"主题").getParent().getParent());
+                ThemeDeviceTest.assertPanelLightweight((View)settingLabel(a,"主题").getParent());
                 ThemeDeviceTest.assertPanelLightweight((View)settingLabel(a,"首页视图").getParent());
             });
             chooseMode(screen,"亮色",0xfff6f7f1);
             chooseMode(screen,"暗色",0xff14161a);
             chooseMode(screen,"纯黑",0xff000000);
-            screen.onActivity(a->clickRow(a,"主题色"));
-            await(screen,"主题色选项",a->dialogText("海蓝")!=null);
-            screen.onActivity(a->assertTrue(dialogText("海蓝").performClick()));
+            screen.onActivity(a->assertTrue(inlineOption(a,"主题色，海蓝").performClick()));
             await(screen,"暗色海蓝已应用",a->a.ink(R.color.pb_accent)==0xff9ccaff);
             screen.recreate();
             screen.onActivity(a->{
                 assertEquals(0xff9ccaff,a.ink(R.color.pb_accent));
                 assertEquals(0xff9ccaff,nativeAccent(a));
                 assertEquals(0xff000000,a.ink(R.color.pb_background));
+                assertTrue(inlineOption(a,"主题色，海蓝").isChecked());
             });
-            screen.onActivity(a->clickRow(a,"主题色"));
-            await(screen,"系统主题色选项",a->dialogText("适配系统")!=null);
-            screen.onActivity(a->assertTrue(dialogText("适配系统").performClick()));
+            screen.onActivity(a->assertTrue(inlineOption(a,"主题色，适配系统").performClick()));
             try{
                 await(screen,"系统主题色",a->"system".equals(Appearance.accent(a)) &&
                         a.ink(R.color.pb_accent)==nativeAccent(a) &&
@@ -352,24 +348,32 @@ public final class AppearanceNavigationDeviceTest {
         }
     }
 
-    @Test public void openFontChooserReturnsWithTheSettingsPageAfterRecreation()throws Exception{
+    @Test public void inlineFontChoiceAndSettingsScrollSurviveRecreation()throws Exception{
         Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        SharedPreferences prefs=app.getSharedPreferences("interface-font",Context.MODE_PRIVATE);
+        String previous=prefs.getString("choice",null);
         DeviceUi.foreground();
         try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(intent(app,MainActivity.class))){
+            int[] scroll={0};
             screen.onActivity(a->a.selectTab(HomeNavigation.SETTINGS));
             await(screen,"设置页已布局",a->settingLabel(a,"软件字体").isLaidOut());
-            screen.onActivity(a->clickRow(a,"软件字体"));
-            await(screen,"字体选择已打开",AppearanceNavigationDeviceTest::fontChooserShown);
+            screen.onActivity(a->{
+                assertTrue(inlineOption(a,"软件字体，衬线").performClick());
+                SettingsPanel panel=settings(a);
+                panel.scrollTo(0,panel.getHeight()/4);
+                scroll[0]=panel.getScrollY();
+                assertTrue(scroll[0]>0);
+            });
             screen.recreate();
-            await(screen,"重建后仍打开字体选择",a->description(dock(a),"设置").isSelected() && fontChooserShown(a));
+            await(screen,"重建后保留字体选项与设置滚动位置",a->description(dock(a),"设置").isSelected() &&
+                    inlineOption(a,"软件字体，衬线").isChecked() && settings(a).getScrollY()==scroll[0]);
+        }finally{
+            restore(prefs.edit(),"choice",previous).apply();
         }
     }
 
-    private static boolean fontChooserShown(MainActivity activity){
-        View main=activity.getWindow().getDecorView();
-        return WindowInspector.getGlobalWindowViews().stream().anyMatch(window->window!=main && window.isShown() &&
-                find(window,view->view instanceof TextView label && label.isShown() &&
-                        "导入 TTF / OTF / TTC…".contentEquals(label.getText()))!=null);
+    private static SettingsPanel settings(MainActivity activity){
+        return (SettingsPanel)find(activity.getWindow().getDecorView(),v->v instanceof SettingsPanel);
     }
 
     @Test public void horizontalSwipeMovesOneTabAndKeepsOnlyOnePageVisible()throws Exception{
@@ -435,15 +439,9 @@ public final class AppearanceNavigationDeviceTest {
         return new Intent(c,activity).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     }
     private static void chooseMode(ActivityScenario<SettingsActivity> screen,String label,int paper){
-        screen.onActivity(a->clickRow(a,"主题"));
-        await(screen,"主题选项 "+label,a->dialogText(label)!=null);
-        screen.onActivity(a->{
-            View item=dialogText(label);
-            ListView options=(ListView)item.getParent();
-            int position=options.getPositionForView(item);
-            assertTrue(options.performItemClick(item,position,options.getItemIdAtPosition(position)));
-        });
-        await(screen,"主题背景 "+label,a->a.ink(R.color.pb_background)==paper);
+        String option="主题，"+label;
+        screen.onActivity(a->assertTrue(inlineOption(a,option).performClick()));
+        await(screen,"主题背景 "+label,a->a.ink(R.color.pb_background)==paper && inlineOption(a,option).isChecked());
     }
     private static int nativeAccent(Activity a){
         TypedValue color=new TypedValue();
@@ -456,21 +454,11 @@ public final class AppearanceNavigationDeviceTest {
     private static View dock(MainActivity a){
         return find(a.getWindow().getDecorView(),v->v instanceof HomeNavigation);
     }
-    private static void clickRow(Activity a,String name){
-        View label=settingLabel(a,name);
-        assertNotNull(name,label);assertTrue(((View)label.getParent()).performClick());
+    private static RadioButton inlineOption(Activity a,String name){
+        return (RadioButton)description(a.getWindow().getDecorView(),name);
     }
     private static View settingLabel(Activity a,String name){
         return find(a.getWindow().getDecorView(),v->v instanceof TextView t && name.contentEquals(t.getText()));
-    }
-    private static View dialogText(String name){
-        for(View root:WindowInspector.getGlobalWindowViews()){
-            if(!root.isShown() || root.getParent()==null)continue;
-            View found=find(root,v->v instanceof TextView t && name.contentEquals(t.getText()) && t.isShown() &&
-                    (v instanceof android.widget.CheckedTextView || v instanceof android.widget.Button));
-            if(found!=null)return found;
-        }
-        return null;
     }
     private static View description(View root,String label){return find(root,v->label.equals(v.getContentDescription()));}
     private static View find(View root,Predicate<View> test){

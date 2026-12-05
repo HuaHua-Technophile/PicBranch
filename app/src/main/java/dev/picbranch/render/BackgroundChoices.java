@@ -8,6 +8,7 @@ import android.graphics.Matrix;
 import android.graphics.drawable.Drawable;
 import android.view.Gravity;
 import android.view.View;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -37,6 +38,8 @@ public final class BackgroundChoices extends LinearLayout {
     private final List<Choice> choices;
     private final LinearLayout[] cards;
     private final Sample[] samples;
+    private final LinearLayout colorRow;
+    private final EditText hex;
 
     public BackgroundChoices(Activity a,String caption,Supplier<String> current,Consumer<String> select,
                              IntSupplier color,IntConsumer setColor,Runnable changed){
@@ -78,10 +81,10 @@ public final class BackgroundChoices extends LinearLayout {
             name.setMinHeight(dp(30));name.setMaxLines(2);
             name.setTextColor(Appearance.color(a,R.color.pb_text));name.setGravity(Gravity.CENTER);card.addView(name,-1,-2);
         }
-        LinearLayout colorRow=new LinearLayout(a);colorRow.setGravity(Gravity.CENTER_VERTICAL);
+        colorRow=new LinearLayout(a);colorRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView colorLabel=new TextView(a);colorLabel.setText("自定义颜色");colorLabel.setTextSize(15);
         colorLabel.setTextColor(Appearance.color(a,R.color.pb_text));colorRow.addView(colorLabel);
-        EditText hex=new EditText(a);hex.setSingleLine();hex.setSelectAllOnFocus(true);
+        hex=new EditText(a);hex.setSingleLine();hex.setSelectAllOnFocus(true);
         hex.setContentDescription("RGB 颜色");hex.setText(String.format(Locale.ROOT,"#%06X",color.getAsInt()&0xffffff));
         colorRow.addView(hex,new LayoutParams(0,-2,1));
         Button apply=new Button(a,null,android.R.attr.borderlessButtonStyle);apply.setText("应用");
@@ -98,6 +101,13 @@ public final class BackgroundChoices extends LinearLayout {
     private void choose(String mode){select.accept(mode);refresh();changed.run();}
     private void refresh(){
         String mode=current.get();
+        boolean custom=Choice.CUSTOM.mode.equals(mode);
+        if(!custom && hex.hasFocus()){
+            InputMethodManager keyboard=activity.getSystemService(InputMethodManager.class);
+            if(keyboard!=null)keyboard.hideSoftInputFromWindow(hex.getWindowToken(),0);
+            hex.clearFocus();
+        }
+        colorRow.setVisibility(custom?VISIBLE:GONE);
         for(int i=0;i<choices.size();i++){
             boolean chosen=mode.equals(choices.get(i).mode);
             cards[i].setSelected(chosen);

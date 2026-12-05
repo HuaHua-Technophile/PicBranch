@@ -46,6 +46,7 @@
 - 在自定义相册顶栏点加号可添加本地文件夹或 SMB 共享。长按画册可编辑标题、更换封面或管理显示。
 - 看图历史支持按图查看、按相册分组和按时段清除记录。点按或横滑切换页面时，顶栏和底栏各自过渡，应用内玻璃弹窗共用进退场动效。
 - 设置面板的「恢复默认值」只还原当前面板。应用设置底部的「恢复应用默认值」会还原全局设置，保留已导入的相册、文件和阅读记录。[全局恢复确认](docs/media/settings-reset.webp) · [阅读与导航](docs/media/reader-settings.webp) · [渲染设置](docs/media/render-settings.webp) · [图像调整](docs/media/image-adjustments.webp)
+- 主题、主题色、背景选图和字体可在设置页直接操作。阅读排版、翻页行为、滤镜和采样在各自面板直接点选。选择「自定义」留白后才显示颜色输入。[主题与背景](docs/media/settings-appearance.webp) · [自定义颜色](docs/media/render-custom-color.webp)
 
 [系统相册排序](docs/media/home-album-sort.webp) · [自定义相册排序](docs/media/home-custom-sort.webp) · [选择清除历史时段](docs/media/history-clear.webp) · [设置](docs/media/settings.webp) · [自定义背景与玻璃栏](docs/media/glass-wallpaper.webp)
 
@@ -131,7 +132,7 @@ Get-FileHash -Algorithm SHA256 .\PicBranch-2.1-debug.apk
 
 如果 Android 提示签名冲突，请先确认怎样保留已有设置和阅读记录。[2.1 发布与实机验收](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/release-2.1.md)记录了该版本的检查范围。
 
-> 确认删除且来源允许写入时，「删除这张图片」会删除原文件。操作前请核对文件名和所在目录。
+> 「删除这张图片」删除来源中的原文件。系统相册在 Android 11 及以上由系统确认一次。本地文件夹或 SMB 由图枝确认一次。操作前请核对文件名和所在目录。
 
 <a name="看图时卡在哪里"></a>
 

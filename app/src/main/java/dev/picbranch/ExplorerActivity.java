@@ -36,7 +36,7 @@ import java.util.concurrent.TimeUnit;
 
 /** The same album browser is used from both presentations of the shelf. */
 public final class ExplorerActivity extends BranchActivity {
-    private static final int WRITE_PHOTO=41;
+    private static final int WRITE_PHOTO=41, DELETE_PERMISSION=42;
     private final ArrayList<Folder> trail=new ArrayList<>();
     private final ThreadPoolExecutor loader=new ThreadPoolExecutor(1,1,5,TimeUnit.SECONDS,new LinkedBlockingQueue<>());
     private final Runnable changed=this::catalogChanged;
@@ -557,12 +557,27 @@ public final class ExplorerActivity extends BranchActivity {
         choices.add(()->AlbumPresentation.edit(this,entry.directory?"重命名文件夹":"重命名文件",entry.name,true,
                 value->{if(!entry.name.equals(value))mutation.submit(key,entry,value,false);}));
         labels.add("删除");
-        choices.add(()->AlbumPresentation.show(this,Appearance.dialog(this)
-                .setTitle("确认删除"+(entry.directory?"文件夹":entry.isImage()?"图片":entry.isVideo()?"视频":"文件")+"？")
-                .setMessage(entry.directory?"将永久删除「"+entry.name+"」及其中所有文件。":"将永久删除「"+entry.name+"」。")
-                .setNegativeButton("取消",null).setPositiveButton("确认删除",(d,w)->mutation.submit(key,entry,null,false))));
+        choices.add(()->{
+            if(!entry.directory && MediaAlbumSource.isMedia(key) && android.os.Build.VERSION.SDK_INT>=29)
+                mutation.prepareDelete(key,entry);
+            else showDeleteConfirmation(entry);
+        });
         labels.add("文件详情");choices.add(()->fileDetails(entry));
         AlbumPresentation.actions(this,shown,labels,choices);
+    }
+
+    private void showDeleteConfirmation(Entry entry){
+        AlbumPresentation.show(this,Appearance.dialog(this)
+                .setTitle("确认删除"+(entry.directory?"文件夹":entry.isImage()?"图片":entry.isVideo()?"视频":"文件")+"？")
+                .setMessage(entry.directory?"将永久删除「"+entry.name+"」及其中所有文件。":"将永久删除「"+entry.name+"」。")
+                .setNegativeButton("取消",null).setPositiveButton("确认删除",(d,w)->{
+                    if(!entry.directory && MediaAlbumSource.isMedia(key) && android.os.Build.VERSION.SDK_INT<29
+                            && checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                            !=android.content.pm.PackageManager.PERMISSION_GRANTED){
+                        pendingId=entry.id;pendingName=null;
+                        requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE},DELETE_PERMISSION);
+                    }else mutation.submit(key,entry,null,false);
+                }));
     }
 
     private void fileDetails(Entry entry){
@@ -594,6 +609,10 @@ public final class ExplorerActivity extends BranchActivity {
 
     private void mutationFinished(ExplorerMutation.Result result){
         if(isDestroyed() || isFinishing())return;
+        if(result.unconfirmedDelete()!=null){
+            showDeleteConfirmation(result.unconfirmedDelete());
+            return;
+        }
         if(result.consent()!=null){
             pendingId=result.id();pendingName=result.name();
             try{startIntentSenderForResult(result.consent(),WRITE_PHOTO,null,0,0,0);return;}
@@ -610,6 +629,15 @@ public final class ExplorerActivity extends BranchActivity {
         if(request!=WRITE_PHOTO || pendingId==null)return;
         String id=pendingId,name=pendingName;pendingId=null;pendingName=null;
         if(result==RESULT_OK)mutation.submit(key,new Entry(id,"","",false,-1,-1),name,true);
+        else if(name==null)Toast.makeText(this,"已取消删除",Toast.LENGTH_SHORT).show();
+    }
+    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] grants){
+        super.onRequestPermissionsResult(request,permissions,grants);
+        if(request!=DELETE_PERMISSION || pendingId==null)return;
+        String id=pendingId;pendingId=null;
+        if(grants.length>0 && grants[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)
+            mutation.submit(key,new Entry(id,"","",false,-1,-1),null,false);
+        else Toast.makeText(this,"没有授予删除权限",Toast.LENGTH_SHORT).show();
     }
     @Override public void onBackPressed(){goBack();}
     private void goBack(){

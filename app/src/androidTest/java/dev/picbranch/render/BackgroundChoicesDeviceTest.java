@@ -42,10 +42,15 @@ public class BackgroundChoicesDeviceTest {
                 assertTrue("背景小样未完成布局",laidOut[0]);
                 screen.onActivity(a->{
                     ViewGroup custom=card(dialog[0],"自定义"),auto=card(dialog[0],"自动取色"),blur=card(dialog[0],"模糊");
+                    View input=find(dialog[0].getWindow().getDecorView(),v->"RGB 颜色".equals(v.getContentDescription()));
+                    assertNotNull(input);
+                    assertFalse(input.isShown());
                     int before=signals.get();
                     assertTrue(custom.performClick());assertTrue(custom.isSelected());assertEquals("custom",opts.background());
+                    assertTrue(input.isShown());
                     assertEquals("自定义色填充",java.util.Collections.singleton(0xffa42d82),paperColors(custom));
                     assertTrue(auto.performClick());assertFalse(custom.isSelected());assertTrue(auto.isSelected());assertEquals("auto",opts.background());
+                    assertFalse(input.isShown());
                     HashSet<Integer> dominant=paperColors(auto);
                     assertEquals("取色背景应为同一主色",1,dominant.size());assertFalse(dominant.contains(0xffa42d82));
                     assertTrue(blur.performClick());assertTrue(blur.isSelected());assertFalse(auto.isSelected());

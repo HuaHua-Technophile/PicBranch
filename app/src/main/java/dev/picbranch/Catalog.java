@@ -360,15 +360,18 @@ public final class Catalog {
         return index.neighborInFolder(key,fileId,direction);
     }
 
+    /** Prepare system consent without deleting the file. Null means an app confirmation is needed. */
+    public IntentSender prepareMediaDelete(String key,String imageId) throws IOException {
+        return sources.prepareMediaDelete(key,imageId);
+    }
     /** Call on an I/O thread after the app's confirmation for this particular image. */
-    public IntentSender deleteConfirmed(String key,String imageId) throws IOException {
+    public void deleteConfirmed(String key,String imageId) throws IOException {
         if(imageId==null||(!MediaAlbumSource.isMedia(key)&&!index.contains(key,imageId,false)))
             throw new IOException("该图片已不在索引中");
-        IntentSender consent=sources.deleteConfirmed(key,imageId);
-        if(consent==null)afterDelete(key,imageId);
-        return consent;
+        sources.deleteConfirmed(key,imageId);
+        afterDelete(key,imageId);
     }
-    /** Call only after RESULT_OK from the sender returned by deleteConfirmed. */
+    /** Call only after RESULT_OK from the sender returned by prepareMediaDelete. */
     public void finishSystemDelete(String key,String imageId) throws IOException {
         sources.finishSystemDelete(key,imageId);
         afterDelete(key,imageId);

@@ -5,10 +5,11 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.graphics.Typeface;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.*;
 import dev.picbranch.R;
-import dev.picbranch.DialogChoice;
+import dev.picbranch.InlineChoice;
 import dev.picbranch.SettingsDefaults;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -29,23 +30,22 @@ public final class RenderSettings {
             if(!tonesOnly) {
                 column.addView(new BackgroundChoices(a,"看图背景",p::background,v->p.set("background",v),
                         p::color,v->p.set("color",v),changed),-1,-2);
-                choice(a,column,"透明区域",new String[]{"棋盘格","白色","黑色","同自定义颜色"},
+                inline(column,"透明区域",new String[]{"棋盘格","白色","黑色","同自定义颜色"},
                         new String[]{"checker","white","black","custom"},p.transparency(),v->{p.set("transparency",v);changed.run();});
                 section(a,column,"解码与采样");
                 toggle(a,column,"按 EXIF 方向显示",p.exif(),v->{p.set("exif",v);changed.run();});
                 toggle(a,column,"显示 Ultra HDR",p.hdr(),v->{p.set("hdr",v);changed.run();});
                 toggle(a,column,"保留宽色域",p.wide(),v->{p.set("wide",v);changed.run();});
-                choice(a,column,"基础滤镜",new String[]{"不用滤镜","减淡","减淡 + 锐化"},new String[]{"none","light","sharp"},
+                inline(column,"基础滤镜",new String[]{"不用滤镜","减淡","减淡 + 锐化"},new String[]{"none","light","sharp"},
                         p.filter(),v->{p.set("filter",v);changed.run();});
-                choice(a,column,"缩放采样",new String[]{"双线性","双三次","Lanczos 3"},new String[]{"linear","cubic","lanczos"},
+                inline(column,"缩放采样",new String[]{"双线性","双三次","Lanczos 3"},new String[]{"linear","cubic","lanczos"},
                         p.sampling(),v->{p.set("sampling",v);changed.run();});
                 section(a,column,"初始缩放");
-                toggle(a,column,"固定缩放比例",p.fixedScale(),v->{p.set("fixedScale",v);changed.run();});
-                slider(a,column,"初始比例","%",10,800,p.zoomPercent(),v->{p.set("zoom",v);changed.run();});
-                toggle(a,column,"固定缩放位置",p.fixedPosition(),v->{p.set("fixedPosition",v);changed.run();});
-                choice(a,column,"初始位置",new String[]{"左上","上方","右上","左侧","居中","右侧","左下","下方","右下"},
-                        new String[]{"0","1","2","3","4","5","6","7","8"},Integer.toString(p.anchor()),4,
-                        v->{p.set("anchor",Integer.parseInt(v));changed.run();});
+                LinearLayout scale=dependentOption(a,column,"固定缩放比例",p.fixedScale(),v->{p.set("fixedScale",v);changed.run();});
+                slider(a,scale,"初始比例","%",10,800,p.zoomPercent(),v->{p.set("zoom",v);changed.run();});
+                LinearLayout position=dependentOption(a,column,"固定缩放位置",p.fixedPosition(),v->{p.set("fixedPosition",v);changed.run();});
+                InlineChoice.add(position,"初始位置",new String[]{"左上","上方","右上","左侧","居中","右侧","左下","下方","右下"},
+                        p.anchor(),index->{p.set("anchor",index);changed.run();});
                 section(a,column,"图像调整");
             }
             toggle(a,column,"负片",p.basic.negative(),v->{p.basic.setNegative(v);changed.run();});
@@ -86,16 +86,17 @@ public final class RenderSettings {
         Switch s=new Switch(a);s.setText(title);s.setTextColor(Appearance.color(a,R.color.pb_text));s.setChecked(initial);s.setMinHeight(dp(a,44));l.addView(s);
         s.setOnCheckedChangeListener((v,on)->change.accept(on));
     }
-    private static void choice(Activity a,LinearLayout l,String title,String[] labels,String[] values,String initial,Consumer<String> change){
-        choice(a,l,title,labels,values,initial,0,change);
-    }
-    private static void choice(Activity a,LinearLayout l,String title,String[] labels,String[] values,String initial,int defaultIndex,
-                               Consumer<String> change){
-        LinearLayout row=new LinearLayout(a);row.setGravity(Gravity.CENTER_VERTICAL);l.addView(row);
-        row.addView(text(a,title),new LinearLayout.LayoutParams(0,-2,1));
+    private static void inline(LinearLayout l,String title,String[] labels,String[] values,String initial,Consumer<String> change){
         int selected=Math.max(0,java.util.Arrays.asList(values).indexOf(initial));
-        row.addView(new DialogChoice(a,title,labels,selected,defaultIndex,index->change.accept(values[index])),
-                new LinearLayout.LayoutParams(0,-2,1));
+        InlineChoice.add(l,title,labels,selected,index->change.accept(values[index]));
+    }
+    private static LinearLayout dependentOption(Activity a,LinearLayout parent,String title,boolean initial,Consumer<Boolean> change){
+        LinearLayout options=new LinearLayout(a);
+        options.setOrientation(LinearLayout.VERTICAL);
+        options.setVisibility(initial?View.VISIBLE:View.GONE);
+        toggle(a,parent,title,initial,on->{options.setVisibility(on?View.VISIBLE:View.GONE);change.accept(on);});
+        parent.addView(options,-1,-2);
+        return options;
     }
     private static void slider(Activity a,LinearLayout l,String title,String unit,int lo,int hi,int value,IntConsumer change){
         LinearLayout r=new LinearLayout(a);r.setGravity(Gravity.CENTER_VERTICAL);

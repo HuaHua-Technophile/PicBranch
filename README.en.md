@@ -48,6 +48,8 @@ Explorer thumbnails default to three columns, with shadowed names and details ov
 
 Settings panels reset their own options, and the application-wide reset keeps imported albums, files, and reading history. [Application reset](docs/media/settings-reset.webp) · [Reading settings](docs/media/reader-settings.webp) · [Rendering settings](docs/media/render-settings.webp)
 
+Choose your theme, accent, wallpaper, and font directly in Settings. Reading layout, page turns, filters, and sampling are available in their respective panels. The color input appears when you select a custom fill. [Theme and background](docs/media/settings-appearance.webp) · [Custom color](docs/media/render-custom-color.webp)
+
 Choose the Home view, Explorer view, and reading orientation directly in Settings. The Browsing illustrations reflect each view’s selected column count and list density. [Device screenshot](docs/media/settings.webp)
 
 [Album search](docs/media/search-system.webp) · [History search](docs/media/search-history.webp) · [Settings search](docs/media/search-settings.webp) · [Explorer search](docs/media/search-explorer.webp)

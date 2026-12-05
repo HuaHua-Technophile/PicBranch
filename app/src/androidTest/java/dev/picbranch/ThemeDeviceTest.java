@@ -25,11 +25,14 @@ import android.view.MotionEvent;
 import android.view.Window;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inspector.WindowInspector;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
-import android.widget.ListView;
+import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
@@ -51,6 +54,7 @@ import dev.picbranch.ui.UiImageFixture;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.UUID;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 import org.junit.Test;
@@ -199,7 +203,7 @@ public final class ThemeDeviceTest {
     }
 
     @Test @SdkSuppress(minSdkVersion = 29)
-    public void readerAndRenderOptionsUseTheGlassChoiceDialog() throws Exception {
+    public void readerAndRenderOptionsUseInlineChoices() throws Exception {
         DeviceUi.foreground();
         Intent intent=new Intent(ins.getTargetContext(),MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(intent)){
@@ -207,38 +211,73 @@ public final class ThemeDeviceTest {
             ReaderOptions reader=new ReaderOptions(ins.getTargetContext());
             RenderOptions render=new RenderOptions(ins.getTargetContext());
             try{
-                screen.onActivity(a->{
-                    panel[0]=ReaderSettings.show(a,reader,()->{});
-                    openChoice(panel[0],"阅读排版");
-                });
-                await(screen,"阅读排版玻璃弹窗",5000,a->chooseFromGlass("纵向连续滚动",expectedMode(a)));
+                screen.onActivity(a->panel[0]=ReaderSettings.show(a,reader,()->{}));
+                await(screen,"阅读排版平铺选项",5000,a->chooseInline(panel[0],"阅读排版，纵向连续滚动",expectedMode(a)));
                 assertEquals("vertical",reader.flow());
+                await(screen,"首尾翻页平铺选项",5000,a->chooseInline(panel[0],"首尾翻页，首尾循环",expectedMode(a)));
+                assertEquals("wrap",reader.boundary());
                 screen.onActivity(a->{
                     panel[0].dismiss();
                     panel[0]=RenderSettings.show(a,render,()->{});
-                    openChoice(panel[0],"透明区域");
                 });
-                await(screen,"透明区域玻璃弹窗",5000,a->chooseFromGlass("白色",expectedMode(a)));
+                await(screen,"透明区域平铺选项",5000,a->chooseInline(panel[0],"透明区域，白色",expectedMode(a)));
                 assertEquals("white",render.transparency());
             }finally{screen.onActivity(a->{if(panel[0]!=null)panel[0].dismiss();});}
         }
     }
 
-    private static void openChoice(AlertDialog dialog,String label){
-        View button=find(dialog.getWindow().getDecorView(),v->v instanceof DialogChoice && label.equals(v.getContentDescription()));
-        assertNotNull(label,button);assertTrue(button.performClick());
+    @Test public void enlargedFontInlineChoicesWrapAndRemainMutuallyExclusive() throws Exception {
+        FutureTask<Void> check=new FutureTask<>(()->{
+            Context context=ins.getTargetContext();
+            Configuration scaled=new Configuration(context.getResources().getConfiguration());
+            scaled.fontScale=1.8f;
+            Context enlarged=context.createConfigurationContext(scaled);
+            LinearLayout body=new LinearLayout(enlarged);
+            body.setOrientation(LinearLayout.VERTICAL);
+            int[] chosen={-1};
+            RadioGroup group=InlineChoice.add(body,"主题色",Appearance.ACCENT_NAMES,0,i->chosen[0]=i);
+            float density=enlarged.getResources().getDisplayMetrics().density;
+            RadioButton first=(RadioButton)group.getChildAt(0);
+            RadioButton last=(RadioButton)group.getChildAt(group.getChildCount()-1);
+            assertTrue(first.isChecked());
+            assertEquals(-1,chosen[0]);
+            layoutAtWidth(body,Math.round(density*425));
+            int wideRows=group.createAccessibilityNodeInfo().getCollectionInfo().getRowCount();
+            layoutAtWidth(body,Math.round(density*160));
+            AccessibilityNodeInfo.CollectionInfo collection=group.createAccessibilityNodeInfo().getCollectionInfo();
+            AccessibilityNodeInfo.CollectionItemInfo item=last.createAccessibilityNodeInfo().getCollectionItemInfo();
+            assertTrue(collection.getRowCount()>wideRows);
+            assertEquals(AccessibilityNodeInfo.CollectionInfo.SELECTION_MODE_SINGLE,collection.getSelectionMode());
+            assertEquals(collection.getRowCount()-1,item.getRowIndex());
+            assertTrue(last.getTop()>first.getTop());
+            int target=Math.round(48*density);
+            assertTrue(last.getWidth()>=target && last.getHeight()>=target);
+            last.performClick();
+            assertTrue(last.isChecked());
+            assertFalse(first.isChecked());
+            assertEquals(group.getChildCount()-1,chosen[0]);
+            return null;
+        });
+        ins.runOnMainSync(check);
+        check.get();
     }
-    private static boolean chooseFromGlass(String option,boolean dark){
-        for(View root:WindowInspector.getGlobalWindowViews()){
-            View row=find(root,v->v.isShown() && v instanceof TextView t && option.contentEquals(t.getText())
-                    && v.getParent() instanceof ListView);
-            if(row==null || !row.isLaidOut())continue;
-            assertTranslucentGlass(row,dark);
-            ListView list=(ListView)row.getParent();
-            int index=list.getPositionForView(row);
-            return list.performItemClick(row,index,list.getItemIdAtPosition(index));
-        }
-        return false;
+
+    private static void layoutAtWidth(View view,int width){
+        view.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
+        view.layout(0,0,width,view.getMeasuredHeight());
+    }
+
+    private static boolean chooseInline(AlertDialog dialog,String description,boolean dark){
+        View root=dialog.getWindow().getDecorView();
+        RadioButton choice=(RadioButton)find(root,v->v instanceof RadioButton && v.isShown()
+                && description.contentEquals(String.valueOf(v.getContentDescription())));
+        if(choice==null || !choice.isLaidOut())return false;
+        assertTranslucentGlass(root,dark);
+        int target=Math.round(48*choice.getResources().getDisplayMetrics().density);
+        assertTrue(choice.getWidth()>=target && choice.getHeight()>=target);
+        choice.performClick();
+        return choice.isChecked();
     }
 
     @Test public void gridAndViewerFollowSystemAcrossRecreation() throws Exception {

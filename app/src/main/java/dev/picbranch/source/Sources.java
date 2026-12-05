@@ -296,10 +296,16 @@ public final class Sources {
         List<String> path=Uri.parse(id).getPathSegments();
         return explorerMedia(key,path.size()==4 && "video".equals(path.get(1)));
     }
-    public IntentSender deleteConfirmed(String key,String id) throws IOException {
-        if(MediaAlbumSource.isMedia(key))return mediaForItem(key,id).deleteConfirmed(id);
+    public IntentSender prepareMediaDelete(String key,String id) throws IOException {
+        if(!MediaAlbumSource.isMedia(key) || id==null)throw new IOException("不是系统相册请求");
+        return mediaForItem(key,id).prepareDelete(id);
+    }
+    public void deleteConfirmed(String key,String id) throws IOException {
+        if(MediaAlbumSource.isMedia(key)){
+            mediaForItem(key,id).deleteConfirmed(id);
+            return;
+        }
         try(Source source=connect(key)){source.deleteFile(id);}
-        return null;
     }
     public void deleteFolder(String key,String id) throws IOException {
         try(Source source=connect(key)){source.deleteFolder(id);}

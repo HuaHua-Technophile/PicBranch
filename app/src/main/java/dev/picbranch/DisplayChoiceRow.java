@@ -156,7 +156,7 @@ final class DisplayChoiceRow {
         return row;
     }
 
-    private static RadioButton choice(Context context,boolean separateFocus){
+    static RadioButton choice(Context context,boolean separateFocus){
         RadioButton button=new RadioButton(context);
         button.setButtonDrawable((Drawable)null);
         button.setTextColor(Appearance.color(context,R.color.pb_text));

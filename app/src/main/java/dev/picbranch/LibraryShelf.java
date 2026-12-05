@@ -327,30 +327,26 @@ final class LibraryShelf extends LinearLayout {
                 .setNegativeButton("返回",null).setPositiveButton("添加连接",(d,w)->host.showAddConnections()));
     }
     private void deleteSystem(Album album){
-        if(askingDelete)return;
+        if(askingDelete || host.albumDeletePending())return;
         if(android.os.Build.VERSION.SDK_INT<30 || sources.libraryAccess()!=Sources.LibraryAccess.FULL){
             AlbumPresentation.show(host,Appearance.dialog(host).setTitle("删除相册照片")
                     .setMessage("批量删除需要 Android 11 或更高版本和完整照片权限。也可以打开相册，长按要删除的照片。")
                     .setPositiveButton("打开相册",(d,w)->host.openAlbum(album.key,album.title())).setNegativeButton("取消",null));return;
         }
-        AlbumPresentation.show(host,Appearance.dialog(host).setTitle("确认删除相册照片？")
-                .setMessage("将删除「"+album.title()+"」中 PicBranch 可浏览的 "+album.count+" 张图片，系统还会请求确认。")
-                .setNegativeButton("取消",null).setPositiveButton("继续删除",(d,w)->{
-                    askingDelete=true;
-                    io.execute(()->{
-                        IntentSender sender=null;String error=null;
-                        try{sender=sources.deleteMediaAlbum(album.key);}
-                        catch(java.io.IOException failure){error=failure.getMessage();}
-                        catch(RuntimeException failure){error="系统未接受批量删除请求";}
-                        IntentSender request=sender;String message=error;
-                        host.runOnUiThread(()->{
-                            if(host.isFinishing() || host.isDestroyed())return;
-                            if(request!=null)host.confirmSystemAlbumDelete(request);
-                            else Toast.makeText(host,message,Toast.LENGTH_LONG).show();
-                            askingDelete=false;
-                        });
-                    });
-                }));
+        askingDelete=true;
+        io.execute(()->{
+            IntentSender sender=null;String error=null;
+            try{sender=sources.deleteMediaAlbum(album.key);}
+            catch(java.io.IOException failure){error=failure.getMessage();}
+            catch(RuntimeException failure){error="系统未接受批量删除请求";}
+            IntentSender request=sender;String message=error;
+            host.runOnUiThread(()->{
+                askingDelete=false;
+                if(!active || host.isFinishing() || host.isDestroyed())return;
+                if(request!=null)host.confirmSystemAlbumDelete(request);
+                else Toast.makeText(host,message==null?"无法准备批量删除":message,Toast.LENGTH_LONG).show();
+            });
+        });
     }
     void resume() {
         active=true;

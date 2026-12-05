@@ -14,14 +14,19 @@
 - 字号按首页缩略图、首页列表、资源管理器缩略图、资源管理器列表分别读写。每组首次读取时沿用本级原有字号，选定后保存到该组。
 - 首页与资源管理器的样张共用封面和文字布局。首页按画册字段与阅读进度渲染，资源管理器按文件字段、扩展名和叠字规则渲染。
 
-## 其他可减少点按的地方
+## 设置、阅读和画质的交叉复查
 
-首页视图、资源管理器视图和看图时的屏幕方向已经平铺到设置页。可搜索选项名称，并在同组内直接点选。
+三个方向交换了清单。设置方向检查了主题切换后的位置恢复与搜索命中。阅读方向补看了首尾行为和放大字号后的换行。删除方向检查了看图、资源管理器和系统相册三个入口的确认顺序。
 
-| 优先级 | 位置 | 建议 |
-| --- | --- | --- |
-| 中 | [主题](../app/src/main/java/dev/picbranch/SettingsPanel.java) | 把 4 种主题就地展示，选中后预览。 |
-| 中 | [分页转场和随机后退](../app/src/main/java/dev/picbranch/ui/ReaderSettings.java) | 分别直接展示 4 项和 2 项。 |
-| 低 | [扫描并发数](../app/src/main/java/dev/picbranch/SettingsPanel.java)、[基础滤镜和缩放采样](../app/src/main/java/dev/picbranch/render/RenderSettings.java) | 选项少，可以考虑平铺。先在高级设置区确认术语的可读性和纵向占用。 |
+| 位置 | 已实施 |
+| --- | --- |
+| [设置页](../app/src/main/java/dev/picbranch/SettingsPanel.java) | 主题、主题色、应用字体和扫描并发数就地点选。自定义背景可直接选图，设置过背景后显示预览和清除操作。搜索可直接命中平铺选项。 |
+| [阅读与导航](../app/src/main/java/dev/picbranch/ui/ReaderSettings.java) | 阅读排版、首尾翻页、分页转场、随机后退直接点选。阅读排版继续展示图示。 |
+| [渲染设置](../app/src/main/java/dev/picbranch/render/RenderSettings.java) | 透明区域、基础滤镜、缩放采样直接点选。开启固定缩放后，才显示初始比例或初始位置。初始位置按九宫格排列。选中自定义颜色时才出现颜色输入。 |
 
-默认缩放需要图示，播放倍速和手势映射有较多选项，适合用弹窗组织。清除历史需要确认。拖拽手柄的「上移／下移」菜单为键盘和辅助操作提供入口。[Android 分段按钮](https://developer.android.com/develop/ui/compose/components/segmented-button)
+短选项共用可自动换行的单选组件，向无障碍服务提供行列信息。手势映射、播放倍速和信息模板的选项较多，继续按需打开。拖拽手柄中的「上移／下移」为键盘和辅助操作提供入口。[Android 分段按钮](https://developer.android.com/develop/ui/compose/components/segmented-button)
+
+## 删除确认
+
+- Android 11 及以上的系统相册使用系统确认，取消保留原文件。Android 10 按项目写权限选择系统授权或图枝确认。
+- 本地文件夹和 SMB 由图枝确认一次。成功后刷新对应的文件列表和索引。验证用的媒体文件由测试生成，测试只删除本次创建的文件。[Android 共享媒体管理](https://developer.android.com/training/data-storage/shared/media)
