@@ -12,7 +12,7 @@ final class HomeFieldOptions extends DisplayFieldOptions<HomeField> {
         super(host,header,visibleOrder(prefs,grid),HomeFieldOptions::fieldText,
                 field->field==HomeField.COUNT?new Supplement("显示阅读进度",prefs::homeShowLast,on->{
                     prefs.setHomeShowLast(on);changed.run();
-                }):null,grid?HomeField.NAME:null,grid?new TitleLines(prefs::homeThumbnailTitleLines,lines->{
+                },"需先勾选张数"):null,grid?HomeField.NAME:null,grid?new TitleLines(prefs::homeThumbnailTitleLines,lines->{
                     prefs.setHomeThumbnailTitleLines(lines);changed.run();
                 }):null,prefs::homeShows,(field,on)->{prefs.setHomeShows(field,on);changed.run();},
                 order->{prefs.setHomeFieldOrder(mergeOrder(prefs,grid,order));changed.run();},pad);

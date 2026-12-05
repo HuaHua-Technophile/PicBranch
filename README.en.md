@@ -9,7 +9,7 @@
 **An Android image viewer for nested folders, local albums, and SMB shares.** Open a folder to find a picture by location, or browse its subfolders in a single gallery. Your folder structure stays where you put it.
 
 <p align="center">
-  <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest"><strong>Download the latest release</strong></a> · <a href="#try-the-development-build">Try the dev build</a><br>
+  <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>Download the latest build (preview)</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">Download the stable release</a><br>
   <a href="#device-preview">Device preview</a> · <a href="#one-folder-two-ways-to-read-it">Two ways to browse</a><br>
   <a href="https://huahua-technophile.github.io/PicBranch/">Project site</a> · <a href="README.md">简体中文</a>
 </p>
@@ -93,13 +93,13 @@ The [user guide](docs/usage.md) covers cover views, slideshows, EXIF orientation
 
 ## 📦 Install or build
 
-- **Install the release.** Download the APK and its SHA-256 file together. It supports Android 8.0 and later. Version 2.2 uses the same signing certificate as 2.1 for in-place updates. [GitHub Releases](https://github.com/HuaHua-Technophile/PicBranch/releases/latest)
+- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. Stable 2.2 uses the same signing certificate as 2.1 for in-place updates. The preview installs alongside the stable app and keeps its own settings and history.
 - **Build the current source.** Use JDK 17, Android SDK Platform 35, and Build Tools 35.0.0. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')` on Windows.
 
 <a name="try-the-development-build"></a>
 
 ## 🧪 Try the development build
 
-Each push to `main` updates the rolling prerelease after the build, unit tests, and Lint pass. The preview installs alongside the stable app with its own data. Its version includes the short commit ID, and the release page provides the APK and SHA-256 checksum. A `v` version tag publishes a stable release, which remains available through Latest. [Download the preview](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev) · [Android CI](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
+Each push to `main` updates the rolling preview after the build, unit tests, and Lint pass. Use the short commit ID in the preview version to find its build record. A `v` version tag publishes a stable release. [Android CI](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 
 [Explorer design and verification](docs/explorer-redesign.md) · [December audit and test results](docs/audit-20261203.md) · [Architecture](docs/architecture.md) · [Project website](https://huahua-technophile.github.io/PicBranch/) · [Report an issue](https://github.com/HuaHua-Technophile/PicBranch/issues)

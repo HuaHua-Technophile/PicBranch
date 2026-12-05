@@ -11,7 +11,7 @@
 **图枝是一款 Android 图片浏览器。** 手机相册、本地文件夹和 NAS 上的 SMB 共享都可以沿路径逐级找图，也可以把子目录里的照片放在同一视图里，接着上一次的进度看。
 
 <p align="center">
-  <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest"><strong>下载最新版</strong></a> · <a href="#试用开发版">试用开发版</a><br>
+  <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>下载最新版（测试版）</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">下载稳定版</a><br>
   <a href="#android-实机截图">实机截图</a> · <a href="#用一个目录试试两种看法">两种看法</a> · <a href="#安装与校验">校验</a><br>
   <a href="https://huahua-technophile.github.io/PicBranch/">项目页</a> · <a href="README.en.md">English</a>
 </p>
@@ -56,7 +56,7 @@
 
 [系统相册列表](docs/media/home-list-system.webp) · [自定义相册列表](docs/media/home-list-custom.webp) · [列表字段](docs/media/home-list-fields.webp) · [三档密度实机对比](docs/media/display-density.webp)
 
-系统相册、自定义相册、看图历史、设置都可从顶栏搜索。相册页查名称和位置，历史查照片名或相册名，设置查选项、分组及常用关键词。
+系统相册、自定义相册、看图历史、设置都可从顶栏搜索。设置搜索可命中面板内的具体选项。搜「字号」可看到名称和详情字号，并按首页、资源管理器和显示模式区分。点结果会定位到对应控件。
 
 [系统相册搜索](docs/media/search-system.webp) · [自定义相册搜索](docs/media/search-custom.webp) · [看图历史搜索](docs/media/search-history.webp) · [设置搜索](docs/media/search-settings.webp)
 
@@ -121,13 +121,13 @@
 
 ## 📦 安装与校验
 
-需要 **Android 8.0 或更高版本**。从 [GitHub Releases](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) 下载发布 APK 和对应的 SHA-256 文件。在 Windows 中，可运行以下命令，再把输出与校验文件比对：
+需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.2 的文件名，校验测试版时请换成下载的 APK 文件名。
 
 ~~~powershell
 Get-FileHash -Algorithm SHA256 .\PicBranch-2.2.apk
 ~~~
 
-2.2 沿用 2.1 的发布签名，可覆盖安装。[2.2 更新说明](docs/release-2.2.md)
+稳定版 2.2 沿用 2.1 的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.2 更新说明](docs/release-2.2.md)
 
 > 「删除这张图片」删除来源中的原文件。系统相册在 Android 11 及以上由系统确认一次。本地文件夹或 SMB 由图枝确认一次。操作前请核对文件名和所在目录。
 
@@ -146,7 +146,7 @@ Get-FileHash -Algorithm SHA256 .\PicBranch-2.2.apk
 
 ## 🧪 试用开发版
 
-每次推送到 `main`，通过编译、单元测试和 Lint 后，会更新 Releases 中的「滚动测试版」。测试版在手机上显示为「图枝测试版」，可与正式版同时安装。版本名带有提交短编号，发布页提供 APK 和 SHA-256 校验文件。正式版由 `v` 版本标签触发，继续通过 Releases 的 Latest 下载。[下载测试版](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev) · [Android CI](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
+每次推送到 `main` 并通过编译、单元测试和 Lint 后，会更新「滚动测试版」。版本名带有提交短编号，可在构建记录中核对。稳定版通过 `v` 版本标签发布。[Android CI](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 
 <a name="从当前源码构建"></a>
 

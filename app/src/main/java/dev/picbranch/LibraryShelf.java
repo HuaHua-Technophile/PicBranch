@@ -72,10 +72,8 @@ final class LibraryShelf extends LinearLayout {
         }
 
         String countOrProgressLabel(boolean showCount,boolean showProgress,ReadingProgress.Mark mark){
-            if(showProgress && mark!=null){
-                return showCount?mark.label(count):"读至第"+(mark.position+1)+"张";
-            }
-            return showCount?countLabel():null;
+            if(!showCount)return null;
+            return showProgress && mark!=null?mark.label(count):countLabel();
         }
 
         String title() {

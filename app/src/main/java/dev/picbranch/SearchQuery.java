@@ -16,6 +16,8 @@ final class SearchQuery {
     boolean isEmpty(){return words.length==0;}
     boolean sameAs(SearchQuery other){return text.equals(other.text);}
 
+    boolean contains(String phrase){return text.contains(normalize(phrase));}
+
     boolean matches(String... fields){
         if(isEmpty())return true;
         StringBuilder searchable=new StringBuilder();

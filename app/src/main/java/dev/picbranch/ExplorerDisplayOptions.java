@@ -35,15 +35,15 @@ final class ExplorerDisplayOptions {
     private ThumbnailRatio thumbnailRatio;
     private DisplayDensity density;
     private ThumbnailSpacing spacing;
-    private boolean grid,includeVideos,overlay;
+    private boolean grid,modeChosen,includeVideos,overlay;
 
-    private ExplorerDisplayOptions(BranchActivity host,boolean showLocations){
+    private ExplorerDisplayOptions(BranchActivity host,boolean showLocations,Boolean initialGrid){
         this.host=host;
         this.showLocations=showLocations;
         prefs=new Prefs(host);
         display=new ExplorerDisplay(host);
         metadata=new ExplorerMetadata(host);
-        grid="grid".equals(prefs.explorerGrid());
+        grid=initialGrid==null?"grid".equals(prefs.explorerGrid()):initialGrid;
         selected.addAll(display.fields());
         fieldOrder=display.fieldOrder();
         fonts=display.fonts();
@@ -61,16 +61,20 @@ final class ExplorerDisplayOptions {
     }
 
     static AlertDialog show(BranchActivity host,boolean showLocations,Runnable onChanged){
-        return new ExplorerDisplayOptions(host,showLocations).dialog(onChanged);
+        return show(host,showLocations,onChanged,null);
+    }
+
+    static AlertDialog show(BranchActivity host,boolean showLocations,Runnable onChanged,Boolean initialGrid){
+        return new ExplorerDisplayOptions(host,showLocations,initialGrid).dialog(onChanged);
     }
 
     private AlertDialog dialog(Runnable onChanged){
-        panel=new DisplayModePanel(host,grid,next->{grid=next;rebuild();});
+        panel=new DisplayModePanel(host,grid,next->{grid=next;modeChosen=true;rebuild();});
         rebuild();
         AlertDialog dialog=Appearance.dialog(host).setTitle(TITLE).setView(panel)
                 .setNeutralButton(SettingsDefaults.LABEL,null)
                 .setNegativeButton("取消",null).setPositiveButton("应用",(d,button)->{
-                    String mode=grid?"grid":"list";
+                    String mode=modeChosen?(grid?"grid":"list"):prefs.explorerGrid();
                     if(mode.equals(prefs.explorerGrid()) && selected.equals(display.fields()) && fieldOrder.equals(display.fieldOrder())
                             && fonts.equals(display.fonts()) && includeVideos==display.includeVideos()
                             && thumbnailColumns==display.thumbnailColumns() && titleLines==display.thumbnailTitleLines()

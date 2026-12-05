@@ -31,7 +31,9 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
     record FieldText(String name,String label,String description) {
         FieldText(String name){this(name,name,null);}
     }
-    record Supplement(String label,BooleanSupplier checked,Consumer<Boolean> toggle) {}
+    record Supplement(String label,BooleanSupplier checked,Consumer<Boolean> toggle,String primaryRequirement) {
+        Supplement(String label,BooleanSupplier checked,Consumer<Boolean> toggle){this(label,checked,toggle,null);}
+    }
     record TitleLines(IntSupplier current,IntConsumer change) {}
     record Checks(CheckBox first,CheckBox second) {}
 
@@ -60,9 +62,11 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
     private static final int HEADER=0, FIELD=1, WITH_SUPPLEMENT=2, WITH_TITLE_LINES=4;
     static final String TITLE_LINES_LABEL="缩略图名称行数";
     private final Activity host;
+    private final View header;
     private final List<F> order;
     private final Function<F,FieldText> text;
     private final Function<F,Supplement> supplement;
+    private final F titleField;
     private final Predicate<F> checked;
     private final BiConsumer<F,Boolean> onToggle;
     private final Consumer<List<F>> onReorder;
@@ -76,9 +80,11 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
                         Consumer<List<F>> onReorder,int pad){
         super(host);
         this.host=host;
+        this.header=header;
         this.order=new ArrayList<>(order);
         this.text=text;
         this.supplement=supplement;
+        this.titleField=titleField;
         this.checked=checked;
         this.onToggle=onToggle;
         this.onReorder=onReorder;
@@ -161,6 +167,26 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
 
     private F fieldAt(int position){return order.get(position-1);}
 
+    int settingPosition(String label){
+        if(SettingsDestination.find(header,label)!=null)return 0;
+        for(int i=0;i<order.size();i++){
+            F field=order.get(i);
+            FieldText primary=text.apply(field);
+            Supplement secondary=supplement.apply(field);
+            if(label.equals(primary.name()) || label.equals(primary.label()) || label.equals(primary.description())
+                    || secondary!=null && label.equals(secondary.label())
+                    || field==titleField && label.equals(TITLE_LINES_LABEL))return i+1;
+        }
+        return NO_POSITION;
+    }
+
+    View settingView(int position,String label){
+        ViewHolder holder=findViewHolderForAdapterPosition(position);
+        if(holder==null)return null;
+        View match=SettingsDestination.find(holder.itemView,label);
+        return match==null && holder instanceof FieldRow row?row.check:match;
+    }
+
     private boolean move(int from,int to){
         if(from<=0 || to<=0 || from==to || from>order.size() || to>order.size())return false;
         order.add(to-1,order.remove(from-1));
@@ -175,15 +201,29 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
         row.check.setText(label.label());
         row.check.setContentDescription(label.description());
         row.check.setChecked(checked.test(field));
-        row.check.setOnCheckedChangeListener((view,on)->onToggle.accept(field,on));
+        Supplement secondary=supplement.apply(field);
         if(row.secondary!=null){
-            Supplement secondary=supplement.apply(field);
             row.secondary.setOnCheckedChangeListener(null);
             row.secondary.setText(secondary.label());
             row.secondary.setChecked(secondary.checked().getAsBoolean());
-            row.secondary.setOnCheckedChangeListener((view,on)->secondary.toggle().accept(on));
+            updateSupplementAvailability(row,secondary);
+            row.secondary.setOnCheckedChangeListener((view,on)->{
+                if(view.isEnabled())secondary.toggle().accept(on);
+                else view.setChecked(secondary.checked().getAsBoolean());
+            });
         }
+        row.check.setOnCheckedChangeListener((view,on)->{
+            if(secondary!=null)updateSupplementAvailability(row,secondary);
+            onToggle.accept(field,on);
+        });
         row.handle.setContentDescription(label.name()+"，排序");
+    }
+
+    private static void updateSupplementAvailability(FieldRow row,Supplement secondary){
+        boolean enabled=secondary.primaryRequirement()==null || row.check.isChecked();
+        row.secondary.setEnabled(enabled);
+        row.secondary.setAlpha(enabled?1f:.5f);
+        row.secondary.setContentDescription(enabled?null:secondary.label()+"，"+secondary.primaryRequirement());
     }
 
     private void showMoveMenu(FieldRow row){

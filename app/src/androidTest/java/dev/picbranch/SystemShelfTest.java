@@ -76,9 +76,10 @@ public class SystemShelfTest {
         List<Uri> owned=new ArrayList<>();boolean adopted=false;String key=null;
         ReadingProgress marks=new ReadingProgress(context);
         Prefs options=new Prefs(context);
-        boolean priorLast=options.homeShowLast();
+        boolean priorLast=options.homeShowLast(),priorCount=options.homeShowCount();
         try{
             options.setHomeShowLast(true);
+            options.setHomeShowCount(true);
             for(int i=0;i<2;i++){
                 ContentValues values=new ContentValues();values.put("_display_name","test-"+i+".png");
                 values.put("mime_type","image/png");values.put("relative_path","Pictures/"+title+"/");values.put("is_pending",1);
@@ -138,6 +139,7 @@ public class SystemShelfTest {
             }
         }finally{
             options.setHomeShowLast(priorLast);
+            options.setHomeShowCount(priorCount);
             if(adopted)ins.getUiAutomation().dropShellPermissionIdentity();
             if(key!=null){
                 marks.clear(key);

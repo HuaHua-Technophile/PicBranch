@@ -23,10 +23,10 @@ final class HomeDisplayOptions {
     private LinearLayout labels;
     private boolean grid;
 
-    private HomeDisplayOptions(Activity host,Prefs prefs,boolean customPreview,Runnable changed){
+    private HomeDisplayOptions(Activity host,Prefs prefs,boolean customPreview,Runnable changed,Boolean initialGrid){
         this.host=host;this.prefs=prefs;this.changed=changed;
         this.customPreview=customPreview;
-        grid="albums".equals(prefs.home());
+        grid=initialGrid==null?"albums".equals(prefs.home()):initialGrid;
     }
 
     static AlertDialog show(Activity host,Prefs prefs,Runnable changed){
@@ -34,7 +34,11 @@ final class HomeDisplayOptions {
     }
 
     static AlertDialog show(Activity host,Prefs prefs,boolean customPreview,Runnable changed){
-        return new HomeDisplayOptions(host,prefs,customPreview,changed).dialog();
+        return show(host,prefs,customPreview,changed,null);
+    }
+
+    static AlertDialog show(Activity host,Prefs prefs,boolean customPreview,Runnable changed,Boolean initialGrid){
+        return new HomeDisplayOptions(host,prefs,customPreview,changed,initialGrid).dialog();
     }
 
     private AlertDialog dialog(){

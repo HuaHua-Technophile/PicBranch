@@ -137,9 +137,14 @@ public final class ShelfPresentationTest {
                 assertSame(card.location,card.fields.getChildAt(0));
                 assertSame(card.title,card.fields.getChildAt(1));
                 assertEquals(View.GONE,card.location.getVisibility());
-                assertEquals(View.VISIBLE,card.count.getVisibility());
-                assertEquals("读至第4张",card.count.getText().toString());
+                assertEquals(View.GONE,card.count.getVisibility());
                 assertEquals(View.VISIBLE,card.title.getVisibility());
+                prefs.setHomeShowCount(true);
+                adapter[0].configure(true);
+            });
+            waitUi(lifecycle,()->holder(list[0],0)!=null && "4/12张".contentEquals(holder(list[0],0).count.getText()));
+            lifecycle.onActivity(a->{
+                prefs.setHomeShowCount(false);
                 prefs.setHomeShowLast(false);
                 prefs.setHomeDensity(DisplayDensity.STANDARD);
                 prefs.setHomeThumbnailSpacing(ThumbnailSpacing.STANDARD);
@@ -227,7 +232,8 @@ public final class ShelfPresentationTest {
             lifecycle.onActivity(a->{
                 ShelfAlbums.AlbumHolder row=holder(list[0],0);
                 assertSize(row.count,14);
-                assertEquals(List.of("SMB 共享","读至第4张",imported.location,"Camera"),visibleFields(row).subList(0,4));
+                assertEquals(View.GONE,row.count.getVisibility());
+                assertEquals(List.of("SMB 共享",imported.location,"Camera"),visibleFields(row).subList(0,3));
                 adapter[0].select(true);
             });
             waitUi(lifecycle,()->holder(list[0],0)!=null && system.key.equals(holder(list[0],0).itemView.getTag()));
@@ -240,9 +246,15 @@ public final class ShelfPresentationTest {
                 progress.record(system.key,"photo",0,17);
                 adapter[0].configure(false);
             });
-            waitUi(lifecycle,()->holder(list[0],0)!=null && "读至第1张".contentEquals(holder(list[0],0).count.getText()));
+            waitUi(lifecycle,()->holder(list[0],0)!=null && holder(list[0],0).itemView.isLongClickable());
             lifecycle.onActivity(a->{
-                assertEquals(List.of("读至第1张",system.location,"Camera"),visibleFields(holder(list[0],0)));
+                assertEquals(List.of(system.location,"Camera"),visibleFields(holder(list[0],0)));
+                prefs.setHomeShowCount(true);
+                adapter[0].configure(false);
+            });
+            waitUi(lifecycle,()->holder(list[0],0)!=null && "1/17张".contentEquals(holder(list[0],0).count.getText()));
+            lifecycle.onActivity(a->{
+                assertEquals(List.of("1/17张",system.location,"Camera"),visibleFields(holder(list[0],0)));
                 adapter[0].select(false);
                 prefs.setHomeDensity(DisplayDensity.ROOMY);
                 prefs.setHomeFonts(false,new DisplayFonts.Size(15,12));
