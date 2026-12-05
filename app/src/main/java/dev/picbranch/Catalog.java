@@ -14,7 +14,6 @@ import dev.picbranch.index.Index;
 import dev.picbranch.source.Sources;
 import dev.picbranch.source.MediaAlbumSource;
 import dev.picbranch.source.SystemAlbum;
-import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InterruptedIOException;
@@ -74,6 +73,7 @@ public final class Catalog {
     private final ExecutorService writer = Executors.newSingleThreadExecutor();
     private final ExecutorService captureReader = Executors.newSingleThreadExecutor();
     private final ExecutorService closer = Executors.newCachedThreadPool();
+    private final SourceReaderPool readers;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final CopyOnWriteArraySet<Runnable> listeners = new CopyOnWriteArraySet<>();
     private final CopyOnWriteArraySet<Runnable> libraryListeners = new CopyOnWriteArraySet<>();
@@ -96,6 +96,7 @@ public final class Catalog {
 
     Catalog(Sources sources,Index index,IntSupplier threads,PhotoEpochs epochs,ReadingProgress reading,ViewingHistory history) {
         this.sources=sources;this.index=index;this.scanThreads=threads;this.epochs=epochs;this.reading=reading;this.history=history;
+        readers=new SourceReaderPool(sources::connect,source->closer.execute(()->closeQuietly(source)));
         sources.onMediaChanged(()->{main.removeCallbacks(updateMedia);main.postDelayed(updateMedia,180);});
     }
     public synchronized State state(String key) { return states.get(key); }
@@ -164,8 +165,11 @@ public final class Catalog {
             run.source.set(source);
             run.check();
             threads=scanThreads.getAsInt();
-            token=index.scanEntries(run.key,source,run::check,()->{
-                if(timeForUpdate(run))publish(run,index.count(run.key),"正在扫描",true,false);
+            boolean[] awaitingFirstPhoto={count==0};
+            token=index.scanEntries(run.key,source,run::check,committed-> {
+                boolean firstPhoto=awaitingFirstPhoto[0] && committed>0;
+                if(firstPhoto)awaitingFirstPhoto[0]=false;
+                if(timeForUpdate(run,firstPhoto))publish(run,committed,"正在扫描",true,false);
             },threads);
             complete=true;
         } catch (IOException | RuntimeException e) {
@@ -177,9 +181,9 @@ public final class Catalog {
         }
     }
 
-    private static boolean timeForUpdate(Run run){
+    private static boolean timeForUpdate(Run run,boolean immediate){
         long now=SystemClock.elapsedRealtime();
-        if(run.lastCountUpdate!=0 && now-run.lastCountUpdate<120)return false;
+        if(!immediate && run.lastCountUpdate!=0 && now-run.lastCountUpdate<120)return false;
         run.lastCountUpdate=now;
         return true;
     }
@@ -205,7 +209,7 @@ public final class Catalog {
         try{
             run.check();
             index.enrichCaptureTimes(run.key,token,source,run::check,()->{
-                if(timeForUpdate(run))publish(run,count,"正在读取拍摄时间",false,true,true);
+                if(timeForUpdate(run,false))publish(run,count,"正在读取拍摄时间",false,true,true);
             },threads);
         }catch(IOException | RuntimeException failure){
             if(!run.cancelled)status="目录已扫描，部分拍摄时间未读取";
@@ -296,7 +300,7 @@ public final class Catalog {
                              int offset,int limit,String query,CancellationSignal signal){
         if(!MediaAlbumSource.isMedia(key))return index.explorerPage(key,parent,flat,includeVideos,order,desc,offset,limit,query,signal);
         try{return sources.explorerMedia(key,includeVideos).page(offset,limit,order,desc,query,signal);}
-        catch(IOException e){return Collections.emptyList();}
+        catch(IOException e){throw mediaExplorerFailure(e,signal);}
     }
     int explorerCount(String key,String parent,boolean flat,boolean includeVideos){
         return explorerCount(key,parent,flat,includeVideos,null);
@@ -307,7 +311,7 @@ public final class Catalog {
     int explorerCount(String key,String parent,boolean flat,boolean includeVideos,String query,CancellationSignal signal){
         if(!MediaAlbumSource.isMedia(key))return index.explorerCount(key,parent,flat,includeVideos,query,signal);
         try{return sources.explorerMedia(key,includeVideos).count(query,signal);}
-        catch(IOException e){return 0;}
+        catch(IOException e){throw mediaExplorerFailure(e,signal);}
     }
     int explorerPosition(String key,String parent,boolean flat,boolean includeVideos,BrowseOrder order,boolean desc,
                          String id,boolean directory){
@@ -323,7 +327,11 @@ public final class Catalog {
         if(!MediaAlbumSource.isMedia(key))return index.explorerPosition(key,parent,flat,includeVideos,order,desc,id,directory,query,signal);
         if(directory)return -1;
         try{return sources.explorerMedia(key,includeVideos).position(id,order,desc,query,signal);}
-        catch(IOException e){return -1;}
+        catch(IOException e){throw mediaExplorerFailure(e,signal);}
+    }
+    private static java.io.UncheckedIOException mediaExplorerFailure(IOException failure,CancellationSignal signal){
+        if(signal!=null)signal.throwIfCanceled();
+        return new java.io.UncheckedIOException(failure);
     }
     public List<Entry> browsePhotos(String key,String parent,boolean direct,BrowseOrder order,boolean desc,int offset,int limit){
         return browsePhotos(key,parent,direct,order,desc,offset,limit,null);
@@ -350,6 +358,15 @@ public final class Catalog {
         if(id==null)return -1;
         return MediaAlbumSource.isMedia(key)?browsePosition(key,parent,true,order,desc,id,false)
                 :index.browsePhotoPosition(key,parent,direct,order,desc,id);
+    }
+    /** A confirmed missing image is distinct from a source that could not answer the lookup. */
+    public int readerPosition(String key,String parent,boolean direct,BrowseOrder order,boolean desc,String id)throws IOException{
+        if(id==null)return -1;
+        if(MediaAlbumSource.isMedia(key)){
+            MediaAlbumSource source=media(key);
+            return order==null?source.position(id):source.position(id,order,desc);
+        }
+        return order==null?index.position(key,id):index.browsePhotoPosition(key,parent,direct,order,desc,id);
     }
     Entry cover(String key,String id,Entry fallback){
         if(id==null || fallback!=null && id.equals(fallback.id))return fallback;
@@ -494,65 +511,10 @@ public final class Catalog {
         catch(ExecutionException failure){throw new IOException("本机索引更新失败");}
     }
 
-    private static final class Reader {
-        final String key;
-        final Source source;
-        int leases;
-        boolean retired;
-        Reader(String key, Source source) { this.key = key; this.source = source; }
-    }
-    private final Object readerLock = new Object();
-    private Reader reader;
-
-    private void retireReader() {
-        synchronized (readerLock) {
-            if (reader == null) return;
-            Reader old = reader;
-            reader = null;
-            old.retired = true;
-            if (old.leases == 0) closer.execute(() -> closeQuietly(old.source));
-        }
-    }
-
-    private Reader acquire(String key) throws IOException {
-        synchronized (readerLock) {
-            if (reader != null && reader.key.equals(key)) { reader.leases++; return reader; }
-        }
-        // Decrypting a source record can block. Keep it outside locks shared with the UI.
-        Source candidate = sources.connect(key);
-        synchronized (readerLock) {
-            if (reader == null || !reader.key.equals(key)) {
-                retireReader();
-                reader = new Reader(key, candidate);
-            } else closer.execute(() -> closeQuietly(candidate));
-            reader.leases++;
-            return reader;
-        }
-    }
-
-    private void release(Reader owner) {
-        synchronized (readerLock) {
-            if (--owner.leases == 0 && owner.retired) closer.execute(() -> closeQuietly(owner.source));
-        }
-    }
+    private void retireReader() { readers.retire(); }
 
     public InputStream open(String key, String id) throws IOException {
-        Reader owner = acquire(key);
-        try {
-            return new FilterInputStream(owner.source.open(id)) {
-                private final AtomicBoolean released = new AtomicBoolean();
-                @Override public void close() throws IOException {
-                    if (!released.compareAndSet(false, true)) return;
-                    try { super.close(); } finally { release(owner); }
-                }
-            };
-        } catch (IOException | RuntimeException failure) {
-            if(failure instanceof SourceUnavailableException){
-                synchronized(readerLock){if(reader==owner)retireReader();}
-            }
-            release(owner);
-            throw failure;
-        }
+        return readers.open(key,id);
     }
 
     private static void closeQuietly(Source source) {

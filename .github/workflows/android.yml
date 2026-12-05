@@ -146,8 +146,23 @@ jobs:
           set -euo pipefail
           apk="PicBranch-${GITHUB_REF_NAME#v}.apk"
           sha256sum --check "$apk.sha256"
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "::notice::Release $GITHUB_REF_NAME already exists"
+          if existing_assets="$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --json isDraft,isPrerelease,assets --jq 'if .isDraft or .isPrerelease then empty else .assets[].name end' 2>/dev/null)"; then
+            if ! grep -Fxq -- "$apk" <<< "$existing_assets" || ! grep -Fxq -- "$apk.sha256" <<< "$existing_assets"; then
+              echo "::error::Existing release $GITHUB_REF_NAME is not a published stable release with both APK assets"
+              exit 1
+            fi
+            existing=$(mktemp -d)
+            trap 'rm -f -- "$existing/$apk" "$existing/$apk.sha256"; rmdir -- "$existing"' EXIT
+            gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir "$existing" \
+              --pattern "$apk" --pattern "$apk.sha256"
+            read -r expected filename < "$existing/$apk.sha256"
+            actual=$(sha256sum -- "$existing/$apk")
+            if [[ "$filename" != "$apk" || "$expected" != "${actual%% *}" ]]; then
+              echo "::error::Existing release $GITHUB_REF_NAME has an invalid APK checksum"
+              exit 1
+            fi
+            echo "::notice::Verified existing release $GITHUB_REF_NAME"
             exit 0
           fi
           notes="../docs/release-${GITHUB_REF_NAME#v}.md"

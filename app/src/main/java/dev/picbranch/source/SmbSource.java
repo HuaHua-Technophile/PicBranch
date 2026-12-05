@@ -164,6 +164,10 @@ final class SmbSource implements Source {
                     try { return in.read(b, off, len); } catch (RuntimeException | IOException e) { throw failure(e); }
                 }
 
+                @Override public long skip(long n) throws IOException {
+                    try { return in.skip(n); } catch (RuntimeException | IOException e) { throw failure(e); }
+                }
+
                 @Override public void close() throws IOException {
                     if (released) return;
                     released = true;

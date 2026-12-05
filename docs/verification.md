@@ -64,6 +64,8 @@ Windows SQLite 3.53.1 合成对照中，450 个子目录各含 100 张图，另�
 
 JDK、SDK 和构建命令见项目 [README](../README.md)。主机分页原型为 `python tests/index/bench_page.py`；`python tests/benchmark_index.py` 在临时目录生成参考工程，并逐文件校验只有索引实现不同。
 
+`tests/run-device.ps1` 默认匹配 `dev.picbranch`。运行隔离测试包时传入 `-TargetPackage`，脚本会先核对设备上的 APK 与该包对应的测试运行器。超时、零用例或运行器崩溃均视为失败。
+
 SMB2 夹具需要临时 Python 环境安装 `impacket==0.13.1` 和 Pillow。运行 `python tests/serve_fixture.py` 后，它会在 `%TEMP%\PicBranchTools\fixture` 创建可复现的图片树，并在 127.0.0.1:18445 提供只读共享。SMB3 复测步骤见 [A 的记录](audit-a.md)。
 
 ```powershell

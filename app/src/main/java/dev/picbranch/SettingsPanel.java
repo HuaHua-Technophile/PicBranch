@@ -657,13 +657,16 @@ final class SettingsPanel extends ScrollView {
             return;
         }
         if(request!=FONT_FILE)return;
-        long revision=UiFonts.revision();
+        long revision=UiFonts.beginImport();
         fontIo.execute(()->{
             try {
                 UiFonts.importFont(host.getApplicationContext(),uri,revision);
-                host.runOnUiThread(()->{if(!host.isDestroyed())refreshFont();});
+                host.runOnUiThread(()->{if(!host.isDestroyed() && UiFonts.isCurrentImport(revision))refreshFont();});
             }catch(java.io.IOException | RuntimeException failure){
-                host.runOnUiThread(()->Toast.makeText(host,"无法导入字体，请选择不超过 32 MiB 的有效字体",Toast.LENGTH_LONG).show());
+                host.runOnUiThread(()->{
+                    if(!host.isDestroyed() && UiFonts.isCurrentImport(revision))
+                        Toast.makeText(host,"无法导入字体，请选择不超过 32 MiB 的有效字体",Toast.LENGTH_LONG).show();
+                });
             }
         });
     }

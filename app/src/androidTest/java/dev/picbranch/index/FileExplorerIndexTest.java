@@ -356,6 +356,61 @@ public final class FileExplorerIndexTest {
         return rows.stream().map(entry->entry.id).collect(java.util.stream.Collectors.toList());
     }
 
+    @Test public void confirmedReclassificationLeavesRawSlotsButRemovesTheOldPhotoFromBrowseProjection()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="photo-projection-"+UUID.randomUUID()+".db";
+        try(Index index=new Index(context,db)){
+            index.scan("album",new Tree(){
+                @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                    if(id.equals("root")){
+                        sink.accept(new Entry("cover","cover.jpg","image/jpeg",false,6,400));
+                        sink.accept(new Entry("nested","子目录","",true,0,40));
+                    }else{
+                        sink.accept(new Entry("first","a.jpg","image/jpeg",false,7,100));
+                        sink.accept(new Entry("changed","b.jpg","image/jpeg",false,8,300));
+                        sink.accept(new Entry("last","c.jpg","image/jpeg",false,9,200));
+                    }
+                }
+            },()->{},()->{});
+            assertEquals(List.of("changed","last"),ids(index.explorerPage("album",null,true,false,
+                    BrowseOrder.DEFAULT,false,2,2)));
+            assertEquals(4,index.browsePhotoCount("album",null,false));
+
+            assertThrows(IOException.class,()->index.scan("album",new Tree(){
+                @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                    if(id.equals("root")){
+                        for(int j=0;j<128;j++)sink.accept(new Entry("doc-"+j,j+".txt","text/plain",false,8,50));
+                        sink.accept(new Entry("nested","子目录","",true,0,40));
+                    }else{
+                        sink.accept(new Entry("changed","b.mp4","video/mp4",false,12,350));
+                        throw new IOException("模拟视频更新已知、其余照片仍保留缓存");
+                    }
+                }
+            },()->{},()->{}));
+
+            assertEquals(4,index.count("album"));
+            assertEquals(3,index.position("album","last"));
+            assertEquals("changed",index.page("album",2,1).get(0).id);
+            assertEquals(3,index.explorerCount("album",null,true,false));
+            assertEquals(4,index.explorerCount("album",null,true,true));
+            assertEquals(List.of("first","last"),ids(index.explorerPage("album",null,true,false,
+                    BrowseOrder.DEFAULT,false,1,2)));
+            assertEquals(2,index.explorerPosition("album",null,true,false,BrowseOrder.DEFAULT,false,"last",false));
+            assertEquals(-1,index.explorerPosition("album",null,true,false,BrowseOrder.TAKEN,true,"changed",false));
+            assertEquals(List.of("cover","last","first"),ids(index.browsePhotos("album",null,false,
+                    BrowseOrder.TAKEN,true,0,4)));
+            assertEquals(3,index.browsePhotoCount("album",null,false));
+            assertEquals(1,index.browsePhotoPosition("album",null,false,BrowseOrder.TAKEN,true,"last"));
+            assertEquals(-1,index.browsePhotoPosition("album",null,false,BrowseOrder.TAKEN,true,"changed"));
+            assertEquals(2,index.browsePhotoCount("album","nested",true));
+            assertEquals(2,index.browsePhotoCount("album","nested",false));
+            assertEquals(List.of("first","last"),ids(index.browsePhotos("album","nested",true,
+                    BrowseOrder.DEFAULT,false,0,4)));
+            assertEquals(1,index.browsePhotoPosition("album","nested",true,BrowseOrder.DEFAULT,false,"last"));
+            assertEquals(-1,index.browsePhotoPosition("album","nested",true,BrowseOrder.DEFAULT,false,"changed"));
+        }finally{context.deleteDatabase(db);}
+    }
+
     private static void interrupted(Index index,Entry seen){
         assertThrows(IOException.class,()->index.scan("album",new Tree(){
             @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{

@@ -264,7 +264,15 @@ public final class ExplorerActivity extends BranchActivity {
         String scope=folder().id;BrowseOrder selected=order;boolean reverse=descending,flat=recursiveListing();
         boolean videos=!pickingCover && includeVideos;
         String query=searchQuery;
-        rows=new PageWindow((offset,limit,signal)->page(scope,flat,videos,selected,reverse,offset,limit,query,signal),
+        int version=request;
+        rows=new PageWindow((offset,limit,signal)->{
+            try{return page(scope,flat,videos,selected,reverse,offset,limit,query,signal);}
+            catch(java.io.UncheckedIOException failure){
+                // A media permission change can first be detected while paging a visible directory.
+                runOnUiThread(()->{if(active && !obsolete(version,signal))showReadFailure();});
+                throw failure;
+            }
+        },
                 (first,size)->adapter.notifyItemRangeChanged(first,size));
         pendingAnchor=true;adapter.window(rows,traversing);
     }
@@ -274,18 +282,21 @@ public final class ExplorerActivity extends BranchActivity {
     private boolean obsolete(int version,CancellationSignal signal){
         return version!=request || (signal!=null && signal.isCanceled());
     }
+    private boolean unfilteredLocalCover(String query){
+        return pickingCover && query.isEmpty() && !MediaAlbumSource.isMedia(key);
+    }
     private List<Entry> page(String scope,boolean flat,boolean videos,BrowseOrder selected,boolean reverse,
                              int offset,int limit,String query,CancellationSignal signal){
-        return pickingCover && query.isEmpty()?catalog.browse(key,scope,true,selected,reverse,offset,limit)
+        return unfilteredLocalCover(query)?catalog.browse(key,scope,true,selected,reverse,offset,limit)
                 :catalog.explorerPage(key,scope,flat,videos,selected,reverse,offset,limit,query,signal);
     }
     private int count(String scope,boolean flat,boolean videos,String query,CancellationSignal signal){
-        return pickingCover && query.isEmpty()?catalog.browseCount(key,scope,true)
+        return unfilteredLocalCover(query)?catalog.browseCount(key,scope,true)
                 :catalog.explorerCount(key,scope,flat,videos,query,signal);
     }
     private int position(String scope,boolean flat,boolean videos,BrowseOrder selected,boolean reverse,
                          String anchor,boolean folder,String query,CancellationSignal signal){
-        return pickingCover && query.isEmpty()?catalog.browsePosition(key,scope,true,selected,reverse,anchor,folder)
+        return unfilteredLocalCover(query)?catalog.browsePosition(key,scope,true,selected,reverse,anchor,folder)
                 :catalog.explorerPosition(key,scope,flat,videos,selected,reverse,anchor,folder,query,signal);
     }
     private boolean syncDisplay(){
@@ -491,13 +502,28 @@ public final class ExplorerActivity extends BranchActivity {
                         restoreAfterLayout(restoredPosition,offset);
                     finishRead();
                 });
+            }catch(android.os.OperationCanceledException cancelled){
+                runOnUiThread(()->{if(active && !obsolete(version,signal)){
+                    finishRead();updateRetry();
+                }});
             }catch(RuntimeException err){
                 if(obsolete(version,signal))return;
                 runOnUiThread(()->{if(active && !obsolete(version,signal)){
-                    readFailed=true;finishRead();chrome();
+                    showReadFailure();
                 }});
             }
         });
+    }
+    private void showReadFailure(){
+        readFailed=true;
+        if(MediaAlbumSource.isMedia(key)){
+            cancelDirectoryRead();
+            remember();pendingAnchor=true;restoreSequence++;
+            files.setPreserveFocusAfterLayout(true);
+            adapter.replace(0,0,Collections.emptyList());
+        }
+        finishRead();
+        chrome();
     }
     private void finishRead(){
         loading=false;directoryQuery=null;

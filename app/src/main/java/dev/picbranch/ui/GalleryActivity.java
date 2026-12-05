@@ -59,6 +59,7 @@ import dev.picbranch.ReadingProgress;
 import dev.picbranch.render.RenderOptions;
 import dev.picbranch.render.RenderSettings;
 import dev.picbranch.core.Entry;
+import java.io.IOException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -107,7 +108,7 @@ public final class GalleryActivity extends BranchActivity {
     private ProgressBar slideProgress;
     private ReaderImageFeedback imageFeedback;
     private FrameLayout imageFeedbackArea;
-    private boolean imageFeedbackPosted,openLookupFailed;
+    private boolean imageFeedbackPosted,openLookupFailed,restoreLookupFailed;
     private final Runnable imageFeedbackOnFrame=()->{
         imageFeedbackPosted=false;
         syncImageFeedback();
@@ -667,7 +668,7 @@ public final class GalleryActivity extends BranchActivity {
         view.setLayoutParams(p);
     }
 
-    private void abandonRestore() { userSelection++; waiting = null; returnedPhoto=null; }
+    private void abandonRestore() { userSelection++; waiting = null; returnedPhoto=null; restoreLookupFailed=false; }
     private void move(int step) {
         playback.step(step,false);
     }
@@ -730,6 +731,7 @@ public final class GalleryActivity extends BranchActivity {
         Integer local=sessionAngles.get(id); return local==null?0:local;
     }
     private void rotate(int delta) {
+        if(waiting!=null || requestedId!=null)return;
         Entry e=rows.peek(readerIndex());
         if (e==null) return;
         int next=(angle(e.id)+delta+360)%360;
@@ -802,7 +804,7 @@ public final class GalleryActivity extends BranchActivity {
         updateCaption();
     }
     private void updateCaption() {
-        if(captionGlass==null || !viewer || toolsVisible || !readerOptions.caption() || state==null){
+        if(captionGlass==null || !viewer || waiting!=null || toolsVisible || !readerOptions.caption() || state==null){
             if(captionGlass!=null)captionGlass.setVisibility(View.GONE);
             return;
         }
@@ -908,10 +910,12 @@ public final class GalleryActivity extends BranchActivity {
         if (destroyed) return;
         Catalog.State latest = catalog.state(key);
         if(latest==null)return;
-        if(browseParent!=null || browseDirect){
+        if(ordered && !key.startsWith("media.")){
             if(scopeRevision==latest.revision)return;
             scopeRevision=latest.revision;
             lookups.execute(()->{
+                Catalog.State current=catalog.state(key);
+                if(current==null || current.revision!=latest.revision)return;
                 int count;
                 try{count=catalog.browsePhotoCount(key,browseParent,browseDirect);}
                 catch(RuntimeException unavailable){count=0;}
@@ -922,6 +926,9 @@ public final class GalleryActivity extends BranchActivity {
     }
     private int imagePosition(String id){
         return ordered?catalog.browsePhotoPosition(key,browseParent,browseDirect,browseOrder,browseDescending,id):catalog.position(key,id);
+    }
+    private int restorePosition(String id)throws IOException{
+        return catalog.readerPosition(key,browseParent,browseDirect,ordered?browseOrder:null,browseDescending,id);
     }
     private void applyUpdate(Catalog.State latest,int count){
         if (state != null && state.revision == latest.revision &&
@@ -954,6 +961,13 @@ public final class GalleryActivity extends BranchActivity {
         if (anchor != null && rows.count > 0) {
             if (reordered || waiting != anchor || !restoring) resolve(anchor);
         } else if (rows.count == 0 && !latest.scanning) {
+            if(mediaCatalogueUnavailable()){
+                waiting=anchor;
+                restoring=false;
+                resolveVersion++;
+                refreshChrome();
+                return;
+            }
             if(fromExplorer){
                 leaveExplorerReader("该来源当前没有可查看的图片");
                 return;
@@ -966,15 +980,16 @@ public final class GalleryActivity extends BranchActivity {
 
     /** An opaque deep link can arrive before its directory has been scanned. Only open an exact match. */
     private void findRequested() {
-        if (requestedId==null || state==null || openLookup || lastOpenLookup==state.revision) return;
+        if (requestedId==null || state==null || openLookup || lastOpenLookup==state.revision
+                || rows.count==0 && (state.scanning || mediaCatalogueUnavailable())) return;
         final String id=requestedId; final long revision=state.revision;
         openLookup=true; lastOpenLookup=revision; requestedPosition=-1;
         openLookupFailed=false;
         scheduleImageFeedback();
         lookups.execute(()->{
             int resolved;
-            try{resolved=imagePosition(id);}
-            catch(RuntimeException unavailable){resolved=Integer.MIN_VALUE;}
+            try{resolved=restorePosition(id);}
+            catch(IOException | RuntimeException unavailable){resolved=Integer.MIN_VALUE;}
             int index=resolved;
             runOnUiThread(()->{
                 if (destroyed) return;
@@ -1011,7 +1026,8 @@ public final class GalleryActivity extends BranchActivity {
         if (pager == null || controls == null) return;
         int n = rows.count;
         boolean displayPage = viewer && n > 0;
-        boolean opening = !displayPage && (requestedId!=null || viewer && (state==null || state.scanning));
+        boolean opening = !displayPage && (requestedId!=null || viewer && (state==null || state.scanning)
+                || mediaCatalogueUnavailable());
         boolean reading = displayPage || opening;
         mountReader(displayPage);
         if(displayPage && reopenReader){reopenReader=false;root.post(()->{if(!destroyed && viewer)showReaderSettings();});}
@@ -1042,8 +1058,10 @@ public final class GalleryActivity extends BranchActivity {
         setWindowBackPriority(displayPage?BackPriority.PAGE:BackPriority.NONE);
         gridPane.setVisibility(reading ? View.GONE : View.VISIBLE);
         if(!reading)positionGrid();
-        pager.setVisibility(displayPage&&!continuous()?View.VISIBLE:View.GONE);
-        stream.setVisibility(displayPage&&continuous()?View.VISIBLE:View.GONE);
+        boolean waitingForPhoto=waiting!=null && waiting.viewer;
+        int pageVisibility=waitingForPhoto?View.INVISIBLE:View.VISIBLE;
+        pager.setVisibility(displayPage&&!continuous()?pageVisibility:View.GONE);
+        stream.setVisibility(displayPage&&continuous()?pageVisibility:View.GONE);
         boolean keep=displayPage && !readerOptions.flag("sleep",true);
         if(keptAwake==null || keptAwake!=keep){
             keptAwake=keep;
@@ -1065,7 +1083,7 @@ public final class GalleryActivity extends BranchActivity {
         hideTools.setVisibility(displayPage && !hidden?View.VISIBLE:View.GONE);
         layoutChoice.setText(displayPage?"显示":listMode?"网格":"列表");
         layoutChoice.setContentDescription(displayPage?"显示与旋转":listMode?"切换为缩略图网格":"切换为文件列表");
-        navigation.setVisibility(displayPage&&!hidden?View.VISIBLE:View.GONE);
+        navigation.setVisibility(displayPage&&!hidden&&!waitingForPhoto?View.VISIBLE:View.GONE);
         positionBottomOverlays();
         grid.setContentDescription(listMode?"图片列表":"图片网格");
         seek.setVisibility(readerOptions.seek()?View.VISIBLE:View.GONE);
@@ -1074,8 +1092,8 @@ public final class GalleryActivity extends BranchActivity {
         progress.setVisibility(hidden?View.GONE:scanning?View.VISIBLE:View.INVISIBLE);
         String status = state == null ? "读取索引中" : state.status;
         int index = readerIndex();
-        film.display(displayPage && !hidden && readerOptions.film(),index);
-        Entry selected = displayPage ? rows.peek(index) : null;
+        film.display(displayPage && !hidden && !waitingForPhoto && readerOptions.film(),index);
+        Entry selected = displayPage && !waitingForPhoto ? rows.peek(index) : null;
         title.setText(displayPage && selected != null ? selected.name : sourceName);
         subhead.setText((displayPage ? sourceName + "  ·  " : n + " 张图片  ·  ") + status);
         empty.setText(opening ? "正在打开图片…" : scanning ? "正在查找目录及子目录中的图片…" : status + "\n当前索引中没有图片");
@@ -1112,6 +1130,12 @@ public final class GalleryActivity extends BranchActivity {
 
     private void syncImageFeedback(){
         if(destroyed)return;
+        if(mediaCatalogueUnavailable()){
+            empty.setVisibility(View.GONE);
+            imageFeedback.display(-1,requestedId!=null?requestedId:waiting!=null?waiting.viewId:null,
+                    ReaderImageFeedback.State.FAILED);
+            return;
+        }
         if(requestedId!=null){
             boolean failed=openLookupFailed || rows.failed(requestedPosition);
             empty.setVisibility(failed?View.GONE:View.VISIBLE);
@@ -1119,7 +1143,12 @@ public final class GalleryActivity extends BranchActivity {
                     failed?ReaderImageFeedback.State.FAILED:ReaderImageFeedback.State.HIDDEN);
             return;
         }
-        if(!viewer || rows.count==0 || waiting!=null){
+        if(waiting!=null && waiting.viewer && rows.count>0){
+            imageFeedback.display(waiting.viewIndex,waiting.viewId,
+                    restoreLookupFailed?ReaderImageFeedback.State.FAILED:ReaderImageFeedback.State.LOADING);
+            return;
+        }
+        if(!viewer || rows.count==0){
             imageFeedback.display(-1,null,ReaderImageFeedback.State.HIDDEN);
             return;
         }
@@ -1135,10 +1164,20 @@ public final class GalleryActivity extends BranchActivity {
                 :hasPicture?ReaderImageFeedback.State.HIDDEN:ReaderImageFeedback.State.LOADING);
     }
 
+    private boolean mediaCatalogueUnavailable(){
+        return key.startsWith("media.") && state!=null && rows.count==0 && !state.scanning && !state.complete;
+    }
+
     private void retryCurrentPhoto(){
-        if(requestedId!=null){
+        if(mediaCatalogueUnavailable()){
+            state=null;
+            refreshChrome();
+            catalog.refresh(key);
+        }else if(requestedId!=null){
             if(openLookupFailed){lastOpenLookup=-1;findRequested();}
             else rows.retry(requestedPosition);
+        }else if(waiting!=null && restoreLookupFailed){
+            resolve(waiting);
         }else if(viewer && waiting==null){
             int index=readerIndex();
             if(rows.failed(index))rows.retry(index);
@@ -1230,11 +1269,23 @@ public final class GalleryActivity extends BranchActivity {
     private void resolve(Saved anchor) {
         waiting = anchor;
         restoring = true;
+        restoreLookupFailed=false;
+        scheduleImageFeedback();
         int version = ++resolveVersion;
         int user = userSelection;
         lookups.execute(() -> {
-            int gi = anchor.gridId == null ? -1 : imagePosition(anchor.gridId);
-            int vi = !anchor.viewer || anchor.viewId == null ? -1 : imagePosition(anchor.viewId);
+            int gi,vi;
+            try{
+                vi=anchor.viewer && anchor.viewId!=null?restorePosition(anchor.viewId):-1;
+                gi=anchor.gridId==null || anchor.viewer && fromExplorer?-1:restorePosition(anchor.gridId);
+            }catch(IOException | RuntimeException unavailable){
+                runOnUiThread(()->{
+                    if(destroyed || user!=userSelection || version!=resolveVersion || waiting!=anchor)return;
+                    if(anchor.viewer){restoreLookupFailed=true;scheduleImageFeedback();}
+                    else {restoring=false;waiting=null;}
+                });
+                return;
+            }
             runOnUiThread(() -> {
                 if (destroyed || user != userSelection || version != resolveVersion || rows.count == 0) return;
                 restoring = false;

@@ -80,7 +80,8 @@ public class IndexTest {
         };
         List<Integer> observed = new ArrayList<>();
         index.scan(key, tree, running, () -> observed.add(index.count(key)));
-        assertEquals(Integer.valueOf(1), observed.get(0));
+        assertEquals("目录可以先发布，首张图片仍单独提交",Integer.valueOf(1),
+                observed.stream().filter(count->count>0).findFirst().orElse(null));
         List<String> known = Arrays.asList("a/同名.jpg", "b/同名.jpg", "b/深/图.png");
         assertEquals(known, pageIds(0, 10));
         assertTrue(index.isComplete(key));

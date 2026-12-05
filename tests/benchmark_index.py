@@ -15,69 +15,28 @@ BUILD_INPUTS = (
     "gradle/wrapper/gradle-wrapper.jar", "gradle/wrapper/gradle-wrapper.properties", "app/build.gradle",
 )
 
-# Require the complete known implementation before substituting the reference writer.
-# Changes outside this block are copied unchanged, including traversal, batching and pruning.
-CURRENT = '''                 SQLiteStatement update = db.compileStatement(
-                    "UPDATE images SET name=?3,mime=?4,bytes=?5,modified=?6,seen=?7,parent=?8 "
-                            + "WHERE source=?1 AND id=?2");
-                 SQLiteStatement folder = db.compileStatement("INSERT OR REPLACE INTO folders(source,id,parent,name,seen) VALUES(?,?,?,?,?)")) {
-                int next = activeCount(db, key, token);
-                int original = next;
-                for (Entry entry : entries) {
-                    cancel.check();
-                    if (entry.directory) {
-                        folder.bindString(1,key); folder.bindString(2,entry.id);
-                        folder.bindString(3,parentKey(entry.parentId)); folder.bindString(4,entry.name);
-                        folder.bindString(5,token); folder.executeInsert();
-                        continue;
-                    }
-                    first = false;
-                    // Most refreshes revisit unchanged IDs. Update metadata and mark seen
-                    // with one primary-key seek. Final publication reloads changed metadata.
-                    bind(update, entry);
-                    update.bindString(8,parentKey(entry.parentId));
-                    if (update.executeUpdateDelete() != 0) continue;
+# Replace only the known photo insertion order. Both variants use the current
+# statements and keep classification, capture dates, batching and pruning intact.
+CURRENT = '''                    // Avoid rewriting the capture and directory indexes when only the scan token or access time changed.
+                    if(refreshing && (updateExisting(touch,entry) || updateExisting(update,entry)))continue;
                     bind(add, entry);
                     add.bindLong(8, next);
                     add.bindString(9,parentKey(entry.parentId));
-                    if (add.executeInsert() == -1) throw new IOException("索引序号冲突");
-                    next++;
-                    dirty = true;
-                }'''
+                    bindTimes(add,10,entry);
+                    if(add.executeInsert()==-1){
+                        // A document provider can report the same native ID more than once.
+                        if(!refreshing && updateExisting(update,entry))continue;
+                        throw new IOException("索引序号冲突");
+                    }'''
 
-REFERENCE = '''                 SQLiteStatement update = db.compileStatement(
-                    "UPDATE images SET name=?3,mime=?4,bytes=?5,modified=?6,seen=?7,parent=?8 "
-                            + "WHERE source=?1 AND id=?2 AND (name<>?3 OR mime<>?4 OR bytes<>?5 OR modified<>?6 OR parent IS NOT ?8)");
-                 SQLiteStatement mark = db.compileStatement("UPDATE images SET seen=?3 WHERE source=?1 AND id=?2 AND seen<>?3");
-                 SQLiteStatement folder = db.compileStatement("INSERT OR REPLACE INTO folders(source,id,parent,name,seen) VALUES(?,?,?,?,?)")) {
-                int next = activeCount(db, key, token);
-                int original = next;
-                for (Entry entry : entries) {
-                    cancel.check();
-                    if (entry.directory) {
-                        folder.bindString(1,key); folder.bindString(2,entry.id);
-                        folder.bindString(3,parentKey(entry.parentId)); folder.bindString(4,entry.name);
-                        folder.bindString(5,token); folder.executeInsert();
-                        continue;
-                    }
-                    first = false;
-                    bind(add, entry);
+REFERENCE = '''                    bind(add, entry);
                     add.bindLong(8, next);
                     add.bindString(9,parentKey(entry.parentId));
-                    if (add.executeInsert() != -1) {
-                        next++;
-                        dirty = true;
-                    } else {
-                        bind(update, entry);
-                        update.bindString(8,parentKey(entry.parentId));
-                        if (update.executeUpdateDelete() == 0) {
-                            mark.bindString(1,key);
-                            mark.bindString(2,entry.id);
-                            mark.bindString(3,token);
-                            mark.executeUpdateDelete();
-                        } else dirty=true;
-                    }
-                }'''
+                    bindTimes(add,10,entry);
+                    if(add.executeInsert()==-1){
+                        if((refreshing && updateExisting(touch,entry)) || updateExisting(update,entry))continue;
+                        throw new IOException("索引序号冲突");
+                    }'''
 
 
 def project_inputs():

@@ -22,25 +22,28 @@ public final class UiFonts {
     private static final long LIMIT=32L*1024*1024;
     private static Typeface current;
     private static String loaded;
-    private static long resetRevision;
+    private static long selectionRevision;
     private static SharedPreferences prefs(Context c){return c.getSharedPreferences("interface-font",Context.MODE_PRIVATE);}
     public static String choice(Context c){return prefs(c).getString("choice","system");}
     static boolean hasCustom(Context c){return custom(c).isFile();}
     private static File custom(Context c){
         return new File(c.getFilesDir(),prefs(c).getString("file","unused-font"));
     }
-    static void select(Context c,String option){
+    static synchronized void select(Context c,String option){
         if(!option.equals("system") && !option.equals("serif") && !option.equals("monospace") &&
                 !(option.equals("custom")&&hasCustom(c))) return;
+        selectionRevision++;
         prefs(c).edit().putString("choice",option).apply();
     }
-    static synchronized long revision(){return resetRevision;}
+    static synchronized long beginImport(){return ++selectionRevision;}
+    static synchronized boolean isCurrentImport(long revision){return revision==selectionRevision;}
     static synchronized void reset(Context c){
-        resetRevision++;
+        selectionRevision++;
         prefs(c).edit().remove("choice").apply();
     }
-    static void importFont(Context c,Uri uri) throws IOException {importFont(c,uri,revision());}
+    static void importFont(Context c,Uri uri) throws IOException {importFont(c,uri,beginImport());}
     static void importFont(Context c,Uri uri,long revision) throws IOException {
+        if(!isCurrentImport(revision))return;
         File file=new File(c.getFilesDir(),"font-"+UUID.randomUUID()+".ttf");
         boolean installed=false;
         try {
@@ -60,7 +63,7 @@ public final class UiFonts {
             Typeface parsed=new Typeface.Builder(file).build();
             if(parsed==null)throw new IOException("无法解析字体");
             synchronized(UiFonts.class){
-                if(revision!=resetRevision)return;
+                if(revision!=selectionRevision)return;
                 File old=custom(c);
                 if(!prefs(c).edit().putString("file",file.getName()).putString("choice","custom").commit())
                     throw new IOException("字体未能保存");

@@ -400,10 +400,7 @@ public final class MediaAlbumSource implements Source {
         return Uri.parse(item.id);
     }
     public int position(String id) throws IOException {
-        Entry item=lookup(id);
-        if(item==null)return -1;
-        try(Cursor c=query(new String[]{ID},ID+">?",Long.toString(rowId(id)),0,-1)){return c.getCount();}
-        catch(RuntimeException changed){throw new IOException("系统相册已变化，请刷新");}
+        return position(id,BrowseOrder.DEFAULT,true,null,null);
     }
     public int position(String id,BrowseOrder sort,boolean desc) throws IOException {
         return position(id,sort,desc,null);
@@ -415,7 +412,6 @@ public final class MediaAlbumSource implements Source {
         String pattern=NameSearch.likePattern(search);
         CancellationSignal cancellation=signal;
         if(sort==BrowseOrder.DEFAULT && desc){
-            if(pattern==null)return position(id);
             if(lookup(id,pattern,cancellation)==null)return -1;
             try(Cursor c=query(new String[]{ID},ID+">?",Long.toString(rowId(id)),0,-1,ID+" DESC",pattern,cancellation)){
                 return c.getCount();

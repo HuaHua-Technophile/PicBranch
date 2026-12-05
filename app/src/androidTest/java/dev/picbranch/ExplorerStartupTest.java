@@ -7,10 +7,13 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.pm.ProviderInfo;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.net.Uri;
+import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.provider.DocumentsContract;
@@ -30,6 +33,8 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -42,9 +47,11 @@ import static org.junit.Assert.*;
 /** Tests the real explorer with an isolated SAF provider whose expensive reads can be paused. */
 @SdkSuppress(minSdkVersion=29)
 public final class ExplorerStartupTest {
-    private static final String TREE="root-folders", METADATA="root-metadata", SECOND="root-second";
+    private static final String TREE="root-folders", METADATA="root-metadata", SECOND="root-second", MIXED="root-mixed";
+    private static final String[] FIXTURE_ROOTS={TREE,METADATA,SECOND,MIXED};
     private static final String FIRST_FOLDER="A-首层", SLOW_FOLDER="Z-首层";
     private static final String INSIDE_FOLDER="分支内容.txt", SECOND_FILE="另一画册.txt";
+    static final String MEDIA_NAME="系统相册样片.png", MEDIA_ID="content://media/external_primary/images/media/800000077";
     private static final String MIME_DIR=DocumentsContract.Document.MIME_TYPE_DIR;
     private static final String MIME_TEXT="text/plain";
     @Rule public DisplayPrefsRule displayPrefs=new DisplayPrefsRule();
@@ -64,6 +71,21 @@ public final class ExplorerStartupTest {
             await(screen,"进入原子目录",a->row(a,INSIDE_FOLDER)!=null && row(a,FIRST_FOLDER)==null);
             screen.onActivity(ExplorerActivity::onBackPressed);
             await(screen,"返回根目录保留原有项目和顺序",ExplorerStartupTest::folderOrder);
+        }
+    }
+
+    @Test public void firstPhotoIsPublishedEvenWhenAnEarlierFileWasAlreadyVisible()throws Exception{
+        try(Fixture fixture=new Fixture()){
+            String key=fixture.key(MIXED);
+            fixture.catalog.refresh(key);
+            try{
+                assertTrue("目录扫描已停在后续子树",fixture.provider.enteredSubtree.await(5,TimeUnit.SECONDS));
+                waitUntil(()->{
+                    Catalog.State state=fixture.catalog.state(key);
+                    return state!=null && state.scanning && state.count==1;
+                });
+                assertEquals("首图可读时无需等扫描结束",1,fixture.catalog.indexedCount(key));
+            }finally{fixture.provider.releaseSubtree.countDown();}
         }
     }
 
@@ -118,6 +140,42 @@ public final class ExplorerStartupTest {
         }
     }
 
+    @Test public void systemAlbumDropsStaleRowsOnFailureAndRetriesItsOriginalSearch()throws Exception{
+        DeviceUi.foreground();
+        try(Fixture fixture=new Fixture(true); ActivityScenario<ExplorerActivity> screen=fixture.launchMedia()){
+            await(screen,"模拟系统相册可见",a->row(a,MEDIA_NAME)!=null);
+            screen.onActivity(a->{
+                View search=find(a.getWindow().getDecorView(),v->v.isShown()&&"搜索".equals(v.getContentDescription()));
+                assertNotNull(search);assertTrue(search.performClick());submit(a,"样片");
+            });
+            await(screen,"当前系统相册搜索可见",a->row(a,MEDIA_NAME)!=null);
+            fixture.provider.mediaUnavailable=true;
+            fixture.catalog.refresh(fixture.mediaKey());
+            await(screen,"内容提供方失败后撤下可能已撤权的旧行",a->row(a,MEDIA_NAME)==null&&retry(a)!=null&&retry(a).isEnabled());
+
+            fixture.provider.mediaGranted=false;
+            var order=dev.picbranch.core.BrowseOrder.NAME;
+            assertThrows(java.io.UncheckedIOException.class,()->fixture.catalog.explorerCount(fixture.mediaKey(),null,true,false,"样片"));
+            assertThrows(java.io.UncheckedIOException.class,()->fixture.catalog.explorerPosition(fixture.mediaKey(),null,true,false,
+                    order,false,MEDIA_ID,false,"样片"));
+            CancellationSignal canceled=new CancellationSignal();canceled.cancel();
+            assertThrows(android.os.OperationCanceledException.class,()->fixture.catalog.explorerPage(fixture.mediaKey(),null,true,
+                    false,order,false,0,64,"样片",canceled));
+
+            await(screen,"失败重试入口可用",a->{
+                View action=retry(a);
+                if(action==null || !action.isEnabled())return false;
+                fixture.provider.mediaGranted=true;fixture.provider.mediaUnavailable=false;
+                return action.performClick();
+            });
+            await(screen,"恢复后原搜索就地显示结果",a->retry(a)==null&&row(a,MEDIA_NAME)!=null&&
+                    "样片".contentEquals(((EditText)a.findViewById(R.id.pb_search_input)).getText()));
+            screen.onActivity(a->submit(a,"无匹配测试词"));
+            await(screen,"正常无匹配不出现重试",a->retry(a)==null&&find(a.getWindow().getDecorView(),v->v.isShown()&&
+                    v instanceof TextView text&&"没有匹配的项目".contentEquals(text.getText()))!=null);
+        }
+    }
+
     private static void submit(ExplorerActivity activity,String query){
         EditText editor=activity.findViewById(R.id.pb_search_input);
         editor.setText(query);
@@ -166,7 +224,7 @@ public final class ExplorerStartupTest {
         while(SystemClock.uptimeMillis()<end && !done.getAsBoolean())SystemClock.sleep(25);
     }
 
-    private static final class Fixture implements AutoCloseable {
+    static final class Fixture implements AutoCloseable {
         final Context appContext=InstrumentationRegistry.getInstrumentation().getTargetContext();
         final App app=App.get(appContext);
         final String namespace="explorer-startup-"+UUID.randomUUID();
@@ -176,14 +234,20 @@ public final class ExplorerStartupTest {
         final Catalog catalog;
         final Index index;
 
-        Fixture()throws ReflectiveOperationException{
-            String authority=appContext.getPackageName()+".startupfixture";
+        Fixture()throws ReflectiveOperationException{this(false);}
+
+        Fixture(boolean media)throws ReflectiveOperationException{
+            String authority=media?"media":appContext.getPackageName()+".startupfixture";
             ProviderInfo info=new ProviderInfo();info.authority=authority;
             provider.attachInfo(appContext,info);
             ContentResolver resolver=ContentResolver.wrap(provider);
             Context scoped=new ContextWrapper(appContext){
                 @Override public Context getApplicationContext(){return this;}
                 @Override public ContentResolver getContentResolver(){return resolver;}
+                @Override public int checkSelfPermission(String permission){
+                    return media?(provider.mediaGranted?PackageManager.PERMISSION_GRANTED:PackageManager.PERMISSION_DENIED):
+                            super.checkSelfPermission(permission);
+                }
                 @Override public SharedPreferences getSharedPreferences(String name,int mode){
                     return super.getSharedPreferences(namespace+"-"+name,mode);
                 }
@@ -192,7 +256,7 @@ public final class ExplorerStartupTest {
                 }
             };
             SharedPreferences.Editor stored=scoped.getSharedPreferences("picture-sources",Context.MODE_PRIVATE).edit();
-            for(String root:new String[]{TREE,METADATA,SECOND})
+            for(String root:FIXTURE_ROOTS)
                 stored.putString(key(root),DocumentsContract.buildTreeDocumentUri(authority,root).toString());
             assertTrue(stored.commit());
             index=new Index(scoped);
@@ -202,9 +266,19 @@ public final class ExplorerStartupTest {
         }
 
         String key(String root){return "local."+namespace+"-"+root;}
+        String mediaKey(){
+            String bucket="external_primary"+'\0'+"44"+'\0'+"Pictures/"+namespace+"/";
+            return "media."+Base64.getUrlEncoder().withoutPadding().encodeToString(bucket.getBytes(StandardCharsets.UTF_8));
+        }
+        void setMediaLookupUnavailable(boolean unavailable){provider.mediaLookupUnavailable=unavailable;}
+        void setMediaUnavailable(boolean unavailable){provider.mediaUnavailable=unavailable;}
+        void setMediaLookupMissing(boolean missing){provider.mediaLookupMissing=missing;}
 
-        ActivityScenario<ExplorerActivity> launch(String root){
-            Intent intent=new Intent(appContext,ExplorerActivity.class).putExtra("key",key(root))
+        ActivityScenario<ExplorerActivity> launchMedia(){return launchKey(mediaKey());}
+        ActivityScenario<ExplorerActivity> launch(String root){return launchKey(key(root));}
+
+        private ActivityScenario<ExplorerActivity> launchKey(String source){
+            Intent intent=new Intent(appContext,ExplorerActivity.class).putExtra("key",source)
                     .putExtra("label","资源管理器冷开样片").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             return ActivityScenario.launch(intent);
         }
@@ -217,11 +291,12 @@ public final class ExplorerStartupTest {
         }
 
         @Override public void close(){
-            for(String source:new String[]{TREE,METADATA,SECOND})catalog.cancel(key(source));
+            catalog.cancel(mediaKey());
+            for(String source:FIXTURE_ROOTS)catalog.cancel(key(source));
             provider.releaseSubtree.countDown();
             provider.releaseMetadata.countDown();
             waitUntil(()->{
-                for(String source:new String[]{TREE,METADATA,SECOND}){
+                for(String source:FIXTURE_ROOTS){
                     Catalog.State state=catalog.state(key(source));
                     if(state!=null && state.scanning)return false;
                 }
@@ -237,8 +312,29 @@ public final class ExplorerStartupTest {
     private static final class FixtureProvider extends ContentProvider {
         final CountDownLatch enteredSubtree=new CountDownLatch(1), releaseSubtree=new CountDownLatch(1);
         final CountDownLatch enteredMetadata=new CountDownLatch(1), releaseMetadata=new CountDownLatch(1);
+        volatile boolean mediaGranted=true,mediaUnavailable,mediaLookupUnavailable,mediaLookupMissing;
 
         @Override public boolean onCreate(){return true;}
+
+        @Override public Cursor query(Uri uri,String[] projection,Bundle args,CancellationSignal cancel){
+            if(!"media".equals(uri.getAuthority()))return super.query(uri,projection,args,cancel);
+            if(cancel!=null)cancel.throwIfCanceled();
+            String selection=args.getString(ContentResolver.QUERY_ARG_SQL_SELECTION,"");
+            boolean lookup=selection.contains("_id=?");
+            if(mediaUnavailable || lookup && mediaLookupUnavailable)return null;
+            MatrixCursor rows=new MatrixCursor(projection);
+            if(lookup && mediaLookupMissing || selection.contains("_id>?"))return rows;
+            String[] criteria=args.getStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS);
+            if(criteria!=null)for(String criterion:criteria)if(criterion.contains("无匹配测试词"))return rows;
+            MatrixCursor.RowBuilder row=rows.newRow();
+            for(String column:projection)row.add(switch(column){
+                case "_id" -> 800000077L;
+                case "_display_name" -> MEDIA_NAME;
+                case "mime_type" -> "image/png";
+                default -> 1L;
+            });
+            return rows;
+        }
 
         @Override public Cursor query(Uri uri,String[] projection,String selection,String[] args,String order){
             MatrixCursor result=new MatrixCursor(projection);
@@ -247,6 +343,11 @@ public final class ExplorerStartupTest {
                 case TREE -> {
                     add(result,"slow",SLOW_FOLDER,MIME_DIR,0,1);
                     add(result,"quick",FIRST_FOLDER,MIME_DIR,0,2);
+                }
+                case MIXED -> {
+                    add(result,"ordinary.txt","先读到的文档.txt",MIME_TEXT,10,1);
+                    add(result,"first.png","首张照片.png","image/png",1024,2);
+                    add(result,"slow",SLOW_FOLDER,MIME_DIR,0,3);
                 }
                 case "slow" -> {
                     hold(enteredSubtree,releaseSubtree);
@@ -272,6 +373,7 @@ public final class ExplorerStartupTest {
         }
 
         @Override public ParcelFileDescriptor openFile(Uri uri,String mode)throws FileNotFoundException{
+            if("media".equals(uri.getAuthority()))throw new FileNotFoundException();
             if(!"blocked.jpg".equals(DocumentsContract.getDocumentId(uri)))throw new FileNotFoundException();
             hold(enteredMetadata,releaseMetadata);
             throw new FileNotFoundException("有意结束受控的 EXIF 流");
