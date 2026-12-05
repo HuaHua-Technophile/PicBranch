@@ -54,6 +54,14 @@ A、B、C 各自阅读并审计另外两个模块，六个方向的定位、触�
 
 ## 复测入口
 
+### 自定义画册首屏回归
+
+历史对照发现，默认按拍摄时间排列后，目录分页需要汇总每个子目录的最新照片日期。资源管理器增加普通文件后，照片、文件和目录也会在每个窗口重新合并排序。2.4.1 使用每目录的表达式索引取最新可见照片，只合并首几页需要的候选。照片与普通文件发生重分类时，目录统计也使用当前可见类别。
+
+Windows SQLite 3.53.1 合成对照中，450 个子目录各含 100 张图，另有 3,800 张直属图和 800 个普通文件。同一拍摄时间顺序的首 64 条查询中位数由 14.696 ms 降至 1.804 ms。65,000 张直属图加 15,000 个普通文件时，拍摄时间首窗由 44.598 ms 降至 4.262 ms。逐项核对了首窗、偏移窗口和字面搜索。数据衡量的是查询阶段。[SQLite 查询计划](https://sqlite.org/eqp.html) · [表达式索引](https://sqlite.org/expridx.html)
+
+目录结构与拍摄时间分阶段读取。设备回归通过夹具阻塞首个子目录，要求首层条目先可见，也阻塞前一画册的 EXIF 提供方，要求下一画册继续打开。另覆盖 v8 索引升级、查询取消、同层排序、分页返回和快速搜索。测试入口为 `ExplorerStartupTest`、`FileExplorerIndexTest` 和 `PageWindowCancellationTest`。首次从 v8 升级需要创建索引，测量时与已有索引的重开耗时分别记录。
+
 JDK、SDK 和构建命令见项目 [README](../README.md)。主机分页原型为 `python tests/index/bench_page.py`；`python tests/benchmark_index.py` 在临时目录生成参考工程，并逐文件校验只有索引实现不同。
 
 SMB2 夹具需要临时 Python 环境安装 `impacket==0.13.1` 和 Pillow。运行 `python tests/serve_fixture.py` 后，它会在 `%TEMP%\PicBranchTools\fixture` 创建可复现的图片树，并在 127.0.0.1:18445 提供只读共享。SMB3 复测步骤见 [A 的记录](audit-a.md)。

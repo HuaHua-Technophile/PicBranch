@@ -1,0 +1,238 @@
+package dev.picbranch;
+
+import android.content.ContentProvider;
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.ProviderInfo;
+import android.database.Cursor;
+import android.database.MatrixCursor;
+import android.net.Uri;
+import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
+import android.provider.DocumentsContract;
+import android.view.View;
+import android.view.ViewGroup;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.filters.SdkSuppress;
+import androidx.test.platform.app.InstrumentationRegistry;
+import dev.picbranch.index.Index;
+import dev.picbranch.source.Sources;
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.lang.reflect.Field;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
+import org.junit.Rule;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+/** Tests the real explorer with an isolated SAF provider whose expensive reads can be paused. */
+@SdkSuppress(minSdkVersion=29)
+public final class ExplorerStartupTest {
+    private static final String TREE="root-folders", METADATA="root-metadata", SECOND="root-second";
+    private static final String FIRST_FOLDER="A-首层", SLOW_FOLDER="Z-首层";
+    private static final String INSIDE_FOLDER="分支内容.txt", SECOND_FILE="另一画册.txt";
+    private static final String MIME_DIR=DocumentsContract.Document.MIME_TYPE_DIR;
+    private static final String MIME_TEXT="text/plain";
+    @Rule public DisplayPrefsRule displayPrefs=new DisplayPrefsRule();
+
+    @Test public void folderOnlyRootAppearsBeforeItsFirstSubtreeReturns()throws Exception {
+        DeviceUi.foreground();
+        try(Fixture fixture=new Fixture(); ActivityScenario<ExplorerActivity> screen=fixture.launch(TREE)){
+            assertTrue("扫描已进入首个子目录，子树尚未返回",fixture.provider.enteredSubtree.await(5,TimeUnit.SECONDS));
+            try{
+                await(screen,"首层项目在子树阻塞时仍可见",a->row(a,FIRST_FOLDER)!=null || row(a,SLOW_FOLDER)!=null);
+                assertEquals("首层可见不需要先获得图像索引",0,fixture.catalog.indexedCount(fixture.key(TREE)));
+                assertTrue(fixture.catalog.state(fixture.key(TREE)).scanning);
+            }finally{fixture.provider.releaseSubtree.countDown();}
+
+            await(screen,"根目录两项按实际顺序显示",a->folderOrder(a));
+            screen.onActivity(a->assertTrue(row(a,SLOW_FOLDER).performClick()));
+            await(screen,"进入原子目录",a->row(a,INSIDE_FOLDER)!=null && row(a,FIRST_FOLDER)==null);
+            screen.onActivity(ExplorerActivity::onBackPressed);
+            await(screen,"返回根目录保留原有项目和顺序",ExplorerStartupTest::folderOrder);
+        }
+    }
+
+    @Test public void anotherAlbumOpensWhileExifProviderHasNotReturned()throws Exception {
+        DeviceUi.foreground();
+        try(Fixture fixture=new Fixture()){
+            fixture.catalog.refresh(fixture.key(METADATA));
+            assertTrue("前一来源的 EXIF 读取已经进入文件提供方",
+                    fixture.provider.enteredMetadata.await(5,TimeUnit.SECONDS));
+            try(ActivityScenario<ExplorerActivity> screen=fixture.launch(SECOND)){
+                await(screen,"后续本地画册获得自己的首项",a->row(a,SECOND_FILE)!=null);
+                assertEquals("等待中的 EXIF 未靠测试提前放行",1,fixture.provider.releaseMetadata.getCount());
+            }finally{fixture.provider.releaseMetadata.countDown();}
+        }
+    }
+
+    private static boolean folderOrder(ExplorerActivity activity){
+        View first=row(activity,FIRST_FOLDER),second=row(activity,SLOW_FOLDER);
+        RecyclerView list=(RecyclerView)find(activity.getWindow().getDecorView(),v->v instanceof RecyclerView && v.isShown());
+        return list!=null && list.getAdapter().getItemCount()==2 && first!=null && second!=null
+                && list.getChildAdapterPosition(first)==0 && list.getChildAdapterPosition(second)==1;
+    }
+
+    private static View row(ExplorerActivity activity,String name){
+        return find(activity.getWindow().getDecorView(),view->view.isShown()
+                && String.valueOf(view.getContentDescription()).startsWith(name+"，"));
+    }
+
+    private static View find(View view,Predicate<View> match){
+        if(match.test(view))return view;
+        if(view instanceof ViewGroup group){
+            for(int i=0;i<group.getChildCount();i++){
+                View found=find(group.getChildAt(i),match);
+                if(found!=null)return found;
+            }
+        }
+        return null;
+    }
+
+    private static void await(ActivityScenario<ExplorerActivity> screen,String message,Predicate<ExplorerActivity> ready){
+        boolean[] done={false};
+        waitUntil(()->{
+            screen.onActivity(a->done[0]=ready.test(a));
+            return done[0];
+        });
+        assertTrue(message,done[0]);
+    }
+
+    private static void waitUntil(BooleanSupplier done){
+        long end=SystemClock.uptimeMillis()+5000;
+        while(SystemClock.uptimeMillis()<end && !done.getAsBoolean())SystemClock.sleep(25);
+    }
+
+    private static final class Fixture implements AutoCloseable {
+        final Context appContext=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        final App app=App.get(appContext);
+        final String namespace="explorer-startup-"+UUID.randomUUID();
+        final FixtureProvider provider=new FixtureProvider();
+        final Field catalogField=App.class.getDeclaredField("catalog");
+        final Catalog original=app.catalog();
+        final Catalog catalog;
+        final Index index;
+
+        Fixture()throws ReflectiveOperationException{
+            String authority=appContext.getPackageName()+".startupfixture";
+            ProviderInfo info=new ProviderInfo();info.authority=authority;
+            provider.attachInfo(appContext,info);
+            ContentResolver resolver=ContentResolver.wrap(provider);
+            Context scoped=new ContextWrapper(appContext){
+                @Override public Context getApplicationContext(){return this;}
+                @Override public ContentResolver getContentResolver(){return resolver;}
+                @Override public SharedPreferences getSharedPreferences(String name,int mode){
+                    return super.getSharedPreferences(namespace+"-"+name,mode);
+                }
+                @Override public File getDatabasePath(String name){
+                    return super.getDatabasePath(namespace+"-"+name);
+                }
+            };
+            SharedPreferences.Editor stored=scoped.getSharedPreferences("picture-sources",Context.MODE_PRIVATE).edit();
+            for(String root:new String[]{TREE,METADATA,SECOND})
+                stored.putString(key(root),DocumentsContract.buildTreeDocumentUri(authority,root).toString());
+            assertTrue(stored.commit());
+            index=new Index(scoped);
+            catalog=new Catalog(new Sources(scoped),index,()->1,app.epochs(),new ReadingProgress(scoped),app.history());
+            catalogField.setAccessible(true);
+            replaceCatalog(catalog);
+        }
+
+        String key(String root){return "local."+namespace+"-"+root;}
+
+        ActivityScenario<ExplorerActivity> launch(String root){
+            Intent intent=new Intent(appContext,ExplorerActivity.class).putExtra("key",key(root))
+                    .putExtra("label","资源管理器冷开样片").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            return ActivityScenario.launch(intent);
+        }
+
+        private void replaceCatalog(Catalog value){
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(()->{
+                try{catalogField.set(app,value);}
+                catch(IllegalAccessException failure){throw new AssertionError(failure);}
+            });
+        }
+
+        @Override public void close(){
+            for(String source:new String[]{TREE,METADATA,SECOND})catalog.cancel(key(source));
+            provider.releaseSubtree.countDown();
+            provider.releaseMetadata.countDown();
+            waitUntil(()->{
+                for(String source:new String[]{TREE,METADATA,SECOND}){
+                    Catalog.State state=catalog.state(key(source));
+                    if(state!=null && state.scanning)return false;
+                }
+                return true;
+            });
+            replaceCatalog(original);
+            index.close();
+            appContext.deleteDatabase(namespace+"-picbranch-index.db");
+            appContext.deleteSharedPreferences(namespace+"-picture-sources");
+        }
+    }
+
+    private static final class FixtureProvider extends ContentProvider {
+        final CountDownLatch enteredSubtree=new CountDownLatch(1), releaseSubtree=new CountDownLatch(1);
+        final CountDownLatch enteredMetadata=new CountDownLatch(1), releaseMetadata=new CountDownLatch(1);
+
+        @Override public boolean onCreate(){return true;}
+
+        @Override public Cursor query(Uri uri,String[] projection,String selection,String[] args,String order){
+            MatrixCursor result=new MatrixCursor(projection);
+            String document=DocumentsContract.getDocumentId(uri);
+            switch(document){
+                case TREE -> {
+                    add(result,"slow",SLOW_FOLDER,MIME_DIR,0,1);
+                    add(result,"quick",FIRST_FOLDER,MIME_DIR,0,2);
+                }
+                case "slow" -> {
+                    hold(enteredSubtree,releaseSubtree);
+                    add(result,"branch.txt",INSIDE_FOLDER,MIME_TEXT,10,3);
+                }
+                case METADATA -> add(result,"blocked.jpg","拍摄时间样片.jpg","image/jpeg",1024,2);
+                case SECOND -> add(result,"other.txt",SECOND_FILE,MIME_TEXT,10,3);
+                default -> { }
+            }
+            return result;
+        }
+
+        private static void add(MatrixCursor cursor,String id,String name,String mime,long bytes,long modified){
+            MatrixCursor.RowBuilder row=cursor.newRow();
+            for(String column:cursor.getColumnNames())row.add(switch(column){
+                case DocumentsContract.Document.COLUMN_DOCUMENT_ID -> id;
+                case DocumentsContract.Document.COLUMN_DISPLAY_NAME -> name;
+                case DocumentsContract.Document.COLUMN_MIME_TYPE -> mime;
+                case DocumentsContract.Document.COLUMN_SIZE -> bytes;
+                case DocumentsContract.Document.COLUMN_LAST_MODIFIED -> modified;
+                default -> null;
+            });
+        }
+
+        @Override public ParcelFileDescriptor openFile(Uri uri,String mode)throws FileNotFoundException{
+            if(!"blocked.jpg".equals(DocumentsContract.getDocumentId(uri)))throw new FileNotFoundException();
+            hold(enteredMetadata,releaseMetadata);
+            throw new FileNotFoundException("有意结束受控的 EXIF 流");
+        }
+
+        private static void hold(CountDownLatch entered,CountDownLatch release){
+            entered.countDown();
+            try{if(!release.await(20,TimeUnit.SECONDS))throw new AssertionError("测试闸门未释放");}
+            catch(InterruptedException cancelled){Thread.currentThread().interrupt();}
+        }
+
+        @Override public String getType(Uri uri){return null;}
+        @Override public Uri insert(Uri uri,ContentValues values){throw new UnsupportedOperationException();}
+        @Override public int delete(Uri uri,String selection,String[] args){throw new UnsupportedOperationException();}
+        @Override public int update(Uri uri,ContentValues values,String selection,String[] args){throw new UnsupportedOperationException();}
+    }
+}

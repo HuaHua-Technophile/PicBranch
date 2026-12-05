@@ -2,12 +2,14 @@ package dev.picbranch.ui;
 
 import android.os.Handler;
 import android.os.Looper;
+import android.os.CancellationSignal;
 import dev.picbranch.Catalog;
 import dev.picbranch.core.Entry;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -16,15 +18,16 @@ import java.util.concurrent.TimeUnit;
 public final class PageWindow {
     public interface Loaded { void accept(int first, int size); }
     public interface Source { List<Entry> read(int first,int limit); }
+    public interface CancellableSource { List<Entry> read(int first,int limit,CancellationSignal signal); }
     public static final int BLOCK = 64;
     private static final int MAX_PAGES = 12;
     private final LinkedHashMap<Integer, List<Entry>> pages = new LinkedHashMap<>(16, 0.75f, true);
     private final Map<Integer, Fetch> pending = new HashMap<>();
     private final ThreadPoolExecutor reader = new ThreadPoolExecutor(1, 1, 10, TimeUnit.SECONDS, new LinkedBlockingQueue<>());
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final Source source;
+    private final CancellableSource source;
     private final Loaded loaded;
-    private boolean closed;
+    private boolean closed,paused;
     private int epoch;
     int count;
 
@@ -32,12 +35,33 @@ public final class PageWindow {
         this((first,limit)->catalog.page(key,first,limit),loaded);
     }
     public PageWindow(Source source,Loaded loaded){
+        this((first,limit,signal)->source.read(first,limit),loaded);
+    }
+    public PageWindow(CancellableSource source,Loaded loaded){
         this.source=source;this.loaded=loaded;
     }
     public int size(){return count;}
     public void replace(int total,int first,List<Entry> primed){
         invalidate();count=total;
         if(!primed.isEmpty())pages.put(first/BLOCK,primed);
+    }
+
+    /** Compare the primed page before replacement, including fields used by row actions. */
+    public boolean matchesPrimed(int total,int first,List<Entry> next){
+        if(total!=count)return false;
+        if(total==0)return next.isEmpty();
+        List<Entry> previous=pages.get(first/BLOCK);
+        if(previous==null || previous.size()!=next.size())return false;
+        for(int i=0;i<previous.size();i++)if(!sameEntry(previous.get(i),next.get(i)))return false;
+        return true;
+    }
+
+    private static boolean sameEntry(Entry old,Entry next){
+        return Objects.equals(old.id,next.id) && Objects.equals(old.name,next.name) && Objects.equals(old.mime,next.mime)
+                && Objects.equals(old.parentId,next.parentId) && Objects.equals(old.parentName,next.parentName)
+                && Objects.equals(old.relativeFolder,next.relativeFolder) && old.directory==next.directory
+                && old.size==next.size && old.modified==next.modified && old.taken==next.taken
+                && old.created==next.created && old.accessed==next.accessed && old.changed==next.changed;
     }
 
     public Entry peek(int index) {
@@ -48,7 +72,7 @@ public final class PageWindow {
 
     public Entry get(int index) {
         Entry known = peek(index);
-        if (closed || known != null || index < 0 || index >= count) return known;
+        if (closed || paused || known != null || index < 0 || index >= count) return known;
         int block = index / BLOCK;
         if (!pending.containsKey(block)) {
             // Discard the oldest request the user flung past, leaving one slot for the latest viewport.
@@ -56,7 +80,8 @@ public final class PageWindow {
                 Runnable obsolete = reader.getQueue().poll();
                 if (obsolete instanceof Fetch) {
                     Fetch old = (Fetch)obsolete;
-                    pending.remove(old.block);
+                    pending.remove(old.block,old);
+                    old.signal.cancel();
                 }
             }
             Fetch fetch = new Fetch(block, epoch);
@@ -68,11 +93,12 @@ public final class PageWindow {
 
     private final class Fetch implements Runnable {
         final int block, version;
+        final CancellationSignal signal=new CancellationSignal();
         Fetch(int block, int version) { this.block = block; this.version = version; }
         @Override public void run() {
             int offset = block * BLOCK;
             List<Entry> entries;
-            try { entries=source.read(offset,BLOCK); }
+            try { signal.throwIfCanceled();entries=source.read(offset,BLOCK,signal); }
             catch (RuntimeException revoked) { entries=java.util.Collections.emptyList(); }
             List<Entry> result=entries;
             main.post(() -> {
@@ -85,12 +111,22 @@ public final class PageWindow {
         }
     }
 
-    void invalidate() {
+    private void cancelReads(){
         epoch++;
-        pages.clear();
+        // The current read may still hold a SQLite connection after its runnable leaves the queue.
+        for(Fetch fetch:pending.values())fetch.signal.cancel();
         pending.clear();
         reader.getQueue().clear();
     }
+
+    void invalidate() {
+        cancelReads();
+        pages.clear();
+    }
+
+    public void pauseReads(){paused=true;cancelReads();}
+
+    public void resumeReads(){paused=false;}
 
     public void close() { closed = true; invalidate(); reader.shutdownNow(); }
 }

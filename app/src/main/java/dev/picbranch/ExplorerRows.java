@@ -36,6 +36,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     private final ExplorerMetadata metadata;
     private final ColorStateList glyphTint;
     private PageWindow window;
+    private long renderedGeneration=Long.MIN_VALUE;
     private boolean listMode,showLocations,thumbnailOverlay=ExplorerDisplay.OVERLAY_DEFAULT;
     private boolean showFileName=true,showExtension;
     private List<ExplorerDisplay.Field> fields=List.of();
@@ -62,7 +63,25 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     void window(PageWindow window,boolean showLocations){
         this.window=window;
         this.showLocations=showLocations;
+        renderedGeneration=Long.MIN_VALUE;
         notifyDataSetChanged();
+    }
+
+    boolean replace(int total,int first,List<Entry> primed){
+        long currentGeneration=generation.getAsLong();
+        // A new generation can change a thumbnail even when the source provides no modified time.
+        boolean unchanged=currentGeneration==renderedGeneration && window.matchesPrimed(total,first,primed);
+        renderedGeneration=currentGeneration;
+        window.replace(total,first,primed);
+        if(!unchanged)notifyDataSetChanged();
+        else{
+            // Neighboring pages may have changed. Invalidate their holders, without restarting
+            // every thumbnail in the page whose exact data is already on screen.
+            if(first>0)notifyItemRangeChanged(0,first);
+            int end=first+primed.size();
+            if(end<total)notifyItemRangeChanged(end,total-end);
+        }
+        return unchanged;
     }
 
     void listMode(boolean listMode){

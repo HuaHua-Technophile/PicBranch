@@ -242,8 +242,118 @@ public final class FileExplorerIndexTest {
             assertThrows(OperationCanceledException.class,()->index.explorerCount("search","branch",true,true,needle,obsolete));
             assertThrows(OperationCanceledException.class,()->index.explorerPosition("search","branch",true,true,
                     BrowseOrder.TAKEN,true,"film",false,needle,obsolete));
-            assertEquals(4,index.explorerCount("search",null,false,false," ",obsolete));
+            assertThrows(OperationCanceledException.class,()->index.explorerCount("search",null,false,false," ",obsolete));
+            assertThrows(OperationCanceledException.class,()->index.explorerCount("search",null,true,false,"",obsolete));
+            assertThrows(OperationCanceledException.class,()->index.explorerPage("search",null,true,false,
+                    BrowseOrder.DEFAULT,false,0,2,"",obsolete));
+            assertThrows(OperationCanceledException.class,()->index.explorerPosition("search",null,true,false,
+                    BrowseOrder.DEFAULT,false,"film",false,"",obsolete));
         }finally{context.deleteDatabase(db);}
+    }
+
+    @Test public void readyRootFoldersAreCommittedBeforeEnteringTheFirstChild()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="explorer-root-"+UUID.randomUUID()+".db";
+        try(Index index=new Index(context,db)){
+            index.scanEntries("album",new Tree(){
+                @Override public void list(String dir,Sink sink,Cancel cancel)throws IOException{
+                    if(dir.equals(root())){
+                        sink.accept(new Entry("a","A","",true,-1,10));
+                        assertEquals(1,index.explorerCount("album",null,false,false));
+                        sink.accept(new Entry("b","B","",true,-1,20));
+                    }else{
+                        assertEquals(2,index.explorerCount("album",null,false,false));
+                    }
+                }
+            },()->{},()->{},1);
+        }finally{context.deleteDatabase(db);}
+    }
+
+    @Test public void versionEightMigrationAndBoundedPagesPreserveDirectoryOrdering()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="explorer-v8-"+UUID.randomUUID()+".db";
+        try{
+            try(Index index=new Index(context,db)){
+                index.scan("album",new Tree(){
+                    @Override public void list(String dir,Sink sink,Cancel cancel)throws IOException{
+                        switch(dir){
+                            case "root" -> {
+                                sink.accept(new Entry("left","Empty","",true,-1,500));
+                                sink.accept(new Entry("right","Nested","",true,-1,10));
+                                sink.accept(new Entry("unknown","Unknown","",true,-1,-1));
+                                for(int i=0;i<660;i++){
+                                    String name=(i%3==0?"image-":"Image-")+(i%71);
+                                    boolean photo=i%2==0;
+                                    sink.accept(new Entry("id-"+i,name+(photo?".jpg":".txt"),
+                                            photo?"image/jpeg":"text/plain",false,100,i%5==0?-1:i%29));
+                                }
+                            }
+                            case "right" -> sink.accept(new Entry("deep","Deep","",true,-1,10));
+                            case "deep" -> sink.accept(new Entry("newest","Newest.jpg","image/jpeg",false,100,900));
+                        }
+                    }
+                },()->{},()->{});
+                SQLiteDatabase prior=index.getWritableDatabase();
+                prior.execSQL("DROP INDEX image_folder_capture_order");
+                prior.setVersion(8);
+            }
+            try(Index migrated=new Index(context,db)){
+                for(BrowseOrder order:List.of(BrowseOrder.DEFAULT,BrowseOrder.TAKEN)){
+                    boolean descending=order==BrowseOrder.TAKEN;
+                    List<String> all=ids(migrated.explorerPage("album",null,false,false,order,descending,0,700));
+                    assertEquals(663,all.size());
+                    assertEquals(descending?List.of("right","left","unknown"):List.of("left","right","unknown"),all.subList(0,3));
+                    for(int offset:new int[]{0,2,3,16,64,127,510,653}){
+                        int size=Math.min(12,all.size()-offset);
+                        assertEquals(all.subList(offset,offset+size),
+                                ids(migrated.explorerPage("album",null,false,false,order,descending,offset,size)));
+                    }
+                }
+                List<String> matching=ids(migrated.explorerPage("album",null,false,false,BrowseOrder.TAKEN,true,0,700,"image-4"));
+                assertFalse(matching.isEmpty());
+                assertEquals(matching.subList(0,4),ids(migrated.explorerPage("album",null,false,false,
+                        BrowseOrder.TAKEN,true,0,4,"image-4")));
+            }
+        }finally{context.deleteDatabase(db);}
+    }
+
+    @Test public void metadataFromAnOldGenerationCannotUpdateReplacementRows()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="explorer-metadata-"+UUID.randomUUID()+".db";
+        try(Index index=new Index(context,db)){
+            Tree replacement=new Tree(){
+                @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                    sink.accept(new Entry("photo","Photo.jpg","image/jpeg",false,512,700));
+                }
+            };
+            Source older=new Source(){
+                @Override public boolean supportsPhotoMetadata(){return true;}
+                @Override public String root(){return "root";}
+                @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                    sink.accept(new Entry("photo","Photo.jpg","image/jpeg",false,256,300));
+                }
+                @Override public InputStream open(String id)throws IOException{
+                    index.scanEntries("album",replacement,()->{},()->{},1);
+                    return new java.io.ByteArrayInputStream(new byte[256]);
+                }
+                @Override public void close(){}
+            };
+            String token=index.scanEntries("album",older,()->{},()->{},1);
+            assertThrows(IOException.class,()->index.enrichCaptureTimes("album",token,older,()->{},()->{},1));
+            Entry photo=index.page("album",0,1).get(0);
+            assertEquals(700,photo.modified);
+            // Entry normalizes every unknown time. The index still distinguishes unread EXIF.
+            try(android.database.Cursor row=index.getReadableDatabase().rawQuery(
+                    "SELECT taken FROM images WHERE source=? AND id=?",new String[]{"album","photo"})){
+                assertTrue(row.moveToFirst());
+                assertEquals(CaptureTime.UNREAD,row.getLong(0));
+            }
+            assertTrue(index.isComplete("album"));
+        }finally{context.deleteDatabase(db);}
+    }
+
+    private static List<String> ids(List<Entry> rows){
+        return rows.stream().map(entry->entry.id).collect(java.util.stream.Collectors.toList());
     }
 
     private static void interrupted(Index index,Entry seen){

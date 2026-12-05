@@ -104,7 +104,7 @@ final class LibraryShelf extends LinearLayout {
     private final Runnable updateCounts=this::readScanChanges;
     private boolean scanUpdatePending, scanUpdateRunning, scanUpdateAgain;
     private volatile int version;
-    private boolean active,showingHidden,askingDelete,loadedWithVideos,listStats;
+    private boolean active,showingHidden,askingDelete,loadedWithVideos,listStats,rebuildingAccess;
     private final String[] anchorKey=new String[2];
     private final int[] anchorTop=new int[2],fallbackPosition=new int[2];
     private int section,topInset,bottomInset;
@@ -241,6 +241,7 @@ final class LibraryShelf extends LinearLayout {
             section=next;
             adapter.select(system);
             updateAccess();
+            updateListVisibility();
             if(anchorKey[section]==null)layout.scrollToPositionWithOffset(0,0);
             else restoreAnchor();
         }
@@ -372,10 +373,15 @@ final class LibraryShelf extends LinearLayout {
         if(!active)return;
         // Returning from the permission picker can revoke previously visible thumbnails.
         rememberAnchor();
+        rebuildingAccess=true;
         updateAccess();
-        list.setVisibility(INVISIBLE);
+        updateListVisibility();
         if(permissionResult)sources.invalidateSystemAlbums();
         reload();
+    }
+    private void updateListVisibility(){
+        // System permission can invalidate old media. Imported albums use their own grants.
+        list.setVisibility(rebuildingAccess && (section==0 || !adapter.loaded())?INVISIBLE:VISIBLE);
     }
     private void updateAccess(){
         Sources.LibraryAccess permission=sources.explorerLibraryAccess();
@@ -449,12 +455,12 @@ final class LibraryShelf extends LinearLayout {
                     if(next==null)next=new ArrayList<>(old);
                     Entry cover=album.cover;
                     if(scan.count==0)cover=null;
-                    else if(cover==null || !scan.scanning || scan.generation!=album.generation){
+                    else if(cover==null || (!scan.scanning && !scan.capturePending) || scan.generation!=album.generation){
                         List<Entry> first=catalog.page(album.key,0,1);
                         cover=first.isEmpty()?null:first.get(0);
                     }
                     cover=catalog.cover(album.key,presentation.cover(album.key,null),cover);
-                    AlbumStats stats=scan.scanning?album.stats:null;
+                    AlbumStats stats=scan.scanning || scan.capturePending?album.stats:null;
                     if(collectStats && stats==null)stats=catalog.indexedAlbumStats(album.key);
                     int videos=indexedVideos(album.key,scan.count,includeVideos);
                     next.set(i,new Album(album.key,album.name,album.location,scan.count,videos,cover,scan.generation,
@@ -506,7 +512,7 @@ final class LibraryShelf extends LinearLayout {
                     Entry cover=catalog.cover(key,presentation.cover(key,null),first.isEmpty()?null:first.get(0));
                     long revision=scan==null?-1:scan.revision;
                     Album old=previous.get(key);
-                    AlbumStats stats=old!=null && (old.revision==revision || scan!=null && scan.scanning)?old.stats:null;
+                    AlbumStats stats=old!=null && (old.revision==revision || scan!=null && (scan.scanning || scan.capturePending))?old.stats:null;
                     if(collectStats && stats==null)stats=catalog.indexedAlbumStats(key);
                     imported.add(new Album(key,name,location,count,videos,cover,scan==null?coverEpoch:scan.generation,
                             revision,presentation.title(key,null,null),stats,sources.importedTypeLabel(key)));
@@ -519,7 +525,8 @@ final class LibraryShelf extends LinearLayout {
                 rememberAnchor();
                 adapter.hiddenAlbums(hiddenCount,showHidden);
                 adapter.replace(system,imported,retrySystem,retryImport);
-                list.setVisibility(VISIBLE);
+                rebuildingAccess=false;
+                updateListVisibility();
                 restoreAnchor();
                 queueScanUpdate();
             });

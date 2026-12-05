@@ -6,6 +6,7 @@ import android.content.IntentSender;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.CancellationSignal;
+import android.os.SystemClock;
 import android.text.TextUtils;
 import android.text.format.Formatter;
 import android.view.Gravity;
@@ -37,6 +38,7 @@ import java.util.concurrent.TimeUnit;
 /** The same album browser is used from both presentations of the shelf. */
 public final class ExplorerActivity extends BranchActivity {
     private static final int WRITE_PHOTO=41, DELETE_PERMISSION=42;
+    private static final long LIVE_READ_INTERVAL_MS=160;
     private final ArrayList<Folder> trail=new ArrayList<>();
     private final ThreadPoolExecutor loader=new ThreadPoolExecutor(1,1,5,TimeUnit.SECONDS,new LinkedBlockingQueue<>());
     private final Runnable changed=this::catalogChanged;
@@ -61,7 +63,7 @@ public final class ExplorerActivity extends BranchActivity {
     private GridLayoutManager layout;
     private ExplorerRows adapter;
     private PageWindow rows;
-    private CancellationSignal directoryQuery,pageQuery;
+    private CancellationSignal directoryQuery;
     private ExplorerChrome navigation;
     private LinearLayout messages;
     private TextView empty,noticeTitle;
@@ -71,6 +73,7 @@ public final class ExplorerActivity extends BranchActivity {
     private boolean active,listMode,pendingAnchor,loading,readAgain,resolved;
     private long lastRevision=Long.MIN_VALUE;
     private long emptyScanRevision=Long.MIN_VALUE;
+    private long lastReadStarted;
     private boolean readPosted;
     private AlertDialog sortDialog;
 
@@ -235,22 +238,17 @@ public final class ExplorerActivity extends BranchActivity {
         request++;loading=false;readAgain=false;restoreSequence++;
         files.setPreserveFocusAfterLayout(true);
         files.removeCallbacks(read);readPosted=false;resolved=false;readFailed=false;emptyScanRevision=Long.MIN_VALUE;
-        cancelQueries();
+        cancelDirectoryRead();
         loader.getQueue().clear();if(rows!=null)rows.close();
         String scope=folder().id;BrowseOrder selected=order;boolean reverse=descending,flat=recursiveListing();
         boolean videos=!pickingCover && includeVideos;
         String query=searchQuery;
-        // SQLite installs one cancellation listener per signal. The two readers have separate connections.
-        directoryQuery=query.isEmpty()?null:new CancellationSignal();
-        pageQuery=query.isEmpty()?null:new CancellationSignal();
-        CancellationSignal paging=pageQuery;
-        rows=new PageWindow((offset,limit)->page(scope,flat,videos,selected,reverse,offset,limit,query,paging),
+        rows=new PageWindow((offset,limit,signal)->page(scope,flat,videos,selected,reverse,offset,limit,query,signal),
                 (first,size)->adapter.notifyItemRangeChanged(first,size));
         pendingAnchor=true;adapter.window(rows,traversing);
     }
-    private void cancelQueries(){
-        if(directoryQuery!=null)directoryQuery.cancel();
-        if(pageQuery!=null)pageQuery.cancel();
+    private void cancelDirectoryRead(){
+        if(directoryQuery!=null){directoryQuery.cancel();directoryQuery=null;}
     }
     private boolean obsolete(int version,CancellationSignal signal){
         return version!=request || (signal!=null && signal.isCanceled());
@@ -341,7 +339,8 @@ public final class ExplorerActivity extends BranchActivity {
     @Override protected void onStart(){
         super.onStart();if(rows==null)return;
         active=true;catalog.listen(changed);
-        if(syncDisplay() || directoryQuery!=null && directoryQuery.isCanceled())newWindow();
+        if(syncDisplay())newWindow();
+        rows.resumeReads();
         boolean media=key.startsWith("media.");
         if(media || catalog.state(key)==null || !visited){catalog.enter(key);visited=true;}
         boolean preferredList=prefs.explorerGrid().equals("list");
@@ -363,7 +362,7 @@ public final class ExplorerActivity extends BranchActivity {
     @Override protected void onStop(){
         if(rows!=null){
             remember();pendingAnchor=true;active=false;request++;restoreSequence++;loading=false;readAgain=false;
-            cancelQueries();
+            cancelDirectoryRead();rows.pauseReads();
             files.setPreserveFocusAfterLayout(true);
             loader.getQueue().clear();catalog.unlisten(changed);files.removeCallbacks(read);readPosted=false;
             if(key.startsWith("media.")){newWindow();chrome();}
@@ -371,7 +370,7 @@ public final class ExplorerActivity extends BranchActivity {
         super.onStop();
     }
     @Override protected void onDestroy(){
-        cancelQueries();if(rows!=null)rows.close();loader.shutdownNow();super.onDestroy();
+        cancelDirectoryRead();if(rows!=null)rows.close();loader.shutdownNow();super.onDestroy();
     }
     private void remember(){
         if(pendingAnchor || rows==null)return;
@@ -394,32 +393,48 @@ public final class ExplorerActivity extends BranchActivity {
     private void catalogChanged(){
         Catalog.State state=catalog.state(key);if(!active || state==null || state.revision==lastRevision)return;
         lastRevision=state.revision;chrome();
-        if(!state.scanning){files.removeCallbacks(read);readPosted=false;readDirectory();}
-        else if(!readPosted){readPosted=true;files.postDelayed(read,160);}
+        boolean updating=state.scanning || state.capturePending;
+        boolean firstRows=state.scanning && rows.size()==0 && searchQuery.isEmpty();
+        if(!updating || firstRows){
+            files.removeCallbacks(read);readPosted=false;readDirectory();
+        }else scheduleLiveRead();
+    }
+    private void scheduleLiveRead(){
+        if(readPosted)return;
+        readPosted=true;
+        long remaining=LIVE_READ_INTERVAL_MS-(SystemClock.uptimeMillis()-lastReadStarted);
+        files.postDelayed(read,Math.max(0,remaining));
     }
     private void readDirectory(){
         readPosted=false;if(!active)return;
         // Publish an in-flight read even if the same folder received another scan batch.
         // Coalesce those notifications into one follow-up rather than starving a slow source.
         if(loading){readAgain=true;return;}loading=true;
+        lastReadStarted=SystemClock.uptimeMillis();
         remember();Anchor saved=anchor();int version=request,gesture=motion,position=saved.position,offset=saved.offset;
         boolean idle=files.getScrollState()==RecyclerView.SCROLL_STATE_IDLE;
         String anchor=saved.item,scope=folder().id;boolean anchorIsDir=saved.folder;
         boolean flat=recursiveListing(),videos=!pickingCover && includeVideos;
         String query=searchQuery;
-        CancellationSignal signal=directoryQuery;
+        CancellationSignal signal=new CancellationSignal();
+        directoryQuery=signal;
         BrowseOrder selected=order;boolean reverse=descending;
+        boolean freshStart=!resolved && anchor==null && position==0;
         Catalog.State scan=catalog.state(key);
         boolean checkEmpty=scan!=null && scan.complete && traversing && query.isEmpty();
         loader.getQueue().clear();
         loader.execute(()->{
             if(obsolete(version,signal))return;
             try{
-                int total=count(scope,flat,videos,query,signal);
+                // A short first page already establishes the exact count in the same SQLite snapshot.
+                List<Entry> entries=freshStart?page(scope,flat,videos,selected,reverse,0,PageWindow.BLOCK,query,signal)
+                        :Collections.emptyList();
+                if(obsolete(version,signal))return;
+                int total=freshStart && entries.size()<PageWindow.BLOCK?entries.size():count(scope,flat,videos,query,signal);
                 if(obsolete(version,signal))return;
                 int restore=Math.max(0,Math.min(Math.max(0,total-1),position));
                 int first=restore/PageWindow.BLOCK*PageWindow.BLOCK;
-                List<Entry> entries=total==0?Collections.emptyList():page(scope,flat,videos,selected,reverse,first,PageWindow.BLOCK,query,signal);
+                if(!freshStart && total>0)entries=page(scope,flat,videos,selected,reverse,first,PageWindow.BLOCK,query,signal);
                 if(obsolete(version,signal))return;
                 if(anchor!=null && total>0){
                     int found=-1;
@@ -448,8 +463,9 @@ public final class ExplorerActivity extends BranchActivity {
                 runOnUiThread(()->{
                     if(!active || obsolete(version,signal))return;
                     readFailed=false;emptyScanRevision=noImages?scan.revision:Long.MIN_VALUE;
-                    resolved=true;rows.replace(total,pageStart,loadedEntries);adapter.notifyDataSetChanged();chrome();
-                    if(total>0 && idle && motion==gesture && files.getScrollState()==RecyclerView.SCROLL_STATE_IDLE)
+                    resolved=true;boolean unchanged=adapter.replace(total,pageStart,loadedEntries);chrome();
+                    if((!unchanged || pendingAnchor) && total>0 && idle && motion==gesture
+                            && files.getScrollState()==RecyclerView.SCROLL_STATE_IDLE)
                         restoreAfterLayout(restoredPosition,offset);
                     finishRead();
                 });
@@ -462,9 +478,12 @@ public final class ExplorerActivity extends BranchActivity {
         });
     }
     private void finishRead(){
-        loading=false;
+        loading=false;directoryQuery=null;
         if(readAgain){
-            readAgain=false;files.removeCallbacks(read);readPosted=true;files.postOnAnimation(read);
+            readAgain=false;files.removeCallbacks(read);readPosted=false;
+            Catalog.State state=catalog.state(key);
+            if(state!=null && (state.scanning || state.capturePending) && rows.size()>0)scheduleLiveRead();
+            else{readPosted=true;files.postOnAnimation(read);}
         }
     }
     private void restoreAfterLayout(int pos,int offset){
@@ -688,7 +707,7 @@ public final class ExplorerActivity extends BranchActivity {
         String unit=!mediaOnly?" 个项目":!pickingCover && includeVideos?" 个媒体文件":" 张图片";
         boolean filtering=!searchQuery.isEmpty();
         String count=n+(filtering?" 项结果":unit);
-        String status=readFailed?(n>0?failure:""):(resolved?count+"  ·  "+(s!=null && s.complete
+        String status=readFailed?(n>0?failure:""):(resolved?count+"  ·  "+(s!=null && s.complete && !s.capturePending
                 ?order.label+" · "+(descending?"倒序":"正序"):message):"");
         navigation.render(new ExplorerChrome.Model(crumbs,listMode,order.label,descending,scanning,showScopes(),traversing,
                 folder().id==null,pickingCover,showNotice?"":status,includeVideos));

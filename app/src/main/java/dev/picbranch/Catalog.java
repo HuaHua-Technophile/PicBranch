@@ -31,20 +31,27 @@ import java.util.concurrent.Future;
 import java.util.concurrent.ExecutionException;
 import java.util.function.IntSupplier;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
-/** Owns scans across Activity recreation. The single writer never performs image reads. */
+/** Owns directory scans and separate capture-time enrichment across Activity recreation. */
 public final class Catalog {
     public static final class State {
         public final int count;
         public final String status;
         public final boolean scanning,complete;
+        public final boolean capturePending;
         public final long revision, generation;
 
         State(int count, String status, boolean scanning, boolean complete, long revision, long generation) {
+            this(count,status,scanning,complete,false,revision,generation);
+        }
+
+        State(int count,String status,boolean scanning,boolean complete,boolean capturePending,long revision,long generation) {
             this.count = count;
             this.status = status;
             this.scanning = scanning;
             this.complete = complete;
+            this.capturePending=capturePending;
             this.revision = revision;
             this.generation = generation;
         }
@@ -54,7 +61,7 @@ public final class Catalog {
         final String key;
         final long generation;
         volatile boolean cancelled;
-        volatile Source source;
+        final AtomicReference<Source> source=new AtomicReference<>();
         long lastCountUpdate;
         Run(String key, long generation) { this.key = key; this.generation = generation; }
         void check() throws InterruptedIOException {
@@ -65,6 +72,7 @@ public final class Catalog {
     private final Sources sources;
     private final Index index;
     private final ExecutorService writer = Executors.newSingleThreadExecutor();
+    private final ExecutorService captureReader = Executors.newSingleThreadExecutor();
     private final ExecutorService closer = Executors.newCachedThreadPool();
     private final Handler main = new Handler(Looper.getMainLooper());
     private final CopyOnWriteArraySet<Runnable> listeners = new CopyOnWriteArraySet<>();
@@ -73,6 +81,7 @@ public final class Catalog {
     private final Map<String, State> states = new HashMap<>();
     private final Map<String, Run> runs = new HashMap<>();
     private Run active;
+    private Run enriching;
     private long generation = UUID.randomUUID().getMostSignificantBits();
     private long revision;
     private final IntSupplier scanThreads;
@@ -99,11 +108,13 @@ public final class Catalog {
 
     public synchronized void enter(String key) {
         if (active != null && active.key.equals(key) && !active.cancelled) return;
+        if (enriching != null && enriching.key.equals(key) && !enriching.cancelled) return;
         refresh(key);
     }
 
     public synchronized void refresh(String key) {
         if (active != null) stop(active);
+        if (enriching != null) stop(enriching);
         // A new connection sees current credentials and recovers after a transport loss.
         retireReader();
         Run run = new Run(key, ++generation);
@@ -123,10 +134,11 @@ public final class Catalog {
     private void stop(Run run) {
         if (run.cancelled) return;
         run.cancelled = true;
-        Source source = run.source;
-        if (source != null) closer.execute(() -> closeQuietly(source));
+        closeRunSource(run);
         State cached = states.get(run.key);
-        publish(run, cached == null ? 0 : cached.count, "正在取消扫描", true, false);
+        if(enriching==run){
+            if(cached!=null)publish(run,cached.count,"扫描完成",false,cached.complete);
+        }else publish(run, cached == null ? 0 : cached.count, "正在取消扫描", true, false);
     }
 
     private void scan(Run run) {
@@ -134,6 +146,9 @@ public final class Catalog {
         int count = 0;
         boolean media=MediaAlbumSource.isMedia(run.key);
         boolean complete=false;
+        Source source=null;
+        String token=null;
+        int threads=1;
         try {
             run.check();
             if(media) {
@@ -145,34 +160,78 @@ public final class Catalog {
             }
             count = index.count(run.key);
             publish(run, count, "正在扫描", true, false);
-            try (Source source = sources.connect(run.key)) {
-                run.source = source;
-                run.check();
-                index.scan(run.key, source, run::check, () -> {
-                    long now = SystemClock.elapsedRealtime();
-                    if (run.lastCountUpdate != 0 && now - run.lastCountUpdate < 120) return;
-                    run.lastCountUpdate = now;
-                    publish(run, index.count(run.key), "正在扫描", true, false);
-                },scanThreads.getAsInt());
-            } finally { run.source = null; }
+            source=sources.connect(run.key);
+            run.source.set(source);
+            run.check();
+            threads=scanThreads.getAsInt();
+            token=index.scanEntries(run.key,source,run::check,()->{
+                if(timeForUpdate(run))publish(run,index.count(run.key),"正在扫描",true,false);
+            },threads);
             complete=true;
         } catch (IOException | RuntimeException e) {
             status = "扫描未完成，请检查连接或授权后刷新";
         } finally {
             try { if(!media)count = index.count(run.key); }
             catch (RuntimeException ignored) { status = "无法读取本机索引";complete=false; }
-            synchronized (this) {
-                if (run.cancelled) status = "扫描已取消，结果可能不完整";
-                publish(run, count, status, false, complete && !run.cancelled);
-                runs.remove(run.key, run);
-                if (active == run) active = null;
+            if(!finishEnumeration(run,count,status,complete,source,token,threads))closeRunSource(run);
+        }
+    }
+
+    private static boolean timeForUpdate(Run run){
+        long now=SystemClock.elapsedRealtime();
+        if(run.lastCountUpdate!=0 && now-run.lastCountUpdate<120)return false;
+        run.lastCountUpdate=now;
+        return true;
+    }
+
+    private synchronized boolean finishEnumeration(Run run,int count,String status,boolean complete,
+                                                    Source source,String token,int threads){
+        if(active==run)active=null;
+        if(run.cancelled && !complete)status="扫描已取消，结果可能不完整";
+        if(complete && !run.cancelled && count>0 && source!=null && token!=null && source.supportsPhotoMetadata()
+                && runs.get(run.key)==run){
+            enriching=run;
+            publish(run,count,"正在读取拍摄时间",false,true,true);
+            captureReader.execute(()->enrich(run,count,source,token,threads));
+            return true;
+        }
+        publish(run,count,status,false,complete);
+        runs.remove(run.key,run);
+        return false;
+    }
+
+    private void enrich(Run run,int count,Source source,String token,int threads){
+        String status="扫描完成";
+        try{
+            run.check();
+            index.enrichCaptureTimes(run.key,token,source,run::check,()->{
+                if(timeForUpdate(run))publish(run,count,"正在读取拍摄时间",false,true,true);
+            },threads);
+        }catch(IOException | RuntimeException failure){
+            if(!run.cancelled)status="目录已扫描，部分拍摄时间未读取";
+        }finally{
+            closeRunSource(run);
+            synchronized(this){
+                if(!run.cancelled)publish(run,count,status,false,true);
+                runs.remove(run.key,run);
+                if(enriching==run)enriching=null;
             }
         }
     }
 
+    private void closeRunSource(Run run){
+        Source source=run.source.getAndSet(null);
+        if(source!=null)closer.execute(()->closeQuietly(source));
+    }
+
     private synchronized void publish(Run run, int count, String message, boolean scanning, boolean complete) {
+        publish(run,count,message,scanning,complete,false);
+    }
+
+    private synchronized void publish(Run run,int count,String message,boolean scanning,boolean complete,boolean capturePending) {
         if (runs.get(run.key) != run) return;
-        states.put(run.key, new State(count, message, scanning, complete, ++revision, run.generation));
+        if(capturePending && run.cancelled)return;
+        states.put(run.key,new State(count,message,scanning,complete,capturePending,++revision,run.generation));
         notifyListeners();
     }
     private void notifyListeners() {

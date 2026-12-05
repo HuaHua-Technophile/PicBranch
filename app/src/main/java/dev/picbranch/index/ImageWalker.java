@@ -19,6 +19,7 @@ import java.util.concurrent.TimeUnit;
 
 /** Breadth-first commit order is stable even when later directories finish before earlier ones. */
 final class ImageWalker {
+    @FunctionalInterface interface RootListed { void complete() throws IOException; }
     private final Source source;
     private final Cancel cancel;
     private final Sink images,folders,otherFiles;
@@ -42,10 +43,16 @@ final class ImageWalker {
         walk(source,cancel,image,folder,null,threads);
     }
     static void walk(Source source,Cancel cancel,Sink image,Sink folder,Sink otherFiles,int threads) throws IOException {
+        walk(source,cancel,image,folder,otherFiles,()->{},threads);
+    }
+    static void walk(Source source,Cancel cancel,Sink image,Sink folder,Sink otherFiles,RootListed rootListed,
+                     int threads) throws IOException {
         if(threads<1||threads>4)throw new IllegalArgumentException("扫描并行度必须为 1–4");
         ImageWalker walker=new ImageWalker(source,cancel,image,folder,otherFiles);
         // A root-only album should stream immediately without starting a worker pool.
         walker.scanDirect(new Entry(walker.root,"","",true,-1,-1));
+        try{rootListed.complete();}
+        catch(IOException|RuntimeException failure){throw new IndexWriteFailed(failure);}
         if(threads==1){
             while(!walker.pending.isEmpty())walker.scanDirect(walker.pending.removeFirst());
         }else if(!walker.pending.isEmpty())walker.scanParallel(threads);

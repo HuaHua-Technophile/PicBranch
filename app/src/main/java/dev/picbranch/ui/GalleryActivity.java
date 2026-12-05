@@ -872,6 +872,7 @@ public final class GalleryActivity extends BranchActivity {
             state.scanning == latest.scanning && state.status.equals(latest.status)) return;
         int oldCount = rows.count;
         boolean reordered = state != null && ((state.scanning && !latest.scanning) ||
+            ordered && browseOrder==BrowseOrder.TAKEN && state.capturePending && !latest.capturePending ||
             state.count > latest.count || state.generation != latest.generation || ordered && oldCount!=count);
         if(reordered && viewer) {
             RecyclerView inner=readerList();

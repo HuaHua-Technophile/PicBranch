@@ -11,10 +11,12 @@ import dev.picbranch.core.Cancel;
 import dev.picbranch.core.Entry;
 import dev.picbranch.core.Sink;
 import dev.picbranch.core.Source;
+import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 final class LocalSource implements Source {
     @Override public boolean supportsPhotoMetadata(){return true;}
@@ -23,6 +25,7 @@ final class LocalSource implements Source {
     private final ContentResolver resolver;
     private final Uri tree;
     private final Set<CancellationSignal> queries = new HashSet<>();
+    private final Set<OpenDocument> documents = new HashSet<>();
     private boolean closed;
 
     LocalSource(ContentResolver resolver, Uri tree) {
@@ -74,12 +77,30 @@ final class LocalSource implements Source {
         synchronized (this) {
             if (closed) throw new IOException("目录已关闭");
         }
+        OpenDocument opened;
         try {
             InputStream in = resolver.openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree, id));
             if (in == null) throw new IOException("无法读取图片");
-            return in;
+            opened=new OpenDocument(in);
         } catch (RuntimeException | java.io.FileNotFoundException e) {
             throw new IOException("无法读取图片，请检查文件或目录授权");
+        }
+        synchronized(this){
+            if(!closed){documents.add(opened);return opened;}
+        }
+        opened.close();
+        throw new IOException("目录已关闭");
+    }
+
+    private final class OpenDocument extends FilterInputStream {
+        private final AtomicBoolean released=new AtomicBoolean();
+
+        OpenDocument(InputStream input){super(input);}
+
+        @Override public void close() throws IOException {
+            if(!released.compareAndSet(false,true))return;
+            try{super.close();}
+            finally{synchronized(LocalSource.this){documents.remove(this);}}
         }
     }
 
@@ -128,10 +149,18 @@ final class LocalSource implements Source {
 
     @Override public void close() {
         CancellationSignal[] pending;
+        OpenDocument[] streams;
         synchronized (this) {
+            if(closed)return;
             closed = true;
             pending = queries.toArray(new CancellationSignal[0]);
+            streams = documents.toArray(new OpenDocument[0]);
         }
-        for (CancellationSignal signal : pending) signal.cancel();
+        for(CancellationSignal signal:pending){
+            try{signal.cancel();}catch(RuntimeException ignored){/* Release the rest of the source. */}
+        }
+        for(OpenDocument stream:streams){
+            try{stream.close();}catch(IOException|RuntimeException ignored){/* Release the remaining streams. */}
+        }
     }
 }

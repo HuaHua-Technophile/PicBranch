@@ -287,7 +287,7 @@ public final class MediaAlbumSource implements Source {
     }
     public int count(String search,CancellationSignal signal) throws IOException {
         String pattern=NameSearch.likePattern(search);
-        CancellationSignal cancellation=pattern==null?null:signal;
+        CancellationSignal cancellation=signal;
         try(Cursor c=query(new String[]{ID},null,null,0,-1,ID+" DESC",pattern,cancellation)){
             return c.getCount();
         }catch(RuntimeException changed){throw queryFailure(changed,"系统相册已变化，请刷新",cancellation);}
@@ -315,7 +315,7 @@ public final class MediaAlbumSource implements Source {
     }
     public List<Entry> page(int offset,int limit,BrowseOrder sort,boolean desc,String search,CancellationSignal signal) throws IOException {
         String pattern=NameSearch.likePattern(search);
-        CancellationSignal cancellation=pattern==null?null:signal;
+        CancellationSignal cancellation=signal;
         if(sort!=BrowseOrder.TAKEN)return pageWithOrder(offset,limit,order(sort,desc),pattern,cancellation);
         try{return pageWithOrder(offset,limit,order(sort,desc),pattern,cancellation);}
         catch(IOException unsupported){
@@ -413,7 +413,7 @@ public final class MediaAlbumSource implements Source {
     }
     public int position(String id,BrowseOrder sort,boolean desc,String search,CancellationSignal signal) throws IOException {
         String pattern=NameSearch.likePattern(search);
-        CancellationSignal cancellation=pattern==null?null:signal;
+        CancellationSignal cancellation=signal;
         if(sort==BrowseOrder.DEFAULT && desc){
             if(pattern==null)return position(id);
             if(lookup(id,pattern,cancellation)==null)return -1;
