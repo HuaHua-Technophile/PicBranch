@@ -173,7 +173,7 @@ public class DeleteFixtureDeviceTest {
         Instrumentation ins=InstrumentationRegistry.getInstrumentation();
         UiAutomation ui=ins.getUiAutomation();long deadline=SystemClock.elapsedRealtime()+14000;
         String[] actions=approve?new String[]{"删除","删除照片","Delete","Delete photo","移除","刪除","允许","Allow"}
-                :new String[]{"取消","Cancel","不允许","Don't allow"};
+                :new String[]{"取消","Cancel","拒绝","拒絕","不允许","Don't allow","Deny"};
         boolean pressed=false;
         boolean[] appAsked={false};
         while(SystemClock.elapsedRealtime()<deadline){

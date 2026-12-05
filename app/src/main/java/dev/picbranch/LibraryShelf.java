@@ -306,7 +306,7 @@ final class LibraryShelf extends LinearLayout {
         actions.add(system?()->{presentation.hide(album.key,!hidden);reload();}:()->removeImport(album));
         labels.add("重命名文件夹");actions.add(()->parentRequired(album,false));
         if(!system || album.count>0){
-            labels.add("删除");actions.add(system?()->deleteSystem(album):()->parentRequired(album,true));
+            labels.add(system?"删除相册照片":"删除");actions.add(system?()->deleteSystem(album):()->parentRequired(album,true));
         }
         AlertDialog.Builder builder=Appearance.dialog(host).setTitle(album.title()).setNegativeButton("取消",null)
                 .setItems(labels.toArray(new String[0]),(dialog,which)->AlbumPresentation.afterMenu(host,actions.get(which)));
