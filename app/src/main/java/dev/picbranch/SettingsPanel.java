@@ -145,13 +145,11 @@ final class SettingsPanel extends ScrollView {
         searchResults.setVisibility(GONE);
         body.addView(searchResults,MATCH,WRAP);
         String restore=state==null ? null : state.getString("choice");
-        section("主题与背景");
-        inlineChoice("主题",Appearance.MODES,Appearance.MODE_NAMES,()->Appearance.mode(host),value->{
-            if(!Appearance.mode(host).equals(value)){Appearance.mode(host,value);host.recreate();}
-        },null);
+        section("主题与背景",R.drawable.ic_settings_appearance);
+        addThemeModes();
         addThemeColors();
         addBackground();
-        section("浏览");
+        section("浏览",R.drawable.ic_home_grid);
         browsingChoice("首页视图",Prefs.HOME,new String[]{"缩略图画册","相册列表"},prefs::home,value->{
             if(!value.equals(prefs.home())){prefs.setHome(value);homeChanged.run();}
         },prefs::homeColumns,prefs::homeDensity,"位置索引");
@@ -159,7 +157,7 @@ final class SettingsPanel extends ScrollView {
         browsingChoice("资源管理器视图",Prefs.GRID,new String[]{"缩略图网格","文件列表"},prefs::explorerGrid,
                 prefs::setExplorerGrid,explorerDisplay::thumbnailColumns,explorerDisplay::density);
         panel(Panel.EXPLORER,mode->ExplorerDisplayOptions.show(host,true,null,mode),restore);
-        section("看图");
+        section("看图",R.drawable.ic_home_photos);
         panel(Panel.READER,mode->ReaderSettings.show(host,new ReaderOptions(host),this::syncShortcut),restore);
         defaultZoom(restore);
         inlineChoice("屏幕方向",Prefs.ORIENTATION,new String[]{"跟随系统","固定竖屏","固定横屏"},
@@ -185,11 +183,11 @@ final class SettingsPanel extends ScrollView {
         panelRows.add(settingSlot(line));
         if(adjustments.equals(restore))reopen=line;
         panel(Panel.RENDER,mode->RenderSettings.show(host,renderOptions,update),restore);
-        section("界面与性能");
+        section("界面与性能",R.drawable.ic_settings_performance);
         addFontChoices();
         inlineChoice("扫描并发数",new String[]{"1","2","3","4"},new String[]{"1 线程","2 线程","3 线程","4 线程"},
                 ()->Integer.toString(prefs.scanThreads()),v->prefs.setScanThreads(Integer.parseInt(v)),null,"工作线程");
-        section("还原设置");
+        section("还原设置",R.drawable.ic_explorer_refresh);
         LinearLayout reset=row(label(host,RESET_APP,16,R.color.pb_text));
         reset.addView(label(host,"›",20,R.color.pb_secondary));
         searchable(reset,RESET_APP,SettingsDefaults.LABEL,"重置","全局设置");
@@ -558,6 +556,22 @@ final class SettingsPanel extends ScrollView {
         openChoice=panel.title();openDestination=null;
         activeDialog=destinations.get(panel).apply(null);
     }
+    private void addThemeModes(){
+        String title="主题";
+        LinearLayout card=inlineCard();
+        List<String> modes=Arrays.asList(Appearance.MODES);
+        Supplier<String> current=()->Appearance.mode(host);
+        int[] icons={R.drawable.ic_theme_system,R.drawable.ic_theme_light,R.drawable.ic_theme_dark,R.drawable.ic_theme_black};
+        RadioGroup options=InlineChoice.addHorizontal(card,title,Appearance.MODE_NAMES,modes.indexOf(current.get()),i->{
+            Drawable icon=host.getDrawable(icons[i]).mutate();
+            icon.setTint(ink(R.color.pb_text));
+            return icon;
+        },null);
+        bindInlineChoices(card,options,title,modes,Appearance.MODE_NAMES,current,value->{
+            if(!value.equals(current.get())){Appearance.mode(host,value);host.recreate();}
+        },"适配系统","纯黑");
+    }
+
     private void addFontChoices(){
         LinearLayout card=inlineCard();
         DisplayChoiceRow.heading(card,FONT_TITLE);
@@ -568,7 +582,8 @@ final class SettingsPanel extends ScrollView {
         LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(MATCH,WRAP);
         layout.topMargin=dp(host,4);
         card.addView(actions,layout);
-        inlineAction(actions,"导入字体",()->chooseDocument("*/*",FONT_FILE,"此设备无法打开系统文件选择器"));
+        Button importFont=inlineAction(actions,"导入字体",()->chooseDocument("*/*",FONT_FILE,"此设备无法打开系统文件选择器"));
+        SettingsIcons.action(importFont,R.drawable.ic_settings_font_file);
         searchable(card,FONT_TITLE,"导入字体","跟随系统","衬线","等宽","已导入字体","TTF","OTF","TTC");
     }
 
@@ -612,10 +627,11 @@ final class SettingsPanel extends ScrollView {
         });
     }
 
-    private void section(String name) {
+    private void section(String name,int icon) {
         TextView v=label(host,name,14,R.color.pb_secondary);
         v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
         v.setPadding(dp(host,10),dp(host,20),0,dp(host,6));
+        SettingsIcons.heading(v,icon);
         body.addView(v,MATCH,WRAP);
         currentSection=new Section(v);
         sections.add(currentSection);
@@ -672,12 +688,18 @@ final class SettingsPanel extends ScrollView {
         }else{
             DisplayChoiceRow.heading(card,title);
             options=DisplayChoiceRow.add(card,names,selected,previews,null,true);
+            for(int i=0;i<names.length;i++)options.getChildAt(i).getLayoutParams().height=MATCH;
         }
+        bindInlineChoices(card,options,title,values,names,get,set,aliases);
+        return options;
+    }
+
+    private void bindInlineChoices(LinearLayout card,RadioGroup options,String title,List<String> values,String[] names,
+                                   Supplier<String> get,Consumer<String> set,String... aliases){
         for(int i=0;i<names.length;i++){
             View option=options.getChildAt(i);
             option.setContentDescription(title+"，"+names[i]);
-            if(previews!=null)option.getLayoutParams().height=MATCH;
-            String code=codes[i];
+            String code=values.get(i);
             option.setOnClickListener(v->set.accept(code));
         }
         inlineUpdates.add(()->{
@@ -687,7 +709,6 @@ final class SettingsPanel extends ScrollView {
         String[] keywords=Arrays.copyOf(names,names.length+aliases.length);
         System.arraycopy(aliases,0,keywords,names.length,aliases.length);
         searchable(card,title,keywords);
-        return options;
     }
 
     private LinearLayout inlineCard(){

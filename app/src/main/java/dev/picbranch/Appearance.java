@@ -26,7 +26,7 @@ public final class Appearance {
     private Appearance() {}
 
     static final String[] MODES={"system","light","dark","black"};
-    static final String[] MODE_NAMES={"适配系统","亮色","暗色","纯黑"};
+    static final String[] MODE_NAMES={"跟随系统","亮色","暗色","黑色"};
     static final String[] ACCENTS={"system","green","blue","violet","amber","rose"};
     static final String[] ACCENT_NAMES={"适配系统","森林绿","海蓝","雾紫","琥珀","玫瑰"};
     record Preference(String mode,String accent,boolean light,boolean gray,int systemColor) {}

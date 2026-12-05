@@ -69,12 +69,28 @@ public final class AppearanceNavigationDeviceTest {
             assertEquals("system",Appearance.mode(app));assertEquals("system",Appearance.accent(app));
             await(screen,"主题区完成布局",a->settingLabel(a,"主题").isLaidOut() && settingLabel(a,"首页视图").isLaidOut());
             screen.onActivity(a->{
-                ThemeDeviceTest.assertPanelLightweight((View)settingLabel(a,"主题").getParent());
+                View stripe=(View)settingLabel(a,"主题").getParent();
+                View scroll=(View)stripe.getParent();
+                ThemeDeviceTest.assertPanelLightweight((View)scroll.getParent());
                 ThemeDeviceTest.assertPanelLightweight((View)settingLabel(a,"首页视图").getParent());
+                RadioButton first=inlineOption(a,"主题，跟随系统");
+                assertSame(stripe,((View)first.getParent()).getParent());
+                for(String name:Appearance.MODE_NAMES){
+                    RadioButton option=inlineOption(a,"主题，"+name);
+                    assertSame(first.getParent(),option.getParent());
+                    assertEquals(first.getTop(),option.getTop());
+                    assertNotNull(option.getCompoundDrawablesRelative()[0]);
+                }
+                SettingsPanel panel=(SettingsPanel)find(a.getWindow().getDecorView(),v->v instanceof SettingsPanel);
+                panel.search("纯黑");
+                assertTrue(inlineOption(a,"主题，黑色").isShown());
+                panel.search("适配系统");
+                assertTrue(inlineOption(a,"主题，跟随系统").isShown());
+                panel.search("");
             });
             chooseMode(screen,"亮色",0xfff6f7f1);
             chooseMode(screen,"暗色",0xff14161a);
-            chooseMode(screen,"纯黑",0xff000000);
+            chooseMode(screen,"黑色",0xff000000);
             screen.onActivity(a->assertTrue(inlineOption(a,"主题色，海蓝").performClick()));
             await(screen,"暗色海蓝已应用",a->a.ink(R.color.pb_accent)==0xff9ccaff);
             screen.recreate();
@@ -100,7 +116,7 @@ public final class AppearanceNavigationDeviceTest {
             }
             boolean night=(app.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                     ==Configuration.UI_MODE_NIGHT_YES;
-            chooseMode(screen,"适配系统",night?0xff000000:0xfff6f7f1);
+            chooseMode(screen,"跟随系统",night?0xff000000:0xfff6f7f1);
         }finally{
             restore(prefs.edit(),"mode",previousMode).apply();
             restore(prefs.edit(),"accent",previousAccent).apply();

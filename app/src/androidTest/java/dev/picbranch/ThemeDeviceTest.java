@@ -28,6 +28,7 @@ import android.view.WindowManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inspector.WindowInspector;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -224,6 +225,62 @@ public final class ThemeDeviceTest {
                 assertEquals("white",render.transparency());
             }finally{screen.onActivity(a->{if(panel[0]!=null)panel[0].dismiss();});}
         }
+    }
+
+    @Test public void themeStripStaysOnOneRowAndRevealsItsSelectionAtLargeFontSizes() throws Exception {
+        FutureTask<Void> check=new FutureTask<>(()->{
+            Context context=ins.getTargetContext();
+            Configuration standard=new Configuration(context.getResources().getConfiguration());
+            standard.fontScale=1f;
+            Context normal=context.createConfigurationContext(standard);
+            LinearLayout normalCard=new LinearLayout(normal);
+            normalCard.setOrientation(LinearLayout.VERTICAL);
+            RadioGroup normalGroup=InlineChoice.addHorizontal(normalCard,"主题",Appearance.MODE_NAMES,0,
+                    i->normal.getDrawable(R.drawable.ic_theme_system),null);
+            View normalStrip=(View)normalGroup.getParent();
+            View normalViewport=(View)normalStrip.getParent();
+            layoutAtWidth(normalCard,Math.round(normal.getResources().getDisplayMetrics().density*348));
+            assertTrue(normalStrip.getWidth()<=normalViewport.getWidth());
+
+            Configuration scaled=new Configuration(context.getResources().getConfiguration());
+            scaled.fontScale=1.8f;
+            Context enlarged=context.createConfigurationContext(scaled);
+            LinearLayout body=new LinearLayout(enlarged);
+            body.setOrientation(LinearLayout.VERTICAL);
+            int[] chosen={-1};
+            RadioGroup group=InlineChoice.addHorizontal(body,"主题",Appearance.MODE_NAMES,3,
+                    i->enlarged.getDrawable(R.drawable.ic_theme_system),i->chosen[0]=i);
+            LinearLayout strip=(LinearLayout)group.getParent();
+            HorizontalScrollView scroll=(HorizontalScrollView)strip.getParent();
+            float density=enlarged.getResources().getDisplayMetrics().density;
+            layoutAtWidth(body,Math.round(density*160));
+            AccessibilityNodeInfo.CollectionInfo collection=group.createAccessibilityNodeInfo().getCollectionInfo();
+            assertEquals(1,collection.getRowCount());
+            assertEquals(4,collection.getColumnCount());
+            assertEquals(AccessibilityNodeInfo.CollectionInfo.SELECTION_MODE_SINGLE,collection.getSelectionMode());
+            RadioButton first=(RadioButton)group.getChildAt(0);
+            RadioButton last=(RadioButton)group.getChildAt(3);
+            assertEquals("主题",((TextView)strip.getChildAt(0)).getText().toString());
+            assertTrue(strip.getWidth()>scroll.getWidth());
+            assertTrue(first.getWidth()>last.getWidth());
+            assertTrue(last.isChecked());
+            assertTrue(group.getLeft()+last.getRight()<=scroll.getScrollX()+scroll.getWidth());
+            int target=Math.round(48*density);
+            for(int i=0;i<group.getChildCount();i++){
+                RadioButton chip=(RadioButton)group.getChildAt(i);
+                assertEquals(first.getTop(),chip.getTop());
+                assertTrue(chip.getWidth()>=target && chip.getHeight()>=target);
+                assertNotNull(chip.getCompoundDrawablesRelative()[0]);
+                assertEquals(i,chip.createAccessibilityNodeInfo().getCollectionItemInfo().getColumnIndex());
+            }
+            first.performClick();
+            assertTrue(first.isChecked());
+            assertFalse(last.isChecked());
+            assertEquals(0,chosen[0]);
+            return null;
+        });
+        ins.runOnMainSync(check);
+        check.get();
     }
 
     @Test public void enlargedFontInlineChoicesWrapAndRemainMutuallyExclusive() throws Exception {

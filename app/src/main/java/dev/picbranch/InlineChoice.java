@@ -2,15 +2,18 @@ package dev.picbranch;
 
 import android.content.Context;
 import android.graphics.drawable.Drawable;
+import android.view.Gravity;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
+import android.widget.TextView;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 
-/** A small set of directly visible single choices that wraps to fit the available space. */
+/** Directly visible single choices with a wrapped layout or a single horizontal strip. */
 public final class InlineChoice {
     private InlineChoice() {}
 
@@ -20,20 +23,33 @@ public final class InlineChoice {
 
     public static RadioGroup add(LinearLayout body,String title,String[] labels,int selected,
                                  IntFunction<Drawable> previews,IntConsumer change){
-        if(title!=null)DisplayChoiceRow.heading(body,title);
+        return add(body,title,labels,selected,previews,change,false);
+    }
+
+    static RadioGroup addHorizontal(LinearLayout body,String title,String[] labels,int selected,
+                                    IntFunction<Drawable> icons,IntConsumer change){
+        return add(body,title,labels,selected,icons,change,true);
+    }
+
+    private static RadioGroup add(LinearLayout body,String title,String[] labels,int selected,
+                                  IntFunction<Drawable> previews,IntConsumer change,boolean singleRow){
+        if(title!=null && !singleRow)DisplayChoiceRow.heading(body,title);
         Context context=body.getContext();
-        ChoiceGrid group=new ChoiceGrid(context);
+        ChoiceGrid group=new ChoiceGrid(context,singleRow);
         int[] ids=new int[labels.length];
         for(int i=0;i<labels.length;i++){
             RadioButton option=DisplayChoiceRow.choice(context,true);
             ids[i]=View.generateViewId();
             option.setId(ids[i]);
             option.setText(labels[i]);
+            if(singleRow)option.setSingleLine(true);
             if(title!=null)option.setContentDescription(title+"，"+labels[i]);
             option.setPadding(dp(context,6),dp(context,5),dp(context,6),dp(context,5));
             if(previews!=null){
                 option.setCompoundDrawablePadding(dp(context,4));
-                option.setCompoundDrawablesWithIntrinsicBounds(null,previews.apply(i),null,null);
+                Drawable preview=previews.apply(i);
+                if(singleRow)option.setCompoundDrawablesRelativeWithIntrinsicBounds(preview,null,null,null);
+                else option.setCompoundDrawablesWithIntrinsicBounds(null,preview,null,null);
             }
             option.setAccessibilityDelegate(group.cellAccessibility);
             group.addView(option,new RadioGroup.LayoutParams(-2,-2));
@@ -42,14 +58,49 @@ public final class InlineChoice {
         if(change!=null)group.setOnCheckedChangeListener((view,id)->{
             for(int i=0;i<ids.length;i++)if(ids[i]==id){change.accept(i);return;}
         });
-        body.addView(group,-1,-2);
+        if(singleRow)addStrip(body,title,group);
+        else body.addView(group,-1,-2);
         return group;
+    }
+
+    private static void addStrip(LinearLayout body,String title,RadioGroup group){
+        Context context=body.getContext();
+        LinearLayout strip=new LinearLayout(context);
+        strip.setOrientation(LinearLayout.HORIZONTAL);
+        strip.setGravity(Gravity.CENTER_VERTICAL);
+        if(title!=null){
+            TextView heading=DisplayChoiceRow.heading(strip,title);
+            heading.setSingleLine(true);
+            heading.setPadding(0,0,0,0);
+            ((LinearLayout.LayoutParams)heading.getLayoutParams()).setMarginEnd(dp(context,8));
+        }
+        strip.addView(group,new LinearLayout.LayoutParams(0,-2,1));
+        HorizontalScrollView scroll=new HorizontalScrollView(context);
+        scroll.setFillViewport(true);
+        scroll.setHorizontalScrollBarEnabled(false);
+        scroll.addView(strip,-2,-2);
+        scroll.addOnLayoutChangeListener(new View.OnLayoutChangeListener(){
+            @Override public void onLayoutChange(View view,int left,int top,int right,int bottom,
+                                                 int oldLeft,int oldTop,int oldRight,int oldBottom){
+                if(scroll.getWidth()==0)return;
+                scroll.removeOnLayoutChangeListener(this);
+                View selected=group.findViewById(group.getCheckedRadioButtonId());
+                if(selected!=null){
+                    int offset=Math.min(group.getLeft()+selected.getLeft(),
+                            Math.max(scroll.getScrollX(),group.getLeft()+selected.getRight()-scroll.getWidth()));
+                    scroll.scrollTo(offset,0);
+                }
+            }
+        });
+        body.addView(scroll,-1,-2);
     }
 
     private static final class ChoiceGrid extends RadioGroup {
         private final int gap,target;
+        private final boolean singleRow;
         private int columns=1;
         private int cellWidth;
+        private int[] stripWidths=new int[0];
         private final View.AccessibilityDelegate cellAccessibility=new View.AccessibilityDelegate(){
             @Override public void onInitializeAccessibilityNodeInfo(View host,AccessibilityNodeInfo info){
                 super.onInitializeAccessibilityNodeInfo(host,info);
@@ -59,38 +110,59 @@ public final class InlineChoice {
             }
         };
 
-        ChoiceGrid(Context context){
+        ChoiceGrid(Context context,boolean singleRow){
             super(context);
-            gap=dp(context,6);
+            this.singleRow=singleRow;
+            if(singleRow)setOrientation(HORIZONTAL);
+            gap=dp(context,singleRow?4:6);
             target=dp(context,48);
         }
 
         @Override protected void onMeasure(int widthSpec,int heightSpec){
-            int width=MeasureSpec.getSize(widthSpec);
+            // The strip's first unbounded measure asks for its intrinsic width, not the viewport hint.
+            int width=singleRow && MeasureSpec.getMode(widthSpec)==MeasureSpec.UNSPECIFIED?0:MeasureSpec.getSize(widthSpec);
             int count=getChildCount();
             int preferred=target;
+            int stripMinimum=0;
+            if(singleRow && stripWidths.length!=count)stripWidths=new int[count];
             for(int i=0;i<count;i++){
                 RadioButton option=(RadioButton)getChildAt(i);
-                Drawable image=option.getCompoundDrawables()[1];
                 int content=(int)Math.ceil(option.getPaint().measureText(option.getText().toString()));
-                if(image!=null)content=Math.max(content,image.getIntrinsicWidth());
-                preferred=Math.max(preferred,content+option.getPaddingLeft()+option.getPaddingRight());
+                int padding=option.getPaddingLeft()+option.getPaddingRight();
+                if(singleRow){
+                    Drawable icon=option.getCompoundDrawablesRelative()[0];
+                    if(icon!=null)content+=icon.getIntrinsicWidth()+option.getCompoundDrawablePadding();
+                    stripWidths[i]=Math.max(target,content+padding);
+                    stripMinimum+=stripWidths[i];
+                }else{
+                    Drawable preview=option.getCompoundDrawables()[1];
+                    if(preview!=null)content=Math.max(content,preview.getIntrinsicWidth());
+                    preferred=Math.max(preferred,content+padding);
+                }
             }
-            columns=Math.max(1,Math.min(count,(width+gap)/(preferred+gap)));
-            if(count==4 && columns==3)columns=2;
-            if(count>4)columns=Math.min(columns,3);
-            cellWidth=Math.max(0,(width-(columns-1)*gap)/columns);
+            if(singleRow){
+                columns=Math.max(1,count);
+                stripMinimum+=(columns-1)*gap;
+                width=Math.max(width,stripMinimum);
+                int extra=width-stripMinimum;
+                for(int i=0;i<count;i++)stripWidths[i]+=extra/columns+(i<extra%columns?1:0);
+            }else{
+                columns=Math.max(1,Math.min(count,(width+gap)/(preferred+gap)));
+                if(count==4 && columns==3)columns=2;
+                if(count>4)columns=Math.min(columns,3);
+                cellWidth=Math.max(0,(width-(columns-1)*gap)/columns);
+            }
             int total=0;
             for(int start=0;start<count;start+=columns){
                 int end=Math.min(start+columns,count),height=target;
                 for(int i=start;i<end;i++){
                     View child=getChildAt(i);
-                    child.measure(exact(cellWidth),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
+                    child.measure(exact(widthAt(i)),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
                     height=Math.max(height,child.getMeasuredHeight());
                 }
                 for(int i=start;i<end;i++){
                     View child=getChildAt(i);
-                    if(child.getMeasuredHeight()!=height)child.measure(exact(cellWidth),exact(height));
+                    if(child.getMeasuredHeight()!=height)child.measure(exact(widthAt(i)),exact(height));
                 }
                 total+=height+(start==0?0:gap);
             }
@@ -98,16 +170,19 @@ public final class InlineChoice {
         }
 
         @Override protected void onLayout(boolean changed,int left,int top,int right,int bottom){
-            int y=0;
+            int x=0,y=0;
             boolean rtl=getLayoutDirection()==LAYOUT_DIRECTION_RTL;
             for(int i=0;i<getChildCount();i++){
                 View child=getChildAt(i);
-                int x=(i%columns)*(cellWidth+gap),h=child.getMeasuredHeight();
-                if(rtl)x=getWidth()-x-cellWidth;
-                child.layout(x,y,x+cellWidth,y+h);
-                if((i+1)%columns==0)y+=h+gap;
+                int width=widthAt(i),height=child.getMeasuredHeight();
+                int start=rtl?getWidth()-x-width:x;
+                child.layout(start,y,start+width,y+height);
+                if((i+1)%columns==0){x=0;y+=height+gap;}
+                else x+=width+gap;
             }
         }
+
+        private int widthAt(int index){return singleRow?stripWidths[index]:cellWidth;}
 
         @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info){
             super.onInitializeAccessibilityNodeInfo(info);

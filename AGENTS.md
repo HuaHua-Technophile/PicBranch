@@ -1,20 +1,21 @@
-# 版本与正式发布
+# PicBranch 项目规则
 
-- 应用功能、界面交互、数据兼容性或底层行为有实质改动时，同一交付批次统一上调 `app/build.gradle` 的 `versionName` 和 `versionCode`，更新本版说明并发行正式版。新增或明显改造用户功能时升级次版本，兼容性修复可升级补丁版本。`versionCode` 必须大于上一正式版。
-- 每次推送 `main` 继续自动编译并更新滚动测试版。纯文档、截图或维护性改动可以只走主线验证。实质改动须在本轮完成正式发布，测试版用于验收。
-- 本地构建、单测、Lint 和本轮实机验收完成后推送 `main`。核验主线编译通过，再为同一提交推送与应用版本匹配的 `v<versionName>` 标签，由 GitHub Actions 签名并发布 APK 和 SHA-256 文件。读回正式 Release、应用版本、证书和校验值，按下节用公开发布包覆盖安装并回读。
-- README 和介绍页的「下载最新版」进入滚动测试版，「下载稳定版」进入正式 Releases。发版时检查安装与校验示例的文件名和链接。
+## 界面与交互
 
-# 新版安装与验收
+- 短选项优先平铺。主题标题与四项共用一个横排，保留文字与选中状态。窄屏或大字号可横向滚动。字号用五档预设。条件不满足时收起无关编辑控件。
+- 图标应表达明确含义。Android 优先复用原生矢量图标，由主题着色。文字保留原有语义，装饰图标不重复播报。
+- 同类界面复用组件、命名、顺序与交互。预览跟随实际字段、排序、视图和字号。设置搜索允许直接调整独立短选项，复杂操作定位原控件。恢复默认值按当前面板或全局入口的范围执行。
+- 画册先显示当前范围可用条目，再在后台处理递归扫描、拍摄信息和缩略图。保留既有排序、授权范围和返回锚点。
 
-- 每次交付新版 Android 改动，都要将本轮构建的 APK 直接安装到用户指定的实机和测试机。更新设备上实际使用的 `dev.picbranch`，优先使用同签名覆盖安装，保留已有相册、设置及阅读记录。
-- 测试机只覆盖安装当轮最新可验收 APK，优先更新现有画册数据所在的安装。同一轮不重复给测试机安装正式包和独立测试包。
-- 安装后逐台读回 APK 的 SHA-256，并与本轮构建产物核对。版本号相同时，以 APK 校验值确认设备已经更新。汇报时写明每台设备的安装结果和未完成的原因。
-- 可在虚拟屏完成的界面验收、交互和截图，优先用 Escrcpy 自带的 `scrcpy.exe --new-display=<宽>x<高>/<dpi> --start-app=<包名>`。用 `adb shell dumpsys window displays` 核对虚拟屏 ID，再通过 `adb shell input -d <显示器 ID> ...` 操作。用隔离测试包和演示数据，避免影响手机主屏。
-- 用户已授权代点图枝打开本轮测试包的「本次允许」时，先核对小米 `ConfirmStartActivity`、目标包名及按钮。如果普通 ADB 坐标点击未关闭弹窗，用 `adb shell -T hid -` 临时注册 USB HID 鼠标。读取 `adb shell dumpsys input` 确认指针停在「本次允许」按钮内且悬停事件发给同一确认窗口，再发送一次左键按下和释放。读回确认弹窗关闭、焦点切到该测试包，最后关闭 HID 会话。无需操控 Escrcpy 窗口或更改安全设置。[Android HID 命令](https://android.googlesource.com/platform/frameworks/base/%2Bshow/1789c71c123e/cmds/hid/README.md)
+## 构建与发布
 
-# 界面截图
+- 使用仓库 Gradle Wrapper 固定的版本。提交前运行 `:app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:lintDebug`，完成对应实机验收。跨模块改动交叉复核。性能对照区分冷开、缓存重开和后台索引。
+- 同批实质功能、交互、数据兼容或底层修复统一更新 `app/build.gradle` 的 `versionName` 和 `versionCode`。明显改造升级次版本，兼容性修复可升补丁。正式版 `versionCode` 必须递增。纯文档、截图或维护性改动可只走主线验证。
+- `main` 推送通过检查后更新滚动测试版。实质改动在当轮完成正式发布。主线编译通过后为同一提交推送匹配的 `v<versionName>` 标签，由 Actions 签名并发布 APK 和 SHA-256，读回核对。
+- README 与介绍页的「下载最新版」指向滚动测试版，「下载稳定版」指向正式 Releases。发版同步版本说明与安装示例。
 
-- 修改 Android 页面、导航或主题后，用浅色模式重新截取受影响页面的实机样例，更新 `docs/media/` 和 README 中相应的展示。介绍页引用同一批截图。
-- 对外截图使用公开样片或专用演示数据。原始截图和中间产物放在 `%TEMP%` 中，仓库保留最终展示用图片。
-- 实机截图按 `adb shell wm size` 和 `adb shell wm density` 读取的手机原生分辨率和密度采集。红米 K80 Pro 为 1440 × 3200、600 dpi。保留截图像素尺寸，仓库展示图优先用 WebP 压缩，验收时核对分辨率与界面文字清晰度。
+## 实机与展示资料
+
+- 每次交付 Android 改动，将当轮 APK 直接安装到指定的实机和测试机。用同签名 APK 覆盖有画册数据的 `dev.picbranch`，保留相册、设置和历史。测试机每轮只更新最新可验收的安装，逐台读回 SHA-256 并记录未完成项。
+- 可在虚拟屏完成的验收优先用 Escrcpy 内置 scrcpy、隔离测试包和演示数据。核对逻辑显示器 ID 后用 `adb shell input -d <ID>` 操作。代点已获授权的测试包启动确认前，核对窗口、包名和按钮。普通输入无效时可用临时 USB HID，先确认悬停落在同一弹窗，点击一次，读回目标焦点并结束输入会话。[Android HID](https://android.googlesource.com/platform/frameworks/base/%2Bshow/1789c71c123e/cmds/hid/README.md)
+- 界面改动后用浅色模式和公开样片或专用演示数据采集截图。读取 `adb shell wm size` 与 `adb shell wm density`，保留原生像素尺寸并优先使用 WebP。同步 `docs/media/`、README 和介绍页对应展示。临时脚本、缓存和原图放入系统临时目录。
