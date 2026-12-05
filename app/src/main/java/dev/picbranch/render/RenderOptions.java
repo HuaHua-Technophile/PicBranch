@@ -16,6 +16,8 @@ public final class RenderOptions {
         values=c.getApplicationContext().getSharedPreferences("picture-render",Context.MODE_PRIVATE);
         basic=new Prefs(c);
     }
+    public void listen(SharedPreferences.OnSharedPreferenceChangeListener listener){values.registerOnSharedPreferenceChangeListener(listener);}
+    public void unlisten(SharedPreferences.OnSharedPreferenceChangeListener listener){values.unregisterOnSharedPreferenceChangeListener(listener);}
     public String background(){return values.getString("background","theme");}
     public String transparency(){return values.getString("transparency","checker");}
     public String sampling(){return values.getString("sampling","linear");}

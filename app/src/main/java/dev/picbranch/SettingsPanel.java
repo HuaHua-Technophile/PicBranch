@@ -17,9 +17,12 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityManager;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RadioGroup;
@@ -36,6 +39,7 @@ import dev.picbranch.ui.ReaderOptions;
 import dev.picbranch.ui.ReaderSettings;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Objects;
@@ -47,8 +51,9 @@ import java.util.function.Supplier;
 
 final class SettingsPanel extends ScrollView {
     private static final int MATCH=ViewGroup.LayoutParams.MATCH_PARENT, WRAP=ViewGroup.LayoutParams.WRAP_CONTENT;
-    private record Setting(View view,String title,String keywords) {}
-    private record SearchResult(Entry entry,View row,TextView subtitle) {}
+    private record Setting(View view,FrameLayout slot,String title,String keywords,CharSequence description,
+                           Supplier<String> collapsedValue) {}
+    private record Match(int score,Runnable add) {}
     private static final class Section {
         final TextView heading;
         final List<Setting> rows=new ArrayList<>();
@@ -57,6 +62,7 @@ final class SettingsPanel extends ScrollView {
     private final BranchActivity host;
     private final Prefs prefs;
     private final ExplorerDisplay explorerDisplay;
+    private final SettingsSearchState searchState;
     private final LinearLayout body,searchResults;
     private final EnumMap<Panel,Function<Boolean,AlertDialog>> destinations=new EnumMap<>(Panel.class);
     private final String restoredDestination;
@@ -64,7 +70,8 @@ final class SettingsPanel extends ScrollView {
     private boolean pendingRestore;
     private boolean restoringScroll;
     private final List<Section> sections=new ArrayList<>();
-    private final List<SearchResult> visibleResults=new ArrayList<>();
+    private final List<FrameLayout> panelRows=new ArrayList<>();
+    private final List<Runnable> searchUpdates=new ArrayList<>();
     private final List<Runnable> inlineUpdates=new ArrayList<>();
     private final SharedPreferences.OnSharedPreferenceChangeListener displayChanged=(prefs,key)->refreshInlineChoices();
     private final TextView noMatches;
@@ -103,6 +110,7 @@ final class SettingsPanel extends ScrollView {
         host.getSharedPreferences("interface-font",Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(fontChanged);
         prefs.listen(displayChanged);
         explorerDisplay.listen(displayChanged);
+        searchState.listen(displayChanged);
         refreshInlineChoices();
         refreshFontChoices();
         background.listen(backgroundChanged);
@@ -113,6 +121,7 @@ final class SettingsPanel extends ScrollView {
         host.getSharedPreferences("interface-font",Context.MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(fontChanged);
         prefs.unlisten(displayChanged);
         explorerDisplay.unlisten(displayChanged);
+        searchState.unlisten(displayChanged);
         if(activeDialog!=null)activeDialog.dismiss();
         super.onDetachedFromWindow();
     }
@@ -122,6 +131,7 @@ final class SettingsPanel extends ScrollView {
         this.host=host;
         prefs=new Prefs(host);
         explorerDisplay=new ExplorerDisplay(host);
+        searchState=new SettingsSearchState(host);
         background=App.get(host).homeBackground();
         restoredScroll=state==null?0:state.getInt("scroll");
         restoredDestination=state==null?null:state.getString("destination");
@@ -148,7 +158,7 @@ final class SettingsPanel extends ScrollView {
         panel(Panel.HOME,mode->HomeDisplayOptions.show(host,prefs,true,homeChanged,mode),restore);
         browsingChoice("资源管理器视图",Prefs.GRID,new String[]{"缩略图网格","文件列表"},prefs::explorerGrid,
                 prefs::setExplorerGrid,explorerDisplay::thumbnailColumns,explorerDisplay::density);
-        panel(Panel.EXPLORER,mode->ExplorerDisplayOptions.show(host,true,null,mode),restore,"文件管理");
+        panel(Panel.EXPLORER,mode->ExplorerDisplayOptions.show(host,true,null,mode),restore);
         section("看图");
         panel(Panel.READER,mode->ReaderSettings.show(host,new ReaderOptions(host),this::syncShortcut),restore);
         defaultZoom(restore);
@@ -172,7 +182,7 @@ final class SettingsPanel extends ScrollView {
             activeDialog=null;openChoice=null;openDestination=null;
         }));
         line.setOnClickListener(v->openPanel(Panel.ADJUSTMENTS));
-        searchable(line,adjustments);
+        panelRows.add(settingSlot(line));
         if(adjustments.equals(restore))reopen=line;
         panel(Panel.RENDER,mode->RenderSettings.show(host,renderOptions,update),restore);
         section("界面与性能");
@@ -199,17 +209,11 @@ final class SettingsPanel extends ScrollView {
         query=next;
         boolean found=showSearchResults(next);
         for(Section section:sections){
-            boolean visible=false;
-            String group=section.heading.getText().toString();
-            for(Setting row:section.rows){
-                boolean matches=query.matches(group,row.title(),row.keywords());
-                row.view().setVisibility(matches?VISIBLE:GONE);
-                visible|=matches;
-            }
-            section.heading.setVisibility(visible?VISIBLE:GONE);
-            found|=visible;
+            section.heading.setVisibility(next.isEmpty()?VISIBLE:GONE);
+            for(Setting row:section.rows)row.slot().setVisibility(next.isEmpty()?VISIBLE:GONE);
         }
-        noMatches.setVisibility(found?GONE:VISIBLE);
+        for(FrameLayout panelRow:panelRows)panelRow.setVisibility(next.isEmpty()?VISIBLE:GONE);
+        noMatches.setVisibility(found || next.isEmpty()?GONE:VISIBLE);
         int filteredScroll=pendingRestore && restoredSearchScroll!=null?restoredSearchScroll:0;
         queryScroll=query.isEmpty()?beforeSearch:filteredScroll;
         restoredSearchScroll=null;
@@ -217,48 +221,146 @@ final class SettingsPanel extends ScrollView {
     }
 
     private boolean showSearchResults(SearchQuery next){
-        searchResults.removeAllViews();
-        visibleResults.clear();
-        List<Entry> matches=next.isEmpty()?List.of():SettingsSearchCatalog.results(next);
-        searchResults.setVisibility(matches.isEmpty()?GONE:VISIBLE);
-        for(Entry entry:matches){
-            LinearLayout text=column(host);
-            text.addView(label(host,entry.title(),16,R.color.pb_text),MATCH,WRAP);
-            TextView subtitle=label(host,"",13,R.color.pb_secondary);
-            text.addView(subtitle,MATCH,WRAP);
-            LinearLayout line=row(searchResults,text);
-            line.addView(label(host,"›",20,R.color.pb_secondary));
-            line.setOnClickListener(view->openSearchResult(entry));
-            visibleResults.add(new SearchResult(entry,line,subtitle));
+        for(Section section:sections){
+            for(Setting row:section.rows){
+                if(row.view().getParent()!=row.slot()){
+                    if(row.view().getParent() instanceof ViewGroup parent)parent.removeView(row.view());
+                    row.slot().addView(row.view(),MATCH,WRAP);
+                    row.view().setContentDescription(row.description());
+                }
+            }
         }
-        updateResultPaths();
+        searchResults.removeAllViews();
+        searchUpdates.clear();
+        if(next.isEmpty()){
+            searchResults.setVisibility(GONE);
+            return false;
+        }
+        List<Match> matches=new ArrayList<>();
+        SearchQuery ranked=next.forSettings();
+        for(Section section:sections){
+            String group=section.heading.getText().toString();
+            for(Setting row:section.rows){
+                int score=SettingsSearchCatalog.score(ranked,row.title(),row.keywords(),group);
+                if(score>=0)matches.add(new Match(score,()->addPrimaryResult(row,group)));
+            }
+        }
+        for(Entry entry:SettingsSearchCatalog.all()){
+            if(!searchState.available(entry))continue;
+            int score=SettingsSearchCatalog.score(ranked,entry);
+            if(score>=0)matches.add(new Match(score,()->addDestinationResult(entry)));
+        }
+        matches.sort(Comparator.comparingInt(Match::score).reversed());
+        searchResults.setVisibility(matches.isEmpty()?GONE:VISIBLE);
+        for(Match match:matches)match.add().run();
+        updateSearchResults();
         return !matches.isEmpty();
     }
 
-    private void updateResultPaths(){
-        for(SearchResult result:visibleResults){
-            String path=resultPath(result.entry(),query);
-            result.subtitle().setText(path);
-            result.row().setContentDescription(result.entry().title()+"，"+path);
+    private void addPrimaryResult(Setting setting,String group){
+        if(setting.collapsedValue()!=null){
+            String detail=group+" · "+setting.collapsedValue().get();
+            LinearLayout title=column(host);
+            title.addView(label(host,setting.title(),16,R.color.pb_text),MATCH,WRAP);
+            title.addView(subtitle(detail),MATCH,WRAP);
+            LinearLayout line=row(searchResults,title);
+            line.addView(label(host,"›",20,R.color.pb_secondary));
+            line.setContentDescription(setting.title()+"，"+detail);
+            LinearLayout controls=searchCard(false);
+            controls.setVisibility(GONE);
+            line.setOnClickListener(view->{
+                mountPrimaryResult(setting,group,controls);
+                controls.setVisibility(VISIBLE);
+                line.setVisibility(GONE);
+                controls.post(()->controls.requestRectangleOnScreen(new android.graphics.Rect(0,0,
+                        controls.getWidth(),controls.getHeight()),true));
+            });
+            return;
+        }
+        LinearLayout block=searchCard(false);
+        mountPrimaryResult(setting,group,block);
+    }
+
+    private void mountPrimaryResult(Setting setting,String group,LinearLayout block){
+        setting.slot().removeView(setting.view());
+        block.addView(setting.view(),MATCH,WRAP);
+        TextView path=subtitle(RESET_APP.equals(setting.title())?"全局设置":group);
+        path.setPadding(dp(host,12),0,dp(host,12),dp(host,7));
+        block.addView(path,MATCH,WRAP);
+        if(setting.view() instanceof Switch){
+            setting.view().setContentDescription(setting.title()+"，"+group);
+            path.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
     }
 
-    private String resultPath(Entry entry,SearchQuery search){
-        String path=entry.panel().title();
-        if(entry.panel()==Panel.HOME || entry.panel()==Panel.EXPLORER){
-            Mode mode=SettingsSearchCatalog.modeFor(entry,search);
-            boolean grid=switch(mode){
-                case GRID -> true;
-                case LIST -> false;
-                case CURRENT -> entry.panel()==Panel.HOME?"albums".equals(prefs.home()):"grid".equals(prefs.explorerGrid());
-            };
-            path+=" › "+(grid?"缩略图":"详细信息");
+    private void addDestinationResult(Entry entry){
+        SettingsSearchState.Toggle binding=searchState.toggle(entry);
+        TextView path=subtitle("");
+        if(binding!=null){
+            LinearLayout block=searchCard(true);
+            Switch toggle=switchView(host,entry.title(),binding.read().getAsBoolean());
+            toggle.setPadding(dp(host,12),0,dp(host,12),0);
+            toggle.setOnClickListener(view->binding.write().accept(toggle.isChecked()));
+            block.addView(toggle,MATCH,WRAP);
+            path.setPadding(dp(host,12),0,dp(host,12),dp(host,7));
+            path.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            block.addView(path,MATCH,WRAP);
+            searchUpdates.add(()->{
+                String subtitle=resultPath(entry);
+                path.setText(subtitle);
+                toggle.setContentDescription(entry.title()+"，"+subtitle);
+                toggle.setChecked(binding.read().getAsBoolean());
+            });
+            return;
         }
-        if(entry.condition()!=null && !entry.condition().isEmpty())path+=" · "+entry.condition();
+        LinearLayout text=column(host);
+        text.addView(label(host,entry.title(),16,R.color.pb_text),MATCH,WRAP);
+        text.addView(path,MATCH,WRAP);
+        LinearLayout line=row(searchResults,text);
+        TextView arrow=label(host,"›",20,R.color.pb_secondary);
+        arrow.setPaddingRelative(dp(host,8),0,0,0);
+        line.addView(arrow);
+        line.setOnClickListener(view->openSearchResult(entry,line));
+        searchUpdates.add(()->{
+            String subtitle=resultPath(entry);
+            SettingsSearchState.Detail detail=searchState.describe(entry,resultGrid(entry));
+            if(!detail.value().isEmpty())subtitle+=" · "+detail.value();
+            path.setText(subtitle);
+            line.setContentDescription(entry.title()+"，"+subtitle);
+        });
+    }
+
+    private LinearLayout searchCard(boolean surface){
+        LinearLayout block=column(host);
+        if(surface)block.setBackground(GlassPane.panel(block,12));
+        LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(MATCH,WRAP);
+        layout.bottomMargin=dp(host,4);
+        searchResults.addView(block,layout);
+        return block;
+    }
+
+    private TextView subtitle(String text){return label(host,text,13,R.color.pb_secondary);}
+
+    private void updateSearchResults(){for(Runnable update:searchUpdates)update.run();}
+
+    private String resultPath(Entry entry){
+        String path=entry.panelLink()?entry.panel().section():entry.panel().title();
+        if(entry.group()!=null && !entry.group().isEmpty() && !entry.title().equals(entry.group()))path+=" › "+entry.group();
+        if(entry.panel()==Panel.HOME || entry.panel()==Panel.EXPLORER){
+            path+=(entry.group()==null || entry.group().isEmpty()?" › ":" · ")+(resultGrid(entry)?"缩略图":"详细信息");
+        }
         return path;
     }
 
-    private void openSearchResult(Entry entry){
+    private boolean resultGrid(Entry entry){
+        return switch(SettingsSearchCatalog.modeFor(entry,query)){
+            case GRID -> true;
+            case LIST -> false;
+            case CURRENT -> entry.panel()==Panel.HOME?"albums".equals(prefs.home()):"grid".equals(prefs.explorerGrid());
+        };
+    }
+
+    private void openSearchResult(Entry entry,View returnFocus){
         if(host.getCurrentFocus() instanceof EditText input){
             InputMethodManager keyboard=host.getSystemService(InputMethodManager.class);
             if(keyboard!=null)keyboard.hideSoftInputFromWindow(input.getWindowToken(),0);
@@ -271,8 +373,28 @@ final class SettingsPanel extends ScrollView {
         };
         openChoice=entry.panel().title();
         openDestination=entry.key();
-        activeDialog=destinations.get(entry.panel()).apply(grid);
-        SettingsDestination.reveal(activeDialog,entry.anchor(),entry.fallback());
+        AlertDialog dialog=destinations.get(entry.panel()).apply(grid);
+        activeDialog=dialog;
+        dialog.setOnDismissListener(closed->{
+            if(activeDialog==dialog){activeDialog=null;openChoice=null;openDestination=null;}
+            syncShortcut();
+            updateSearchResults();
+            restoreResultFocus(returnFocus);
+        });
+        boolean shownGrid=resultGrid(entry);
+        SettingsSearchState.Detail detail=searchState.describe(entry,shownGrid);
+        SettingsDestination.reveal(dialog,searchState.destination(entry,shownGrid,detail),entry.fallback());
+    }
+
+    private void restoreResultFocus(View row){
+        if(row==null || !row.isShown())return;
+        row.post(()->{
+            if(!row.isShown())return;
+            AccessibilityManager manager=host.getSystemService(AccessibilityManager.class);
+            if(manager!=null && manager.isTouchExplorationEnabled()){
+                row.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS,null);
+            }else if(!row.isInTouchMode())row.requestFocus();
+        });
     }
 
     void insets(int top,int bottom){
@@ -291,7 +413,9 @@ final class SettingsPanel extends ScrollView {
         restoringScroll=false;
         if(firstLayout && restoredDestination!=null){
             Entry entry=SettingsSearchCatalog.byKey(restoredDestination);
-            if(entry!=null)post(()->{if(searchResults.isShown())openSearchResult(entry);});
+            if(entry!=null)post(()->{
+                if(searchResults.isShown() && SettingsSearchCatalog.score(query,entry)>=0)openSearchResult(entry,null);
+            });
         }else if(firstLayout && reopen!=null)post(()->{if(reopen.isShown())reopen.performClick();});
     }
 
@@ -375,7 +499,8 @@ final class SettingsPanel extends ScrollView {
                 host.recreate();
             });
         }
-        searchable(card,title,Appearance.ACCENT_NAMES);
+        searchable(card,title,()->Appearance.ACCENT_NAMES[Math.max(0,
+                Arrays.asList(Appearance.ACCENTS).indexOf(Appearance.accent(host)))],Appearance.ACCENT_NAMES);
     }
 
     private Drawable accentDot(String code){
@@ -420,12 +545,12 @@ final class SettingsPanel extends ScrollView {
         }
     }
 
-    private void panel(Panel panel,Function<Boolean,AlertDialog> make,String restore,String... keywords) {
+    private void panel(Panel panel,Function<Boolean,AlertDialog> make,String restore) {
         String title=panel.title();
         LinearLayout line=row(label(host,title,16,R.color.pb_text));line.addView(label(host,"›",20,R.color.pb_secondary));
         destinations.put(panel,make);
         line.setOnClickListener(v->openPanel(panel));
-        searchable(line,title,keywords);
+        panelRows.add(settingSlot(line));
         if(title.equals(restore))reopen=line;
     }
 
@@ -444,7 +569,7 @@ final class SettingsPanel extends ScrollView {
         layout.topMargin=dp(host,4);
         card.addView(actions,layout);
         inlineAction(actions,"导入字体",()->chooseDocument("*/*",FONT_FILE,"此设备无法打开系统文件选择器"));
-        searchable(card,FONT_TITLE,"导入字体","跟随系统","衬线","等宽","TTF","OTF","TTC");
+        searchable(card,FONT_TITLE,"导入字体","跟随系统","衬线","等宽","已导入字体","TTF","OTF","TTC");
     }
 
     private void refreshFontChoices(){
@@ -496,7 +621,22 @@ final class SettingsPanel extends ScrollView {
         sections.add(currentSection);
     }
     private void searchable(View row,String title,String... keywords){
-        currentSection.rows.add(new Setting(row,title,String.join(" ",keywords)));
+        searchable(row,title,null,keywords);
+    }
+
+    private void searchable(View row,String title,Supplier<String> collapsedValue,String... keywords){
+        currentSection.rows.add(new Setting(row,settingSlot(row),title,String.join(" ",keywords),
+                row.getContentDescription(),collapsedValue));
+    }
+
+    private FrameLayout settingSlot(View row){
+        FrameLayout slot=new FrameLayout(host);
+        int index=body.indexOfChild(row);
+        ViewGroup.LayoutParams layout=row.getLayoutParams();
+        body.removeViewAt(index);
+        body.addView(slot,index,layout);
+        slot.addView(row,MATCH,WRAP);
+        return slot;
     }
 
     private void browsingChoice(String title,String[] codes,String[] names,Supplier<String> get,Consumer<String> set,
@@ -577,7 +717,7 @@ final class SettingsPanel extends ScrollView {
 
     private void refreshInlineChoices(){
         for(Runnable update:inlineUpdates)update.run();
-        updateResultPaths();
+        updateSearchResults();
     }
 
     private void defaultZoom(String restore){

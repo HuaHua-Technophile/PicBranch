@@ -28,11 +28,20 @@ public class SettingsSearchCatalogTest {
         assertEquals(Mode.GRID,SettingsSearchCatalog.modeFor(explorer,new SearchQuery("缩略图详情字号")));
     }
 
-    @Test public void categoryAndModeOnlyQueriesLeaveTheOriginalEntrances(){
+    @Test public void categoryAndModeOnlyQueriesResolveToPanelEntrances(){
         assertTrue(results("").isEmpty());
-        for(Panel panel:Panel.values())assertTrue(panel.title(),results(panel.title()).isEmpty());
-        assertTrue(results("首页 列表").isEmpty());
-        assertTrue(results("资源管理器 缩略图").isEmpty());
+        for(Panel panel:Panel.values()){
+            Entry result=only(panel.title());
+            assertEquals(panel,result.panel());
+            assertTrue(result.panelLink());
+        }
+        assertEquals(Panel.RENDER,only("渲染设置").panel());
+        assertEquals(Panel.ADJUSTMENTS,only("调色").panel());
+        Entry home=only("首页 列表");
+        assertEquals(Mode.LIST,SettingsSearchCatalog.modeFor(home,new SearchQuery("首页 列表")));
+        assertSame(home,only("首页列表"));
+        Entry explorer=only("资源管理器 详细信息");
+        assertEquals(Mode.LIST,SettingsSearchCatalog.modeFor(explorer,new SearchQuery("资源管理器 详细信息")));
         assertNull(SettingsSearchCatalog.byKey("HOME/missing"));
     }
 
@@ -48,6 +57,39 @@ public class SettingsSearchCatalogTest {
         assertEquals("缩放采样",only("ＬＡＮＣＺＯＳ").anchor());
         assertEquals("透明区域",only("棋盘格").anchor());
         assertEquals(Panel.ADJUSTMENTS,only("对比度").panel());
+        assertEquals(Panel.ADJUSTMENTS,only("渲染设置 亮度").panel());
+    }
+
+    @Test public void presetsAndGroupTitlesLandOnAnExistingOwner(){
+        for(String preset:List.of("三列","３ 列","3列")){
+            assertEquals(List.of("HOME/网格列数","EXPLORER/网格列数"),results(preset).stream().map(Entry::key).toList());
+        }
+        assertEquals("基础滤镜",only("不用滤镜").anchor());
+        assertEquals("透明区域",only("同自定义颜色").anchor());
+        assertEquals("解码与采样",only("解码与采样").anchor());
+        assertEquals("翻页与显示",only("翻页与显示").anchor());
+        assertEquals("解码与采样",only("基础滤镜").group());
+    }
+
+    @Test public void sameTitleResultsKeepTheirScopeAndCanonicalIds(){
+        assertEquals(List.of("HOME/自定义颜色","RENDER/自定义颜色"),
+                results("自定义颜色").stream().filter(e->e.title().equals("自定义颜色")).map(Entry::key).toList());
+        assertEquals(List.of(Panel.values()),results("恢复默认值").stream().map(Entry::panel).toList());
+        for(Entry reset:results("恢复默认值"))assertEquals(SettingsDefaults.LABEL,reset.anchor());
+        assertEquals(Panel.RENDER,only("渲染设置 恢复默认值").panel());
+        assertEquals(SettingsSearchCatalog.all().size(),
+                SettingsSearchCatalog.all().stream().map(Entry::key).distinct().count());
+    }
+
+    @Test public void titleMatchRanksAheadOfPrefixesAliasesAndPaths(){
+        SearchQuery query=new SearchQuery("颜色");
+        int exact=SettingsSearchCatalog.score(query,"颜色","","");
+        int prefix=SettingsSearchCatalog.score(query,"颜色值","","");
+        int contains=SettingsSearchCatalog.score(query,"自定义颜色","","");
+        int alias=SettingsSearchCatalog.score(query,"RGB","颜色","");
+        int path=SettingsSearchCatalog.score(query,"透明区域","","颜色");
+        assertTrue(exact>prefix && prefix>contains && contains>alias && alias>path && path>=0);
+        assertEquals(-1,SettingsSearchCatalog.score(query,"透明区域","",""));
     }
 
     @Test public void dependentAndVirtualizedControlsHaveVisibleFallbacks(){

@@ -14,6 +14,7 @@ import android.widget.TextView;
 import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import dev.picbranch.render.BackgroundChoices;
 import java.util.function.Predicate;
 
 /** Locates a setting in an already open panel without changing its value or focus. */
@@ -98,8 +99,14 @@ final class SettingsDestination {
                 if(control!=null && control.getVisibility()==View.VISIBLE
                         && (control instanceof RadioGroup || control instanceof DialogChoice || control instanceof EditText))
                     visible.bottom=control.getBottom()-target.getTop();
-            }else if(parent.getParent() instanceof LinearLayout column && nextChild(column,parent) instanceof SeekBar slider){
-                visible.bottom=slider.getBottom()-parent.getTop()-target.getTop();
+            }else if(parent.getParent() instanceof LinearLayout column){
+                View control=nextChild(column,parent);
+                if(control instanceof SeekBar || column instanceof BackgroundChoices && parent==column.getChildAt(0)){
+                    if(control!=null && control.getVisibility()==View.VISIBLE)
+                        visible.bottom=control.getBottom()-parent.getTop()-target.getTop();
+                }else if(column instanceof BackgroundChoices){
+                    visible.bottom=parent.getHeight()-target.getTop();
+                }
             }
         }
         target.requestRectangleOnScreen(visible,true);

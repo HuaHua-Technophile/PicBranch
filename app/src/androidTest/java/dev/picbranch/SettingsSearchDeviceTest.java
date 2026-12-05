@@ -13,6 +13,7 @@ import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SdkSuppress;
+import dev.picbranch.ui.ReaderOptions;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
@@ -82,18 +83,29 @@ public final class SettingsSearchDeviceTest {
     @Test public void readerSearchOpensTheActualControlAndShowsAnEmptyResult()throws Exception{
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
-            search(screen,"胶片带");
+            search(screen,"双击操作");
             screen.onActivity(a->{
-                View target=result(settings(a),"底部胶片带","阅读与导航");
-                assertNotNull("命中阅读与导航中的底部胶片带",target);
+                View target=result(settings(a),"双击操作","阅读与导航");
+                assertNotNull("命中阅读与导航中的双击操作",target);
                 assertTrue(target.performClick());
             });
-            await(screen,"定位到底部胶片带开关",a->{
-                View control=label(dialog(a,"阅读与导航"),"底部胶片带");
-                return control instanceof Switch && inViewport(control);
+            await(screen,"定位到双击操作和实际选择控件",a->{
+                View title=label(dialog(a,"阅读与导航"),"双击操作");
+                if(title==null || !(title.getParent() instanceof ViewGroup column))return false;
+                View choice=column.getChildAt(column.indexOfChild(title)+1);
+                return choice instanceof DialogChoice && inViewport(title) && inViewport(choice);
             });
-            screen.onActivity(a->assertTrue(label(dialog(a,"阅读与导航"),"完成").performClick()));
-            await(screen,"关闭阅读面板",a->dialog(a,"阅读与导航")==null);
+            closeDialog(screen,"阅读与导航");
+
+            search(screen,"胶片带");
+            screen.onActivity(a->{
+                Switch film=(Switch)label(settings(a),"底部胶片带");
+                assertNotNull(film);
+                assertFalse(film.isChecked());
+                assertTrue(film.performClick());
+                assertTrue(new ReaderOptions(a).film());
+                assertNull(dialog(a,"阅读与导航"));
+            });
 
             search(screen,"没有匹配的测试关键词xyz");
             screen.onActivity(a->{
@@ -103,6 +115,221 @@ public final class SettingsSearchDeviceTest {
                 assertNull(label(settings,"名称字号"));
             });
         }
+    }
+
+    @Test public void panelAliasesAndModeOnlyQueriesReachTheirActualPanels()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            search(screen,"渲染设置");
+            screen.onActivity(a->openResult(settings(a),"画质与背景"));
+            await(screen,"实际渲染面板",a->dialog(a,"渲染设置")!=null);
+            closeDialog(screen,"渲染设置");
+
+            search(screen,"解码与采样");
+            screen.onActivity(a->openResult(settings(a),"解码与采样","画质与背景"));
+            await(screen,"分组结果定位实际标题",a->inViewport(label(dialog(a,"渲染设置"),"解码与采样")));
+            closeDialog(screen,"渲染设置");
+
+            screen.onActivity(a->new Prefs(a).setHome("directories"));
+            search(screen,"首页 网格");
+            screen.onActivity(a->openResult(settings(a),"首页显示","缩略图"));
+            await(screen,"按搜索限定进入首页缩略图模式",a->dialog(a,"首页显示")!=null);
+            screen.onActivity(a->{
+                assertTrue(radio(dialog(a,"首页显示"),"缩略图").isChecked());
+                assertEquals("搜索定位不会修改偏好","directories",new Prefs(a).home());
+            });
+            closeDialog(screen,"首页显示");
+            screen.onActivity(a->{
+                assertEquals("首页 网格",editor(a).getText().toString());
+                assertNotNull(result(settings(a),"首页显示","缩略图"));
+            });
+        }
+    }
+
+    @Test public void optionValuesSearchTheirOwningSettingAndShowTheCurrentValue()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            search(screen,"不用滤镜");
+            screen.onActivity(a->{
+                SettingsPanel panel=settings(a);
+                assertEquals(1,labels(panel,"基础滤镜").size());
+                openResult(panel,"基础滤镜","画质与背景","解码与采样","不用滤镜");
+            });
+            await(screen,"滤镜选项随定位一起入屏",a->{
+                View target=label(dialog(a,"渲染设置"),"不用滤镜");
+                return target instanceof RadioButton button && button.isChecked() && inViewport(target);
+            });
+            closeDialog(screen,"渲染设置");
+            screen.onActivity(a->assertEquals("不用滤镜",editor(a).getText().toString()));
+
+            search(screen,"3 列");
+            screen.onActivity(a->{
+                SettingsPanel panel=settings(a);
+                assertEquals(2,labels(panel,"网格列数").size());
+                assertNotNull(result(panel,"网格列数","首页显示"));
+                assertNotNull(result(panel,"网格列数","资源管理器显示"));
+            });
+        }
+    }
+
+    @Test public void duplicateNamesRetainDistinctPathsAtNarrowWidths()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            int[] compactWidth={0};
+            await(screen,"设置页完成首次布局",a->settings(a).getWidth()>0);
+            screen.onActivity(a->{
+                SettingsPanel panel=settings(a);
+                ViewGroup.LayoutParams params=panel.getLayoutParams();
+                compactWidth[0]=Math.min(panel.getWidth(),Math.round(260*a.getResources().getDisplayMetrics().density));
+                assertTrue(compactWidth[0]>0);
+                params.width=compactWidth[0];
+                panel.setLayoutParams(params);
+            });
+            search(screen,"自定义颜色");
+            await(screen,"窄屏结果完成布局",a->{
+                SettingsPanel panel=settings(a);
+                return panel.getWidth()==compactWidth[0]
+                        && inViewport(pathText(result(panel,"自定义颜色","首页显示"),"首页显示"))
+                        && inViewport(pathText(result(panel,"自定义颜色","画质与背景"),"画质与背景"));
+            });
+            screen.onActivity(a->{
+                SettingsPanel panel=settings(a);
+                assertEquals("同名的两个实际设置都应返回",2,labels(panel,"自定义颜色").size());
+                View home=result(panel,"自定义颜色","首页显示");
+                View render=result(panel,"自定义颜色","画质与背景");
+                assertNotNull(home);
+                assertNotNull(render);
+                assertNotSame(home,render);
+                assertReadablePath(home,"首页显示");
+                assertReadablePath(render,"画质与背景");
+                assertTrue(render.performClick());
+            });
+            await(screen,"同名的画质结果定位到看图背景前置设置",a->
+                    inViewport(label(dialog(a,"渲染设置"),"看图背景")));
+            closeDialog(screen,"渲染设置");
+            screen.onActivity(a->{
+                assertEquals("自定义颜色",editor(a).getText().toString());
+                assertNotNull(result(settings(a),"自定义颜色","首页显示"));
+                assertNotNull(result(settings(a),"自定义颜色","画质与背景"));
+                openResult(settings(a),"自定义颜色","首页显示");
+            });
+            await(screen,"同名的首页结果定位到封面显示方式",a->
+                    inViewport(label(dialog(a,"首页显示"),"封面显示方式")));
+            screen.onActivity(a->assertTrue(new Prefs(a).homeCrop()));
+            closeDialog(screen,"首页显示");
+        }
+    }
+
+    @Test public void prerequisiteTextTracksTheRealSettingWhileSearching()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            screen.onActivity(a->{
+                Prefs prefs=new Prefs(a);
+                prefs.setHomeShowCount(false);
+                prefs.setHomeShowLast(true);
+            });
+            search(screen,"显示阅读进度");
+            screen.onActivity(a->assertNotNull(result(settings(a),"显示阅读进度","需先","张数")));
+            screen.onActivity(a->new Prefs(a).setHomeShowCount(true));
+            await(screen,"开启张数后移除过期条件提示",a->
+                    result(settings(a),"显示阅读进度","首页显示")!=null
+                    && result(settings(a),"显示阅读进度","需先")==null);
+            screen.onActivity(a->{
+                assertEquals("显示阅读进度",editor(a).getText().toString());
+                assertTrue(new Prefs(a).homeShowLast());
+            });
+            screen.onActivity(a->new Prefs(a).setHomeShowCount(false));
+            await(screen,"关闭张数后重新显示前置条件",a->
+                    result(settings(a),"显示阅读进度","需先","张数")!=null);
+            screen.onActivity(a->openResult(settings(a),"显示阅读进度","需先","张数"));
+            await(screen,"跳到张数控件",a->inViewport(label(dialog(a,"首页显示"),"张数")));
+            screen.onActivity(a->{
+                assertFalse(new Prefs(a).homeShowCount());
+                assertTrue(new Prefs(a).homeShowLast());
+            });
+            closeDialog(screen,"首页显示");
+        }
+    }
+
+    @Test public void independentSwitchCanBeChangedInSearchAndInItsOriginalSection()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            String name="记住图片旋转";
+            search(screen,name);
+            screen.onActivity(a->{
+                Switch control=(Switch)label(settings(a),name);
+                assertNotNull(control);
+                assertFalse(control.isChecked());
+                assertTrue(control.isClickable());
+                control.performClick();
+                assertTrue(control.isChecked());
+                assertTrue(new Prefs(a).rememberRotation());
+            });
+            // Clearing the query returns to the original settings list.
+            search(screen,"");
+            screen.onActivity(a->{
+                Switch control=(Switch)label(settings(a),name);
+                assertNotNull(control);
+                assertTrue(control.isChecked());
+            });
+        }
+    }
+
+    @Test public void globalResetMovesThroughTheOriginalConfirmation()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            String title="恢复应用默认值";
+            search(screen,title);
+            screen.onActivity(a->{
+                assertNotNull(pathText(settings(a),"全局"));
+                openResult(settings(a),title);
+            });
+            await(screen,"全局恢复需确认",a->{
+                View reset=dialog(a,title);
+                return find(reset,v->v instanceof TextView text && text.getText().toString().contains("全局设置"))!=null;
+            });
+            screen.onActivity(a->assertTrue(label(dialog(a,title),"取消").performClick()));
+            await(screen,"取消恢复后返回搜索",a->dialog(a,title)==null);
+            screen.onActivity(a->assertEquals(title,editor(a).getText().toString()));
+        }
+    }
+
+    @Test public void largerPaletteExpandsItsOriginalChoicesOnDemand()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            search(screen,"森林绿");
+            screen.onActivity(a->{
+                SettingsPanel panel=settings(a);
+                assertNull(label(panel,"森林绿"));
+                openResult(panel,"主题色","主题与背景");
+                assertNotNull(radio(panel,"森林绿"));
+                assertNotNull(radio(panel,"玫瑰"));
+            });
+            search(screen,"");
+            screen.onActivity(a->assertNotNull(radio(settings(a),"森林绿")));
+        }
+    }
+
+    private static void openResult(SettingsPanel panel,String name,String... path){
+        View target=result(panel,name,path);
+        assertNotNull(name,target);
+        assertTrue(target.performClick());
+    }
+
+    private static void closeDialog(ActivityScenario<SettingsActivity> screen,String title){
+        screen.onActivity(a->assertTrue(label(dialog(a,title),"完成").performClick()));
+        await(screen,"返回上一次搜索结果",a->dialog(a,title)==null);
+    }
+
+    private static void assertReadablePath(View result,String path){
+        TextView subtitle=pathText(result,path);
+        assertTrue(path,inViewport(subtitle));
+        assertNotNull(subtitle.getLayout());
+        for(int i=0;i<subtitle.getLineCount();i++)assertEquals(path,0,subtitle.getLayout().getEllipsisCount(i));
+    }
+
+    private static TextView pathText(View result,String path){
+        return (TextView)find(result,v->v instanceof TextView text && text.getText().toString().contains(path));
     }
 
     private static void search(ActivityScenario<SettingsActivity> screen,String query){
@@ -128,7 +355,7 @@ public final class SettingsSearchDeviceTest {
     private static View dialog(SettingsActivity activity,String title){
         for(View window:WindowInspector.getGlobalWindowViews()){
             if(window!=activity.getWindow().getDecorView() && window.isLaidOut()
-                    && label(window,title)!=null && label(window,"完成")!=null)return window;
+                    && label(window,title)!=null && (label(window,"完成")!=null || label(window,"取消")!=null))return window;
         }
         return null;
     }

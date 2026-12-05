@@ -12,6 +12,8 @@ public final class ReaderOptions {
         store=context.getApplicationContext().getSharedPreferences("reader-controls",Context.MODE_PRIVATE);
         legacy=new Prefs(context);
     }
+    public void listen(SharedPreferences.OnSharedPreferenceChangeListener listener){store.registerOnSharedPreferenceChangeListener(listener);}
+    public void unlisten(SharedPreferences.OnSharedPreferenceChangeListener listener){store.unregisterOnSharedPreferenceChangeListener(listener);}
     public String text(String key,String fallback) { return store.getString(key,fallback); }
     public boolean flag(String key,boolean fallback) { return store.getBoolean(key,fallback); }
     public int number(String key,int fallback) { return store.getInt(key,fallback); }

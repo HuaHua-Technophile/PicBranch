@@ -56,7 +56,7 @@
 
 [系统相册列表](docs/media/home-list-system.webp) · [自定义相册列表](docs/media/home-list-custom.webp) · [列表字段](docs/media/home-list-fields.webp) · [三档密度实机对比](docs/media/display-density.webp)
 
-系统相册、自定义相册、看图历史、设置都可从顶栏搜索。设置搜索可找「网格间距」「底部胶片带」「缩放采样」「亮度」等具体选项。结果标明所在面板和适用模式，点击后定位到对应控件。
+系统相册、自定义相册、看图历史、设置都可从顶栏搜索。设置搜索可查面板、分组、具体选项及其预设值。结果显示路径和当前值，独立开关可直接调整，预览、排序和调色会定位到原控件。
 
 [系统相册搜索](docs/media/search-system.webp) · [自定义相册搜索](docs/media/search-custom.webp) · [看图历史搜索](docs/media/search-history.webp) · [设置搜索](docs/media/search-settings.webp)
 
@@ -121,13 +121,13 @@
 
 ## 📦 安装与校验
 
-需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.3 的文件名，校验测试版时请换成下载的 APK 文件名。
+需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.4 的文件名，校验测试版时请换成下载的 APK 文件名。
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.3.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.4.apk
 ~~~
 
-稳定版 2.3 沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.3 更新说明](docs/release-2.3.md)
+稳定版 2.4 沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.4 更新说明](docs/release-2.4.md)
 
 > 「删除这张图片」删除来源中的原文件。系统相册在 Android 11 及以上由系统确认一次。本地文件夹或 SMB 由图枝确认一次。操作前请核对文件名和所在目录。
 
