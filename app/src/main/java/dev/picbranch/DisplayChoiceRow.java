@@ -65,11 +65,6 @@ final class DisplayChoiceRow {
         add(body,labels,selected.ordinal(),i->densityPreview(context,densities[i]),i->save.accept(densities[i]));
     }
 
-    static void thumbnailTitleLines(LinearLayout body,int lines,IntConsumer save){
-        heading(body,"缩略图名称行数");
-        add(body,new String[]{"1 行","2 行","3 行"},ThumbnailTitle.clampLines(lines)-1,null,index->save.accept(index+1));
-    }
-
     static void spacing(LinearLayout body,ThumbnailSpacing selected,Consumer<ThumbnailSpacing> save){
         Context context=body.getContext();
         ThumbnailSpacing[] choices=ThumbnailSpacing.values();

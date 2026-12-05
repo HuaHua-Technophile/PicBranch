@@ -34,7 +34,7 @@ The toolbar in each page includes search. Album tabs look up names and locations
 
 [Home display options](docs/media/thumbnail-options-home.webp) · [2:3 explorer thumbnails](docs/media/explorer-portrait.webp) · [Density comparison](docs/media/display-density.webp)
 
-Thumbnail names default to one line. Choose one, two, or three lines independently for Home and Explorer. Long names fade out at the end of the last visible line.
+Thumbnail names default to one line. Use the control beside the draggable name field to select one, two, or three lines independently for Home and Explorer. Long names fade out at the end of the last visible line. [Home fields](docs/media/home-list-fields.webp) · [Explorer fields](docs/media/explorer-field-order.webp)
 
 Compact, Standard, and Spacious adjust text size, row height, and spacing in lists. Grid spacing has its own control. Home and Explorer share five presets each for name and detail sizes. Drag the filename and extension together to reorder them with the other fields. They appear below the details by default, with extensions off until enabled. Video thumbnails carry a badge in the upper-right corner. [Home font presets](docs/media/home-font-presets.webp) · [Explorer font presets](docs/media/explorer-font-presets.webp) · [Explorer field order](docs/media/explorer-field-order.webp)
 

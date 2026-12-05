@@ -264,6 +264,7 @@ public final class ExplorerNavigationTest {
         boolean priorVideos=display.includeVideos();
         boolean priorOverlay=display.thumbnailOverlay();
         ThumbnailSpacing priorSpacing=display.savedSpacing();
+        int priorTitleLines=display.thumbnailTitleLines();
         List<ExplorerDisplay.Field> priorOrder=display.fieldOrder();
         List<ExplorerDisplay.Field> initialOrder=DisplayFieldOrder.decode(ExplorerDisplay.DEFAULT_FIELD_ORDER,
                 "MODIFIED,LOCATION,NAME");
@@ -273,7 +274,7 @@ public final class ExplorerNavigationTest {
         new Prefs(ctx).setExplorerGrid("list");
         display.save(Set.of(ExplorerDisplay.Field.NAME,ExplorerDisplay.Field.EXTENSION,ExplorerDisplay.Field.MODIFIED,ExplorerDisplay.Field.CREATED,
                 ExplorerDisplay.Field.TAKEN,ExplorerDisplay.Field.LOCATION),
-                18,14,false,3,DisplayDensity.STANDARD,ThumbnailRatio.SQUARE,true,null,initialOrder);
+                18,14,false,3,DisplayDensity.STANDARD,ThumbnailRatio.SQUARE,true,null,initialOrder,1);
         try(Index db=new Index(ctx)){
             db.scan(key,new Source(){
                 @Override public String root(){return "root";}
@@ -396,10 +397,21 @@ public final class ExplorerNavigationTest {
                         var name=(android.widget.CheckBox)dialogText("文件名");
                         var suffix=(android.widget.CheckBox)dialogText("扩展名");
                         assertSame(name.getParent(),suffix.getParent());
+                        View lines=dialogView(v->DisplayFieldOptions.TITLE_LINES_LABEL.contentEquals(String.valueOf(v.getContentDescription())));
+                        assertTrue(lines instanceof DialogChoice);
+                        assertSame(name.getParent(),lines.getParent());
                         assertTrue(name.isChecked());
                         assertTrue(suffix.isChecked());
                         suffix.performClick();
                         assertFalse(suffix.isChecked());
+                        assertTrue(lines.performClick());
+                    });
+                    await(screen,"文件名行数菜单",a->dialogText("3 行") instanceof android.widget.CheckedTextView);
+                    screen.onActivity(a->{
+                        View option=dialogView(v->v instanceof android.widget.CheckedTextView text && "3 行".contentEquals(text.getText()));
+                        ListView choices=(ListView)option.getParent();
+                        int index=choices.getPositionForView(option);
+                        assertTrue(choices.performItemClick(option,index,choices.getItemIdAtPosition(index)));
                     });
                     showFieldHeader(screen);
                     screen.onActivity(a->{
@@ -413,6 +425,7 @@ public final class ExplorerNavigationTest {
                         View photo=action(a,"风景.png，图片");
                         TextView title=fileLabel(photo,"风景");
                         assertNotNull(title);
+                        assertEquals(3,title.getMaxLines());
                         assertFalse(metadataBeforeName(photo,title));
                     });
                     assertEquals(ExplorerDisplay.Field.NAME,display.fieldOrder().get(1));
@@ -436,9 +449,10 @@ public final class ExplorerNavigationTest {
                             && gridStyle(a,"风景",ThumbnailSpacing.NONE,13));
                     assertEquals(ExplorerDisplay.DEFAULT_FIELDS,display.fields());
                     assertEquals(ExplorerDisplay.DEFAULT_FIELD_ORDER,display.fieldOrder());
+                    assertEquals(1,display.thumbnailTitleLines());
                 }
             }finally{db.clear(key);}
-        }finally{display.save(priorFields,priorTitle,priorDetails,priorVideos,priorColumns,priorDensity,priorRatio,priorOverlay,priorSpacing,priorOrder);}
+        }finally{display.save(priorFields,priorTitle,priorDetails,priorVideos,priorColumns,priorDensity,priorRatio,priorOverlay,priorSpacing,priorOrder,priorTitleLines);}
     }
 
     private static void showFieldRows(ActivityScenario<ExplorerActivity> screen){

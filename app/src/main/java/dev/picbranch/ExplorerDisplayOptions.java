@@ -89,7 +89,6 @@ final class ExplorerDisplayOptions {
         DisplayChoiceRow.columns(content,thumbnailColumns,count->thumbnailColumns=count);
         DisplayChoiceRow.ratios(content,thumbnailRatio,ratio->{thumbnailRatio=ratio;updatePreview();});
         DisplayChoiceRow.spacing(content,spacing==null?ExplorerDisplay.SPACING_DEFAULT:spacing,value->spacing=value);
-        DisplayChoiceRow.thumbnailTitleLines(content,titleLines,lines->{titleLines=lines;updatePreview();});
         switchRow(content,"文字叠在缩略图上",overlay,value->{overlay=value;updatePreview();});
         addThumbnailPreview(content);
 
@@ -110,7 +109,8 @@ final class ExplorerDisplayOptions {
         DisplayFieldOptions<Field> rows=new DisplayFieldOptions<>(host,content,fieldOrder,
                 field->new DisplayFieldOptions.FieldText(field.label()),
                 field->field==Field.NAME?new DisplayFieldOptions.Supplement(Field.EXTENSION.label(),
-                        ()->selected.contains(Field.EXTENSION),on->toggleField(Field.EXTENSION,on)):null,selected::contains,
+                        ()->selected.contains(Field.EXTENSION),on->toggleField(Field.EXTENSION,on)):null,
+                Field.NAME,new DisplayFieldOptions.TitleLines(()->titleLines,lines->{titleLines=lines;updatePreview();}),selected::contains,
                 this::toggleField,
                 order->{fieldOrder=order;updatePreview();},dp(DisplayChoiceRow.HORIZONTAL_INSET_DP));
         rows.requestFocus();

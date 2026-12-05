@@ -19,6 +19,8 @@ import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 
 /** Shares the field checklist, drag handle and keyboard-friendly move menu across settings. */
@@ -27,6 +29,7 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
         FieldText(String name){this(name,name,null);}
     }
     record Supplement(String label,BooleanSupplier checked,Consumer<Boolean> toggle) {}
+    record TitleLines(IntSupplier current,IntConsumer change) {}
     record Checks(CheckBox first,CheckBox second) {}
 
     static Checks addChecks(Activity host,LinearLayout line,boolean paired){
@@ -51,7 +54,8 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
         return check;
     }
 
-    private static final int HEADER=0, FIELD=1, WITH_SUPPLEMENT=2;
+    private static final int HEADER=0, FIELD=1, WITH_SUPPLEMENT=2, WITH_TITLE_LINES=4;
+    static final String TITLE_LINES_LABEL="缩略图名称行数";
     private final Activity host;
     private final List<F> order;
     private final Function<F,FieldText> text;
@@ -63,13 +67,9 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
     private final Adapter<ViewHolder> rows;
     private AlertDialog moveDialog;
 
-    DisplayFieldOptions(Activity host,View header,List<F> order,Function<F,String> label,Predicate<F> checked,
-                        BiConsumer<F,Boolean> onToggle,Consumer<List<F>> onReorder,int pad){
-        this(host,header,order,field->new FieldText(label.apply(field)),field->null,checked,onToggle,onReorder,pad);
-    }
-
     DisplayFieldOptions(Activity host,View header,List<F> order,Function<F,FieldText> text,
-                        Function<F,Supplement> supplement,Predicate<F> checked,BiConsumer<F,Boolean> onToggle,
+                        Function<F,Supplement> supplement,F titleField,TitleLines titleLines,
+                        Predicate<F> checked,BiConsumer<F,Boolean> onToggle,
                         Consumer<List<F>> onReorder,int pad){
         super(host);
         this.host=host;
@@ -88,18 +88,25 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
             @Override public int getItemCount(){return 1+DisplayFieldOptions.this.order.size();}
             @Override public int getItemViewType(int index){
                 if(index==0)return HEADER;
-                return supplement.apply(fieldAt(index))==null?FIELD:WITH_SUPPLEMENT;
+                F field=fieldAt(index);
+                return FIELD | (supplement.apply(field)==null?0:WITH_SUPPLEMENT)
+                        | (field==titleField?WITH_TITLE_LINES:0);
             }
             @Override public long getItemId(int index){return index==0?Long.MAX_VALUE:fieldAt(index).ordinal();}
             @Override public ViewHolder onCreateViewHolder(ViewGroup parent,int type){
                 if(type==HEADER)return new ViewHolder(header){};
-                FieldRow row=new FieldRow(DisplayFieldOptions.this.host,type==WITH_SUPPLEMENT);
+                FieldRow row=new FieldRow(DisplayFieldOptions.this.host,(type&WITH_SUPPLEMENT)!=0,
+                        (type&WITH_TITLE_LINES)!=0?titleLines:null);
                 row.handle.setOnLongClickListener(v->{drag.startDrag(row);return true;});
                 row.handle.setOnClickListener(v->showMoveMenu(row));
                 return row;
             }
             @Override public void onBindViewHolder(ViewHolder holder,int index){
-                if(index>0)bind((FieldRow)holder,fieldAt(index));
+                if(index>0){
+                    FieldRow row=(FieldRow)holder;
+                    bind(row,fieldAt(index));
+                    if(row.lines!=null)row.lines.select(ThumbnailTitle.clampLines(titleLines.current().getAsInt())-1);
+                }
             }
         };
         rows.setHasStableIds(true);
@@ -192,9 +199,10 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
 
     private static final class FieldRow extends ViewHolder {
         private final CheckBox check,secondary;
+        private final DialogChoice lines;
         private final ImageButton handle;
 
-        FieldRow(Activity host,boolean withSupplement){
+        FieldRow(Activity host,boolean withSupplement,TitleLines titleLines){
             super(new LinearLayout(host));
             LinearLayout line=(LinearLayout)itemView;
             float scale=host.getResources().getDisplayMetrics().density;
@@ -203,6 +211,19 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
             Checks checks=addChecks(host,line,withSupplement);
             check=checks.first();
             secondary=checks.second();
+
+            if(titleLines!=null){
+                lines=new DialogChoice(host,TITLE_LINES_LABEL,new String[]{"1 行","2 行","3 行"},
+                        ThumbnailTitle.clampLines(titleLines.current().getAsInt())-1,ThumbnailTitle.DEFAULT_LINES-1,
+                        next->titleLines.change().accept(next+1));
+                int side=Math.round(4*scale);
+                lines.setPaddingRelative(side,0,side,0);
+                lines.setMinWidth(0);
+                lines.setMinimumWidth(0);
+                lines.setMaxLines(1);
+                lines.setTextSize(13);
+                line.addView(lines,new LinearLayout.LayoutParams(-2,-2));
+            }else lines=null;
 
             handle=new ImageButton(host);
             handle.setImageResource(R.drawable.ic_home_reorder);
