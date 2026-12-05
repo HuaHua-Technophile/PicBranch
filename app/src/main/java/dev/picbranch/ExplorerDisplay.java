@@ -19,9 +19,9 @@ public final class ExplorerDisplay {
     static final ThumbnailSpacing SPACING_DEFAULT=ThumbnailSpacing.NONE;
 
     public enum Field {
-        TYPE(1,"文件类型"), EXTENSION(2,"扩展名"), SIZE(4,"文件大小"), MODIFIED(8,"修改时间"),
+        EXTENSION(2,"扩展名"), SIZE(4,"文件大小"), MODIFIED(8,"修改时间"),
         TAKEN(16,"拍摄时间"), CREATED(32,"创建时间"), ACCESSED(64,"访问时间"),
-        CHANGED(128,"属性更改时间"), LOCATION(256,"所在目录");
+        CHANGED(128,"属性更改时间"), LOCATION(256,"所在目录"), NAME(0,"文件名");
 
         private final int bit;
         private final String label;
@@ -29,9 +29,9 @@ public final class ExplorerDisplay {
         public String label(){return label;}
     }
 
-    static final Set<Field> DEFAULT_FIELDS=Collections.unmodifiableSet(EnumSet.of(Field.TYPE,Field.SIZE,Field.MODIFIED,Field.LOCATION));
-    static final List<Field> DEFAULT_FIELD_ORDER=List.of(Field.TYPE,Field.SIZE,Field.MODIFIED,Field.TAKEN,
-            Field.CREATED,Field.ACCESSED,Field.CHANGED,Field.LOCATION);
+    static final Set<Field> DEFAULT_FIELDS=Collections.unmodifiableSet(EnumSet.of(Field.SIZE,Field.MODIFIED,Field.LOCATION,Field.NAME));
+    static final List<Field> DEFAULT_FIELD_ORDER=List.of(Field.SIZE,Field.MODIFIED,Field.TAKEN,
+            Field.CREATED,Field.ACCESSED,Field.CHANGED,Field.LOCATION,Field.NAME);
     private final SharedPreferences settings;
 
     public ExplorerDisplay(Context context){
@@ -39,10 +39,10 @@ public final class ExplorerDisplay {
     }
 
     public Set<Field> fields(){
-        if(!settings.contains(FIELDS))return DEFAULT_FIELDS;
         int mask=settings.getInt(FIELDS,0);
-        EnumSet<Field> fields=EnumSet.noneOf(Field.class);
+        EnumSet<Field> fields=settings.contains(FIELDS)?EnumSet.noneOf(Field.class):EnumSet.copyOf(DEFAULT_FIELDS);
         for(Field field:Field.values())if((mask&field.bit)!=0)fields.add(field);
+        if(settings.getBoolean(FILE_NAME,true))fields.add(Field.NAME);else fields.remove(Field.NAME);
         return Collections.unmodifiableSet(fields);
     }
 
@@ -50,13 +50,12 @@ public final class ExplorerDisplay {
 
     List<Field> visibleFieldOrder(Set<Field> selected){
         List<Field> order=fieldOrder();
-        order.retainAll(selected);
+        order.removeIf(field->field!=Field.NAME && !selected.contains(field));
         return order;
     }
 
     public int titleSp(){return DisplayTextSize.NAME.clamp(settings.getInt(TITLE_SIZE,TITLE_DEFAULT));}
     public int detailSp(){return DisplayTextSize.DETAIL.clamp(settings.getInt(DETAIL_SIZE,DETAIL_DEFAULT));}
-    boolean showFileName(){return settings.getBoolean(FILE_NAME,true);}
     public boolean includeVideos(){return settings.getBoolean(VIDEOS,VIDEOS_DEFAULT);}
     boolean thumbnailOverlay(){return settings.getBoolean(OVERLAY,OVERLAY_DEFAULT);}
     int thumbnailColumns(){return clamp(settings.getInt(COLUMNS,COLUMNS_DEFAULT),2,4);}
@@ -89,16 +88,13 @@ public final class ExplorerDisplay {
     }
     void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos,int columns,DisplayDensity density,ThumbnailRatio ratio,
               boolean overlay,ThumbnailSpacing spacing,List<Field> fieldOrder){
-        save(fields,titleSp,detailSp,includeVideos,columns,density,ratio,overlay,spacing,fieldOrder,showFileName());
-    }
-    void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos,int columns,DisplayDensity density,ThumbnailRatio ratio,
-              boolean overlay,ThumbnailSpacing spacing,List<Field> fieldOrder,boolean showFileName){
         int mask=0;
         for(Field field:fields)mask|=field.bit;
         settings.edit().putInt(FIELDS,mask).putInt(TITLE_SIZE,DisplayTextSize.NAME.clamp(titleSp))
                 .putInt(DETAIL_SIZE,DisplayTextSize.DETAIL.clamp(detailSp)).putBoolean(VIDEOS,includeVideos)
                 .putInt(COLUMNS,clamp(columns,2,4)).putString(DENSITY,density.name()).putString(RATIO,ratio.label)
-                .putBoolean(OVERLAY,overlay).putString(SPACING,spacing==null?null:spacing.name()).putBoolean(FILE_NAME,showFileName)
+                .putBoolean(OVERLAY,overlay).putString(SPACING,spacing==null?null:spacing.name())
+                .putBoolean(FILE_NAME,fields.contains(Field.NAME))
                 .putString(FIELD_ORDER,fieldOrder.equals(DEFAULT_FIELD_ORDER)?null:DisplayFieldOrder.encode(fieldOrder)).apply();
     }
 

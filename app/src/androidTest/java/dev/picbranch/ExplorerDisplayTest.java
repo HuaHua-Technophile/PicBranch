@@ -25,10 +25,10 @@ public final class ExplorerDisplayTest {
         };
         try{
             var defaults=new ExplorerDisplay(isolated);
-            assertEquals(List.of(ExplorerDisplay.Field.TYPE,ExplorerDisplay.Field.SIZE,
-                    ExplorerDisplay.Field.MODIFIED,ExplorerDisplay.Field.LOCATION),new ArrayList<>(defaults.fields()));
+            assertEquals(List.of(ExplorerDisplay.Field.SIZE,ExplorerDisplay.Field.MODIFIED,
+                    ExplorerDisplay.Field.LOCATION,ExplorerDisplay.Field.NAME),new ArrayList<>(defaults.fields()));
             assertEquals(ExplorerDisplay.DEFAULT_FIELD_ORDER,defaults.fieldOrder());
-            assertTrue(defaults.showFileName());
+            assertTrue(defaults.fields().contains(ExplorerDisplay.Field.NAME));
             assertFalse(defaults.fields().contains(ExplorerDisplay.Field.EXTENSION));
             assertEquals(15,defaults.titleSp());
             assertEquals(12,defaults.detailSp());
@@ -46,8 +46,8 @@ public final class ExplorerDisplayTest {
             List<ExplorerDisplay.Field> reordered=DisplayFieldOrder.decode(ExplorerDisplay.DEFAULT_FIELD_ORDER,"LOCATION,SIZE");
             defaults.save(defaults.fields(),15,12,false,3,DisplayDensity.STANDARD,ThumbnailRatio.PORTRAIT,true,
                     ThumbnailSpacing.EXTRA_NARROW,reordered);
-            assertEquals(List.of(ExplorerDisplay.Field.LOCATION,ExplorerDisplay.Field.SIZE,ExplorerDisplay.Field.TYPE,
-                    ExplorerDisplay.Field.MODIFIED),defaults.visibleFieldOrder(defaults.fields()));
+            assertEquals(List.of(ExplorerDisplay.Field.LOCATION,ExplorerDisplay.Field.SIZE,
+                    ExplorerDisplay.Field.MODIFIED,ExplorerDisplay.Field.NAME),defaults.visibleFieldOrder(defaults.fields()));
             defaults.save(Set.of(),19,14,true);
 
             var changed=new ExplorerDisplay(isolated);
@@ -59,6 +59,14 @@ public final class ExplorerDisplayTest {
             assertEquals(ThumbnailSpacing.EXTRA_NARROW,changed.thumbnailSpacing());
             assertEquals(ThumbnailRatio.CLASSIC,home.homeShape());
             assertTrue(changed.includeVideos());
+
+            isolated.getSharedPreferences("explorer-display",Context.MODE_PRIVATE).edit()
+                    .putInt("fields",1|2|4|256).putString("fieldOrder","TYPE,LOCATION,EXTENSION,SIZE")
+                    .putBoolean("showFileName",false).apply();
+            assertEquals(Set.of(ExplorerDisplay.Field.EXTENSION,ExplorerDisplay.Field.SIZE,ExplorerDisplay.Field.LOCATION),changed.fields());
+            assertEquals(List.of(ExplorerDisplay.Field.LOCATION,ExplorerDisplay.Field.SIZE,ExplorerDisplay.Field.NAME),
+                    changed.visibleFieldOrder(changed.fields()));
+            assertEquals(ExplorerDisplay.Field.NAME,changed.fieldOrder().get(changed.fieldOrder().size()-1));
         }finally{
             base.deleteSharedPreferences(store);
         }

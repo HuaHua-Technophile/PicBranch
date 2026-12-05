@@ -6,7 +6,6 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
-import android.text.TextUtils;
 import android.text.format.Formatter;
 import android.view.Gravity;
 import android.view.View;
@@ -17,6 +16,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
+import dev.picbranch.ExplorerDisplay.Field;
 import dev.picbranch.core.Entry;
 import dev.picbranch.ui.AlbumCover;
 import dev.picbranch.ui.PageWindow;
@@ -77,8 +77,8 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         var selected=display.fields();
         var visible=display.visibleFieldOrder(selected);
         int titleSp=display.titleSp(),detailSp=display.detailSp();
-        boolean overlay=display.thumbnailOverlay(),fileName=display.showFileName();
-        boolean extension=selected.contains(ExplorerDisplay.Field.EXTENSION);
+        boolean overlay=display.thumbnailOverlay(),fileName=selected.contains(Field.NAME);
+        boolean extension=selected.contains(Field.EXTENSION);
         boolean styleChanged=!fields.equals(visible) || this.titleSp!=titleSp || this.detailSp!=detailSp
                 || thumbnailRatio!=ratio || thumbnailSpacing!=spacing || thumbnailOverlay!=overlay
                 || showFileName!=fileName || showExtension!=extension;
@@ -108,15 +108,6 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     private RippleDrawable ripple(int tone,int radius){
         return new RippleDrawable(ColorStateList.valueOf(Appearance.color(host,R.color.pb_ripple)),
                 surface(tone,radius),surface(Color.WHITE,radius));
-    }
-
-    private TextView text(int size,int color){
-        TextView label=new TextView(host);
-        label.setTextSize(size);
-        label.setTextColor(Appearance.color(host,color));
-        label.setSingleLine(true);
-        label.setEllipsize(TextUtils.TruncateAt.END);
-        return label;
     }
 
     private final class Tile extends LinearLayout {
@@ -150,8 +141,9 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     final class Holder extends RecyclerView.ViewHolder {
         private final ImageView icon;
         private final ThumbnailFrame thumbnail;
-        private final LinearLayout labels;
-        private final TextView name,detail,location;
+        private final FrameLayout preview;
+        private final ExplorerCaption labels;
+        private final TextView videoBadge;
         private final ImageButton operations;
         private int appliedTitleSp,appliedDetailSp;
         private DisplayDensity appliedDensity=density;
@@ -173,37 +165,37 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             if(line){
                 thumbnail=null;
-                icon.setBackground(surface(Appearance.color(host,R.color.pb_placeholder),9));
-                icon.setClipToOutline(true);
-                tile.addView(icon,dp(density.thumbnailDp),dp(density.thumbnailDp));
+                preview=new FrameLayout(host);
+                tile.addView(preview,dp(density.thumbnailDp),dp(density.thumbnailDp));
             }else{
                 thumbnail=new ThumbnailFrame();
-                thumbnail.setBackground(surface(Appearance.color(host,R.color.pb_placeholder),9));
-                thumbnail.setClipToOutline(true);
+                preview=thumbnail;
                 tile.addView(thumbnail,-1,-2);
-                thumbnail.addView(icon,new FrameLayout.LayoutParams(-1,-1));
-                layoutGrid(tile);
             }
-            labels=new LinearLayout(host);
-            labels.setOrientation(LinearLayout.VERTICAL);
-            labels.setPaddingRelative(dp(line?density.labelGapDp:2),dp(line?0:5),dp(2),0);
-            labels.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            preview.setBackground(surface(Appearance.color(host,R.color.pb_placeholder),9));
+            preview.setClipToOutline(true);
+            preview.addView(icon,-1,-1);
+            if(!line)layoutGrid(tile);
+            videoBadge=new TextView(host);
+            videoBadge.setText("视频");
+            videoBadge.setTextSize(line?8:10);
+            videoBadge.setTextColor(Color.WHITE);
+            videoBadge.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+            videoBadge.setIncludeFontPadding(false);
+            videoBadge.setSingleLine(true);
+            videoBadge.setPadding(dp(line?3:4),dp(2),dp(line?3:4),dp(2));
+            videoBadge.setBackground(surface(0xdd233037,5));
+            videoBadge.setVisibility(View.GONE);
+            videoBadge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            FrameLayout.LayoutParams badgePosition=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END);
+            badgePosition.setMarginEnd(dp(line?2:5));
+            badgePosition.topMargin=dp(line?2:5);
+            preview.addView(videoBadge,badgePosition);
             appliedTitleSp=textSp(titleSp,line);
             appliedDetailSp=textSp(detailSp,line);
-            name=text(appliedTitleSp,R.color.pb_text);
-            name.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-            if(!line){
-                name.setSingleLine(false);
-                name.setMaxLines(2);
-            }
-            detail=text(appliedDetailSp,R.color.pb_secondary);
-            detail.setSingleLine(false);
-            location=text(appliedDetailSp,R.color.pb_secondary);
-            location.setEllipsize(TextUtils.TruncateAt.MIDDLE);
-            location.setVisibility(View.GONE);
-            labels.addView(name);
-            labels.addView(detail);
-            labels.addView(location);
+            labels=new ExplorerCaption(host,line,appliedTitleSp,appliedDetailSp);
+            labels.setPaddingRelative(dp(line?density.labelGapDp:2),dp(line?0:5),dp(2),0);
+            labels.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
             if(line)tile.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
             else{
                 ((ThumbnailImage)icon).imageChanged=this::updateCaptionTone;
@@ -255,15 +247,13 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             if(overlay){
                 labels.setPaddingRelative(dp(6),dp(4),dp(6),dp(5));
                 updateCaptionTone();
-                detail.setMaxLines(2);
+                labels.setDetailLimit(2);
                 thumbnail.addView(labels,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
+                videoBadge.bringToFront();
             }else{
                 labels.setPaddingRelative(dp(2),dp(5),dp(2),0);
-                name.setTextColor(Appearance.color(host,R.color.pb_text));
-                detail.setTextColor(Appearance.color(host,R.color.pb_secondary));
-                location.setTextColor(Appearance.color(host,R.color.pb_secondary));
-                for(TextView label:new TextView[]{name,detail,location})label.setShadowLayer(0,0,0,Color.TRANSPARENT);
-                detail.setMaxLines(Integer.MAX_VALUE);
+                labels.setTone(false,false);
+                labels.setDetailLimit(Integer.MAX_VALUE);
                 tile.addView(labels,-1,-2);
             }
         }
@@ -273,17 +263,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             boolean overPhoto=imageRequested && icon.getDrawable()!=null && icon.getScaleType()==ImageView.ScaleType.CENTER_CROP;
             if(photoCaption!=null && photoCaption==overPhoto)return;
             photoCaption=overPhoto;
-            if(overPhoto){
-                Appearance.thumbnailLabel(name);
-                Appearance.thumbnailLabel(detail);
-                Appearance.thumbnailLabel(location);
-            }else{
-                int shadow=Appearance.color(host,R.color.pb_placeholder);
-                name.setTextColor(Appearance.color(host,R.color.pb_text));
-                int secondary=Appearance.color(host,R.color.pb_secondary);
-                detail.setTextColor(secondary);location.setTextColor(secondary);
-                for(TextView label:new TextView[]{name,detail,location})label.setShadowLayer(dp(1),0,0,shadow);
-            }
+            labels.setTone(overPhoto,true);
         }
 
         void bind(Entry entry){
@@ -293,9 +273,9 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
                 if(tile.line){
                     layoutRow(tile,density);
                     labels.setPaddingRelative(dp(density.labelGapDp),0,dp(2),0);
-                    ViewGroup.LayoutParams size=icon.getLayoutParams();
+                    ViewGroup.LayoutParams size=preview.getLayoutParams();
                     size.width=dp(density.thumbnailDp);size.height=size.width;
-                    icon.setLayoutParams(size);
+                    preview.setLayoutParams(size);
                 }
             }
             ThumbnailRatio ratio=tile.line?ThumbnailRatio.SQUARE:thumbnailRatio;
@@ -310,30 +290,25 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             itemView.setImportantForAccessibility(entry==null?View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                     :View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
             itemView.setLongClickable(entry!=null && !pickingCover);
+            videoBadge.setVisibility(entry!=null && entry.isVideo()?View.VISIBLE:View.GONE);
             if(operations!=null)operations.setVisibility(entry==null?View.INVISIBLE:View.VISIBLE);
             if(entry==null){
                 imageRequested=false;
-                name.setText("");
-                name.setVisibility(View.GONE);
-                detail.setVisibility(View.GONE);
-                location.setVisibility(View.GONE);
+                labels.clear();
                 itemView.setContentDescription(null);
                 AlbumCover.clear(host,icon);
                 icon.setImageDrawable(null);
                 return;
             }
             int effectiveTitle=textSp(titleSp,tile.line),effectiveDetail=textSp(detailSp,tile.line);
-            if(appliedTitleSp!=effectiveTitle){appliedTitleSp=effectiveTitle;name.setTextSize(effectiveTitle);}
+            if(appliedTitleSp!=effectiveTitle){appliedTitleSp=effectiveTitle;labels.setTitleSize(effectiveTitle);}
             if(appliedDetailSp!=effectiveDetail){
-                appliedDetailSp=effectiveDetail;detail.setTextSize(effectiveDetail);location.setTextSize(effectiveDetail);
+                appliedDetailSp=effectiveDetail;labels.setDetailSize(effectiveDetail);
             }
             String baseLabel=entry.directory?presentation.title(source,entry.id,entry.name):entry.name;
             if(baseLabel==null)baseLabel="";
             String title=entry.directory?baseLabel:fileTitle(baseLabel,extension(entry),showFileName,showExtension);
-            name.setText(title);
-            name.setVisibility(TextUtils.isEmpty(title)?View.GONE:View.VISIBLE);
-            String type=kind(entry);
-            bindMetadata(entry,type,baseLabel);
+            bindMetadata(entry,title,baseLabel);
             if(operations!=null)operations.setContentDescription(baseLabel+"，更多操作");
             String cover=entry.directory?presentation.cover(source,entry.id):null;
             Entry photo=entry.isImage()?entry:cover==null?null:new Entry(cover,"","",false,-1,-1);
@@ -354,45 +329,27 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             updateCaptionTone();
         }
 
-        private void bindMetadata(Entry entry,String type,String name){
-            String relative=showLocations && fields.contains(ExplorerDisplay.Field.LOCATION)?entry.relativeFolder:null;
+        private void bindMetadata(Entry entry,String title,String name){
+            String relative=showLocations && fields.contains(Field.LOCATION)?entry.relativeFolder:null;
             String visibleLocation=relative==null?"":relative.isEmpty()?"当前文件夹":relative;
-            StringJoiner labels=new StringJoiner(" · ");
-            StringBuilder summary=new StringBuilder(name).append('，').append(type);
+            StringJoiner details=new StringJoiner(" · ");
+            StringBuilder summary=new StringBuilder(name).append('，').append(kind(entry));
             if(relative!=null)summary.append("，位置：").append(visibleLocation);
-            boolean pendingLocation=false,announcedDetails=false;
-            for(ExplorerDisplay.Field field:fields){
-                if(field==ExplorerDisplay.Field.LOCATION){
-                    pendingLocation=relative!=null;
-                    continue;
-                }
+            labels.bind(fields,title,field->{
                 String value=switch(field){
-                    case TYPE -> type;
                     case SIZE -> entry.size<0?"":Formatter.formatShortFileSize(host,entry.size);
                     case MODIFIED -> date("修改",entry.modified);
                     case TAKEN -> date("拍摄",entry.taken);
                     case CREATED -> date("创建",entry.created);
                     case ACCESSED -> date("访问",entry.accessed);
                     case CHANGED -> date("属性更改",entry.changed);
-                    case EXTENSION,LOCATION -> "";
+                    case LOCATION -> visibleLocation;
+                    case EXTENSION,NAME -> "";
                 };
-                if(value.isEmpty())continue;
-                // The final path keeps its dedicated ellipsized line. A path moved earlier
-                // follows the chosen order inline, even when some of its neighbors are absent.
-                if(pendingLocation){
-                    labels.add(visibleLocation);
-                    pendingLocation=false;
-                }
-                labels.add(value);
-                if(field!=ExplorerDisplay.Field.TYPE){
-                    summary.append(announcedDetails?" · ":"，").append(value);
-                    announcedDetails=true;
-                }
-            }
-            detail.setText(labels.toString());
-            detail.setVisibility(labels.length()==0?View.GONE:View.VISIBLE);
-            location.setText(pendingLocation?visibleLocation:"");
-            location.setVisibility(pendingLocation?View.VISIBLE:View.GONE);
+                if(field!=Field.LOCATION && !value.isEmpty())details.add(value);
+                return value;
+            });
+            if(details.length()>0)summary.append('，').append(details);
             itemView.setContentDescription(summary.toString());
         }
         private String date(String label,long time){

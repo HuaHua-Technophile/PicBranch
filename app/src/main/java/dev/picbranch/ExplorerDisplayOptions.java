@@ -1,11 +1,7 @@
 package dev.picbranch;
 
 import android.app.AlertDialog;
-import android.graphics.Typeface;
-import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
-import android.text.TextUtils;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -16,7 +12,6 @@ import android.widget.TextView;
 import dev.picbranch.ExplorerDisplay.Field;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.StringJoiner;
 
 /** Edits geometry and metadata display with layout and typography previews. */
 final class ExplorerDisplayOptions {
@@ -26,14 +21,14 @@ final class ExplorerDisplayOptions {
     private final ExplorerDisplay display;
     private final EnumSet<Field> selected=EnumSet.noneOf(Field.class);
     private List<Field> fieldOrder;
-    private TextView sampleName,sampleDetails;
+    private ExplorerCaption sampleLabels;
     private FrameLayout sampleFrame;
-    private LinearLayout sampleTile,sampleLabels;
+    private LinearLayout sampleTile;
     private int titleSize,detailSize,thumbnailColumns;
     private ThumbnailRatio thumbnailRatio;
     private DisplayDensity density;
     private ThumbnailSpacing spacing;
-    private boolean includeVideos,overlay,showFileName;
+    private boolean includeVideos,overlay;
 
     private ExplorerDisplayOptions(BranchActivity host){
         this.host=host;
@@ -48,7 +43,6 @@ final class ExplorerDisplayOptions {
         spacing=display.savedSpacing();
         includeVideos=display.includeVideos();
         overlay=display.thumbnailOverlay();
-        showFileName=display.showFileName();
     }
 
     static AlertDialog show(BranchActivity host,Runnable onChanged){
@@ -65,10 +59,9 @@ final class ExplorerDisplayOptions {
                             && titleSize==display.titleSp() && detailSize==display.detailSp()
                             && includeVideos==display.includeVideos() && thumbnailColumns==display.thumbnailColumns()
                             && density==display.density() && thumbnailRatio==display.thumbnailRatio()
-                            && overlay==display.thumbnailOverlay() && spacing==display.savedSpacing()
-                            && showFileName==display.showFileName())return;
+                            && overlay==display.thumbnailOverlay() && spacing==display.savedSpacing())return;
                     display.save(selected,titleSize,detailSize,includeVideos,thumbnailColumns,density,thumbnailRatio,overlay,spacing,
-                            fieldOrder,showFileName);
+                            fieldOrder);
                     if(onChanged!=null)onChanged.run();
                 }).create();
         dialog.show();
@@ -80,7 +73,6 @@ final class ExplorerDisplayOptions {
             thumbnailRatio=ThumbnailRatio.SQUARE;
             spacing=null;
             includeVideos=ExplorerDisplay.VIDEOS_DEFAULT;overlay=ExplorerDisplay.OVERLAY_DEFAULT;
-            showFileName=true;
             panel.removeAllViews();
             panel.addView(options(),-1,-2);
         });
@@ -108,19 +100,13 @@ final class ExplorerDisplayOptions {
         content.addView(videoScope,new LinearLayout.LayoutParams(-1,-2));
 
         DisplayChoiceRow.heading(content,"展示字段");
-        LinearLayout fileTitle=new LinearLayout(host);
-        var titles=DisplayFieldOptions.addChecks(host,fileTitle,true);
-        titles.first().setText("文件名");
-        titles.first().setChecked(showFileName);
-        titles.first().setOnCheckedChangeListener((view,on)->{showFileName=on;updatePreview();});
-        titles.second().setText(Field.EXTENSION.label());
-        titles.second().setChecked(selected.contains(Field.EXTENSION));
-        titles.second().setOnCheckedChangeListener((view,on)->toggleField(Field.EXTENSION,on));
-        content.addView(fileTitle,-1,-2);
-        TextView coverage=text("勾选显示，按住详情字段的手柄拖动排序。来源未提供的字段会隐藏。",13,R.color.pb_secondary);
+        TextView coverage=text("勾选显示，按住右侧手柄拖动排序。来源未提供的字段会隐藏。",13,R.color.pb_secondary);
         coverage.setPadding(0,0,0,dp(5));
         content.addView(coverage,new LinearLayout.LayoutParams(-1,-2));
-        DisplayFieldOptions<Field> rows=new DisplayFieldOptions<>(host,content,fieldOrder,Field::label,selected::contains,
+        DisplayFieldOptions<Field> rows=new DisplayFieldOptions<>(host,content,fieldOrder,
+                field->new DisplayFieldOptions.FieldText(field.label()),
+                field->field==Field.NAME?new DisplayFieldOptions.Supplement(Field.EXTENSION.label(),
+                        ()->selected.contains(Field.EXTENSION),on->toggleField(Field.EXTENSION,on)):null,selected::contains,
                 this::toggleField,
                 order->{fieldOrder=order;updatePreview();},dp(DisplayChoiceRow.HORIZONTAL_INSET_DP));
         rows.requestFocus();
@@ -147,16 +133,8 @@ final class ExplorerDisplayOptions {
         photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
         sampleFrame.addView(photo,new FrameLayout.LayoutParams(-1,-1));
         sampleTile.addView(sampleFrame,-1,dp(108));
-        sampleLabels=new LinearLayout(host);
-        sampleLabels.setOrientation(LinearLayout.VERTICAL);
+        sampleLabels=new ExplorerCaption(host,false,titleSize,detailSize);
         sampleLabels.setPaddingRelative(dp(5),dp(3),dp(5),dp(4));
-        sampleName=text("",titleSize,R.color.pb_text);
-        sampleName.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-        sampleName.setMaxLines(1);sampleName.setEllipsize(TextUtils.TruncateAt.END);
-        sampleDetails=text("",detailSize,R.color.pb_secondary);
-        sampleDetails.setMaxLines(2);sampleDetails.setEllipsize(TextUtils.TruncateAt.END);
-        sampleLabels.addView(sampleName,-1,-2);
-        sampleLabels.addView(sampleDetails,-1,-2);
         LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(dp(108),-2);
         size.gravity=Gravity.CENTER_HORIZONTAL;
         content.addView(sampleTile,size);
@@ -175,11 +153,9 @@ final class ExplorerDisplayOptions {
     }
 
     private void updatePreview(){
-        String title=ExplorerRows.fileTitle("冬日海岸.webp",".webp",showFileName,selected.contains(Field.EXTENSION));
-        sampleName.setText(title);
-        sampleName.setVisibility(title.isEmpty()?View.GONE:View.VISIBLE);
-        sampleName.setTextSize(TypedValue.COMPLEX_UNIT_SP,ExplorerDisplay.thumbnailTextSp(titleSize));
-        sampleDetails.setTextSize(TypedValue.COMPLEX_UNIT_SP,ExplorerDisplay.thumbnailTextSp(detailSize));
+        String title=ExplorerRows.fileTitle("冬日海岸.webp",".webp",selected.contains(Field.NAME),selected.contains(Field.EXTENSION));
+        sampleLabels.setTitleSize(ExplorerDisplay.thumbnailTextSp(titleSize));
+        sampleLabels.setDetailSize(ExplorerDisplay.thumbnailTextSp(detailSize));
         int height=thumbnailRatio.heightFor(dp(108));
         if(sampleFrame.getLayoutParams().height!=height){
             sampleFrame.getLayoutParams().height=height;
@@ -188,20 +164,13 @@ final class ExplorerDisplayOptions {
         android.view.ViewGroup parent=(android.view.ViewGroup)sampleLabels.getParent();
         if(parent!=(overlay?sampleFrame:sampleTile)){
             if(parent!=null)parent.removeView(sampleLabels);
-            if(overlay){
-                Appearance.thumbnailLabel(sampleName);Appearance.thumbnailLabel(sampleDetails);
-                sampleFrame.addView(sampleLabels,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
-            }else{
-                sampleName.setTextColor(host.ink(R.color.pb_text));
-                sampleDetails.setTextColor(host.ink(R.color.pb_secondary));
-                sampleName.setShadowLayer(0,0,0,Color.TRANSPARENT);sampleDetails.setShadowLayer(0,0,0,Color.TRANSPARENT);
-                sampleTile.addView(sampleLabels,-1,-2);
-            }
+            sampleLabels.setTone(overlay,overlay);
+            sampleLabels.setDetailLimit(overlay?2:Integer.MAX_VALUE);
+            if(overlay)sampleFrame.addView(sampleLabels,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
+            else sampleTile.addView(sampleLabels,-1,-2);
         }
-        StringJoiner details=new StringJoiner(" · ");
-        for(Field field:fieldOrder)if(selected.contains(field))details.add(switch(field){
-            case TYPE -> "图片";
-            case EXTENSION -> throw new IllegalStateException("Extension belongs in the file title");
+        sampleLabels.bind(fieldOrder,title,field->selected.contains(field)?switch(field){
+            case EXTENSION,NAME -> "";
             case SIZE -> "2.4 MB";
             case MODIFIED -> "修改 2026/12/02";
             case TAKEN -> "拍摄 2026/11/28";
@@ -209,9 +178,7 @@ final class ExplorerDisplayOptions {
             case ACCESSED -> "访问 2026/12/03";
             case CHANGED -> "属性更改 2026/12/02";
             case LOCATION -> "海岸 / 冬季";
-        });
-        sampleDetails.setText(details.toString());
-        sampleDetails.setVisibility(details.length()==0?View.GONE:View.VISIBLE);
+        }:"");
     }
 
     private TextView text(String value,int sp,int color){

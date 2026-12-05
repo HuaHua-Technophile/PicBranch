@@ -266,12 +266,12 @@ public final class ExplorerNavigationTest {
         ThumbnailSpacing priorSpacing=display.savedSpacing();
         List<ExplorerDisplay.Field> priorOrder=display.fieldOrder();
         List<ExplorerDisplay.Field> initialOrder=DisplayFieldOrder.decode(ExplorerDisplay.DEFAULT_FIELD_ORDER,
-                "TYPE,MODIFIED,LOCATION");
+                "MODIFIED,LOCATION,NAME");
         String sub="slice";
         byte[] png=UiImageFixture.png(0xff408560,120,80);
         UiImageFixture.install(ctx,key,new AtomicReference<>(png));
         new Prefs(ctx).setExplorerGrid("list");
-        display.save(Set.of(ExplorerDisplay.Field.EXTENSION,ExplorerDisplay.Field.MODIFIED,ExplorerDisplay.Field.CREATED,
+        display.save(Set.of(ExplorerDisplay.Field.NAME,ExplorerDisplay.Field.EXTENSION,ExplorerDisplay.Field.MODIFIED,ExplorerDisplay.Field.CREATED,
                 ExplorerDisplay.Field.TAKEN,ExplorerDisplay.Field.LOCATION),
                 18,14,false,3,DisplayDensity.STANDARD,ThumbnailRatio.SQUARE,true,null,initialOrder);
         try(Index db=new Index(ctx)){
@@ -304,6 +304,8 @@ public final class ExplorerNavigationTest {
                         assertFalse(description.contains("拍摄 "));
                         TextView name=(TextView)find(note,v->v instanceof TextView text && "说明.txt".contentEquals(text.getText()));
                         assertNotNull(name);
+                        assertNull(fileLabel(note,"文本文档"));
+                        assertTrue(metadataBeforeName(note,name));
                         assertEquals(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,18,a.getResources().getDisplayMetrics()),
                                 name.getTextSize(),.5f);
                         assertTrue(note.performClick());
@@ -314,14 +316,14 @@ public final class ExplorerNavigationTest {
                     await(screen,"默认遍历仅列图片",a->recycler(a).getAdapter().getItemCount()==1 &&
                             action(a,"风景.png，图片")!=null && action(a,"短片.mp4，视频")==null && action(a,"说明.txt，文本文档")==null);
                     screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
-                    moveLocationUp(screen);
+                    moveFieldUp(screen,"所在目录");
                     screen.onActivity(a->assertTrue(dialogText("取消").performClick()));
                     await(screen,"取消字段排序",a->dialogText("应用")==null);
                     assertEquals(initialOrder,display.fieldOrder());
                     screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
                     await(screen,"遍历显示设置可编辑",a->dialogText("画册显示视频") instanceof Switch &&
                             dialogText("应用")!=null && dialogText("4 列")!=null && dialogText("紧凑")!=null);
-                    moveLocationUp(screen);
+                    moveFieldUp(screen,"所在目录");
                     screen.onActivity(a->{
                         Switch videos=(Switch)dialogText("画册显示视频");
                         assertFalse(videos.isChecked());videos.setChecked(true);
@@ -339,7 +341,7 @@ public final class ExplorerNavigationTest {
                     await(screen,"开启后同一范围混显视频",a->recycler(a).getAdapter().getItemCount()==3 &&
                             action(a,"遍历媒体")!=null && action(a,"短片.mp4，视频，位置：当前文件夹")!=null &&
                             action(a,"深层.mp4，视频，位置：子目录")!=null && action(a,"说明.txt，文本文档")==null);
-                    assertEquals(ExplorerDisplay.Field.LOCATION,display.fieldOrder().get(1));
+                    assertEquals(ExplorerDisplay.Field.LOCATION,display.fieldOrder().get(0));
                     screen.onActivity(a->{
                         View video=action(a,"深层.mp4，视频，位置：子目录");
                         assertNotNull("路径按保存顺序插入图文详情",find(video,v->v instanceof TextView text &&
@@ -360,6 +362,15 @@ public final class ExplorerNavigationTest {
                     screen.onActivity(a->assertTrue(action(a,"切换为缩略图").performClick()));
                     await(screen,"四列缩略图按 3:4 显示",a->((GridLayoutManager)recycler(a).getLayoutManager()).getSpanCount()==4
                             && hasThumbnailRatio(a,ThumbnailRatio.CLASSIC) && gridStyle(a,"风景.png",ThumbnailSpacing.NONE,16));
+                    screen.onActivity(a->{
+                        View video=action(a,"短片.mp4，视频"),photo=action(a,"风景.png，图片");
+                        TextView badge=fileLabel(video,"视频");
+                        assertNotNull(badge);
+                        assertTrue(badge.isShown());
+                        var params=(FrameLayout.LayoutParams)badge.getLayoutParams();
+                        assertEquals(android.view.Gravity.TOP|android.view.Gravity.END,params.gravity);
+                        assertNull(fileLabel(photo,"视频"));
+                    });
                     screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
                     await(screen,"可调整缩略图比例",a->dialogText("2:3")!=null && dialogText("应用")!=null);
                     screen.onActivity(a->{
@@ -378,6 +389,9 @@ public final class ExplorerNavigationTest {
                     await(screen,"缩略图叠字位于图片框内",a->onThumbnail(a,"风景.png","风景.png"));
                     screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
                     await(screen,"可关闭叠字",a->dialogText("文字叠在缩略图上") instanceof Switch);
+                    moveFieldUp(screen,"文件名");
+                    showFieldRows(screen);
+                    await(screen,"文件名和扩展名同一可排序行",a->dialogText("文件名")!=null && dialogText("扩展名")!=null);
                     screen.onActivity(a->{
                         var name=(android.widget.CheckBox)dialogText("文件名");
                         var suffix=(android.widget.CheckBox)dialogText("扩展名");
@@ -386,12 +400,22 @@ public final class ExplorerNavigationTest {
                         assertTrue(suffix.isChecked());
                         suffix.performClick();
                         assertFalse(suffix.isChecked());
+                    });
+                    showFieldHeader(screen);
+                    screen.onActivity(a->{
                         ((Switch)dialogText("文字叠在缩略图上")).setChecked(false);
                         ((android.widget.RadioButton)dialogText("极窄")).performClick();
                         assertTrue(dialogText("应用").performClick());
                     });
                     await(screen,"关闭后文件名回到图片下方并保留自选间距",a->!onThumbnail(a,"风景.png","风景") &&
                             hasThumbnailRatio(a,ThumbnailRatio.PORTRAIT) && gridStyle(a,"风景",ThumbnailSpacing.EXTRA_NARROW,16));
+                    screen.onActivity(a->{
+                        View photo=action(a,"风景.png，图片");
+                        TextView title=fileLabel(photo,"风景");
+                        assertNotNull(title);
+                        assertFalse(metadataBeforeName(photo,title));
+                    });
+                    assertEquals(ExplorerDisplay.Field.NAME,display.fieldOrder().get(1));
                     screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
                     await(screen,"资源管理器提供当前面板重置",a->dialogText(SettingsDefaults.LABEL)!=null);
                     screen.onActivity(a->assertTrue(dialogText(SettingsDefaults.LABEL).performClick()));
@@ -417,27 +441,44 @@ public final class ExplorerNavigationTest {
         }finally{display.save(priorFields,priorTitle,priorDetails,priorVideos,priorColumns,priorDensity,priorRatio,priorOverlay,priorSpacing,priorOrder);}
     }
 
-    private static void moveLocationUp(ActivityScenario<ExplorerActivity> screen){
+    private static void showFieldRows(ActivityScenario<ExplorerActivity> screen){
         await(screen,"显示共享字段排序控件",a->dialogView(v->v instanceof DisplayFieldOptions<?>)!=null);
+        scrollFields(screen,1);
+    }
+
+    private static void showFieldHeader(ActivityScenario<ExplorerActivity> screen){
+        scrollFields(screen,0);
+        await(screen,"排序后回到显示设置顶部",a->dialogText("画册显示视频")!=null);
+    }
+
+    private static void scrollFields(ActivityScenario<ExplorerActivity> screen,int position){
         screen.onActivity(a->{
             RecyclerView fields=(RecyclerView)dialogView(v->v instanceof DisplayFieldOptions<?>);
-            ((LinearLayoutManager)fields.getLayoutManager()).scrollToPositionWithOffset(1,0);
+            ((LinearLayoutManager)fields.getLayoutManager()).scrollToPositionWithOffset(position,0);
         });
-        await(screen,"所在目录排序手柄",a->dialogView(v->"所在目录，排序".equals(v.getContentDescription()))!=null);
-        screen.onActivity(a->assertTrue(dialogView(v->"所在目录，排序".equals(v.getContentDescription())).performClick()));
-        await(screen,"打开所在目录排序菜单",a->dialogText("所在目录排序")!=null && dialogText("上移")!=null);
+    }
+
+    private static void moveFieldUp(ActivityScenario<ExplorerActivity> screen,String field){
+        showFieldRows(screen);
+        Predicate<View> handle=v->(field+"，排序").equals(v.getContentDescription());
+        await(screen,field+"排序手柄",a->dialogView(handle)!=null);
+        screen.onActivity(a->assertTrue(dialogView(handle).performClick()));
+        await(screen,"打开"+field+"排序菜单",a->dialogText(field+"排序")!=null && dialogText("上移")!=null);
         screen.onActivity(a->{
             View option=dialogText("上移");
             ListView choices=(ListView)option.getParent();
             int index=choices.getPositionForView(option);
             assertTrue(choices.performItemClick(option,index,choices.getItemIdAtPosition(index)));
         });
-        await(screen,"字段移动后返回设置",a->dialogText("所在目录排序")==null);
-        screen.onActivity(a->{
-            RecyclerView fields=(RecyclerView)dialogView(v->v instanceof DisplayFieldOptions<?>);
-            ((LinearLayoutManager)fields.getLayoutManager()).scrollToPositionWithOffset(0,0);
-        });
-        await(screen,"排序后回到显示设置顶部",a->dialogText("画册显示视频")!=null);
+        await(screen,"字段移动后返回设置",a->dialogText(field+"排序")==null);
+        showFieldHeader(screen);
+    }
+
+    private static boolean metadataBeforeName(View tile,TextView name){
+        View metadata=find(tile,v->v instanceof TextView text && text.getText().toString().contains("修改 "));
+        assertNotNull(metadata);
+        ViewGroup labels=(ViewGroup)name.getParent();
+        return labels.indexOfChild(metadata)<labels.indexOfChild(name);
     }
 
     private static boolean onThumbnail(ExplorerActivity activity,String filename,String caption){
@@ -475,7 +516,7 @@ public final class ExplorerNavigationTest {
     }
 
     private static TextView fileLabel(View tile,String filename){
-        return (TextView)find(tile,v->v instanceof TextView text && filename.contentEquals(text.getText()));
+        return (TextView)find(tile,v->v instanceof TextView text && v.isShown() && filename.contentEquals(text.getText()));
     }
 
     private static boolean textSizeIs(TextView label,int sp){
@@ -496,7 +537,7 @@ public final class ExplorerNavigationTest {
         ExplorerDisplay display=new ExplorerDisplay(ctx);
         Set<ExplorerDisplay.Field> fields=display.fields();
         boolean videos=display.includeVideos();
-        display.save(Set.of(ExplorerDisplay.Field.TYPE,ExplorerDisplay.Field.LOCATION),
+        display.save(Set.of(ExplorerDisplay.Field.NAME,ExplorerDisplay.Field.LOCATION),
                 display.titleSp(),display.detailSp(),false);
         String child="guide";
         byte[] png=UiImageFixture.png(0xff408560,120,80);

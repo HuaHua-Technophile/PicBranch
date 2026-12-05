@@ -61,4 +61,4 @@
 
 [文件夹网格](media/explorer.webp) · [2:3 缩略图](media/explorer-portrait.webp) · [详情列表](media/explorer-details.webp) · [遍历图片](media/explorer-traversal.webp) · [混合媒体](media/explorer-media.webp) · [首页图示](media/thumbnail-options-home.webp) · [资源管理器图示](media/explorer-settings.webp) · [1.5× 视频](media/video.webp)
 
-两级设置复用版已在红米 K80 Pro 用公开样片核验。首页点选字号后相册名称随之更新。资源管理器把文件大小拖到文件类型前，应用后按该顺序显示。取消再次修改的字号后，已应用的字号和字段顺序继续生效。[首页字号](media/home-font-presets.webp) · [资源管理器字号](media/explorer-font-presets.webp) · [字段拖拽排序](media/explorer-field-order.webp)
+两级设置复用版已在红米 K80 Pro 用演示数据核验。首页点选字号后相册名称随之更新。资源管理器将「文件名 / 扩展名」整组拖到首行，应用后文件名出现在详情上方。默认时这组字段位于末尾，视频缩略图右上角显示「视频」。[首页字号](media/home-font-presets.webp) · [资源管理器字号](media/explorer-font-presets.webp) · [字段设置](media/explorer-field-order.webp)
