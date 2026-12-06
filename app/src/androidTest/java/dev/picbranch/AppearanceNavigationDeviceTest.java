@@ -24,6 +24,7 @@ import android.widget.ImageView;
 import android.widget.RadioButton;
 import android.widget.Switch;
 import android.widget.TextView;
+import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.filters.SdkSuppress;
@@ -476,23 +477,92 @@ public final class AppearanceNavigationDeviceTest {
                 View header=frame(a).header;
                 return description(dock(a),"系统相册").isSelected() &&
                         Arrays.equals(positions[0],toolbarCenters(header)) &&
-                        Arrays.stream(SHELF_ACTIONS).allMatch(label->shown(header,label)) &&
+                        header.findViewById(R.id.pb_home_view_toggle).isShown() &&
+                        shown(header,"首页排序") && shown(header,"显示设置") &&
                         !shown(header,"添加连接") && !shown(header,"按图片") &&
                         !shown(header,"按相册") && !shown(header,"清除看图历史");
             });
         }
     }
-    private static final String[] SHELF_ACTIONS={"缩略图画册","相册列表","首页排序","显示设置"};
+
+    @Test public void narrowHomeToolbarUsesOneViewControlAndKeepsSearchReachable() throws Exception{
+        Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        DeviceUi.foreground();
+        try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(intent(app,MainActivity.class))){
+            screen.onActivity(a->a.selectTab(HomeNavigation.CUSTOM));
+            await(screen,"自定义相册工具栏",a->frame(a).isLaidOut()
+                    && shown(frame(a).header,a.getString(R.string.pb_home_add_source)));
+            screen.onActivity(a->{
+                LibraryFrame frame=frame(a);
+                View header=frame.header;
+                View mode=header.findViewById(R.id.pb_home_view_toggle);
+                View list=separateListButton(header);
+                String thumbnails=a.getString(R.string.pb_home_thumbnails);
+                String folders=a.getString(R.string.pb_home_album_list);
+                String search=a.getString(R.string.pb_action_search);
+                assertNotNull(list);
+                assertNotNull(mode);
+
+                layoutLibraryAtWidth(frame,560);
+                assertTrue(mode.isShown() && list.isShown());
+                assertEquals(thumbnails,mode.getContentDescription());
+                layoutLibraryAtWidth(frame,320);
+                assertTrue(mode.isShown());
+                assertFalse("Compact mode uses one view button",list.isShown());
+                assertEquals(thumbnails,ViewCompat.getStateDescription(mode));
+                assertEquals(folders,mode.getContentDescription());
+                assertToolbarTarget(header,mode);
+                assertToolbarTarget(header,description(header,search));
+                assertTrue(mode.performClick());
+                assertEquals("directories",new Prefs(a).home());
+                assertEquals(folders,ViewCompat.getStateDescription(mode));
+                assertEquals(thumbnails,mode.getContentDescription());
+
+                layoutLibraryAtWidth(frame,560);
+                assertTrue("Both view buttons return with the same current mode",mode.isShown() && list.isShown());
+                assertTrue(list.isSelected());
+                frame.requestLayout();
+            });
+        }
+    }
+
+    private static void layoutLibraryAtWidth(LibraryFrame frame,int dp){
+        int width=Math.round(dp*frame.getResources().getDisplayMetrics().density);
+        int height=frame.getHeight();
+        frame.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height,View.MeasureSpec.EXACTLY));
+        frame.layout(0,0,width,height);
+    }
+
+    private static void assertToolbarTarget(View header,View target){
+        assertNotNull(target);
+        assertTrue(target.isShown() && target.isEnabled() && target.isClickable());
+        int minimum=Math.round(48*header.getResources().getDisplayMetrics().density);
+        assertTrue(target.getWidth()>=minimum && target.getHeight()>=minimum);
+        assertTrue(target.getLeft()>=0 && target.getRight()<=header.getWidth());
+    }
 
     private static int[] toolbarCenters(View header){
-        int[] centers=new int[SHELF_ACTIONS.length];
+        List<View> buttons=new ArrayList<>();
+        buttons.add(header.findViewById(R.id.pb_home_view_toggle));
+        View list=separateListButton(header);
+        if(list!=null && list.isShown())buttons.add(list);
+        buttons.add(description(header,"首页排序"));
+        buttons.add(description(header,"显示设置"));
+        int[] centers=new int[buttons.size()];
         int[] xy=new int[2];
-        for(int i=0;i<SHELF_ACTIONS.length;i++){
-            View action=description(header,SHELF_ACTIONS[i]);
+        for(int i=0;i<buttons.size();i++){
+            View action=buttons.get(i);
             action.getLocationInWindow(xy);
             centers[i]=xy[0]+action.getWidth()/2;
         }
         return centers;
+    }
+
+    private static View separateListButton(View header){
+        String label=header.getContext().getString(R.string.pb_home_album_list);
+        return find(header,view->view instanceof ImageButton && view.getId()!=R.id.pb_home_view_toggle
+                && label.equals(view.getContentDescription()));
     }
     private static boolean shown(View root,String label){
         View view=description(root,label);

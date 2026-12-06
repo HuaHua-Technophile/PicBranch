@@ -3,6 +3,7 @@
     <string name="pb_app_name">PicBranch</string>
     <string name="pb_app_preview_name">PicBranch Бета</string>
     <string name="pb_action_cancel">Отмена</string>
+    <string name="pb_action_more">Другие действия</string>
     <string name="pb_action_ok">ОК</string>
     <string name="pb_action_confirm">Подтвердить</string>
     <string name="pb_action_back">Назад</string>
@@ -10,7 +11,7 @@
     <string name="pb_action_reset">Сбросить настройки</string>
     <string name="pb_action_save">Сохранить</string>
     <string name="pb_language_title">Язык приложения</string>
-    <string name="pb_language_system">Как в системе</string>
+    <string name="pb_language_system">Система</string>
     <string name="pb_language_aliases">язык локаль сменить переключить перевод</string>
     <string name="pb_home_system">Системные альбомы</string>
     <string name="pb_home_custom">Пользовательские альбомы</string>

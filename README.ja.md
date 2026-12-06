@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>最新のテスト版をダウンロード</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">安定版をダウンロード</a><br>
-  <a href="https://huahua-technophile.github.io/PicBranch/ja/">プロジェクトサイト</a> · <a href="docs/release-2.9.3.md">2.9.3 の更新内容</a>
+  <a href="https://huahua-technophile.github.io/PicBranch/ja/">プロジェクトサイト</a> · <a href="docs/release-2.10.md">2.10 の更新内容</a>
   <br><a href="#browse-across-folders">サブフォルダーもまとめて閲覧</a> · <a href="#device-preview">実機スクリーンショット</a> · <a href="#app-language">アプリの言語</a> · <a href="#browsing-settings">閲覧と設定ガイド</a>
 </p>
 
@@ -68,7 +68,7 @@ Redmi K80 Pro のライトテーマで撮影。画像を開くと元の解像度
 
 ## 🌐 アプリの言語
 
-**設定 → アプリの言語** で 7 言語から選ぶか、**システム設定** を選択します。画面とアプリ内のメッセージには選んだ言語が適用されます。 Android 13 以降では、Android のアプリ設定から PicBranch の言語を変更することもできます。
+**設定** の一番下にある **アプリの言語** で 7 言語から選ぶか、**システム** を選択します。画面とアプリ内のメッセージには選んだ言語が適用されます。 Android 13 以降では、Android のアプリ設定から PicBranch の言語を変更することもできます。
 
 <a name="browsing-settings"></a>
 
@@ -102,7 +102,7 @@ Redmi K80 Pro のライトテーマで撮影。画像を開くと元の解像度
 Android 8.0 以上に対応しています。APK と対応する `.sha256` ファイルをダウンロードし、SHA‑256 チェックサムを照合してからインストールしてください。安定版は上書き更新でき、テスト版は別の設定と閲覧履歴を持ちます。 写真を削除すると、保存先にある元のファイルが削除されます。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.9.3.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.10.apk
 ```
 
 ## 🧪 テスト版と開発資料

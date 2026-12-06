@@ -92,6 +92,10 @@ public class SettingsSearchCatalogTest {
 
     @Test public void readerAndRenderingResultsUseTheirCanonicalControl(){
         assertEquals(Panel.READER,only("双击操作").panel());
+        Entry singleTap=only("点按两侧翻页");
+        assertEquals(Panel.READER,singleTap.panel());
+        assertEquals("单击分区",singleTap.anchor());
+        assertTrue(results("上下翻页").contains(singleTap));
         assertEquals("缩放采样",only("ＬＡＮＣＺＯＳ").anchor());
         assertEquals("透明区域",only("棋盘格").anchor());
         assertEquals(Panel.ADJUSTMENTS,only("对比度").panel());

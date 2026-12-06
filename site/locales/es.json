@@ -51,7 +51,7 @@
     ],
     "language": [
       "Idioma de la aplicación",
-      "Cambia el idioma en la parte superior de Configuración.",
+      "Cambia el idioma en la parte inferior de Configuración.",
       "Ajustes de idioma de la aplicación con el español seleccionado"
     ]
   },
@@ -65,7 +65,7 @@
   "reader_image_title": "Imagen y vídeo",
   "reader_image_body": "Ajusta los colores o invierte la imagen horizontal o verticalmente. Reproduce vídeos en carpetas accesibles y cambia su velocidad.",
   "language_title": "Siete idiomas para la aplicación",
-  "language_intro": "Elige el idioma en la parte superior de Configuración o usa el idioma del sistema Android.",
+  "language_intro": "Elige el idioma en la parte inferior de Configuración o usa el idioma del sistema Android.",
   "readme_link": "Leer el README en español",
   "download_intro": "Para Android 8.0 y versiones posteriores. La versión de prueba se instala por separado, con sus propios ajustes e historial de lectura.",
   "verify_title": "Verifica el instalador",

@@ -40,6 +40,11 @@ public final class ReaderSettings {
     public static AlertDialog show(Activity host,ReaderOptions prefs,Runnable changed) {
         return new ReaderSettings(host,prefs,changed).open();
     }
+    public static AlertDialog singleTapChoice(Activity host,ReaderOptions prefs,Runnable changed){
+        TapChoice choice=new TapChoice(host,prefs,true,changed);
+        return DialogChoice.create(host,choice.title(),ReaderTapLayout.labels(),choice.selected(),choice.defaultIndex(),
+                choice::apply,choice::preview);
+    }
     private int dp(int n) {return Math.round(n*host.getResources().getDisplayMetrics().density);}
     private int space(int n){return UiSpacing.pxFor(host,n);}
     private AlertDialog open() {
@@ -72,10 +77,8 @@ public final class ReaderSettings {
         label(text(R.string.pb_reader_keep_history_hint),12);
         toggle(text(R.string.pb_settings_allow_sleep),"sleep",p.flag("sleep",true));
         section(text(R.string.pb_settings_touch),R.drawable.ic_settings_touch);
-        String[] names={text(R.string.pb_settings_tap_sides),text(R.string.pb_settings_tap_forward),text(R.string.pb_settings_tap_reverse),text(R.string.pb_settings_tap_vertical),text(R.string.pb_settings_tap_toolbar),text(R.string.pb_settings_tap_zoom),text(R.string.pb_settings_next_image),text(R.string.pb_settings_previous_image),text(R.string.pb_settings_do_nothing)};
-        String[] codes={"sides","forward","reverse","vertical","tools","zoom","next","prev","none"};
-        pick(text(R.string.pb_settings_single_tap_regions),"single",names,codes,p.single(),0);
-        pick(text(R.string.pb_settings_double_tap),"double",names,codes,p.twice(),5);
+        addTapChoice(true);
+        addTapChoice(false);
         section(text(R.string.pb_settings_slideshow),R.drawable.ic_display_video);
         input(text(R.string.pb_settings_seconds_per_picture),Integer.toString(p.seconds()),true,text(R.string.pb_reader_apply_interval),"300",field->{
             try{
@@ -145,10 +148,23 @@ public final class ReaderSettings {
         sw.setOnCheckedChangeListener((b,v)->{p.put(key,v);changed.run();});
         return sw;
     }
-    private void pick(String title,String key,String[] names,String[] codes,String current,int defaultIndex) {
-        int idx=Math.max(0,Arrays.asList(codes).indexOf(current));
-        choices(title,names,idx,defaultIndex,i->{p.put(key,codes[i]);changed.run();},
-                i->SettingsIllustrations.readerTap(host,ReaderTapLayout.of(codes[i])));
+    private void addTapChoice(boolean single){
+        TapChoice choice=new TapChoice(host,p,single,changed);
+        choices(choice.title(),ReaderTapLayout.labels(),choice.selected(),choice.defaultIndex(),choice::apply,choice::preview);
+    }
+
+    private record TapChoice(Activity host,ReaderOptions options,boolean single,Runnable changed){
+        String title(){return text(single?R.string.pb_settings_single_tap_regions:R.string.pb_settings_double_tap);}
+        String current(){return single?options.single():options.twice();}
+        int selected(){return ReaderTapLayout.of(current()).ordinal();}
+        int defaultIndex(){return (single?ReaderTapLayout.SIDES:ReaderTapLayout.ZOOM).ordinal();}
+        void apply(int index){
+            String key=ReaderTapLayout.at(index).key();
+            if(key.equals(current()))return;
+            options.put(single?"single":"double",key);
+            changed.run();
+        }
+        Drawable preview(int index){return SettingsIllustrations.readerTap(host,ReaderTapLayout.at(index));}
     }
     private void inline(String title,String key,String[] names,String[] codes,String current,IntFunction<Drawable> previews){
         int index=Math.max(0,Arrays.asList(codes).indexOf(current));

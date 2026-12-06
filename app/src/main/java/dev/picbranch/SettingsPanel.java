@@ -38,6 +38,8 @@ import dev.picbranch.SettingsSearchCatalog.Entry;
 import dev.picbranch.SettingsSearchCatalog.Mode;
 import dev.picbranch.SettingsSearchCatalog.Panel;
 import dev.picbranch.ui.ReaderOptions;
+import dev.picbranch.ui.ReaderSettings;
+import dev.picbranch.ui.ReaderTapLayout;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -62,6 +64,7 @@ final class SettingsPanel extends ScrollView {
     private final BranchActivity host;
     private final UiSpacing spacing;
     private final Prefs prefs;
+    private final ReaderOptions readerOptions;
     private final ExplorerDisplay explorerDisplay;
     private final RenderOptions renderOptions;
     private final SettingsSearchState searchState;
@@ -85,6 +88,7 @@ final class SettingsPanel extends ScrollView {
     private Integer restoredSearchScroll;
     private Integer queryScroll;
     private static final String DEFAULT_ZOOM_CHOICE="defaultZoom";
+    private static final String SINGLE_TAP_CHOICE="singleTap";
     private String openChoice;
     private String openDestination;
     private View reopen;
@@ -97,8 +101,7 @@ final class SettingsPanel extends ScrollView {
     private final java.util.concurrent.ExecutorService fontIo=java.util.concurrent.Executors.newSingleThreadExecutor();
     private LinearLayout fontOptions;
     private RadioGroup fontChoices;
-    private Switch tapShortcut;
-    private boolean syncingShortcut;
+    private TextView singleTapValue;
     private static final int FONT_FILE=131;
     private static final int BACKGROUND_PHOTO=132;
     private static final int BACKGROUND_TITLE=R.string.pb_settings_custom_background;
@@ -137,9 +140,10 @@ final class SettingsPanel extends ScrollView {
         this.host=host;
         spacing=UiSpacing.get(host);
         prefs=new Prefs(host);
+        readerOptions=new ReaderOptions(host);
         explorerDisplay=new ExplorerDisplay(host);
         renderOptions=new RenderOptions(host);
-        destinations=new SettingsDestinations(host,prefs,renderOptions,homeChanged,this::syncShortcut,this::updateAdjustmentsSummary);
+        destinations=new SettingsDestinations(host,prefs,renderOptions,homeChanged,this::updateSingleTapSummary,this::updateAdjustmentsSummary);
         searchState=new SettingsSearchState(host);
         background=App.get(host).homeBackground();
         restoredScroll=state==null?0:state.getInt("scroll");
@@ -155,9 +159,6 @@ final class SettingsPanel extends ScrollView {
         searchResults.setVisibility(GONE);
         body.addView(searchResults,MATCH,WRAP);
         String restore=state==null ? null : state.getString("choice");
-        currentSection=new Section(null);
-        sections.add(currentSection);
-        addAppLanguage();
         section(text(R.string.pb_settings_theme_and_background),R.drawable.ic_settings_appearance);
         addThemeModes();
         addThemeColors();
@@ -177,11 +178,7 @@ final class SettingsPanel extends ScrollView {
                 prefs::orientation,prefs::setOrientation,
                 new int[]{R.drawable.ic_orientation_follow,R.drawable.ic_orientation_landscape,R.drawable.ic_orientation_portrait},
                 text(R.string.pb_settings_follow_system),text(R.string.pb_settings_alias_portrait),text(R.string.pb_settings_alias_landscape));
-        ReaderOptions navigation=new ReaderOptions(host);
-        tapShortcut=toggle(text(R.string.pb_settings_tap_sides_shortcut),"sides".equals(navigation.single()),v->{
-            if(syncingShortcut)return;
-            prefs.setTapTurn(v);navigation.put("single",v?"sides":"tools");
-        });
+        addSingleTapShortcut(restore);
         toggle(text(R.string.pb_settings_remember_rotation),prefs.rememberRotation(),prefs::setRememberRotation);
         adjustmentsValue=subtitle("");
         LinearLayout line=summaryRow(panelTitle(Panel.ADJUSTMENTS),adjustmentsValue);
@@ -209,6 +206,9 @@ final class SettingsPanel extends ScrollView {
         reset.addView(panelChevron());
         searchable(reset,text(RESET_APP),SettingsDefaults.label(),text(R.string.pb_settings_alias_restore_settings),text(R.string.pb_settings_alias_reset_short),text(R.string.pb_settings_alias_global_settings));
         reset.setOnClickListener(v->confirmReset());
+        currentSection=new Section(null);
+        sections.add(currentSection);
+        addAppLanguage();
         noMatches=label(host,text(R.string.pb_settings_no_matches),14,R.color.pb_secondary);
         noMatches.setPadding(space(12),space(13),space(12),space(13));
         noMatches.setBackground(GlassPane.panel(noMatches,12));
@@ -409,7 +409,7 @@ final class SettingsPanel extends ScrollView {
         activeDialog=dialog;
         dialog.setOnDismissListener(closed->{
             onPanelDismissed(dialog);
-            syncShortcut();
+            updateSingleTapSummary();
             updateSearchResults();
             restoreResultFocus(returnFocus);
         });
@@ -478,11 +478,9 @@ final class SettingsPanel extends ScrollView {
     }
 
     private int ink(int color){return Appearance.color(host,color);}
-    private void syncShortcut(){
-        if(tapShortcut==null)return;
-        syncingShortcut=true;
-        try{tapShortcut.setChecked("sides".equals(new ReaderOptions(host).single()));}
-        finally{syncingShortcut=false;}
+    private void updateSingleTapSummary(){
+        String value=ReaderTapLayout.of(readerOptions.single()).label();
+        if(!value.contentEquals(singleTapValue.getText()))singleTapValue.setText(value);
     }
 
     private void confirmReset(){
@@ -655,14 +653,17 @@ final class SettingsPanel extends ScrollView {
         String[] labels=AppLanguage.AUTONYMS.clone();
         labels[0]=text(R.string.pb_language_system);
         LinearLayout card=inlineCard(INLINE_CARD_VERTICAL_INSET_DP);
+        card.setPaddingRelative(space(8),card.getPaddingTop(),space(8),card.getPaddingBottom());
+        ((LinearLayout.LayoutParams)card.getLayoutParams()).topMargin=space(12);
         List<String> codes=Arrays.asList(AppLanguage.TAGS);
         Supplier<String> selected=()->AppLanguage.selectedOption(host);
-        RadioGroup options=InlineChoice.add(card,title,labels,codes.indexOf(selected.get()),null);
+        RadioGroup options=InlineChoice.addCompactGrid(card,title,labels,codes.indexOf(selected.get()));
         SettingsIcons.action((TextView)card.getChildAt(0),R.drawable.ic_settings_language);
         bindInlineChoices(options,title,codes,labels,selected,value->{
             if(AppLanguage.set(host,value) && android.os.Build.VERSION.SDK_INT<33)host.recreate();
         });
-        searchable(card,title,choiceKeywords(labels,new String[]{text(R.string.pb_language_aliases)}));
+        searchable(card,title,choiceKeywords(labels,new String[]{text(R.string.pb_language_aliases),
+                text(R.string.pb_settings_follow_system)}));
     }
 
     private void addThemeModes(){
@@ -881,6 +882,19 @@ final class SettingsPanel extends ScrollView {
     private void refreshInlineChoices(){
         for(Runnable update:inlineUpdates)update.run();
         updateSearchResults();
+    }
+
+    private void addSingleTapShortcut(String restore){
+        TextView title=label(host,text(R.string.pb_settings_single_tap_regions),16,R.color.pb_text);
+        SettingsIcons.action(title,R.drawable.ic_settings_touch);
+        singleTapValue=subtitle("");
+        LinearLayout line=summaryRow(title,singleTapValue);
+        updateSingleTapSummary();
+        inlineUpdates.add(this::updateSingleTapSummary);
+        line.setOnClickListener(v->showChoice(SINGLE_TAP_CHOICE,
+                ReaderSettings.singleTapChoice(host,readerOptions,this::updateSingleTapSummary)));
+        panelRows.add(settingSlot(line));
+        if(SINGLE_TAP_CHOICE.equals(restore))reopen=line;
     }
 
     private void defaultZoom(String restore){

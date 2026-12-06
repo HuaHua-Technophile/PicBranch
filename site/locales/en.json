@@ -51,7 +51,7 @@
     ],
     "language": [
       "App language",
-      "Change the language at the top of Settings.",
+      "Change the language at the bottom of Settings.",
       "App language settings with English selected"
     ]
   },
@@ -65,7 +65,7 @@
   "reader_image_title": "Images and video",
   "reader_image_body": "Adjust colors or flip the image. Play videos in folders the app can access and change playback speed.",
   "language_title": "Seven app languages",
-  "language_intro": "Choose an app language at the top of Settings, or follow the Android system language.",
+  "language_intro": "Choose an app language at the bottom of Settings, or follow the Android system language.",
   "readme_link": "Read the English README",
   "download_intro": "For Android 8.0 and later. The rolling preview installs separately, with its own settings and reading history.",
   "verify_title": "Verify the installer",

@@ -22,6 +22,8 @@ import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SdkSuppress;
 import dev.picbranch.core.Entry;
+import dev.picbranch.ui.ReaderOptions;
+import dev.picbranch.ui.ReaderTapLayout;
 import dev.picbranch.ui.VideoActivity;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -277,21 +279,16 @@ public class SettingsDeviceTest {
         Context c=ApplicationProvider.getApplicationContext();
         Prefs p=new Prefs(c);
         int priorThreads=p.scanThreads(); String priorFit=p.fit();
-        boolean priorTap=p.tapTurn(), negative=p.negative(), mono=p.monochrome();
+        boolean negative=p.negative(), mono=p.monochrome();
         int hue=p.hue(), brightness=p.brightness();
         DeviceUi.foreground();
         try (ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)) {
             screen.onActivity(a->assertTrue(option(a.getWindow().getDecorView(),"3 线程").performClick()));
             choose(screen,"默认缩放","填满并裁切");
-            screen.onActivity(a -> {
-                Switch taps=(Switch)text(a.getWindow().getDecorView(),"点按两侧翻页");
-                assertNotNull(taps); taps.performClick();
-            });
             screen.recreate();
             screen.onActivity(a -> {
                 View root=a.getWindow().getDecorView();
                 assertTrue(option(root,"3 线程").isChecked()); assertNotNull(text(root,"填满并裁切"));
-                assertEquals(!priorTap,((Switch)text(root,"点按两侧翻页")).isChecked());
                 assertEquals(3,new Prefs(a).scanThreads()); assertEquals("cover",new Prefs(a).fit());
                 clickRow(root,"图像调整");
             });
@@ -322,9 +319,93 @@ public class SettingsDeviceTest {
                 assertNotNull(text(a.getWindow().getDecorView(),"原色"));
             });
         } finally {
-            p.setScanThreads(priorThreads); p.setFit(priorFit); p.setTapTurn(priorTap);
+            p.setScanThreads(priorThreads); p.setFit(priorFit);
             p.setNegative(negative); p.setMonochrome(mono); p.setHue(hue); p.setBrightness(brightness);
         }
+    }
+
+    @Test public void singleTapShortcutKeepsCustomActionsUntilAnOptionIsChosen() throws Exception {
+        Context app=ApplicationProvider.getApplicationContext();
+        ReaderOptions reader=new ReaderOptions(app);
+        DeviceUi.foreground();
+        reader.put("single","vertical");
+        assertEquals("vertical",reader.single());
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            exerciseSingleTapChoices(screen,reader);
+        }
+    }
+
+    private static void exerciseSingleTapChoices(ActivityScenario<SettingsActivity> screen,ReaderOptions reader){
+        awaitSingleTapSummary(screen,ReaderTapLayout.VERTICAL);
+        String title=AppLanguage.text(R.string.pb_settings_single_tap_regions);
+        String vertical=ReaderTapLayout.VERTICAL.label();
+        String zoom=ReaderTapLayout.ZOOM.label();
+        String cancel=AppLanguage.text(R.string.pb_action_cancel);
+        screen.onActivity(activity->assertTrue(singleTapRow(activity).performClick()));
+        await(screen,"单击选项已打开",()->singleTapDialog(title)!=null);
+        screen.onActivity(activity->{
+            View dialog=singleTapDialog(title);
+            ListView choices=(ListView)find(dialog,view->view instanceof ListView);
+            assertEquals(9,choices.getCount());
+            assertEquals(vertical,choices.getItemAtPosition(choices.getCheckedItemPosition()));
+            View cancelButton=text(dialog,cancel);
+            assertNotNull(cancelButton);
+            assertTrue(cancelButton.performClick());
+            assertEquals("vertical",reader.single());
+        });
+        await(screen,"取消未修改单击方案",()->singleTapDialog(title)==null);
+        awaitSingleTapSummary(screen,ReaderTapLayout.VERTICAL);
+        choose(screen,title,zoom);
+        await(screen,"选择后关闭",()->singleTapDialog(title)==null);
+        awaitSingleTapSummary(screen,ReaderTapLayout.ZOOM);
+        screen.onActivity(activity->{
+            assertEquals("zoom",reader.single());
+            clickRow(activity.getWindow().getDecorView(),AppLanguage.text(R.string.pb_settings_reader_title));
+        });
+        String readerTitle=AppLanguage.text(R.string.pb_settings_reader_title);
+        await(screen,"阅读与导航面板可调同一动作",()->readerTapChoice(readerTitle,title)!=null);
+        screen.onActivity(activity->assertTrue(readerTapChoice(readerTitle,title).performClick()));
+        await(screen,"两处入口显示同一个选中动作",()->singleTapDialog(title)!=null);
+        screen.onActivity(activity->{
+            ListView options=(ListView)find(singleTapDialog(title),view->view instanceof ListView);
+            assertEquals(zoom,options.getItemAtPosition(options.getCheckedItemPosition()));
+        });
+    }
+
+    private static View readerTapChoice(String readerTitle,String title){
+        View window=dialog(root->text(root,readerTitle)!=null
+                && find(root,view->view.isClickable() && title.contentEquals(String.valueOf(view.getContentDescription())))!=null);
+        return find(window,view->view.isClickable() && title.contentEquals(String.valueOf(view.getContentDescription())));
+    }
+
+    private static View singleTapRow(SettingsActivity activity){
+        View row=text(activity.getWindow().getDecorView(),AppLanguage.text(R.string.pb_settings_single_tap_regions));
+        if(row==null)return null;
+        while(!row.isClickable() && row.getParent() instanceof View parent)row=parent;
+        return row.isClickable()?row:null;
+    }
+
+    private static void awaitSingleTapSummary(ActivityScenario<SettingsActivity> screen,ReaderTapLayout layout){
+        long deadline=SystemClock.uptimeMillis()+5000;
+        boolean[] ready={false};
+        String[] actual={""};
+        do{
+            screen.onActivity(activity->{
+                View row=singleTapRow(activity);
+                ready[0]=row!=null && row.isLaidOut() && text(row,layout.label())!=null;
+                View summary=find(row,view->view instanceof TextView value
+                        && !AppLanguage.text(R.string.pb_settings_single_tap_regions).contentEquals(value.getText()));
+                actual[0]=(summary instanceof TextView label?label.getText():"无摘要")
+                        +" / ReaderOptions="+new ReaderOptions(activity).single();
+            });
+            if(ready[0])return;
+            SystemClock.sleep(32);
+        }while(SystemClock.uptimeMillis()<deadline);
+        fail("单击分区摘要应为 "+layout.label()+"，实际 "+actual[0]);
+    }
+
+    private static View singleTapDialog(String title){
+        return dialog(root->text(root,title)!=null && find(root,view->view instanceof ListView)!=null);
     }
 
     @Test public void videoSpeedCanCancelAndResetBeforePlaybackIsReady() throws Exception {

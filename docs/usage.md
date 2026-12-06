@@ -6,7 +6,7 @@
 
 ## 应用语言
 
-打开底栏的「设置」，在顶部「应用语言」选「跟随系统」，或直接点简体中文、English、Español、Português、Français、日本語或 Русский。Android 13 及以上也可以在 Android 的应用详情里选择图枝的应用语言。 [英语界面](media/language-en.webp) · [日语界面](media/language-ja.webp)
+打开底栏的「设置」并滚动到底部。在「应用语言」直接选择「系统」、简体中文、English、Español、Português、Français、日本語或 Русский。「系统」会跟随 Android 语言，也可以在 Android 13 及以上的应用详情里设置图枝的语言。 [简体中文界面](media/l10n/zh/language.webp) · [英语界面](media/l10n/en/language.webp) · [日语界面](media/l10n/ja/language.webp)
 
 ## 用 Earth Atlas 试三种浏览路径
 
@@ -52,7 +52,7 @@
 | 适应小图 | 「设置 → 默认缩放 → 适应图」等比放大或缩小，完整显示在当前窗口。旧版的「原始尺寸」自动迁移为此模式。 |
 | 留白、透明、采样与 HDR | 在「渲染设置」里选择自定义颜色、自动取色或模糊。选择「自定义」后显示颜色输入。透明区域、基础滤镜和三种采样都可直接点选。开启固定缩放后可调整比例，或从九宫格选择初始位置。 |
 | 调色、翻转和方向 | 「图像调整／调节」提供负片、伽玛、亮度、对比、饱和、色调、翻转、灰度、棕褐与 RGB 通道，样片并排显示原图和实时结果。工具菜单可分别记住每张图的四分之一圈旋转。 |
-| 手势、字体、性能、息屏 | 设置页可导入 TTF／OTF／TTC、选择字体和 1–4 个目录扫描工作线程。「阅读与导航」用示意图标出单击和双击的触控范围，也可控制是否允许自动息屏。 |
+| 手势、字体、性能、息屏 | 「设置 → 看图 → 单击分区」显示当前模式，点开即可按示意图切换。「阅读与导航」使用同一个单击选择器，还可设置双击和自动息屏。设置页可导入 TTF／OTF／TTC、选择字体和 1–4 个目录扫描工作线程。 [单击分区实拍](media/reader-single-tap-shortcut.webp) |
 | 删除 | 在看图工具或资源管理器发起删除后，只需确认一次。Android 11 及以上的系统相册由 Android 确认。Android 10 按系统权限选择确认方式。本地文件夹和 SMB 由图枝确认，并要求来源具备删除权限。旧版只读 SAF 授权可重新选择同一文件夹。 |
 
 ## 构建与复测
@@ -64,10 +64,11 @@
 python -B design/reader/export.py
 ```
 
-2.9.3 的本地构建输出 `dist/PicBranch-2.9.3-debug.apk`。Windows 脚本将构建中间文件放入 `%TEMP%\PicBranchTools`。网页原型可独立导出为 `dist/PicBranch-2.1-prototype.html`，可离线使用。
+2.10 的本地构建输出 `dist/PicBranch-2.10-debug.apk`。Windows 脚本将构建中间文件放入 `%TEMP%\PicBranchTools`。网页原型可独立导出为 `dist/PicBranch-2.1-prototype.html`，可离线使用。
 
 ## 工程记录
 
+- [2.10 中英双语更新日志](release-2.10.md)
 - [2.9.3 中英双语更新日志](release-2.9.3.md)
 - [2.9.2 中英双语更新日志](release-2.9.2.md)
 - [2.9.1 中英双语更新日志](release-2.9.1.md)

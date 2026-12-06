@@ -9,10 +9,12 @@ import android.graphics.drawable.RippleDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.TextView;
 import androidx.core.view.OneShotPreDrawListener;
 import androidx.core.view.ViewCompat;
@@ -34,12 +36,16 @@ final class ExplorerChrome extends LinearLayout {
     private final IntConsumer jump;
     private final GlassPane pane;
     private final TextView status;
-    private final ChromeIconButton backButton,scope,layout,sort,refresh,searchButton;
-    private final HorizontalScrollView toolbarScroll,pathScroll;
-    private final LinearLayout toolbar,path,coverActions;
+    private final ChromeIconButton backButton,scope,layout,sort,display,refresh,searchButton,more,searchCancel;
+    private final HorizontalScrollView pathScroll;
+    private final ActionRow toolbar;
+    private final LinearLayout path,coverActions;
     private final TopSearch search;
+    private final FrameLayout searchFooter;
     private final UiSpacing spacing;
     private Model previous;
+    private PopupMenu overflow;
+    private int toolbarSlots=Integer.MAX_VALUE;
     private boolean compactSearch;
 
     ExplorerChrome(BranchActivity host,Runnable back,Runnable toggleLayout,Runnable sortOrder,Runnable refreshScan,
@@ -62,9 +68,7 @@ final class ExplorerChrome extends LinearLayout {
 
         FrameLayout controls=new FrameLayout(host);
         controls.setMinimumHeight(dp(56));
-        toolbar=new LinearLayout(host);
-        toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        toolbar.setMinimumHeight(dp(56));
+        toolbar=new ActionRow();
         toolbar.setPaddingRelative(space(4),0,space(4),0);
         backButton=new ChromeIconButton(host,R.drawable.ic_explorer_back,AppLanguage.text(R.string.pb_action_back),back);
         scope=new ChromeIconButton(host,R.drawable.ic_explorer_traversal,AppLanguage.text(R.string.pb_explorer_traverse_images),toggleScope);
@@ -74,26 +78,27 @@ final class ExplorerChrome extends LinearLayout {
         layout=new ChromeIconButton(host,R.drawable.ic_home_list,AppLanguage.text(R.string.pb_explorer_switch_list),toggleLayout);
         sort=new ChromeIconButton(host,R.drawable.ic_home_sort,AppLanguage.text(R.string.pb_action_sort),sortOrder);
         refresh=new ChromeIconButton(host,R.drawable.ic_explorer_refresh,AppLanguage.text(R.string.pb_action_refresh),refreshScan);
-        ChromeIconButton display=new ChromeIconButton(host,R.drawable.ic_home_display,
+        display=new ChromeIconButton(host,R.drawable.ic_home_display,
                 AppLanguage.text(R.string.pb_settings_display_action),displayOptions);
+        more=new ChromeIconButton(host,R.drawable.ic_explorer_more,AppLanguage.text(R.string.pb_action_more),this::showOverflow);
+        more.setId(R.id.pb_explorer_toolbar_more);
+        more.setVisibility(GONE);
         int target=dp(ChromeIconButton.TARGET_DP);
-        for(ChromeIconButton action:new ChromeIconButton[]{backButton,scope,searchButton,layout,sort,display,refresh})
-            toolbar.addView(action,new LinearLayout.LayoutParams(target,target,1));
-        toolbarScroll=new HorizontalScrollView(host){
-            @Override public boolean shouldDelayChildPressedState(){return toolbar.getWidth()>getWidth();}
-        };
-        toolbarScroll.setFillViewport(true);
-        toolbarScroll.setFocusable(false);
-        toolbarScroll.setHorizontalScrollBarEnabled(false);
-        toolbarScroll.setHorizontalFadingEdgeEnabled(true);
-        toolbarScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        toolbarScroll.addView(toolbar,new HorizontalScrollView.LayoutParams(-2,-2));
-        controls.addView(toolbarScroll,new FrameLayout.LayoutParams(-1,-2));
+        for(ChromeIconButton action:new ChromeIconButton[]{backButton,scope,searchButton,layout,sort,display,refresh,more})
+            toolbar.addView(action,new ViewGroup.LayoutParams(target,target));
+        controls.addView(toolbar,new FrameLayout.LayoutParams(-1,-2));
         search=new TopSearch(host,onQuery,closeSearch);
         search.setPaddingRelative(space(4),0,space(4),0);
         search.setVisibility(GONE);
+        searchCancel=new ChromeIconButton(host,R.drawable.ic_explorer_close,AppLanguage.text(R.string.pb_explorer_cancel_scan),refreshScan);
+        searchCancel.setVisibility(GONE);
+        search.addView(searchCancel,target,target);
         controls.addView(search,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER_VERTICAL));
         pane.addView(controls,new LayoutParams(-1,-2));
+        searchFooter=new FrameLayout(host);
+        searchFooter.setPaddingRelative(space(4),0,space(4),0);
+        searchFooter.setVisibility(GONE);
+        pane.addView(searchFooter,new LayoutParams(-1,-2));
 
         pathScroll=new HorizontalScrollView(host);
         pathScroll.setVisibility(GONE);
@@ -150,7 +155,17 @@ final class ExplorerChrome extends LinearLayout {
             int available=MeasureSpec.getSize(width);
             int gutter=space(available>=dp(380)?14:available>=dp(320)?8:4);
             if(getPaddingStart()!=gutter)setPaddingRelative(gutter,space(4),gutter,0);
-            pane.getLayoutParams().width=Math.max(0,Math.min(dp(560),available-2*gutter));
+            int paneWidth=Math.max(0,Math.min(dp(560),available-2*gutter));
+            pane.getLayoutParams().width=paneWidth;
+            int slots=toolbar.slots(paneWidth-pane.getPaddingLeft()-pane.getPaddingRight());
+            if(toolbarSlots!=slots){
+                toolbarSlots=slots;
+                if(overflow!=null)overflow.dismiss();
+                updateActions(previous);
+            }
+            int searchWidth=paneWidth-pane.getPaddingLeft()-pane.getPaddingRight()
+                    -search.getPaddingLeft()-search.getPaddingRight();
+            placeSearchCancel(searchWidth);
         }
         super.onMeasure(width,height);
     }
@@ -168,6 +183,7 @@ final class ExplorerChrome extends LinearLayout {
         if(before==null || model.scanning()!=before.scanning()){
             refresh.setImageResource(model.scanning()?R.drawable.ic_explorer_close:R.drawable.ic_explorer_refresh);
             describe(refresh,model.scanning()?AppLanguage.text(R.string.pb_explorer_cancel_scan):AppLanguage.text(R.string.pb_action_refresh));
+            updateSearchCancel(model.scanning());
         }
         if(before==null || model.traversing()!=before.traversing()){
             scope.setSelected(model.traversing());
@@ -192,31 +208,155 @@ final class ExplorerChrome extends LinearLayout {
             status.setText(model.status());
         }
         updateAuxiliaryVisibility(model);
+        updateActions(model);
+    }
+
+    private void updateActions(Model model){
+        boolean scoped=model!=null && model.scopeVisible();
+        boolean scanning=model!=null && model.scanning();
+        boolean compact=toolbarSlots<(scoped?7:6);
+        // Keep Back, scope, Search and Cancel ahead of any space reserved for secondary actions.
+        int optional=toolbarSlots-3-(scoped?1:0)-(scanning?1:0);
+        View focused=toolbar.findFocus();
+        boolean changed=visible(layout,!compact || optional>=1);
+        changed|=visible(sort,!compact || optional>=2);
+        changed|=visible(display,!compact);
+        changed|=visible(refresh,!compact || scanning);
+        changed|=visible(more,compact);
+        if(changed && overflow!=null)overflow.dismiss();
+        if(focused!=null && focused.getVisibility()==GONE && !toolbar.isInTouchMode())
+            (compact?more:display).requestFocus();
+    }
+
+    private void updateSearchCancel(boolean scanning){
+        boolean restoreFocus=!scanning && searchCancel.hasFocus() && !search.isInTouchMode();
+        visible(searchCancel,scanning);
+        updateSearchFooter();
+        if(restoreFocus)search.findViewById(R.id.pb_search_input).requestFocus();
+    }
+
+    private void placeSearchCancel(int available){
+        int target=dp(ChromeIconButton.TARGET_DP);
+        // Keep a full slot for the query next to Back, Clear, Cancel and the optional scope.
+        int inlineSlots=scope.getVisibility()==VISIBLE?5:4;
+        boolean separate=available<inlineSlots*target;
+        ViewGroup parent=separate?searchFooter:search;
+        if(searchCancel.getParent()==parent)return;
+        boolean restoreFocus=searchCancel.hasFocus() && !searchCancel.isInTouchMode();
+        ((ViewGroup)searchCancel.getParent()).removeView(searchCancel);
+        if(separate)searchFooter.addView(searchCancel,new FrameLayout.LayoutParams(target,target,Gravity.END));
+        else search.addView(searchCancel,target,target);
+        updateSearchFooter();
+        if(restoreFocus)searchCancel.requestFocus();
+    }
+
+    private void updateSearchFooter(){
+        visible(searchFooter,searchCancel.getParent()==searchFooter && search.getVisibility()==VISIBLE
+                && searchCancel.getVisibility()==VISIBLE);
+    }
+
+    private static boolean visible(View view,boolean show){
+        int visibility=show?VISIBLE:GONE;
+        if(view.getVisibility()==visibility)return false;
+        view.setVisibility(visibility);
+        return true;
+    }
+
+    private void showOverflow(){
+        if(overflow!=null)return;
+        PopupMenu menu=new PopupMenu(host,more,Gravity.END);
+        for(ChromeIconButton button:new ChromeIconButton[]{layout,sort,display,refresh}){
+            if(button.getVisibility()!=GONE)continue;
+            menu.getMenu().add(button.getContentDescription()).setOnMenuItemClickListener(item->button.performClick());
+        }
+        overflow=menu;
+        menu.setOnDismissListener(popup->{if(overflow==popup)overflow=null;});
+        menu.show();
     }
 
     void openSearch(String hint,String query,boolean focus){
+        if(overflow!=null)overflow.dismiss();
         if(scope.getParent()==toolbar){
             int target=dp(ChromeIconButton.TARGET_DP);
             toolbar.removeView(scope);
-            search.addView(scope,target,target);
+            int cancelIndex=search.indexOfChild(searchCancel);
+            search.addView(scope,cancelIndex<0?search.getChildCount():cancelIndex,new LinearLayout.LayoutParams(target,target));
         }
-        toolbarScroll.setVisibility(GONE);
+        toolbar.setVisibility(GONE);
         search.open(hint,query,focus);
+        updateSearchFooter();
     }
     void closeSearch(){
-        boolean restoreFocus=search.hasFocus() && !search.isInTouchMode();
+        boolean restoreFocus=(search.hasFocus() || searchCancel.hasFocus()) && !search.isInTouchMode();
         boolean restoreScope=restoreFocus && scope.hasFocus();
+        boolean restoreCancel=restoreFocus && searchCancel.hasFocus() && refresh.getVisibility()==VISIBLE;
         search.close();
+        updateSearchFooter();
         if(scope.getParent()==search){
             int target=dp(ChromeIconButton.TARGET_DP);
             search.removeView(scope);
-            toolbar.addView(scope,1,new LayoutParams(target,target,1));
+            toolbar.addView(scope,1,new ViewGroup.LayoutParams(target,target));
         }
-        toolbarScroll.setVisibility(VISIBLE);
+        toolbar.setVisibility(VISIBLE);
         if(restoreScope)scope.requestFocus();
+        else if(restoreCancel)refresh.requestFocus();
         else if(restoreFocus)searchButton.requestFocus();
     }
     String query(){return search.query();}
+
+    @Override protected void onDetachedFromWindow(){
+        if(overflow!=null)overflow.dismiss();
+        super.onDetachedFromWindow();
+    }
+
+    /** Distributes the visible actions evenly, wrapping if an unusually small window needs it. */
+    private final class ActionRow extends ViewGroup {
+        private final int target=dp(ChromeIconButton.TARGET_DP);
+        private final int rowHeight=dp(56);
+        private int columns,count,contentWidth;
+
+        ActionRow(){super(host);}
+
+        int slots(int width){return Math.max(1,(width-getPaddingLeft()-getPaddingRight())/target);}
+
+        @Override protected void onMeasure(int widthSpec,int heightSpec){
+            int width=MeasureSpec.getSize(widthSpec);
+            contentWidth=Math.max(target,width-getPaddingLeft()-getPaddingRight());
+            columns=slots(width);
+            count=0;
+            for(int i=0;i<getChildCount();i++)if(getChildAt(i).getVisibility()!=GONE)count++;
+            int position=0;
+            for(int i=0;i<getChildCount();i++){
+                View child=getChildAt(i);
+                if(child.getVisibility()==GONE)continue;
+                int size=edge(position,1)-edge(position,0);
+                child.measure(MeasureSpec.makeMeasureSpec(size,MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(target,MeasureSpec.EXACTLY));
+                position++;
+            }
+            int rows=(count+columns-1)/columns;
+            setMeasuredDimension(resolveSize(width,widthSpec),resolveSize(rowHeight*rows,heightSpec));
+        }
+
+        @Override protected void onLayout(boolean changed,int l,int t,int r,int b){
+            int position=0;
+            for(int i=0;i<getChildCount();i++){
+                View child=getChildAt(i);
+                if(child.getVisibility()==GONE)continue;
+                int start=edge(position,0),end=edge(position,1);
+                int left=getLayoutDirection()==LAYOUT_DIRECTION_RTL?getWidth()-getPaddingRight()-end:getPaddingLeft()+start;
+                int top=position/columns*rowHeight+(rowHeight-target)/2;
+                child.layout(left,top,left+end-start,top+target);
+                position++;
+            }
+        }
+
+        private int edge(int position,int after){
+            int inRow=position%columns;
+            int rowSize=Math.min(columns,count-position+inRow);
+            return (inRow+after)*contentWidth/rowSize;
+        }
+    }
 
     private void renderPath(Model model,boolean transition){
         boolean restoreFocus=path.hasFocus();

@@ -1,29 +1,35 @@
 package dev.picbranch.ui;
 
+import static dev.picbranch.AppLanguage.text;
+
+import dev.picbranch.R;
+
 /** The normalized reader hit areas, shared by gesture handling and the settings diagrams. */
 public enum ReaderTapLayout {
-    SIDES("sides",false,new float[]{1f/3f,2f/3f},Action.PREVIOUS,Action.TOOLS,Action.NEXT),
-    FORWARD("forward",false,new float[]{.28f},Action.PREVIOUS,Action.NEXT),
-    REVERSE("reverse",false,new float[]{1f/3f,2f/3f},Action.NEXT,Action.TOOLS,Action.PREVIOUS),
-    VERTICAL("vertical",true,new float[]{1f/3f,2f/3f},Action.PREVIOUS,Action.TOOLS,Action.NEXT),
-    TOOLS("tools",Action.TOOLS),
-    ZOOM("zoom",Action.ZOOM),
-    NEXT("next",Action.NEXT),
-    PREVIOUS("prev",Action.PREVIOUS),
-    NONE("none",Action.NONE);
+    SIDES("sides",R.string.pb_settings_tap_sides,false,new float[]{1f/3f,2f/3f},Action.PREVIOUS,Action.TOOLS,Action.NEXT),
+    FORWARD("forward",R.string.pb_settings_tap_forward,false,new float[]{.28f},Action.PREVIOUS,Action.NEXT),
+    REVERSE("reverse",R.string.pb_settings_tap_reverse,false,new float[]{1f/3f,2f/3f},Action.NEXT,Action.TOOLS,Action.PREVIOUS),
+    VERTICAL("vertical",R.string.pb_settings_tap_vertical,true,new float[]{1f/3f,2f/3f},Action.PREVIOUS,Action.TOOLS,Action.NEXT),
+    TOOLS("tools",R.string.pb_settings_tap_toolbar,Action.TOOLS),
+    ZOOM("zoom",R.string.pb_settings_tap_zoom,Action.ZOOM),
+    NEXT("next",R.string.pb_settings_next_image,Action.NEXT),
+    PREVIOUS("prev",R.string.pb_settings_previous_image,Action.PREVIOUS),
+    NONE("none",R.string.pb_settings_do_nothing,Action.NONE);
 
     public enum Action { PREVIOUS, NEXT, TOOLS, ZOOM, NONE }
 
     private static final ReaderTapLayout[] LAYOUTS=values();
     private final String key;
+    private final int labelId;
     private final boolean vertical;
     private final float[] dividers;
     private final Action[] actions;
 
-    ReaderTapLayout(String key,Action action){this(key,false,new float[0],action);}
+    ReaderTapLayout(String key,int labelId,Action action){this(key,labelId,false,new float[0],action);}
 
-    ReaderTapLayout(String key,boolean vertical,float[] dividers,Action... actions){
+    ReaderTapLayout(String key,int labelId,boolean vertical,float[] dividers,Action... actions){
         this.key=key;
+        this.labelId=labelId;
         this.vertical=vertical;
         this.dividers=dividers;
         this.actions=actions;
@@ -34,6 +40,15 @@ public enum ReaderTapLayout {
         return NONE;
     }
 
+    public static String[] labels(){
+        String[] labels=new String[LAYOUTS.length];
+        for(int i=0;i<labels.length;i++)labels[i]=LAYOUTS[i].label();
+        return labels;
+    }
+
+    static ReaderTapLayout at(int index){return LAYOUTS[index];}
+    String key(){return key;}
+    public String label(){return text(labelId);}
     public boolean vertical(){return vertical;}
     public int zones(){return actions.length;}
     public Action action(int zone){return actions[zone];}

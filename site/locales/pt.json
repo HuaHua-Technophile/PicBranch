@@ -51,7 +51,7 @@
     ],
     "language": [
       "Idioma do app",
-      "Mude o idioma no início das Configurações.",
+      "Mude o idioma no fim das Configurações.",
       "Configurações de idioma com o português selecionado"
     ]
   },
@@ -65,7 +65,7 @@
   "reader_image_title": "Imagem e vídeo",
   "reader_image_body": "Ajuste as cores ou espelhe a imagem. Reproduza vídeos em pastas acessíveis e altere a velocidade de reprodução.",
   "language_title": "Sete idiomas para o app",
-  "language_intro": "Escolha um idioma no início das Configurações ou siga o idioma do sistema Android.",
+  "language_intro": "Escolha um idioma no fim das Configurações ou siga o idioma do sistema Android.",
   "readme_link": "Ler o README em português",
   "download_intro": "Para Android 8.0 ou superior. A versão de teste é instalada separadamente, com configurações e histórico próprios.",
   "verify_title": "Verifique o instalador",

@@ -3,6 +3,7 @@ package dev.picbranch;
 import static dev.picbranch.AppLanguage.text;
 
 import dev.picbranch.render.RenderChoices;
+import dev.picbranch.ui.ReaderTapLayout;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -225,8 +226,9 @@ final class SettingsSearchCatalog {
         d.setting(R.string.pb_settings_shuffle_back,text(R.string.pb_settings_alias_shuffle_back));
         d.setting(R.string.pb_settings_allow_sleep,text(R.string.pb_settings_alias_allow_sleep));
         d.section(R.string.pb_settings_touch,text(R.string.pb_settings_alias_touch));
-        String gestures=text(R.string.pb_settings_alias_gestures);
-        d.setting(R.string.pb_settings_single_tap_regions,text(R.string.pb_settings_alias_single_tap)+" "+gestures);
+        String gestures=text(R.string.pb_settings_alias_gestures)+" "+String.join(" ",ReaderTapLayout.labels());
+        d.setting(R.string.pb_settings_single_tap_regions,text(R.string.pb_settings_alias_single_tap)+" "+
+                text(R.string.pb_settings_tap_sides_shortcut)+" "+gestures);
         d.setting(R.string.pb_settings_double_tap,text(R.string.pb_settings_alias_double_tap)+" "+gestures);
         d.section(R.string.pb_settings_slideshow,text(R.string.pb_settings_alias_autoplay));
         d.setting(R.string.pb_settings_seconds_per_picture,text(R.string.pb_settings_alias_slideshow_delay));

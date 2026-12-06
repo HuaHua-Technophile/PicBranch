@@ -51,7 +51,7 @@
     ],
     "language": [
       "Langue de l’application",
-      "Changez de langue en haut des Paramètres.",
+      "Changez de langue en bas des Paramètres.",
       "Paramètres de langue avec le français sélectionné"
     ]
   },
@@ -65,7 +65,7 @@
   "reader_image_title": "Image et vidéo",
   "reader_image_body": "Ajustez les couleurs ou retournez l’image. Lisez les vidéos des dossiers accessibles et réglez leur vitesse.",
   "language_title": "Sept langues dans l’application",
-  "language_intro": "Choisissez une langue en haut des Paramètres ou utilisez la langue du système Android.",
+  "language_intro": "Choisissez une langue en bas des Paramètres ou utilisez la langue du système Android.",
   "readme_link": "Lire le README en français",
   "download_intro": "Pour Android 8.0 ou version ultérieure. La version de test s’installe séparément, avec ses propres paramètres et son propre historique.",
   "verify_title": "Vérifier le fichier d’installation",

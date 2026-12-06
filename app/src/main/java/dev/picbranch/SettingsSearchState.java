@@ -8,6 +8,7 @@ import dev.picbranch.SettingsSearchCatalog.Panel;
 import dev.picbranch.render.RenderChoices;
 import dev.picbranch.render.RenderOptions;
 import dev.picbranch.ui.ReaderOptions;
+import dev.picbranch.ui.ReaderTapLayout;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -181,28 +182,14 @@ final class SettingsSearchState {
             default -> text(R.string.pb_settings_no_transition);
         });
         if(title==R.string.pb_settings_shuffle_back)return value("history".equals(reader.text("randomBack","draw"))?text(R.string.pb_settings_shuffle_history):text(R.string.pb_settings_shuffle_draw_again));
-        if(title==R.string.pb_settings_single_tap_regions)return gesture(reader.single());
-        if(title==R.string.pb_settings_double_tap)return gesture(reader.twice());
+        if(title==R.string.pb_settings_single_tap_regions)return value(ReaderTapLayout.of(reader.single()).label());
+        if(title==R.string.pb_settings_double_tap)return value(ReaderTapLayout.of(reader.twice()).label());
         if(title==R.string.pb_settings_seconds_per_picture)return value(text(R.string.pb_settings_seconds_value,reader.seconds()));
         if(title==R.string.pb_settings_shuffle_slideshow)return state(reader.flag("slideRandom",true));
         if(title==R.string.pb_settings_info_template)return template();
         if(title==R.string.pb_settings_folder_separator)return separator();
         if(title==R.string.pb_settings_custom_template)return value(reader.text("custom","").trim().isEmpty()?text(R.string.pb_settings_template_unset):text(R.string.pb_settings_template_set));
         return EMPTY;
-    }
-
-    private static Detail gesture(String code){
-        return value(switch(code){
-            case "forward" -> text(R.string.pb_settings_tap_forward);
-            case "reverse" -> text(R.string.pb_settings_tap_reverse);
-            case "vertical" -> text(R.string.pb_settings_tap_vertical);
-            case "tools" -> text(R.string.pb_settings_tap_toolbar);
-            case "zoom" -> text(R.string.pb_settings_tap_zoom);
-            case "next" -> text(R.string.pb_settings_next_image);
-            case "prev" -> text(R.string.pb_settings_previous_image);
-            case "none" -> text(R.string.pb_settings_do_nothing);
-            default -> text(R.string.pb_settings_tap_sides);
-        });
     }
 
     private Detail template(){

@@ -253,7 +253,7 @@ public final class ExplorerNavigationTest {
                     await(screen,"重建后保留深页",a->((GridLayoutManager)recycler(a).getLayoutManager()).findFirstVisibleItemPosition()==anchor[0]);
                     assertEquals("albums",prefs.home());
                     assertEquals("二级切换视图不改查看器偏好","list",prefs.grid());
-                    screen.onActivity(a->assertTrue(action(a,"切换为缩略图").performClick()));
+                    runExplorerCommand(screen,"切换为缩略图");
                     assertEquals("grid",prefs.explorerGrid());
                     assertEquals("list",prefs.grid());
                 }
@@ -373,12 +373,12 @@ public final class ExplorerNavigationTest {
                     screen.onActivity(a->assertTrue(action(a,"查看整册的图片").performClick()));
                     await(screen,"默认遍历仅列图片",a->recycler(a).getAdapter().getItemCount()==1 &&
                             action(a,"风景.png，图片")!=null && action(a,"短片.mp4，视频")==null && action(a,"说明.txt，文本文档")==null);
-                    screen.onActivity(a->assertTrue(action(a,"显示设置").performClick()));
+                    runExplorerCommand(screen,"显示设置");
                     moveFieldUp(screen,"所在目录");
                     screen.onActivity(a->assertTrue(dialogText("取消").performClick()));
                     await(screen,"取消字段排序",a->dialogText("应用")==null);
                     assertEquals(initialOrder,display.fieldOrder());
-                    screen.onActivity(a->assertTrue(action(a,"显示设置").performClick()));
+                    runExplorerCommand(screen,"显示设置");
                     await(screen,"遍历显示设置可编辑",a->dialogText("画册显示视频") instanceof Switch &&
                             dialogText("应用")!=null && dialogText("紧凑")!=null);
                     moveFieldUp(screen,"所在目录");
@@ -431,7 +431,7 @@ public final class ExplorerNavigationTest {
                                 && icon.getHeight()==icon.getWidth() && name!=null && textSizeIs(name,17)
                                 && ((View)name.getParent()).getPaddingStart()==toDp(tile,DisplayDensity.COMPACT.labelGapDp);
                     });
-                    screen.onActivity(a->assertTrue(action(a,"显示设置").performClick()));
+                    runExplorerCommand(screen,"显示设置");
                     await(screen,"从设置切换实际视图",a->dialogText("缩略图") instanceof android.widget.RadioButton);
                     screen.onActivity(a->{displayMode("缩略图");assertTrue(dialogText("应用").performClick());});
                     await(screen,"四列缩略图按 3:4 显示",a->((GridLayoutManager)recycler(a).getLayoutManager()).getSpanCount()==4
@@ -445,7 +445,7 @@ public final class ExplorerNavigationTest {
                         assertEquals(android.view.Gravity.TOP|android.view.Gravity.END,params.gravity);
                         assertNull(fileLabel(photo,"视频"));
                     });
-                    screen.onActivity(a->assertTrue(action(a,"显示设置").performClick()));
+                    runExplorerCommand(screen,"显示设置");
                     await(screen,"可调整缩略图比例",a->dialogText("2:3")!=null && dialogText("应用")!=null);
                     screen.onActivity(a->{
                         var ratio=(android.widget.RadioButton)dialogText("2:3");
@@ -466,7 +466,7 @@ public final class ExplorerNavigationTest {
                             && hasThumbnailRatio(a,ThumbnailRatio.PORTRAIT) && gridStyle(a,"风景.png",ThumbnailSpacing.NONE,16));
                     assertEquals(18,display.titleSp());assertEquals(14,display.detailSp());
                     await(screen,"缩略图叠字位于图片框内",a->onThumbnail(a,"风景.png","风景.png"));
-                    screen.onActivity(a->assertTrue(action(a,"显示设置").performClick()));
+                    runExplorerCommand(screen,"显示设置");
                     await(screen,"可关闭叠字",a->dialogText("文字叠在缩略图上") instanceof Switch);
                     moveFieldUp(screen,"文件名");
                     showFieldRows(screen);
@@ -517,11 +517,11 @@ public final class ExplorerNavigationTest {
                         assertFalse(metadataBeforeName(photo,title));
                     });
                     assertEquals(ExplorerDisplay.Field.NAME,display.fieldOrder().get(1));
-                    screen.onActivity(a->assertTrue(action(a,"显示设置").performClick()));
+                    runExplorerCommand(screen,"显示设置");
                     await(screen,"准备从详细信息模式恢复默认值",a->dialogText("详细信息") instanceof android.widget.RadioButton);
                     screen.onActivity(a->{displayMode("详细信息");assertTrue(dialogText("应用").performClick());});
                     await(screen,"已应用详细信息模式",a->((GridLayoutManager)recycler(a).getLayoutManager()).getSpanCount()==1);
-                    screen.onActivity(a->assertTrue(action(a,"显示设置").performClick()));
+                    runExplorerCommand(screen,"显示设置");
                     await(screen,"资源管理器提供当前面板重置",a->dialogText(SettingsDefaults.label())!=null);
                     screen.onActivity(a->assertTrue(dialogText(SettingsDefaults.label()).performClick()));
                     await(screen,"字段和缩略图设置重新布局为默认值",a->dialogText("文字叠在缩略图上") instanceof Switch option
@@ -533,7 +533,7 @@ public final class ExplorerNavigationTest {
                         assertEquals(ThumbnailSpacing.EXTRA_NARROW,display.thumbnailSpacing());
                         assertEquals(3,display.thumbnailTitleLines());
                     });
-                    screen.onActivity(a->assertTrue(action(a,"显示设置").performClick()));
+                    runExplorerCommand(screen,"显示设置");
                     await(screen,"可以提交默认值",a->dialogText(SettingsDefaults.label())!=null);
                     screen.onActivity(a->{
                         assertTrue(dialogText(SettingsDefaults.label()).performClick());
@@ -637,6 +637,121 @@ public final class ExplorerNavigationTest {
     private static boolean textSizeIs(TextView label,int sp){
         return Math.abs(label.getTextSize()-TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,sp,
                 label.getResources().getDisplayMetrics()))<.5f;
+    }
+
+
+    @Test public void compactExplorerToolbarKeepsSearchAndScanCancelReachable() throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            screen.onActivity(activity->{
+                AtomicInteger cancellations=new AtomicInteger();
+                ExplorerChrome bar=new ExplorerChrome(activity,()->{},()->{},()->{},
+                        cancellations::incrementAndGet,()->{},()->{},position->{},()->{},()->{},query->{},()->{});
+                ExplorerChrome.Model idle=toolbarModel(false);
+                bar.render(idle);
+                layoutToolbar(bar,560);
+                View more=bar.findViewById(R.id.pb_explorer_toolbar_more);
+                assertEquals(View.GONE,more.getVisibility());
+                assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_settings_display_action));
+                layoutToolbar(bar,320);
+                assertToolbarControl(bar,more);
+                assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_action_search));
+                assertToolbarControl(bar,bar.findViewById(R.id.pb_explorer_scope));
+                assertNull(visibleToolbarAction(bar,R.string.pb_settings_display_action));
+
+                bar.render(toolbarModel(true));
+                layoutToolbar(bar,320);
+                View cancel=visibleToolbarAction(bar,R.string.pb_explorer_cancel_scan);
+                assertToolbarControl(bar,cancel);
+                assertTrue(cancel.performClick());
+                assertEquals(1,cancellations.get());
+
+                bar.openSearch("Search","海岸",false);
+                layoutToolbar(bar,320);
+                assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_search_close));
+                assertToolbarControl(bar,bar.findViewById(R.id.pb_explorer_scope));
+                View cancelInSearch=visibleToolbarAction(bar,R.string.pb_explorer_cancel_scan);
+                assertToolbarControl(bar,cancelInSearch);
+                assertTrue(cancelInSearch.performClick());
+                assertEquals(2,cancellations.get());
+                assertEquals("海岸",bar.query());
+
+                layoutToolbar(bar,220);
+                assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_search_close));
+                assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_explorer_cancel_scan));
+                View editor=bar.findViewById(R.id.pb_search_input);
+                assertTrue(editor.getWidth()>=toDp(editor,48));
+
+                bar.render(idle);
+                layoutToolbar(bar,320);
+                assertNull(visibleToolbarAction(bar,R.string.pb_explorer_cancel_scan));
+                assertEquals("海岸",bar.query());
+                bar.closeSearch();
+                layoutToolbar(bar,560);
+                assertEquals(View.GONE,more.getVisibility());
+                assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_action_refresh));
+                assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_action_search));
+            });
+        }
+    }
+
+    private static ExplorerChrome.Model toolbarModel(boolean scanning){
+        return new ExplorerChrome.Model(List.of("Atlas"),false,"Name",false,
+                scanning,true,false,true,false,"",false);
+    }
+
+    private static void layoutToolbar(ExplorerChrome bar,int widthDp){
+        int width=toDp(bar,widthDp);
+        bar.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
+        bar.layout(0,0,width,bar.getMeasuredHeight());
+    }
+
+    private static View visibleToolbarAction(ExplorerChrome bar,int text){
+        String description=AppLanguage.text(text);
+        return find(bar,view->description.equals(view.getContentDescription()) && visibleInBar(bar,view));
+    }
+
+    private static boolean visibleInBar(ExplorerChrome bar,View child){
+        for(View ancestor=child;ancestor!=bar;ancestor=(View)ancestor.getParent()){
+            if(ancestor.getVisibility()!=View.VISIBLE)return false;
+        }
+        return true;
+    }
+
+    private static void assertToolbarControl(ExplorerChrome bar,View control){
+        assertNotNull(control);
+        assertTrue(visibleInBar(bar,control) && control.isEnabled() && control.isClickable());
+        int minimum=toDp(control,48);
+        assertTrue(control.getWidth()>=minimum && control.getHeight()>=minimum);
+        Rect bounds=new Rect(0,0,control.getWidth(),control.getHeight());
+        bar.offsetDescendantRectToMyCoords(control,bounds);
+        assertTrue("The full touch target is inside the viewport",bounds.left>=0 && bounds.right<=bar.getWidth());
+    }
+
+    private static void runExplorerCommand(ActivityScenario<ExplorerActivity> screen,String label){
+        boolean[] overflow={false};
+        screen.onActivity(activity->{
+            View direct=action(activity,label);
+            if(direct!=null){
+                assertTrue(label,direct.performClick());
+            }else{
+                View more=activity.findViewById(R.id.pb_explorer_toolbar_more);
+                assertNotNull("More actions opened for "+label,more);
+                assertTrue(more.isShown() && more.performClick());
+                overflow[0]=true;
+            }
+        });
+        if(!overflow[0])return;
+        await(screen,"操作出现在更多菜单中 "+label,activity->dialogText(label)!=null);
+        screen.onActivity(activity->{
+            View item=dialogText(label);
+            while(item.getParent() instanceof View parent && !(parent instanceof ListView))item=parent;
+            assertTrue(item.getParent() instanceof ListView);
+            ListView menu=(ListView)item.getParent();
+            int position=menu.getPositionForView(item);
+            assertTrue(label,menu.performItemClick(item,position,menu.getItemIdAtPosition(position)));
+        });
     }
 
     private static int toDp(View view,int units){return Math.round(view.getResources().getDisplayMetrics().density*units);}

@@ -51,7 +51,7 @@
     ],
     "language": [
       "应用语言",
-      "在设置顶部切换语言。",
+      "在设置底部切换语言。",
       "图枝的应用语言区，当前选择简体中文"
     ]
   },
@@ -65,7 +65,7 @@
   "reader_image_title": "图像与视频",
   "reader_image_body": "调节颜色和翻转。支持打开授权目录中的视频和调整播放速度。",
   "language_title": "应用支持七种界面语言",
-  "language_intro": "在设置顶部的应用语言区域选择语言，也可跟随 Android 系统设定。",
+  "language_intro": "在设置底部的应用语言区域选择语言，也可跟随 Android 系统设定。",
   "readme_link": "查看简体中文 README",
   "download_intro": "支持 Android 8.0 及以上。滚动测试版单独安装，设置和阅读记录与稳定版分别保存。",
   "verify_title": "安装包校验",

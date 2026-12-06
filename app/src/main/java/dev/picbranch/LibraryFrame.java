@@ -17,6 +17,7 @@ import java.util.function.IntConsumer;
 /** Shared library background and glass chrome for the tabs and the reader's settings entry. */
 final class LibraryFrame extends FrameLayout {
     static final int CONTENT_GUTTER_DP=12;
+    private static final int MARK_DP=25;
     final FrameLayout content,chrome;
     final GlassPane header;
     private final GlassPane.Scene scene;
@@ -25,7 +26,10 @@ final class LibraryFrame extends FrameLayout {
     private final UiSpacing spacing;
     private boolean searching;
     private boolean fullWidthContent;
+    private boolean preferMark;
     private int actionSlots;
+    private int headerContentWidth;
+    private Runnable headerWidthChanged;
 
     LibraryFrame(Activity host,String heading) {
         this(host,heading,null);
@@ -66,7 +70,7 @@ final class LibraryFrame extends FrameLayout {
         mark=new ImageView(host);
         mark.setImageResource(R.drawable.ic_branch);
         mark.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        header.addView(mark,new LinearLayout.LayoutParams(dp(25),dp(25)));
+        header.addView(mark,new LinearLayout.LayoutParams(dp(MARK_DP),dp(MARK_DP)));
         title=new TextView(host);
         title.setText(heading);
         title.setTextColor(Appearance.color(host,R.color.pb_text));
@@ -80,15 +84,30 @@ final class LibraryFrame extends FrameLayout {
         LayoutParams top=new LayoutParams(-1,-2,Gravity.TOP);
         top.topMargin=space(4);
         chrome.addView(header,top);
-        header.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
-            if(r-l!=or-ol)updateBrand();
-        });
         updateBrand();
     }
     void title(String heading,int slots){
+        title(heading,slots,false);
+    }
+
+    void title(String heading,int slots,boolean preferMark){
+        this.preferMark=preferMark;
         title.setText(heading);
+        actionSlots(slots);
+    }
+
+    void actionSlots(int slots){
         actionSlots=slots;
         updateBrand();
+    }
+
+    void onHeaderWidthChanged(Runnable handler){
+        headerWidthChanged=handler;
+        if(headerContentWidth>0)handler.run();
+    }
+
+    boolean fitsHeaderActionsAndMark(int slots){
+        return headerContentWidth>=dp(ChromeIconButton.TARGET_DP)*slots+dp(MARK_DP);
     }
     void searching(boolean value){
         searching=value;
@@ -101,17 +120,15 @@ final class LibraryFrame extends FrameLayout {
         content.setPadding(gutter,0,gutter,0);
     }
     private void updateBrand(){
-        int screenWidth=getResources().getConfiguration().screenWidthDp;
-        int width=header.getWidth();
-        if(width==0)width=dp(Math.min(screenWidth,720))-chrome.getPaddingLeft()-chrome.getPaddingRight();
-        int available=width-header.getPaddingLeft()-header.getPaddingRight()-dp(48)*actionSlots;
+        int available=headerContentWidth-dp(ChromeIconButton.TARGET_DP)*actionSlots;
         float captionWidth=title.getPaint().measureText(title.getText().toString())+space(3);
-        boolean showTitle=!searching && available>=captionWidth;
-        boolean showMark=showTitle && screenWidth>=350 && available>=captionWidth+spacing.px(getContext(),25,8);
+        boolean showMark=!searching && (preferMark?available>=dp(MARK_DP):
+                getResources().getConfiguration().screenWidthDp>=350 && available>=captionWidth+dp(MARK_DP)+space(8));
+        boolean showTitle=!searching && available-(showMark?dp(MARK_DP)+space(8):0)>=captionWidth;
         title.setVisibility(searching?GONE:showTitle?VISIBLE:INVISIBLE);
         mark.setVisibility(showMark?VISIBLE:GONE);
         LinearLayout.LayoutParams brand=(LinearLayout.LayoutParams)title.getLayoutParams();
-        int gap=showMark?space(8):0;
+        int gap=showMark&&showTitle?space(8):0;
         if(brand.getMarginStart()!=gap){
             brand.setMarginStart(gap);
             title.setLayoutParams(brand);
@@ -134,6 +151,12 @@ final class LibraryFrame extends FrameLayout {
         if(chrome.getPaddingLeft()!=gutter)chrome.setPadding(gutter,0,gutter,0);
         if(header.getPaddingStart()!=start || header.getPaddingEnd()!=end)
             header.setPaddingRelative(start,0,end,0);
+        int nextWidth=Math.max(0,Math.min(available,dp(720))-2*gutter-start-end);
+        if(headerContentWidth!=nextWidth){
+            headerContentWidth=nextWidth;
+            if(headerWidthChanged!=null)headerWidthChanged.run();
+            updateBrand();
+        }
         super.onMeasure(widthSpec,heightSpec);
     }
 

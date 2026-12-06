@@ -3,6 +3,7 @@
     <string name="pb_app_name">PicBranch</string>
     <string name="pb_app_preview_name">PicBranch Bêta</string>
     <string name="pb_action_cancel">Annuler</string>
+    <string name="pb_action_more">Plus d’actions</string>
     <string name="pb_action_ok">OK</string>
     <string name="pb_action_confirm">Confirmer</string>
     <string name="pb_action_back">Retour</string>

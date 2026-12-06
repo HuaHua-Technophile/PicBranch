@@ -21,6 +21,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import dev.picbranch.source.Sources;
 import dev.picbranch.ui.GalleryActivity;
@@ -33,6 +34,7 @@ public final class MainActivity extends BranchActivity {
     private static final int PICK_TREE = 71;
     private static final int LIBRARY_ACCESS = 72;
     private static final int DELETE_ALBUM = 73;
+    private static final int CUSTOM_ALBUM_ACTIONS=6;
     private boolean askingForPhotos;
     private boolean albumDeletePending;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
@@ -47,6 +49,7 @@ public final class MainActivity extends BranchActivity {
     private TopSearch topSearch;
     private boolean searching;
     private boolean homeGrid;
+    private boolean compactAlbums;
     private HeaderActionMotion headerMotion;
     private LibraryFrame frame;
     private HomeNavigation navigation;
@@ -64,7 +67,9 @@ public final class MainActivity extends BranchActivity {
         sources = app.sources();
         frame=new LibraryFrame(this,getString(R.string.pb_app_name),this::swipeTab);
 
-        albumMode = iconButton(R.drawable.ic_home_grid, getString(R.string.pb_home_thumbnails), () -> shelf.mode("albums"));
+        albumMode = iconButton(R.drawable.ic_home_grid,getString(R.string.pb_home_thumbnails),
+                ()->shelf.mode(compactAlbums&&homeGrid?"directories":"albums"));
+        albumMode.setId(R.id.pb_home_view_toggle);
         locationMode = iconButton(R.drawable.ic_home_list, getString(R.string.pb_home_album_list), () -> shelf.mode("directories"));
         frame.header.addView(albumMode,iconLayout());
         frame.header.addView(locationMode,iconLayout());
@@ -83,13 +88,14 @@ public final class MainActivity extends BranchActivity {
         View[] historyActions=history.headerActions();
         for(View action:historyActions)frame.header.addView(action,iconLayout());
         headerMotion=new HeaderActionMotion(frame.header,new View[]{albumMode,locationMode,albumSort,displayMode},
-                addConnection,historyActions);
+                locationMode,addConnection,historyActions);
         searchButton=iconButton(R.drawable.ic_search,getString(R.string.pb_action_search),()->openSearch("",true));
         styleIcon(searchButton,false,R.color.pb_text);
         frame.header.addView(searchButton,iconLayout());
         topSearch=new TopSearch(this,this::filterPage,this::closeSearch);
         frame.header.addView(topSearch,new LinearLayout.LayoutParams(0,dp(48),1));
         topSearch.setVisibility(View.GONE);
+        frame.onHeaderWidthChanged(this::updateAlbumHeaderWidth);
         settings=new SettingsPanel(this,state==null?null:state.getBundle("home.settings"),shelf::presentationChanged);
         frame.content.addView(settings,-1,-1);
         navigation=new HomeNavigation(this);frame.addDock(navigation);
@@ -145,7 +151,7 @@ public final class MainActivity extends BranchActivity {
         frame.contentFullWidth(albums&&homeGrid);
         headerMotion.select(value,direction,animate);
         frame.title(value==HomeNavigation.SETTINGS?getString(R.string.pb_home_settings):value==HomeNavigation.HISTORY?getString(R.string.pb_home_history):getString(R.string.pb_app_name),
-                value==HomeNavigation.SYSTEM?5:value==HomeNavigation.CUSTOM?6:value==HomeNavigation.HISTORY?4:1);
+                headerActionSlots(),albums);
         updateBack();
         navigation.select(value);navigation.reveal();
         if(value==HomeNavigation.HISTORY && history.isAttachedToWindow())history.reload();
@@ -465,8 +471,39 @@ public final class MainActivity extends BranchActivity {
     void showHomeMode(boolean grid) {
         homeGrid=grid;
         frame.contentFullWidth(grid&&(tab==HomeNavigation.SYSTEM || tab==HomeNavigation.CUSTOM));
-        selectMode(albumMode, grid);
-        selectMode(locationMode, !grid);
+        updateAlbumModeButtons();
+    }
+    private int headerActionSlots(){
+        return switch(tab){
+            case HomeNavigation.SYSTEM -> CUSTOM_ALBUM_ACTIONS-1-(compactAlbums?1:0);
+            case HomeNavigation.CUSTOM -> CUSTOM_ALBUM_ACTIONS-(compactAlbums?1:0);
+            case HomeNavigation.HISTORY -> 4;
+            default -> 1;
+        };
+    }
+    private void updateAlbumHeaderWidth(){
+        boolean compact=!frame.fitsHeaderActionsAndMark(CUSTOM_ALBUM_ACTIONS);
+        if(compactAlbums==compact)return;
+        View previouslyFocused=compact?locationMode:albumMode;
+        boolean restoreFocus=(compact || !homeGrid) && previouslyFocused.hasFocus() && !previouslyFocused.isInTouchMode();
+        compactAlbums=compact;
+        headerMotion.compactAlbums(compact);
+        frame.actionSlots(headerActionSlots());
+        updateAlbumModeButtons();
+        if(restoreFocus)(compact?albumMode:locationMode).requestFocus();
+    }
+    private void updateAlbumModeButtons(){
+        boolean toggleShowsList=compactAlbums&&!homeGrid;
+        albumMode.setImageResource(toggleShowsList?R.drawable.ic_home_list:R.drawable.ic_home_grid);
+        String albumAction=getString(compactAlbums&&homeGrid?R.string.pb_home_album_list:R.string.pb_home_thumbnails);
+        albumMode.setContentDescription(albumAction);
+        albumMode.setTooltipText(albumAction);
+        ViewCompat.setStateDescription(albumMode,compactAlbums?getString(homeGrid?R.string.pb_home_thumbnails:R.string.pb_home_album_list):null);
+        if(compactAlbums){
+            albumMode.setSelected(false);
+            styleIcon(albumMode,true,R.color.pb_accent);
+        }else selectMode(albumMode,homeGrid);
+        selectMode(locationMode,!homeGrid);
     }
     private void selectMode(ImageButton button, boolean selected) {
         button.setSelected(selected);

@@ -10,13 +10,14 @@ import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
+import java.util.Arrays;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 
 /** Directly visible single choices with a wrapped layout or a single horizontal strip. */
 public final class InlineChoice {
     private InlineChoice() {}
-    private enum Layout { GRID, PALETTE, STRIP }
+    private enum Layout { GRID, COMPACT_GRID, PALETTE, STRIP }
 
     public static RadioGroup add(LinearLayout body,String title,String[] labels,int selected,IntConsumer change){
         return add(body,title,labels,selected,null,change);
@@ -25,6 +26,10 @@ public final class InlineChoice {
     public static RadioGroup add(LinearLayout body,String title,String[] labels,int selected,
                                  IntFunction<Drawable> previews,IntConsumer change){
         return add(body,title,labels,selected,previews,change,Layout.GRID,null);
+    }
+
+    static RadioGroup addCompactGrid(LinearLayout body,String title,String[] labels,int selected){
+        return add(body,title,labels,selected,null,null,Layout.COMPACT_GRID,null);
     }
 
     static RadioGroup addPalette(LinearLayout body,String[] labels,int selected,IntFunction<Drawable> swatches){
@@ -54,7 +59,8 @@ public final class InlineChoice {
             option.setText(labels[i]);
             if(singleRow)option.setSingleLine(true);
             if(title!=null)option.setContentDescription(AppLanguage.text(R.string.pb_settings_control_desc,title,labels[i]));
-            int horizontal=UiSpacing.pxFor(context,6),vertical=UiSpacing.pxFor(context,5);
+            int horizontal=UiSpacing.pxFor(context,layout==Layout.COMPACT_GRID?2:6);
+            int vertical=UiSpacing.pxFor(context,5);
             option.setPadding(horizontal,vertical,horizontal,vertical);
             if(previews!=null){
                 option.setCompoundDrawablePadding(UiSpacing.pxFor(context,4));
@@ -112,10 +118,13 @@ public final class InlineChoice {
     }
 
     private static final class ChoiceGrid extends RadioGroup {
+        private static final int COMPACT_COLUMNS=4;
         private final int gap,target,wrappedColumnLimit;
-        private final boolean singleRow;
+        private final boolean singleRow,compactGrid;
+        private final int[] compactWidths=new int[COMPACT_COLUMNS];
         private int columns=1;
         private int cellWidth;
+        private boolean useCompactWidths;
         private int[] stripWidths=new int[0];
         private final View.AccessibilityDelegate cellAccessibility=new View.AccessibilityDelegate(){
             @Override public void onInitializeAccessibilityNodeInfo(View host,AccessibilityNodeInfo info){
@@ -129,9 +138,10 @@ public final class InlineChoice {
         ChoiceGrid(Context context,Layout layout){
             super(context);
             singleRow=layout==Layout.STRIP;
-            wrappedColumnLimit=layout==Layout.PALETTE?4:3;
+            compactGrid=layout==Layout.COMPACT_GRID;
+            wrappedColumnLimit=layout==Layout.PALETTE || compactGrid?COMPACT_COLUMNS:3;
             if(singleRow)setOrientation(HORIZONTAL);
-            gap=UiSpacing.pxFor(context,singleRow?4:6);
+            gap=UiSpacing.pxFor(context,singleRow || compactGrid?4:6);
             target=dp(context,48);
         }
 
@@ -141,6 +151,7 @@ public final class InlineChoice {
             int count=getChildCount();
             int preferred=target;
             int stripMinimum=0;
+            if(compactGrid)Arrays.fill(compactWidths,target);
             if(singleRow && stripWidths.length!=count)stripWidths=new int[count];
             for(int i=0;i<count;i++){
                 RadioButton option=(RadioButton)getChildAt(i);
@@ -155,6 +166,10 @@ public final class InlineChoice {
                     Drawable preview=option.getCompoundDrawables()[1];
                     if(preview!=null)content=Math.max(content,preview.getIntrinsicWidth());
                     preferred=Math.max(preferred,content+padding);
+                    if(compactGrid){
+                        int column=i%COMPACT_COLUMNS;
+                        compactWidths[column]=Math.max(compactWidths[column],content+padding);
+                    }
                 }
             }
             if(singleRow){
@@ -165,6 +180,12 @@ public final class InlineChoice {
                 for(int i=0;i<count;i++)stripWidths[i]+=extra/columns+(i<extra%columns?1:0);
             }else{
                 columns=Math.max(1,Math.min(count,(width+gap)/(preferred+gap)));
+                if(compactGrid){
+                    int reachableColumns=(width+gap)/(target+gap);
+                    columns=Math.max(columns,Math.min(Math.min(count,3),reachableColumns));
+                    useCompactWidths=columns<COMPACT_COLUMNS && count>=COMPACT_COLUMNS && fitCompactColumns(width);
+                    if(useCompactWidths)columns=COMPACT_COLUMNS;
+                }
                 if(count==4 && columns==3)columns=2;
                 if(count>4)columns=Math.min(columns,wrappedColumnLimit);
                 cellWidth=Math.max(0,(width-(columns-1)*gap)/columns);
@@ -199,7 +220,20 @@ public final class InlineChoice {
             }
         }
 
-        private int widthAt(int index){return singleRow?stripWidths[index]:cellWidth;}
+        private boolean fitCompactColumns(int width){
+            int extra=width-(COMPACT_COLUMNS-1)*gap;
+            for(int minimum:compactWidths)extra-=minimum;
+            if(extra<0)return false;
+            for(int column=0;column<COMPACT_COLUMNS;column++)
+                compactWidths[column]+=extra/COMPACT_COLUMNS+(column<extra%COMPACT_COLUMNS?1:0);
+            return true;
+        }
+
+        private int widthAt(int index){
+            if(singleRow)return stripWidths[index];
+            if(useCompactWidths)return compactWidths[index%COMPACT_COLUMNS];
+            return cellWidth;
+        }
 
         @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info){
             super.onInitializeAccessibilityNodeInfo(info);

@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>Télécharger la dernière version de test</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">Télécharger la version stable</a><br>
-  <a href="https://huahua-technophile.github.io/PicBranch/fr/">Site du projet</a> · <a href="docs/release-2.9.3.md">Nouveautés de la version 2.9.3</a>
+  <a href="https://huahua-technophile.github.io/PicBranch/fr/">Site du projet</a> · <a href="docs/release-2.10.md">Nouveautés de la version 2.10</a>
   <br><a href="#browse-across-folders">Parcourir les sous-dossiers</a> · <a href="#device-preview">Captures d’écran</a> · <a href="#app-language">Langue</a> · <a href="#browsing-settings">Navigation et paramètres</a>
 </p>
 
@@ -89,7 +89,7 @@ Les réglages d’image affichent côte à côte la photo d’origine et l’eff
 
 ## 🌐 Langue de l’application
 
-Dans **Paramètres → Langue de l’application**, choisissez l’une des sept langues ou sélectionnez **Système**. L’interface et les messages de l’application suivent ce choix. Sur Android 13 ou ultérieur, la langue peut aussi être réglée dans les paramètres Android de PicBranch.
+En bas des **Paramètres**, dans la section **Langue de l’application**, choisissez l’une des sept langues ou sélectionnez **Système**. L’interface et les messages de l’application suivent ce choix. Sur Android 13 ou ultérieur, la langue peut aussi être réglée dans les paramètres Android de PicBranch.
 
 <a name="install-or-build"></a>
 
@@ -98,7 +98,7 @@ Dans **Paramètres → Langue de l’application**, choisissez l’une des sept 
 Android 8.0 ou version ultérieure. Téléchargez l’APK et son fichier `.sha256`, comparez la somme de contrôle SHA‑256, puis installez l’application. La version stable se met à jour sur l’installation existante. La version de test conserve ses propres paramètres et son propre historique. La suppression d’une photo dans PicBranch efface le fichier d’origine à l’emplacement où il est stocké.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.9.3.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.10.apk
 ```
 
 ## 🧪 Versions et vérifications du projet

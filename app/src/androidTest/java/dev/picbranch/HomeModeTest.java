@@ -8,6 +8,7 @@ import android.provider.DocumentsContract;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -61,11 +62,25 @@ public class HomeModeTest {
                 for(String mode:new String[]{"缩略图画册","相册列表"}){
                     Instrumentation.ActivityMonitor explorer=ins.addMonitor(ExplorerActivity.class.getName(),null,false);
                     try {
-                    home.onActivity(a->{
-                        View toggle=find(a.getWindow().getDecorView(),v->mode.equals(v.getContentDescription()));
-                        assertNotNull(toggle);assertTrue(toggle.performClick());assertTrue(toggle.isSelected());
-                    });
                     boolean tile=mode.equals("缩略图画册");
+                    home.onActivity(a->{
+                        View root=a.getWindow().getDecorView();
+                        String expected=tile?"albums":"directories";
+                        if(!expected.equals(prefs.home())){
+                            View toggle=find(root,v->v.isShown() && mode.equals(v.getContentDescription()));
+                            assertNotNull(toggle);
+                            assertTrue(toggle.performClick());
+                        }
+                        assertEquals(expected,prefs.home());
+                        View compactOrGrid=a.findViewById(R.id.pb_home_view_toggle);
+                        CharSequence state=ViewCompat.getStateDescription(compactOrGrid);
+                        if(state!=null)assertEquals(mode,state.toString());
+                        else {
+                            View selected=find(root,v->v.isShown() && mode.equals(v.getContentDescription()));
+                            assertNotNull(selected);
+                            assertTrue(selected.isSelected());
+                        }
+                    });
                     waitUntil("可点击的真实画册或索引条目",()->{
                         boolean[] opened={false};
                         home.onActivity(a->{

@@ -47,14 +47,17 @@ final class HeaderActionMotion {
     }
 
     private final GlassPane header;
+    private final View expandedOnly;
     private final List<Action> actions=new ArrayList<>();
     private ValueAnimator animation;
     private ViewTreeObserver.OnPreDrawListener preDraw;
     private int tab=HomeNavigation.SYSTEM;
     private boolean searching;
+    private boolean compactAlbums;
 
-    HeaderActionMotion(GlassPane header,View[] albumActions,View add,View[] historyActions){
+    HeaderActionMotion(GlassPane header,View[] albumActions,View expandedOnly,View add,View[] historyActions){
         this.header=header;
+        this.expandedOnly=expandedOnly;
         for(int i=0;i<albumActions.length;i++)actions.add(new Action(albumActions[i],i,false,false));
         actions.add(new Action(add,albumActions.length,false,true));
         for(int i=0;i<historyActions.length;i++)actions.add(new Action(historyActions[i],i,true,false));
@@ -76,7 +79,7 @@ final class HeaderActionMotion {
                 action.pose=view.getVisibility()==View.VISIBLE && view.getAlpha()>.001f && view.getWidth()>0
                         ?new Pose(view.getX(),view.getY(),view.getAlpha(),view.getScaleX()):null;
             }
-            action.target=action.visibleOn(next);
+            action.target=visibleOn(action,next);
             if(action.target){
                 movingShared|=action.pose!=null;
                 boolean retained=view.getVisibility()==View.VISIBLE && view.isClickable();
@@ -110,6 +113,16 @@ final class HeaderActionMotion {
     void searching(boolean value){
         searching=value;
         cancel();
+    }
+
+    void compactAlbums(boolean compact){
+        if(compactAlbums==compact)return;
+        compactAlbums=compact;
+        cancel();
+    }
+
+    private boolean visibleOn(Action action,int page){
+        return action.visibleOn(page) && (!compactAlbums || action.view!=expandedOnly);
     }
 
     private void stop(){
@@ -179,7 +192,7 @@ final class HeaderActionMotion {
             removeGhost(action);
             action.pose=null;
             View view=action.view;
-            boolean visible=!searching && action.visibleOn(tab);
+            boolean visible=!searching && visibleOn(action,tab);
             view.setVisibility(visible?View.VISIBLE:View.GONE);
             view.setAlpha(1);
             view.setScaleX(1);
