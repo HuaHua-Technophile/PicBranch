@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import static dev.picbranch.AppLanguage.text;
+
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.IntentSender;
@@ -66,9 +68,9 @@ final class LibraryShelf extends LinearLayout {
         }
         long sortValue(BrowseOrder order){return stats==null?-1:stats.value(order);}
         String countLabel(){
-            if(videoCount==0)return count+"张";
-            String clips=videoCount+" 段视频";
-            return count==0?clips:count+" 张图片 · "+clips;
+            if(videoCount==0)return AppLanguage.quantity(R.plurals.pb_home_photo_count,count,count);
+            String clips=AppLanguage.quantity(R.plurals.pb_home_video_count,videoCount,videoCount);
+            return count==0?clips:text(R.string.pb_home_count_with_video,AppLanguage.quantity(R.plurals.pb_home_photo_count_mixed,count,count),clips);
         }
 
         String countOrProgressLabel(boolean showCount,boolean showProgress,ReadingProgress.Mark mark){
@@ -133,7 +135,7 @@ final class LibraryShelf extends LinearLayout {
         list=new RecyclerView(host);
         list.setItemAnimator(null);
         list.setClipToPadding(false);
-        list.setContentDescription("首页相册");
+        list.setContentDescription(text(R.string.pb_home_album_list_desc));
         layout=new GridLayoutManager(host,2);
         adapter=new ShelfAlbums(host,prefs,progress,new ShelfAlbums.Actions(){
             @Override public void browse(Album album) { host.openAlbum(album.key,album.title()); }
@@ -207,7 +209,7 @@ final class LibraryShelf extends LinearLayout {
         icon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         card.addView(icon,dp(44),dp(44));
         TextView title=new TextView(host);
-        title.setText("系统相册尚未授权");
+        title.setText(text(R.string.pb_home_album_access_missing));
         title.setTextColor(Appearance.color(host,R.color.pb_text));
         title.setTextSize(18);
         title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
@@ -278,13 +280,13 @@ final class LibraryShelf extends LinearLayout {
         fields.add(BrowseOrder.DEFAULT);
         List<String> labels=new ArrayList<>(fields.size());
         for(BrowseOrder field:fields)labels.add(switch(field){
-            case NAME -> "画册名称";
-            case SIZE -> "图片总大小";
-            case DEFAULT -> field.label;
-            case ACCESSED,CREATED,CHANGED -> "最新图片"+field.label+"（SMB）";
-            default -> "最新图片"+field.label;
+            case NAME -> text(R.string.pb_home_sort_album_name);
+            case SIZE -> text(R.string.pb_home_sort_size);
+            case DEFAULT -> field.label();
+            case ACCESSED,CREATED,CHANGED -> text(R.string.pb_home_sort_last_image_smb,field.label());
+            default -> text(R.string.pb_home_sort_last_image,field.label());
         });
-        sortDialog=SortDialog.showInline(host,system?"系统相册排序":"自定义相册排序",labels,fields,
+        sortDialog=SortDialog.showInline(host,system?text(R.string.pb_home_sort_system):text(R.string.pb_home_sort_custom),labels,fields,
                 fields.indexOf(current.field()),current.descending(),(index,descending)->{
                     BrowseOrder field=fields.get(index);
                     presentation.sortShelf(system,field,descending);
@@ -302,55 +304,55 @@ final class LibraryShelf extends LinearLayout {
         boolean system=album.key.startsWith("media.");
         boolean hidden=presentation.hidden(album.key);
         List<String> labels=new ArrayList<>();List<Runnable> actions=new ArrayList<>();
-        labels.add("编辑标题");actions.add(()->AlbumPresentation.edit(host,"编辑画册标题",presentation.title(album.key,null,""),
+        labels.add(text(R.string.pb_action_edit_title));actions.add(()->AlbumPresentation.edit(host,text(R.string.pb_home_edit_album_title),presentation.title(album.key,null,""),
                 false,name->{presentation.setTitle(album.key,null,name);reload();}));
         if(!system || album.count>0){
-            labels.add("更换封面");actions.add(()->host.startActivity(new Intent(host,ExplorerActivity.class)
+            labels.add(text(R.string.pb_action_change_cover));actions.add(()->host.startActivity(new Intent(host,ExplorerActivity.class)
                     .putExtra("key",album.key).putExtra("label",album.title()).putExtra(AlbumPresentation.PICK_COVER,true)));
         }
-        labels.add(system?(hidden?"恢复显示":"隐藏相册"):"取消添加");
+        labels.add(system?(hidden?text(R.string.pb_home_unhide):text(R.string.pb_home_hide)):text(R.string.pb_home_remove_album));
         actions.add(system?()->{presentation.hide(album.key,!hidden);reload();}:()->removeImport(album));
-        labels.add("重命名文件夹");actions.add(()->parentRequired(album,false));
+        labels.add(text(R.string.pb_home_rename_folder));actions.add(()->parentRequired(album,false));
         if(!system || album.count>0){
-            labels.add(system?"删除相册照片":"删除");actions.add(system?()->deleteSystem(album):()->parentRequired(album,true));
+            labels.add(system?text(R.string.pb_home_delete_album_photos):text(R.string.pb_action_delete));actions.add(system?()->deleteSystem(album):()->parentRequired(album,true));
         }
-        AlertDialog.Builder builder=Appearance.dialog(host).setTitle(album.title()).setNegativeButton("取消",null)
+        AlertDialog.Builder builder=Appearance.dialog(host).setTitle(album.title()).setNegativeButton(text(R.string.pb_action_cancel),null)
                 .setItems(labels.toArray(new String[0]),(dialog,which)->AlbumPresentation.afterMenu(host,actions.get(which)));
-        if(mark!=null)builder.setPositiveButton("继续上次阅读",(dialog,which)->host.gallery(album.key,album.title(),mark.id));
+        if(mark!=null)builder.setPositiveButton(text(R.string.pb_home_resume_reading),(dialog,which)->host.gallery(album.key,album.title(),mark.id));
         resumeDialog=AlbumPresentation.show(host,builder);
     }
     private void removeImport(Album album){
-        AlbumPresentation.show(host,Appearance.dialog(host).setTitle("取消添加画册？")
-                .setMessage("将「"+album.title()+"」从自定义相册移除，保留来源文件。").setNegativeButton("取消",null)
-                .setPositiveButton("取消添加",(d,w)->{
+        AlbumPresentation.show(host,Appearance.dialog(host).setTitle(text(R.string.pb_home_remove_album_title))
+                .setMessage(text(R.string.pb_home_remove_album_description,album.title())).setNegativeButton(text(R.string.pb_action_cancel),null)
+                .setPositiveButton(text(R.string.pb_home_remove_album),(d,w)->{
                     catalog.cancel(album.key);
                     io.execute(()->{sources.forget(album.key);host.runOnUiThread(this::reload);});
                 }));
     }
     private void parentRequired(Album album,boolean delete){
-        AlbumPresentation.show(host,Appearance.dialog(host).setTitle(delete?"删除来源文件夹":"重命名来源文件夹")
-                .setMessage("请先添加「"+album.title()+"」的上级文件夹，进入后长按该文件夹操作。")
-                .setNegativeButton("返回",null).setPositiveButton("添加连接",(d,w)->host.showAddConnections()));
+        AlbumPresentation.show(host,Appearance.dialog(host).setTitle(delete?text(R.string.pb_home_delete_source_folder):text(R.string.pb_home_rename_source_folder))
+                .setMessage(text(R.string.pb_home_add_parent_first,album.title()))
+                .setNegativeButton(text(R.string.pb_action_back),null).setPositiveButton(text(R.string.pb_home_add_source),(d,w)->host.showAddConnections()));
     }
     private void deleteSystem(Album album){
         if(askingDelete || host.albumDeletePending())return;
         if(android.os.Build.VERSION.SDK_INT<30 || sources.libraryAccess()!=Sources.LibraryAccess.FULL){
-            AlbumPresentation.show(host,Appearance.dialog(host).setTitle("删除相册照片")
-                    .setMessage("批量删除需要 Android 11 或更高版本和完整照片权限。也可以打开相册，长按要删除的照片。")
-                    .setPositiveButton("打开相册",(d,w)->host.openAlbum(album.key,album.title())).setNegativeButton("取消",null));return;
+            AlbumPresentation.show(host,Appearance.dialog(host).setTitle(text(R.string.pb_home_delete_album_photos))
+                    .setMessage(text(R.string.pb_home_batch_delete_hint))
+                    .setPositiveButton(text(R.string.pb_home_open_album),(d,w)->host.openAlbum(album.key,album.title())).setNegativeButton(text(R.string.pb_action_cancel),null));return;
         }
         askingDelete=true;
         io.execute(()->{
             IntentSender sender=null;String error=null;
             try{sender=sources.deleteMediaAlbum(album.key);}
-            catch(java.io.IOException failure){error=failure.getMessage();}
-            catch(RuntimeException failure){error="系统未接受批量删除请求";}
+            catch(java.io.IOException failure){error=AppLanguage.error(failure,R.string.pb_home_batch_delete_error);}
+            catch(RuntimeException failure){error=text(R.string.pb_home_batch_delete_rejected);}
             IntentSender request=sender;String message=error;
             host.runOnUiThread(()->{
                 askingDelete=false;
                 if(!active || host.isFinishing() || host.isDestroyed())return;
                 if(request!=null)host.confirmSystemAlbumDelete(request);
-                else Toast.makeText(host,message==null?"无法准备批量删除":message,Toast.LENGTH_LONG).show();
+                else Toast.makeText(host,message==null?text(R.string.pb_home_batch_delete_error):message,Toast.LENGTH_LONG).show();
             });
         });
     }
@@ -393,8 +395,8 @@ final class LibraryShelf extends LinearLayout {
         permissionArea.setVisibility(section==0 && missing?VISIBLE:GONE);
         manageAccess.setVisibility(section==0 && permission==Sources.LibraryAccess.PARTIAL?VISIBLE:GONE);
         boolean videos=sources.showSystemVideos();
-        requestAccess.setText(videos?"允许读取系统照片和视频":"允许读取系统相册");
-        manageAccess.setText(videos?"管理允许查看的照片和视频":"管理允许查看的系统照片");
+        requestAccess.setText(videos?text(R.string.pb_home_grant_media):text(R.string.pb_home_grant_photos));
+        manageAccess.setText(videos?text(R.string.pb_home_manage_media):text(R.string.pb_home_manage_photos));
         adapter.systemAccessRequired(missing);
         updateInsets();
     }
@@ -500,7 +502,7 @@ final class LibraryShelf extends LinearLayout {
                     if(filtered)hidden++;
                     if(filtered!=showHidden)continue;
                     Entry cover=catalog.cover(bucket.key,presentation.cover(bucket.key,null),bucket.cover);
-                    system.add(new Album(bucket.key,bucket.label,bucket.volume+" / "+bucket.directory,
+                    system.add(new Album(bucket.key,bucket.label(),bucket.volume+" / "+bucket.directory,
                             bucket.count,bucket.videoCount,cover,coverEpoch,-1,presentation.title(bucket.key,null,null),bucket.stats));
                 }
             }catch(Exception failure){systemFailed=true;}

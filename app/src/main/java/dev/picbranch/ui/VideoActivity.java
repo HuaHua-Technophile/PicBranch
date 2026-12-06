@@ -1,5 +1,7 @@
 package dev.picbranch.ui;
 
+import static dev.picbranch.AppLanguage.text;
+
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
@@ -33,7 +35,8 @@ import dev.picbranch.R;
 import dev.picbranch.UiSpacing;
 import dev.picbranch.core.Entry;
 import java.io.IOException;
-import java.util.Locale;
+import dev.picbranch.AppLanguage;
+import java.text.NumberFormat;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -42,7 +45,6 @@ import java.util.concurrent.Future;
 public final class VideoActivity extends BranchActivity {
     private static final ExecutorService IO=Executors.newFixedThreadPool(2);
     private static final float[] RATES={.5f,.75f,1f,1.25f,1.5f,2f};
-    private static final String[] RATE_LABELS={"0.5×","0.75×","1×","1.25×","1.5×","2×"};
     private static final int NORMAL_RATE=2;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final Runnable tick=this::refreshProgress;
@@ -86,7 +88,7 @@ public final class VideoActivity extends BranchActivity {
             return in.consumeSystemWindowInsets();
         });
         LinearLayout header=row();
-        header.addView(new ChromeIconButton(this,R.drawable.ic_explorer_back,"返回",this::finish),dp(48),dp(48));
+        header.addView(new ChromeIconButton(this,R.drawable.ic_explorer_back,text(R.string.pb_action_back),this::finish),dp(48),dp(48));
         TextView title=label(18,R.color.pb_text);
         title.setText(getIntent().getStringExtra("name"));
         title.setMaxLines(2);
@@ -111,7 +113,7 @@ public final class VideoActivity extends BranchActivity {
         root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
 
         seek=new SeekBar(this);
-        seek.setContentDescription("视频进度");
+        seek.setContentDescription(text(R.string.pb_reader_video_progress));
         seek.setMinimumHeight(dp(48));
         seek.setVisibility(View.GONE);
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
@@ -128,7 +130,7 @@ public final class VideoActivity extends BranchActivity {
         });
         root.addView(seek,-1,-2);
         LinearLayout controls=row();
-        play=button("播放",this::togglePlayback);
+        play=button(text(R.string.pb_reader_video_play),this::togglePlayback);
         play.setVisibility(View.GONE);
         controls.addView(play,-2,-2);
         time=label(13,R.color.pb_secondary);
@@ -160,7 +162,7 @@ public final class VideoActivity extends BranchActivity {
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         message.addView(status,new LinearLayout.LayoutParams(inline?0:-1,-2,inline?1:0));
 
-        retry=button("重试",this::load);
+        retry=button(text(R.string.pb_action_retry),this::load);
         retry.setMinWidth(dp(48));
         retry.setTextColor(ink(R.color.pb_on_accent));
         GradientDrawable fill=new GradientDrawable();
@@ -203,7 +205,7 @@ public final class VideoActivity extends BranchActivity {
     private void load(){
         discard();
         int version=generation;
-        status.setText("正在读取视频…");
+        status.setText(text(R.string.pb_reader_video_loading));
         feedback.setVisibility(View.VISIBLE);
         feedback.scrollTo(0,0);
         retry.setVisibility(View.GONE);
@@ -324,7 +326,9 @@ public final class VideoActivity extends BranchActivity {
 
     private void chooseSpeed(){
         if(speedDialog!=null && speedDialog.isShowing())return;
-        speedDialog=DialogChoice.create(this,"播放倍速",RATE_LABELS,rate,NORMAL_RATE,this::changeSpeed,null);
+        String[] labels=new String[RATES.length];
+        for(int i=0;i<labels.length;i++)labels[i]=rateLabel(i);
+        speedDialog=DialogChoice.create(this,text(R.string.pb_reader_video_speed_title),labels,rate,NORMAL_RATE,this::changeSpeed,null);
         DialogChoice.show(this,speedDialog);
     }
 
@@ -342,11 +346,16 @@ public final class VideoActivity extends BranchActivity {
         catch(RuntimeException unsupported){
             rate=appliedRate;
             updateSpeedLabel();
-            android.widget.Toast.makeText(this,"此视频无法使用所选倍速",android.widget.Toast.LENGTH_SHORT).show();
+            android.widget.Toast.makeText(this,text(R.string.pb_reader_video_speed_error),android.widget.Toast.LENGTH_SHORT).show();
         }
     }
 
-    private void updateSpeedLabel(){speed.setText("倍速 "+RATE_LABELS[rate]);}
+    private static String rateLabel(int index){
+        NumberFormat format=NumberFormat.getNumberInstance(AppLanguage.locale());
+        format.setMaximumFractionDigits(2);
+        return format.format(RATES[index])+"×";
+    }
+    private void updateSpeedLabel(){speed.setText(text(R.string.pb_reader_video_speed,rateLabel(rate)));}
 
     private void refreshProgress(){
         main.removeCallbacks(tick);
@@ -354,7 +363,7 @@ public final class VideoActivity extends BranchActivity {
         MediaPlayer player=video.player;
         try {
             if(position.canSample())position.observe(player.getCurrentPosition());
-            play.setText(wantsPlay?"暂停":position.ended()?"重播":"播放");
+            play.setText(text(wantsPlay?R.string.pb_reader_video_pause:position.ended()?R.string.pb_reader_video_replay:R.string.pb_reader_video_play));
             if(!scrubbing){
                 int value=position.display(seek.getMax());
                 seek.setProgress(value);
@@ -391,7 +400,7 @@ public final class VideoActivity extends BranchActivity {
 
     private void showError(){
         discard();
-        status.setText("无法播放视频，请检查格式、权限或连接。");
+        status.setText(text(R.string.pb_reader_video_failed));
         feedback.setVisibility(View.VISIBLE);
         play.setEnabled(false);
         play.setVisibility(View.GONE);
@@ -405,18 +414,19 @@ public final class VideoActivity extends BranchActivity {
     private void showTime(int millis){
         time.setVisibility(prepared || millis>0?View.VISIBLE:View.INVISIBLE);
         String elapsed=clock(millis);
-        if(prepared && seek.getMax()>0)elapsed+=" / "+clock(seek.getMax());
-        else if(!prepared && millis>0)elapsed="上次 "+elapsed;
+        if(prepared && seek.getMax()>0)elapsed=text(R.string.pb_reader_video_time_pair,elapsed,clock(seek.getMax()));
+        else if(!prepared && millis>0)elapsed=text(R.string.pb_reader_video_last_time,elapsed);
         time.setText(elapsed);
     }
     private static String clock(int millis){
         int seconds=Math.max(0,millis)/1000;
-        return seconds>=3600?String.format(Locale.ROOT,"%d:%02d:%02d",seconds/3600,seconds/60%60,seconds%60)
-                :String.format(Locale.ROOT,"%02d:%02d",seconds/60,seconds%60);
+        return seconds>=3600?String.format(AppLanguage.locale(),"%d:%02d:%02d",seconds/3600,seconds/60%60,seconds%60)
+                :String.format(AppLanguage.locale(),"%02d:%02d",seconds/60,seconds%60);
     }
 
     private Button button(String title,Runnable click){
         Button view=new Button(this,null,android.R.attr.borderlessButtonStyle);
+        view.setAllCaps(false);
         view.setText(title);
         view.setMinHeight(dp(48));
         view.setOnClickListener(v->click.run());

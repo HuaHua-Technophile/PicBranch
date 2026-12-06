@@ -1,5 +1,7 @@
 package dev.picbranch.ui;
 
+import dev.picbranch.AppLanguage;
+import dev.picbranch.R;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Rect;
@@ -35,12 +37,12 @@ public final class VideoControlsDeviceTest {
             awaitError(screen);
             screen.onActivity(activity->{
                 View root=activity.getWindow().getDecorView();
-                View back=matching(root,v->"返回".equals(v.getContentDescription())).get(0);
+                View back=matching(root,v->AppLanguage.text(R.string.pb_action_back).equals(v.getContentDescription())).get(0);
                 assertTrue(back instanceof ChromeIconButton);
                 assertTrue(((ChromeIconButton)back).getDrawable().isAutoMirrored());
 
-                View status=matching(root,v->hasText(v,"无法播放视频，请检查格式、权限或连接。")).get(0);
-                List<View> retries=matching(root,v->hasText(v,"重试"));
+                View status=matching(root,v->hasText(v,AppLanguage.text(R.string.pb_reader_video_failed))).get(0);
+                List<View> retries=matching(root,v->hasText(v,AppLanguage.text(R.string.pb_action_retry)));
                 assertEquals(1,retries.size());
                 View retry=retries.get(0);
                 assertSame(status.getParent(),retry.getParent());
@@ -49,11 +51,11 @@ public final class VideoControlsDeviceTest {
                 Rect visible=new Rect();
                 assertTrue(retry.getGlobalVisibleRect(visible));
                 assertTrue(visible.height()>=Math.round(48*activity.getResources().getDisplayMetrics().density));
-                assertTrue(matching(root,v->hasText(v,"倍速 1×")).get(0).isEnabled());
+                assertTrue(matching(root,v->hasText(v,AppLanguage.text(R.string.pb_reader_video_speed,"1×"))).get(0).isEnabled());
                 assertTrue(matching(root,v->v instanceof SeekBar).isEmpty());
 
                 assertTrue(retry.performClick());
-                assertTrue(hasText(status,"正在读取视频…"));
+                assertTrue(hasText(status,AppLanguage.text(R.string.pb_reader_video_loading)));
                 assertFalse(retry.isShown());
             });
             awaitError(screen);
@@ -64,7 +66,7 @@ public final class VideoControlsDeviceTest {
         boolean[] ready={false};
         long until=SystemClock.uptimeMillis()+8000;
         while(SystemClock.uptimeMillis()<until){
-            screen.onActivity(activity->ready[0]=!matching(activity.getWindow().getDecorView(),v->hasText(v,"重试")
+            screen.onActivity(activity->ready[0]=!matching(activity.getWindow().getDecorView(),v->hasText(v,AppLanguage.text(R.string.pb_action_retry))
                     && v.getWidth()>0 && v.getHeight()>0).isEmpty());
             if(ready[0])return;
             SystemClock.sleep(30);

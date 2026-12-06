@@ -8,7 +8,6 @@ import android.widget.NumberPicker;
 import android.widget.TextView;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.util.Locale;
 
 /** A bounded date picker with a two-digit year label and an unambiguous century. */
 final class HistoryDatePicker extends LinearLayout {
@@ -21,15 +20,29 @@ final class HistoryDatePicker extends LinearLayout {
         super(context);
         earliest=minimum==null?LocalDate.of(1900,1,1):minimum;
         latest=maximum;
-        setOrientation(HORIZONTAL);
+        setOrientation(VERTICAL);
         setGravity(Gravity.CENTER);
         int pad=Math.round(12*getResources().getDisplayMetrics().density);
         setPadding(pad,pad,pad,0);
-        yearHeading=heading("年");
-        year=column(yearHeading);
-        month=column(heading("月"));
-        day=column(heading("日"));
-        year.setFormatter(value->String.format(Locale.getDefault(),"%02d",value%100));
+        yearHeading=heading(AppLanguage.text(R.string.pb_date_year));
+        TextView monthHeading=heading(AppLanguage.text(R.string.pb_date_month));
+        TextView dayHeading=heading(AppLanguage.text(R.string.pb_date_day));
+        year=picker(yearHeading);
+        month=picker(monthHeading);
+        day=picker(dayHeading);
+        LinearLayout headings=new LinearLayout(context);
+        LinearLayout pickers=new LinearLayout(context);
+        addView(headings,-1,-2);
+        addView(pickers,-1,-2);
+        for(char field:android.text.format.DateFormat.getDateFormatOrder(context)){
+            switch(field){
+                case 'M' -> column(headings,pickers,monthHeading,month);
+                case 'd' -> column(headings,pickers,dayHeading,day);
+                case 'y' -> column(headings,pickers,yearHeading,year);
+                default -> { }
+            }
+        }
+        year.setFormatter(value->String.format(AppLanguage.locale(),"%02d",value%100));
         update(selected);
         NumberPicker.OnValueChangeListener changed=(picker,before,next)->{
             YearMonth current=YearMonth.of(year.getValue(),month.getValue());
@@ -53,7 +66,7 @@ final class HistoryDatePicker extends LinearLayout {
         int minDay=current.equals(YearMonth.from(earliest))?earliest.getDayOfMonth():1;
         int maxDay=current.equals(YearMonth.from(latest))?latest.getDayOfMonth():current.lengthOfMonth();
         range(day,minDay,maxDay,selected.getDayOfMonth());
-        yearHeading.setText(((y-1)/100+1)+" 世纪 · 年");
+        yearHeading.setText(AppLanguage.text(R.string.pb_date_year_century,(y-1)/100+1));
     }
 
     private static void range(NumberPicker picker,int min,int max,int value){
@@ -71,17 +84,17 @@ final class HistoryDatePicker extends LinearLayout {
         return heading;
     }
 
-    private NumberPicker column(TextView label){
-        LinearLayout col=new LinearLayout(getContext());
-        col.setOrientation(VERTICAL);
-        addView(col,new LayoutParams(0,-2,1));
+    private static void column(LinearLayout labels,LinearLayout pickers,TextView label,NumberPicker picker){
+        labels.addView(label,new LayoutParams(0,-1,1));
+        pickers.addView(picker,new LayoutParams(0,-2,1));
+    }
+
+    private NumberPicker picker(TextView label){
         NumberPicker picker=new NumberPicker(getContext());
         picker.setWrapSelectorWheel(false);
         picker.setId(generateViewId());
         label.setLabelFor(picker.getId());
-        col.addView(label,-1,-2);
         picker.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
-        col.addView(picker,-1,-2);
         return picker;
     }
 }

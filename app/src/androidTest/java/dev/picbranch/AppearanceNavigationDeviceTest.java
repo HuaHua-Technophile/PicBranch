@@ -77,7 +77,7 @@ public final class AppearanceNavigationDeviceTest {
                 RadioButton first=inlineOption(a,"主题，跟随系统");
                 assertSame(stripe,((View)first.getParent()).getParent());
                 assertAppearanceCardInsets(a);
-                for(String name:Appearance.MODE_NAMES){
+                for(String name:Appearance.modeNames()){
                     RadioButton option=inlineOption(a,"主题，"+name);
                     assertSame(first.getParent(),option.getParent());
                     assertEquals(first.getTop(),option.getTop());

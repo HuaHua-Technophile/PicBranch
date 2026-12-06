@@ -33,8 +33,8 @@ final class ReaderCaption {
         }
         m.appendTail(result); return result.toString();
     }
-    static String example(String template,String sep) {
-        return fill(template,sep,"FolderName","FileName.jpg","FolderName/FileName.jpg",2,10,1024,768,123456);
+    static String example(String template,String sep,String folder,String file) {
+        return fill(template,sep,folder,file,folder+"/"+file,2,10,1024,768,123456);
     }
     private ReaderCaption() {}
 }

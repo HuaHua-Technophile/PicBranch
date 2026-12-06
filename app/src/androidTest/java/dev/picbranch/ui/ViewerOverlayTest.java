@@ -1,5 +1,7 @@
 package dev.picbranch.ui;
 
+import dev.picbranch.AppLanguage;
+import dev.picbranch.R;
 import static org.junit.Assert.*;
 import android.content.Context;
 import android.content.Intent;
@@ -116,11 +118,11 @@ public final class ViewerOverlayTest {
                     ?ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE:ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
             screen.onActivity(a->a.setRequestedOrientation(next));
             GalleryDeviceTest.waitFor(screen,a->a.getResources().getConfiguration().orientation!=oldOrientation
-                    && actualPhoto(a,false)!=null && visible(a,"接触印样带")!=null && visible(a,"图片进度")!=null);
+                    && actualPhoto(a,false)!=null && visible(a,AppLanguage.text(R.string.pb_reader_filmstrip_a11y))!=null && visible(a,AppLanguage.text(R.string.pb_reader_photo_progress))!=null);
             Geometry rotated=measure(screen,false);assertPagedFit(rotated);
             // Resume the same picture with tools already open. A center tap hides them.
             screen.onActivity(a->singleCenterTap(actualPhoto(a,false)));
-            GalleryDeviceTest.waitFor(screen,a->filmstrip(a).getAdapter()==null && visible(a,"图片进度")==null);
+            GalleryDeviceTest.waitFor(screen,a->filmstrip(a).getAdapter()==null && visible(a,AppLanguage.text(R.string.pb_reader_photo_progress))==null);
             stable(screen,rotated,false);assertMarkers(screen,rotated);
         }
     }
@@ -140,15 +142,15 @@ public final class ViewerOverlayTest {
                 ZoomImage image=actualPhoto(a,false);
                 int click=AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK.getId();
                 assertTrue(image.createAccessibilityNodeInfo().getActionList().stream().anyMatch(action->
-                        action.getId()==click && "显示或隐藏看图工具".equals(String.valueOf(action.getLabel()))));
+                        action.getId()==click && AppLanguage.text(R.string.pb_reader_tools_toggle).equals(String.valueOf(action.getLabel()))));
                 assertTrue(image.performAccessibilityAction(click,null));
             });
             GalleryDeviceTest.waitFor(screen,a->{
-                View collapse=visible(a,"隐藏看图工具");
+                View collapse=visible(a,AppLanguage.text(R.string.pb_reader_hide_tools));
                 return collapse!=null && collapse.isLaidOut() && collapse.getWidth()>0;
             });
             screen.onActivity(a->{
-                View collapse=visible(a,"隐藏看图工具");
+                View collapse=visible(a,AppLanguage.text(R.string.pb_reader_hide_tools));
                 int target=Math.round(48*a.getResources().getDisplayMetrics().density);
                 Rect visibleBounds=new Rect();
                 assertTrue(collapse.getGlobalVisibleRect(visibleBounds));
@@ -167,7 +169,7 @@ public final class ViewerOverlayTest {
                     RecyclerView g=GalleryDeviceTest.grid(a);
                     if(g==null || !g.isShown())return false;
                     RecyclerView.ViewHolder tile=g.findViewHolderForAdapterPosition(2);
-                    return tile!=null && "打开 页2.png".equals(tile.itemView.getContentDescription()) && tile.itemView.performClick();
+                    return tile!=null && AppLanguage.text(R.string.pb_reader_open_photo,"页2.png").equals(tile.itemView.getContentDescription()) && tile.itemView.performClick();
                 });
                 ready(screen,true);assertHidden(screen);
                 Geometry before=measure(screen,true);
@@ -175,7 +177,7 @@ public final class ViewerOverlayTest {
                 reveal(screen);stable(screen,before,true);
                 screen.recreate();
                 ready(screen,true);
-                screen.onActivity(a->{assertNotNull(visible(a,"接触印样带"));assertNotNull(visible(a,"图片进度"));});
+                screen.onActivity(a->{assertNotNull(visible(a,AppLanguage.text(R.string.pb_reader_filmstrip_a11y)));assertNotNull(visible(a,AppLanguage.text(R.string.pb_reader_photo_progress)));});
             }
         }
     }
@@ -188,13 +190,13 @@ public final class ViewerOverlayTest {
                 ready(screen,true);
                 Geometry before=measure(screen,true);
                 reveal(screen);
-                screen.onActivity(a->assertTrue(visible(a,"显示与旋转").performClick()));
+                screen.onActivity(a->assertTrue(visible(a,AppLanguage.text(R.string.pb_reader_display_and_rotate)).performClick()));
                 GalleryDeviceTest.waitFor(screen,a->{
                     for(View root:WindowInspector.getGlobalWindowViews()){
                         ListView list=(ListView)find(root,v->v instanceof ListView && v.isShown());
                         if(list==null)continue;
                         for(int i=0;i<list.getCount();i++){
-                            if(!"向右旋转 90°".equals(list.getItemAtPosition(i)))continue;
+                            if(!AppLanguage.text(R.string.pb_reader_rotate_right).equals(list.getItemAtPosition(i)))continue;
                             View row=list.getChildAt(i-list.getFirstVisiblePosition());
                             return row!=null && list.performItemClick(row,i,list.getItemIdAtPosition(i));
                         }
@@ -214,27 +216,27 @@ public final class ViewerOverlayTest {
     private void assertCachedRowResizesAcrossAxes(ActivityScenario<GalleryActivity> screen){
         AtomicReference<RecyclerView.ViewHolder> original=new AtomicReference<>();
         screen.onActivity(a->{
-            RecyclerView list=(RecyclerView)visible(a,"连续阅读");
+            RecyclerView list=(RecyclerView)visible(a,AppLanguage.text(R.string.pb_reader_continuous_a11y));
             list.setItemViewCacheSize(12);
             original.set(list.findViewHolderForAdapterPosition(2));
             assertNotNull(original.get());
             list.smoothScrollToPosition(5);
         });
         GalleryDeviceTest.waitFor(screen,a->{
-            RecyclerView list=(RecyclerView)visible(a,"连续阅读");
+            RecyclerView list=(RecyclerView)visible(a,AppLanguage.text(R.string.pb_reader_continuous_a11y));
             return list.getScrollState()==RecyclerView.SCROLL_STATE_IDLE && list.findViewHolderForAdapterPosition(2)==null;
         });
         screen.moveToState(Lifecycle.State.STARTED);
         options.put("flow","horizontal");
         screen.moveToState(Lifecycle.State.RESUMED);
         screen.onActivity(a->{
-            RecyclerView list=(RecyclerView)visible(a,"连续阅读");
+            RecyclerView list=(RecyclerView)visible(a,AppLanguage.text(R.string.pb_reader_continuous_a11y));
             LinearLayoutManager layout=(LinearLayoutManager)list.getLayoutManager();
             assertEquals(RecyclerView.HORIZONTAL,layout.getOrientation());
             layout.scrollToPositionWithOffset(2,0);
         });
         GalleryDeviceTest.waitFor(screen,a->{
-            RecyclerView list=(RecyclerView)visible(a,"连续阅读");
+            RecyclerView list=(RecyclerView)visible(a,AppLanguage.text(R.string.pb_reader_continuous_a11y));
             RecyclerView.ViewHolder restored=list.findViewHolderForAdapterPosition(2);
             if(restored!=original.get())return false;
             ViewGroup.LayoutParams size=restored.itemView.getLayoutParams();
@@ -278,9 +280,9 @@ public final class ViewerOverlayTest {
         assertEquals("资源管理器入口应直接结束阅读页",Lifecycle.State.DESTROYED,screen.getState());
     }
     private static void reveal(ActivityScenario<GalleryActivity> screen){
-        screen.onActivity(a->assertTrue(visible(a,"显示看图工具").performClick()));
-        GalleryDeviceTest.waitFor(screen,a->visible(a,"接触印样带")!=null && visible(a,"图片进度")!=null
-                && visible(a,"上一张")!=null && visible(a,"下一张")!=null && visible(a,"显示与旋转")!=null);
+        screen.onActivity(a->assertTrue(visible(a,AppLanguage.text(R.string.pb_reader_show_tools)).performClick()));
+        GalleryDeviceTest.waitFor(screen,a->visible(a,AppLanguage.text(R.string.pb_reader_filmstrip_a11y))!=null && visible(a,AppLanguage.text(R.string.pb_reader_photo_progress))!=null
+                && visible(a,AppLanguage.text(R.string.pb_settings_previous_image))!=null && visible(a,AppLanguage.text(R.string.pb_settings_next_image))!=null && visible(a,AppLanguage.text(R.string.pb_reader_display_and_rotate))!=null);
         GalleryDeviceTest.waitFor(screen,a->{
             RecyclerView.ViewHolder selected=filmstrip(a).findViewHolderForAdapterPosition(2);
             return selected!=null && selected.itemView.isSelected();
@@ -291,7 +293,7 @@ public final class ViewerOverlayTest {
     private static void assertHidden(ActivityScenario<GalleryActivity> screen){
         screen.onActivity(a->{
             assertNull("收起胶片带时应释放缩略图列表",filmstrip(a).getAdapter());
-            for(String control:new String[]{"接触印样带","图片进度","上一张","下一张","显示与旋转","隐藏看图工具"})
+            for(String control:new String[]{AppLanguage.text(R.string.pb_reader_filmstrip_a11y),AppLanguage.text(R.string.pb_reader_photo_progress),AppLanguage.text(R.string.pb_settings_previous_image),AppLanguage.text(R.string.pb_settings_next_image),AppLanguage.text(R.string.pb_reader_display_and_rotate),AppLanguage.text(R.string.pb_reader_hide_tools)})
                 assertNull("首次打开应收起 "+control,visible(a,control));
         });
     }
@@ -321,7 +323,7 @@ public final class ViewerOverlayTest {
     }
     private static ZoomImage actualPhoto(GalleryActivity a,boolean continuous){
         RecyclerView list;
-        if(continuous){list=(RecyclerView)visible(a,"连续阅读");if(list==null)return null;}
+        if(continuous){list=(RecyclerView)visible(a,AppLanguage.text(R.string.pb_reader_continuous_a11y));if(list==null)return null;}
         else{
             ViewPager2 pager=GalleryDeviceTest.pager(a);
             if(pager==null||!pager.isShown()||pager.getCurrentItem()!=2)return null;
@@ -342,7 +344,7 @@ public final class ViewerOverlayTest {
         final RectF photo;
         Geometry(GalleryActivity a,boolean continuous){
             window=bounds(a.getWindow().getDecorView());
-            surface=bounds(continuous?visible(a,"连续阅读"):GalleryDeviceTest.pager(a));
+            surface=bounds(continuous?visible(a,AppLanguage.text(R.string.pb_reader_continuous_a11y)):GalleryDeviceTest.pager(a));
             ZoomImage image=actualPhoto(a,continuous);assertNotNull(image);
             view=bounds(image);photo=new RectF(0,0,image.getDrawable().getIntrinsicWidth(),image.getDrawable().getIntrinsicHeight());
             image.getImageMatrix().mapRect(photo);photo.offset(view.left,view.top);

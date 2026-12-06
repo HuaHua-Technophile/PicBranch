@@ -9,11 +9,11 @@ import static org.junit.Assert.*;
 public final class ReaderLogicTest {
     @Test public void templatesRespectLiteralNamesAndAllVariables() {
         assertEquals(7,ReaderCaption.PATTERNS.length);
-        assertEquals("FolderName>FileName.jpg(1024x768,123456)[2/10]",ReaderCaption.example(ReaderCaption.PATTERNS[6],">"));
+        assertEquals("FolderName>FileName.jpg(1024x768,123456)[2/10]",ReaderCaption.example(ReaderCaption.PATTERNS[6],">","FolderName","FileName.jpg"));
         String value=ReaderCaption.fill("${pathname} / ${file} / ${folder} / ${width} ${height} ${filesize} ${sep} [${page}/${total}]",
             "\\","父","图$${page}.png","树/父/图$${page}.png",3,701,-1,0,-1);
         assertEquals("树/父/图$${page}.png / 图$${page}.png / 父 / — — — \\ [3/701]",value);
-        assertEquals("${unsupported}",ReaderCaption.example("${unsupported}",">"));
+        assertEquals("${unsupported}",ReaderCaption.example("${unsupported}",">","FolderName","FileName.jpg"));
     }
     @Test public void randomDeckCoversEveryItemBeforeRepeatAndPreservesActualHistory(){
         RandomReading d=new RandomReading(new Random(31));

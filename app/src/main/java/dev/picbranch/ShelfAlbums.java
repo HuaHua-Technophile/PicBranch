@@ -464,8 +464,8 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         private String detail(HomeField field,LibraryShelf.Album album){
             return switch(field){
                 case SOURCE -> showSystem?null:album.sourceType;
-                case RECENT -> date("最新影像",album.sortValue(BrowseOrder.TAKEN));
-                case MODIFIED -> date("修改",album.sortValue(BrowseOrder.MODIFIED));
+                case RECENT -> date(host.getString(R.string.pb_home_last_media_field),album.sortValue(BrowseOrder.TAKEN));
+                case MODIFIED -> date(host.getString(R.string.pb_home_modified_field),album.sortValue(BrowseOrder.MODIFIED));
                 default -> null;
             };
         }
@@ -516,14 +516,14 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         }
         boolean sys=showSystem;
         if(holder.getItemViewType()==HIDDEN_ACTION){
-            label.setText(showingHidden?"返回系统相册":"已隐藏 ("+hiddenCount+")");
-            ViewCompat.setStateDescription(label,showingHidden?"正在查看隐藏相册":null);
+            label.setText(showingHidden?host.getString(R.string.pb_home_back_to_system):host.getString(R.string.pb_home_hidden_albums,hiddenCount));
+            ViewCompat.setStateDescription(label,showingHidden?host.getString(R.string.pb_home_viewing_hidden):null);
             return;
         }
         boolean retry=sys?systemError:importError;
         boolean add=!retry && !sys && !filtering();
-        label.setText(retry?"暂时无法读取，点按重试":filtering()?"未找到匹配的相册":
-                sys?(showingHidden?"暂无隐藏相册":"当前没有可显示的系统相册"):"添加本地文件夹或 SMB 共享");
+        label.setText(retry?host.getString(R.string.pb_home_retry_reading):filtering()?host.getString(R.string.pb_home_no_matches):
+                sys?(showingHidden?host.getString(R.string.pb_home_no_hidden):host.getString(R.string.pb_home_no_system)):host.getString(R.string.pb_home_add_first_source));
         label.setOnClickListener(retry?v->actions.retry():add?v->actions.addConnection():null);
         label.setClickable(retry || add);
         label.setFocusable(retry || add);

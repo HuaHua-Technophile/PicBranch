@@ -1,19 +1,22 @@
 package dev.picbranch;
 
+import static dev.picbranch.AppLanguage.text;
+
 import android.widget.LinearLayout;
 import java.util.function.IntConsumer;
 
 /** Five shared choices for the standard list typography. */
 enum DisplayTextSize {
-    NAME("名称字号",15,12,14,15,18,22),
-    DETAIL("详情字号",12,10,11,12,15,18);
+    NAME(R.string.pb_settings_name_font_size,15,12,14,15,18,22),
+    DETAIL(R.string.pb_settings_detail_font_size,12,10,11,12,15,18);
 
-    final String label;
+    final int labelId;
+    String label(){return text(labelId);}
     final int defaultSp;
     private final int[] presets;
 
-    DisplayTextSize(String label,int defaultSp,int... presets){
-        this.label=label;this.defaultSp=defaultSp;this.presets=presets;
+    DisplayTextSize(int labelId,int defaultSp,int... presets){
+        this.labelId=labelId;this.defaultSp=defaultSp;this.presets=presets;
     }
 
     int clamp(int size){return Math.max(presets[0],Math.min(presets[presets.length-1],size));}
@@ -27,13 +30,15 @@ enum DisplayTextSize {
         int selected=-1;
         String[] labels=new String[presets.length];
         for(int i=0;i<presets.length;i++){
-            labels[i]=presets[i]+" sp";
+            labels[i]=text(R.string.pb_settings_font_base_current_suffix,presets[i]);
             if(presets[i]==current)selected=i;
         }
-        var heading=DisplayChoiceRow.heading(body,selected<0?label+"（当前 "+current+" sp）":label,
+        var heading=DisplayChoiceRow.heading(body,selected<0?text(R.string.pb_settings_current_font_size,label(),current):label(),
                 R.drawable.ic_display_text_size);
+        if(selected<0)heading.setContentDescription(label());
         DisplayChoiceRow.add(body,labels,selected,null,index->{
-            heading.setText(label);
+            heading.setText(label());
+            heading.setContentDescription(null);
             onChoose.accept(presets[index]);
         });
     }

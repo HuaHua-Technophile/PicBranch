@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import dev.picbranch.core.LocalizedIOException;
+
 import android.os.CancellationSignal;
 import android.os.Handler;
 import android.content.IntentSender;
@@ -36,18 +38,19 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class Catalog {
     public static final class State {
         public final int count;
-        public final String status;
+        public final int statusId;
+        public String status(){return AppLanguage.text(statusId);}
         public final boolean scanning,complete;
         public final boolean capturePending;
         public final long revision, generation;
 
-        State(int count, String status, boolean scanning, boolean complete, long revision, long generation) {
+        State(int count, int status, boolean scanning, boolean complete, long revision, long generation) {
             this(count,status,scanning,complete,false,revision,generation);
         }
 
-        State(int count,String status,boolean scanning,boolean complete,boolean capturePending,long revision,long generation) {
+        State(int count,int status,boolean scanning,boolean complete,boolean capturePending,long revision,long generation) {
             this.count = count;
-            this.status = status;
+            this.statusId = status;
             this.scanning = scanning;
             this.complete = complete;
             this.capturePending=capturePending;
@@ -123,7 +126,7 @@ public final class Catalog {
         active = run;
         runs.put(key, run);
         State prior = states.get(key);
-        publish(run, prior == null || MediaAlbumSource.isMedia(key) ? 0 : prior.count, "正在读取索引", true, false);
+        publish(run, prior == null || MediaAlbumSource.isMedia(key) ? 0 : prior.count, R.string.pb_scan_read_index, true, false);
         writer.execute(() -> scan(run));
     }
 
@@ -138,12 +141,12 @@ public final class Catalog {
         closeRunSource(run);
         State cached = states.get(run.key);
         if(enriching==run){
-            if(cached!=null)publish(run,cached.count,"扫描完成",false,cached.complete);
-        }else publish(run, cached == null ? 0 : cached.count, "正在取消扫描", true, false);
+            if(cached!=null)publish(run,cached.count,R.string.pb_scan_complete,false,cached.complete);
+        }else publish(run, cached == null ? 0 : cached.count, R.string.pb_scan_cancelling, true, false);
     }
 
     private void scan(Run run) {
-        String status = "扫描完成";
+        int status = R.string.pb_scan_complete;
         int count = 0;
         boolean media=MediaAlbumSource.isMedia(run.key);
         boolean complete=false;
@@ -155,12 +158,12 @@ public final class Catalog {
             if(media) {
                 if(sources.libraryAccess()!=Sources.LibraryAccess.NONE)count=media(run.key).count();
                 else if(!sources.showSystemVideos() || sources.videoAccess()==Sources.LibraryAccess.NONE)
-                    throw new SourceUnavailableException("没有媒体访问权限");
+                    throw new SourceUnavailableException(R.string.pb_source_media_access);
                 complete=true;
                 return;
             }
             count = index.count(run.key);
-            publish(run, count, "正在扫描", true, false);
+            publish(run, count, R.string.pb_scan_running, true, false);
             source=sources.connect(run.key);
             run.source.set(source);
             run.check();
@@ -169,14 +172,14 @@ public final class Catalog {
             token=index.scanEntries(run.key,source,run::check,committed-> {
                 boolean firstPhoto=awaitingFirstPhoto[0] && committed>0;
                 if(firstPhoto)awaitingFirstPhoto[0]=false;
-                if(timeForUpdate(run,firstPhoto))publish(run,committed,"正在扫描",true,false);
+                if(timeForUpdate(run,firstPhoto))publish(run,committed,R.string.pb_scan_running,true,false);
             },threads);
             complete=true;
         } catch (IOException | RuntimeException e) {
-            status = "扫描未完成，请检查连接或授权后刷新";
+            status = R.string.pb_scan_incomplete;
         } finally {
             try { if(!media)count = index.count(run.key); }
-            catch (RuntimeException ignored) { status = "无法读取本机索引";complete=false; }
+            catch (RuntimeException ignored) { status = R.string.pb_scan_index_error;complete=false; }
             if(!finishEnumeration(run,count,status,complete,source,token,threads))closeRunSource(run);
         }
     }
@@ -188,14 +191,14 @@ public final class Catalog {
         return true;
     }
 
-    private synchronized boolean finishEnumeration(Run run,int count,String status,boolean complete,
+    private synchronized boolean finishEnumeration(Run run,int count,int status,boolean complete,
                                                     Source source,String token,int threads){
         if(active==run)active=null;
-        if(run.cancelled && !complete)status="扫描已取消，结果可能不完整";
+        if(run.cancelled && !complete)status=R.string.pb_scan_cancelled;
         if(complete && !run.cancelled && count>0 && source!=null && token!=null && source.supportsPhotoMetadata()
                 && runs.get(run.key)==run){
             enriching=run;
-            publish(run,count,"正在读取拍摄时间",false,true,true);
+            publish(run,count,R.string.pb_scan_reading_capture,false,true,true);
             captureReader.execute(()->enrich(run,count,source,token,threads));
             return true;
         }
@@ -205,14 +208,14 @@ public final class Catalog {
     }
 
     private void enrich(Run run,int count,Source source,String token,int threads){
-        String status="扫描完成";
+        int status=R.string.pb_scan_complete;
         try{
             run.check();
             index.enrichCaptureTimes(run.key,token,source,run::check,()->{
-                if(timeForUpdate(run,false))publish(run,count,"正在读取拍摄时间",false,true,true);
+                if(timeForUpdate(run,false))publish(run,count,R.string.pb_scan_reading_capture,false,true,true);
             },threads);
         }catch(IOException | RuntimeException failure){
-            if(!run.cancelled)status="目录已扫描，部分拍摄时间未读取";
+            if(!run.cancelled)status=R.string.pb_scan_capture_partial;
         }finally{
             closeRunSource(run);
             synchronized(this){
@@ -228,11 +231,11 @@ public final class Catalog {
         if(source!=null)closer.execute(()->closeQuietly(source));
     }
 
-    private synchronized void publish(Run run, int count, String message, boolean scanning, boolean complete) {
+    private synchronized void publish(Run run, int count, int message, boolean scanning, boolean complete) {
         publish(run,count,message,scanning,complete,false);
     }
 
-    private synchronized void publish(Run run,int count,String message,boolean scanning,boolean complete,boolean capturePending) {
+    private synchronized void publish(Run run,int count,int message,boolean scanning,boolean complete,boolean capturePending) {
         if (runs.get(run.key) != run) return;
         if(capturePending && run.cancelled)return;
         states.put(run.key,new State(count,message,scanning,complete,capturePending,++revision,run.generation));
@@ -246,7 +249,7 @@ public final class Catalog {
     }
 
     private MediaAlbumSource media(String key) throws IOException {
-        if(sources.libraryAccess()==Sources.LibraryAccess.NONE)throw new SourceUnavailableException("没有照片访问权限");
+        if(sources.libraryAccess()==Sources.LibraryAccess.NONE)throw new SourceUnavailableException(R.string.pb_source_photo_access);
         return sources.media(key);
     }
     public List<Entry> page(String key, int offset, int limit) {
@@ -411,7 +414,7 @@ public final class Catalog {
         finally{refresh(key);}
     }
     private void validateIndexed(String key,Entry item) throws IOException {
-        if(!index.contains(key,item.id,item.directory))throw new IOException("该项目已不在索引中");
+        if(!index.contains(key,item.id,item.directory))throw new LocalizedIOException(R.string.pb_source_item_gone);
     }
     public String displayPath(String key,String fileId) {
         if(fileId==null)return "";
@@ -425,7 +428,7 @@ public final class Catalog {
         public final String key,label,id;
         public final int position;
         AlbumTarget(SystemAlbum album,Entry picture,int position){
-            this.key=album.key;this.label=album.label;this.id=picture.id;this.position=position;
+            this.key=album.key;this.label=album.label();this.id=picture.id;this.position=position;
         }
     }
     public AlbumTarget adjacentSystemAlbum(String key,int direction,BrowseOrder order,boolean descending){
@@ -466,7 +469,7 @@ public final class Catalog {
     /** Call on an I/O thread after the app's confirmation for this particular image. */
     public void deleteConfirmed(String key,String imageId) throws IOException {
         if(imageId==null||(!MediaAlbumSource.isMedia(key)&&!index.contains(key,imageId,false)))
-            throw new IOException("该图片已不在索引中");
+            throw new LocalizedIOException(R.string.pb_source_photo_gone);
         sources.deleteConfirmed(key,imageId);
         afterDelete(key,imageId);
     }
@@ -491,7 +494,7 @@ public final class Catalog {
                 synchronized(this){
                     if(!runs.containsKey(key)){
                         boolean complete=MediaAlbumSource.isMedia(key)||index.isComplete(key);
-                        states.put(key,new State(count,complete?"扫描完成":"索引未完整，已删除图片",false,complete,++revision,++generation));
+                        states.put(key,new State(count,complete?R.string.pb_scan_complete:R.string.pb_scan_deleted_partial,false,complete,++revision,++generation));
                         notifyListeners();
                     }
                 }
@@ -511,7 +514,7 @@ public final class Catalog {
                 index.clearAll();
                 synchronized(this){
                     for(String key:new ArrayList<>(states.keySet()))if(!MediaAlbumSource.isMedia(key)&&!runs.containsKey(key)){
-                        states.put(key,new State(0,"应用索引已清除",false,false,++revision,++generation));
+                        states.put(key,new State(0,R.string.pb_scan_cleared,false,false,++revision,++generation));
                     }
                     notifyListeners();
                 }
@@ -522,7 +525,7 @@ public final class Catalog {
     private static void await(Future<?> operation) throws IOException {
         try{operation.get();}
         catch(InterruptedException stop){Thread.currentThread().interrupt();throw new InterruptedIOException("操作被中断");}
-        catch(ExecutionException failure){throw new IOException("本机索引更新失败");}
+        catch(ExecutionException failure){throw new LocalizedIOException(R.string.pb_source_index_update);}
     }
 
     private void retireReader() { readers.retire(); }

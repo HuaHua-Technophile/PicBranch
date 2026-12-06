@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_scan_read_index">Reading index…</string>
+    <string name="pb_scan_complete">Scan complete</string>
+    <string name="pb_scan_cancelling">Cancelling scan…</string>
+    <string name="pb_scan_running">Scanning…</string>
+    <string name="pb_scan_incomplete">Scan incomplete. Check the connection or permissions, then refresh.</string>
+    <string name="pb_scan_index_error">Couldn\'t read the local index.</string>
+    <string name="pb_scan_cancelled">Scan cancelled. Results may be incomplete.</string>
+    <string name="pb_scan_reading_capture">Reading capture dates…</string>
+    <string name="pb_scan_capture_partial">Folder scanned. Some capture dates are unavailable.</string>
+    <string name="pb_scan_deleted_partial">Photo deleted. The index is still incomplete.</string>
+    <string name="pb_scan_cleared">App index cleared</string>
+</resources>

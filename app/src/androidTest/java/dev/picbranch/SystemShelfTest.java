@@ -93,7 +93,7 @@ public class SystemShelfTest {
             if(App.get(context).sources().libraryAccess()==Sources.LibraryAccess.NONE){
                 ins.getUiAutomation().adoptShellPermissionIdentity(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED);adopted=true;
             }
-            for(SystemAlbum a:App.get(context).sources().systemAlbums())if(title.equals(a.label)){key=a.key;assertEquals(2,a.count);break;}
+            for(SystemAlbum a:App.get(context).sources().systemAlbums())if(title.equals(a.label())){key=a.key;assertEquals(2,a.count);break;}
             assertNotNull("new MediaStore album",key);marks.record(key,owned.get(0).toString(),1,2);
             String systemKey=key;
             DeviceUi.foreground();

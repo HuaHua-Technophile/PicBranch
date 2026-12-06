@@ -6,6 +6,7 @@
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED"/>
     <application android:name=".App" android:label="${picbranchLabel}" android:icon="@drawable/ic_branch"
+        android:localeConfig="@xml/locales_config"
         android:allowBackup="false" android:theme="@style/BranchTheme" android:supportsRtl="true">
         <activity android:name=".ui.GalleryActivity" android:exported="false" android:enableOnBackInvokedCallback="true"/>
         <activity android:name=".ui.VideoActivity" android:exported="false"/>

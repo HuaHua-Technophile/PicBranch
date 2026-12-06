@@ -1,5 +1,8 @@
 package dev.picbranch.ui;
 
+import static dev.picbranch.AppLanguage.quantity;
+import static dev.picbranch.AppLanguage.text;
+
 import dev.picbranch.DefaultZoomChoice;
 import dev.picbranch.DialogChoice;
 
@@ -234,7 +237,7 @@ public final class GalleryActivity extends BranchActivity {
             sessionAngles.put(saved.getString("angleId"),saved.getInt("angle"));
         sourceName = getIntent().getStringExtra("label");
         if (sourceName == null) {
-            sourceName = "图库";
+            sourceName = text(R.string.pb_reader_gallery);
             lookups.execute(() -> {
                 String label = App.get(this).sources().label(key);
                 runOnUiThread(() -> { if (!destroyed) { sourceName = label; refreshChrome(); } });
@@ -267,15 +270,15 @@ public final class GalleryActivity extends BranchActivity {
         session.deletion.attach(result->{
             deleting=false;
             if(!result.source().equals(key))return;
-            if(result.failed()){finishDelete("未能删除，请检查此来源的写入授权");return;}
+            if(result.failed()){finishDelete(text(R.string.pb_reader_delete_failed));return;}
             if(result.consent()==null){
                 if(result.unconfirmed()!=null)showDeleteConfirmation(result.unconfirmed());
-                else finishDelete("图片已删除");
+                else finishDelete(text(R.string.pb_reader_deleted));
                 return;
             }
             pendingDeleteKey=result.source();pendingDeleteId=result.id();
             try{startIntentSenderForResult(result.consent(),DELETE_SYSTEM,null,0,0,0);}
-            catch(android.content.IntentSender.SendIntentException ex){finishDelete("无法启动系统删除确认");}
+            catch(android.content.IntentSender.SendIntentException ex){finishDelete(text(R.string.pb_reader_delete_confirmation_failed));}
         });
         if(mediaPaused && key.startsWith("media.")){
             mediaPaused=false;
@@ -407,7 +410,7 @@ public final class GalleryActivity extends BranchActivity {
         return Math.max(1,Math.min(16,(grid.getWidth()-grid.getPaddingLeft()-grid.getPaddingRight())/dp(108)));
     }
 
-    private TextView text(float sp, int colorResource) {
+    private TextView label(float sp, int colorResource) {
         TextView t = new TextView(this);
         t.setTextSize(sp);
         t.setTextColor(ink(colorResource));
@@ -460,22 +463,22 @@ public final class GalleryActivity extends BranchActivity {
         header.setPadding(space(4),space(3),space(6),space(3));
         header.setGravity(Gravity.CENTER_VERTICAL);
         Button back = button("‹", this::onBackPressed);
-        back.setTextSize(32); back.setContentDescription("返回");
+        back.setTextSize(32); back.setContentDescription(text(R.string.pb_action_back));
         header.addView(back, dp(48), dp(52));
         LinearLayout heading = new LinearLayout(this);
         heading.setOrientation(LinearLayout.VERTICAL);
         heading.setGravity(Gravity.CENTER_VERTICAL);
-        title = text(21, R.color.pb_text);
+        title = label(21, R.color.pb_text);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        subhead = text(12, R.color.pb_text);
+        subhead = label(12, R.color.pb_text);
         heading.addView(title); heading.addView(subhead);
         header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
-        action = button("刷新", () -> { if (state != null && state.scanning) catalog.cancel(key); else catalog.refresh(key); });
-        layoutChoice=button("列表",this::changeLayout);
+        action = button(text(R.string.pb_reader_refresh), () -> { if (state != null && state.scanning) catalog.cancel(key); else catalog.refresh(key); });
+        layoutChoice=button(text(R.string.pb_settings_list),this::changeLayout);
         header.addView(layoutChoice);
-        adjust=button("调节",this::adjustments);
+        adjust=button(text(R.string.pb_reader_adjust),this::adjustments);
         header.addView(adjust);
-        hideTools=new ChromeIconButton(this,R.drawable.ic_viewer_collapse,"隐藏看图工具",this::toggleTools);
+        hideTools=new ChromeIconButton(this,R.drawable.ic_viewer_collapse,text(R.string.pb_reader_hide_tools),this::toggleTools);
         header.addView(hideTools,dp(48),dp(48));
         header.addView(action);
         topChrome.addView(header, -1, -2);
@@ -484,7 +487,7 @@ public final class GalleryActivity extends BranchActivity {
         progress.setIndeterminateTintList(ColorStateList.valueOf(ink(R.color.pb_accent)));
         topChrome.addView(progress, -1, dp(3));
         grid = new RecyclerView(this);
-        grid.setContentDescription("图片网格");
+        grid.setContentDescription(text(R.string.pb_reader_photo_grid));
         grid.setPadding(space(3),space(2),space(3),space(4));
         grid.setClipToPadding(false);
         grid.setItemAnimator(null);
@@ -504,7 +507,7 @@ public final class GalleryActivity extends BranchActivity {
             }
         });
         gridPane.addView(grid);
-        empty = text(16, R.color.pb_secondary);
+        empty = label(16, R.color.pb_secondary);
         empty.setPadding(space(24),0,space(24),0);
         empty.setSingleLine(false);
         empty.setGravity(Gravity.CENTER);
@@ -537,7 +540,7 @@ public final class GalleryActivity extends BranchActivity {
         });
         panel.addView(pager);
         stream=new RecyclerView(this);
-        stream.setContentDescription("连续阅读");
+        stream.setContentDescription(text(R.string.pb_reader_continuous_a11y));
         stream.setBackgroundColor(ink(R.color.pb_viewer));
         stream.setItemAnimator(null);
         stream.setLayoutManager(new LinearLayoutManager(this,flow.equals("horizontal")?RecyclerView.HORIZONTAL:RecyclerView.VERTICAL,false));
@@ -561,7 +564,7 @@ public final class GalleryActivity extends BranchActivity {
             }
         });
         panel.addView(stream);
-        Button retryPhoto=button("图片读取失败 · 重试",this::retryCurrentPhoto);
+        Button retryPhoto=button(text(R.string.pb_reader_retry_photo),this::retryCurrentPhoto);
         retryPhoto.setTextColor(ink(R.color.pb_on_accent));
         GradientDrawable retryFill=new GradientDrawable();
         retryFill.setCornerRadius(dp(10));
@@ -571,7 +574,7 @@ public final class GalleryActivity extends BranchActivity {
         imageFeedbackArea=new FrameLayout(this);
         imageFeedbackArea.setElevation(dp(4));
         imageFeedbackArea.addView(imageFeedback,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
-        caption=text(12,R.color.pb_text);
+        caption=label(12,R.color.pb_text);
         caption.setSingleLine(false);caption.setMaxLines(3);
         caption.setPadding(space(8),space(4),space(8),space(4));
         captionGlass=new GlassPane(this,9,GlassPane.Layer.FLOATING);
@@ -579,12 +582,12 @@ public final class GalleryActivity extends BranchActivity {
         captionGlass.addView(caption,-2,-2);
         root.addView(captionGlass,new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.START));
         slideProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
-        slideProgress.setContentDescription("幻灯片播放进度");
+        slideProgress.setContentDescription(text(R.string.pb_reader_slideshow_progress));
         slideProgress.setIndeterminate(false);slideProgress.setMax(1000);slideProgress.setVisibility(View.GONE);
         slideProgress.setProgressTintList(ColorStateList.valueOf(ink(R.color.pb_accent)));
         panel.addView(slideProgress,new FrameLayout.LayoutParams(-1,dp(4),Gravity.BOTTOM));
-        toolHandle=button("工具",this::toggleTools);
-        toolHandle.setContentDescription("显示看图工具");
+        toolHandle=button(text(R.string.pb_reader_tools),this::toggleTools);
+        toolHandle.setContentDescription(text(R.string.pb_reader_show_tools));
         toolGlass=new GlassPane(this,13,GlassPane.Layer.FLOATING);
         toolGlass.backdrop(scene);
         toolGlass.addView(toolHandle,-2,dp(48));
@@ -599,14 +602,14 @@ public final class GalleryActivity extends BranchActivity {
                 entry->new PhotoRequests.Photo(key,entry,state.generation),index->playback.direct(index,false));
         navigation.addView(film,-1,dp(63));
         seek=new SeekBar(this);
-        seek.setContentDescription("图片进度");
+        seek.setContentDescription(text(R.string.pb_reader_photo_progress));
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onStartTrackingTouch(SeekBar bar) {
                 draggingSeek=true;playback.selectionStarted();scheduleImageFeedback();
             }
             public void onProgressChanged(SeekBar bar,int value,boolean fromUser) {
                 if (!fromUser) return;
-                if (draggingSeek) pageCount.setText((value+1)+" / "+rows.count);
+                if (draggingSeek) pageCount.setText(text(R.string.pb_reader_page_counter,value+1,rows.count));
                 else playback.direct(value,false);
             }
             public void onStopTrackingTouch(SeekBar bar) { draggingSeek=false;playback.direct(bar.getProgress(),false); }
@@ -616,9 +619,9 @@ public final class GalleryActivity extends BranchActivity {
         controls.setBackgroundColor(Color.TRANSPARENT);
         controls.setPadding(space(8),0,space(8),0);
         controls.setGravity(Gravity.CENTER_VERTICAL);
-        prior = button("上一张", () -> move(-1));
-        next = button("下一张", () -> move(1));
-        pageCount = text(14, R.color.pb_on_viewer);
+        prior = button(text(R.string.pb_settings_previous_image), () -> move(-1));
+        next = button(text(R.string.pb_settings_next_image), () -> move(1));
+        pageCount = label(14, R.color.pb_on_viewer);
         pageCount.setGravity(Gravity.CENTER);
         controls.addView(prior);
         controls.addView(pageCount, new LinearLayout.LayoutParams(0, dp(48), 1));
@@ -690,9 +693,9 @@ public final class GalleryActivity extends BranchActivity {
         if (!viewer) { prefs.setGrid(listMode?"grid":"list"); applyPreferences(); return; }
         Entry menuPhoto=stableSelection();
         String deleteId=menuPhoto==null?null:menuPhoto.id;
-        menuDialog=Appearance.dialog(this).setTitle("看图工具").setItems(
-            new String[]{"阅读与导航",DefaultZoomChoice.TITLE,"向左旋转 90°","向右旋转 90°","应用设置",
-                playback.playing()?"暂停幻灯片":"播放幻灯片","高级画质","删除这张图片"},(d,i)->{
+        menuDialog=Appearance.dialog(this).setTitle(text(R.string.pb_reader_tools_title)).setItems(
+            new String[]{text(R.string.pb_settings_reader_title),DefaultZoomChoice.title(),text(R.string.pb_reader_rotate_left),text(R.string.pb_reader_rotate_right),text(R.string.pb_reader_app_settings),
+                playback.playing()?text(R.string.pb_reader_pause_slideshow):text(R.string.pb_reader_play_slideshow),text(R.string.pb_reader_advanced_quality),text(R.string.pb_reader_delete_photo)},(d,i)->{
                 switch(i) {
                     case 0 -> showReaderSettings();
                     case 1 -> showDefaultZoom();
@@ -844,7 +847,7 @@ public final class GalleryActivity extends BranchActivity {
                 || deleteDialog!=null && deleteDialog.isShowing())return;
         Entry e=stableSelection();
         if(e==null || !e.id.equals(expectedId)){
-            android.widget.Toast.makeText(this,"请确认当前图片后重新选择删除",android.widget.Toast.LENGTH_SHORT).show();
+            android.widget.Toast.makeText(this,text(R.string.pb_reader_select_photo_again),android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
         playback.stop();
@@ -854,9 +857,9 @@ public final class GalleryActivity extends BranchActivity {
         }else showDeleteConfirmation(e);
     }
     private void showDeleteConfirmation(Entry entry){
-        deleteDialog=Appearance.dialog(this).setTitle("删除原文件？")
-            .setMessage("将从原位置删除「"+entry.name+"」。删除后可能无法恢复。")
-            .setNegativeButton("取消",null).setPositiveButton("删除",(d,i)->{
+        deleteDialog=Appearance.dialog(this).setTitle(text(R.string.pb_reader_delete_title))
+            .setMessage(text(R.string.pb_reader_delete_message,entry.name))
+            .setNegativeButton(text(R.string.pb_action_cancel),null).setPositiveButton(text(R.string.pb_reader_delete),(d,i)->{
                 pendingDeleteKey=key;pendingDeleteId=entry.id;
                 if(key.startsWith("media.") && android.os.Build.VERSION.SDK_INT<29 &&
                     checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
@@ -876,11 +879,11 @@ public final class GalleryActivity extends BranchActivity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
-        if(request==DELETE_SYSTEM){if(result==RESULT_OK)deleteTarget(true);else finishDelete("已取消删除");}
+        if(request==DELETE_SYSTEM){if(result==RESULT_OK)deleteTarget(true);else finishDelete(text(R.string.pb_reader_delete_cancelled));}
     }
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] grants){
         super.onRequestPermissionsResult(request,permissions,grants);
-        if(request==DELETE_PERMISSION){if(grants.length>0 && grants[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)deleteTarget(false);else finishDelete("没有授予删除权限");}
+        if(request==DELETE_PERMISSION){if(grants.length>0 && grants[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)deleteTarget(false);else finishDelete(text(R.string.pb_reader_delete_permission_denied));}
     }
     private void stylePage(FullHolder h) {
         if (h.id==null) return;
@@ -935,7 +938,7 @@ public final class GalleryActivity extends BranchActivity {
     private void applyUpdate(Catalog.State latest,int count){
         if (state != null && state.revision == latest.revision &&
             state.generation == latest.generation && state.count == latest.count &&
-            state.scanning == latest.scanning && state.status.equals(latest.status)) return;
+            state.scanning == latest.scanning && state.statusId == latest.statusId) return;
         int oldCount = rows.count;
         boolean filteredRoot=!ordered && !key.startsWith("media.") &&
                 (count!=latest.count || state!=null && oldCount!=state.count);
@@ -973,7 +976,7 @@ public final class GalleryActivity extends BranchActivity {
                 return;
             }
             if(fromExplorer){
-                leaveExplorerReader("该来源当前没有可查看的图片");
+                leaveExplorerReader(text(R.string.pb_reader_no_viewable_photos));
                 return;
             }
             viewer = false; currentId = null;waiting=null;restoring=false;
@@ -1001,9 +1004,9 @@ public final class GalleryActivity extends BranchActivity {
                 openRequestedRow();
             }else if(!state.scanning){
                 requestedId=null;
-                if(fromExplorer)leaveExplorerReader("该图片已移除或访问权限已变更");
+                if(fromExplorer)leaveExplorerReader(text(R.string.pb_reader_photo_inaccessible));
                 else{
-                    android.widget.Toast.makeText(this,"当前目录已找不到该图片",android.widget.Toast.LENGTH_SHORT).show();
+                    android.widget.Toast.makeText(this,text(R.string.pb_reader_photo_missing),android.widget.Toast.LENGTH_SHORT).show();
                     refreshChrome();
                 }
             }
@@ -1077,27 +1080,28 @@ public final class GalleryActivity extends BranchActivity {
         action.setVisibility(displayPage?View.GONE:View.VISIBLE);
         adjust.setVisibility(displayPage?View.VISIBLE:View.GONE);
         hideTools.setVisibility(displayPage && !hidden?View.VISIBLE:View.GONE);
-        layoutChoice.setText(displayPage?"显示":listMode?"网格":"列表");
-        layoutChoice.setContentDescription(displayPage?"显示与旋转":listMode?"切换为缩略图网格":"切换为文件列表");
+        layoutChoice.setText(displayPage?text(R.string.pb_reader_display):listMode?text(R.string.pb_settings_grid):text(R.string.pb_settings_list));
+        layoutChoice.setContentDescription(displayPage?text(R.string.pb_reader_display_and_rotate):listMode?text(R.string.pb_reader_switch_grid):text(R.string.pb_reader_switch_list));
         navigation.setVisibility(displayPage&&!hidden&&!waitingForPhoto?View.VISIBLE:View.GONE);
         positionBottomOverlays();
-        grid.setContentDescription(listMode?"图片列表":"图片网格");
+        grid.setContentDescription(listMode?text(R.string.pb_reader_photo_list):text(R.string.pb_reader_photo_grid));
         seek.setVisibility(readerOptions.seek()?View.VISIBLE:View.GONE);
         empty.setVisibility(n == 0 || opening ? View.VISIBLE : View.GONE);
         boolean scanning = state != null && state.scanning;
         progress.setVisibility(hidden?View.GONE:scanning?View.VISIBLE:View.INVISIBLE);
-        String status = state == null ? "读取索引中" : state.status;
+        String status = state == null ? text(R.string.pb_reader_reading_index) : state.status();
         int index = readerIndex();
         film.display(displayPage && !hidden && !waitingForPhoto && readerOptions.film(),index);
         Entry selected = displayPage && !waitingForPhoto ? rows.peek(index) : null;
         title.setText(displayPage && selected != null ? selected.name : sourceName);
-        subhead.setText((displayPage ? sourceName + "  ·  " : n + " 张图片  ·  ") + status);
-        empty.setText(opening ? "正在打开图片…" : scanning ? "正在查找目录及子目录中的图片…" : status + "\n当前索引中没有图片");
-        action.setText(scanning ? "取消" : "刷新");
-        action.setContentDescription(scanning ? "取消扫描" : "刷新目录");
+        String overview=displayPage?sourceName:quantity(R.plurals.pb_reader_photo_count,n,n);
+        subhead.setText(text(R.string.pb_reader_status_summary,overview,status));
+        empty.setText(opening ? text(R.string.pb_reader_photo_opening) : scanning ? text(R.string.pb_reader_finding_photos) : text(R.string.pb_reader_no_indexed_photos,status));
+        action.setText(scanning ? text(R.string.pb_action_cancel) : text(R.string.pb_reader_refresh));
+        action.setContentDescription(scanning ? text(R.string.pb_reader_cancel_scan) : text(R.string.pb_reader_refresh_folder));
         if (!draggingSeek) {
             seek.setMax(Math.max(0,n-1)); seek.setProgress(index);
-            pageCount.setText(n == 0 ? "" : (index + 1) + " / " + n);
+            pageCount.setText(n == 0 ? "" : text(R.string.pb_reader_page_counter,index+1,n));
         }
         prior.setEnabled(playback.canStep(-1));
         next.setEnabled(playback.canStep(1));
@@ -1270,7 +1274,7 @@ public final class GalleryActivity extends BranchActivity {
         int photo=result.photo();
         if(fromExplorer && anchor.viewId!=null && photo<0){
             if(state!=null && state.scanning)waiting=anchor;
-            else leaveExplorerReader("该图片已移除或访问权限已变更");
+            else leaveExplorerReader(text(R.string.pb_reader_photo_inaccessible));
             return;
         }
         if(key.startsWith("media.") && anchor.viewId!=null && photo<0){
@@ -1348,7 +1352,7 @@ public final class GalleryActivity extends BranchActivity {
             image = new ImageView(GalleryActivity.this);
             image.setScaleType(ImageView.ScaleType.CENTER_CROP);
             image.setBackgroundColor(ink(R.color.pb_placeholder));
-            name = text(list?16:12, R.color.pb_text);
+            name = label(list?16:12, R.color.pb_text);
             name.setBackgroundColor(ink(R.color.pb_surface));
             name.setPadding(space(7),space(3),space(5),space(3));
             if (list) {
@@ -1362,7 +1366,7 @@ public final class GalleryActivity extends BranchActivity {
                 FrameLayout.LayoutParams body=new FrameLayout.LayoutParams(-1,-1);
                 body.setMarginStart(uiSpacing.px(GalleryActivity.this,68,12));body.setMarginEnd(space(8));
                 cell.addView(lines,body);
-                lines.addView(name); meta=text(12,R.color.pb_secondary);
+                lines.addView(name); meta=label(12,R.color.pb_secondary);
                 meta.setPadding(space(7),0,space(5),0);lines.addView(meta);
             } else {
                 meta=null; cell.addView(image,-1,-1);
@@ -1384,14 +1388,15 @@ public final class GalleryActivity extends BranchActivity {
             if (e == null) {
                 images.clear(h.image); h.image.setImageDrawable(null); h.name.setText("");
                 if(h.meta!=null) h.meta.setText("");
-                h.itemView.setContentDescription("载入图片");
+                h.itemView.setContentDescription(text(R.string.pb_reader_load_photo));
             } else {
                 h.name.setText(e.name);
                 if(h.meta!=null) {
                     String parent=e.parentName==null || e.parentName.isEmpty()?sourceName:e.parentName;
-                    h.meta.setText(e.size<0?parent:parent+"  ·  "+android.text.format.Formatter.formatShortFileSize(GalleryActivity.this,e.size));
+                    h.meta.setText(e.size<0?parent:text(R.string.pb_reader_status_summary,parent,
+                            android.text.format.Formatter.formatShortFileSize(GalleryActivity.this,e.size)));
                 }
-                h.itemView.setContentDescription("打开 " + e.name);
+                h.itemView.setContentDescription(text(R.string.pb_reader_open_photo,e.name));
                 PhotoRequests.thumbnail(images, new PhotoRequests.Photo(key,e,state.generation)).into(h.image);
             }
         }

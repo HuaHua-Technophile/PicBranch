@@ -14,6 +14,7 @@ import java.util.UUID;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 public final class ExplorerDisplayTest {
@@ -94,8 +95,11 @@ public final class ExplorerDisplayTest {
             java.time.LocalDate selected=java.time.LocalDate.of(2026,2,28);
             HistoryDatePicker picker=new HistoryDatePicker(instrumentation.getTargetContext(),selected,
                     java.time.LocalDate.of(1926,1,1),java.time.LocalDate.of(2026,2,28));
-            var col=(android.widget.LinearLayout)picker.getChildAt(0);
-            var year=(android.widget.NumberPicker)col.getChildAt(1);
+            var row=(android.widget.LinearLayout)picker.getChildAt(1);
+            android.widget.NumberPicker year=null;
+            for(int i=0;i<row.getChildCount();i++)if(row.getChildAt(i) instanceof android.widget.NumberPicker value
+                    && value.getMinValue()==1926)year=value;
+            assertNotNull(year);
             assertEquals(2026,year.getValue());
             assertFalse(year.getWrapSelectorWheel());
             assertEquals(selected,picker.selected());

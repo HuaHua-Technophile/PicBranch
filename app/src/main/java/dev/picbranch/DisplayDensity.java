@@ -1,16 +1,19 @@
 package dev.picbranch;
 
+import static dev.picbranch.AppLanguage.text;
+
 /** Shared typography and spacing for album and explorer views. */
 enum DisplayDensity {
-    COMPACT("紧凑",52,36,2,7,-1),
-    STANDARD("标准",60,50,5,10,0),
-    ROOMY("宽松",80,64,8,15,2);
+    COMPACT(R.string.pb_settings_compact,52,36,2,7,-1),
+    STANDARD(R.string.pb_settings_standard,60,50,5,10,0),
+    ROOMY(R.string.pb_settings_roomy,80,64,8,15,2);
 
-    final String label;
+    final int labelId;
+    String label(){return text(labelId);}
     final int rowDp,thumbnailDp,insetDp,labelGapDp,textOffsetSp;
 
-    DisplayDensity(String label,int rowDp,int thumbnailDp,int insetDp,int labelGapDp,int textOffsetSp){
-        this.label=label;
+    DisplayDensity(int labelId,int rowDp,int thumbnailDp,int insetDp,int labelGapDp,int textOffsetSp){
+        this.labelId=labelId;
         this.rowDp=rowDp;
         this.thumbnailDp=thumbnailDp;
         this.insetDp=insetDp;

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_scan_read_index">Индекс чтения…</string>
+    <string name="pb_scan_complete">Сканирование завершено</string>
+    <string name="pb_scan_cancelling">Отмена сканирования…</string>
+    <string name="pb_scan_running">Сканирование…</string>
+    <string name="pb_scan_incomplete">Скан неполный. Проверьте соединение или разрешения, затем обновите.</string>
+    <string name="pb_scan_index_error">Не удалось прочитать локальный индекс.</string>
+    <string name="pb_scan_cancelled">Сканирование отменено. Результаты могут быть неполными.</string>
+    <string name="pb_scan_reading_capture">Чтение дат захвата…</string>
+    <string name="pb_scan_capture_partial">Папка отсканирована. Некоторые даты захвата недоступны.</string>
+    <string name="pb_scan_deleted_partial">Фото удалено. Индекс все еще неполный.</string>
+    <string name="pb_scan_cleared">Индекс приложения очищен</string>
+</resources>

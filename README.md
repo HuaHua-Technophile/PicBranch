@@ -2,17 +2,11 @@
 
 # 🖼️ 图枝 PicBranch
 
-<p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/">
-    <img src="docs/media/hero.jpg" width="1200" alt="图枝 PicBranch 的递归平铺和跨文件夹连续看图">
-  </a>
-</p>
-
-**图枝是一款 Android 图片浏览器。** 手机相册、本地文件夹和 NAS 上的 SMB 共享都可以沿路径逐级找图，也可以把子目录里的照片放在同一视图里，接着上一次的进度看。
+**图枝是一款 Android 图片浏览器。** 从手机文件夹或 NAS 的 SMB 共享打开照片，既可按文件夹逐层找图，也可把当前目录及其子目录连起来翻看。浏览系统相册时也可继续上次阅读。
 
 <p align="center">
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>下载最新版（测试版）</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">下载稳定版</a><br>
-  <a href="#android-实机截图">实机截图</a> · <a href="#用一个目录试试两种看法">两种看法</a> · <a href="#安装与校验">校验</a><br>
+  <a href="#android-实机截图">实机截图</a> · <a href="#跨文件夹看图">跨文件夹看图</a> · <a href="#应用语言">应用语言</a> · <a href="#安装与校验">校验</a><br>
   <a href="https://huahua-technophile.github.io/PicBranch/">项目页</a> · <a href="README.en.md">English</a>
 </p>
 
@@ -21,19 +15,69 @@
 
 ## 📱 实机截图
 
-<p align="center">
-  <a href="docs/showcase/device-preview.jpg">
-    <img src="docs/showcase/device-preview.jpg" width="1100" alt="图枝当前源码的三张 Android 实机截图，依次为资源管理器、遍历图片和带胶片带的查看器。">
-  </a>
-</p>
+以下是红米 K80 Pro 的浅色实拍。「Earth Atlas」画册包含九张不同的 NASA 影像，分布在湖泊、沙丘、山脉和轨道观测目录。点开截图可查看原尺寸。 [样片目录和出处](docs/demo-album.md)
 
-当前开发版的浅色截图采集于红米 K80 Pro，样片来自 [NASA 影像档案](https://images.nasa.gov/)。
+| 按文件夹 | 从根目录遍历 | 在子文件夹内遍历 |
+| --- | --- | --- |
+| [<img src="docs/media/atlas-folders.webp" width="245" alt="Earth Atlas 根目录中的湖泊、沙丘、山脉与轨道观测文件夹">](docs/media/atlas-folders.webp) | [<img src="docs/media/atlas-traverse.webp" width="245" alt="从 Earth Atlas 根目录遍历，九张不同的照片出现在同一视图">](docs/media/atlas-traverse.webp) | [<img src="docs/media/atlas-subtree.webp" width="245" alt="遍历 Mountains 子树，包含喜马拉雅和冰川文件夹中的照片">](docs/media/atlas-subtree.webp) |
 
-2.1 发布版实拍见 [画册首页](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/media/home.webp) · [全部图片](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/media/gallery.webp) · [查看器](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/media/reader.webp)。
+<a name="从画册到下一张"></a>
 
-### 首页和看图历史
+## 🗂️ 从画册到下一张
 
-[![浅色实机图，依次展示系统相册、自定义相册和看图历史](docs/showcase/current-branch-preview.jpg)](docs/showcase/current-branch-preview.jpg)
+| 照片在哪里 | 怎么打开 |
+| --- | --- |
+| 手机系统相册 | 未授权时，点页面中央的「允许读取系统相册」。按 Android 提示授权后，即可浏览允许访问的照片。[授权入口](docs/media/system-album-permission.webp) |
+| 手机文件夹 | 在「自定义相册」顶栏点 **＋**，添加要看的目录。 |
+| NAS 的 SMB 2/3 共享 | 同样从「自定义相册」的 **＋** 进入，添加有权访问的共享。 |
+
+按文件夹打开图片时，查看器使用当前文件夹和排序。想在多个文件夹之间翻页，在它们共同的上级点「遍历图片」，再打开其中一张。
+
+打开图片后，可以分页、横向连续看或纵向连续看。点「工具」唤出工具栏，再用顶栏箭头收起，胶片带和进度条可分别显示。读取失败可在画面中央重试。手动选图后，幻灯片等画面稳定再开始本张的完整间隔。有阅读记录后，长按画册，选择「继续上次阅读」。[使用指南](docs/usage.md) · [看图工具](docs/media/reader.webp) · [失败重试](docs/media/reader-retry.webp)
+
+<a name="用一个目录试试两种看法"></a>
+<a name="跨文件夹看图"></a>
+
+## 🧭 跨文件夹看图
+
+从「自定义相册」顶栏的加号导入 Earth Atlas 或自己的图片目录。为复现实拍顺序，在资源管理器中按「名称」升序排列。
+
+### 遍历子文件夹
+
+在画册根目录点返回按钮旁的叠图图标，九张图会进入同一遍历列表。先打开 `03 Mountains` 再点遍历，范围就是该目录和它下面的 `Glaciers`。 [根目录遍历](docs/media/atlas-traverse.webp) · [山脉子树遍历](docs/media/atlas-subtree.webp)
+
+### 同一层的不同文件夹
+
+在根目录遍历中打开 `01 Lakes` 里的贝加尔湖照片，往下一张翻，即可看到 `02 Dunes` 里的纳米布沙丘。
+
+| 01 Lakes · 贝加尔湖 | 02 Dunes · 纳米布沙丘 |
+| --- | --- |
+| [<img src="docs/media/atlas-sibling-lake.webp" width="245" alt="查看器显示 01 Lakes 文件夹里的 Lake Baikal">](docs/media/atlas-sibling-lake.webp) | [<img src="docs/media/atlas-sibling-dunes.webp" width="245" alt="下一张来自同层的 02 Dunes 文件夹，画面是纳米布沙丘">](docs/media/atlas-sibling-dunes.webp) |
+
+### 不同层的文件夹
+
+在 `03 Mountains` 的遍历列表中打开喜马拉雅照片，往下一张翻，即可看到下一级 `Glaciers` 里的马拉斯皮纳冰川。两张实拍的底部路径显示了层级变化。
+
+| 03 Mountains · 喜马拉雅 | 03 Mountains / Glaciers · 马拉斯皮纳冰川 |
+| --- | --- |
+| [<img src="docs/media/atlas-depth-mountains.webp" width="245" alt="查看器显示 03 Mountains 文件夹里的 Himalayas">](docs/media/atlas-depth-mountains.webp) | [<img src="docs/media/atlas-depth-glacier.webp" width="245" alt="下一张来自 03 Mountains 下一级的 Glaciers 文件夹，画面是马拉斯皮纳冰川">](docs/media/atlas-depth-glacier.webp) |
+
+下次打开同一画册时，长按画册可选择「继续上次阅读」。 [使用指南](docs/usage.md)
+
+<a name="应用语言"></a>
+
+## 🌐 应用语言
+
+在 **设置 → 应用语言** 点选 **跟随系统**，或直接选择简体中文、English、Español、Português、Français、日本語或 Русский。界面、操作提示和应用内错误信息会使用所选语言。Android 13 及以上也支持在系统中打开图枝的应用详情并选择语言。
+
+| English | 日本語 |
+| --- | --- |
+| [<img src="docs/media/language-en.webp" width="245" alt="图枝的应用语言设置切换为英语">](docs/media/language-en.webp) | [<img src="docs/media/language-ja.webp" width="245" alt="图枝的应用语言设置切换为日语">](docs/media/language-ja.webp) |
+
+<details>
+<summary>首页、资源管理器和其他设置的参考截图</summary>
+
+### 首页和看图历史参考
 
 [系统相册](docs/media/system.webp) · [自定义相册](docs/media/home.webp) · [看图历史](docs/media/history.webp)
 
@@ -63,7 +107,7 @@
 
 基础滤镜和缩放采样可在搜索结果直接切换。幻灯片间隔、分隔符、自定义模板和 RGB 颜色的编辑行支持直接应用与键盘提交。 [搜索直选](docs/media/search-settings-render.webp) · [阅读编辑行](docs/media/reader-editors.webp)
 
-### 相册资源管理器
+### 资源管理器选项参考
 
 | 文件夹缩略图 | 详情列表 | 遍历媒体 |
 | --- | --- | --- |
@@ -83,54 +127,19 @@
 
 [相近页面共用组件走查](docs/explorer-redesign.md#相近页面走查)
 
-<a name="从画册到下一张"></a>
-
-## 🗂️ 从画册到下一张
-
-| 照片在哪里 | 怎么打开 |
-| --- | --- |
-| 手机系统相册 | 未授权时，点页面中央的「允许读取系统相册」。按 Android 提示授权后，即可浏览允许访问的照片。[授权入口](docs/media/system-album-permission.webp) |
-| 手机文件夹 | 在「自定义相册」顶栏点 **＋**，添加要看的目录。 |
-| NAS 的 SMB 2/3 共享 | 同样从「自定义相册」的 **＋** 进入，添加有权访问的共享。 |
-
-旅行照片按「年份／地点」分了好几层时，可以逐层打开，也可以点「遍历图片」连续看。文件夹页点开图片会浏览同级照片；遍历中打开图片会沿用当前子树和排序。从画册根目录进入遍历可浏览整册。
-
-打开图片后，可以分页、横向连续看或纵向连续看。点「工具」唤出工具栏，再用顶栏箭头收起，胶片带和进度条可分别显示。读取失败可在画面中央重试。手动选图后，幻灯片等画面稳定再开始本张的完整间隔。有阅读记录后，长按画册，选择「继续上次阅读」。[使用指南](docs/usage.md) · [看图工具](docs/media/reader.webp) · [失败重试](docs/media/reader-retry.webp)
-
-<a name="用一个目录试试两种看法"></a>
-
-## 🧭 用一个目录试试两种看法
-
-[![山野旅行画册有冬季和秋季两个目录。可以逐层打开，也可以从画册根目录跨目录浏览，文件仍保留原路径。](docs/showcase/browse-two-ways.jpg)](docs/showcase/browse-two-ways.jpg)
-
-同一组照片保留原有目录。按目录打开，适合查找某个地点。想连着翻完整册，就从画册根目录跨目录看。示例用的是 NAS 上的「山野旅行」：
-
-~~~text
-山野旅行/
-├── 冬季/
-│   ├── 雪线.webp
-│   └── 湖上晨雾.webp
-└── 秋季/
-    └── 山谷日落.webp
-~~~
-
-- 只找某张图时，从「冬季」或「秋季」逐级进去。文件列表方便辨认目录名，缩略图方便找画面。
-- 想从冬天一路翻到秋天，在画册根目录切换到「遍历图片」。三个文件仍留在原来的文件夹。
-- 想下次接着看，先打开过图片，再回到首页长按同一个画册，选「继续上次阅读」。点开画册本身则从目录入口进入。
-
-如果没有给系统相册权限，可以先用手机目录或 SMB 共享。[照片来源、工具与权限说明](docs/usage.md)列出了更多操作。
+</details>
 
 <a name="安装与校验"></a>
 
 ## 📦 安装与校验
 
-需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.7.1 的文件名，校验测试版时请换成下载的 APK 文件名。
+需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.8 的文件名，校验测试版时请换成下载的 APK 文件名。
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.7.1.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.8.apk
 ~~~
 
-稳定版 2.7.1 沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.7.1 更新说明](docs/release-2.7.1.md) · [图标与分块审查](docs/ui-icons-2.7.1.md)
+稳定版 2.8 沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.8 更新说明](docs/release-2.8.md) · [样片目录与出处](docs/demo-album.md)
 
 > 「删除这张图片」删除来源中的原文件。系统相册在 Android 11 及以上由系统确认一次。本地文件夹或 SMB 由图枝确认一次。操作前请核对文件名和所在目录。
 
@@ -143,7 +152,7 @@ Get-FileHash -Algorithm SHA256 .\PicBranch-2.7.1.apk
 | 系统相册只看到一部分照片 | 检查 Android 授予图枝的相册权限。也可以先添加有权访问的文件夹。 |
 | 从目录打开只能看当前层 | 打开画册根目录，选择「遍历图片」。 |
 | 想接着上一次看 | 先打开过画册里的图片，再长按画册，选择「继续上次阅读」。 |
-| 界面和截图不同 | 检查安装包来自哪个 Release 或 Actions 构建。反馈问题时请附上版本号、来源类型和复现步骤。 |
+| 界面文字和截图不同 | 在「设置 → 应用语言」选择截图中的语言。反馈问题时请附上版本号、来源类型和复现步骤。 |
 
 <a name="试用开发版"></a>
 

@@ -1,15 +1,18 @@
 package dev.picbranch;
 
+import static dev.picbranch.AppLanguage.text;
+
 import android.content.Context;
 
 enum ThumbnailSpacing {
-    NONE("无（1 px）",0,0), EXTRA_NARROW("极窄",2,4), NARROW("较窄",4,6), STANDARD("标准",8,9);
+    NONE(R.string.pb_settings_spacing_none,0,0), EXTRA_NARROW(R.string.pb_settings_spacing_extra_narrow,2,4), NARROW(R.string.pb_settings_spacing_narrow,4,6), STANDARD(R.string.pb_settings_standard,8,9);
 
-    final String label;
+    final int labelId;
+    String label(){return text(labelId);}
     final int gapDp,cornerDp;
 
-    ThumbnailSpacing(String label,int gapDp,int cornerDp){
-        this.label=label;
+    ThumbnailSpacing(int labelId,int gapDp,int cornerDp){
+        this.labelId=labelId;
         this.gapDp=gapDp;
         this.cornerDp=cornerDp;
     }

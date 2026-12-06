@@ -66,15 +66,15 @@ final class ExplorerChrome extends LinearLayout {
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
         toolbar.setMinimumHeight(dp(56));
         toolbar.setPaddingRelative(space(4),0,space(4),0);
-        backButton=new ChromeIconButton(host,R.drawable.ic_explorer_back,"返回",back);
-        scope=new ChromeIconButton(host,R.drawable.ic_explorer_traversal,"遍历图片",toggleScope);
+        backButton=new ChromeIconButton(host,R.drawable.ic_explorer_back,AppLanguage.text(R.string.pb_action_back),back);
+        scope=new ChromeIconButton(host,R.drawable.ic_explorer_traversal,AppLanguage.text(R.string.pb_explorer_traverse_images),toggleScope);
         scope.setId(R.id.pb_explorer_scope);
         scope.setVisibility(GONE);
-        searchButton=new ChromeIconButton(host,R.drawable.ic_search,"搜索",openSearch);
-        layout=new ChromeIconButton(host,R.drawable.ic_home_list,"切换为文件列表",toggleLayout);
-        sort=new ChromeIconButton(host,R.drawable.ic_home_sort,"排序",sortOrder);
-        refresh=new ChromeIconButton(host,R.drawable.ic_explorer_refresh,"刷新",refreshScan);
-        ChromeIconButton display=new ChromeIconButton(host,R.drawable.ic_home_display,ExplorerDisplayOptions.TITLE,displayOptions);
+        searchButton=new ChromeIconButton(host,R.drawable.ic_search,AppLanguage.text(R.string.pb_action_search),openSearch);
+        layout=new ChromeIconButton(host,R.drawable.ic_home_list,AppLanguage.text(R.string.pb_explorer_switch_list),toggleLayout);
+        sort=new ChromeIconButton(host,R.drawable.ic_home_sort,AppLanguage.text(R.string.pb_action_sort),sortOrder);
+        refresh=new ChromeIconButton(host,R.drawable.ic_explorer_refresh,AppLanguage.text(R.string.pb_action_refresh),refreshScan);
+        ChromeIconButton display=new ChromeIconButton(host,R.drawable.ic_home_display,ExplorerDisplayOptions.title(),displayOptions);
         int target=dp(ChromeIconButton.TARGET_DP);
         for(ChromeIconButton action:new ChromeIconButton[]{backButton,scope,searchButton,layout,sort,display,refresh})
             toolbar.addView(action,new LinearLayout.LayoutParams(target,target,1));
@@ -109,11 +109,11 @@ final class ExplorerChrome extends LinearLayout {
         coverActions.setGravity(Gravity.CENTER_VERTICAL);
         coverActions.setPaddingRelative(space(16),0,space(9),0);
         TextView coverTitle=label(16,R.color.pb_text);
-        coverTitle.setText("选择封面");
+        coverTitle.setText(AppLanguage.text(R.string.pb_action_choose_cover));
         coverTitle.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
         ViewCompat.setAccessibilityHeading(coverTitle,true);
         coverActions.addView(coverTitle,new LayoutParams(0,-2,1));
-        TextView resetCover=action("恢复默认",reset);
+        TextView resetCover=action(AppLanguage.text(R.string.pb_action_reset),reset);
         resetCover.setTextColor(host.ink(R.color.pb_accent));
         resetCover.setBackground(pathRipple());
         coverActions.addView(resetCover,-2,-2);
@@ -160,13 +160,13 @@ final class ExplorerChrome extends LinearLayout {
         previous=model;
         if(before==null || model.listMode()!=before.listMode()){
             layout.setImageResource(model.listMode()?R.drawable.ic_home_grid:R.drawable.ic_home_list);
-            describe(layout,model.listMode()?"切换为缩略图":"切换为文件列表");
+            describe(layout,model.listMode()?AppLanguage.text(R.string.pb_explorer_switch_grid):AppLanguage.text(R.string.pb_explorer_switch_list));
         }
         if(before==null || model.descending()!=before.descending() || !model.sortLabel().equals(before.sortLabel()))
-            describe(sort,"排序方式，"+model.sortLabel()+"，"+(model.descending()?"倒序":"正序"));
+            describe(sort,AppLanguage.text(R.string.pb_explorer_sort_description,model.sortLabel(),AppLanguage.text(model.descending()?R.string.pb_sort_descending:R.string.pb_sort_ascending)));
         if(before==null || model.scanning()!=before.scanning()){
             refresh.setImageResource(model.scanning()?R.drawable.ic_explorer_close:R.drawable.ic_explorer_refresh);
-            describe(refresh,model.scanning()?"取消扫描":"刷新");
+            describe(refresh,model.scanning()?AppLanguage.text(R.string.pb_explorer_cancel_scan):AppLanguage.text(R.string.pb_action_refresh));
         }
         if(before==null || model.traversing()!=before.traversing()){
             scope.setSelected(model.traversing());
@@ -175,11 +175,13 @@ final class ExplorerChrome extends LinearLayout {
         }
         if(before==null || model.atAlbumRoot()!=before.atAlbumRoot() || model.traversing()!=before.traversing()
                 || model.includeVideos()!=before.includeVideos()){
-            String title=model.includeVideos()?"遍历媒体":"遍历图片";
-            String prefix=model.atAlbumRoot()?"查看整册的":"查看此文件夹及其子文件夹的";
-            scope.setContentDescription(model.traversing()?"返回文件夹展示":prefix+(model.includeVideos()?"图片和视频":"图片"));
-            scope.setTooltipText(model.traversing()?"按文件夹":title);
-            ViewCompat.setStateDescription(scope,model.traversing()?title:"按文件夹");
+            String title=model.includeVideos()?AppLanguage.text(R.string.pb_explorer_traverse_media):AppLanguage.text(R.string.pb_explorer_traverse_images);
+            int scopeAction=model.atAlbumRoot()
+                    ? (model.includeVideos()?R.string.pb_explorer_scope_album_media:R.string.pb_explorer_scope_album_images)
+                    : (model.includeVideos()?R.string.pb_explorer_scope_subtree_media:R.string.pb_explorer_scope_subtree_images);
+            scope.setContentDescription(AppLanguage.text(model.traversing()?R.string.pb_explorer_exit_traversal:scopeAction));
+            scope.setTooltipText(model.traversing()?AppLanguage.text(R.string.pb_explorer_group_folders):title);
+            ViewCompat.setStateDescription(scope,model.traversing()?title:AppLanguage.text(R.string.pb_explorer_group_folders));
         }
         if(before==null || !model.crumbs().equals(before.crumbs()))
             renderPath(model, before!=null);
@@ -239,7 +241,7 @@ final class ExplorerChrome extends LinearLayout {
             crumb.setMaxWidth(dp(192));
             crumb.setEllipsize(TextUtils.TruncateAt.MIDDLE);
             crumb.setTooltipText(folder);
-            crumb.setContentDescription(current?"当前位置，"+folder:"返回 "+folder);
+            crumb.setContentDescription(AppLanguage.text(current?R.string.pb_explorer_path_here:R.string.pb_explorer_path_back,folder));
             crumb.setTextColor(host.ink(R.color.pb_text));
             crumb.setTypeface(Typeface.DEFAULT,current?Typeface.BOLD:Typeface.NORMAL);
             crumb.setBackground(pathRipple());

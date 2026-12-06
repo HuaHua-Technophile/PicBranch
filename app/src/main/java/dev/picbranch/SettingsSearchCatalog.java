@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import static dev.picbranch.AppLanguage.text;
+
 import dev.picbranch.render.RenderChoices;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -10,56 +12,61 @@ import java.util.stream.Collectors;
 /** Destinations in settings panels, using the same ranking rules as their top-level controls. */
 final class SettingsSearchCatalog {
     enum Panel {
-        HOME("首页显示","浏览","首页 画册 相册"),
-        EXPLORER("资源管理器显示","浏览","资源管理器 文件管理 文件夹 文件"),
-        READER("阅读与导航","看图","阅读 看图设置"),
-        RENDER("画质与背景","看图","渲染设置 画质"),
-        ADJUSTMENTS("图像调整","看图","调色");
+        HOME(R.string.pb_settings_home_display,R.string.pb_settings_browsing,R.string.pb_settings_alias_home),
+        EXPLORER(R.string.pb_explorer_display_title,R.string.pb_settings_browsing,R.string.pb_settings_alias_explorer),
+        READER(R.string.pb_settings_reader_title,R.string.pb_settings_viewer,R.string.pb_settings_alias_reader),
+        RENDER(R.string.pb_settings_quality_and_background,R.string.pb_settings_viewer,R.string.pb_settings_alias_render_quality),
+        ADJUSTMENTS(R.string.pb_settings_image_adjustments,R.string.pb_settings_viewer,R.string.pb_settings_alias_adjustments);
 
-        private final String title,section,aliases;
+        private final int titleId,sectionId,aliasesId;
 
-        Panel(String title,String section,String aliases){
-            this.title=title;this.section=section;this.aliases=aliases;
+        Panel(int titleId,int sectionId,int aliasesId){
+            this.titleId=titleId;this.sectionId=sectionId;this.aliasesId=aliasesId;
         }
 
-        String title(){return title;}
-        String section(){return section;}
+        String title(){return text(titleId);}
+        String section(){return text(sectionId);}
+        String aliases(){return text(aliasesId);}
     }
 
     enum Mode { CURRENT, GRID, LIST }
 
-    record Entry(Panel panel,String title,String anchor,String fallback,Mode mode,String keywords,String condition,String group) {
-        Entry(Panel panel,String title,String anchor,String fallback,Mode mode,String keywords,String condition){
-            this(panel,title,anchor,fallback,mode,keywords,condition,null);
+    record Entry(Panel panel,int titleId,int anchorId,int fallbackId,Mode mode,String keywords,String condition,int groupId) {
+        Entry(Panel panel,int titleId,int anchorId,int fallbackId,Mode mode,String keywords,String condition){
+            this(panel,titleId,anchorId,fallbackId,mode,keywords,condition,0);
         }
 
-        String key(){return panel.name()+"/"+title;}
-        boolean panelLink(){return anchor==null;}
-        RenderChoices directChoice(){return panel==Panel.RENDER?RenderChoices.byTitle(title):null;}
+        String key(){return panel.name()+"/"+titleId;}
+        String title(){return text(titleId);}
+        String anchor(){return anchorId==0?null:text(anchorId);}
+        String fallback(){return fallbackId==0?null:text(fallbackId);}
+        String group(){return groupId==0?null:text(groupId);}
+        boolean panelLink(){return anchorId==0;}
+        RenderChoices directChoice(){return panel==Panel.RENDER?RenderChoices.byTitleId(titleId):null;}
     }
 
     private record Hit(Entry entry,int score) {}
-    private static final String GRID_TERMS="缩略图 网格";
-    private static final String LIST_TERMS="详细信息 列表";
-    private static final String LIST_DENSITY="列表显示密度";
-    private static final String COVER_FIT="封面显示方式";
-    private static final String COVER_FILL="留白填充";
-    private static final String HOME_FIELDS="画册展示字段";
-    private static final String EXPLORER_FIELDS="展示字段";
-    private static final String CUSTOM_COLOR="自定义颜色";
-    static final String RENDER_COLOR_CONDITION="「看图背景」选「自定义」，或「透明区域」选「同自定义颜色」后可用";
-    private static final String RESET=SettingsDefaults.LABEL;
-    private static final List<Entry> ENTRIES=entries();
+    private static final int GRID_TERMS=R.string.pb_settings_grid_terms;
+    private static final int LIST_TERMS=R.string.pb_settings_list_terms;
+    private static final int LIST_DENSITY=R.string.pb_settings_list_density;
+    private static final int COVER_FIT=R.string.pb_settings_cover_fit;
+    private static final int COVER_FILL=R.string.pb_settings_cover_fill;
+    private static final int HOME_FIELDS=R.string.pb_settings_album_fields;
+    private static final int EXPLORER_FIELDS=R.string.pb_settings_explorer_fields;
+    private static final int CUSTOM_COLOR=R.string.pb_settings_custom_color;
+    static final int RENDER_COLOR_CONDITION=R.string.pb_settings_requires_render_custom_color;
+    private static final int RESET=R.string.pb_action_reset;
+    private final List<Entry> entries=entries();
 
-    private SettingsSearchCatalog(){}
+    SettingsSearchCatalog(){}
 
-    static List<Entry> all(){return ENTRIES;}
+    List<Entry> all(){return entries;}
 
-    static List<Entry> results(SearchQuery search){
+    List<Entry> results(SearchQuery search){
         SearchQuery query=search.forSettings();
         if(query.isEmpty())return List.of();
         List<Hit> matches=new ArrayList<>();
-        for(Entry entry:ENTRIES){
+        for(Entry entry:entries){
             int rank=score(query,entry);
             if(rank>=0)matches.add(new Hit(entry,rank));
         }
@@ -82,9 +89,9 @@ final class SettingsSearchCatalog {
         Mode wanted=requestedMode(query);
         if(display && wanted!=Mode.CURRENT && entry.mode()!=Mode.CURRENT && entry.mode()!=wanted)return -1;
         String modes=display?terms(entry.mode()):"";
-        String context=panel.section+" "+panel.title+" "+panel.aliases+" "+modes;
+        String context=panel.section()+" "+panel.title()+" "+panel.aliases()+" "+modes;
         if(entry.panelLink()){
-            String panelTerms=display?panel.aliases+" "+compactModes(panel):panel.aliases;
+            String panelTerms=display?panel.aliases()+" "+compactModes(panel):panel.aliases();
             return score(query,entry.title(),panelTerms,context);
         }
 
@@ -93,16 +100,16 @@ final class SettingsSearchCatalog {
         String path=entry.group()==null?context:context+" "+entry.group();
         if(entry.group()!=null && query.matches(path))return -1;
         // The same adjustment controls also appear at the end of the rendering dialog.
-        if(panel==Panel.ADJUSTMENTS && !entry.title().equals(RESET)){
-            String renderContext=Panel.RENDER.title+" "+Panel.RENDER.aliases;
+        if(panel==Panel.ADJUSTMENTS && entry.titleId()!=RESET){
+            String renderContext=Panel.RENDER.title()+" "+Panel.RENDER.aliases();
             if(query.matches(renderContext))return -1;
             path+=" "+renderContext;
         }
         return score(query,entry.title(),entry.keywords(),path);
     }
 
-    static Entry byKey(String key){
-        for(Entry entry:ENTRIES)if(entry.key().equals(key))return entry;
+    Entry byKey(String key){
+        for(Entry entry:entries)if(entry.key().equals(key))return entry;
         return null;
     }
 
@@ -111,23 +118,30 @@ final class SettingsSearchCatalog {
     }
 
     private static Mode requestedMode(SearchQuery query){
-        boolean grid=query.contains("缩略图") || query.contains("网格");
-        boolean list=query.contains("详细信息") || query.contains("列表");
+        boolean grid=containsMode(query,GRID_TERMS);
+        boolean list=containsMode(query,LIST_TERMS);
         return grid==list?Mode.CURRENT:grid?Mode.GRID:Mode.LIST;
+    }
+
+    private static boolean containsMode(SearchQuery query,int termsId){
+        return Arrays.stream(text(termsId).split(" +")).anyMatch(query::contains);
     }
 
     private static boolean displayPanel(Panel panel){return panel==Panel.HOME || panel==Panel.EXPLORER;}
 
     private static String compactModes(Panel panel){
-        String prefix=panel==Panel.HOME?"首页":"资源管理器";
-        return prefix+"网格 "+prefix+"缩略图 "+prefix+"列表 "+prefix+"详细信息";
+        String prefix=panel==Panel.HOME?text(R.string.pb_settings_home):text(R.string.pb_settings_file_browser);
+        // Chinese also accepts a concatenated panel and mode label.
+        if(!"zh".equals(AppLanguage.locale().getLanguage()))return prefix+" "+terms(Mode.CURRENT);
+        return String.join(" ",prefix+text(R.string.pb_settings_grid),prefix+text(R.string.pb_settings_thumbnails),
+                prefix+text(R.string.pb_settings_list),prefix+text(R.string.pb_settings_details));
     }
 
     private static String terms(Mode mode){
         return switch(mode){
-            case GRID -> GRID_TERMS;
-            case LIST -> LIST_TERMS;
-            case CURRENT -> GRID_TERMS+" "+LIST_TERMS;
+            case GRID -> text(GRID_TERMS);
+            case LIST -> text(LIST_TERMS);
+            case CURRENT -> text(GRID_TERMS)+" "+text(LIST_TERMS);
         };
     }
 
@@ -142,146 +156,147 @@ final class SettingsSearchCatalog {
     }
 
     private static void addDisplayOptions(Directory d){
-        d.setting(DisplayChoiceRow.GRID_COLUMNS,Mode.GRID,"缩略图列数 每行列数 2 列 3 列 4 列 两列 三列 四列");
+        d.setting(DisplayChoiceRow.GRID_COLUMNS,Mode.GRID,text(R.string.pb_settings_alias_grid_columns));
         String ratios=Arrays.stream(ThumbnailRatio.values()).map(r->r.label).collect(Collectors.joining(" "));
-        d.setting(DisplayChoiceRow.GRID_RATIO,Mode.GRID,"缩略图比例 封面比例 "+ratios);
-        String spacing=Arrays.stream(ThumbnailSpacing.values()).map(s->s.label).collect(Collectors.joining(" "));
-        d.setting(DisplayChoiceRow.GRID_SPACING,Mode.GRID,"缩略图间距 图片边距 "+spacing);
-        String densities=Arrays.stream(DisplayDensity.values()).map(v->v.label).collect(Collectors.joining(" "));
-        d.setting(LIST_DENSITY,Mode.LIST,"详情列表密度 显示密度 "+densities);
+        d.setting(DisplayChoiceRow.GRID_RATIO,Mode.GRID,text(R.string.pb_settings_alias_thumbnail_ratio)+" "+ratios);
+        String spacing=Arrays.stream(ThumbnailSpacing.values()).map(ThumbnailSpacing::label).collect(Collectors.joining(" "));
+        d.setting(DisplayChoiceRow.GRID_SPACING,Mode.GRID,text(R.string.pb_settings_alias_thumbnail_spacing)+" "+spacing);
+        String densities=Arrays.stream(DisplayDensity.values()).map(DisplayDensity::label).collect(Collectors.joining(" "));
+        d.setting(LIST_DENSITY,Mode.LIST,text(R.string.pb_settings_alias_list_density)+" "+densities);
         boolean home=d.panel==Panel.HOME;
-        String fonts="字体大小 文字大小 缩略图字号 网格字号 详细信息字号 列表字号 "+
-                (home?"首页字号 画册字号 相册字号 首页列表字号 首页缩略图字号":
-                        "资源管理器字号 文件字号 资源管理器列表字号 资源管理器缩略图字号");
-        String names=home?"名字字号 画册名称字号":"文件名字号 文件名大小";
-        d.setting(DisplayTextSize.NAME.label,"标题字号 "+names+" "+fonts+" 12 sp 14 sp 15 sp 18 sp 22 sp");
-        d.setting(DisplayTextSize.DETAIL.label,"详情文字 "+fonts+" 10 sp 11 sp 12 sp 15 sp 18 sp");
+        String fonts=text(R.string.pb_settings_alias_font_general)+" "+
+                (home?text(R.string.pb_settings_alias_home_font_size):
+                        text(R.string.pb_settings_alias_explorer_font_size));
+        String names=home?text(R.string.pb_settings_alias_album_title_size):text(R.string.pb_settings_alias_file_title_size);
+        d.setting(DisplayTextSize.NAME.labelId,text(R.string.pb_settings_alias_title_font_size)+" "+names+" "+fonts+" 12 sp 14 sp 15 sp 18 sp 22 sp");
+        d.setting(DisplayTextSize.DETAIL.labelId,text(R.string.pb_settings_alias_detail_text)+" "+fonts+" 10 sp 11 sp 12 sp 15 sp 18 sp");
     }
 
     private static void addHome(Directory d){
         addDisplayOptions(d);
-        d.setting(COVER_FIT,Mode.GRID,"等比填满 等比完整显示 裁剪 不裁剪 画册封面");
-        d.item(COVER_FILL,COVER_FILL,COVER_FIT,Mode.GRID,"自动取色 模糊 透出背景 透明留白 跟随主题",
-                "封面设为「等比完整显示」后可选");
-        d.item(CUSTOM_COLOR,CUSTOM_COLOR,COVER_FIT,Mode.GRID,"RGB 颜色 十六进制颜色 颜色值",
-                "需选择「等比完整显示」和「自定义」填充");
-        d.section(HOME_FIELDS,"显示字段 拖拽排序");
+        d.setting(COVER_FIT,Mode.GRID,text(R.string.pb_settings_alias_cover_fit));
+        d.item(COVER_FILL,COVER_FILL,COVER_FIT,Mode.GRID,text(R.string.pb_settings_alias_cover_fill),
+                text(R.string.pb_settings_cover_fill_available));
+        d.item(CUSTOM_COLOR,CUSTOM_COLOR,COVER_FIT,Mode.GRID,text(R.string.pb_settings_alias_rgb_code),
+                text(R.string.pb_settings_requires_cover_custom));
+        d.section(HOME_FIELDS,text(R.string.pb_settings_alias_fields));
         d.item(DisplayFieldOptions.TITLE_LINES_LABEL,DisplayFieldOptions.TITLE_LINES_LABEL,HOME_FIELDS,Mode.GRID,
-                "名称行数 标题行数 1 行 2 行 3 行 单行 两行 三行",null);
+                text(R.string.pb_settings_alias_album_title_lines),null);
         for(Prefs.HomeField field:Prefs.HomeField.values()){
-            String anchor=field==Prefs.HomeField.SOURCE?"来源（仅自定义）":field.label;
+            int anchor=field==Prefs.HomeField.SOURCE?R.string.pb_settings_custom_album_source:field.labelId;
             String aliases=switch(field){
-                case COUNT -> "显示张数 照片数 数量";
-                case NAME -> "画册名称 相册标题";
-                case LOCATION -> "显示位置 文件夹路径";
+                case COUNT -> text(R.string.pb_settings_alias_image_count);
+                case NAME -> text(R.string.pb_settings_alias_album_name);
+                case LOCATION -> text(R.string.pb_settings_alias_location);
                 default -> "";
             };
-            d.item(field.label,anchor,HOME_FIELDS,field.listOnly?Mode.LIST:Mode.CURRENT,aliases,null);
+            d.item(field.labelId,anchor,HOME_FIELDS,field.listOnly?Mode.LIST:Mode.CURRENT,aliases,null);
         }
-        d.item("显示阅读进度","显示阅读进度",HOME_FIELDS,Mode.CURRENT,
-                "阅读进度 已读进度 读到第几张","需先勾选「张数」");
+        d.item(R.string.pb_settings_show_reading_progress,R.string.pb_settings_show_reading_progress,HOME_FIELDS,Mode.CURRENT,
+                text(R.string.pb_settings_alias_reading_progress),text(R.string.pb_settings_requires_image_count));
         d.reset();
     }
 
     private static void addExplorer(Directory d){
         addDisplayOptions(d);
-        d.setting("文字叠在缩略图上",Mode.GRID,"缩略图文字 图中文字 文字叠加");
-        d.setting("画册显示视频","遍历图片时包含视频 视频混显");
-        d.section(EXPLORER_FIELDS,"显示字段 拖拽排序");
+        d.setting(R.string.pb_settings_thumbnail_overlay,Mode.GRID,text(R.string.pb_settings_alias_thumbnail_overlay));
+        d.setting(R.string.pb_settings_include_videos,text(R.string.pb_settings_alias_include_videos));
+        d.section(EXPLORER_FIELDS,text(R.string.pb_settings_alias_fields));
         d.item(DisplayFieldOptions.TITLE_LINES_LABEL,DisplayFieldOptions.TITLE_LINES_LABEL,EXPLORER_FIELDS,Mode.GRID,
-                "名称行数 标题行数 文件名行数 1 行 2 行 3 行 单行 两行 三行",null);
+                text(R.string.pb_settings_alias_file_title_lines),null);
         for(ExplorerDisplay.Field field:ExplorerDisplay.Field.values()){
-            d.item(field.label(),field.label(),EXPLORER_FIELDS,Mode.CURRENT,
-                    field==ExplorerDisplay.Field.EXTENSION?"后缀 后缀名":"",null);
+            d.item(field.labelId(),field.labelId(),EXPLORER_FIELDS,Mode.CURRENT,
+                    field==ExplorerDisplay.Field.EXTENSION?text(R.string.pb_settings_alias_extension):"",null);
         }
         d.reset();
     }
 
     private static void addReader(Directory d){
-        d.section("翻页与显示","翻页设置");
-        d.setting("底部胶片带","胶片缩略图 底部缩略图 胶卷");
-        d.setting("翻页进度条","阅读进度条 看图进度条");
-        d.setting("阅读排版","分页 横向连续滚动 纵向连续滚动");
-        d.setting("首尾翻页","无操作 询问是否循环 首尾循环 相邻文件夹或系统相册");
-        d.setting("分页转场","无效果 翻转 淡出 滑动 动画");
-        d.setting("随机顺序翻页","打乱 随机播放 顺序翻页");
-        d.setting("随机后退","回看随机历史 也随机抽取");
-        d.setting("允许阅读时自动息屏","熄屏 保持亮屏");
-        d.section("触控","手势");
-        String gestures="左右翻页 左侧前翻 左侧后翻 上下翻页 中央工具 切换工具栏 缩放 下一张 上一张 无操作";
-        d.setting("单击分区","单击操作 "+gestures);
-        d.setting("双击操作","双击缩放 双击放大 "+gestures);
-        d.section("幻灯片","自动播放");
-        d.setting("每张停留秒数","幻灯片间隔 自动播放间隔 播放速度 应用间隔");
-        d.setting("播放完毕后循环","幻灯片循环 循环播放");
-        d.setting("显示每张播放进度","幻灯片进度 播放进度条");
-        d.setting("幻灯片遵循随机顺序","幻灯片随机 随机播放");
-        d.section("沉浸文字","信息叠字");
-        d.setting("沉浸时显示图片信息","图片详情");
-        d.setting("信息模板","图片信息格式");
-        d.setting("文件夹分隔符","路径分隔符 应用分隔符");
-        d.setting("自定义模板","模板变量 采用自定义模板");
+        d.section(R.string.pb_settings_page_and_display,text(R.string.pb_settings_alias_paging));
+        d.setting(R.string.pb_settings_bottom_filmstrip,text(R.string.pb_settings_alias_filmstrip));
+        d.setting(R.string.pb_settings_page_progress,text(R.string.pb_settings_alias_page_progress));
+        d.setting(R.string.pb_settings_reading_layout,text(R.string.pb_settings_alias_reading_layout));
+        d.setting(R.string.pb_settings_boundary_action,text(R.string.pb_settings_alias_boundary));
+        d.setting(R.string.pb_settings_page_transition,text(R.string.pb_settings_alias_transition));
+        d.setting(R.string.pb_settings_shuffle_pages,text(R.string.pb_settings_alias_shuffle));
+        d.setting(R.string.pb_settings_shuffle_back,text(R.string.pb_settings_alias_shuffle_back));
+        d.setting(R.string.pb_settings_allow_sleep,text(R.string.pb_settings_alias_allow_sleep));
+        d.section(R.string.pb_settings_touch,text(R.string.pb_settings_alias_touch));
+        String gestures=text(R.string.pb_settings_alias_gestures);
+        d.setting(R.string.pb_settings_single_tap_regions,text(R.string.pb_settings_alias_single_tap)+" "+gestures);
+        d.setting(R.string.pb_settings_double_tap,text(R.string.pb_settings_alias_double_tap)+" "+gestures);
+        d.section(R.string.pb_settings_slideshow,text(R.string.pb_settings_alias_autoplay));
+        d.setting(R.string.pb_settings_seconds_per_picture,text(R.string.pb_settings_alias_slideshow_delay));
+        d.setting(R.string.pb_settings_loop_slideshow,text(R.string.pb_settings_alias_slideshow_loop));
+        d.setting(R.string.pb_settings_slide_progress,text(R.string.pb_settings_alias_slideshow_progress));
+        d.setting(R.string.pb_settings_shuffle_slideshow,text(R.string.pb_settings_alias_slideshow_shuffle));
+        d.section(R.string.pb_settings_immersive_caption,text(R.string.pb_settings_alias_caption_overlay));
+        d.setting(R.string.pb_settings_show_immersive_info,text(R.string.pb_settings_alias_picture_details));
+        d.setting(R.string.pb_settings_info_template,text(R.string.pb_settings_alias_template_format));
+        d.setting(R.string.pb_settings_folder_separator,text(R.string.pb_settings_alias_separator));
+        d.setting(R.string.pb_settings_custom_template,text(R.string.pb_settings_alias_custom_template));
         d.reset();
     }
 
     private static void addRendering(Directory d){
-        d.setting("看图背景","看图留白 背景色 自定义 自动取色 模糊 跟随主题");
-        d.item(CUSTOM_COLOR,CUSTOM_COLOR,"看图背景",Mode.CURRENT,"RGB 颜色 自定义背景颜色 透明区域颜色 十六进制颜色 颜色值",
-                RENDER_COLOR_CONDITION);
-        d.setting("透明区域","棋盘格 白色 黑色 同自定义颜色 透明色");
-        d.section("解码与采样","图片解码 画质采样");
-        d.setting("按 EXIF 方向显示","自动旋转 相机方向");
-        d.setting("显示 Ultra HDR","高动态范围 HDR");
-        d.setting("保留宽色域","广色域 P3");
-        for(RenderChoices choice:RenderChoices.values())d.setting(choice.title(),choice.searchTerms());
-        d.section("初始缩放","首次缩放");
-        d.setting("固定缩放比例","锁定比例");
-        d.item("初始比例","初始比例","固定缩放比例",Mode.CURRENT,"初始缩放比例","需开启「固定缩放比例」");
-        d.setting("固定缩放位置","位置锁定");
-        d.item("初始位置","初始位置","固定缩放位置",Mode.CURRENT,
-                "初始缩放位置 左上 上方 右上 左侧 居中 右侧 左下 下方 右下","需开启「固定缩放位置」");
+        d.setting(R.string.pb_settings_viewer_background,text(R.string.pb_settings_alias_viewer_background));
+        d.item(CUSTOM_COLOR,CUSTOM_COLOR,R.string.pb_settings_viewer_background,Mode.CURRENT,text(R.string.pb_settings_alias_render_color_code),
+                text(RENDER_COLOR_CONDITION));
+        d.setting(R.string.pb_settings_transparent_areas,text(R.string.pb_settings_alias_transparency));
+        d.section(R.string.pb_settings_decode_sampling,text(R.string.pb_settings_alias_decoding));
+        d.setting(R.string.pb_settings_exif_orientation,text(R.string.pb_settings_alias_exif));
+        d.setting(R.string.pb_settings_show_ultra_hdr,text(R.string.pb_settings_alias_hdr));
+        d.setting(R.string.pb_settings_preserve_wide_gamut,text(R.string.pb_settings_alias_wide_gamut));
+        for(RenderChoices choice:RenderChoices.values())d.setting(choice.titleId(),choice.searchTerms());
+        d.section(R.string.pb_settings_initial_zoom,text(R.string.pb_settings_alias_initial_zoom));
+        d.setting(R.string.pb_settings_lock_zoom_scale,text(R.string.pb_settings_alias_lock_scale));
+        d.item(R.string.pb_settings_initial_scale,R.string.pb_settings_initial_scale,R.string.pb_settings_lock_zoom_scale,Mode.CURRENT,text(R.string.pb_settings_alias_initial_scale),text(R.string.pb_settings_requires_lock_scale));
+        d.setting(R.string.pb_settings_lock_zoom_position,text(R.string.pb_settings_alias_lock_position));
+        d.item(R.string.pb_settings_initial_position,R.string.pb_settings_initial_position,R.string.pb_settings_lock_zoom_position,Mode.CURRENT,
+                text(R.string.pb_settings_alias_initial_position),text(R.string.pb_settings_requires_lock_position));
         d.reset();
     }
 
     private static void addAdjustments(Directory d){
-        d.setting("负片","反相 反色");
-        d.setting("黑白","灰度 去色");
-        d.setting("色调","色相");
-        d.setting("亮度","");
-        d.setting("伽玛补偿","Gamma 伽马");
-        d.setting("对比度","");
-        d.setting("饱和度","");
-        d.setting("水平翻转","镜像");
-        d.setting("垂直翻转","镜像");
-        d.setting("棕褐色","复古 暖棕");
-        for(String color:List.of("红","绿","蓝"))d.setting(color+"色通道","RGB 颜色通道");
+        d.setting(R.string.pb_settings_invert_colors,text(R.string.pb_settings_alias_invert));
+        d.setting(R.string.pb_settings_black_and_white,text(R.string.pb_settings_alias_grayscale));
+        d.setting(R.string.pb_settings_hue,text(R.string.pb_settings_alias_hue));
+        d.setting(R.string.pb_settings_brightness,"");
+        d.setting(R.string.pb_settings_gamma_correction,text(R.string.pb_settings_alias_gamma));
+        d.setting(R.string.pb_settings_contrast,"");
+        d.setting(R.string.pb_settings_saturation,"");
+        d.setting(R.string.pb_settings_flip_horizontally,text(R.string.pb_settings_alias_flip));
+        d.setting(R.string.pb_settings_flip_vertically,text(R.string.pb_settings_alias_flip));
+        d.setting(R.string.pb_settings_sepia,text(R.string.pb_settings_alias_sepia));
+        for(int channel:new int[]{R.string.pb_settings_red_channel,R.string.pb_settings_green_channel,R.string.pb_settings_blue_channel})
+            d.setting(channel,text(R.string.pb_settings_alias_rgb_channel));
         d.reset();
     }
 
     private static final class Directory {
         private final List<Entry> rows;
         private final Panel panel;
-        private String group;
+        private int group;
 
         Directory(List<Entry> rows,Panel panel){
             this.rows=rows;
             this.panel=panel;
-            rows.add(new Entry(panel,panel.title,null,null,Mode.CURRENT,panel.aliases,null));
+            rows.add(new Entry(panel,panel.titleId,0,0,Mode.CURRENT,panel.aliases(),null));
         }
 
-        void section(String title,String keywords){
-            rows.add(new Entry(panel,title,title,null,Mode.CURRENT,keywords,null));
+        void section(int title,String keywords){
+            rows.add(new Entry(panel,title,title,0,Mode.CURRENT,keywords,null));
             group=title;
         }
 
-        void setting(String title,String keywords){setting(title,Mode.CURRENT,keywords);}
+        void setting(int title,String keywords){setting(title,Mode.CURRENT,keywords);}
 
-        void setting(String title,Mode mode,String keywords){item(title,title,null,mode,keywords,null);}
+        void setting(int title,Mode mode,String keywords){item(title,title,0,mode,keywords,null);}
 
-        void item(String title,String anchor,String fallback,Mode mode,String keywords,String condition){
+        void item(int title,int anchor,int fallback,Mode mode,String keywords,String condition){
             rows.add(new Entry(panel,title,anchor,fallback,mode,keywords,condition,group));
         }
 
-        void reset(){rows.add(new Entry(panel,RESET,RESET,null,Mode.CURRENT,"还原设置 重置 还原默认",null));}
+        void reset(){rows.add(new Entry(panel,RESET,RESET,0,Mode.CURRENT,text(R.string.pb_settings_alias_reset),null));}
     }
 }

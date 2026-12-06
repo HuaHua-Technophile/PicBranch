@@ -17,15 +17,15 @@ final class ExplorerMetadata {
     String value(Field field,Entry entry,String location){
         return switch(field){
             case SIZE -> entry.size<0?"":Formatter.formatShortFileSize(context,entry.size);
-            case MODIFIED -> date("修改",entry.modified);
-            case TAKEN -> date("拍摄",entry.taken);
-            case CREATED -> date("创建",entry.created);
-            case ACCESSED -> date("访问",entry.accessed);
-            case CHANGED -> date("属性更改",entry.changed);
+            case MODIFIED -> date(R.string.pb_explorer_preview_modified,entry.modified);
+            case TAKEN -> date(R.string.pb_explorer_preview_taken,entry.taken);
+            case CREATED -> date(R.string.pb_explorer_preview_created,entry.created);
+            case ACCESSED -> date(R.string.pb_explorer_preview_accessed,entry.accessed);
+            case CHANGED -> date(R.string.pb_explorer_preview_attributes_changed,entry.changed);
             case LOCATION -> location;
             case EXTENSION,NAME -> "";
         };
     }
 
-    private String date(String label,long time){return time>0?label+" "+dates.format(new Date(time)):"";}
+    private String date(int labelRes,long time){return time>0?AppLanguage.text(labelRes,dates.format(new Date(time))):"";}
 }

@@ -17,7 +17,7 @@ public final class ReadingProgress {
         }
         public String label(int albumCount){
             int displayedTotal=folder==null && !direct && albumCount>position?albumCount:total;
-            return (position+1)+"/"+displayedTotal+"张";
+            return AppLanguage.text(R.string.pb_reading_progress,position+1,displayedTotal);
         }
     }
     private final SharedPreferences records;

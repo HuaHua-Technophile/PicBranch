@@ -1,5 +1,9 @@
 package dev.picbranch.source;
 
+import dev.picbranch.core.LocalizedIOException;
+
+import dev.picbranch.R;
+
 import com.hierynomus.msdtyp.AccessMask;
 import com.hierynomus.msfscc.FileAttributes;
 import com.hierynomus.msfscc.fileinformation.FileBasicInformation;
@@ -72,11 +76,11 @@ final class SmbSource implements Source {
     @Override public String root() { return ""; }
 
     private synchronized DiskShare share() throws IOException {
-        if (closed || unavailable) throw new SourceUnavailableException("共享已断开，请重新打开");
+        if (closed || unavailable) throw new SourceUnavailableException(R.string.pb_source_smb_reopen);
         if (share != null) {
             if(connection.isConnected() && share.isConnected())return share;
             unavailable=true;
-            throw new SourceUnavailableException("共享已断开，请重新打开");
+            throw new SourceUnavailableException(R.string.pb_source_smb_reopen);
         }
         AuthenticationContext auth = new AuthenticationContext(endpoint.username, endpoint.password, endpoint.domain);
         try {
@@ -88,24 +92,27 @@ final class SmbSource implements Source {
             client.close();
             share = null;
             unavailable=true;
-            throw new SourceUnavailableException(failure(e).getMessage());
+            throw failure(e,true);
         } finally {
             Arrays.fill(auth.getPassword(), '\0'); // DFS is disabled; no delegated session needs these.
         }
     }
 
-    private IOException failure(Exception e) {
+    private IOException failure(Exception e) { return failure(e,false); }
+
+    private IOException failure(Exception e,boolean disconnected) {
         if (e instanceof SMBApiException) {
             // Numeric status identifies authentication and permission failures without exposing paths or identities.
             long status = ((SMBApiException) e).getStatusCode();
-            String message = "SMB 请求失败（0x" + Long.toHexString(status) + "）";
+            String code = Long.toHexString(status);
             return switch ((int) status) {
-                case 0xc00000c9, 0xc0000203, 0xc000020c, 0xc000035c -> {unavailable=true;yield new SourceUnavailableException(message);}
-                default -> new IOException(message);
+                case 0xc00000c9, 0xc0000203, 0xc000020c, 0xc000035c -> {unavailable=true;yield new SourceUnavailableException(R.string.pb_source_smb_status,code);}
+                default -> disconnected?new SourceUnavailableException(R.string.pb_source_smb_status,code)
+                        :new LocalizedIOException(R.string.pb_source_smb_status,code);
             };
         }
         unavailable=true;
-        return new SourceUnavailableException("无法读取 SMB 共享，请检查网络并重新打开");
+        return new SourceUnavailableException(R.string.pb_source_smb_read);
     }
 
     @Override public void list(String id, Sink sink, Cancel cancel) throws IOException {
@@ -120,7 +127,7 @@ final class SmbSource implements Source {
         try (Directory dir = share().openDirectory(remote,access,null,SMB2ShareAccess.ALL,SMB2CreateDisposition.FILE_OPEN,
                 deleting?EnumSet.of(SMB2CreateOptions.FILE_OPEN_REPARSE_POINT):null)) {
             if(deleting && reparse(dir.getFileInformation(FileBasicInformation.class).getFileAttributes()))
-                throw new IOException("文件夹是共享链接，无法安全删除");
+                throw new LocalizedIOException(R.string.pb_source_smb_link_delete);
             for (FileIdBothDirectoryInformation item : dir) {
                 cancel.check();
                 String name = item.getFileName();
@@ -145,7 +152,7 @@ final class SmbSource implements Source {
         } catch (RuntimeException e) {
             throw failure(e);
         }
-        if (incomplete) throw new IOException("目录包含无法安全遍历的条目");
+        if (incomplete) throw new LocalizedIOException(R.string.pb_source_smb_unsafe);
     }
 
     @Override public InputStream open(String id) throws IOException {
@@ -192,7 +199,7 @@ final class SmbSource implements Source {
                     private final java.util.concurrent.atomic.AtomicBoolean released=new java.util.concurrent.atomic.AtomicBoolean();
 
                     @Override public int readAt(long position,byte[] buffer,int offset,int size) throws IOException {
-                        if(released.get())throw new IOException("视频来源已关闭");
+                        if(released.get())throw new LocalizedIOException(R.string.pb_source_video_closed);
                         if(size==0)return 0;
                         if(position>=length)return -1;
                         try {
@@ -216,7 +223,7 @@ final class SmbSource implements Source {
     }
 
     @Override public void deleteFile(String id) throws IOException {
-        if(id.isEmpty())throw new IOException("不能删除共享根目录");
+        if(id.isEmpty())throw new LocalizedIOException(R.string.pb_source_smb_root_delete);
         String remote=endpoint.remote(id);
         try(File handle=share().openFile(remote,EnumSet.of(AccessMask.DELETE),null,SMB2ShareAccess.ALL,
                 SMB2CreateDisposition.FILE_OPEN,EnumSet.of(SMB2CreateOptions.FILE_OPEN_REPARSE_POINT))){
@@ -225,14 +232,14 @@ final class SmbSource implements Source {
     }
 
     @Override public String rename(String id,String name,boolean directory) throws IOException {
-        if(id.isEmpty() || !SmbEndpoint.validName(name))throw new IOException("共享目录或新名称无效");
+        if(id.isEmpty() || !SmbEndpoint.validName(name))throw new LocalizedIOException(R.string.pb_source_smb_name_invalid);
         String next=id.substring(0,id.lastIndexOf('/')+1)+name;
         try(DiskEntry handle=openMutable(id,directory)){handle.rename(endpoint.remote(next),false);return next;}
         catch(RuntimeException error){throw failure(error);}
     }
 
     @Override public void deleteFolder(String id) throws IOException {
-        if(id.isEmpty())throw new IOException("不能删除共享根目录");
+        if(id.isEmpty())throw new LocalizedIOException(R.string.pb_source_smb_root_delete);
         java.util.ArrayDeque<Entry> todo=new java.util.ArrayDeque<>(), reverse=new java.util.ArrayDeque<>();
         todo.add(new Entry(id,"","",true,-1,-1));
         while(!todo.isEmpty()){

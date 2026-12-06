@@ -25,20 +25,20 @@ final class HistoryClearDialog {
 
     void show(){
         if(dialog!=null && dialog.isShowing())return;
-        String[] periods={"今天","最近 7 天","最近 30 天","自定义日期","全部历史"};
-        dialog=AlbumPresentation.show(host,Appearance.dialog(host).setTitle("清除看图历史")
+        String[] periods={AppLanguage.text(R.string.pb_history_today),AppLanguage.text(R.string.pb_history_recent_week),AppLanguage.text(R.string.pb_history_recent_month),AppLanguage.text(R.string.pb_history_custom_dates),AppLanguage.text(R.string.pb_history_all)};
+        dialog=AlbumPresentation.show(host,Appearance.dialog(host).setTitle(AppLanguage.text(R.string.pb_history_clear))
                 .setItems(periods,(d,which)->AlbumPresentation.afterMenu(host,()->{
                     ZoneId zone=ZoneId.systemDefault();
                     LocalDate today=LocalDate.now(zone);
                     switch(which){
-                        case 0 -> confirm(periods[which],()->history.clear(today,today,zone));
-                        case 1 -> confirm(periods[which],()->history.clear(today.minusDays(6),today,zone));
-                        case 2 -> confirm(periods[which],()->history.clear(today.minusDays(29),today,zone));
+                        case 0 -> confirm(R.string.pb_history_confirm_today,()->history.clear(today,today,zone));
+                        case 1 -> confirm(R.string.pb_history_confirm_week,()->history.clear(today.minusDays(6),today,zone));
+                        case 2 -> confirm(R.string.pb_history_confirm_month,()->history.clear(today.minusDays(29),today,zone));
                         case 3 -> custom(today,zone);
-                        case 4 -> confirm("全部",history::clear);
+                        case 4 -> confirm(R.string.pb_history_confirm_all,history::clear);
                         default -> { }
                     }
-                })).setNegativeButton("取消",null));
+                })).setNegativeButton(AppLanguage.text(R.string.pb_action_cancel),null));
     }
 
     void dismiss(){
@@ -46,15 +46,15 @@ final class HistoryClearDialog {
         if(dialog!=null)dialog.dismiss();
     }
 
-    private void confirm(String period,java.util.function.IntSupplier remove){
-        dialog=AlbumPresentation.show(host,Appearance.dialog(host).setTitle("确认清除历史")
-                .setMessage("清除"+period+"的看图记录？")
-                .setNegativeButton("取消",null)
-                .setPositiveButton("确认清除",(d,w)->cleared.accept(remove.getAsInt())));
+    private void confirm(int messageRes,java.util.function.IntSupplier remove){
+        dialog=AlbumPresentation.show(host,Appearance.dialog(host).setTitle(AppLanguage.text(R.string.pb_history_confirm_title))
+                .setMessage(messageRes)
+                .setNegativeButton(AppLanguage.text(R.string.pb_action_cancel),null)
+                .setPositiveButton(AppLanguage.text(R.string.pb_history_confirm_clear),(d,w)->cleared.accept(remove.getAsInt())));
     }
 
     private void custom(LocalDate today,ZoneId zone){
-        AlertDialog.Builder builder=Appearance.dialog(host).setTitle("自定义日期");
+        AlertDialog.Builder builder=Appearance.dialog(host).setTitle(AppLanguage.text(R.string.pb_history_custom_dates));
         LinearLayout fields=new LinearLayout(builder.getContext());
         fields.setOrientation(LinearLayout.VERTICAL);
         UiSpacing spacing=UiSpacing.get(host);
@@ -64,26 +64,26 @@ final class HistoryClearDialog {
         Button from=dateButton(builder.getContext()),through=dateButton(builder.getContext());
         DateFormat date=DisplayDates.date(DateFormat.MEDIUM);
         Runnable labels=()->{
-            from.setText("开始日期  "+date.format(atNoon(range.from,zone)));
-            through.setText("结束日期  "+date.format(atNoon(range.through,zone)));
+            from.setText(AppLanguage.text(R.string.pb_history_date_start_value,date.format(atNoon(range.from,zone))));
+            through.setText(AppLanguage.text(R.string.pb_history_date_end_value,date.format(atNoon(range.through,zone))));
             from.setContentDescription(from.getText());
             through.setContentDescription(through.getText());
         };
         labels.run();
-        from.setOnClickListener(v->pick("开始日期",range.from,null,range.through,selected->{range.from=selected;labels.run();}));
-        through.setOnClickListener(v->pick("结束日期",range.through,range.from,today,selected->{range.through=selected;labels.run();}));
+        from.setOnClickListener(v->pick(AppLanguage.text(R.string.pb_history_date_start),range.from,null,range.through,selected->{range.from=selected;labels.run();}));
+        through.setOnClickListener(v->pick(AppLanguage.text(R.string.pb_history_date_end),range.through,range.from,today,selected->{range.through=selected;labels.run();}));
         fields.addView(from,-1,-2);
         fields.addView(through,-1,-2);
-        dialog=AlbumPresentation.show(host,builder.setView(fields).setNegativeButton("取消",null)
-                .setPositiveButton("确认清除",(d,w)->cleared.accept(history.clear(range.from,range.through,zone))));
+        dialog=AlbumPresentation.show(host,builder.setView(fields).setNegativeButton(AppLanguage.text(R.string.pb_action_cancel),null)
+                .setPositiveButton(AppLanguage.text(R.string.pb_history_confirm_clear),(d,w)->cleared.accept(history.clear(range.from,range.through,zone))));
     }
 
     private void pick(String title,LocalDate selected,LocalDate minimum,LocalDate maximum,Consumer<LocalDate> chosen){
         if(picker!=null && picker.isShowing())return;
         AlertDialog.Builder builder=Appearance.dialog(host).setTitle(title);
         HistoryDatePicker dates=new HistoryDatePicker(builder.getContext(),selected,minimum,maximum);
-        picker=AlbumPresentation.show(host,builder.setView(dates).setNegativeButton("取消",null)
-                .setPositiveButton("完成",(dialog,button)->chosen.accept(dates.selected())));
+        picker=AlbumPresentation.show(host,builder.setView(dates).setNegativeButton(AppLanguage.text(R.string.pb_action_cancel),null)
+                .setPositiveButton(AppLanguage.text(R.string.pb_action_done),(dialog,button)->chosen.accept(dates.selected())));
     }
 
     private static Date atNoon(LocalDate date,ZoneId zone){

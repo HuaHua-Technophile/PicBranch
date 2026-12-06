@@ -20,14 +20,15 @@ public final class ExplorerDisplay {
     static final ThumbnailSpacing SPACING_DEFAULT=ThumbnailSpacing.NONE;
 
     public enum Field {
-        EXTENSION(2,"扩展名"), SIZE(4,"文件大小"), MODIFIED(8,"修改时间"),
-        TAKEN(16,"拍摄时间"), CREATED(32,"创建时间"), ACCESSED(64,"访问时间"),
-        CHANGED(128,"属性更改时间"), LOCATION(256,"所在目录"), NAME(0,"文件名");
+        EXTENSION(2,R.string.pb_file_extension), SIZE(4,R.string.pb_file_size_full), MODIFIED(8,R.string.pb_file_modified_time),
+        TAKEN(16,R.string.pb_file_taken_time), CREATED(32,R.string.pb_file_created_time), ACCESSED(64,R.string.pb_file_accessed_time),
+        CHANGED(128,R.string.pb_file_attributes_changed), LOCATION(256,R.string.pb_file_location), NAME(0,R.string.pb_file_name);
 
         private final int bit;
-        private final String label;
-        Field(int bit,String label){this.bit=bit;this.label=label;}
-        public String label(){return label;}
+        private final int labelRes;
+        Field(int bit,int labelRes){this.bit=bit;this.labelRes=labelRes;}
+        public int labelId(){return labelRes;}
+        public String label(){return AppLanguage.text(labelRes);}
     }
 
     static final Set<Field> DEFAULT_FIELDS=Collections.unmodifiableSet(EnumSet.of(Field.SIZE,Field.MODIFIED,Field.LOCATION,Field.NAME));

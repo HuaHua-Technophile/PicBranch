@@ -1,5 +1,9 @@
 package dev.picbranch.source;
 
+import dev.picbranch.core.LocalizedIOException;
+
+import dev.picbranch.R;
+
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
@@ -20,7 +24,7 @@ final class SmbEndpoint implements AutoCloseable {
         if (this.host.isEmpty() || this.host.matches(".*[\\s\\\\/@?#].*")
                 || this.host.chars().anyMatch(Character::isISOControl)
                 || !validName(this.share) || port < 1 || port > 65535) {
-            throw new IOException("请输入有效的主机、端口和共享名");
+            throw new LocalizedIOException(R.string.pb_source_address_invalid);
         }
         this.port = port;
         this.base = normalize(base == null ? "" : base);
@@ -39,7 +43,7 @@ final class SmbEndpoint implements AutoCloseable {
         StringBuilder result = new StringBuilder();
         for (String part : path.replace('\\', '/').split("/")) {
             if (part.isEmpty()) continue;
-            if (!validName(part)) throw new IOException("目录路径包含无效的名称");
+            if (!validName(part)) throw new LocalizedIOException(R.string.pb_source_path_name_invalid);
             if (result.length() > 0) result.append('/');
             result.append(part);
         }
@@ -48,7 +52,7 @@ final class SmbEndpoint implements AutoCloseable {
 
     String remote(String id) throws IOException {
         String path = normalize(id);
-        if (!id.equals(path)) throw new IOException("目录路径无效");
+        if (!id.equals(path)) throw new LocalizedIOException(R.string.pb_source_path_invalid);
         if (!base.isEmpty()) path = path.isEmpty() ? base : base + "/" + path;
         return path.replace('/', '\\');
     }
@@ -75,7 +79,7 @@ final class SmbEndpoint implements AutoCloseable {
             String share = in.readUTF(), base = in.readUTF(), domain = in.readUTF(), user = in.readUTF();
             int length = in.readInt();
             if (length < 0 || length != in.available() / 2 || (in.available() & 1) != 0) {
-                throw new IOException("连接信息损坏");
+                throw new LocalizedIOException(R.string.pb_source_vault_corrupt);
             }
             char[] password = new char[length];
             try {

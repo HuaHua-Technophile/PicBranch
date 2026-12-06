@@ -126,14 +126,14 @@ public final class HomeBackgroundDeviceTest {
             }
             DeviceUi.foreground();
             try (ActivityScenario<SettingsActivity> settings = ActivityScenario.launch(settingsIntent)) {
-                await("reset action", () -> text(settingsRoot(),SettingsDefaults.LABEL)!=null);
-                settings.onActivity(a -> assertTrue(text(a.getWindow().getDecorView(),SettingsDefaults.LABEL).performClick()));
+                await("reset action", () -> text(settingsRoot(),SettingsDefaults.label())!=null);
+                settings.onActivity(a -> assertTrue(text(a.getWindow().getDecorView(),SettingsDefaults.label()).performClick()));
                 await("default background", () -> !background.hasImage() && !background.busy());
                 assertFalse(new HomeBackground(context).hasImage());
                 settings.onActivity(a -> {
                     View root=a.getWindow().getDecorView();
                     assertFalse(root.findViewById(R.id.pb_wallpaper_preview).isShown());
-                    assertNull(text(root,SettingsDefaults.LABEL));
+                    assertNull(text(root,SettingsDefaults.label()));
                 });
             }
             DeviceUi.foreground();

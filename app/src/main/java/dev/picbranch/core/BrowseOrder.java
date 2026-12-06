@@ -1,19 +1,24 @@
 package dev.picbranch.core;
 
+import dev.picbranch.AppLanguage;
+import dev.picbranch.R;
+
 /** A sort key shared by the indexed file browser and the system media provider. */
 public enum BrowseOrder {
-    DEFAULT("原始顺序", "slot"),
-    NAME("名称", "name"),
-    MODIFIED("修改时间", "modified"),
-    CREATED("创建时间", "created"),
-    ACCESSED("访问时间", "accessed"),
-    CHANGED("属性变更时间", "changed"),
-    ADDED("入库时间", "added"),
-    TAKEN("拍摄时间", "taken"),
-    SIZE("大小", "bytes");
+    DEFAULT(R.string.pb_sort_original, "slot"),
+    NAME(R.string.pb_file_name_header, "name"),
+    MODIFIED(R.string.pb_file_modified_time, "modified"),
+    CREATED(R.string.pb_file_created_time, "created"),
+    ACCESSED(R.string.pb_file_accessed_time, "accessed"),
+    CHANGED(R.string.pb_sort_attributes_changed, "changed"),
+    ADDED(R.string.pb_sort_added, "added"),
+    TAKEN(R.string.pb_file_taken_time, "taken"),
+    SIZE(R.string.pb_file_size_header, "bytes");
 
-    public final String label, column;
-    BrowseOrder(String label,String column){this.label=label;this.column=column;}
+    private final int labelRes;
+    public final String column;
+    BrowseOrder(int labelRes,String column){this.labelRes=labelRes;this.column=column;}
+    public String label(){return AppLanguage.text(labelRes);}
     public static BrowseOrder read(String value){
         if(value!=null)try{return valueOf(value);}catch(IllegalArgumentException ignored){}
         return DEFAULT;

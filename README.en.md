@@ -2,15 +2,11 @@
 
 # 🖼️ PicBranch
 
-<p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/"><img src="docs/media/hero.jpg" alt="PicBranch banner showing two light-theme Android screens for the recursive gallery and image viewer" width="1200"></a>
-</p>
-
-**An Android image viewer for nested folders, local albums, and SMB shares.** Open a folder to find a picture by location, or browse its subfolders in a single gallery. Your folder structure stays where you put it.
+**An Android photo viewer for nested folders, local albums, and SMB shares.** Browse by folder or page through photos from a folder and its descendants in one view. Pick up where you left off in the same album.
 
 <p align="center">
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>Download the latest build (preview)</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">Download the stable release</a><br>
-  <a href="#device-preview">Device preview</a> · <a href="#one-folder-two-ways-to-read-it">Two ways to browse</a><br>
+  <a href="#device-preview">Device screenshots</a> · <a href="#browse-across-folders">Browse across folders</a> · <a href="#app-language">App language</a><br>
   <a href="https://huahua-technophile.github.io/PicBranch/">Project site</a> · <a href="README.md">简体中文</a>
 </p>
 
@@ -20,11 +16,55 @@
 
 ## 📱 Device preview
 
-[![The development build on a Redmi K80 Pro showing the file explorer, recursive gallery, and viewer with its filmstrip](docs/showcase/device-preview.jpg)](docs/showcase/device-preview.jpg)
+These light-theme screenshots were taken on a Redmi K80 Pro. The Earth Atlas album uses nine different NASA images grouped by lakes, dunes, mountains, and views from orbit. Open any screenshot for the original resolution. [Sample folder tree and image credits](docs/demo-album.md)
 
-The preview uses photographs from the [NASA Image and Video Library](https://images.nasa.gov/). Screenshots of the 2.1 release are available separately for the [album grid](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/media/home.webp), [gallery](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/media/gallery.webp), and [viewer](https://github.com/HuaHua-Technophile/PicBranch/blob/v2.1/docs/media/reader.webp).
+| Folder view | Browse from the root | Browse a subtree |
+| --- | --- | --- |
+| [<img src="docs/media/atlas-folders.webp" width="245" alt="The Earth Atlas root contains folders for lakes, dunes, mountains, and views from orbit">](docs/media/atlas-folders.webp) | [<img src="docs/media/atlas-traverse.webp" width="245" alt="Recursive browsing from Earth Atlas shows nine different photographs in a single grid">](docs/media/atlas-traverse.webp) | [<img src="docs/media/atlas-subtree.webp" width="245" alt="Browsing the Mountains subtree shows the Himalayas and the photographs in Glaciers">](docs/media/atlas-subtree.webp) |
 
-### File explorer
+<a name="one-folder-two-ways-to-read-it"></a>
+<a name="browse-across-folders"></a>
+
+## 🧭 Browse across folders
+
+Use the plus button in Custom albums to add Earth Atlas or your own photo folder. To reproduce these sequences, sort by **Name** in ascending order.
+
+### Browse through subfolders
+
+Tap the stacked photos beside Back at the root to see all nine images in one grid. To narrow the view, open `03 Mountains` first and tap the same icon. That view includes photos in both `03 Mountains` and its `Glaciers` folder. [Browse the entire album](docs/media/atlas-traverse.webp) · [Browse the Mountains subtree](docs/media/atlas-subtree.webp)
+
+### Page between sibling folders
+
+In the root’s recursive view, open Lake Baikal in `01 Lakes` and go to the next image. Namib Dunes is in the sibling folder `02 Dunes`.
+
+| 01 Lakes · Lake Baikal | 02 Dunes · Namib Dunes |
+| --- | --- |
+| [<img src="docs/media/atlas-sibling-lake.webp" width="245" alt="The viewer shows Lake Baikal from 01 Lakes">](docs/media/atlas-sibling-lake.webp) | [<img src="docs/media/atlas-sibling-dunes.webp" width="245" alt="The next photograph shows Namib Dunes from the sibling folder 02 Dunes">](docs/media/atlas-sibling-dunes.webp) |
+
+### Page into a deeper folder
+
+In the recursive view for `03 Mountains`, open Himalayas and go to the next image. Malaspina Glacier is one level deeper in `Glaciers`. The path along the bottom of each screenshot shows the change.
+
+| 03 Mountains · Himalayas | 03 Mountains / Glaciers · Malaspina Glacier |
+| --- | --- |
+| [<img src="docs/media/atlas-depth-mountains.webp" width="245" alt="The viewer shows Himalayas from 03 Mountains">](docs/media/atlas-depth-mountains.webp) | [<img src="docs/media/atlas-depth-glacier.webp" width="245" alt="The next photograph shows Malaspina Glacier from Glaciers, a subfolder of 03 Mountains">](docs/media/atlas-depth-glacier.webp) |
+
+To resume a session, long-press the album and choose **Resume reading**. [User guide](docs/usage.md)
+
+<a name="app-language"></a>
+
+## 🌐 App language
+
+Open **Settings → App language**. Choose **Follow system** or select 简体中文, English, Español, Português, Français, 日本語, or Русский. The choice applies to the interface, prompts, and in-app error messages. On Android 13 and later, you can also change the language from the app’s Android system settings.
+
+| English | 日本語 |
+| --- | --- |
+| [<img src="docs/media/language-en.webp" width="245" alt="The PicBranch app language settings in English">](docs/media/language-en.webp) | [<img src="docs/media/language-ja.webp" width="245" alt="The PicBranch app language settings in Japanese">](docs/media/language-ja.webp) |
+
+<details>
+<summary>More controls and earlier reference screenshots</summary>
+
+### File explorer controls
 
 Text breadcrumbs appear in subfolders. Tap any parent folder in the path to jump to it. In a custom album, tap the stacked photos beside Back to browse the current folder and its subfolders. Tap the highlighted folder to switch back. Folder view shows all files available in the imported location. You can choose the displayed metadata and set separate text sizes for names and details. Videos play at 0.5× to 2×. Enable **Show videos in albums** to include videos in recursive browsing.
 
@@ -58,9 +98,7 @@ The Home and Explorer settings cards each place their view choices under a slide
 
 Change the filter or sampling directly in Settings search. Slideshow timing, path separators, custom templates, and RGB values can be submitted with the Apply button or Done on the keyboard. [Search with direct controls](docs/media/search-settings-render.webp) · [Reader editing rows](docs/media/reader-editors.webp)
 
-### Album views and viewing history
-
-[![Three light-theme screens from the current PicBranch development branch: system albums, custom albums, and viewing history](docs/showcase/current-branch-preview.jpg)](docs/showcase/current-branch-preview.jpg)
+### Album views and viewing history reference
 
 Open the [system albums](docs/media/system.webp), [custom albums](docs/media/home.webp), and [viewing history](docs/media/history.webp) captures separately.
 
@@ -71,7 +109,7 @@ Open the [system albums](docs/media/system.webp), [custom albums](docs/media/hom
 - Viewing history offers photo and album views, and lets you choose a range of dates to clear. The app also supports custom covers, a system accent or custom background, and animated changes in the top and bottom bars.
 
 <details>
-<summary>More light-theme screenshots</summary>
+<summary>Earlier light-theme screenshots</summary>
 
 - **On the home screens:** [system albums](docs/media/system.webp), [custom albums](docs/media/home.webp), [album actions](docs/media/album-menu.webp), and [hidden albums](docs/media/hidden.webp).
 - **In the reader:** [recursive photos](docs/media/gallery.webp), [full-screen reader](docs/media/reader.webp), [image retry](docs/media/reader-retry.webp), and [empty media view](docs/media/folder-empty.webp).
@@ -81,23 +119,13 @@ Open the [system albums](docs/media/system.webp), [custom albums](docs/media/hom
 
 </details>
 
-<a name="one-folder-two-ways-to-read-it"></a>
-
-## 🧭 One folder, two ways to read it
-
-[![In the same mountain-trip album, browse the Winter or Autumn folder on its own, or browse both recursively without moving any photographs.](docs/showcase/browse-two-ways-en.jpg)](docs/showcase/browse-two-ways-en.jpg)
-
-1. Add a folder that contains a couple of subfolders. Use Android's file picker, grant access to a system album, or add an SMB 2 or SMB 3 share you can access.
-2. Open a subfolder to browse by location. Tap the stacked photos in the toolbar to browse images across the current folder and its subfolders.
-3. In the viewer, try paged, vertical or horizontal reading, or turn on the filmstrip. After viewing a picture, long-press its album and choose Resume reading.
-
-The [user guide](docs/usage.md) covers cover views, slideshows, EXIF orientation, and file actions. Deleting a file can remove the original when the source allows it.
+</details>
 
 <a name="install-or-build"></a>
 
 ## 📦 Install or build
 
-- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. Stable 2.7.1 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.7.1 release notes](docs/release-2.7.1.md)
+- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. Stable 2.8 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.8 release notes](docs/release-2.8.md)
 - **Build the current source.** Use JDK 17, Android SDK Platform 35, and Build Tools 35.0.0. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')` on Windows.
 
 <a name="try-the-development-build"></a>

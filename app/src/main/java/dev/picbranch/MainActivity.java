@@ -62,19 +62,19 @@ public final class MainActivity extends BranchActivity {
         Appearance.systemBars(this, false);
         App app = App.get(this);
         sources = app.sources();
-        frame=new LibraryFrame(this,"图枝",this::swipeTab);
+        frame=new LibraryFrame(this,getString(R.string.pb_app_name),this::swipeTab);
 
-        albumMode = iconButton(R.drawable.ic_home_grid, "缩略图画册", () -> shelf.mode("albums"));
-        locationMode = iconButton(R.drawable.ic_home_list, "相册列表", () -> shelf.mode("directories"));
+        albumMode = iconButton(R.drawable.ic_home_grid, getString(R.string.pb_home_thumbnails), () -> shelf.mode("albums"));
+        locationMode = iconButton(R.drawable.ic_home_list, getString(R.string.pb_home_album_list), () -> shelf.mode("directories"));
         frame.header.addView(albumMode,iconLayout());
         frame.header.addView(locationMode,iconLayout());
-        ImageButton albumSort=iconButton(R.drawable.ic_home_sort,"首页排序",()->shelf.showSort());
+        ImageButton albumSort=iconButton(R.drawable.ic_home_sort,getString(R.string.pb_home_sort),()->shelf.showSort());
         styleIcon(albumSort,false,R.color.pb_text);
         frame.header.addView(albumSort,iconLayout());
-        ImageButton displayMode=iconButton(R.drawable.ic_home_display,"首页显示",this::showShelfOptions);
+        ImageButton displayMode=iconButton(R.drawable.ic_home_display,getString(R.string.pb_settings_home_display),this::showShelfOptions);
         styleIcon(displayMode,false,R.color.pb_text);
         frame.header.addView(displayMode,iconLayout());
-        ImageButton addConnection=iconButton(R.drawable.ic_home_add,"添加连接",this::showAddConnections);
+        ImageButton addConnection=iconButton(R.drawable.ic_home_add,getString(R.string.pb_home_add_source),this::showAddConnections);
         styleIcon(addConnection,false,R.color.pb_accent);
         frame.header.addView(addConnection,iconLayout());
 
@@ -84,7 +84,7 @@ public final class MainActivity extends BranchActivity {
         for(View action:historyActions)frame.header.addView(action,iconLayout());
         headerMotion=new HeaderActionMotion(frame.header,new View[]{albumMode,locationMode,albumSort,displayMode},
                 addConnection,historyActions);
-        searchButton=iconButton(R.drawable.ic_search,"搜索",()->openSearch("",true));
+        searchButton=iconButton(R.drawable.ic_search,getString(R.string.pb_action_search),()->openSearch("",true));
         styleIcon(searchButton,false,R.color.pb_text);
         frame.header.addView(searchButton,iconLayout());
         topSearch=new TopSearch(this,this::filterPage,this::closeSearch);
@@ -144,7 +144,7 @@ public final class MainActivity extends BranchActivity {
         }
         frame.contentFullWidth(albums&&homeGrid);
         headerMotion.select(value,direction,animate);
-        frame.title(value==HomeNavigation.SETTINGS?"设置":value==HomeNavigation.HISTORY?"看图历史":"图枝",
+        frame.title(value==HomeNavigation.SETTINGS?getString(R.string.pb_home_settings):value==HomeNavigation.HISTORY?getString(R.string.pb_home_history):getString(R.string.pb_app_name),
                 value==HomeNavigation.SYSTEM?5:value==HomeNavigation.CUSTOM?6:value==HomeNavigation.HISTORY?4:1);
         updateBack();
         navigation.select(value);navigation.reveal();
@@ -169,10 +169,10 @@ public final class MainActivity extends BranchActivity {
         navigation.reveal();
         updateBack();
         String hint=switch(tab){
-            case HomeNavigation.SYSTEM -> "搜索系统相册";
-            case HomeNavigation.CUSTOM -> "搜索自定义相册";
-            case HomeNavigation.HISTORY -> "搜索看图历史";
-            default -> "搜索设置";
+            case HomeNavigation.SYSTEM -> getString(R.string.pb_home_search_system);
+            case HomeNavigation.CUSTOM -> getString(R.string.pb_home_search_custom);
+            case HomeNavigation.HISTORY -> getString(R.string.pb_home_search_history);
+            default -> getString(R.string.pb_home_search_settings);
         };
         topSearch.open(hint,input,focus);
     }
@@ -281,21 +281,21 @@ public final class MainActivity extends BranchActivity {
         try {
             startActivityForResult(pick, PICK_TREE);
         } catch (ActivityNotFoundException unavailable) {
-            Toast.makeText(this, "此设备无法打开系统文件选择器", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.pb_home_no_picker), Toast.LENGTH_LONG).show();
         }
     }
 
     void showAddConnections() {
         LinearLayout choices = column();
         choices.setPadding(space(16),space(4),space(16),space(8));
-        AlertDialog dialog = Appearance.dialog(this).setTitle("添加连接")
-                .setView(choices).setNegativeButton("取消", null).create();
+        AlertDialog dialog = Appearance.dialog(this).setTitle(getString(R.string.pb_home_add_source))
+                .setView(choices).setNegativeButton(getString(R.string.pb_action_cancel), null).create();
         addDialog = dialog;
         dialog.setOnDismissListener(d -> addDialog = null);
         addConnectionRow(choices, dialog, R.drawable.ic_home_folder,
-                "选择本地文件夹", "浏览设备上的图片目录", this::chooseLocal);
+                getString(R.string.pb_home_pick_folder), getString(R.string.pb_home_pick_folder_hint), this::chooseLocal);
         addConnectionRow(choices, dialog, R.drawable.ic_home_network,
-                "连接 SMB 共享", "访问电脑或 NAS 上的共享目录", () -> smbDialog(null));
+                getString(R.string.pb_home_connect_smb), getString(R.string.pb_home_connect_smb_hint), () -> smbDialog(null));
         dialog.show();
         Appearance.styleDialog(this,dialog);
     }
@@ -350,41 +350,41 @@ public final class MainActivity extends BranchActivity {
         try{startIntentSenderForResult(request,DELETE_ALBUM,null,0,0,0);}
         catch(android.content.IntentSender.SendIntentException failure){
             albumDeletePending=false;
-            Toast.makeText(this,"无法打开系统删除确认",Toast.LENGTH_LONG).show();
+            Toast.makeText(this,getString(R.string.pb_error_open_system_permission),Toast.LENGTH_LONG).show();
         }
     }
 
     private void smbDialog(String[] previous) {
         LinearLayout fields = column();
         fields.setPadding(space(24),space(4),space(24),space(8));
-        EditText host = field(fields, "服务器地址", "主机名或 IP", 1);
-        EditText share = field(fields, "共享名称", "例如 Photos", 1);
-        EditText path = field(fields, "起始目录（可选）", "共享内的相对路径", 1);
-        EditText user = field(fields, "用户名", "匿名访问可留空", 1);
-        EditText password = field(fields, "密码", "", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        EditText host = field(fields, getString(R.string.pb_home_smb_host), getString(R.string.pb_home_smb_host_hint), 1);
+        EditText share = field(fields, getString(R.string.pb_home_smb_share), getString(R.string.pb_home_smb_share_hint), 1);
+        EditText path = field(fields, getString(R.string.pb_home_smb_start_folder), getString(R.string.pb_home_smb_relative_path), 1);
+        EditText user = field(fields, getString(R.string.pb_home_smb_user), getString(R.string.pb_home_smb_anonymous), 1);
+        EditText password = field(fields, getString(R.string.pb_home_smb_password), "", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         password.setSaveEnabled(false);
-        EditText domain = field(fields, "域（可选）", "", 1);
-        EditText port = field(fields, "端口", "445", InputType.TYPE_CLASS_NUMBER);
+        EditText domain = field(fields, getString(R.string.pb_home_smb_domain), "", 1);
+        EditText port = field(fields, getString(R.string.pb_home_smb_port), "445", InputType.TYPE_CLASS_NUMBER);
         // Only non-secret values participate in Activity state restoration.
         connectionFields = new EditText[]{host, share, path, user, domain, port};
         if (previous != null && previous.length == connectionFields.length) {
             for (int i = 0; i < previous.length; i++) connectionFields[i].setText(previous[i]);
         }
         ScrollView scroll = new ScrollView(this); scroll.addView(fields);
-        AlertDialog dialog = Appearance.dialog(this).setTitle("连接 SMB 共享").setView(scroll)
-                .setNegativeButton("取消", null).setPositiveButton("打开目录", null).create();
+        AlertDialog dialog = Appearance.dialog(this).setTitle(getString(R.string.pb_home_connect_smb)).setView(scroll)
+                .setNegativeButton(getString(R.string.pb_action_cancel), null).setPositiveButton(getString(R.string.pb_home_smb_open), null).create();
         connectionDialog = dialog;
         dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         dialog.setOnDismissListener(d -> { connectionDialog = null; connectionFields = null; });
         dialog.setOnShowListener(d -> {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                 String hostname = value(host), shareName = value(share);
-                if (hostname.isEmpty()) { host.setError("请输入服务器地址"); return; }
-                if (shareName.isEmpty()) { share.setError("请输入共享名称"); return; }
+                if (hostname.isEmpty()) { host.setError(getString(R.string.pb_home_smb_require_host)); return; }
+                if (shareName.isEmpty()) { share.setError(getString(R.string.pb_home_smb_require_share)); return; }
                 int number;
                 try { number = value(port).isEmpty() ? 445 : Integer.parseInt(value(port)); }
                 catch (NumberFormatException e) { number = 0; }
-                if (number < 1 || number > 65535) { port.setError("端口范围为 1–65535"); return; }
+                if (number < 1 || number > 65535) { port.setError(getString(R.string.pb_home_smb_port_range)); return; }
                 int selectedPort = number;
                 char[] pass = new char[password.length()];
                 password.getText().getChars(0, pass.length, pass, 0);
@@ -410,7 +410,7 @@ public final class MainActivity extends BranchActivity {
                     if(!isFinishing() && !isDestroyed()){selectTab(HomeNavigation.CUSTOM);openAlbum(key,label);}
                 });
             } catch (IOException | RuntimeException e) {
-                runOnUiThread(() -> Toast.makeText(this, "无法保存位置，请检查输入或重新授权", Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> Toast.makeText(this, getString(R.string.pb_home_save_error), Toast.LENGTH_LONG).show());
             }
         });
     }

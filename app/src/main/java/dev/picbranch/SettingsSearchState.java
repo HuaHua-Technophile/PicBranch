@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import static dev.picbranch.AppLanguage.text;
+
 import android.content.SharedPreferences;
 import dev.picbranch.SettingsSearchCatalog.Entry;
 import dev.picbranch.SettingsSearchCatalog.Panel;
@@ -16,7 +18,7 @@ final class SettingsSearchState {
     record Toggle(BooleanSupplier read,Consumer<Boolean> write) {}
 
     private static final Detail EMPTY=new Detail("",false);
-    private static final String[] POSITIONS={"左上","上方","右上","左侧","居中","右侧","左下","下方","右下"};
+    private static final int[] POSITIONS={R.string.pb_settings_top_left,R.string.pb_settings_top,R.string.pb_settings_top_right,R.string.pb_settings_left,R.string.pb_settings_center,R.string.pb_settings_right,R.string.pb_settings_bottom_left,R.string.pb_settings_bottom,R.string.pb_settings_bottom_right};
     private final Prefs prefs;
     private final ExplorerDisplay explorer;
     private final ReaderOptions reader;
@@ -40,7 +42,7 @@ final class SettingsSearchState {
     }
 
     boolean available(Entry entry){
-        return entry.panel()!=Panel.RENDER || !"显示 Ultra HDR".equals(entry.title())
+        return entry.panel()!=Panel.RENDER || entry.titleId()!=R.string.pb_settings_show_ultra_hdr
                 || RenderOptions.supportsUltraHdr();
     }
 
@@ -50,19 +52,19 @@ final class SettingsSearchState {
         RenderChoices choice=entry.directChoice();
         if(choice!=null)return value(choice.label(render));
         return switch(entry.panel()){
-            case HOME -> home(entry.title(),grid);
-            case EXPLORER -> explorer(entry.title(),grid);
-            case READER -> reader(entry.title());
-            case RENDER -> render(entry.title());
-            case ADJUSTMENTS -> adjustments(entry.title());
+            case HOME -> home(entry.titleId(),grid);
+            case EXPLORER -> explorer(entry.titleId(),grid);
+            case READER -> reader(entry.titleId());
+            case RENDER -> render(entry.titleId());
+            case ADJUSTMENTS -> adjustments(entry.titleId());
         };
     }
 
     String destination(Entry entry,boolean grid,Detail detail){
         if(!detail.blocked())return entry.anchor();
         if(entry.panel()==Panel.HOME){
-            if("自定义颜色".equals(entry.title()))return prefs.homeCrop()?"封面显示方式":"留白填充";
-            if("显示阅读进度".equals(entry.title()))return "张数";
+            if(entry.titleId()==R.string.pb_settings_custom_color)return prefs.homeCrop()?text(R.string.pb_settings_cover_fit):text(R.string.pb_settings_cover_fill);
+            if(entry.titleId()==R.string.pb_settings_show_reading_progress)return text(Prefs.HomeField.COUNT.labelId);
         }
         return entry.fallback();
     }
@@ -70,24 +72,28 @@ final class SettingsSearchState {
     Toggle toggle(Entry entry){
         if(!available(entry))return null;
         return switch(entry.panel()){
-            case READER -> switch(entry.title()){
-                case "底部胶片带" -> readerToggle("film",reader::film);
-                case "翻页进度条" -> readerToggle("seek",reader::seek);
-                case "随机顺序翻页" -> readerToggle("random",reader::random);
-                case "允许阅读时自动息屏" -> readerToggle("sleep",true);
-                case "播放完毕后循环" -> readerToggle("slideLoop",false);
-                case "显示每张播放进度" -> readerToggle("slideProgress",true);
-                case "沉浸时显示图片信息" -> readerToggle("caption",reader::caption);
-                default -> null;
-            };
-            case RENDER -> switch(entry.title()){
-                case "按 EXIF 方向显示" -> renderToggle("exif",render::exif);
-                case "显示 Ultra HDR" -> renderToggle("hdr",render::hdr);
-                case "保留宽色域" -> renderToggle("wide",render::wide);
-                default -> null;
-            };
+            case READER -> readerToggle(entry.titleId());
+            case RENDER -> renderToggle(entry.titleId());
             default -> null;
         };
+    }
+
+    private Toggle readerToggle(int title){
+        if(title==R.string.pb_settings_bottom_filmstrip)return readerToggle("film",reader::film);
+        if(title==R.string.pb_settings_page_progress)return readerToggle("seek",reader::seek);
+        if(title==R.string.pb_settings_shuffle_pages)return readerToggle("random",reader::random);
+        if(title==R.string.pb_settings_allow_sleep)return readerToggle("sleep",true);
+        if(title==R.string.pb_settings_loop_slideshow)return readerToggle("slideLoop",false);
+        if(title==R.string.pb_settings_slide_progress)return readerToggle("slideProgress",true);
+        if(title==R.string.pb_settings_show_immersive_info)return readerToggle("caption",reader::caption);
+        return null;
+    }
+
+    private Toggle renderToggle(int title){
+        if(title==R.string.pb_settings_exif_orientation)return renderToggle("exif",render::exif);
+        if(title==R.string.pb_settings_show_ultra_hdr)return renderToggle("hdr",render::hdr);
+        if(title==R.string.pb_settings_preserve_wide_gamut)return renderToggle("wide",render::wide);
+        return null;
     }
 
     private Toggle readerToggle(String key,BooleanSupplier read){
@@ -102,174 +108,165 @@ final class SettingsSearchState {
         return new Toggle(read,value->render.set(key,value));
     }
 
-    private Detail home(String title,boolean grid){
-        if(title.equals(DisplayTextSize.NAME.label))return size(prefs.homeFonts().forMode(grid).title());
-        if(title.equals(DisplayTextSize.DETAIL.label))return size(prefs.homeFonts().forMode(grid).detail());
-        return switch(title){
-            case DisplayChoiceRow.GRID_COLUMNS -> value(prefs.homeColumns()+" 列");
-            case DisplayChoiceRow.GRID_RATIO -> value(prefs.homeShape().label);
-            case DisplayChoiceRow.GRID_SPACING -> value(prefs.homeThumbnailSpacing().label);
-            case "列表显示密度" -> value(prefs.homeDensity().label);
-            case DisplayFieldOptions.TITLE_LINES_LABEL -> value(prefs.homeThumbnailTitleLines()+" 行");
-            case "封面显示方式" -> value(prefs.homeCrop()?"等比填满":"等比完整显示");
-            case "留白填充" -> prefs.homeCrop()?blocked("需先选择「等比完整显示」"):backdrop(prefs.homeBackdrop());
-            case "自定义颜色" -> homeColor();
-            case "显示阅读进度" -> prefs.homeShowCount()?state(prefs.homeShowLast()):blocked("需先勾选「张数」");
-            case "画册展示字段" -> value("已选 "+HomeFieldOptions.visibleOrder(prefs,grid).stream().filter(prefs::homeShows).count()+" 项");
-            default -> homeField(title);
-        };
+    private Detail home(int title,boolean grid){
+        if(title==DisplayTextSize.NAME.labelId)return size(prefs.homeFonts().forMode(grid).title());
+        if(title==DisplayTextSize.DETAIL.labelId)return size(prefs.homeFonts().forMode(grid).detail());
+        if(title==DisplayChoiceRow.GRID_COLUMNS)return value(text(R.string.pb_settings_column_count,prefs.homeColumns()));
+        if(title==DisplayChoiceRow.GRID_RATIO)return value(prefs.homeShape().label);
+        if(title==DisplayChoiceRow.GRID_SPACING)return value(prefs.homeThumbnailSpacing().label());
+        if(title==R.string.pb_settings_list_density)return value(prefs.homeDensity().label());
+        if(title==DisplayFieldOptions.TITLE_LINES_LABEL)return value(lines(prefs.homeThumbnailTitleLines()));
+        if(title==R.string.pb_settings_cover_fit)return value(prefs.homeCrop()?text(R.string.pb_settings_cover_crop):text(R.string.pb_settings_cover_fit_inside));
+        if(title==R.string.pb_settings_cover_fill)return prefs.homeCrop()?blocked(text(R.string.pb_settings_requires_cover_fit)):backdrop(prefs.homeBackdrop());
+        if(title==R.string.pb_settings_custom_color)return homeColor();
+        if(title==R.string.pb_settings_show_reading_progress)return prefs.homeShowCount()?state(prefs.homeShowLast()):blocked(text(R.string.pb_settings_requires_image_count));
+        if(title==R.string.pb_settings_album_fields)return value(text(R.string.pb_settings_selected_count,HomeFieldOptions.visibleOrder(prefs,grid).stream().filter(prefs::homeShows).count()));
+        return homeField(title);
     }
 
     private Detail homeColor(){
-        if(prefs.homeCrop())return blocked("需先选择「等比完整显示」");
-        if(!"custom".equals(prefs.homeBackdrop()))return blocked("需将「留白填充」设为自定义");
+        if(prefs.homeCrop())return blocked(text(R.string.pb_settings_requires_cover_fit));
+        if(!"custom".equals(prefs.homeBackdrop()))return blocked(text(R.string.pb_settings_requires_custom_fill));
         return color(prefs.homeBackdropColor());
     }
 
-    private Detail homeField(String title){
+    private Detail homeField(int title){
         for(Prefs.HomeField field:Prefs.HomeField.values()){
-            if(!title.equals(field.label))continue;
-            String visible=prefs.homeShows(field)?"显示":"隐藏";
-            return value(field==Prefs.HomeField.SOURCE?visible+" · 仅自定义相册":visible);
+            if(title!=field.labelId)continue;
+            String visible=prefs.homeShows(field)?text(R.string.pb_settings_shown):text(R.string.pb_settings_hidden);
+            return value(field==Prefs.HomeField.SOURCE?text(R.string.pb_settings_only_custom_albums,visible):visible);
         }
         return EMPTY;
     }
 
-    private Detail explorer(String title,boolean grid){
-        if(title.equals(DisplayTextSize.NAME.label))return size(explorer.fonts().forMode(grid).title());
-        if(title.equals(DisplayTextSize.DETAIL.label))return size(explorer.fonts().forMode(grid).detail());
-        return switch(title){
-            case DisplayChoiceRow.GRID_COLUMNS -> value(explorer.thumbnailColumns()+" 列");
-            case DisplayChoiceRow.GRID_RATIO -> value(explorer.thumbnailRatio().label);
-            case DisplayChoiceRow.GRID_SPACING -> value(explorer.thumbnailSpacing().label);
-            case "列表显示密度" -> value(explorer.density().label);
-            case DisplayFieldOptions.TITLE_LINES_LABEL -> value(explorer.thumbnailTitleLines()+" 行");
-            case "文字叠在缩略图上" -> state(explorer.thumbnailOverlay());
-            case "画册显示视频" -> state(explorer.includeVideos());
-            case "展示字段" -> value("已选 "+explorer.fields().size()+" 项");
-            default -> explorerField(title);
-        };
+    private Detail explorer(int title,boolean grid){
+        if(title==DisplayTextSize.NAME.labelId)return size(explorer.fonts().forMode(grid).title());
+        if(title==DisplayTextSize.DETAIL.labelId)return size(explorer.fonts().forMode(grid).detail());
+        if(title==DisplayChoiceRow.GRID_COLUMNS)return value(text(R.string.pb_settings_column_count,explorer.thumbnailColumns()));
+        if(title==DisplayChoiceRow.GRID_RATIO)return value(explorer.thumbnailRatio().label);
+        if(title==DisplayChoiceRow.GRID_SPACING)return value(explorer.thumbnailSpacing().label());
+        if(title==R.string.pb_settings_list_density)return value(explorer.density().label());
+        if(title==DisplayFieldOptions.TITLE_LINES_LABEL)return value(lines(explorer.thumbnailTitleLines()));
+        if(title==R.string.pb_settings_thumbnail_overlay)return state(explorer.thumbnailOverlay());
+        if(title==R.string.pb_settings_include_videos)return state(explorer.includeVideos());
+        if(title==R.string.pb_settings_explorer_fields)return value(text(R.string.pb_settings_selected_count,explorer.fields().size()));
+        return explorerField(title);
     }
 
-    private Detail explorerField(String title){
+    private Detail explorerField(int title){
         for(ExplorerDisplay.Field field:ExplorerDisplay.Field.values()){
-            if(!title.equals(field.label()))continue;
-            String visible=explorer.fields().contains(field)?"显示":"隐藏";
-            return value(field==ExplorerDisplay.Field.LOCATION?visible+" · 遍历时适用":visible);
+            if(title!=field.labelId())continue;
+            String visible=explorer.fields().contains(field)?text(R.string.pb_settings_shown):text(R.string.pb_settings_hidden);
+            return value(field==ExplorerDisplay.Field.LOCATION?text(R.string.pb_settings_only_recursive,visible):visible);
         }
         return EMPTY;
     }
 
-    private Detail reader(String title){
-        return switch(title){
-            case "阅读排版" -> value(switch(reader.flow()){
-                case "vertical" -> "纵向连续滚动";
-                case "horizontal" -> "横向连续滚动";
-                default -> "分页";
-            });
-            case "首尾翻页" -> value(switch(reader.boundary()){
-                case "ask" -> "询问是否循环";
-                case "wrap" -> "首尾循环";
-                case "folder" -> "相邻文件夹或系统相册";
-                default -> "无操作";
-            });
-            case "分页转场" -> value(switch(reader.transition()){
-                case "flip" -> "翻转";
-                case "fade" -> "淡出";
-                case "slide" -> "滑动";
-                default -> "无效果";
-            });
-            case "随机后退" -> value("history".equals(reader.text("randomBack","draw"))?"回看随机历史":"也随机抽取");
-            case "单击分区" -> gesture(reader.single());
-            case "双击操作" -> gesture(reader.twice());
-            case "每张停留秒数" -> value(reader.seconds()+" 秒");
-            case "幻灯片遵循随机顺序" -> state(reader.flag("slideRandom",true));
-            case "信息模板" -> template();
-            case "文件夹分隔符" -> separator();
-            case "自定义模板" -> value(reader.text("custom","").trim().isEmpty()?"未自定义":"已自定义");
-            default -> EMPTY;
-        };
+    private Detail reader(int title){
+        if(title==R.string.pb_settings_reading_layout)return value(switch(reader.flow()){
+            case "vertical" -> text(R.string.pb_settings_flow_vertical);
+            case "horizontal" -> text(R.string.pb_settings_flow_horizontal);
+            default -> text(R.string.pb_settings_flow_paged);
+        });
+        if(title==R.string.pb_settings_boundary_action)return value(switch(reader.boundary()){
+            case "ask" -> text(R.string.pb_settings_boundary_ask);
+            case "wrap" -> text(R.string.pb_settings_boundary_wrap);
+            case "folder" -> text(R.string.pb_settings_boundary_adjacent);
+            default -> text(R.string.pb_settings_do_nothing);
+        });
+        if(title==R.string.pb_settings_page_transition)return value(switch(reader.transition()){
+            case "flip" -> text(R.string.pb_settings_transition_flip);
+            case "fade" -> text(R.string.pb_settings_transition_fade);
+            case "slide" -> text(R.string.pb_settings_transition_slide);
+            default -> text(R.string.pb_settings_no_transition);
+        });
+        if(title==R.string.pb_settings_shuffle_back)return value("history".equals(reader.text("randomBack","draw"))?text(R.string.pb_settings_shuffle_history):text(R.string.pb_settings_shuffle_draw_again));
+        if(title==R.string.pb_settings_single_tap_regions)return gesture(reader.single());
+        if(title==R.string.pb_settings_double_tap)return gesture(reader.twice());
+        if(title==R.string.pb_settings_seconds_per_picture)return value(text(R.string.pb_settings_seconds_value,reader.seconds()));
+        if(title==R.string.pb_settings_shuffle_slideshow)return state(reader.flag("slideRandom",true));
+        if(title==R.string.pb_settings_info_template)return template();
+        if(title==R.string.pb_settings_folder_separator)return separator();
+        if(title==R.string.pb_settings_custom_template)return value(reader.text("custom","").trim().isEmpty()?text(R.string.pb_settings_template_unset):text(R.string.pb_settings_template_set));
+        return EMPTY;
     }
 
     private static Detail gesture(String code){
         return value(switch(code){
-            case "forward" -> "左侧前翻，其余后翻";
-            case "reverse" -> "左侧后翻，右侧前翻";
-            case "vertical" -> "上下翻页，中央工具";
-            case "tools" -> "切换工具栏";
-            case "zoom" -> "缩放";
-            case "next" -> "下一张";
-            case "prev" -> "上一张";
-            case "none" -> "无操作";
-            default -> "左右翻页，中央工具";
+            case "forward" -> text(R.string.pb_settings_tap_forward);
+            case "reverse" -> text(R.string.pb_settings_tap_reverse);
+            case "vertical" -> text(R.string.pb_settings_tap_vertical);
+            case "tools" -> text(R.string.pb_settings_tap_toolbar);
+            case "zoom" -> text(R.string.pb_settings_tap_zoom);
+            case "next" -> text(R.string.pb_settings_next_image);
+            case "prev" -> text(R.string.pb_settings_previous_image);
+            case "none" -> text(R.string.pb_settings_do_nothing);
+            default -> text(R.string.pb_settings_tap_sides);
         });
     }
 
     private Detail template(){
         int selected=Math.max(0,Math.min(7,reader.number("template",0)));
-        return value(selected==7?"自定义":"模板 "+(selected+1));
+        return value(selected==7?text(R.string.pb_settings_custom):text(R.string.pb_settings_template_number,selected+1));
     }
 
     private Detail separator(){
         String separator=reader.separator();
-        if(separator.isEmpty())return value("无");
-        if(separator.trim().isEmpty())return value("空格");
-        return value(separator.length()>8?"已设置":"「"+separator+"」");
+        if(separator.isEmpty())return value(text(R.string.pb_settings_none));
+        if(separator.trim().isEmpty())return value(text(R.string.pb_settings_space));
+        return value(separator.length()>8?text(R.string.pb_settings_set):text(R.string.pb_settings_quoted_value,separator));
     }
 
-    private Detail render(String title){
-        return switch(title){
-            case "看图背景" -> backdrop(render.background());
-            case "自定义颜色" -> render.usesCustomColor()?color(render.color()):blocked(SettingsSearchCatalog.RENDER_COLOR_CONDITION);
-            case "透明区域" -> value(switch(render.transparency()){
-                case "white" -> "白色";
-                case "black" -> "黑色";
-                case "custom" -> "同自定义颜色";
-                default -> "棋盘格";
-            });
-            case "固定缩放比例" -> state(render.fixedScale());
-            case "初始比例" -> render.fixedScale()?percent(render.zoomPercent()):blocked("需开启「固定缩放比例」");
-            case "固定缩放位置" -> state(render.fixedPosition());
-            case "初始位置" -> render.fixedPosition()?value(POSITIONS[render.anchor()]):blocked("需开启「固定缩放位置」");
-            default -> EMPTY;
-        };
+    private Detail render(int title){
+        if(title==R.string.pb_settings_viewer_background)return backdrop(render.background());
+        if(title==R.string.pb_settings_custom_color)return render.usesCustomColor()?color(render.color()):blocked(text(SettingsSearchCatalog.RENDER_COLOR_CONDITION));
+        if(title==R.string.pb_settings_transparent_areas)return value(switch(render.transparency()){
+            case "white" -> text(R.string.pb_settings_white);
+            case "black" -> text(R.string.pb_settings_black);
+            case "custom" -> text(R.string.pb_settings_use_custom_color);
+            default -> text(R.string.pb_settings_checkerboard);
+        });
+        if(title==R.string.pb_settings_lock_zoom_scale)return state(render.fixedScale());
+        if(title==R.string.pb_settings_initial_scale)return render.fixedScale()?percent(render.zoomPercent()):blocked(text(R.string.pb_settings_requires_lock_scale));
+        if(title==R.string.pb_settings_lock_zoom_position)return state(render.fixedPosition());
+        if(title==R.string.pb_settings_initial_position)return render.fixedPosition()?value(text(POSITIONS[render.anchor()])):blocked(text(R.string.pb_settings_requires_lock_position));
+        return EMPTY;
     }
 
-    private Detail adjustments(String title){
-        return switch(title){
-            case "负片" -> state(prefs.negative());
-            case "黑白" -> state(prefs.monochrome());
-            case "色调" -> value(prefs.hue()+"°");
-            case "亮度" -> percent(prefs.brightness());
-            case "伽玛补偿" -> percent(render.gamma());
-            case "对比度" -> gain("contrast");
-            case "饱和度" -> gain("saturation");
-            case "水平翻转" -> state(render.flipX());
-            case "垂直翻转" -> state(render.flipY());
-            case "棕褐色" -> state(render.flag("sepia"));
-            case "红色通道" -> gain("red");
-            case "绿色通道" -> gain("green");
-            case "蓝色通道" -> gain("blue");
-            default -> EMPTY;
-        };
+    private Detail adjustments(int title){
+        if(title==R.string.pb_settings_invert_colors)return state(prefs.negative());
+        if(title==R.string.pb_settings_black_and_white)return state(prefs.monochrome());
+        if(title==R.string.pb_settings_hue)return value(prefs.hue()+"°");
+        if(title==R.string.pb_settings_brightness)return percent(prefs.brightness());
+        if(title==R.string.pb_settings_gamma_correction)return percent(render.gamma());
+        if(title==R.string.pb_settings_contrast)return gain("contrast");
+        if(title==R.string.pb_settings_saturation)return gain("saturation");
+        if(title==R.string.pb_settings_flip_horizontally)return state(render.flipX());
+        if(title==R.string.pb_settings_flip_vertically)return state(render.flipY());
+        if(title==R.string.pb_settings_sepia)return state(render.flag("sepia"));
+        if(title==R.string.pb_settings_red_channel)return gain("red");
+        if(title==R.string.pb_settings_green_channel)return gain("green");
+        if(title==R.string.pb_settings_blue_channel)return gain("blue");
+        return EMPTY;
     }
 
     private Detail gain(String key){return percent(render.number(key,100,0,200));}
     private static Detail percent(int number){return value(number+"%");}
-    private static Detail size(int sp){return value(sp+" sp（基准）");}
+    private static String lines(int count){return text(count==1?R.string.pb_settings_line_one:R.string.pb_settings_line_count,count);}
+    private static Detail size(int sp){return value(text(R.string.pb_settings_base_font_size,sp));}
     private static Detail color(int rgb){return value(String.format(Locale.ROOT,"#%06X",rgb&0xffffff));}
 
     private static Detail backdrop(String mode){
         return value(switch(mode){
-            case "auto" -> "自动取色";
-            case "custom" -> "自定义";
-            case "blur" -> "模糊";
-            case "transparent" -> "透出背景";
-            default -> "跟随主题";
+            case "auto" -> text(R.string.pb_settings_sample_colors);
+            case "custom" -> text(R.string.pb_settings_custom);
+            case "blur" -> text(R.string.pb_settings_blur);
+            case "transparent" -> text(R.string.pb_settings_show_app_background);
+            default -> text(R.string.pb_settings_use_theme);
         });
     }
 
-    private static Detail state(boolean enabled){return value(enabled?"已开启":"已关闭");}
+    private static Detail state(boolean enabled){return value(enabled?text(R.string.pb_settings_on):text(R.string.pb_settings_off));}
     private static Detail value(String value){return new Detail(value,false);}
     private static Detail blocked(String reason){return new Detail(reason,true);}
 }

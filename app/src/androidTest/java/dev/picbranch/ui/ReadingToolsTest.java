@@ -1,5 +1,7 @@
 package dev.picbranch.ui;
 
+import dev.picbranch.AppLanguage;
+import dev.picbranch.R;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -77,26 +79,26 @@ public final class ReadingToolsTest {
             Intent launch=new Intent(context,GalleryActivity.class).putExtra("key",key)
                 .putExtra("openId","id93").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             try (ActivityScenario<GalleryActivity> screen=ActivityScenario.launch(launch)) {
-                waitFor(screen,a->photo(a,93)!=null && shown(a,"显示看图工具")!=null);
+                waitFor(screen,a->photo(a,93)!=null && shown(a,AppLanguage.text(R.string.pb_reader_show_tools))!=null);
                 screen.onActivity(a->tap(photo(a,93),.88f));
                 waitFor(screen,a->photo(a,94)!=null);
                 screen.onActivity(a->tap(photo(a,94),.5f));
-                waitFor(screen,a->shown(a,"显示与旋转")!=null);
+                waitFor(screen,a->shown(a,AppLanguage.text(R.string.pb_reader_display_and_rotate))!=null);
                 changePrefs(screen,()->{ prefs.setViewer("filmstrip"); prefs.setTapTurn(false); });
-                waitFor(screen,a->shown(a,"接触印样带")!=null && photo(a,94)!=null);
+                waitFor(screen,a->shown(a,AppLanguage.text(R.string.pb_reader_filmstrip_a11y))!=null && photo(a,94)!=null);
                 screen.onActivity(a->tap(photo(a,94),.9f));
-                waitFor(screen,a->photo(a,94)!=null && shown(a,"显示看图工具")!=null);
-                screen.onActivity(a->shown(a,"显示看图工具").performClick());
+                waitFor(screen,a->photo(a,94)!=null && shown(a,AppLanguage.text(R.string.pb_reader_show_tools))!=null);
+                screen.onActivity(a->shown(a,AppLanguage.text(R.string.pb_reader_show_tools)).performClick());
                 waitFor(screen,a->{
-                    RecyclerView strip=(RecyclerView)shown(a,"接触印样带");
+                    RecyclerView strip=(RecyclerView)shown(a,AppLanguage.text(R.string.pb_reader_filmstrip_a11y));
                     RecyclerView.ViewHolder item=strip==null?null:strip.findViewHolderForAdapterPosition(93);
                     return item!=null && item.itemView.performClick();
                 });
                 waitFor(screen,a->photo(a,93)!=null);
                 changePrefs(screen,()->prefs.setViewer("seek"));
-                waitFor(screen,a->shown(a,"图片进度") instanceof SeekBar);
+                waitFor(screen,a->shown(a,AppLanguage.text(R.string.pb_reader_photo_progress)) instanceof SeekBar);
                 screen.onActivity(a->{
-                    SeekBar seek=(SeekBar)shown(a,"图片进度");
+                    SeekBar seek=(SeekBar)shown(a,AppLanguage.text(R.string.pb_reader_photo_progress));
                     int p=seek.getPaddingLeft()+Math.round((seek.getWidth()-seek.getPaddingLeft()-seek.getPaddingRight())*.25f);
                     tap(seek,p/(float)seek.getWidth());
                 });
@@ -106,16 +108,16 @@ public final class ReadingToolsTest {
                 });
                 int[] selected={0};
                 screen.onActivity(a->{ selected[0]=GalleryDeviceTest.pager(a).getCurrentItem(); a.onBackPressed(); });
-                waitFor(screen,a->shown(a,"切换为文件列表")!=null && shown(a,"切换为文件列表").performClick());
+                waitFor(screen,a->shown(a,AppLanguage.text(R.string.pb_reader_switch_list))!=null && shown(a,AppLanguage.text(R.string.pb_reader_switch_list)).performClick());
                 try {
                     waitFor(screen,a->{
-                        RecyclerView list=(RecyclerView)shown(a,"图片列表");
+                        RecyclerView list=(RecyclerView)shown(a,AppLanguage.text(R.string.pb_reader_photo_list));
                         return list!=null && list.findViewHolderForAdapterPosition(selected[0])!=null;
                     });
                 } catch (AssertionError e) {
                     String[] detail={"列表未显示"};
                     screen.onActivity(a->{
-                        RecyclerView list=(RecyclerView)shown(a,"图片列表");
+                        RecyclerView list=(RecyclerView)shown(a,AppLanguage.text(R.string.pb_reader_photo_list));
                         if(list==null)return;
                         androidx.recyclerview.widget.GridLayoutManager lm=(androidx.recyclerview.widget.GridLayoutManager)list.getLayoutManager();
                         detail[0]="selected="+selected[0]+" first="+lm.findFirstVisibleItemPosition()+" last="+lm.findLastVisibleItemPosition()
@@ -124,7 +126,7 @@ public final class ReadingToolsTest {
                     throw new AssertionError("布局切换后的锚点 "+detail[0],e);
                 }
                 screen.recreate();
-                waitFor(screen,a->shown(a,"图片列表")!=null && !GalleryDeviceTest.pager(a).isShown());
+                waitFor(screen,a->shown(a,AppLanguage.text(R.string.pb_reader_photo_list))!=null && !GalleryDeviceTest.pager(a).isShown());
             }
         } finally {
             prefs.setGrid(oldGrid); prefs.setViewer(oldViewer); prefs.setFit(oldFit); prefs.setTapTurn(oldTap);

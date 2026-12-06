@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_scan_read_index">読書インデックス…</string>
+    <string name="pb_scan_complete">スキャンが完了しました</string>
+    <string name="pb_scan_cancelling">スキャンをキャンセルしています…</string>
+    <string name="pb_scan_running">スキャン中…</string>
+    <string name="pb_scan_incomplete">スキャンが不完全です。接続または権限を確認してから更新してください。</string>
+    <string name="pb_scan_index_error">ローカルインデックスを読み取れませんでした。</string>
+    <string name="pb_scan_cancelled">スキャンがキャンセルされました。結果は不完全である可能性があります。</string>
+    <string name="pb_scan_reading_capture">キャプチャ日付を読み取り中…</string>
+    <string name="pb_scan_capture_partial">フォルダーがスキャンされました。一部のキャプチャ日は利用できません。</string>
+    <string name="pb_scan_deleted_partial">写真が削除されました。インデックスはまだ不完全です。</string>
+    <string name="pb_scan_cleared">アプリインデックスがクリアされました</string>
+</resources>

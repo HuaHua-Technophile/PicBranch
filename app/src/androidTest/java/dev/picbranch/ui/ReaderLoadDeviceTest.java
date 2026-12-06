@@ -1,5 +1,7 @@
 package dev.picbranch.ui;
 
+import dev.picbranch.AppLanguage;
+import dev.picbranch.R;
 import android.content.Context;
 import android.content.Intent;
 import android.os.SystemClock;
@@ -60,11 +62,11 @@ public final class ReaderLoadDeviceTest {
         try(Index index=new Index(context)){
             seed(index,1,data.length);
             try(ActivityScenario<GalleryActivity> screen=ActivityScenario.launch(intent())){
-                GalleryDeviceTest.waitFor(screen,a->control(a,"正在读取图片…")!=null);
-                screen.onActivity(a->assertTrue(control(a,"显示看图工具").performClick()));
+                GalleryDeviceTest.waitFor(screen,a->control(a,AppLanguage.text(R.string.pb_reader_photo_loading))!=null);
+                screen.onActivity(a->assertTrue(control(a,AppLanguage.text(R.string.pb_reader_show_tools)).performClick()));
                 unblock.countDown();
-                GalleryDeviceTest.waitFor(screen,a->control(a,"图片读取失败 · 重试")!=null
-                        && control(a,"隐藏看图工具")!=null);
+                GalleryDeviceTest.waitFor(screen,a->control(a,AppLanguage.text(R.string.pb_reader_retry_photo))!=null
+                        && control(a,AppLanguage.text(R.string.pb_reader_hide_tools))!=null);
                 int[] originalHeight={0};
                 screen.onActivity(a->{
                     View content=readerContent(a);
@@ -73,7 +75,7 @@ public final class ReaderLoadDeviceTest {
                 });
                 GalleryDeviceTest.waitFor(screen,a->{
                     int maximum=Math.round(335*a.getResources().getDisplayMetrics().density);
-                    View retry=control(a,"图片读取失败 · 重试"),next=control(a,"下一张");
+                    View retry=control(a,AppLanguage.text(R.string.pb_reader_retry_photo)),next=control(a,AppLanguage.text(R.string.pb_settings_next_image));
                     if(readerContent(a).getHeight()>maximum || retry==null || next==null)return false;
                     View navigation=(View)next.getParent().getParent();
                     android.graphics.Rect retryBounds=new android.graphics.Rect(),barBounds=new android.graphics.Rect();
@@ -83,11 +85,11 @@ public final class ReaderLoadDeviceTest {
                 screen.onActivity(a->resizeReader(a,originalHeight[0]));
                 long pressed=SystemClock.uptimeMillis();
                 screen.onActivity(a->sendTouch(a,pressed,MotionEvent.ACTION_DOWN));
-                GalleryDeviceTest.waitFor(screen,a->control(a,"图片读取失败 · 重试")==null);
+                GalleryDeviceTest.waitFor(screen,a->control(a,AppLanguage.text(R.string.pb_reader_retry_photo))==null);
                 screen.onActivity(a->sendTouch(a,pressed,MotionEvent.ACTION_CANCEL));
-                GalleryDeviceTest.waitFor(screen,a->control(a,"图片读取失败 · 重试")!=null);
+                GalleryDeviceTest.waitFor(screen,a->control(a,AppLanguage.text(R.string.pb_reader_retry_photo))!=null);
                 screen.onActivity(a->{
-                    View retry=control(a,"图片读取失败 · 重试");
+                    View retry=control(a,AppLanguage.text(R.string.pb_reader_retry_photo));
                     android.graphics.Rect retryBounds=new android.graphics.Rect();
                     assertTrue(retry.getGlobalVisibleRect(retryBounds));
                     int height=a.getWindow().getDecorView().getHeight();
@@ -97,7 +99,7 @@ public final class ReaderLoadDeviceTest {
                     assertTrue(retry.performClick());
                 });
                 GalleryDeviceTest.waitFor(screen,a->loaded(a,"样片 1.png")
-                        && control(a,"图片读取失败 · 重试")==null && control(a,"正在读取图片…")==null);
+                        && control(a,AppLanguage.text(R.string.pb_reader_retry_photo))==null && control(a,AppLanguage.text(R.string.pb_reader_photo_loading))==null);
             }finally{unblock.countDown();clear(index,1);}
         }
     }
@@ -109,25 +111,25 @@ public final class ReaderLoadDeviceTest {
         try(Index index=new Index(context)){
             seed(index,2,data.length);
             try(ActivityScenario<GalleryActivity> screen=ActivityScenario.launch(intent())){
-                GalleryDeviceTest.waitFor(screen,a->loaded(a,"样片 1.png") && control(a,"显示看图工具")!=null);
-                screen.onActivity(a->assertTrue(control(a,"显示看图工具").performClick()));
-                GalleryDeviceTest.waitFor(screen,a->control(a,"显示与旋转")!=null);
-                screen.onActivity(a->assertTrue(control(a,"显示与旋转").performClick()));
-                GalleryDeviceTest.waitFor(screen,a->dialogText("删除这张图片")!=null);
+                GalleryDeviceTest.waitFor(screen,a->loaded(a,"样片 1.png") && control(a,AppLanguage.text(R.string.pb_reader_show_tools))!=null);
+                screen.onActivity(a->assertTrue(control(a,AppLanguage.text(R.string.pb_reader_show_tools)).performClick()));
+                GalleryDeviceTest.waitFor(screen,a->control(a,AppLanguage.text(R.string.pb_reader_display_and_rotate))!=null);
+                screen.onActivity(a->assertTrue(control(a,AppLanguage.text(R.string.pb_reader_display_and_rotate)).performClick()));
+                GalleryDeviceTest.waitFor(screen,a->dialogText(AppLanguage.text(R.string.pb_reader_delete_photo))!=null);
                 screen.onActivity(a->{
                     ViewPager2 pager=(ViewPager2)find(a.getWindow().getDecorView(),v->v instanceof ViewPager2);
                     pager.setCurrentItem(1,false);
                 });
                 GalleryDeviceTest.waitFor(screen,a->loaded(a,"样片 2.png"));
                 screen.onActivity(a->{
-                    View row=dialogText("删除这张图片");
+                    View row=dialogText(AppLanguage.text(R.string.pb_reader_delete_photo));
                     ListView menu=(ListView)row.getParent();
                     int i=menu.getPositionForView(row);
                     assertTrue(menu.performItemClick(row,i,menu.getItemIdAtPosition(i)));
                 });
-                GalleryDeviceTest.waitFor(screen,a->dialogText("删除这张图片")==null);
+                GalleryDeviceTest.waitFor(screen,a->dialogText(AppLanguage.text(R.string.pb_reader_delete_photo))==null);
                 SystemClock.sleep(180);
-                screen.onActivity(a->assertNull("菜单绑定原本的图片身份",dialogText("删除原文件？")));
+                screen.onActivity(a->assertNull("菜单绑定原本的图片身份",dialogText(AppLanguage.text(R.string.pb_reader_delete_title))));
             }finally{clear(index,2);}
         }
     }

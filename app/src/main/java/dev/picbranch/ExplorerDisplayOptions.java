@@ -19,16 +19,17 @@ import java.util.function.Supplier;
 
 /** Edits the explorer's mode, typography and metadata as one draft. */
 final class ExplorerDisplayOptions {
-    static final String TITLE="资源管理器显示";
+    static String title(){return AppLanguage.text(R.string.pb_explorer_display_title);}
     record Session(AlertDialog dialog,Supplier<Bundle> snapshot){
         Bundle saveIfOpen(){return dialog.isShowing()?snapshot.get():null;}
     }
-    private static final List<Entry> SAMPLES=List.of(
-            entry("shore","冬日海岸观景路线与沿途照片记录.webp",2400000,"海岸 / 冬季"),
-            entry("sunset","沿海公路的晚霞.webp",1800000,"海岸 / 日落"),
-            entry("tides","潮汐记录.webp",2160000,"海岸 / 潮间带"),
-            entry("beach","海边散步.webp",940000,"海岸 / 沙滩"));
+    private static List<Entry> samples(){return List.of(
+            entry("shore",AppLanguage.text(R.string.pb_settings_sample_orbit_coast)+".webp",2400000,AppLanguage.text(R.string.pb_settings_sample_path_orbit_coast)),
+            entry("sunset",AppLanguage.text(R.string.pb_settings_sample_namib)+".webp",1800000,AppLanguage.text(R.string.pb_settings_sample_path_namib)),
+            entry("tides",AppLanguage.text(R.string.pb_settings_sample_malaspina)+".webp",2160000,AppLanguage.text(R.string.pb_settings_sample_path_malaspina)),
+            entry("beach",AppLanguage.text(R.string.pb_settings_sample_atlantic)+".webp",940000,AppLanguage.text(R.string.pb_settings_sample_path_atlantic)));}
 
+    private final List<Entry> samples=samples();
     private final BranchActivity host;
     private final Prefs prefs;
     private final ExplorerDisplay display;
@@ -121,9 +122,9 @@ final class ExplorerDisplayOptions {
         panel=new DisplayModePanel(host,grid,next->{grid=next;modeChosen=true;rebuild();});
         rebuild();
         if(state!=null)panel.restoreScroll(state.getParcelable("scroll"));
-        AlertDialog dialog=Appearance.dialog(host).setTitle(TITLE).setView(panel)
-                .setNeutralButton(SettingsDefaults.LABEL,null)
-                .setNegativeButton("取消",null).setPositiveButton("应用",(d,button)->{
+        AlertDialog dialog=Appearance.dialog(host).setTitle(title()).setView(panel)
+                .setNeutralButton(SettingsDefaults.label(),null)
+                .setNegativeButton(AppLanguage.text(R.string.pb_action_cancel),null).setPositiveButton(AppLanguage.text(R.string.pb_action_apply),(d,button)->{
                     String mode=modeChosen?(grid?"grid":"list"):prefs.explorerGrid();
                     if(mode.equals(prefs.explorerGrid()) && selected.equals(display.fields()) && fieldOrder.equals(display.fieldOrder())
                             && fonts.equals(display.fonts()) && includeVideos==display.includeVideos()
@@ -147,7 +148,7 @@ final class ExplorerDisplayOptions {
             spacing=null;
             includeVideos=ExplorerDisplay.VIDEOS_DEFAULT;overlay=ExplorerDisplay.OVERLAY_DEFAULT;
             rebuild();
-            Toast.makeText(host,"已恢复显示草稿，点按应用后生效",Toast.LENGTH_SHORT).show();
+            Toast.makeText(host,AppLanguage.text(R.string.pb_explorer_reset_draft),Toast.LENGTH_SHORT).show();
         });
         Appearance.styleDialog(host,dialog);
         return dialog;
@@ -180,8 +181,8 @@ final class ExplorerDisplayOptions {
             DisplayChoiceRow.columns(content,thumbnailColumns,count->{thumbnailColumns=count;updatePreview();});
             DisplayChoiceRow.ratios(content,thumbnailRatio,ratio->{thumbnailRatio=ratio;updatePreview();});
             DisplayChoiceRow.spacing(content,thumbnailSpacing(),value->{spacing=value;updatePreview();});
-            switchRow(content,"文字叠在缩略图上",R.drawable.ic_display_caption,overlay,value->{overlay=value;updatePreview();});
-        }else DisplayChoiceRow.density(content,"列表显示密度",density,value->{density=value;updatePreview();});
+            switchRow(content,AppLanguage.text(R.string.pb_settings_thumbnail_overlay),R.drawable.ic_display_caption,overlay,value->{overlay=value;updatePreview();});
+        }else DisplayChoiceRow.density(content,AppLanguage.text(R.string.pb_settings_list_density),density,value->{density=value;updatePreview();});
         DisplayModePanel.typography(content,fonts.forMode(grid),size->{
             fonts=fonts.withMode(grid,new DisplayFonts.Size(size,fonts.forMode(grid).detail()));
             updatePreview();
@@ -190,12 +191,12 @@ final class ExplorerDisplayOptions {
             updatePreview();
         });
 
-        switchRow(content,"画册显示视频",R.drawable.ic_display_video,includeVideos,value->includeVideos=value);
-        TextView videoScope=text("开启后，遍历结果和系统相册会显示可访问的视频。",13,R.color.pb_secondary);
+        switchRow(content,AppLanguage.text(R.string.pb_settings_include_videos),R.drawable.ic_display_video,includeVideos,value->includeVideos=value);
+        TextView videoScope=text(AppLanguage.text(R.string.pb_explorer_include_videos_help),13,R.color.pb_secondary);
         content.addView(videoScope,new LinearLayout.LayoutParams(-1,-2));
 
-        DisplayChoiceRow.heading(content,"展示字段",R.drawable.ic_home_list);
-        TextView coverage=text("长按右侧手柄拖动排序。所在目录在遍历时显示，缺少数据的字段会隐藏。",13,R.color.pb_secondary);
+        DisplayChoiceRow.heading(content,AppLanguage.text(R.string.pb_settings_explorer_fields),R.drawable.ic_home_list);
+        TextView coverage=text(AppLanguage.text(R.string.pb_explorer_fields_help),13,R.color.pb_secondary);
         coverage.setPadding(0,0,0,UiSpacing.pxFor(host,5));
         content.addView(coverage,new LinearLayout.LayoutParams(-1,-2));
         return new DisplayFieldOptions<>(host,content,fieldOrder,
@@ -231,7 +232,7 @@ final class ExplorerDisplayOptions {
         int titleSize=grid?ExplorerDisplay.thumbnailTextSp(size.title()):density.textSp(size.title());
         int detailSize=grid?ExplorerDisplay.thumbnailTextSp(size.detail()):density.textSp(size.detail());
         sample.bind((index,labels)->{
-            Entry entry=SAMPLES.get(index);
+            Entry entry=samples.get(index);
             String title=ExplorerRows.fileTitle(entry.name,ExplorerRows.extension(entry),
                     selected.contains(Field.NAME),selected.contains(Field.EXTENSION));
             labels.setTitleSize(titleSize);
@@ -244,11 +245,11 @@ final class ExplorerDisplayOptions {
         StringJoiner orderedLabels=new StringJoiner(" · ");
         for(Field field:fieldOrder){
             if(field==Field.NAME){
-                if(selected.contains(Field.NAME))orderedLabels.add(selected.contains(Field.EXTENSION)?"文件名／扩展名":field.label());
+                if(selected.contains(Field.NAME))orderedLabels.add(selected.contains(Field.EXTENSION)?AppLanguage.text(R.string.pb_explorer_name_and_extension):field.label());
                 else if(selected.contains(Field.EXTENSION))orderedLabels.add(Field.EXTENSION.label());
             }else if(shownInPreview(field))orderedLabels.add(field.label());
         }
-        previewOrder.setText(orderedLabels.length()==0?"未选择展示字段":orderedLabels.toString());
+        previewOrder.setText(orderedLabels.length()==0?AppLanguage.text(R.string.pb_explorer_no_fields):orderedLabels.toString());
     }
 
     private boolean shownInPreview(Field field){return selected.contains(field) && (field!=Field.LOCATION || showLocations);}

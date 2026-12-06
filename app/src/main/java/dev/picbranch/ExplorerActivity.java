@@ -164,7 +164,7 @@ public final class ExplorerActivity extends BranchActivity {
                 searchAnchor=new Anchor(saved.getBundle("searchAnchor"));
             }
         }
-        if(trail.isEmpty())trail.add(new Folder(coverFolder,label==null?"画册":label));
+        if(trail.isEmpty())trail.add(new Folder(coverFolder,label==null?AppLanguage.text(R.string.pb_explorer_album_fallback):label));
         if(saved!=null && searching && searchQuery.isEmpty() && saved.getBundle("searchAnchor")==null)
             searchAnchor=new Anchor(folder().anchor(recursiveListing()));
         catalog=App.get(this).catalog();prefs=new Prefs(this);listMode=prefs.explorerGrid().equals("list");
@@ -201,11 +201,11 @@ public final class ExplorerActivity extends BranchActivity {
         notice.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         noticeTitle=text(16,R.color.pb_text);
         noticeTitle.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-        noticeTitle.setText("未找到图片");
+        noticeTitle.setText(AppLanguage.text(R.string.pb_explorer_no_images));
         notice.addView(noticeTitle);
         TextView noticeDetail=text(13,R.color.pb_secondary);
         noticeDetail.setSingleLine(false);
-        noticeDetail.setText("已扫描此文件夹及其所有子文件夹。");
+        noticeDetail.setText(AppLanguage.text(R.string.pb_explorer_scan_empty_explanation));
         noticeDetail.setPadding(0,space(4),0,0);
         notice.addView(noticeDetail);
         LinearLayout.LayoutParams noticeSpace=new LinearLayout.LayoutParams(-1,-2);
@@ -335,9 +335,9 @@ public final class ExplorerActivity extends BranchActivity {
         return value==null || value.codePoints().allMatch(c->Character.isWhitespace(c) || Character.isSpaceChar(c))?"":value;
     }
     private String searchHint(){
-        if(pickingCover)return "搜索可选封面";
-        if(MediaAlbumSource.isMedia(key))return "搜索当前相册";
-        return traversing?"搜索遍历范围":"搜索当前文件夹";
+        if(pickingCover)return AppLanguage.text(R.string.pb_explorer_search_covers);
+        if(MediaAlbumSource.isMedia(key))return AppLanguage.text(R.string.pb_explorer_search_album);
+        return traversing?AppLanguage.text(R.string.pb_explorer_search_subtree):AppLanguage.text(R.string.pb_explorer_search_folder);
     }
     private void startSearch(){
         if(searching)return;
@@ -609,8 +609,8 @@ public final class ExplorerActivity extends BranchActivity {
         choices.add(BrowseOrder.DEFAULT);
         List<String> labels=new ArrayList<>();
         for(BrowseOrder choice:choices)labels.add(choice==BrowseOrder.SIZE && !recursiveListing() && !MediaAlbumSource.isMedia(key)
-                ?"大小（文件夹按已索引文件合计）":choice.label);
-        sortDialog=SortDialog.showInline(this,"排序方式",labels,choices,choices.indexOf(order),descending,(index,reverse)->{
+                ?AppLanguage.text(R.string.pb_explorer_sort_tree_size):choice.label());
+        sortDialog=SortDialog.showInline(this,AppLanguage.text(R.string.pb_sort_title),labels,choices,choices.indexOf(order),descending,(index,reverse)->{
             remember();
             order=choices.get(index);descending=reverse;presentation.sort(key,order,descending);
             locationChanged();
@@ -623,7 +623,7 @@ public final class ExplorerActivity extends BranchActivity {
     private void itemMenu(Entry entry){
         if(pickingCover)return;
         if(!entry.directory && !entry.isImage()){
-            if(entry.isVideo())AlbumPresentation.actions(this,entry.name,List.of("播放视频","文件详情"),
+            if(entry.isVideo())AlbumPresentation.actions(this,entry.name,List.of(AppLanguage.text(R.string.pb_explorer_play_video),AppLanguage.text(R.string.pb_explorer_file_details)),
                     List.of(()->enter(entry),()->fileDetails(entry)));
             else fileDetails(entry);
             return;
@@ -632,29 +632,29 @@ public final class ExplorerActivity extends BranchActivity {
         ArrayList<String> labels=new ArrayList<>();ArrayList<Runnable> choices=new ArrayList<>();
         String shown=presentation.title(key,entry.id,entry.name);
         if(entry.directory && !recursiveListing()){
-            labels.add("编辑标题");choices.add(()->AlbumPresentation.edit(this,"编辑文件夹标题",
+            labels.add(AppLanguage.text(R.string.pb_action_edit_title));choices.add(()->AlbumPresentation.edit(this,AppLanguage.text(R.string.pb_explorer_edit_folder_title),
                     presentation.title(key,entry.id,""),false,value->{presentation.setTitle(key,entry.id,value);adapter.notifyDataSetChanged();}));
-            labels.add("更换封面");choices.add(()->startActivity(new Intent(this,ExplorerActivity.class).putExtra("key",key)
+            labels.add(AppLanguage.text(R.string.pb_action_change_cover));choices.add(()->startActivity(new Intent(this,ExplorerActivity.class).putExtra("key",key)
                     .putExtra("label",shown).putExtra(AlbumPresentation.PICK_COVER,true).putExtra(AlbumPresentation.COVER_FOLDER,entry.id)));
         }
-        labels.add(entry.directory?"重命名文件夹":"重命名文件");
-        choices.add(()->AlbumPresentation.edit(this,entry.directory?"重命名文件夹":"重命名文件",entry.name,true,
+        labels.add(entry.directory?AppLanguage.text(R.string.pb_explorer_rename_folder):AppLanguage.text(R.string.pb_explorer_rename_file));
+        choices.add(()->AlbumPresentation.edit(this,entry.directory?AppLanguage.text(R.string.pb_explorer_rename_folder):AppLanguage.text(R.string.pb_explorer_rename_file),entry.name,true,
                 value->{if(!entry.name.equals(value))mutation.submit(key,entry,value,false);}));
-        labels.add("删除");
+        labels.add(AppLanguage.text(R.string.pb_action_delete));
         choices.add(()->{
             if(!entry.directory && MediaAlbumSource.isMedia(key) && android.os.Build.VERSION.SDK_INT>=29)
                 mutation.prepareDelete(key,entry);
             else showDeleteConfirmation(entry);
         });
-        labels.add("文件详情");choices.add(()->fileDetails(entry));
+        labels.add(AppLanguage.text(R.string.pb_explorer_file_details));choices.add(()->fileDetails(entry));
         AlbumPresentation.actions(this,shown,labels,choices);
     }
 
     private void showDeleteConfirmation(Entry entry){
         AlbumPresentation.show(this,Appearance.dialog(this)
-                .setTitle("确认删除"+(entry.directory?"文件夹":entry.isImage()?"图片":entry.isVideo()?"视频":"文件")+"？")
-                .setMessage(entry.directory?"将永久删除「"+entry.name+"」及其中所有文件。":"将永久删除「"+entry.name+"」。")
-                .setNegativeButton("取消",null).setPositiveButton("确认删除",(d,w)->{
+                .setTitle(AppLanguage.text(entry.directory?R.string.pb_explorer_delete_folder_title:entry.isImage()?R.string.pb_explorer_delete_image_title:entry.isVideo()?R.string.pb_explorer_delete_video_title:R.string.pb_explorer_delete_file_title))
+                .setMessage(AppLanguage.text(entry.directory?R.string.pb_explorer_delete_folder_body:R.string.pb_explorer_delete_file_body,entry.name))
+                .setNegativeButton(AppLanguage.text(R.string.pb_action_cancel),null).setPositiveButton(AppLanguage.text(R.string.pb_action_confirm_delete),(d,w)->{
                     if(!entry.directory && MediaAlbumSource.isMedia(key) && android.os.Build.VERSION.SDK_INT<29
                             && checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
                             !=android.content.pm.PackageManager.PERMISSION_GRANTED){
@@ -666,21 +666,21 @@ public final class ExplorerActivity extends BranchActivity {
 
     private void fileDetails(Entry entry){
         StringBuilder details=new StringBuilder();
-        appendDetail(details,"名称",entry.name);
-        appendDetail(details,"类型",ExplorerRows.kind(entry));
-        appendDetail(details,"扩展名",ExplorerRows.extension(entry));
-        appendDetail(details,"文件格式",entry.mime);
-        if(entry.size>=0)appendDetail(details,entry.directory?"已索引大小":"大小",Formatter.formatFileSize(this,entry.size));
+        appendDetail(details,AppLanguage.text(R.string.pb_file_name_header),entry.name);
+        appendDetail(details,AppLanguage.text(R.string.pb_explorer_file_type),ExplorerRows.kind(entry));
+        appendDetail(details,AppLanguage.text(R.string.pb_file_extension),ExplorerRows.extension(entry));
+        appendDetail(details,AppLanguage.text(R.string.pb_explorer_file_format),entry.mime);
+        if(entry.size>=0)appendDetail(details,entry.directory?AppLanguage.text(R.string.pb_explorer_indexed_size):AppLanguage.text(R.string.pb_file_size_header),Formatter.formatFileSize(this,entry.size));
         if(entry.relativeFolder!=null && !entry.relativeFolder.isEmpty())
-            appendDetail(details,"相对目录",entry.relativeFolder);
+            appendDetail(details,AppLanguage.text(R.string.pb_explorer_relative_folder),entry.relativeFolder);
         java.text.DateFormat time=DisplayDates.dateTime(java.text.DateFormat.MEDIUM);
-        appendDate(details,time,"修改时间",entry.modified);
-        appendDate(details,time,"拍摄时间",entry.taken);
-        appendDate(details,time,"创建时间",entry.created);
-        appendDate(details,time,"访问时间",entry.accessed);
-        appendDate(details,time,"状态更改时间",entry.changed);
-        AlbumPresentation.show(this,Appearance.dialog(this).setTitle("文件详情")
-                .setMessage(details.toString()).setPositiveButton("关闭",null));
+        appendDate(details,time,AppLanguage.text(R.string.pb_file_modified_time),entry.modified);
+        appendDate(details,time,AppLanguage.text(R.string.pb_file_taken_time),entry.taken);
+        appendDate(details,time,AppLanguage.text(R.string.pb_file_created_time),entry.created);
+        appendDate(details,time,AppLanguage.text(R.string.pb_file_accessed_time),entry.accessed);
+        appendDate(details,time,AppLanguage.text(R.string.pb_explorer_status_changed),entry.changed);
+        AlbumPresentation.show(this,Appearance.dialog(this).setTitle(AppLanguage.text(R.string.pb_explorer_file_details))
+                .setMessage(details.toString()).setPositiveButton(AppLanguage.text(R.string.pb_action_close),null));
     }
     private static void appendDate(StringBuilder details,java.text.DateFormat format,String name,long time){
         if(time>0)appendDetail(details,name,format.format(new Date(time)));
@@ -688,7 +688,7 @@ public final class ExplorerActivity extends BranchActivity {
     private static void appendDetail(StringBuilder details,String name,String value){
         if(TextUtils.isEmpty(value))return;
         if(details.length()>0)details.append('\n');
-        details.append(name).append("　").append(value);
+        details.append(AppLanguage.text(R.string.pb_explorer_detail_line,name,value));
     }
 
     private void mutationFinished(ExplorerMutation.Result result){
@@ -702,10 +702,12 @@ public final class ExplorerActivity extends BranchActivity {
             try{startIntentSenderForResult(result.consent(),WRITE_PHOTO,null,0,0,0);return;}
             catch(IntentSender.SendIntentException failure){
                 pendingId=null;pendingName=null;
-                Toast.makeText(this,"无法打开系统授权",Toast.LENGTH_LONG).show();
+                Toast.makeText(this,AppLanguage.text(R.string.pb_error_open_system_permission),Toast.LENGTH_LONG).show();
             }
-        }else if(result.error()!=null)Toast.makeText(this,result.error(),Toast.LENGTH_LONG).show();
-        else Toast.makeText(this,result.name()==null?"已删除":"已重命名",Toast.LENGTH_SHORT).show();
+        }else if(result.error()!=null){
+            Toast.makeText(this,AppLanguage.error(result.error(),R.string.pb_error_file_operation),Toast.LENGTH_LONG).show();
+        }
+        else Toast.makeText(this,result.name()==null?AppLanguage.text(R.string.pb_notice_file_deleted):AppLanguage.text(R.string.pb_notice_file_renamed),Toast.LENGTH_SHORT).show();
         readDirectory();
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
@@ -713,7 +715,7 @@ public final class ExplorerActivity extends BranchActivity {
         if(request!=WRITE_PHOTO || pendingId==null)return;
         String id=pendingId,name=pendingName;pendingId=null;pendingName=null;
         if(result==RESULT_OK)mutation.submit(key,new Entry(id,"","",false,-1,-1),name,true);
-        else if(name==null)Toast.makeText(this,"已取消删除",Toast.LENGTH_SHORT).show();
+        else if(name==null)Toast.makeText(this,AppLanguage.text(R.string.pb_notice_delete_cancelled),Toast.LENGTH_SHORT).show();
     }
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] grants){
         super.onRequestPermissionsResult(request,permissions,grants);
@@ -721,7 +723,7 @@ public final class ExplorerActivity extends BranchActivity {
         String id=pendingId;pendingId=null;
         if(grants.length>0 && grants[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)
             mutation.submit(key,new Entry(id,"","",false,-1,-1),null,false);
-        else Toast.makeText(this,"没有授予删除权限",Toast.LENGTH_SHORT).show();
+        else Toast.makeText(this,AppLanguage.text(R.string.pb_notice_delete_permission_denied),Toast.LENGTH_SHORT).show();
     }
     @Override public void onBackPressed(){goBack();}
     private void goBack(){
@@ -764,31 +766,34 @@ public final class ExplorerActivity extends BranchActivity {
                 traversing || trail.size()>1?BackPriority.PAGE:BackPriority.NONE);
         int n=rows==null?0:rows.size();Catalog.State s=catalog.state(key);
         boolean scanning=s!=null&&s.scanning;
-        String message=s==null?"读取目录中":s.status;
+        String message=s==null?AppLanguage.text(R.string.pb_explorer_reading):s.status();
         boolean showNotice=!readFailed && resolved && s!=null && s.complete && emptyScanRevision==s.revision;
         boolean mediaOnly=recursiveListing() || MediaAlbumSource.isMedia(key);
-        String unit=!mediaOnly?" 个项目":!pickingCover && includeVideos?" 个媒体文件":" 张图片";
         boolean filtering=!searchQuery.isEmpty();
-        String count=n+(filtering?" 项结果":unit);
-        String status=readFailed?"":(resolved?count+"  ·  "+(s!=null && s.complete && !s.capturePending
-                ?order.label+" · "+(descending?"倒序":"正序"):message):"");
-        navigation.render(new ExplorerChrome.Model(crumbs,listMode,order.label,descending,scanning,showScopes(),traversing,
+        int countRes=filtering?R.plurals.pb_explorer_result_count:!mediaOnly?R.plurals.pb_explorer_item_count
+                :!pickingCover && includeVideos?R.plurals.pb_explorer_media_count:R.plurals.pb_explorer_image_count;
+        String count=AppLanguage.quantity(countRes,n,n);
+        String sortLabel=order.label();
+        String sortDirection=AppLanguage.text(descending?R.string.pb_sort_descending:R.string.pb_sort_ascending);
+        String detail=s!=null && s.complete && !s.capturePending?sortLabel+" · "+sortDirection:message;
+        String status=!readFailed && resolved?count+"  ·  "+detail:"";
+        navigation.render(new ExplorerChrome.Model(crumbs,listMode,sortLabel,descending,scanning,showScopes(),traversing,
                 folder().id==null,pickingCover,showNotice?"":status,includeVideos));
-        noticeTitle.setText(includeVideos?"未找到图片或视频":"未找到图片");
+        noticeTitle.setText(includeVideos?AppLanguage.text(R.string.pb_explorer_no_media):AppLanguage.text(R.string.pb_explorer_no_images));
         noPictures.setVisibility(showNotice?View.VISIBLE:View.GONE);
         updateRetry();
         boolean incomplete=s!=null && !s.scanning && !s.complete;
-        empty.setText(filtering?(resolved?"没有匹配的项目":"正在搜索…")
-                :incomplete?message:scanning||!resolved?"正在读取目录…":"此文件夹暂无可显示的项目");
+        empty.setText(filtering?(resolved?AppLanguage.text(R.string.pb_explorer_no_results):AppLanguage.text(R.string.pb_explorer_searching))
+                :incomplete?message:scanning||!resolved?AppLanguage.text(R.string.pb_explorer_loading):AppLanguage.text(R.string.pb_explorer_empty_folder));
         empty.setVisibility(n==0 && !showNotice && !readFailed?View.VISIBLE:View.GONE);
         messages.setVisibility(n==0 || showNotice || readFailed?View.VISIBLE:View.GONE);
         files.setVisibility(n==0?View.GONE:View.VISIBLE);
-        files.setContentDescription(listMode?"资源管理器列表":"资源管理器缩略图");
+        files.setContentDescription(listMode?AppLanguage.text(R.string.pb_explorer_list_description):AppLanguage.text(R.string.pb_explorer_grid_description));
     }
     private void updateRetry(){
         retry.setVisibility(readFailed?View.VISIBLE:View.GONE);
         retry.setEnabled(readFailed && !loading);
-        if(readFailed)retry.setText(loading?"正在重试…":"目录读取失败 · 点按重试");
+        if(readFailed)retry.setText(loading?AppLanguage.text(R.string.pb_explorer_retrying):AppLanguage.text(R.string.pb_explorer_retry));
     }
     private TextView text(int sp,int color){TextView t=new TextView(this);t.setTextSize(sp);t.setTextColor(ink(color));
         t.setSingleLine(true);t.setEllipsize(TextUtils.TruncateAt.END);return t;}

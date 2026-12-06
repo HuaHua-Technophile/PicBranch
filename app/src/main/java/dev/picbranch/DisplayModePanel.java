@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import static dev.picbranch.AppLanguage.text;
+
 import android.content.Context;
 import android.os.Parcelable;
 import android.view.Gravity;
@@ -40,7 +42,7 @@ final class DisplayModePanel extends LinearLayout {
         choices.setOrientation(VERTICAL);
         header.addView(choices,new LayoutParams(sideBySide?0:-1,-2,sideBySide?1:0));
         choices.setPaddingRelative(side,0,sideBySide?0:side,spacing.px(context,4));
-        modes=DisplayChoiceRow.add(choices,new String[]{"缩略图","详细信息"},grid?0:1,null,
+        modes=DisplayChoiceRow.add(choices,new String[]{text(R.string.pb_settings_thumbnails),text(R.string.pb_settings_details)},grid?0:1,null,
                 i->{if(!editingHeader)onMode.accept(i==0);},true);
         SettingsIcons.centeredAction((TextView)modes.getChildAt(0),R.drawable.ic_home_grid);
         SettingsIcons.centeredAction((TextView)modes.getChildAt(1),R.drawable.ic_home_list);
@@ -103,7 +105,7 @@ final class DisplayModePanel extends LinearLayout {
         DisplayTextSize.NAME.addTo(body,fonts.title(),title);
         DisplayTextSize.DETAIL.addTo(body,fonts.detail(),detail);
         TextView note=new TextView(body.getContext());
-        note.setText("选项为基准字号。实际大小见顶部示意。");
+        note.setText(text(R.string.pb_settings_display_font_hint));
         note.setTextSize(12);
         note.setTextColor(Appearance.color(body.getContext(),R.color.pb_secondary));
         body.addView(note,-1,-2);

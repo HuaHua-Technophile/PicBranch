@@ -1,11 +1,14 @@
 package dev.picbranch.ui;
 
+import static dev.picbranch.AppLanguage.text;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.widget.Toast;
+import dev.picbranch.R;
 import dev.picbranch.Catalog;
 import dev.picbranch.Appearance;
 import dev.picbranch.core.Entry;
@@ -122,7 +125,7 @@ final class ReaderPlayback {
                         else {
                             deck.reset(host.count(),index,selected.id);
                             if(direction>0)step(direction,automatic);
-                            else {hint("这张图片已移出画册");schedule();}
+                            else {hint(text(R.string.pb_reader_photo_removed_from_album));schedule();}
                         }
                     });
                 });return;
@@ -135,7 +138,7 @@ final class ReaderPlayback {
                 direct(next,true,historical && direction<0);return;
             }
             if(automatic){stop();return;}
-            hint("画册中没有其他图片");
+            hint(text(R.string.pb_reader_no_other_photos));
             schedule();
             return;
         }
@@ -164,7 +167,11 @@ final class ReaderPlayback {
                     if(folderTarget>=0 && folderTarget<host.count())direct(folderTarget,true);
                     else if(album!=null){stop();host.openAlbum(album);}
                     else {
-                        hint((direction>0?"已是最后一个":"已是第一个")+(key.startsWith("media.")?"相册":"文件夹"));
+                        boolean albumSource=key.startsWith("media.");
+                        int message=direction>0
+                                ? (albumSource?R.string.pb_reader_last_album:R.string.pb_reader_last_folder)
+                                : (albumSource?R.string.pb_reader_first_album:R.string.pb_reader_first_folder);
+                        hint(text(message));
                         schedule();
                     }
                 });
@@ -198,8 +205,8 @@ final class ReaderPlayback {
     }
     private void ask(Runnable wrap){
         if(question!=null && question.isShowing())return;
-        question=Appearance.dialog(activity).setTitle("已到画册边界").setMessage("从画册另一端继续浏览？")
-            .setPositiveButton("继续", (d,w)->wrap.run()).setNegativeButton("取消",null).create();
+        question=Appearance.dialog(activity).setTitle(text(R.string.pb_reader_album_end)).setMessage(text(R.string.pb_reader_wrap_question))
+            .setPositiveButton(text(R.string.pb_reader_continue_browsing), (d,w)->wrap.run()).setNegativeButton(text(R.string.pb_action_cancel),null).create();
         question.show();
         Appearance.styleDialog(activity,question);
     }

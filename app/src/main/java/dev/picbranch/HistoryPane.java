@@ -61,6 +61,8 @@ final class HistoryPane extends FrameLayout {
     private final HistoryClearDialog clearDialog;
     private final AlbumPresentation presentation;
     private final DateFormat historyDate=DisplayDates.date(DateFormat.MEDIUM);
+    private final android.icu.text.RelativeDateTimeFormatter historyRelative=
+            android.icu.text.RelativeDateTimeFormatter.getInstance(AppLanguage.locale());
     private final Rows rows=new Rows();
     private final LinearLayoutManager layout;
     private List<Visit> visits=Collections.emptyList();
@@ -79,7 +81,7 @@ final class HistoryPane extends FrameLayout {
         history=App.get(host).history();
         clearDialog=new HistoryClearDialog(host,history,removed->{
             reload();
-            Toast.makeText(host,removed==0?"该时段暂无看图记录":"已清除 "+removed+" 条看图记录",Toast.LENGTH_SHORT).show();
+            Toast.makeText(host,removed==0?AppLanguage.text(R.string.pb_history_empty_period):AppLanguage.quantity(R.plurals.pb_history_cleared_count,removed,removed),Toast.LENGTH_SHORT).show();
         });
         grouped=prefs.groupHistoryByAlbum();
         if(state!=null){
@@ -87,7 +89,7 @@ final class HistoryPane extends FrameLayout {
             beforeSearch=Anchor.read(state.getBundle("beforeSearch"));
         }
         list=new RecyclerView(host);
-        list.setContentDescription("看图历史列表");
+        list.setContentDescription(AppLanguage.text(R.string.pb_history_list));
         list.setClipToPadding(false);
         list.setItemAnimator(null);
         layout=new LinearLayoutManager(host);
@@ -95,9 +97,9 @@ final class HistoryPane extends FrameLayout {
         list.setAdapter(rows);
         addView(list,-1,-1);
 
-        byPicture=host.iconButton(R.drawable.ic_history_picture,"按图片",()->groupByAlbum(false));
-        byAlbum=host.iconButton(R.drawable.ic_home_folder,"按相册",()->groupByAlbum(true));
-        clear=host.iconButton(R.drawable.ic_history_clear,"清除看图历史",clearDialog::show);
+        byPicture=host.iconButton(R.drawable.ic_history_picture,AppLanguage.text(R.string.pb_history_by_picture),()->groupByAlbum(false));
+        byAlbum=host.iconButton(R.drawable.ic_home_folder,AppLanguage.text(R.string.pb_history_by_album),()->groupByAlbum(true));
+        clear=host.iconButton(R.drawable.ic_history_clear,AppLanguage.text(R.string.pb_history_clear),clearDialog::show);
         host.styleIcon(clear,false,R.color.pb_text);
         int clearColor=host.ink(R.color.pb_text);
         clear.setImageTintList(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[0]},
@@ -299,12 +301,12 @@ final class HistoryPane extends FrameLayout {
         }
         @Override public void onBindViewHolder(RecyclerView.ViewHolder holder,int position){
             if(displayed.isEmpty()){
-                ((TextView)holder.itemView).setText(query.isEmpty()?"暂无看图历史":"未找到匹配的历史记录");
+                ((TextView)holder.itemView).setText(query.isEmpty()?AppLanguage.text(R.string.pb_history_empty):AppLanguage.text(R.string.pb_history_no_results));
                 return;
             }
             HistoryRow row=displayed.get(position);
             if(holder instanceof Item item)item.bind(row.visit());
-            else ((TextView)holder.itemView).setText(albumTitle(row.visit())+"  ·  "+row.albumCount()+" 张");
+            else ((TextView)holder.itemView).setText(AppLanguage.quantity(R.plurals.pb_history_album_count,row.albumCount(),albumTitle(row.visit()),row.albumCount()));
         }
         @Override public void onViewRecycled(RecyclerView.ViewHolder holder){
             if(holder instanceof Item item){
@@ -352,10 +354,10 @@ final class HistoryPane extends FrameLayout {
         void bind(Visit visit){
             bound=visit;
             title.setText(visit.picture().name);
-            CharSequence time=DisplayDates.historyTime(visit.time(),System.currentTimeMillis(),historyDate);
+            String time=DisplayDates.historyTime(visit.time(),System.currentTimeMillis(),historyDate,historyRelative);
             String album=albumTitle(visit);
             detail.setText(grouped?time:album+" · "+time);
-            itemView.setContentDescription(visit.picture().name+"，"+album+"，"+time);
+            itemView.setContentDescription(AppLanguage.text(R.string.pb_history_item_description,visit.picture().name,album,time));
             AlbumCover.show(host,cover,visit.source(),visit.picture(),visit.generation());
         }
     }

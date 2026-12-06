@@ -106,7 +106,7 @@ public final class HomeDisplayOptionsTest {
             });
             showFields(home);
             home.onActivity(a->{
-                View name=inDialog("名字"),lines=inDialog(DisplayFieldOptions.TITLE_LINES_LABEL);
+                View name=inDialog("名字"),lines=inDialog(AppLanguage.text(DisplayFieldOptions.TITLE_LINES_LABEL));
                 assertTrue(lines instanceof android.widget.RadioGroup);
                 assertSame(fieldList().findContainingItemView(name),fieldList().findContainingItemView(lines));
                 ViewGroup choices=(ViewGroup)lines;
@@ -274,14 +274,14 @@ public final class HomeDisplayOptionsTest {
                 });
                 home.onActivity(a->{
                     checkTextPresets(panel[0]);
-                    assertNull(previewOption(panel[0],ThumbnailSpacing.NONE.label));
+                    assertNull(previewOption(panel[0],ThumbnailSpacing.NONE.label()));
                 });
             }
             home.onActivity(a->previewOption(panel[0],"缩略图").performClick());
-            await(home,"二级缩略图间距选项",a->previewOption(panel[0],ThumbnailSpacing.NONE.label)!=null);
+            await(home,"二级缩略图间距选项",a->previewOption(panel[0],ThumbnailSpacing.NONE.label())!=null);
             home.onActivity(a->{
                 assertNull(previewOption(panel[0],"宽松"));
-                var gaps=(ViewGroup)previewOption(panel[0],ThumbnailSpacing.NONE.label).getParent();
+                var gaps=(ViewGroup)previewOption(panel[0],ThumbnailSpacing.NONE.label()).getParent();
                 assertTrue(((RadioButton)gaps.getChildAt(new ExplorerDisplay(a).thumbnailSpacing().ordinal())).isChecked());
                 panel[0].dismiss();
             });

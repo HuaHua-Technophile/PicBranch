@@ -202,7 +202,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             preview.addView(icon,-1,-1);
             if(!line)layoutGrid(tile);
             videoBadge=new TextView(host);
-            videoBadge.setText("视频");
+            videoBadge.setText(AppLanguage.text(R.string.pb_file_kind_video));
             videoBadge.setTextSize(line?8:10);
             videoBadge.setTextColor(Color.WHITE);
             videoBadge.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
@@ -337,7 +337,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             if(baseLabel==null)baseLabel="";
             String title=entry.directory?baseLabel:fileTitle(baseLabel,extension(entry),showFileName,showExtension);
             bindMetadata(entry,title,baseLabel);
-            if(operations!=null)operations.setContentDescription(baseLabel+"，更多操作");
+            if(operations!=null)operations.setContentDescription(AppLanguage.text(R.string.pb_explorer_more_actions,baseLabel));
             String cover=entry.directory?presentation.cover(source,entry.id):null;
             Entry photo=entry.isImage()?entry:cover==null?null:new Entry(cover,"","",false,-1,-1);
             imageRequested=photo!=null;
@@ -359,16 +359,17 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
 
         private void bindMetadata(Entry entry,String title,String name){
             String relative=showLocations && fields.contains(Field.LOCATION)?entry.relativeFolder:null;
-            String visibleLocation=relative==null?"":relative.isEmpty()?"当前文件夹":relative;
+            String visibleLocation=relative==null?"":relative.isEmpty()?AppLanguage.text(R.string.pb_explorer_current_folder):relative;
             StringJoiner details=new StringJoiner(" · ");
-            StringBuilder summary=new StringBuilder(name).append('，').append(kind(entry));
-            if(relative!=null)summary.append("，位置：").append(visibleLocation);
+            StringJoiner summary=new StringJoiner(AppLanguage.text(R.string.pb_explorer_accessibility_separator));
+            summary.add(name).add(kind(entry));
+            if(relative!=null)summary.add(AppLanguage.text(R.string.pb_explorer_announce_location,visibleLocation));
             labels.bind(fields,title,field->{
                 String value=metadata.value(field,entry,visibleLocation);
                 if(field!=Field.LOCATION && !value.isEmpty())details.add(value);
                 return value;
             });
-            if(details.length()>0)summary.append('，').append(details);
+            if(details.length()>0)summary.add(details.toString());
             itemView.setContentDescription(summary.toString());
         }
     }
@@ -385,13 +386,13 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         return dot>0 && dot<entry.name.length()-1?entry.name.substring(dot):"";
     }
     static String kind(Entry entry){
-        if(entry.directory)return "文件夹";
-        if(entry.isImage())return "图片";
-        if(entry.isVideo())return "视频";
-        if(entry.mime!=null && entry.mime.startsWith("audio/"))return "音频";
-        if("application/pdf".equals(entry.mime))return "PDF 文档";
-        if("text/plain".equals(entry.mime))return "文本文档";
-        if("application/zip".equals(entry.mime))return "压缩文件";
-        return "文件";
+        if(entry.directory)return AppLanguage.text(R.string.pb_file_kind_folder);
+        if(entry.isImage())return AppLanguage.text(R.string.pb_file_kind_image);
+        if(entry.isVideo())return AppLanguage.text(R.string.pb_file_kind_video);
+        if(entry.mime!=null && entry.mime.startsWith("audio/"))return AppLanguage.text(R.string.pb_file_kind_audio);
+        if("application/pdf".equals(entry.mime))return AppLanguage.text(R.string.pb_file_kind_pdf);
+        if("text/plain".equals(entry.mime))return AppLanguage.text(R.string.pb_file_kind_text);
+        if("application/zip".equals(entry.mime))return AppLanguage.text(R.string.pb_file_kind_archive);
+        return AppLanguage.text(R.string.pb_file_kind_file);
     }
 }

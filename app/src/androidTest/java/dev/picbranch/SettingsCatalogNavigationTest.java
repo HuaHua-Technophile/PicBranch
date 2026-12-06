@@ -51,7 +51,7 @@ public final class SettingsCatalogNavigationTest {
             screen.onActivity(host->{
                 SettingsSearchState state=new SettingsSearchState(host);
                 View root=dialog[0].getWindow().getDecorView();
-                for(Entry entry:SettingsSearchCatalog.all()){
+                for(Entry entry:new SettingsSearchCatalog().all()){
                     if(entry.panel()!=panel || entry.panelLink() || !state.available(entry))continue;
                     if(entry.mode()==Mode.GRID && !grid || entry.mode()==Mode.LIST && grid)continue;
                     String anchor=state.destination(entry,grid,state.describe(entry,grid));

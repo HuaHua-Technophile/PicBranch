@@ -1,5 +1,7 @@
 package dev.picbranch.ui;
 
+import dev.picbranch.AppLanguage;
+import dev.picbranch.R;
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
@@ -44,11 +46,12 @@ public final class PinchAlbumTest {
         try (ActivityScenario<GalleryActivity> screen = ActivityScenario.launch(launch)) {
             await(screen,"Open the first visible image",a -> {
                 RecyclerView grid = (RecyclerView)find(a.getWindow().getDecorView(),
-                    v -> "图片网格".equals(v.getContentDescription()));
+                    v -> AppLanguage.text(R.string.pb_reader_photo_grid).equals(v.getContentDescription()));
                 if (grid == null || grid.getAdapter().getItemCount() != 192) return false;
                 RecyclerView.ViewHolder first = grid.findViewHolderForAdapterPosition(0);
                 return first != null && first.itemView.getContentDescription() != null
-                    && first.itemView.getContentDescription().toString().startsWith("打开 ") && first.itemView.performClick();
+                    && !AppLanguage.text(R.string.pb_reader_load_photo).contentEquals(first.itemView.getContentDescription())
+                    && first.itemView.performClick();
             });
             verifyTouchDelivery(screen,ins);
             Rect bounds = new Rect();
@@ -74,7 +77,7 @@ public final class PinchAlbumTest {
     private static void verifyTouchDelivery(ActivityScenario<GalleryActivity> screen,Instrumentation ins) {
         await(screen,"Viewer tools ready",a -> {
             View handle=find(a.getWindow().getDecorView(),v -> v.isShown() &&
-                    "显示看图工具".contentEquals(String.valueOf(v.getContentDescription())));
+                    AppLanguage.text(R.string.pb_reader_show_tools).contentEquals(String.valueOf(v.getContentDescription())));
             if(handle!=null) handle.performClick();
             return photo(a)!=null;
         });

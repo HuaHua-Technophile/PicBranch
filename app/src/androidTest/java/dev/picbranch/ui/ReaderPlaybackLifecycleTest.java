@@ -146,7 +146,7 @@ public final class ReaderPlaybackLifecycleTest {
                 instrument.getUiAutomation().adoptShellPermissionIdentity(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED);
                 adopted=true;
             }
-            for(SystemAlbum candidate:sources.systemAlbums())if(album.equals(candidate.label)){key=candidate.key;break;}
+            for(SystemAlbum candidate:sources.systemAlbums())if(album.equals(candidate.label())){key=candidate.key;break;}
             assertNotNull("样片出现在系统相册索引中",key);
             Intent intent=new Intent(context,GalleryActivity.class).putExtra("key",key).putExtra("label",album)
                     .putExtra("openId",photo.toString()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

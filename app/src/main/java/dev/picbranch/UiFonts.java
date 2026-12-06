@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import static dev.picbranch.AppLanguage.text;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
@@ -50,25 +52,25 @@ public final class UiFonts {
         boolean installed=false;
         try {
             try(InputStream in=c.getContentResolver().openInputStream(uri);FileOutputStream out=new FileOutputStream(file)){
-                if(in==null)throw new IOException("无法打开字体文件");
+                if(in==null)throw new IOException(text(R.string.pb_settings_font_open_failed));
                 byte[] buffer=new byte[16384];int n;long total=0;
                 while((n=in.read(buffer))!=-1){
-                    if((total+=n)>LIMIT)throw new IOException("字体超过 32 MiB");
+                    if((total+=n)>LIMIT)throw new IOException(text(R.string.pb_settings_font_size_error));
                     out.write(buffer,0,n);
                 }
             }
             try(java.io.DataInputStream stream=new java.io.DataInputStream(new FileInputStream(file))){
                 int magic=stream.readInt();
                 if(magic!=0x00010000 && magic!=0x4F54544F && magic!=0x74746366 && magic!=0x74727565)
-                    throw new IOException("请选择 TTF、OTF 或 TTC 字体");
+                    throw new IOException(text(R.string.pb_settings_font_pick_formats));
             }
             Typeface parsed=new Typeface.Builder(file).build();
-            if(parsed==null)throw new IOException("无法解析字体");
+            if(parsed==null)throw new IOException(text(R.string.pb_settings_font_parse_failed));
             synchronized(UiFonts.class){
                 if(revision!=selectionRevision)return;
                 File old=custom(c);
                 if(!prefs(c).edit().putString("file",file.getName()).putString("choice","custom").commit())
-                    throw new IOException("字体未能保存");
+                    throw new IOException(text(R.string.pb_settings_font_save_error));
                 installed=true; loaded=null;
                 if(old.getName().startsWith("font-") && !old.equals(file))old.delete();
             }

@@ -1,5 +1,7 @@
 package dev.picbranch.ui;
 
+import static dev.picbranch.AppLanguage.text;
+
 import android.content.Context;
 import android.graphics.Matrix;
 import android.graphics.drawable.Drawable;
@@ -9,6 +11,7 @@ import android.view.ScaleGestureDetector;
 import android.widget.ImageView;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
+import dev.picbranch.R;
 import dev.picbranch.render.RenderOptions;
 import dev.picbranch.render.PictureSurface;
 import dev.picbranch.render.PictureFit;
@@ -126,7 +129,7 @@ final class ZoomImage extends ImageView {
         accessibleClick=listener;
         setFocusable(true);
         ViewCompat.replaceAccessibilityAction(this,AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
-                "显示或隐藏看图工具",(view,args)->performClick());
+                text(R.string.pb_reader_tools_toggle),(view,args)->performClick());
     }
     void onPageSwipe(java.util.function.IntConsumer handler){pageSwipe=handler;}
     void zoomAt(float x,float y){zoomTo(Math.abs(zoom-initialZoom)<.05f?Math.min(8,initialZoom*2.5f):initialZoom,

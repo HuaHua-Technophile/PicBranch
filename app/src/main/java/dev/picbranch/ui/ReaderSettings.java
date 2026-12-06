@@ -1,5 +1,7 @@
 package dev.picbranch.ui;
 
+import static dev.picbranch.AppLanguage.text;
+
 import dev.picbranch.Appearance;
 import dev.picbranch.UiSpacing;
 import android.app.Activity;
@@ -13,7 +15,6 @@ import android.widget.Switch;
 import android.widget.TextView;
 import dev.picbranch.R;
 import dev.picbranch.InlineChoice;
-import dev.picbranch.SettingsDefaults;
 import dev.picbranch.SettingsEditorRow;
 import dev.picbranch.SettingsIllustrations;
 import dev.picbranch.SettingsToggleRow;
@@ -43,8 +44,8 @@ public final class ReaderSettings {
     private AlertDialog open() {
         populate();
         ScrollView scroll=new ScrollView(host);scroll.addView(body);
-        AlertDialog d=Appearance.dialog(host).setTitle("阅读与导航").setView(scroll)
-                .setNeutralButton(SettingsDefaults.LABEL,null).setPositiveButton("完成",null).create();
+        AlertDialog d=Appearance.dialog(host).setTitle(text(R.string.pb_settings_reader_title)).setView(scroll)
+                .setNeutralButton(text(R.string.pb_action_reset),null).setPositiveButton(text(R.string.pb_action_done),null).create();
         d.show();
         d.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
             p.reset();populate();scroll.scrollTo(0,0);changed.run();
@@ -54,70 +55,76 @@ public final class ReaderSettings {
 
     private void populate(){
         body.removeAllViews();
-        section("翻页与显示");
-        SettingsToggleRow.add(body,newToggle("底部胶片带","film",p.film()),
-                newToggle("翻页进度条","seek",p.seek()));
+        section(text(R.string.pb_settings_page_and_display));
+        SettingsToggleRow.add(body,newToggle(text(R.string.pb_settings_bottom_filmstrip),"film",p.film()),
+                newToggle(text(R.string.pb_settings_page_progress),"seek",p.seek()));
         String[] flows={"pages","vertical","horizontal"};
-        inline("阅读排版","flow",new String[]{"分页","纵向连续滚动","横向连续滚动"},flows,p.flow(),
+        inline(text(R.string.pb_settings_reading_layout),"flow",new String[]{text(R.string.pb_settings_flow_paged),text(R.string.pb_settings_flow_vertical),text(R.string.pb_settings_flow_horizontal)},flows,p.flow(),
                 i->SettingsIllustrations.readerFlow(host,flows[i]));
-        inline("首尾翻页","boundary",new String[]{"无操作","询问是否循环","首尾循环","相邻文件夹或系统相册"},
+        inline(text(R.string.pb_settings_boundary_action),"boundary",new String[]{text(R.string.pb_settings_do_nothing),text(R.string.pb_settings_boundary_ask),text(R.string.pb_settings_boundary_wrap),text(R.string.pb_settings_boundary_adjacent)},
                 new String[]{"none","ask","wrap","folder"},p.boundary(),null);
-        inlineStrip("分页转场","transition",new String[]{"无效果","翻转","淡出","滑动"},
+        inlineStrip(text(R.string.pb_settings_page_transition),"transition",new String[]{text(R.string.pb_settings_no_transition),text(R.string.pb_settings_transition_flip),text(R.string.pb_settings_transition_fade),text(R.string.pb_settings_transition_slide)},
                 new String[]{"none","flip","fade","slide"},p.transition());
-        toggle("随机顺序翻页","random",p.random());
-        inlineStrip("随机后退","randomBack",new String[]{"也随机抽取","回看随机历史"},
+        toggle(text(R.string.pb_settings_shuffle_pages),"random",p.random());
+        inlineStrip(text(R.string.pb_settings_shuffle_back),"randomBack",new String[]{text(R.string.pb_settings_shuffle_draw_again),text(R.string.pb_settings_shuffle_history)},
                 new String[]{"draw","history"},p.text("randomBack","draw"));
-        label("回看历史时，已经看过的上一张可以按原路返回。历史开头会再随机抽取一张。",12);
-        toggle("允许阅读时自动息屏","sleep",p.flag("sleep",true));
-        section("触控");
-        String[] names={"左右翻页，中央工具","左侧前翻，其余后翻","左侧后翻，右侧前翻","上下翻页，中央工具","切换工具栏","缩放","下一张","上一张","无操作"};
+        label(text(R.string.pb_reader_keep_history_hint),12);
+        toggle(text(R.string.pb_settings_allow_sleep),"sleep",p.flag("sleep",true));
+        section(text(R.string.pb_settings_touch));
+        String[] names={text(R.string.pb_settings_tap_sides),text(R.string.pb_settings_tap_forward),text(R.string.pb_settings_tap_reverse),text(R.string.pb_settings_tap_vertical),text(R.string.pb_settings_tap_toolbar),text(R.string.pb_settings_tap_zoom),text(R.string.pb_settings_next_image),text(R.string.pb_settings_previous_image),text(R.string.pb_settings_do_nothing)};
         String[] codes={"sides","forward","reverse","vertical","tools","zoom","next","prev","none"};
-        pick("单击分区","single",names,codes,p.single());
-        pick("双击操作","double",names,codes,p.twice(),5);
-        section("幻灯片");
-        input("每张停留秒数",Integer.toString(p.seconds()),true,"应用间隔","300",field->{
+        pick(text(R.string.pb_settings_single_tap_regions),"single",names,codes,p.single());
+        pick(text(R.string.pb_settings_double_tap),"double",names,codes,p.twice(),5);
+        section(text(R.string.pb_settings_slideshow));
+        input(text(R.string.pb_settings_seconds_per_picture),Integer.toString(p.seconds()),true,text(R.string.pb_reader_apply_interval),"300",field->{
             try{
                 int seconds=Integer.parseInt(field.getText().toString().trim());
                 if(seconds<1 || seconds>300)throw new NumberFormatException();
                 p.put("seconds",seconds);changed.run();
                 return true;
             }catch(NumberFormatException e){
-                field.setError("请输入 1–300 秒");
+                field.setError(text(R.string.pb_reader_interval_error));
                 return false;
             }
         });
-        toggle("播放完毕后循环","slideLoop",p.flag("slideLoop",false));
-        toggle("显示每张播放进度","slideProgress",p.flag("slideProgress",true));
-        toggle("幻灯片遵循随机顺序","slideRandom",p.flag("slideRandom",true));
-        section("沉浸文字");
-        toggle("沉浸时显示图片信息","caption",p.caption());
+        toggle(text(R.string.pb_settings_loop_slideshow),"slideLoop",p.flag("slideLoop",false));
+        toggle(text(R.string.pb_settings_slide_progress),"slideProgress",p.flag("slideProgress",true));
+        toggle(text(R.string.pb_settings_shuffle_slideshow),"slideRandom",p.flag("slideRandom",true));
+        section(text(R.string.pb_settings_immersive_caption));
+        toggle(text(R.string.pb_settings_show_immersive_info),"caption",p.caption());
         String[] previews=new String[8];
         updateExamples(previews);
-        DialogChoice templates=choices("信息模板",previews,templateIndex(),0,i->{
+        DialogChoice templates=choices(text(R.string.pb_settings_info_template),previews,templateIndex(),0,i->{
             p.put("template",i); change();
         });
-        EditText separator=input("文件夹分隔符",p.separator(),false,"应用分隔符"," / ",field->{
+        EditText separator=input(text(R.string.pb_settings_folder_separator),p.separator(),false,text(R.string.pb_reader_apply_separator)," / ",field->{
             p.put("sep",field.getText().toString());
             updateExamples(previews);templates.select(templateIndex());change();
             return true;
         });
-        input("自定义模板",p.text("custom",ReaderCaption.PATTERNS[6]),false,"采用自定义模板","${folder}",field->{
+        input(text(R.string.pb_settings_custom_template),p.text("custom",ReaderCaption.PATTERNS[6]),false,text(R.string.pb_reader_use_custom_template),"${folder}",field->{
             p.put("sep",separator.getText().toString());p.put("custom",field.getText().toString());
             p.put("template",7);updateExamples(previews);templates.select(7);change();
             return true;
         });
-        label("可用变量  ${folder}  ${file}  ${pathname}  ${page}  ${total}  ${width}  ${height}  ${filesize}  ${sep}",12);
+        label(text(R.string.pb_reader_template_variables,
+                "${folder}  ${file}  ${pathname}  ${page}  ${total}  ${width}  ${height}  ${filesize}  ${sep}"),12);
         preview=label("",14); updatePreview();
     }
 
     private int templateIndex(){return Math.max(0,Math.min(7,p.number("template",0)));}
     private void updateExamples(String[] previews){
         String separator=p.separator();
-        for(int i=0;i<ReaderCaption.PATTERNS.length;i++)previews[i]=ReaderCaption.example(ReaderCaption.PATTERNS[i],separator);
-        previews[ReaderCaption.PATTERNS.length]="自定义";
+        for(int i=0;i<ReaderCaption.PATTERNS.length;i++)previews[i]=templateExample(ReaderCaption.PATTERNS[i],separator);
+        previews[ReaderCaption.PATTERNS.length]=text(R.string.pb_settings_custom);
     }
     private void change(){updatePreview();changed.run();}
-    private void updatePreview(){if(preview!=null)preview.setText("预览　"+ReaderCaption.example(p.template(),p.separator()));}
+    private void updatePreview(){
+        if(preview!=null)preview.setText(text(R.string.pb_reader_caption_preview,templateExample(p.template(),p.separator())));
+    }
+    private String templateExample(String template,String separator){
+        return ReaderCaption.example(template,separator,text(R.string.pb_reader_sample_folder),text(R.string.pb_reader_sample_file));
+    }
     private TextView label(String text,int sp) {
         TextView v=new TextView(host);v.setText(text);v.setTextSize(sp);v.setTextColor(Appearance.color(host,R.color.pb_text));
         v.setPadding(0,space(4),0,space(2));body.addView(v);return v;

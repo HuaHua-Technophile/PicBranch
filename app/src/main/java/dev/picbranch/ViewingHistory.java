@@ -39,7 +39,7 @@ public final class ViewingHistory {
     synchronized int clear(){return clearBetween(Long.MIN_VALUE,Long.MAX_VALUE);}
 
     synchronized int clear(LocalDate from,LocalDate through,ZoneId zone){
-        if(through.isBefore(from))throw new IllegalArgumentException("结束日期早于开始日期");
+        if(through.isBefore(from))throw new IllegalArgumentException("History end date precedes start date");
         long start=from.atStartOfDay(zone).toInstant().toEpochMilli();
         long end=through.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
         return clearBetween(start,end);

@@ -1,5 +1,11 @@
 package dev.picbranch.source;
 
+import dev.picbranch.core.LocalizedIOException;
+
+import dev.picbranch.R;
+
+import static dev.picbranch.AppLanguage.text;
+
 import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
@@ -51,14 +57,14 @@ public final class Sources {
 
     public String addLocal(Uri tree,int resultFlags) throws IOException {
         if (tree == null || !"content".equals(tree.getScheme()) || !DocumentsContract.isTreeUri(tree)) {
-            throw new IOException("请选择文件夹");
+            throw new LocalizedIOException(R.string.pb_source_require_folder);
         }
         String key = key("local", tree.toString());
         try {
             int modes=Intent.FLAG_GRANT_READ_URI_PERMISSION|(resultFlags&Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
             context.getContentResolver().takePersistableUriPermission(tree,modes);
         } catch (SecurityException | IllegalArgumentException e) {
-            throw new IOException("无法保留文件夹授权，请重新选择");
+            throw new LocalizedIOException(R.string.pb_source_persist_permission);
         }
         save(key, tree.toString());
         return key;
@@ -77,7 +83,7 @@ public final class Sources {
     public Source connect(String key) throws IOException {
         if(MediaAlbumSource.isMedia(key))return media(key);
         String record = records.getString(key, null);
-        if (record == null) throw new IOException("找不到已保存的位置");
+        if (record == null) throw new LocalizedIOException(R.string.pb_source_location_missing);
         if (key.startsWith("local.")) return new LocalSource(context.getContentResolver(), Uri.parse(record));
         SmbEndpoint endpoint = CredentialVault.unseal(key, record);
         return new SmbSource(endpoint, SmbSource.config().build());
@@ -85,16 +91,16 @@ public final class Sources {
 
     public Uri videoUri(String key,String id) throws IOException {
         if(MediaAlbumSource.isMedia(key)){
-            if(videoAccess()==LibraryAccess.NONE)throw new IOException("没有视频访问权限");
+            if(videoAccess()==LibraryAccess.NONE)throw new LocalizedIOException(R.string.pb_source_video_permission);
             return new MediaAlbumSource(context.getContentResolver(),key,true).videoUri(id);
         }
         String record=records.getString(key,null);
-        if(record==null || !key.startsWith("local."))throw new IOException("找不到视频来源");
+        if(record==null || !key.startsWith("local."))throw new LocalizedIOException(R.string.pb_source_video_missing);
         return DocumentsContract.buildDocumentUriUsingTree(Uri.parse(record),id);
     }
 
     public android.media.MediaDataSource openSmbVideo(String key,String id) throws IOException {
-        if(!key.startsWith("smb."))throw new IOException("视频来源不支持 SMB 读取");
+        if(!key.startsWith("smb."))throw new LocalizedIOException(R.string.pb_source_video_unsupported);
         SmbSource source=(SmbSource)connect(key);
         try{return source.openVideo(id);}
         catch(IOException | RuntimeException failure){
@@ -111,7 +117,7 @@ public final class Sources {
 
     /** Type for the custom album list. A document provider may hide the actual storage protocol. */
     public String importedTypeLabel(String key){
-        if(key.startsWith("smb."))return "SMB 共享";
+        if(key.startsWith("smb."))return text(R.string.pb_source_smb);
         if(!key.startsWith("local."))return null;
         String record=records.getString(key,null);
         if(record==null)return null;
@@ -120,17 +126,17 @@ public final class Sources {
         return switch(authority){
             case DAVX5_WEBDAV_AUTHORITY -> "WebDAV";
             case "com.android.externalstorage.documents", "com.android.providers.downloads.documents",
-                 "com.android.providers.media.documents" -> "本地文件夹";
+                 "com.android.providers.media.documents" -> text(R.string.pb_source_local);
             default -> null;
         };
     }
 
     public String label(String key) {
         if(MediaAlbumSource.isMedia(key)){
-            try{return media(key).label();}catch(IOException invalid){return "系统相册";}
+            try{return media(key).label();}catch(IOException invalid){return text(R.string.pb_home_system);}
         }
         String record = records.getString(key, null);
-        if (record == null) return "未知位置";
+        if (record == null) return text(R.string.pb_source_unknown);
         if (key.startsWith("local.")) {
             Uri tree=Uri.parse(record);
             String document=DocumentsContract.getTreeDocumentId(tree);
@@ -149,17 +155,17 @@ public final class Sources {
             String path = endpoint.share + (endpoint.base.isEmpty() ? "" : "/" + endpoint.base);
             return endpoint.host + (endpoint.port == 445 ? "" : ":" + endpoint.port) + "/" + path;
         } catch (IOException e) {
-            return "共享（需重新输入凭据）";
+            return text(R.string.pb_source_sign_in_again);
         }
     }
 
     /** User-facing location. Third-party document IDs and SMB credentials can contain private data. */
     public String location(String key) {
         if(MediaAlbumSource.isMedia(key)){
-            try{return media(key).displayLocation();}catch(IOException invalid){return "系统相册";}
+            try{return media(key).displayLocation();}catch(IOException invalid){return text(R.string.pb_home_system);}
         }
         String record=records.getString(key,null);
-        if(record==null)return "未知位置";
+        if(record==null)return text(R.string.pb_source_unknown);
         if(!key.startsWith("local."))return label(key);
         Uri tree=Uri.parse(record);
         if("com.android.externalstorage.documents".equals(tree.getAuthority()))
@@ -173,7 +179,7 @@ public final class Sources {
             CharSequence label=provider.loadLabel(pm);
             if(label!=null && label.length()>0)return label.toString();
         }
-        return "本地文件夹";
+        return text(R.string.pb_source_local);
     }
 
     public void forget(String key) {
@@ -196,7 +202,7 @@ public final class Sources {
     }
 
     private void save(String key, String value) throws IOException {
-        if (!records.edit().putString(key, value).commit()) throw new IOException("无法保存位置");
+        if (!records.edit().putString(key, value).commit()) throw new LocalizedIOException(R.string.pb_source_location_save);
     }
 
     public static String[] libraryPermissions() {return libraryPermissions(false);}
@@ -289,7 +295,7 @@ public final class Sources {
     public MediaAlbumSource media(String key) throws IOException {return new MediaAlbumSource(context.getContentResolver(),key);}
     public MediaAlbumSource explorerMedia(String key,boolean includeVideos) throws IOException {
         boolean videos=includeVideos && videoAccess()!=LibraryAccess.NONE;
-        if(!videos && libraryAccess()==LibraryAccess.NONE)throw new IOException("没有相册访问权限");
+        if(!videos && libraryAccess()==LibraryAccess.NONE)throw new LocalizedIOException(R.string.pb_source_album_access);
         return new MediaAlbumSource(context.getContentResolver(),key,videos);
     }
     private MediaAlbumSource mediaForItem(String key,String id)throws IOException {
@@ -297,7 +303,7 @@ public final class Sources {
         return explorerMedia(key,path.size()==4 && "video".equals(path.get(1)));
     }
     public IntentSender prepareMediaDelete(String key,String id) throws IOException {
-        if(!MediaAlbumSource.isMedia(key) || id==null)throw new IOException("不是系统相册请求");
+        if(!MediaAlbumSource.isMedia(key) || id==null)throw new LocalizedIOException(R.string.pb_source_album_required);
         return mediaForItem(key,id).prepareDelete(id);
     }
     public void deleteConfirmed(String key,String id) throws IOException {
@@ -325,11 +331,11 @@ public final class Sources {
     }
     public IntentSender deleteMediaAlbum(String key) throws IOException {
         if(Build.VERSION.SDK_INT<30 || libraryAccess()!=LibraryAccess.FULL)
-            throw new IOException("批量删除需要完整照片权限");
+            throw new LocalizedIOException(R.string.pb_source_batch_delete_permission);
         return media(key).deleteAlbum();
     }
     public void finishSystemDelete(String key,String id) throws IOException {
-        if(!MediaAlbumSource.isMedia(key))throw new IOException("不是系统相册请求");
+        if(!MediaAlbumSource.isMedia(key))throw new LocalizedIOException(R.string.pb_source_album_required);
         mediaForItem(key,id).finishDelete(id);
     }
 

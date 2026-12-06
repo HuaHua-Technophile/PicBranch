@@ -1,5 +1,7 @@
 package dev.picbranch.ui;
 
+import dev.picbranch.AppLanguage;
+import dev.picbranch.R;
 import static org.junit.Assert.*;
 import android.content.Context;
 import android.content.Intent;
@@ -69,31 +71,31 @@ public class DisplayAdjustmentTest {
                 try (ActivityScenario<GalleryActivity> screen=open(c,key)) {
                     awaitPhoto(screen,0,0); pixels(screen,0,ORIGINAL);
                     tools(screen);
-                    screen.onActivity(a -> assertTrue(text(a.getWindow().getDecorView(),"调节").performClick()));
-                    awaitUi(screen,() -> dialog(root -> text(root,"负片")!=null)!=null);
+                    screen.onActivity(a -> assertTrue(text(a.getWindow().getDecorView(),AppLanguage.text(R.string.pb_reader_adjust)).performClick()));
+                    awaitUi(screen,() -> dialog(root -> text(root,AppLanguage.text(R.string.pb_settings_invert_colors))!=null)!=null);
                     screen.onActivity(a -> {
-                        View window=dialog(root -> text(root,"负片")!=null);
-                        Switch inverse=(Switch)text(window,"负片");
+                        View window=dialog(root -> text(root,AppLanguage.text(R.string.pb_settings_invert_colors))!=null);
+                        Switch inverse=(Switch)text(window,AppLanguage.text(R.string.pb_settings_invert_colors));
                         inverse.performClick(); assertTrue(inverse.isChecked());
                     });
                     screen.recreate();
                     GalleryDeviceTest.waitFor(screen,a -> dialog(root -> {
-                        TextView control=text(root,"负片");
+                        TextView control=text(root,AppLanguage.text(R.string.pb_settings_invert_colors));
                         return control!=null && control.getContext()==a;
                     })!=null);
                     screen.onActivity(a -> {
-                        View window=dialog(root -> text(root,"负片")!=null);
-                        assertTrue("重建后的负片开关",((Switch)text(window,"负片")).isChecked());
-                        assertTrue(text(window,"完成").performClick());
+                        View window=dialog(root -> text(root,AppLanguage.text(R.string.pb_settings_invert_colors))!=null);
+                        assertTrue("重建后的负片开关",((Switch)text(window,AppLanguage.text(R.string.pb_settings_invert_colors))).isChecked());
+                        assertTrue(text(window,AppLanguage.text(R.string.pb_action_done)).performClick());
                     });
-                    awaitUi(screen,() -> dialog(root -> text(root,"负片")!=null)==null);
+                    awaitUi(screen,() -> dialog(root -> text(root,AppLanguage.text(R.string.pb_settings_invert_colors))!=null)==null);
                     pixels(screen,0,INVERSE);
-                    screen.onActivity(a -> assertTrue(description(a.getWindow().getDecorView(),"显示与旋转").performClick()));
-                    awaitUi(screen,() -> dialog(root -> text(root,"向右旋转 90°")!=null)!=null);
+                    screen.onActivity(a -> assertTrue(description(a.getWindow().getDecorView(),AppLanguage.text(R.string.pb_reader_display_and_rotate)).performClick()));
+                    awaitUi(screen,() -> dialog(root -> text(root,AppLanguage.text(R.string.pb_reader_rotate_right))!=null)!=null);
                     screen.onActivity(a -> {
-                        View window=dialog(root -> text(root,"向右旋转 90°")!=null);
+                        View window=dialog(root -> text(root,AppLanguage.text(R.string.pb_reader_rotate_right))!=null);
                         ListView menu=(ListView)find(window,v -> v instanceof ListView);
-                        for (int i=0;i<menu.getCount();i++) if ("向右旋转 90°".equals(menu.getItemAtPosition(i))) {
+                        for (int i=0;i<menu.getCount();i++) if (AppLanguage.text(R.string.pb_reader_rotate_right).equals(menu.getItemAtPosition(i))) {
                             assertTrue(menu.performItemClick(menu.getChildAt(i-menu.getFirstVisiblePosition()),
                                     i,menu.getItemIdAtPosition(i)));
                             return;
@@ -107,7 +109,7 @@ public class DisplayAdjustmentTest {
                 try (ActivityScenario<GalleryActivity> reopened=open(c,key)) {
                     awaitPhoto(reopened,0,90); pixels(reopened,0,INVERSE);
                     tools(reopened);
-                    reopened.onActivity(a -> assertTrue(text(a.getWindow().getDecorView(),"下一张").performClick()));
+                    reopened.onActivity(a -> assertTrue(text(a.getWindow().getDecorView(),AppLanguage.text(R.string.pb_settings_next_image)).performClick()));
                     awaitPhoto(reopened,1,0); pixels(reopened,1,INVERSE);
                 }
                 assertArrayEquals(original,stored.get());
@@ -145,9 +147,9 @@ public class DisplayAdjustmentTest {
     private static void tools(ActivityScenario<GalleryActivity> screen) {
         GalleryDeviceTest.waitFor(screen,a -> {
             View root=a.getWindow().getDecorView();
-            View handle=description(root,"显示看图工具");
+            View handle=description(root,AppLanguage.text(R.string.pb_reader_show_tools));
             if (handle!=null) handle.performClick();
-            return description(root,"显示与旋转")!=null;
+            return description(root,AppLanguage.text(R.string.pb_reader_display_and_rotate))!=null;
         });
     }
     private static void awaitPhoto(ActivityScenario<GalleryActivity> screen,int index,int expected) {

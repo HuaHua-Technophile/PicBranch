@@ -1,5 +1,7 @@
 package dev.picbranch.ui;
 
+import static dev.picbranch.AppLanguage.text;
+
 import android.content.Context;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -44,7 +46,7 @@ final class ReaderFilmstrip extends RecyclerView {
         layout = new LinearLayoutManager(context, HORIZONTAL, false);
         setLayoutManager(layout);
         setItemAnimator(null);
-        setContentDescription("接触印样带");
+        setContentDescription(text(R.string.pb_reader_filmstrip_a11y));
         setVisibility(GONE);
     }
 
@@ -149,8 +151,8 @@ final class ReaderFilmstrip extends RecyclerView {
         @Override public void onBindViewHolder(Frame holder, int index) {
             Entry entry = rows.get(index);
             holder.mark(index);
-            holder.itemView.setContentDescription(entry == null ? "载入第 " + (index + 1) + " 张"
-                    : "第 " + (index + 1) + " 张，" + entry.name);
+            holder.itemView.setContentDescription(entry == null ? text(R.string.pb_reader_filmstrip_loading,index+1)
+                    : text(R.string.pb_reader_filmstrip_item,index+1,entry.name));
             if (entry == null) clear(holder);
             else PhotoRequests.thumbnail(images, photo.apply(entry)).into(holder.image);
         }

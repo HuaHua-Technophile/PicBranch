@@ -1,12 +1,14 @@
 package dev.picbranch;
 
+import static dev.picbranch.AppLanguage.text;
+
 import android.content.Context;
 import dev.picbranch.render.RenderOptions;
 import dev.picbranch.ui.ReaderOptions;
 
 /** Restores application defaults and shelf order. Per-album presentation and reading records stay separate. */
 public final class SettingsDefaults {
-    public static final String LABEL="恢复默认值";
+    public static String label(){return text(R.string.pb_action_reset);}
 
     private SettingsDefaults() {}
 

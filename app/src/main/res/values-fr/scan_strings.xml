@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_scan_read_index">Indice de lecture…</string>
+    <string name="pb_scan_complete">Analyse terminée</string>
+    <string name="pb_scan_cancelling">Annulation de la numérisation…</string>
+    <string name="pb_scan_running">Numérisation…</string>
+    <string name="pb_scan_incomplete">Scan incomplet. Vérifiez la connexion ou les autorisations, puis actualisez.</string>
+    <string name="pb_scan_index_error">Impossible de lire l\'index local.</string>
+    <string name="pb_scan_cancelled">Scan annulé. Les résultats peuvent être incomplets.</string>
+    <string name="pb_scan_reading_capture">Lecture des dates de capture…</string>
+    <string name="pb_scan_capture_partial">Dossier analysé. Certaines dates de capture ne sont pas disponibles.</string>
+    <string name="pb_scan_deleted_partial">Photo supprimée. L\'index est encore incomplet.</string>
+    <string name="pb_scan_cleared">Index de l\'application effacé</string>
+</resources>

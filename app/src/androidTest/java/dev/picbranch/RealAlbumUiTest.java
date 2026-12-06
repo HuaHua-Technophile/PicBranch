@@ -73,7 +73,7 @@ public final class RealAlbumUiTest {
         try (ActivityScenario<GalleryActivity> screen = ActivityScenario.launch(launch)) {
             await(screen, "真实相册完整扫描", a -> {
                 Catalog.State s = app.catalog().state(key);
-                return s != null && !s.scanning && s.status.equals("扫描完成") && s.count == 192;
+                return s != null && !s.scanning && s.statusId==R.string.pb_scan_complete && s.count == 192;
             });
             String prefix = local ? FixtureGrantTest.ID + "/" : "";
             int first = app.catalog().position(key, prefix + "a/同名.jpg");

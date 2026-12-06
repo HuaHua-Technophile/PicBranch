@@ -1,5 +1,7 @@
 package dev.picbranch.ui;
 
+import static dev.picbranch.AppLanguage.text;
+
 import android.content.Context;
 import android.view.Gravity;
 import android.view.View;
@@ -28,7 +30,7 @@ final class ReaderImageFeedback extends FrameLayout {
         super(context);
         this.retry=retry;
         loading=new TextView(context);
-        loading.setText("正在读取图片…");
+        loading.setText(text(R.string.pb_reader_photo_loading));
         loading.setTextSize(14);
         loading.setTextColor(Appearance.color(context,R.color.pb_text));
         loading.setGravity(Gravity.CENTER);

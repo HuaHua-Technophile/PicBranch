@@ -1,5 +1,7 @@
 package dev.picbranch.ui;
 
+import dev.picbranch.AppLanguage;
+import dev.picbranch.R;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -115,7 +117,7 @@ public final class ReaderNavigationTest {
             if(pager.isShown()){
                 if(pager.getCurrentItem()!=m.position)return false;
                 list=(RecyclerView)pager.getChildAt(0);
-            }else list=(RecyclerView)label(a,"连续阅读");
+            }else list=(RecyclerView)label(a,AppLanguage.text(R.string.pb_reader_continuous_a11y));
             if(list==null)return false;
             RecyclerView.ViewHolder holder=list.findViewHolderForAdapterPosition(m.position);
             return holder!=null && holder.itemView.getGlobalVisibleRect(new android.graphics.Rect()) &&
@@ -127,7 +129,7 @@ public final class ReaderNavigationTest {
             if(!a.hasWindowFocus())return false;
             View target=label(a,label);
             if(target!=null)return target.performClick();
-            View handle=label(a,"显示看图工具");
+            View handle=label(a,AppLanguage.text(R.string.pb_reader_show_tools));
             if(handle!=null)handle.performClick();
             return false;
         });
@@ -152,21 +154,21 @@ public final class ReaderNavigationTest {
         prefs.setFit("cover");
         try(ActivityScenario<GalleryActivity> screen=open("A0")){
             assertMark(screen,"A0");
-            press(screen,"显示与旋转");dialogEntry(screen,"默认缩放");
-            assertZoomOptions(screen,"填满并裁切");
+            press(screen,AppLanguage.text(R.string.pb_reader_display_and_rotate));dialogEntry(screen,AppLanguage.text(R.string.pb_settings_default_zoom));
+            assertZoomOptions(screen,AppLanguage.text(R.string.pb_settings_zoom_fill));
             screen.recreate();
-            assertZoomOptions(screen,"填满并裁切");
-            pressZoomButton(screen,android.R.id.button2,"取消");
+            assertZoomOptions(screen,AppLanguage.text(R.string.pb_settings_zoom_fill));
+            pressZoomButton(screen,android.R.id.button2,AppLanguage.text(R.string.pb_action_cancel));
             waitFor(screen,a->zoomOptions()==null);
             assertEquals("cover",prefs.fit());
             assertMark(screen,"A0");
 
-            press(screen,"显示与旋转");dialogEntry(screen,"默认缩放");
-            dialogEntry(screen,"高度占满");
+            press(screen,AppLanguage.text(R.string.pb_reader_display_and_rotate));dialogEntry(screen,AppLanguage.text(R.string.pb_settings_default_zoom));
+            dialogEntry(screen,AppLanguage.text(R.string.pb_settings_zoom_height));
             waitFor(screen,a->zoomOptions()==null && "height".equals(prefs.fit()));
-            press(screen,"显示与旋转");dialogEntry(screen,"默认缩放");
-            assertZoomOptions(screen,"高度占满");
-            pressZoomButton(screen,android.R.id.button3,SettingsDefaults.LABEL);
+            press(screen,AppLanguage.text(R.string.pb_reader_display_and_rotate));dialogEntry(screen,AppLanguage.text(R.string.pb_settings_default_zoom));
+            assertZoomOptions(screen,AppLanguage.text(R.string.pb_settings_zoom_height));
+            pressZoomButton(screen,android.R.id.button3,SettingsDefaults.label());
             waitFor(screen,a->zoomOptions()==null && "contain".equals(prefs.fit()));
             assertMark(screen,"A0");
         }finally{prefs.setFit(previousFit);}
@@ -175,7 +177,7 @@ public final class ReaderNavigationTest {
     private static ListView zoomOptions(){
         for(View window:WindowInspector.getGlobalWindowViews()){
             View match=find(window,v->v instanceof ListView list && list.isShown() && list.getCount()==5
-                    && "适应图".equals(list.getItemAtPosition(0)));
+                    && AppLanguage.text(R.string.pb_settings_zoom_fit).equals(list.getItemAtPosition(0)));
             if(match instanceof ListView list)return list;
         }
         return null;
@@ -201,7 +203,8 @@ public final class ReaderNavigationTest {
     @Test public void directFolderReadingKeepsItsRangeAndBookmarkAfterRecreation(){
         marks.record(key,"root-photo",0,2,null,true);
         ReadingProgress.Mark root=marks.get(key);
-        assertTrue(root.direct);assertNull(root.folder);assertEquals("1/2张",root.label(33));
+        assertTrue(root.direct);assertNull(root.folder);
+        assertEquals(AppLanguage.text(R.string.pb_reading_progress,1,2),root.label(33));
         marks.record(key,"root-photo",0,2);
         assertFalse(marks.get(key).direct);
         options.put("boundary","wrap");
@@ -210,7 +213,7 @@ public final class ReaderNavigationTest {
         String first=photos.get(0).id,last=photos.get(photos.size()-1).id;
         try(ActivityScenario<GalleryActivity> screen=open(last,"A",true)){
             assertDirectMark(screen,last,photos.size()-1);
-            press(screen,"下一张");
+            press(screen,AppLanguage.text(R.string.pb_settings_next_image));
             assertDirectMark(screen,first,0);
             screen.recreate();
             assertDirectMark(screen,first,0);
@@ -235,17 +238,17 @@ public final class ReaderNavigationTest {
             assertMark(screen,first);
             screen.onActivity(a->{
                 GalleryDeviceTest.pager(a).setOffscreenPageLimit(1);
-                assertTrue(label(a,"显示看图工具").performClick());
+                assertTrue(label(a,AppLanguage.text(R.string.pb_reader_show_tools)).performClick());
             });
             waitFor(screen,a->{
                 ViewPager2 pager=GalleryDeviceTest.pager(a);
                 RecyclerView list=(RecyclerView)pager.getChildAt(0);
                 RecyclerView.ViewHolder cached=list.findViewHolderForAdapterPosition(1);
-                View next=label(a,"下一张");
+                View next=label(a,AppLanguage.text(R.string.pb_settings_next_image));
                 return pager.getCurrentItem()==0 && next!=null && next.isEnabled() && cached!=null
                         && find(cached.itemView,v->v instanceof ZoomImage photo && photo.getDrawable()!=null)!=null;
             });
-            screen.onActivity(a->assertTrue(label(a,"下一张").performClick()));
+            screen.onActivity(a->assertTrue(label(a,AppLanguage.text(R.string.pb_settings_next_image)).performClick()));
             assertMark(screen,second);
         }
     }
@@ -255,7 +258,7 @@ public final class ReaderNavigationTest {
         assertEquals("draw",options.text("randomBack","draw"));
         try(ActivityScenario<GalleryActivity> s=open("A0")){
             assertMark(s,"A0");java.util.Set<String> visited=new java.util.HashSet<>();visited.add("A0");
-            for(String direction:new String[]{"上一张","下一张","上一张","下一张","上一张"}){
+            for(String direction:new String[]{AppLanguage.text(R.string.pb_settings_previous_image),AppLanguage.text(R.string.pb_settings_next_image),AppLanguage.text(R.string.pb_settings_previous_image),AppLanguage.text(R.string.pb_settings_next_image),AppLanguage.text(R.string.pb_settings_previous_image)}){
                 String before=marks.get(key).id;press(s,direction);
                 waitFor(s,a->{ReadingProgress.Mark m=marks.get(key);return m!=null && !before.equals(m.id);});
                 String after=marks.get(key).id;assertTrue("抽到本轮已见图片",visited.add(after));assertMark(s,after);
@@ -263,42 +266,42 @@ public final class ReaderNavigationTest {
         }
         options.put("randomBack","history");
         try(ActivityScenario<GalleryActivity> s=open("A0")){
-            assertMark(s,"A0");press(s,"上一张");
+            assertMark(s,"A0");press(s,AppLanguage.text(R.string.pb_settings_previous_image));
             waitFor(s,a->{ReadingProgress.Mark m=marks.get(key);return m!=null&&!m.id.equals("A0");});
             String earlier=marks.get(key).id;assertMark(s,earlier);
-            press(s,"下一张");assertMark(s,"A0");press(s,"上一张");assertMark(s,earlier);
+            press(s,AppLanguage.text(R.string.pb_settings_next_image));assertMark(s,"A0");press(s,AppLanguage.text(R.string.pb_settings_previous_image));assertMark(s,earlier);
         }
     }
     @Test public void folderHistoryLoopAndTimedSequentialSlide(){
         options.put("boundary","folder");
         try(ActivityScenario<GalleryActivity> s=open("A15")){
             assertMark(s,"A15");
-            press(s,"显示看图工具");
-            waitFor(s,a->label(a,"接触印样带")!=null && label(a,"图片进度")!=null);
-            press(s,"下一张");assertMark(s,"A16"); // appended at slot 32
-            press(s,"下一张");assertMark(s,"B0");  // real next directory, not slot+1
-            press(s,"上一张");assertMark(s,"A16");
-            settings(s,()->options.put("boundary","wrap"));press(s,"下一张");assertMark(s,"A0");
-            press(s,"上一张");assertMark(s,"A16");
+            press(s,AppLanguage.text(R.string.pb_reader_show_tools));
+            waitFor(s,a->label(a,AppLanguage.text(R.string.pb_reader_filmstrip_a11y))!=null && label(a,AppLanguage.text(R.string.pb_reader_photo_progress))!=null);
+            press(s,AppLanguage.text(R.string.pb_settings_next_image));assertMark(s,"A16"); // appended at slot 32
+            press(s,AppLanguage.text(R.string.pb_settings_next_image));assertMark(s,"B0");  // real next directory, not slot+1
+            press(s,AppLanguage.text(R.string.pb_settings_previous_image));assertMark(s,"A16");
+            settings(s,()->options.put("boundary","wrap"));press(s,AppLanguage.text(R.string.pb_settings_next_image));assertMark(s,"A0");
+            press(s,AppLanguage.text(R.string.pb_settings_previous_image));assertMark(s,"A16");
             settings(s,()->{options.put("random",true);options.put("randomBack","history");});
-            press(s,"下一张");
+            press(s,AppLanguage.text(R.string.pb_settings_next_image));
             waitFor(s,a->{ReadingProgress.Mark m=marks.get(key);return m!=null&&!m.id.equals("A16");});
             String chosen=marks.get(key).id;
-            press(s,"上一张");assertMark(s,"A16");
-            press(s,"下一张");assertMark(s,chosen);
+            press(s,AppLanguage.text(R.string.pb_settings_previous_image));assertMark(s,"A16");
+            press(s,AppLanguage.text(R.string.pb_settings_next_image));assertMark(s,chosen);
             settings(s,()->{options.put("slideRandom",false);options.put("slideLoop",true);});
             int ordinal=marks.get(key).position, next=(ordinal+1)%33;
             String expected=index.page(key,next,1).get(0).id;
-            press(s,"显示与旋转");dialogEntry(s,"播放幻灯片");assertMark(s,expected);
+            press(s,AppLanguage.text(R.string.pb_reader_display_and_rotate));dialogEntry(s,AppLanguage.text(R.string.pb_reader_play_slideshow));assertMark(s,expected);
             waitFor(s,a->{
-                View bar=label(a,"幻灯片播放进度"),seek=label(a,"图片进度");
+                View bar=label(a,AppLanguage.text(R.string.pb_reader_slideshow_progress)),seek=label(a,AppLanguage.text(R.string.pb_reader_photo_progress));
                 if(bar==null || seek==null || !bar.isLaidOut())return false;
                 View chrome=(View)seek.getParent();
                 int[] playbackAt=new int[2],controlsAt=new int[2];
                 bar.getLocationInWindow(playbackAt);chrome.getLocationInWindow(controlsAt);
                 return playbackAt[1]+bar.getHeight()<=controlsAt[1]+1;
             });
-            press(s,"显示与旋转");dialogEntry(s,"暂停幻灯片");
+            press(s,AppLanguage.text(R.string.pb_reader_display_and_rotate));dialogEntry(s,AppLanguage.text(R.string.pb_reader_pause_slideshow));
             String stopped=marks.get(key).id;SystemClock.sleep(1150);
             assertEquals(stopped,marks.get(key).id);
         }
@@ -311,7 +314,7 @@ public final class ReaderNavigationTest {
                 settings(s,()->options.put("flow",axis));
                 boolean horizontal=axis.equals("horizontal");
                 waitFor(s,a->{
-                    RecyclerView r=(RecyclerView)label(a,"连续阅读");
+                    RecyclerView r=(RecyclerView)label(a,AppLanguage.text(R.string.pb_reader_continuous_a11y));
                     if(r==null || r.isLayoutRequested() || GalleryDeviceTest.pager(a).isShown())return false;
                     LinearLayoutManager lm=(LinearLayoutManager)r.getLayoutManager();
                     View row=lm.findViewByPosition(lm.findFirstVisibleItemPosition());
@@ -322,7 +325,7 @@ public final class ReaderNavigationTest {
                 });
                 s.onActivity(a->{
                     assertNull("分页阅读器不得持有隐藏大图",GalleryDeviceTest.pager(a).getAdapter());
-                    RecyclerView r=(RecyclerView)label(a,"连续阅读");
+                    RecyclerView r=(RecyclerView)label(a,AppLanguage.text(R.string.pb_reader_continuous_a11y));
                     LinearLayoutManager lm=(LinearLayoutManager)r.getLayoutManager();
                     View row=lm.findViewByPosition(lm.findFirstVisibleItemPosition());
                     assertNotNull(row);
@@ -334,7 +337,7 @@ public final class ReaderNavigationTest {
                     r.scrollBy(horizontal?delta:0,horizontal?0:delta);
                 });
                 waitFor(s,a->{
-                    RecyclerView r=(RecyclerView)label(a,"连续阅读");
+                    RecyclerView r=(RecyclerView)label(a,AppLanguage.text(R.string.pb_reader_continuous_a11y));
                     LinearLayoutManager lm=(LinearLayoutManager)r.getLayoutManager();
                     int first=lm.findFirstVisibleItemPosition();View row=lm.findViewByPosition(first);
                     ReadingProgress.Mark saved=marks.get(key);
@@ -349,7 +352,7 @@ public final class ReaderNavigationTest {
             waitFor(s,a->GalleryDeviceTest.pager(a).isShown() && GalleryDeviceTest.pager(a).getAdapter()!=null);
             assertMark(s,before.id);
             s.onActivity(a->{
-                RecyclerView hidden=(RecyclerView)find(a.getWindow().getDecorView(),v->"连续阅读".equals(v.getContentDescription()));
+                RecyclerView hidden=(RecyclerView)find(a.getWindow().getDecorView(),v->AppLanguage.text(R.string.pb_reader_continuous_a11y).equals(v.getContentDescription()));
                 assertNull("隐藏长卷未释放大图",hidden.getAdapter());a.onBackPressed();
             });
             waitFor(s,a->GalleryDeviceTest.pager(a).getAdapter()==null && !GalleryDeviceTest.pager(a).isShown());

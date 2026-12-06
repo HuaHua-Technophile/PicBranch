@@ -1,5 +1,7 @@
 package dev.picbranch.render;
 
+import static dev.picbranch.AppLanguage.text;
+
 import dev.picbranch.Appearance;
 import android.app.Activity;
 import android.graphics.Canvas;
@@ -30,9 +32,10 @@ import java.util.function.Supplier;
 /** Selectable examples share the backdrop renderer and the same foreground photograph. */
 public final class BackgroundChoices extends LinearLayout {
     private enum Choice {
-        CUSTOM("custom","自定义"), AUTO("auto","自动取色"), BLUR("blur","模糊"), TRANSPARENT("transparent","透出背景");
-        final String mode,label;
-        Choice(String mode,String label){this.mode=mode;this.label=label;}
+        CUSTOM("custom",R.string.pb_settings_custom), AUTO("auto",R.string.pb_settings_sample_colors), BLUR("blur",R.string.pb_settings_blur), TRANSPARENT("transparent",R.string.pb_settings_show_app_background);
+        final String mode;
+        final int labelId;
+        Choice(String mode,int labelId){this.mode=mode;this.labelId=labelId;}
     }
     private final Activity activity;
     private final Supplier<String> current;
@@ -60,7 +63,7 @@ public final class BackgroundChoices extends LinearLayout {
         LinearLayout heading=new LinearLayout(a);heading.setGravity(Gravity.CENTER_VERTICAL);
         TextView title=new TextView(a);title.setText(caption);title.setTextSize(16);title.setTextColor(Appearance.color(a,R.color.pb_text));
         heading.addView(title,new LayoutParams(0,-2,1));
-        Button reset=new Button(a,null,android.R.attr.borderlessButtonStyle);reset.setText("跟随主题");
+        Button reset=new Button(a,null,android.R.attr.borderlessButtonStyle);reset.setText(text(R.string.pb_settings_use_theme));
         reset.setTextColor(Appearance.color(a,R.color.pb_accent));reset.setOnClickListener(v->choose("theme"));heading.addView(reset);
         addView(heading);
         LinearLayout row=new LinearLayout(a);addView(row,-1,-2);
@@ -69,7 +72,7 @@ public final class BackgroundChoices extends LinearLayout {
             Choice choice=this.choices.get(i);
             LinearLayout card=new LinearLayout(a);cards[i]=card;card.setOrientation(VERTICAL);
             int padding=spacing.px(a,4);card.setPadding(padding,padding,padding,padding);card.setFocusable(true);
-            card.setContentDescription(caption+"，"+choice.label);card.setOnClickListener(v->choose(choice.mode));
+            card.setContentDescription(caption+" · "+text(choice.labelId));card.setOnClickListener(v->choose(choice.mode));
             LayoutParams cell=new LayoutParams(0,-2,1);cell.setMarginEnd(i+1<this.choices.size()?spacing.px(a,6):0);row.addView(card,cell);
             Sample sample=new Sample(a,choice.mode,color);
             samples[i]=sample;
@@ -83,16 +86,16 @@ public final class BackgroundChoices extends LinearLayout {
                 showWallpaper.accept(wallpaper);
                 card.addView(layers,-1,dp(90));
             }else card.addView(sample,-1,dp(90));
-            TextView name=new TextView(a);name.setText(choice.label);name.setTextSize(13);
+            TextView name=new TextView(a);name.setText(text(choice.labelId));name.setTextSize(13);
             name.setMinHeight(dp(30));name.setMaxLines(2);
             name.setTextColor(Appearance.color(a,R.color.pb_text));name.setGravity(Gravity.CENTER);card.addView(name,-1,-2);
         }
         hex=new EditText(a);hex.setSingleLine();hex.setSelectAllOnFocus(true);
-        hex.setContentDescription("RGB 颜色");hex.setText(String.format(Locale.ROOT,"#%06X",color.getAsInt()&0xffffff));
-        colorRow=new SettingsEditorRow(hex,"自定义颜色","应用自定义颜色","#FFFFFF",field->{
+        hex.setContentDescription(text(R.string.pb_settings_rgb_color));hex.setText(String.format(Locale.ROOT,"#%06X",color.getAsInt()&0xffffff));
+        colorRow=new SettingsEditorRow(hex,text(R.string.pb_settings_custom_color),text(R.string.pb_settings_apply_custom_color),"#FFFFFF",field->{
             String input=field.getText().toString().trim();
             if(!input.matches("#?[0-9a-fA-F]{6}")){
-                field.setError("请输入六位 RGB 颜色");
+                field.setError(text(R.string.pb_settings_invalid_rgb_color));
                 return false;
             }
             setColor.accept(Color.parseColor(input.startsWith("#")?input:"#"+input));

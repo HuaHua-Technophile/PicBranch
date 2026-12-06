@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import static dev.picbranch.AppLanguage.text;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
@@ -52,8 +54,8 @@ public final class DialogChoice extends Button {
 
     public static AlertDialog create(Activity host,String title,String[] labels,int selected,int defaultIndex,
                                      IntConsumer choose,IntFunction<Drawable> previews){
-        AlertDialog.Builder builder=Appearance.dialog(host).setTitle(title).setNegativeButton("取消",null)
-                .setNeutralButton(SettingsDefaults.LABEL,(dialog,button)->choose.accept(defaultIndex));
+        AlertDialog.Builder builder=Appearance.dialog(host).setTitle(title).setNegativeButton(text(R.string.pb_action_cancel),null)
+                .setNeutralButton(SettingsDefaults.label(),(dialog,button)->choose.accept(defaultIndex));
         return options(builder,labels,selected,(dialog,next)->{
             dialog.dismiss();
             choose.accept(next);

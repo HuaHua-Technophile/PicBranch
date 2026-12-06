@@ -333,7 +333,7 @@ public final class SettingsSearchDeviceTest {
 
     @Test public void explorerDraftReopensFromSettingsAndSearchWithoutPublishing()throws Exception{
         DeviceUi.foreground();
-        String title=ExplorerDisplayOptions.TITLE;
+        String title=ExplorerDisplayOptions.title();
         boolean[] savedVideos={false};
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
             screen.onActivity(a->{

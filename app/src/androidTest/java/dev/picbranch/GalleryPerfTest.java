@@ -134,7 +134,7 @@ public class GalleryPerfTest {
         long priorRevision=prior==null ? -1 : prior.revision;
         Runnable observe=() -> {
             Catalog.State s=app.catalog().state(key);
-            if(start.get()!=0 && s!=null && s.revision!=priorRevision && !s.scanning && s.status.equals("扫描完成"))
+            if(start.get()!=0 && s!=null && s.revision!=priorRevision && !s.scanning && s.statusId==R.string.pb_scan_complete)
                 complete.compareAndSet(0,Math.max(1,now()-start.get()));
         };
         Application.ActivityLifecycleCallbacks lifecycle=new Application.ActivityLifecycleCallbacks() {
@@ -160,7 +160,7 @@ public class GalleryPerfTest {
             while (first.get()==0 || complete.get()==0) {
                 if (now() > deadline) {
                     Catalog.State s=app.catalog().state(key);
-                    fail("thumbnail="+first.get()+" state="+(s==null ? "null" : s.status+" "+s.count));
+                    fail("thumbnail="+first.get()+" state="+(s==null ? "null" : s.status()+" "+s.count));
                 }
                 SystemClock.sleep(8);
             }

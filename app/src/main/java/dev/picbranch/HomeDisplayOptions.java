@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import static dev.picbranch.AppLanguage.text;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.graphics.Typeface;
@@ -14,12 +16,13 @@ import java.util.EnumMap;
 import java.util.List;
 
 final class HomeDisplayOptions {
-    private static final List<LibraryShelf.Album> SAMPLES=List.of(
-            new LibraryShelf.Album("preview","山海画册 · 冬日海岸","海岸 / 冬季",12,null,0),
-            new LibraryShelf.Album("shore","沿海公路","海岸 / 日落",8,null,0),
-            new LibraryShelf.Album("tides","潮汐记录","海岸 / 潮间带",18,null,0),
-            new LibraryShelf.Album("beach","海边散步","海岸 / 沙滩",6,null,0));
+    private static List<LibraryShelf.Album> sampleAlbums(){return List.of(
+            new LibraryShelf.Album("preview",text(R.string.pb_settings_sample_orbit_coast),text(R.string.pb_settings_sample_path_orbit_coast),12,null,0),
+            new LibraryShelf.Album("shore",text(R.string.pb_settings_sample_namib),text(R.string.pb_settings_sample_path_namib),8,null,0),
+            new LibraryShelf.Album("tides",text(R.string.pb_settings_sample_malaspina),text(R.string.pb_settings_sample_path_malaspina),18,null,0),
+            new LibraryShelf.Album("beach",text(R.string.pb_settings_sample_atlantic),text(R.string.pb_settings_sample_path_atlantic),6,null,0));}
     private static final ReadingProgress.Mark SAMPLE_PROGRESS=new ReadingProgress.Mark("preview",4,12,null,false);
+    private final List<LibraryShelf.Album> demoAlbums=sampleAlbums();
     private final Activity host;
     private final Prefs prefs;
     private final Runnable changed;
@@ -54,8 +57,8 @@ final class HomeDisplayOptions {
             changed.run();
         });
         rebuild();
-        AlertDialog dialog=Appearance.dialog(host).setTitle("首页显示").setView(panel)
-                .setNeutralButton(SettingsDefaults.LABEL,null).setPositiveButton("完成",null).show();
+        AlertDialog dialog=Appearance.dialog(host).setTitle(text(R.string.pb_settings_home_display)).setView(panel)
+                .setNeutralButton(SettingsDefaults.label(),null).setPositiveButton(text(R.string.pb_action_done),null).show();
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
             prefs.resetHomeDisplay();
             grid="albums".equals(prefs.home());
@@ -81,18 +84,18 @@ final class HomeDisplayOptions {
             DisplayChoiceRow.columns(body,prefs.homeColumns(),count->{prefs.setHomeColumns(count);update();});
             DisplayChoiceRow.ratios(body,prefs.homeShape(),ratio->{prefs.setHomeShape(ratio);update();});
             DisplayChoiceRow.spacing(body,prefs.homeThumbnailSpacing(),value->{prefs.setHomeThumbnailSpacing(value);update();});
-            DisplayChoiceRow.heading(body,"封面显示方式",R.drawable.ic_home_photos);
-            BackgroundChoices fill=new BackgroundChoices(host,"留白填充",prefs::homeBackdrop,prefs::setHomeBackdrop,
+            DisplayChoiceRow.heading(body,text(R.string.pb_settings_cover_fit),R.drawable.ic_home_photos);
+            BackgroundChoices fill=new BackgroundChoices(host,text(R.string.pb_settings_cover_fill),prefs::homeBackdrop,prefs::setHomeBackdrop,
                     prefs::homeBackdropColor,prefs::setHomeBackdropColor,App.get(host).homeBackground()::show,this::update);
             fill.setVisibility(prefs.homeCrop()?View.GONE:View.VISIBLE);
-            DisplayChoiceRow.add(body,new String[]{"等比填满，裁剪边缘","等比完整显示，不裁剪"},prefs.homeCrop()?0:1,
+            DisplayChoiceRow.add(body,new String[]{text(R.string.pb_settings_cover_crop_long),text(R.string.pb_settings_cover_fit_inside_long)},prefs.homeCrop()?0:1,
                     i->DisplayChoiceRow.photoFit(host,i==0),i->{
                         prefs.setHomeCrop(i==0);
                         fill.setVisibility(i==0?View.GONE:View.VISIBLE);
                         update();
                     });
             body.addView(fill,-1,-2);
-        }else DisplayChoiceRow.density(body,"列表显示密度",prefs.homeDensity(),density->{prefs.setHomeDensity(density);update();});
+        }else DisplayChoiceRow.density(body,text(R.string.pb_settings_list_density),prefs.homeDensity(),density->{prefs.setHomeDensity(density);update();});
 
         DisplayModePanel.typography(body,prefs.homeFonts().forMode(grid),size->{
             prefs.setHomeFonts(grid,new DisplayFonts.Size(size,prefs.homeFonts().forMode(grid).detail()));
@@ -101,8 +104,8 @@ final class HomeDisplayOptions {
             prefs.setHomeFonts(grid,new DisplayFonts.Size(prefs.homeFonts().forMode(grid).title(),size));
             update();
         });
-        DisplayChoiceRow.heading(body,"画册展示字段",R.drawable.ic_home_list);
-        TextView hint=text("勾选需要显示的字段，按住右侧手柄拖动排序。",R.color.pb_secondary);
+        DisplayChoiceRow.heading(body,text(R.string.pb_settings_album_fields),R.drawable.ic_home_list);
+        TextView hint=labelView(text(R.string.pb_settings_reorder_hint),R.color.pb_secondary);
         hint.setTextSize(12);
         body.addView(hint);
         return new HomeFieldOptions(host,body,prefs,grid,this::update,UiSpacing.pxFor(host,DisplayChoiceRow.HORIZONTAL_INSET_DP));
@@ -153,7 +156,7 @@ final class HomeDisplayOptions {
 
         private TextView newLabel(HomeField field){
             boolean title=field==HomeField.NAME;
-            TextView label=grid && title?new ThumbnailTitle(host):text("",title?R.color.pb_text:R.color.pb_secondary);
+            TextView label=grid && title?new ThumbnailTitle(host):labelView("",title?R.color.pb_text:R.color.pb_secondary);
             if(!(label instanceof ThumbnailTitle)){label.setMaxLines(1);label.setEllipsize(TextUtils.TruncateAt.END);}
             if(title)label.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
             if(grid)Appearance.thumbnailLabel(label);
@@ -163,18 +166,18 @@ final class HomeDisplayOptions {
 
     private String sampleText(HomeField field,int index){
         if((field!=HomeField.COUNT && !prefs.homeShows(field)) || (field==HomeField.SOURCE && !customPreview))return null;
-        LibraryShelf.Album album=SAMPLES.get(index);
+        LibraryShelf.Album album=demoAlbums.get(index);
         return switch(field){
             case NAME -> album.title();
             case COUNT -> album.countOrProgressLabel(prefs.homeShowCount(),prefs.homeShowLast(),index==0?SAMPLE_PROGRESS:null);
             case LOCATION -> album.location;
-            case SOURCE -> "本地文件夹";
-            case RECENT -> "最新影像 "+DisplayDates.date(host).format(new Date(1796119200000L));
-            case MODIFIED -> "修改 "+DisplayDates.date(host).format(new Date(1796205600000L));
+            case SOURCE -> text(R.string.pb_settings_local_folder);
+            case RECENT -> text(R.string.pb_settings_sample_latest,DisplayDates.date(host).format(new Date(1796119200000L)));
+            case MODIFIED -> text(R.string.pb_settings_sample_modified,DisplayDates.date(host).format(new Date(1796205600000L)));
         };
     }
 
-    private TextView text(String value,int color){
+    private TextView labelView(String value,int color){
         TextView label=new TextView(host);
         label.setText(value);label.setTextColor(Appearance.color(host,color));
         return label;

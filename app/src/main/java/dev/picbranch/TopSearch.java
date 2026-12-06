@@ -32,7 +32,7 @@ final class TopSearch extends LinearLayout {
         int target=dp(ChromeIconButton.TARGET_DP);
         setMinimumHeight(target);
         setVisibility(GONE);
-        addView(button(R.drawable.ic_explorer_back,"关闭搜索",onClose),target,target);
+        addView(button(R.drawable.ic_explorer_back,AppLanguage.text(R.string.pb_search_close),onClose),target,target);
 
         input=new EditText(context){
             @Override public boolean onKeyPreIme(int keyCode,KeyEvent event){
@@ -55,7 +55,7 @@ final class TopSearch extends LinearLayout {
         input.setImeOptions(EditorInfo.IME_ACTION_SEARCH|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         addView(input,new LayoutParams(0,target,1));
 
-        clear=button(R.drawable.ic_explorer_close,"清除搜索",()->input.setText(""));
+        clear=button(R.drawable.ic_explorer_close,AppLanguage.text(R.string.pb_search_clear),()->input.setText(""));
         clear.setVisibility(INVISIBLE);
         addView(clear,target,target);
 

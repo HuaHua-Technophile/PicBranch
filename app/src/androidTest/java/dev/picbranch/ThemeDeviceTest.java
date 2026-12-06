@@ -295,7 +295,7 @@ public final class ThemeDeviceTest {
             Context normal=context.createConfigurationContext(standard);
             LinearLayout normalCard=new LinearLayout(normal);
             normalCard.setOrientation(LinearLayout.VERTICAL);
-            RadioGroup normalGroup=InlineChoice.addHorizontal(normalCard,"主题",Appearance.MODE_NAMES,0,
+            RadioGroup normalGroup=InlineChoice.addHorizontal(normalCard,"主题",Appearance.modeNames(),0,
                     i->normal.getDrawable(R.drawable.ic_theme_system),null);
             View normalStrip=(View)normalGroup.getParent();
             View normalViewport=(View)normalStrip.getParent();
@@ -308,7 +308,7 @@ public final class ThemeDeviceTest {
             LinearLayout body=new LinearLayout(enlarged);
             body.setOrientation(LinearLayout.VERTICAL);
             int[] chosen={-1};
-            RadioGroup group=InlineChoice.addHorizontal(body,"主题",Appearance.MODE_NAMES,3,
+            RadioGroup group=InlineChoice.addHorizontal(body,"主题",Appearance.modeNames(),3,
                     i->enlarged.getDrawable(R.drawable.ic_theme_system),i->chosen[0]=i);
             LinearLayout strip=(LinearLayout)group.getParent();
             HorizontalScrollView scroll=(HorizontalScrollView)strip.getParent();
@@ -352,7 +352,7 @@ public final class ThemeDeviceTest {
             LinearLayout body=new LinearLayout(enlarged);
             body.setOrientation(LinearLayout.VERTICAL);
             int[] chosen={-1};
-            RadioGroup group=InlineChoice.add(body,"主题色",Appearance.ACCENT_NAMES,0,i->chosen[0]=i);
+            RadioGroup group=InlineChoice.add(body,"主题色",Appearance.accentNames(),0,i->chosen[0]=i);
             float density=enlarged.getResources().getDisplayMetrics().density;
             RadioButton first=(RadioButton)group.getChildAt(0);
             RadioButton last=(RadioButton)group.getChildAt(group.getChildCount()-1);

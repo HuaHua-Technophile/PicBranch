@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import static dev.picbranch.AppLanguage.text;
+
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.net.Uri;
@@ -63,12 +65,12 @@ final class HomeBackground {
     }
 
     void select(Uri uri) {
-        save(uri, "无法导入这张图片");
+        save(uri, text(R.string.pb_settings_background_import_failed));
     }
 
     void reset() {
         if(busy){resetPending=true;return;}
-        if(hasImage)save(null,"无法恢复默认背景");
+        if(hasImage)save(null,text(R.string.pb_settings_background_reset_failed));
     }
 
     private void save(Uri uri, String error) {

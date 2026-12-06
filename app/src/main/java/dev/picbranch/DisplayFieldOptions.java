@@ -1,8 +1,11 @@
 package dev.picbranch;
 
+import static dev.picbranch.AppLanguage.text;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.res.ColorStateList;
+import android.graphics.Paint;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -60,7 +63,7 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
     }
 
     private static final int HEADER=0, FIELD=1, WITH_SUPPLEMENT=2, WITH_TITLE_LINES=4;
-    static final String TITLE_LINES_LABEL="缩略图名称行数";
+    static final int TITLE_LINES_LABEL=R.string.pb_settings_thumbnail_name_lines;
     private final Activity host;
     private final LinearLayout header;
     private View leading;
@@ -187,7 +190,7 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
             Supplement secondary=supplement.apply(field);
             if(label.equals(primary.name()) || label.equals(primary.label()) || label.equals(primary.description())
                     || secondary!=null && label.equals(secondary.label())
-                    || field==titleField && label.equals(TITLE_LINES_LABEL))return i+1;
+                    || field==titleField && label.equals(text(TITLE_LINES_LABEL)))return i+1;
         }
         return NO_POSITION;
     }
@@ -228,14 +231,14 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
             if(secondary!=null)updateSupplementAvailability(row,secondary);
             onToggle.accept(field,on);
         });
-        row.handle.setContentDescription(label.name()+"，排序");
+        row.handle.setContentDescription(text(R.string.pb_settings_reorder_field,label.name()));
     }
 
     private static void updateSupplementAvailability(FieldRow row,Supplement secondary){
         boolean enabled=secondary.primaryRequirement()==null || row.check.isChecked();
         row.secondary.setEnabled(enabled);
         row.secondary.setAlpha(enabled?1f:.5f);
-        row.secondary.setContentDescription(enabled?null:secondary.label()+"，"+secondary.primaryRequirement());
+        row.secondary.setContentDescription(enabled?null:secondary.label()+" · "+secondary.primaryRequirement());
     }
 
     private void showMoveMenu(FieldRow row){
@@ -244,11 +247,11 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
         if(position<=0)return;
         F field=fieldAt(position);
         boolean atTop=position==1;
-        String[] choices=atTop?new String[]{"下移"}:position==order.size()?new String[]{"上移"}:new String[]{"上移","下移"};
-        moveDialog=Appearance.dialog(host).setTitle(text.apply(field).name()+"排序").setItems(choices,(dialog,next)->{
+        String[] choices=atTop?new String[]{text(R.string.pb_settings_move_down)}:position==order.size()?new String[]{text(R.string.pb_settings_move_up)}:new String[]{text(R.string.pb_settings_move_up),text(R.string.pb_settings_move_down)};
+        moveDialog=Appearance.dialog(host).setTitle(text(R.string.pb_settings_reorder_field,text.apply(field).name())).setItems(choices,(dialog,next)->{
             int from=order.indexOf(field)+1;
             move(from,from+(atTop||next==1?1:-1));
-        }).setNegativeButton("取消",null).show();
+        }).setNegativeButton(text(R.string.pb_action_cancel),null).show();
         Appearance.styleDialog(host,moveDialog);
     }
 
@@ -300,26 +303,44 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
 
     private static final class InlineTitleLines extends RadioGroup {
         private final int[] ids=new int[ThumbnailTitle.MAX_LINES];
+        private final String[] fullLabels=new String[ThumbnailTitle.MAX_LINES];
+        private final Paint labelPaint=new Paint();
+        private final float minLabelSize;
         private boolean binding;
 
         InlineTitleLines(Activity host,IntConsumer change){
             super(host);
             setOrientation(HORIZONTAL);
-            setContentDescription(TITLE_LINES_LABEL);
+            minLabelSize=TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,9,
+                    host.getResources().getDisplayMetrics());
+            setContentDescription(text(TITLE_LINES_LABEL));
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             for(int i=0;i<ids.length;i++){
                 RadioButton choice=DisplayChoiceRow.compactChoice(host,true);
                 ids[i]=View.generateViewId();
                 choice.setId(ids[i]);
-                String label=(i+1)+" 行";
+                String label=text(i==0?R.string.pb_settings_line_one:R.string.pb_settings_line_count,i+1);
+                fullLabels[i]=label;
                 choice.setText(label);
-                choice.setContentDescription(TITLE_LINES_LABEL+"，"+label);
+                choice.setContentDescription(text(TITLE_LINES_LABEL)+" · "+label);
                 addView(choice,new RadioGroup.LayoutParams(0,-2,1));
             }
             setOnCheckedChangeListener((group,id)->{
                 if(binding)return;
                 for(int i=0;i<ids.length;i++)if(ids[i]==id){change.accept(i+1);return;}
             });
+        }
+
+        void fitLabels(int width){
+            int cellWidth=width/ids.length;
+            for(int i=0;i<ids.length;i++){
+                RadioButton choice=(RadioButton)getChildAt(i);
+                labelPaint.set(choice.getPaint());
+                labelPaint.setTextSize(minLabelSize);
+                int textWidth=cellWidth-choice.getCompoundPaddingLeft()-choice.getCompoundPaddingRight();
+                String label=labelPaint.measureText(fullLabels[i])<=textWidth?fullLabels[i]:Integer.toString(i+1);
+                if(!label.contentEquals(choice.getText()))choice.setText(label);
+            }
         }
 
         void bind(int lines){
@@ -352,6 +373,7 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
             int choiceWidth=Math.min(available,Math.max(minChoiceWidth*ThumbnailTitle.MAX_LINES,
                     Math.min(target*ThumbnailTitle.MAX_LINES,remaining)));
             checks.measure(exact(available-choiceWidth),free);
+            choices.fitLabels(choiceWidth);
             choices.measure(exact(choiceWidth),exact(target));
             handle.measure(exact(target),exact(target));
             setMeasuredDimension(width,resolveSize(Math.max(target,checks.getMeasuredHeight()),heightSpec));

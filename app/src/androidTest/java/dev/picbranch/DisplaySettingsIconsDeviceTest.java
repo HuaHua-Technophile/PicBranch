@@ -23,10 +23,12 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public final class DisplaySettingsIconsDeviceTest {
-    private static final List<String> GRID=List.of(DisplayChoiceRow.GRID_COLUMNS,
-            DisplayChoiceRow.GRID_RATIO,DisplayChoiceRow.GRID_SPACING);
+    private static List<String> gridLabels(){
+        return List.of(AppLanguage.text(DisplayChoiceRow.GRID_COLUMNS),AppLanguage.text(DisplayChoiceRow.GRID_RATIO),
+                AppLanguage.text(DisplayChoiceRow.GRID_SPACING));
+    }
     private static final List<String> LIST=List.of("列表显示密度");
-    private static final List<String> TYPOGRAPHY=List.of(DisplayTextSize.NAME.label,DisplayTextSize.DETAIL.label);
+    private static List<String> typographyLabels(){return List.of(DisplayTextSize.NAME.label(),DisplayTextSize.DETAIL.label());}
 
     @Rule public final DisplayPrefsRule displayPrefs=new DisplayPrefsRule();
 
@@ -92,8 +94,8 @@ public final class DisplaySettingsIconsDeviceTest {
                     select(screen,dialog[0],"详细信息");
                     int[] previous={0};
                     for(DisplayDensity density:DisplayDensity.values()){
-                        select(screen,dialog[0],density.label);
-                        awaitLayout(screen,dialog[0],density.label+"列表预览完成布局",root->{
+                        select(screen,dialog[0],density.label());
+                        awaitLayout(screen,dialog[0],density.label()+"列表预览完成布局",root->{
                             DisplaySample<?> sample=sample(root);
                             return laidOut(sample) && visibleTiles(sample)>=1 && laidOut(photoInFirstTile(sample))
                                     && photoInFirstTile(sample).getWidth()==dp(sample,density.thumbnailDp);
@@ -153,9 +155,9 @@ public final class DisplaySettingsIconsDeviceTest {
     }
 
     private static Bitmap[] checkPanel(ActivityScenario<SettingsActivity> screen,boolean home,boolean grid,Bitmap[] original){
-        List<String> modeTitles=grid?GRID:LIST;
+        List<String> modeTitles=grid?gridLabels():LIST;
         AlertDialog[] dialog={null};
-        Bitmap[] icons=original==null?new Bitmap[2+modeTitles.size()+TYPOGRAPHY.size()]:null;
+        Bitmap[] icons=original==null?new Bitmap[2+modeTitles.size()+typographyLabels().size()]:null;
         screen.onActivity(host->dialog[0]=home?HomeDisplayOptions.show(host,new Prefs(host),true,()->{},grid)
                 :ExplorerDisplayOptions.show(host,true,null,grid));
         try{
@@ -183,7 +185,7 @@ public final class DisplaySettingsIconsDeviceTest {
                     verifySharedIcon(icon,title,index++,original,icons);
                 }
                 for(String title:modeTitles)verifySharedIcon(root,title,index++,original,icons);
-                for(String title:TYPOGRAPHY)verifySharedIcon(root,title,index++,original,icons);
+                for(String title:typographyLabels())verifySharedIcon(root,title,index++,original,icons);
                 headingIcon(root,home?"画册展示字段":"展示字段");
                 if(home && grid)headingIcon(root,"封面显示方式");
                 if(!home){
@@ -193,11 +195,11 @@ public final class DisplaySettingsIconsDeviceTest {
                 if(grid){
                     checkIllustratedChoice(root,"2 列");
                     checkIllustratedChoice(root,"1:1");
-                    checkIllustratedChoice(root,ThumbnailSpacing.NONE.label);
+                    checkIllustratedChoice(root,ThumbnailSpacing.NONE.label());
                     assertNull(SettingsDestination.find(root,LIST.get(0)));
                 }else{
-                    checkIllustratedChoice(root,DisplayDensity.STANDARD.label);
-                    assertNull(SettingsDestination.find(root,GRID.get(0)));
+                    checkIllustratedChoice(root,DisplayDensity.STANDARD.label());
+                    assertNull(SettingsDestination.find(root,gridLabels().get(0)));
                 }
             });
             return icons;

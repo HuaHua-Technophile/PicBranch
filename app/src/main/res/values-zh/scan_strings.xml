@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_scan_read_index">正在读取索引</string>
+    <string name="pb_scan_complete">扫描完成</string>
+    <string name="pb_scan_cancelling">正在取消扫描</string>
+    <string name="pb_scan_running">正在扫描</string>
+    <string name="pb_scan_incomplete">扫描未完成，请检查连接或授权后刷新</string>
+    <string name="pb_scan_index_error">无法读取本机索引</string>
+    <string name="pb_scan_cancelled">扫描已取消，结果可能不完整</string>
+    <string name="pb_scan_reading_capture">正在读取拍摄时间</string>
+    <string name="pb_scan_capture_partial">目录已扫描，部分拍摄时间未读取</string>
+    <string name="pb_scan_deleted_partial">索引未完整，已删除图片</string>
+    <string name="pb_scan_cleared">应用索引已清除</string>
+</resources>

@@ -132,18 +132,18 @@ public final class CompactAppearanceDeviceTest {
                 ViewGroup card=(ViewGroup)preview.getParent();
                 View choose=label(a,"选择图片");
                 assertEquals(View.GONE,preview.getVisibility());
-                assertNull(label(a,SettingsDefaults.LABEL));
+                assertNull(label(a,SettingsDefaults.label()));
                 assertTouchTarget(choose);
                 assertVerticalInset(card,choose,choose,dp(card,8));
                 background.select(Uri.fromFile(image));
             });
             await(screen,"背景预览完成布局",a->!background.busy() && preview(a).isShown() && laidOut(preview(a))
-                    && laidOut(label(a,SettingsDefaults.LABEL)));
+                    && laidOut(label(a,SettingsDefaults.label())));
             screen.onActivity(a->assertBackgroundWithPreview(a,8));
 
             UiSpacing.set(context,UiSpacing.SUPER_COMPACT);
             screen.recreate();
-            await(screen,"狭窄档的背景预览完成布局",a->laidOut(preview(a)) && laidOut(label(a,SettingsDefaults.LABEL)));
+            await(screen,"狭窄档的背景预览完成布局",a->laidOut(preview(a)) && laidOut(label(a,SettingsDefaults.label())));
             screen.onActivity(a->assertBackgroundWithPreview(a,4));
         }finally{
             awaitBackgroundIdle(background);
@@ -156,7 +156,7 @@ public final class CompactAppearanceDeviceTest {
     private static void assertBackgroundWithPreview(SettingsActivity activity,int expectedInsetDp){
         View preview=preview(activity);
         ViewGroup card=(ViewGroup)preview.getParent();
-        View replace=label(activity,"更换图片"),reset=label(activity,SettingsDefaults.LABEL);
+        View replace=label(activity,"更换图片"),reset=label(activity,SettingsDefaults.label());
         assertEquals("预览保持图片本体尺寸",dp(preview,122),preview.getHeight());
         assertTouchTarget(replace);
         assertTouchTarget(reset);

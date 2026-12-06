@@ -1,5 +1,7 @@
 package dev.picbranch.ui;
 
+import dev.picbranch.AppLanguage;
+import dev.picbranch.R;
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
@@ -61,7 +63,8 @@ public final class OfflineAlbumTest {
             .putExtra("label","验收相册").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         long start = SystemClock.elapsedRealtime();
         AtomicLong first = new AtomicLong();
-        String expected = recovering ? "扫描完成" : "扫描未完成";
+        int expectedStatus = recovering ? R.string.pb_scan_complete : R.string.pb_scan_incomplete;
+        String expected = AppLanguage.text(expectedStatus);
         boolean[] statusVisible = {false};
         try (ActivityScenario<GalleryActivity> scenario = ActivityScenario.launch(launch)) {
             long deadline = start + 35000;
@@ -69,7 +72,7 @@ public final class OfflineAlbumTest {
                 scenario.onActivity(a -> {
                     ArrayList<View> matches = new ArrayList<>();
                     View decor = a.getWindow().getDecorView();
-                    decor.findViewsWithText(matches,"图片网格",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                    decor.findViewsWithText(matches,AppLanguage.text(R.string.pb_reader_photo_grid),View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                     for (View view : matches) {
                         if (!(view instanceof RecyclerView) || !view.isShown()) continue;
                         RecyclerView grid = (RecyclerView)view;
@@ -88,7 +91,7 @@ public final class OfflineAlbumTest {
             assertTrue("Cached grid did not render a real thumbnail within 5 s. ms=" + first,first.get() > 0 && first.get() <= 5000);
             assertNotNull(end);
             assertFalse("Scan still running",end.scanning);
-            assertTrue("Catalog state: " + end.status,end.status.startsWith(expected));
+            assertEquals("Catalog state: " + end.status(),expectedStatus,end.statusId);
             assertTrue("Expected scan outcome not displayed",statusVisible[0]);
             assertEquals(192,end.count);
             assertManifest(app.catalog().page(key,0,205),kind);

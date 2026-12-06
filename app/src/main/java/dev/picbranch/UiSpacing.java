@@ -1,23 +1,26 @@
 package dev.picbranch;
 
+import static dev.picbranch.AppLanguage.text;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 
 /** Spacing for app chrome and controls. The caller supplies the unscaled design inset. */
 public enum UiSpacing {
-    SUPER_COMPACT("狭窄", .50f),
-    COMPACT("紧凑", .75f),
-    STANDARD("标准", 1f),
-    ROOMY("宽松", 1.25f);
+    SUPER_COMPACT(R.string.pb_settings_spacing_tight, .50f),
+    COMPACT(R.string.pb_settings_compact, .75f),
+    STANDARD(R.string.pb_settings_standard, 1f),
+    ROOMY(R.string.pb_settings_roomy, 1.25f);
 
     private static final String PREFS="interface-presentation";
     private static final String KEY="spacing";
 
-    public final String label;
+    public final int labelId;
+    public String label(){return text(labelId);}
     private final float multiplier;
 
-    UiSpacing(String label, float multiplier){
-        this.label=label;
+    UiSpacing(int labelId, float multiplier){
+        this.labelId=labelId;
         this.multiplier=multiplier;
     }
 

@@ -13,7 +13,7 @@ import java.util.function.Consumer;
 
 /** Keeps a directory operation and its result alive across Activity recreation. */
 final class ExplorerMutation {
-    record Result(String id,String name,Entry unconfirmedDelete,IntentSender consent,String error) {}
+    record Result(String id,String name,Entry unconfirmedDelete,IntentSender consent,Exception error) {}
 
     private static final Executor WORKER=Executors.newSingleThreadExecutor();
     private final Handler main=new Handler(Looper.getMainLooper());
@@ -66,7 +66,7 @@ final class ExplorerMutation {
     private Result perform(String source,Entry entry,String name,boolean approved,boolean prepareDelete){
         Catalog catalog=app.catalog();
         IntentSender consent=null;
-        String error=null;
+        Exception error=null;
         try{
             if(prepareDelete){
                 consent=catalog.prepareMediaDelete(source,entry.id);
@@ -83,10 +83,8 @@ final class ExplorerMutation {
                 if(entry.directory)presentation.carryFolder(source,entry.id,renamed,app.sources().hasPathIds(source));
                 else presentation.carryCover(source,entry.id,renamed);
             }
-        }catch(IOException failure){
-            error=failure.getMessage()==null?"操作失败，请检查来源权限或连接":failure.getMessage();
-        }catch(RuntimeException failure){
-            error="操作失败，请检查来源权限或连接";
+        }catch(IOException | RuntimeException failure){
+            error=failure;
         }
         return new Result(entry.id,name,null,consent,error);
     }

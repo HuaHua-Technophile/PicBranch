@@ -49,6 +49,8 @@ jobs:
           cp docs/media/reader-retry.webp site/media/
           cp docs/media/video-retry.webp site/media/
           cp docs/media/{settings-short-window,settings-short-scroll}.webp site/media/
+          cp docs/media/atlas-{folders,traverse,subtree,sibling-lake,sibling-dunes,depth-mountains,depth-glacier,viewer-controls}.webp site/media/
+          cp docs/media/language-{zh,en,es,pt,fr,ja,ru}.webp site/media/
           touch site/.nojekyll
       - uses: actions/upload-pages-artifact@v4
         id: upload

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_scan_read_index">Índice de leitura…</string>
+    <string name="pb_scan_complete">Verificação concluída</string>
+    <string name="pb_scan_cancelling">Cancelando verificação…</string>
+    <string name="pb_scan_running">Digitalizando…</string>
+    <string name="pb_scan_incomplete">Digitalização incompleta. Verifique a conexão ou as permissões e atualize.</string>
+    <string name="pb_scan_index_error">Não foi possível ler o índice local.</string>
+    <string name="pb_scan_cancelled">Verificação cancelada. Os resultados podem estar incompletos.</string>
+    <string name="pb_scan_reading_capture">Lendo datas de captura…</string>
+    <string name="pb_scan_capture_partial">Pasta digitalizada. Algumas datas de captura não estão disponíveis.</string>
+    <string name="pb_scan_deleted_partial">Foto excluída. O índice ainda está incompleto.</string>
+    <string name="pb_scan_cleared">Índice de aplicativos limpo</string>
+</resources>

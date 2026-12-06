@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import static dev.picbranch.AppLanguage.text;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -95,7 +97,7 @@ public final class AlbumPresentation {
     static AlertDialog actions(Activity host,String title,List<String> labels,List<Runnable> commands){
         return show(host,Appearance.dialog(host).setTitle(title)
                 .setItems(labels.toArray(new String[0]),(d,which)->afterMenu(host,commands.get(which)))
-                .setNegativeButton("取消",null));
+                .setNegativeButton(text(R.string.pb_action_cancel),null));
     }
     static void afterMenu(Activity host,Runnable command){
         host.getWindow().getDecorView().post(()->{if(!host.isFinishing()&&!host.isDestroyed())command.run();});
@@ -104,17 +106,17 @@ public final class AlbumPresentation {
         AlertDialog.Builder builder=Appearance.dialog(host).setTitle(title);
         EditText input=new EditText(builder.getContext());
         input.setSingleLine(true);input.setText(value);input.setSelectAllOnFocus(true);
-        input.setHint(file?"输入实际名称":"留空恢复原名");
+        input.setHint(file?text(R.string.pb_home_new_file_name_hint):text(R.string.pb_home_album_title_hint));
         FrameLayout slot=new FrameLayout(builder.getContext());
         int margin=UiSpacing.pxFor(host,22);
         slot.setPadding(margin,0,margin,0);
         slot.addView(input,new FrameLayout.LayoutParams(-1,-2));
-        AlertDialog dialog=show(host,builder.setView(slot).setNegativeButton("取消",null).setPositiveButton("保存",null));
+        AlertDialog dialog=show(host,builder.setView(slot).setNegativeButton(text(R.string.pb_action_cancel),null).setPositiveButton(text(R.string.pb_action_save),null));
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             String name=input.getText().toString().trim();
             if(file && (name.isEmpty()||name.equals(".")||name.equals("..")||name.indexOf('/')>=0
                     ||name.indexOf('\\')>=0||name.chars().anyMatch(Character::isISOControl))){
-                input.setError("请输入有效的文件名");return;
+                input.setError(text(R.string.pb_home_invalid_name));return;
             }
             dialog.dismiss();save.accept(name);
         });

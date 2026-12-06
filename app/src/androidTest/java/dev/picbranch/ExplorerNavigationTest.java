@@ -478,7 +478,7 @@ public final class ExplorerNavigationTest {
                         var name=(android.widget.CheckBox)dialogText("文件名");
                         var suffix=(android.widget.CheckBox)dialogText("扩展名");
                         assertSame(name.getParent(),suffix.getParent());
-                        View lines=dialogView(v->DisplayFieldOptions.TITLE_LINES_LABEL.contentEquals(String.valueOf(v.getContentDescription())));
+                        View lines=dialogView(v->AppLanguage.text(DisplayFieldOptions.TITLE_LINES_LABEL).contentEquals(String.valueOf(v.getContentDescription())));
                         assertTrue(lines instanceof android.widget.RadioGroup);
                         var fields=(RecyclerView)dialogView(v->v instanceof DisplayFieldOptions<?>);
                         assertSame(fields.findContainingItemView(name),fields.findContainingItemView(lines));
@@ -522,8 +522,8 @@ public final class ExplorerNavigationTest {
                     screen.onActivity(a->{displayMode("详细信息");assertTrue(dialogText("应用").performClick());});
                     await(screen,"已应用详细信息模式",a->((GridLayoutManager)recycler(a).getLayoutManager()).getSpanCount()==1);
                     screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
-                    await(screen,"资源管理器提供当前面板重置",a->dialogText(SettingsDefaults.LABEL)!=null);
-                    screen.onActivity(a->assertTrue(dialogText(SettingsDefaults.LABEL).performClick()));
+                    await(screen,"资源管理器提供当前面板重置",a->dialogText(SettingsDefaults.label())!=null);
+                    screen.onActivity(a->assertTrue(dialogText(SettingsDefaults.label()).performClick()));
                     await(screen,"字段和缩略图设置重新布局为默认值",a->dialogText("文字叠在缩略图上") instanceof Switch option
                             && option.isChecked());
                     screen.onActivity(a->{
@@ -534,9 +534,9 @@ public final class ExplorerNavigationTest {
                         assertEquals(3,display.thumbnailTitleLines());
                     });
                     screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
-                    await(screen,"可以提交默认值",a->dialogText(SettingsDefaults.LABEL)!=null);
+                    await(screen,"可以提交默认值",a->dialogText(SettingsDefaults.label())!=null);
                     screen.onActivity(a->{
-                        assertTrue(dialogText(SettingsDefaults.LABEL).performClick());
+                        assertTrue(dialogText(SettingsDefaults.label()).performClick());
                         assertTrue(dialogText("应用").performClick());
                     });
                     await(screen,"应用后恢复默认缩略图布局并隐藏扩展名",a->onThumbnail(a,"风景.png","风景") && hasThumbnailRatio(a,ThumbnailRatio.SQUARE)

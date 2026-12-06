@@ -80,16 +80,10 @@ final class SettingsDestination {
         return findFirst(view,candidate->{
             CharSequence description=candidate.getContentDescription();
             return description!=null && label.contentEquals(description)
-                    || candidate instanceof TextView text && matchesText(text.getText().toString(),label);
+                    || candidate instanceof TextView text && label.contentEquals(text.getText());
         });
     }
 
-    private static boolean matchesText(String text,String label){
-        if(text.equals(label))return true;
-        // A font heading may include a saved size outside the current presets.
-        return (label.equals(DisplayTextSize.NAME.label) || label.equals(DisplayTextSize.DETAIL.label))
-                && text.startsWith(label+"（当前 ") && text.endsWith(" sp）");
-    }
 
     private static void revealTarget(View target){
         if(!target.isShown() || target.getWidth()==0 || target.getHeight()==0)return;

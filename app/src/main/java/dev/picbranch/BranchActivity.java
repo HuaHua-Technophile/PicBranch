@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.LocaleList;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 import androidx.annotation.RequiresApi;
@@ -15,6 +16,7 @@ public abstract class BranchActivity extends Activity {
     private InterfaceFontSize interfaceFontSize;
     private float systemFontScale;
     private UiSpacing interfaceSpacing;
+    private LocaleList legacyLocales;
     private WindowBack windowBack;
 
     protected enum BackPriority { NONE, PAGE, OVERLAY }
@@ -62,13 +64,15 @@ public abstract class BranchActivity extends Activity {
         interfaceFontSize=InterfaceFontSize.get(base);
         systemFontScale=readSystemFontScale(base);
         interfaceSpacing=UiSpacing.get(base);
+        legacyLocales=AppLanguage.legacyOverride(base);
         boolean followsSystem=preference.mode().equals("system");
-        if(followsSystem && interfaceFontSize==InterfaceFontSize.MEDIUM){
+        if(followsSystem && interfaceFontSize==InterfaceFontSize.MEDIUM && legacyLocales.isEmpty()){
             super.attachBaseContext(base);
             return;
         }
         Configuration current=base.getResources().getConfiguration();
         Configuration override=new Configuration();
+        if(!legacyLocales.isEmpty())override.setLocales(legacyLocales);
         if(!followsSystem){
             override.uiMode=(current.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) |
                     (preference.light()?Configuration.UI_MODE_NIGHT_NO:Configuration.UI_MODE_NIGHT_YES);
@@ -89,7 +93,8 @@ public abstract class BranchActivity extends Activity {
         super.onResume();
         boolean systemScaleChanged=interfaceFontSize!=InterfaceFontSize.MEDIUM && systemFontScale!=readSystemFontScale(this);
         if(!preference.equals(Appearance.preference(this)) || interfaceFontSize!=InterfaceFontSize.get(this)
-                || systemScaleChanged || interfaceSpacing!=UiSpacing.get(this))recreate();
+                || systemScaleChanged || interfaceSpacing!=UiSpacing.get(this)
+                || !legacyLocales.equals(AppLanguage.legacyOverride(this)))recreate();
     }
 
     private static float readSystemFontScale(Context context){

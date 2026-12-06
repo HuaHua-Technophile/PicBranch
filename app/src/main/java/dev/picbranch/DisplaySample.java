@@ -21,7 +21,9 @@ final class DisplaySample<T extends View> extends ViewGroup {
     private final boolean grid,compact,home;
     private final UiSpacing spacing;
     private final IntFunction<T> labels;
-    private final ImageBackdrop backdrop=new ImageBackdrop();
+    private static final int[] ARTWORK={
+            R.drawable.pb_fill_sample,R.drawable.pb_preview_namib,R.drawable.pb_preview_malaspina,R.drawable.pb_preview_atlantic
+    };
     private final List<Tile<T>> tiles=new ArrayList<>(4);
     private ThumbnailRatio ratio=ThumbnailRatio.SQUARE;
     private ThumbnailSpacing gridSpacing=ThumbnailSpacing.NONE;
@@ -63,7 +65,7 @@ final class DisplaySample<T extends View> extends ViewGroup {
         if(active==count)return;
         while(tiles.size()<count){
             int index=tiles.size();
-            Tile<T> tile=new Tile<>(getContext(),grid,labels.apply(index),backdrop,index);
+            Tile<T> tile=new Tile<>(getContext(),grid,labels.apply(index),ARTWORK[index]);
             tiles.add(tile);
             addView(tile,new LayoutParams(-1,-2));
         }
@@ -159,7 +161,7 @@ final class DisplaySample<T extends View> extends ViewGroup {
         private final int placeholder;
         private DisplayDensity listDensity;
 
-        Tile(Context context,boolean grid,T labels,ImageBackdrop backdrop,int index){
+        Tile(Context context,boolean grid,T labels,int artworkId){
             super(context);
             this.labels=labels;
             setOrientation(grid?VERTICAL:HORIZONTAL);
@@ -171,10 +173,9 @@ final class DisplaySample<T extends View> extends ViewGroup {
             photo.setBackground(frame);
             photo.setClipToOutline(true);
             addView(photo,0,0);
-            artwork=new Art(context,backdrop);
-            artwork.setImageResource(R.drawable.pb_fill_sample);
+            artwork=new Art(context);
+            artwork.setImageResource(artworkId);
             artwork.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            if(index%2==1)artwork.setScaleX(-1);
             photo.addView(artwork,-1,-1);
         }
 
@@ -237,11 +238,11 @@ final class DisplaySample<T extends View> extends ViewGroup {
     }
 
     private static final class Art extends ImageView {
-        private final ImageBackdrop backdrop;
+        private final ImageBackdrop backdrop=new ImageBackdrop();
         private String mode="theme";
         private int color=Color.BLACK;
 
-        Art(Context context,ImageBackdrop backdrop){super(context);this.backdrop=backdrop;}
+        Art(Context context){super(context);}
 
         void cover(boolean crop,String fill,int color){
             ScaleType scale=crop?ScaleType.CENTER_CROP:ScaleType.FIT_CENTER;
@@ -251,6 +252,8 @@ final class DisplaySample<T extends View> extends ViewGroup {
             setScaleType(scale);
             invalidate();
         }
+
+        @Override protected void onDetachedFromWindow(){backdrop.clear();super.onDetachedFromWindow();}
 
         @Override protected void onDraw(Canvas canvas){
             if(getScaleType()==ScaleType.FIT_CENTER && !"transparent".equals(mode)){

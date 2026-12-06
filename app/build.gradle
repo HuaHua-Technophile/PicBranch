@@ -9,9 +9,9 @@ android {
         applicationId 'dev.picbranch'
         minSdk 26
         targetSdk 35
-        versionCode 19
-        versionName '2.7.1'
-        manifestPlaceholders = [picbranchLabel: '图枝']
+        versionCode 20
+        versionName '2.8'
+        manifestPlaceholders = [picbranchLabel: '@string/pb_app_name']
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     buildTypes {
@@ -19,7 +19,7 @@ android {
             initWith release
             applicationIdSuffix '.preview'
             versionNameSuffix "-test.${previewRevision}"
-            manifestPlaceholders = [picbranchLabel: '图枝测试版']
+            manifestPlaceholders = [picbranchLabel: '@string/pb_app_preview_name']
         }
     }
     compileOptions {

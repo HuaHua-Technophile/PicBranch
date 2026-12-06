@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import static dev.picbranch.AppLanguage.text;
+
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
@@ -24,7 +26,7 @@ final class HomeNavigation extends GlassPane {
     static final int SYSTEM=0, CUSTOM=1, HISTORY=3, SETTINGS=4;
     private static final int TAB_MOTION_MS=240, LABEL_DELAY_MS=32;
     private static final PathInterpolator EASE=new PathInterpolator(.22f,.72f,.24f,1f);
-    private static final String[] LABELS={"系统相册","自定义相册","看图历史","设置"};
+    private static final int[] LABELS={R.string.pb_home_system,R.string.pb_home_custom,R.string.pb_home_history,R.string.pb_home_settings};
     private static final int[] PAGES={SYSTEM,CUSTOM,HISTORY,SETTINGS};
     private static final int[] ICONS={R.drawable.ic_home_photos,R.drawable.ic_home_folder,
             R.drawable.ic_home_recent,R.drawable.ic_home_settings};
@@ -240,7 +242,7 @@ final class HomeNavigation extends GlassPane {
             setPadding(space(2),space(3),space(2),space(3));
             setFocusable(true);
             setDefaultFocusHighlightEnabled(false);
-            setContentDescription(LABELS[index]);
+            setContentDescription(text(LABELS[index]));
             setOnClickListener(v->{if(shown)action.run();});
             icon=new ImageView(context);
             icon.setScaleType(ImageView.ScaleType.FIT_CENTER);

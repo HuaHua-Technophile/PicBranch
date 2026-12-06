@@ -3,24 +3,62 @@ package dev.picbranch;
 import dev.picbranch.SettingsSearchCatalog.Entry;
 import dev.picbranch.SettingsSearchCatalog.Mode;
 import dev.picbranch.SettingsSearchCatalog.Panel;
+import android.content.Context;
+import android.os.SystemClock;
+import androidx.test.core.app.ApplicationProvider;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 import java.util.List;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.runner.RunWith;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+@RunWith(AndroidJUnit4.class)
 public class SettingsSearchCatalogTest {
+    private Context context;
+    private String previousLanguage;
+    private SettingsSearchCatalog catalog;
+
+    @Before public void useChineseResources(){
+        context=ApplicationProvider.getApplicationContext();
+        previousLanguage=AppLanguage.selection(context);
+        selectLanguage("zh-Hans","zh");
+    }
+
+    @After public void restoreLanguage(){
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(()->AppLanguage.set(context,previousLanguage));
+    }
+
+    private void selectLanguage(String tag,String language){
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(()->AppLanguage.set(context,tag));
+        for(int i=0;i<40 && !language.equals(AppLanguage.locale().getLanguage());i++)SystemClock.sleep(25);
+        assertEquals(language,AppLanguage.locale().getLanguage());
+        catalog=new SettingsSearchCatalog();
+    }
+
+    @Test public void searchKeysSurviveLocaleChangesAndUseLocalizedAliases(){
+        String key=only("缩放采样").key();
+        selectLanguage("en","en");
+        Entry sampling=only("bilinear");
+        assertEquals(key,sampling.key());
+        assertEquals("Zoom sampling",sampling.anchor());
+        assertTrue(results("法语").isEmpty());
+    }
     @Test public void typographyFindsFourSpecificControlsAndSupportsModeContext(){
         assertEquals(List.of("HOME/名称字号","HOME/详情字号","EXPLORER/名称字号","EXPLORER/详情字号"),
-                results("字号").stream().map(Entry::key).toList());
+                results("字号").stream().map(SettingsSearchCatalogTest::displayPath).toList());
         SearchQuery query=new SearchQuery("首页 列表 字号");
-        List<Entry> home=SettingsSearchCatalog.results(query);
+        List<Entry> home=catalog.results(query);
         assertEquals(List.of("名称字号","详情字号"),home.stream().map(Entry::title).toList());
         for(Entry entry:home){
             assertEquals(Panel.HOME,entry.panel());
             assertEquals(Mode.LIST,SettingsSearchCatalog.modeFor(entry,query));
-            assertSame(entry,SettingsSearchCatalog.byKey(entry.key()));
+            assertSame(entry,catalog.byKey(entry.key()));
         }
         assertEquals(home,results("首页列表字号"));
         Entry explorer=only("资源管理器 缩略图 详情字号");
@@ -42,7 +80,7 @@ public class SettingsSearchCatalogTest {
         assertSame(home,only("首页列表"));
         Entry explorer=only("资源管理器 详细信息");
         assertEquals(Mode.LIST,SettingsSearchCatalog.modeFor(explorer,new SearchQuery("资源管理器 详细信息")));
-        assertNull(SettingsSearchCatalog.byKey("HOME/missing"));
+        assertNull(catalog.byKey("HOME/missing"));
     }
 
     @Test public void exclusiveLayoutControlsDoNotAppearInTheOtherMode(){
@@ -62,7 +100,7 @@ public class SettingsSearchCatalogTest {
 
     @Test public void presetsAndGroupTitlesLandOnAnExistingOwner(){
         for(String preset:List.of("三列","３ 列","3列")){
-            assertEquals(List.of("HOME/网格列数","EXPLORER/网格列数"),results(preset).stream().map(Entry::key).toList());
+            assertEquals(List.of("HOME/网格列数","EXPLORER/网格列数"),results(preset).stream().map(SettingsSearchCatalogTest::displayPath).toList());
         }
         assertEquals("基础滤镜",only("不用滤镜").anchor());
         assertEquals("透明区域",only("同自定义颜色").anchor());
@@ -73,12 +111,12 @@ public class SettingsSearchCatalogTest {
 
     @Test public void sameTitleResultsKeepTheirScopeAndCanonicalIds(){
         assertEquals(List.of("HOME/自定义颜色","RENDER/自定义颜色"),
-                results("自定义颜色").stream().filter(e->e.title().equals("自定义颜色")).map(Entry::key).toList());
+                results("自定义颜色").stream().filter(e->e.title().equals("自定义颜色")).map(SettingsSearchCatalogTest::displayPath).toList());
         assertEquals(List.of(Panel.values()),results("恢复默认值").stream().map(Entry::panel).toList());
-        for(Entry reset:results("恢复默认值"))assertEquals(SettingsDefaults.LABEL,reset.anchor());
+        for(Entry reset:results("恢复默认值"))assertEquals(SettingsDefaults.label(),reset.anchor());
         assertEquals(Panel.RENDER,only("渲染设置 恢复默认值").panel());
-        assertEquals(SettingsSearchCatalog.all().size(),
-                SettingsSearchCatalog.all().stream().map(Entry::key).distinct().count());
+        assertEquals(catalog.all().size(),
+                catalog.all().stream().map(SettingsSearchCatalogTest::displayPath).distinct().count());
     }
 
     @Test public void titleMatchRanksAheadOfPrefixesAliasesAndPaths(){
@@ -103,11 +141,13 @@ public class SettingsSearchCatalogTest {
         assertTrue(progress.condition().contains("张数"));
     }
 
-    private static Entry only(String text){
+    private static String displayPath(Entry entry){return entry.panel().name()+"/"+entry.title();}
+
+    private Entry only(String text){
         List<Entry> matches=results(text);
         assertEquals(text,1,matches.size());
         return matches.get(0);
     }
 
-    private static List<Entry> results(String text){return SettingsSearchCatalog.results(new SearchQuery(text));}
+    private List<Entry> results(String text){return catalog.results(new SearchQuery(text));}
 }

@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import static dev.picbranch.AppLanguage.text;
+
 import android.content.Context;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -42,7 +44,7 @@ public final class SettingsEditorRow extends LinearLayout {
         controls.addView(editor, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
         apply = new Button(context, null, android.R.attr.borderlessButtonStyle);
         apply.setAllCaps(false);
-        apply.setText("应用");
+        apply.setText(text(R.string.pb_action_apply));
         apply.setTextSize(14);
         apply.setTextColor(Appearance.color(context, R.color.pb_accent));
         apply.setContentDescription(action);

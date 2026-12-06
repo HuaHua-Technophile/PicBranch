@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_scan_read_index">Índice de lectura…</string>
+    <string name="pb_scan_complete">Escaneo completo</string>
+    <string name="pb_scan_cancelling">Cancelando escaneo…</string>
+    <string name="pb_scan_running">Escaneando…</string>
+    <string name="pb_scan_incomplete">Escaneo incompleto. Verifique la conexión o los permisos, luego actualice.</string>
+    <string name="pb_scan_index_error">No se pudo leer el índice local.</string>
+    <string name="pb_scan_cancelled">Escaneo cancelado. Los resultados pueden estar incompletos.</string>
+    <string name="pb_scan_reading_capture">Leyendo fechas de captura…</string>
+    <string name="pb_scan_capture_partial">Carpeta escaneada. Algunas fechas de captura no están disponibles.</string>
+    <string name="pb_scan_deleted_partial">Foto eliminada. El índice aún está incompleto.</string>
+    <string name="pb_scan_cleared">Índice de aplicaciones borrado</string>
+</resources>

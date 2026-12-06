@@ -4,6 +4,22 @@
 
 [下载最新版（测试版）](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev) · [下载稳定版](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [交互原型](../design/reader/index.html)
 
+## 应用语言
+
+打开底栏的「设置」，在顶部「应用语言」选「跟随系统」，或直接点简体中文、English、Español、Português、Français、日本語或 Русский。Android 13 及以上也可以在 Android 的应用详情里选择图枝的应用语言。 [英语界面](media/language-en.webp) · [日语界面](media/language-ja.webp)
+
+## 用 Earth Atlas 试三种浏览路径
+
+「Earth Atlas」共有九张图片。先从「自定义相册」添加目录，再在资源管理器的排序中选择「名称」升序，即可重现以下顺序。有自己的图片时，可用同样的方法浏览。 [样片目录与出处](demo-album.md)
+
+| 想看的范围 | 怎么操作 | 实机截图 |
+| --- | --- | --- |
+| 当前文件夹及其子文件夹 | 在画册根目录点返回按钮旁的叠图图标，查看全部九张。在 `03 Mountains` 点同一图标，只浏览山脉目录和它的 `Glaciers` 子目录。 | [按文件夹](media/atlas-folders.webp) · [遍历整册](media/atlas-traverse.webp) · [遍历山脉子树](media/atlas-subtree.webp) |
+| 同层不同文件夹 | 在根目录的遍历视图打开 `01 Lakes` 的贝加尔湖，翻到下一张 `02 Dunes` 的纳米布沙丘。 | [贝加尔湖](media/atlas-sibling-lake.webp) · [纳米布沙丘](media/atlas-sibling-dunes.webp) |
+| 跨不同层级 | 在 `03 Mountains` 的遍历视图打开喜马拉雅，翻到下一张 `Glaciers` 内的马拉斯皮纳冰川。 | [喜马拉雅](media/atlas-depth-mountains.webp) · [马拉斯皮纳冰川](media/atlas-depth-glacier.webp) |
+
+需要在看图时确认所在层级，可在「设置 → 阅读与导航 → 信息模板」选择包含 `${pathname}` 的模板，收起工具后即可在照片底部查看路径。
+
 ## 从哪里操作
 
 | 想做的事 | 入口 |
@@ -47,10 +63,11 @@
 python -B design/reader/export.py
 ```
 
-2.7.1 的本地构建输出 `dist/PicBranch-2.7.1-debug.apk`。Windows 脚本将构建中间文件放入 `%TEMP%\PicBranchTools`。网页原型可独立导出为 `dist/PicBranch-2.1-prototype.html`，可离线使用。
+2.8 的本地构建输出 `dist/PicBranch-2.8-debug.apk`。Windows 脚本将构建中间文件放入 `%TEMP%\PicBranchTools`。网页原型可独立导出为 `dist/PicBranch-2.1-prototype.html`，可离线使用。
 
 ## 工程记录
 
+- [2.8 更新说明](release-2.8.md) · [Earth Atlas 导览与样片出处](demo-album.md)
 - [2.7.1 更新说明](release-2.7.1.md) · [图标与分块审查](ui-icons-2.7.1.md)
 - [2.7 更新说明](release-2.7.md) · [审计待办落实与复测](audit-followup-2.7.md)
 - [2.6.1 更新说明](release-2.6.1.md) · [全项目审计](audit-20261206.md)

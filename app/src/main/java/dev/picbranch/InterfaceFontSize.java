@@ -1,21 +1,24 @@
 package dev.picbranch;
 
+import static dev.picbranch.AppLanguage.text;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Build;
 
 /** The app's text-size preference, applied on top of the Android accessibility setting. */
 public enum InterfaceFontSize {
-    SMALL("小",0.90f),
-    MEDIUM("中",1f),
-    LARGE("大",1.15f);
+    SMALL(R.string.pb_settings_size_small,0.90f),
+    MEDIUM(R.string.pb_settings_size_medium,1f),
+    LARGE(R.string.pb_settings_size_large,1.15f);
 
     private static final String KEY="fontSize";
-    public final String label;
+    public final int labelId;
+    public String label(){return text(labelId);}
     private final float multiplier;
 
-    InterfaceFontSize(String label,float multiplier){
-        this.label=label;this.multiplier=multiplier;
+    InterfaceFontSize(int labelId,float multiplier){
+        this.labelId=labelId;this.multiplier=multiplier;
     }
 
     public static InterfaceFontSize get(Context context){

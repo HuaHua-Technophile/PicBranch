@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import static dev.picbranch.AppLanguage.text;
+
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
@@ -31,14 +33,14 @@ import java.util.function.IntFunction;
 /** Shared illustrated choices for display settings. Callers decide when to persist a selection. */
 final class DisplayChoiceRow {
     static final int HORIZONTAL_INSET_DP=16;
-    static final String GRID_COLUMNS="网格列数",GRID_RATIO="缩略图宽高比",GRID_SPACING="网格间距与边距";
+    static final int GRID_COLUMNS=R.string.pb_settings_grid_columns,GRID_RATIO=R.string.pb_settings_thumbnail_ratio,GRID_SPACING=R.string.pb_settings_grid_spacing;
 
     private DisplayChoiceRow(){}
 
     static void columns(LinearLayout body,int selected,IntConsumer save){
         Context context=body.getContext();
-        heading(body,GRID_COLUMNS,R.drawable.ic_home_grid);
-        add(body,new String[]{"2 列","3 列","4 列"},selected-2,
+        heading(body,text(GRID_COLUMNS),R.drawable.ic_home_grid);
+        add(body,new String[]{text(R.string.pb_settings_columns_two),text(R.string.pb_settings_columns_three),text(R.string.pb_settings_columns_four)},selected-2,
                 i->columnPreview(context,i+2),i->save.accept(i+2));
     }
 
@@ -48,7 +50,7 @@ final class DisplayChoiceRow {
         ThumbnailRatio[] ratios=ThumbnailRatio.values();
         String[] labels=new String[ratios.length];
         for(int i=0;i<ratios.length;i++)labels[i]=ratios[i].label;
-        heading(body,GRID_RATIO,R.drawable.ic_display_ratio);
+        heading(body,text(GRID_RATIO),R.drawable.ic_display_ratio);
         add(body,labels,selected.ordinal(),i->{
             float height=ratios[i].heightFor(26);
             RectF frame=new RectF(17,(44-height)/2,43,(44+height)/2);
@@ -60,7 +62,7 @@ final class DisplayChoiceRow {
         Context context=body.getContext();
         DisplayDensity[] densities=DisplayDensity.values();
         String[] labels=new String[densities.length];
-        for(int i=0;i<densities.length;i++)labels[i]=densities[i].label;
+        for(int i=0;i<densities.length;i++)labels[i]=densities[i].label();
         heading(body,title,R.drawable.ic_display_density);
         add(body,labels,selected.ordinal(),i->densityPreview(context,densities[i]),i->save.accept(densities[i]));
     }
@@ -69,8 +71,8 @@ final class DisplayChoiceRow {
         Context context=body.getContext();
         ThumbnailSpacing[] choices=ThumbnailSpacing.values();
         String[] labels=new String[choices.length];
-        for(int i=0;i<choices.length;i++)labels[i]=choices[i].label;
-        heading(body,GRID_SPACING,R.drawable.ic_display_spacing);
+        for(int i=0;i<choices.length;i++)labels[i]=choices[i].label();
+        heading(body,text(GRID_SPACING),R.drawable.ic_display_spacing);
         add(body,labels,selected.ordinal(),i->spacingPreview(context,choices[i]),i->save.accept(choices[i]));
     }
 

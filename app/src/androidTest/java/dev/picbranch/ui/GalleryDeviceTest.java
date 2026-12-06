@@ -1,5 +1,7 @@
 package dev.picbranch.ui;
 
+import dev.picbranch.AppLanguage;
+import dev.picbranch.R;
 import android.content.Context;
 import android.content.Intent;
 import android.os.SystemClock;
@@ -75,7 +77,7 @@ public class GalleryDeviceTest {
         RecyclerView grid = grid(a);
         RecyclerView.ViewHolder h = grid.findViewHolderForAdapterPosition(index);
         GridLayoutManager layout = (GridLayoutManager)grid.getLayoutManager();
-        return h != null && ("打开 " + index + ".jpg").equals(h.itemView.getContentDescription())
+        return h != null && AppLanguage.text(R.string.pb_reader_open_photo,index + ".jpg").equals(h.itemView.getContentDescription())
             && layout.findFirstVisibleItemPosition() <= index && layout.findLastVisibleItemPosition() >= index;
     }
 
@@ -110,7 +112,7 @@ public class GalleryDeviceTest {
                     RecyclerView grid = grid(a);
                     if (grid == null || grid.getAdapter().getItemCount() != 3) return false;
                     RecyclerView.ViewHolder first = grid.findViewHolderForAdapterPosition(0);
-                    if (first == null || !"打开 同名.jpg".contentEquals(first.itemView.getContentDescription())) return false;
+                    if (first == null || !AppLanguage.text(R.string.pb_reader_open_photo,"同名.jpg").contentEquals(first.itemView.getContentDescription())) return false;
                     return first.itemView.performClick();
                 });
                 waitFor(scenario, a -> page(a, 0));
@@ -149,7 +151,7 @@ public class GalleryDeviceTest {
             && pager.getScrollState() == ViewPager2.SCROLL_STATE_IDLE;
     }
     static RecyclerView grid(GalleryActivity a) {
-        return (RecyclerView)find(a.getWindow().getDecorView(), v -> "图片网格".contentEquals(
+        return (RecyclerView)find(a.getWindow().getDecorView(), v -> AppLanguage.text(R.string.pb_reader_photo_grid).contentEquals(
             v.getContentDescription() == null ? "" : v.getContentDescription()));
     }
     static ViewPager2 pager(GalleryActivity a) {

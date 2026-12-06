@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import static dev.picbranch.AppLanguage.text;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
@@ -22,15 +24,15 @@ public final class SettingsActivity extends BranchActivity {
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
         Appearance.systemBars(this,false);
-        frame=new LibraryFrame(this,"设置");
-        ChromeIconButton returnButton=new ChromeIconButton(this,R.drawable.ic_explorer_back,"返回",this::finish);
+        frame=new LibraryFrame(this,text(R.string.pb_home_settings));
+        ChromeIconButton returnButton=new ChromeIconButton(this,R.drawable.ic_explorer_back,text(R.string.pb_action_back),this::finish);
         returnButton.style(false,R.color.pb_accent);
         back=returnButton;
         int target=Math.round(ChromeIconButton.TARGET_DP*getResources().getDisplayMetrics().density);
         frame.header.addView(back,0,new LinearLayout.LayoutParams(target,target));
-        searchButton=new ChromeIconButton(this,R.drawable.ic_search,"搜索",()->openSearch("",true));
+        searchButton=new ChromeIconButton(this,R.drawable.ic_search,text(R.string.pb_settings_search),()->openSearch("",true));
         frame.header.addView(searchButton,new LinearLayout.LayoutParams(target,target));
-        frame.title("设置",2);
+        frame.title(text(R.string.pb_home_settings),2);
         settings=new SettingsPanel(this,state,()->{});
         topSearch=new TopSearch(this,settings::search,this::closeSearch);
         frame.header.addView(topSearch,new LinearLayout.LayoutParams(0,target,1));
@@ -48,7 +50,7 @@ public final class SettingsActivity extends BranchActivity {
         back.setVisibility(View.GONE);
         searchButton.setVisibility(View.GONE);
         setWindowBackPriority(BackPriority.OVERLAY);
-        topSearch.open("搜索设置",query,focus);
+        topSearch.open(text(R.string.pb_settings_search_settings),query,focus);
     }
 
     private void closeSearch(){

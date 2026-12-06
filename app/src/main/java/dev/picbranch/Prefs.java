@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import static dev.picbranch.AppLanguage.text;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.ColorFilter;
@@ -23,21 +25,23 @@ public final class Prefs {
     private static final String[] HOME_BACKDROPS = {"auto","theme","custom","blur","transparent"};
 
     enum HomeField {
-        COUNT("张数","homeShowCount",true),
-        NAME("名字","homeShowName",true),
-        LOCATION("位置","homeShowLocation",false),
-        SOURCE("来源","homeShowSource",false,true),
-        RECENT("最新影像时间","homeShowRecent",false,true),
-        MODIFIED("最近修改","homeShowModified",false,true);
+        COUNT(R.string.pb_home_field_count,"homeShowCount",true),
+        NAME(R.string.pb_home_field_name,"homeShowName",true),
+        LOCATION(R.string.pb_home_field_location,"homeShowLocation",false),
+        SOURCE(R.string.pb_home_field_source,"homeShowSource",false,true),
+        RECENT(R.string.pb_home_field_recent,"homeShowRecent",false,true),
+        MODIFIED(R.string.pb_home_field_modified,"homeShowModified",false,true);
 
-        final String label,key;
+        final int labelId;
+        final String key;
         final boolean defaultVisible,listOnly;
-        HomeField(String label,String key,boolean defaultVisible) {
-            this(label,key,defaultVisible,false);
+        HomeField(int labelId,String key,boolean defaultVisible) {
+            this(labelId,key,defaultVisible,false);
         }
-        HomeField(String label,String key,boolean defaultVisible,boolean listOnly) {
-            this.label=label;this.key=key;this.defaultVisible=defaultVisible;this.listOnly=listOnly;
+        HomeField(int labelId,String key,boolean defaultVisible,boolean listOnly) {
+            this.labelId=labelId;this.key=key;this.defaultVisible=defaultVisible;this.listOnly=listOnly;
         }
+        String label(){return text(labelId);}
 
         static List<HomeField> orderFrom(String saved) {
             return DisplayFieldOrder.decode(List.of(values()),saved);

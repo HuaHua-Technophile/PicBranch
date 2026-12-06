@@ -90,13 +90,13 @@ public final class InterfacePresentationDeviceTest {
     }
 
     private static int pickSpacing(ActivityScenario<SettingsActivity> screen,UiSpacing value){
-        choose(screen,"界面间距",value.label);
+        choose(screen,"界面间距",value.label());
         await(screen,a->UiSpacing.get(a)==value && type(root(a),LibraryFrame.class).content.getPaddingStart()==value.px(a,12));
         return contentInset(screen);
     }
 
     private static float pickFont(ActivityScenario<SettingsActivity> screen,InterfaceFontSize value,float systemScale){
-        choose(screen,"软件字号",value.label);
+        choose(screen,"软件字号",value.label());
         await(screen,a->InterfaceFontSize.get(a)==value && Math.abs(a.getResources().getConfiguration().fontScale
                 -value.configurationScale(systemScale))<.001f && fontLabel(a)!=null);
         float[] result={0};

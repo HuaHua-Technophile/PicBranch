@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import static dev.picbranch.AppLanguage.text;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
@@ -26,9 +28,16 @@ public final class Appearance {
     private Appearance() {}
 
     static final String[] MODES={"system","light","dark","black"};
-    static final String[] MODE_NAMES={"跟随系统","亮色","暗色","黑色"};
+    private static final int[] MODE_NAMES={R.string.pb_settings_follow_system,R.string.pb_settings_theme_light,R.string.pb_settings_theme_dark,R.string.pb_settings_black};
     static final String[] ACCENTS={"system","green","blue","violet","amber","rose","teal","vermilion"};
-    static final String[] ACCENT_NAMES={"适配系统","森林绿","海蓝","雾紫","琥珀","玫瑰","湖青","朱砂"};
+    private static final int[] ACCENT_NAMES={R.string.pb_settings_system_accent,R.string.pb_settings_accent_green,R.string.pb_settings_accent_blue,R.string.pb_settings_accent_violet,R.string.pb_settings_accent_amber,R.string.pb_settings_accent_rose,R.string.pb_settings_accent_teal,R.string.pb_settings_accent_vermilion};
+    static String[] modeNames(){return names(MODE_NAMES);}
+    static String[] accentNames(){return names(ACCENT_NAMES);}
+
+    private static String[] names(int[] ids){
+        return Arrays.stream(ids).mapToObj(id->text(id)).toArray(String[]::new);
+    }
+
     record Preference(String mode,String accent,boolean light,boolean gray,int systemColor) {}
 
     private static SharedPreferences prefs(Context c){

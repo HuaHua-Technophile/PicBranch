@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import static dev.picbranch.AppLanguage.text;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
@@ -63,6 +65,7 @@ final class SettingsPanel extends ScrollView {
     private final ExplorerDisplay explorerDisplay;
     private final RenderOptions renderOptions;
     private final SettingsSearchState searchState;
+    private final SettingsSearchCatalog searchCatalog=new SettingsSearchCatalog();
     private final LinearLayout body,searchResults;
     private final SettingsDestinations destinations;
     private final String restoredDestination;
@@ -97,11 +100,11 @@ final class SettingsPanel extends ScrollView {
     private boolean syncingShortcut;
     private static final int FONT_FILE=131;
     private static final int BACKGROUND_PHOTO=132;
-    private static final String BACKGROUND_TITLE="自定义背景";
-    private static final String FONT_TITLE="软件字体";
+    private static final int BACKGROUND_TITLE=R.string.pb_settings_custom_background;
+    private static final int FONT_TITLE=R.string.pb_settings_app_font;
     private static final String[] FONT_CODES={"system","serif","monospace","custom"};
-    private static final String[] FONT_NAMES={"系统","衬线","等宽","已导入"};
-    private static final String RESET_APP="恢复应用默认值";
+    private static final int[] FONT_NAMES={R.string.pb_settings_font_system,R.string.pb_settings_font_serif,R.string.pb_settings_font_monospace,R.string.pb_settings_font_imported};
+    private static final int RESET_APP=R.string.pb_settings_reset_app;
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener fontChanged=(p,k)->refreshFont();
     private void refreshFont(){
         refreshFontChoices();
@@ -151,32 +154,34 @@ final class SettingsPanel extends ScrollView {
         searchResults.setVisibility(GONE);
         body.addView(searchResults,MATCH,WRAP);
         String restore=state==null ? null : state.getString("choice");
-        section("主题与背景",R.drawable.ic_settings_appearance);
+        currentSection=new Section(null);
+        sections.add(currentSection);
+        addAppLanguage();
+        section(text(R.string.pb_settings_theme_and_background),R.drawable.ic_settings_appearance);
         addThemeModes();
         addThemeColors();
         addBackground();
-        section("浏览",R.drawable.ic_home_grid);
-        browsingCard(Panel.HOME,R.id.pb_home_browsing,restore,"首页视图",Prefs.HOME,
-                new String[]{"缩略图画册","相册列表"},prefs::home,value->{
+        section(text(R.string.pb_settings_browsing),R.drawable.ic_home_grid);
+        browsingCard(Panel.HOME,R.id.pb_home_browsing,restore,text(R.string.pb_settings_home_view),Prefs.HOME,
+                new String[]{text(R.string.pb_settings_album_thumbnails),text(R.string.pb_settings_album_list)},prefs::home,value->{
             if(!value.equals(prefs.home())){prefs.setHome(value);homeChanged.run();}
-        },prefs::homeColumns,prefs::homeDensity,"位置索引");
-        browsingCard(Panel.EXPLORER,R.id.pb_explorer_browsing,restore,"资源管理器视图",Prefs.GRID,
-                new String[]{"缩略图网格","文件列表"},prefs::explorerGrid,
+        },prefs::homeColumns,prefs::homeDensity,text(R.string.pb_settings_alias_folder_index));
+        browsingCard(Panel.EXPLORER,R.id.pb_explorer_browsing,restore,text(R.string.pb_settings_explorer_view),Prefs.GRID,
+                new String[]{text(R.string.pb_settings_thumbnail_grid),text(R.string.pb_settings_file_list)},prefs::explorerGrid,
                 prefs::setExplorerGrid,explorerDisplay::thumbnailColumns,explorerDisplay::density);
-        section("看图",R.drawable.ic_home_photos);
+        section(text(R.string.pb_settings_viewer),R.drawable.ic_home_photos);
         panel(Panel.READER,restore);
         defaultZoom(restore);
-        inlineStrip("屏幕方向",new String[]{"auto","landscape","portrait"},new String[]{"跟随","横屏","竖屏"},
+        inlineStrip(text(R.string.pb_settings_orientation),new String[]{"auto","landscape","portrait"},new String[]{text(R.string.pb_settings_orientation_auto),text(R.string.pb_settings_landscape),text(R.string.pb_settings_portrait)},
                 prefs::orientation,prefs::setOrientation,
                 new int[]{R.drawable.ic_orientation_follow,R.drawable.ic_orientation_landscape,R.drawable.ic_orientation_portrait},
-                "跟随系统","固定竖屏","固定横屏");
+                text(R.string.pb_settings_follow_system),text(R.string.pb_settings_alias_portrait),text(R.string.pb_settings_alias_landscape));
         ReaderOptions navigation=new ReaderOptions(host);
-        tapShortcut=toggle("点按两侧翻页","sides".equals(navigation.single()),v->{
+        tapShortcut=toggle(text(R.string.pb_settings_tap_sides_shortcut),"sides".equals(navigation.single()),v->{
             if(syncingShortcut)return;
             prefs.setTapTurn(v);navigation.put("single",v?"sides":"tools");
         });
-        toggle("记住图片旋转",prefs.rememberRotation(),prefs::setRememberRotation);
-        String adjustments=Panel.ADJUSTMENTS.title();
+        toggle(text(R.string.pb_settings_remember_rotation),prefs.rememberRotation(),prefs::setRememberRotation);
         LinearLayout line=row(panelTitle(Panel.ADJUSTMENTS));
         adjustmentsValue=label(host,"",14,R.color.pb_secondary);
         line.addView(adjustmentsValue);
@@ -185,24 +190,24 @@ final class SettingsPanel extends ScrollView {
         updateAdjustmentsSummary();
         line.setOnClickListener(v->openPanel(Panel.ADJUSTMENTS));
         panelRows.add(settingSlot(line));
-        if(adjustments.equals(restore))reopen=line;
+        if(Panel.ADJUSTMENTS.name().equals(restore))reopen=line;
         panel(Panel.RENDER,restore);
-        section("界面与性能",R.drawable.ic_settings_performance);
+        section(text(R.string.pb_settings_interface_and_performance),R.drawable.ic_settings_performance);
         addFontChoices();
-        interfaceChoice("软件字号",InterfaceFontSize.values(),size->size.label,()->InterfaceFontSize.get(host),
-                size->InterfaceFontSize.set(host,size),"全局字号","应用字号","文字大小");
-        interfaceChoice("界面间距",UiSpacing.values(),option->option.label,()->UiSpacing.get(host),
-                option->UiSpacing.set(host,option),"页面边距","全局边距","界面密度","留白","舒适","略宽");
-        inlineStrip("扫描并发数",new String[]{"1","2","3","4"},new String[]{"1 线程","2 线程","3 线程","4 线程"},
-                ()->Integer.toString(prefs.scanThreads()),v->prefs.setScanThreads(Integer.parseInt(v)),null,"工作线程");
-        TextView resetTitle=label(host,RESET_APP,16,R.color.pb_text);
+        interfaceChoice(text(R.string.pb_settings_app_font_size),InterfaceFontSize.values(),InterfaceFontSize::label,()->InterfaceFontSize.get(host),
+                size->InterfaceFontSize.set(host,size),text(R.string.pb_settings_alias_global_font_size),text(R.string.pb_settings_alias_app_font_size),text(R.string.pb_settings_alias_text_size));
+        interfaceChoice(text(R.string.pb_settings_interface_spacing),UiSpacing.values(),UiSpacing::label,()->UiSpacing.get(host),
+                option->UiSpacing.set(host,option),text(R.string.pb_settings_alias_page_margins),text(R.string.pb_settings_alias_global_margins),text(R.string.pb_settings_alias_density),text(R.string.pb_settings_alias_padding),text(R.string.pb_settings_alias_comfortable),text(R.string.pb_settings_alias_wide_spacing));
+        inlineStrip(text(R.string.pb_settings_scan_threads),new String[]{"1","2","3","4"},new String[]{text(R.string.pb_settings_threads_one),text(R.string.pb_settings_threads_two),text(R.string.pb_settings_threads_three),text(R.string.pb_settings_threads_four)},
+                ()->Integer.toString(prefs.scanThreads()),v->prefs.setScanThreads(Integer.parseInt(v)),null,text(R.string.pb_settings_alias_worker_threads));
+        TextView resetTitle=label(host,text(RESET_APP),16,R.color.pb_text);
         SettingsIcons.action(resetTitle,R.drawable.ic_explorer_refresh);
         LinearLayout reset=row(resetTitle);
         ((LinearLayout.LayoutParams)reset.getLayoutParams()).topMargin=space(12);
         reset.addView(panelChevron());
-        searchable(reset,RESET_APP,SettingsDefaults.LABEL,"还原设置","重置","全局设置");
+        searchable(reset,text(RESET_APP),SettingsDefaults.label(),text(R.string.pb_settings_alias_restore_settings),text(R.string.pb_settings_alias_reset_short),text(R.string.pb_settings_alias_global_settings));
         reset.setOnClickListener(v->confirmReset());
-        noMatches=label(host,"未找到匹配的设置",14,R.color.pb_secondary);
+        noMatches=label(host,text(R.string.pb_settings_no_matches),14,R.color.pb_secondary);
         noMatches.setPadding(space(12),space(13),space(12),space(13));
         noMatches.setBackground(GlassPane.panel(noMatches,12));
         noMatches.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -217,7 +222,7 @@ final class SettingsPanel extends ScrollView {
         query=next;
         boolean found=showSearchResults(next);
         for(Section section:sections){
-            section.heading.setVisibility(next.isEmpty()?VISIBLE:GONE);
+            if(section.heading!=null)section.heading.setVisibility(next.isEmpty()?VISIBLE:GONE);
             for(Setting row:section.rows)row.slot().setVisibility(next.isEmpty()?VISIBLE:GONE);
         }
         for(FrameLayout panelRow:panelRows)panelRow.setVisibility(next.isEmpty()?VISIBLE:GONE);
@@ -247,13 +252,13 @@ final class SettingsPanel extends ScrollView {
         List<Match> matches=new ArrayList<>();
         SearchQuery ranked=next.forSettings();
         for(Section section:sections){
-            String group=section.heading.getText().toString();
+            String group=section.heading==null?"":section.heading.getText().toString();
             for(Setting row:section.rows){
                 int score=SettingsSearchCatalog.score(ranked,row.title(),row.keywords(),group);
                 if(score>=0)matches.add(new Match(score,()->addPrimaryResult(row,group)));
             }
         }
-        for(Entry entry:SettingsSearchCatalog.all()){
+        for(Entry entry:searchCatalog.all()){
             if(!searchState.available(entry))continue;
             int score=SettingsSearchCatalog.score(ranked,entry);
             if(score>=0)matches.add(new Match(score,()->addDestinationResult(entry)));
@@ -273,7 +278,7 @@ final class SettingsPanel extends ScrollView {
             title.addView(subtitle(detail),MATCH,WRAP);
             LinearLayout line=row(searchResults,title);
             line.addView(label(host,"›",20,R.color.pb_secondary));
-            line.setContentDescription(setting.title()+"，"+detail);
+            line.setContentDescription(setting.title()+" · "+detail);
             LinearLayout controls=searchCard(false);
             controls.setVisibility(GONE);
             line.setOnClickListener(view->{
@@ -296,12 +301,12 @@ final class SettingsPanel extends ScrollView {
     private void mountPrimaryResult(Setting setting,String group,LinearLayout block){
         setting.slot().removeView(setting.view());
         block.addView(setting.view(),MATCH,WRAP);
-        TextView path=subtitle(RESET_APP.equals(setting.title())?"全局设置":group);
+        TextView path=subtitle(text(RESET_APP).equals(setting.title())?text(R.string.pb_settings_alias_global_settings):group);
         int side=setting.resultNeedsTitle()?0:space(12);
         path.setPaddingRelative(side,0,side,space(7));
         block.addView(path,MATCH,WRAP);
         if(setting.view() instanceof Switch){
-            setting.view().setContentDescription(setting.title()+"，"+group);
+            setting.view().setContentDescription(setting.title()+" · "+group);
             path.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
     }
@@ -326,7 +331,7 @@ final class SettingsPanel extends ScrollView {
             searchUpdates.add(()->{
                 String subtitle=resultPath(entry);
                 path.setText(subtitle);
-                toggle.setContentDescription(entry.title()+"，"+subtitle);
+                toggle.setContentDescription(entry.title()+" · "+subtitle);
                 toggle.setChecked(binding.read().getAsBoolean());
             });
             return;
@@ -343,7 +348,7 @@ final class SettingsPanel extends ScrollView {
             SettingsSearchState.Detail detail=searchState.describe(entry,resultGrid(entry));
             if(!detail.value().isEmpty())subtitle+=" · "+detail.value();
             path.setText(subtitle);
-            line.setContentDescription(entry.title()+"，"+subtitle);
+            line.setContentDescription(entry.title()+" · "+subtitle);
         });
     }
 
@@ -372,7 +377,7 @@ final class SettingsPanel extends ScrollView {
         String path=entry.panelLink()?entry.panel().section():entry.panel().title();
         if(entry.group()!=null && !entry.group().isEmpty() && !entry.title().equals(entry.group()))path+=" › "+entry.group();
         if(entry.panel()==Panel.HOME || entry.panel()==Panel.EXPLORER){
-            path+=(entry.group()==null || entry.group().isEmpty()?" › ":" · ")+(resultGrid(entry)?"缩略图":"详细信息");
+            path+=(entry.group()==null || entry.group().isEmpty()?" › ":" · ")+(resultGrid(entry)?text(R.string.pb_settings_thumbnails):text(R.string.pb_settings_details));
         }
         return path;
     }
@@ -396,7 +401,7 @@ final class SettingsPanel extends ScrollView {
             case LIST -> Boolean.FALSE;
             case CURRENT -> null;
         };
-        openChoice=entry.panel().title();
+        openChoice=entry.panel().name();
         openDestination=entry.key();
         AlertDialog dialog=destinations.open(entry.panel(),grid,draft);
         activeDialog=dialog;
@@ -439,7 +444,7 @@ final class SettingsPanel extends ScrollView {
         scrollTo(0,restore);
         restoringScroll=false;
         if(firstLayout && restoredDestination!=null){
-            Entry entry=SettingsSearchCatalog.byKey(restoredDestination);
+            Entry entry=searchCatalog.byKey(restoredDestination);
             if(entry!=null)post(()->{
                 if(searchResults.isShown() && SettingsSearchCatalog.score(query,entry)>=0)
                     openSearchResult(entry,null,restoredExplorerDraft);
@@ -480,12 +485,13 @@ final class SettingsPanel extends ScrollView {
 
     private void confirmReset(){
         openChoice=null;openDestination=null;
-        AlertDialog dialog=Appearance.dialog(host).setTitle(RESET_APP)
-                .setMessage("将恢复主题、首页显示与排序、资源管理器显示、阅读和画质等全局设置。"
-                        +"每册的排序、名称、封面和隐藏状态会保留。已导入的相册、文件、图片旋转和阅读记录也会保留。")
-                .setNegativeButton("取消",null).setPositiveButton(SettingsDefaults.LABEL,(current,button)->{
+        AlertDialog dialog=Appearance.dialog(host).setTitle(text(RESET_APP))
+                .setMessage(text(R.string.pb_settings_reset_app_explanation)+"\n\n"
+                        +text(R.string.pb_settings_reset_retained))
+                .setNegativeButton(text(R.string.pb_action_cancel),null).setPositiveButton(SettingsDefaults.label(),(current,button)->{
                     SettingsDefaults.resetAll(host,background);
-                    host.recreate();
+                    boolean changed=AppLanguage.set(host,"");
+                    if(!changed || android.os.Build.VERSION.SDK_INT<33)host.recreate();
                 }).create();
         activeDialog=dialog;
         dialog.setOnDismissListener(current->{if(activeDialog==dialog)activeDialog=null;});
@@ -499,8 +505,8 @@ final class SettingsPanel extends ScrollView {
         card.addView(heading,MATCH,WRAP);
         LinearLayout title=column(host);
         heading.addView(title,new LinearLayout.LayoutParams(0,WRAP,1));
-        DisplayChoiceRow.heading(title,BACKGROUND_TITLE).setPaddingRelative(0,0,space(8),0);
-        backgroundPick=inlineAction(heading,"选择图片",this::chooseBackground);
+        DisplayChoiceRow.heading(title,text(BACKGROUND_TITLE)).setPaddingRelative(0,0,space(8),0);
+        backgroundPick=inlineAction(heading,text(R.string.pb_settings_choose_image),this::chooseBackground);
         backgroundPick.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         backgroundPreview=new ImageView(host);
         backgroundPreview.setId(R.id.pb_wallpaper_preview);
@@ -515,32 +521,33 @@ final class SettingsPanel extends ScrollView {
         preview.bottomMargin=space(6);
         card.addView(backgroundPreview,preview);
         backgroundPreview.setVisibility(GONE);
-        backgroundReset=inlineAction(card,SettingsDefaults.LABEL,background::reset);
+        backgroundReset=inlineAction(card,SettingsDefaults.label(),background::reset);
         ((LinearLayout.LayoutParams)backgroundReset.getLayoutParams()).gravity=Gravity.END;
         backgroundReset.setVisibility(GONE);
-        searchable(card,BACKGROUND_TITLE,"首页背景","壁纸","选择图片","更换图片");
+        searchable(card,text(BACKGROUND_TITLE),text(R.string.pb_settings_alias_home_background),text(R.string.pb_settings_alias_wallpaper),text(R.string.pb_settings_choose_image),text(R.string.pb_settings_replace_image));
     }
 
     private void addThemeColors(){
-        String title="主题色";
+        String title=text(R.string.pb_settings_accent_color);
         LinearLayout card=inlineCard(INLINE_CARD_VERTICAL_INSET_DP);
         TextView heading=DisplayChoiceRow.heading(card,title);
         heading.setPadding(0,0,0,heading.getPaddingBottom());
         int selected=Arrays.asList(Appearance.ACCENTS).indexOf(Appearance.accent(host));
-        RadioGroup options=InlineChoice.addPalette(card,Appearance.ACCENT_NAMES,selected,
+        String[] names=Appearance.accentNames();
+        RadioGroup options=InlineChoice.addPalette(card,names,selected,
                 i->accentDot(Appearance.ACCENTS[i]));
         for(int i=0;i<Appearance.ACCENTS.length;i++){
             String code=Appearance.ACCENTS[i];
             View option=options.getChildAt(i);
-            option.setContentDescription(title+"，"+Appearance.ACCENT_NAMES[i]);
+            option.setContentDescription(title+" · "+names[i]);
             option.setOnClickListener(v->{
                 if(Appearance.accent(host).equals(code))return;
                 Appearance.accent(host,code);
                 host.recreate();
             });
         }
-        searchable(card,title,()->Appearance.ACCENT_NAMES[Math.max(0,
-                Arrays.asList(Appearance.ACCENTS).indexOf(Appearance.accent(host)))],Appearance.ACCENT_NAMES);
+        searchable(card,title,()->names[Math.max(0,
+                Arrays.asList(Appearance.ACCENTS).indexOf(Appearance.accent(host)))],names);
     }
 
     private Drawable accentDot(String code){
@@ -557,7 +564,7 @@ final class SettingsPanel extends ScrollView {
         boolean busy = background.busy();
         backgroundPreview.setVisibility(custom ? VISIBLE : GONE);
         background.show(backgroundPreview);
-        backgroundPick.setText(busy ? "处理中…" : custom ? "更换图片" : "选择图片");
+        backgroundPick.setText(busy ? text(R.string.pb_settings_processing) : custom ? text(R.string.pb_settings_replace_image) : text(R.string.pb_settings_choose_image));
         backgroundPick.setEnabled(!busy);
         backgroundReset.setVisibility(custom ? VISIBLE : GONE);
         backgroundReset.setEnabled(!busy);
@@ -572,7 +579,7 @@ final class SettingsPanel extends ScrollView {
                 // Some systems do not provide the photo picker. Use the document picker below.
             }
         }
-        chooseDocument("image/*",BACKGROUND_PHOTO,"此设备无法打开系统图片选择器");
+        chooseDocument("image/*",BACKGROUND_PHOTO,text(R.string.pb_settings_image_picker_unavailable));
     }
 
     private void chooseDocument(String type,int request,String unavailableMessage){
@@ -593,7 +600,7 @@ final class SettingsPanel extends ScrollView {
         LinearLayout line=row(target,panelTitle(panel),surface);
         line.addView(panelChevron());
         line.setOnClickListener(v->openPanel(panel));
-        if(panel.title().equals(restore))reopen=line;
+        if(panel.name().equals(restore))reopen=line;
         return line;
     }
 
@@ -615,7 +622,7 @@ final class SettingsPanel extends ScrollView {
     }
 
     private void openPanel(Panel panel,Bundle draft){
-        openChoice=panel.title();openDestination=null;
+        openChoice=panel.name();openDestination=null;
         AlertDialog dialog=destinations.open(panel,null,draft);
         activeDialog=dialog;
         dialog.setOnDismissListener(closed->onPanelDismissed(dialog));
@@ -627,21 +634,36 @@ final class SettingsPanel extends ScrollView {
     }
 
     private void updateAdjustmentsSummary(){
-        String summary=renderOptions.hasAdjustments()?"已调整":"原色";
+        String summary=renderOptions.hasAdjustments()?text(R.string.pb_settings_adjusted):text(R.string.pb_settings_unadjusted);
         if(!summary.contentEquals(adjustmentsValue.getText()))adjustmentsValue.setText(summary);
     }
+    private void addAppLanguage(){
+        String title=text(R.string.pb_language_title);
+        String[] labels=AppLanguage.AUTONYMS.clone();
+        labels[0]=text(R.string.pb_language_system);
+        LinearLayout card=inlineCard(INLINE_CARD_VERTICAL_INSET_DP);
+        List<String> codes=Arrays.asList(AppLanguage.TAGS);
+        Supplier<String> selected=()->AppLanguage.selectedOption(host);
+        RadioGroup options=InlineChoice.add(card,title,labels,codes.indexOf(selected.get()),null);
+        SettingsIcons.action((TextView)card.getChildAt(0),R.drawable.ic_settings_language);
+        bindInlineChoices(options,title,codes,labels,selected,value->{
+            if(AppLanguage.set(host,value) && android.os.Build.VERSION.SDK_INT<33)host.recreate();
+        });
+        searchable(card,title,choiceKeywords(labels,new String[]{text(R.string.pb_language_aliases)}));
+    }
+
     private void addThemeModes(){
         Supplier<String> current=()->Appearance.mode(host);
         int[] icons={R.drawable.ic_theme_system,R.drawable.ic_theme_light,R.drawable.ic_theme_dark,R.drawable.ic_theme_black};
-        inlineStrip("主题",Appearance.MODES,Appearance.MODE_NAMES,current,value->{
+        inlineStrip(text(R.string.pb_settings_theme),Appearance.MODES,Appearance.modeNames(),current,value->{
             if(!value.equals(current.get())){Appearance.mode(host,value);host.recreate();}
-        },icons,"适配系统","纯黑");
+        },icons,text(R.string.pb_settings_system_accent),text(R.string.pb_settings_alias_pure_black));
     }
 
     private void addFontChoices(){
         fontOptions=inlineCard(INLINE_CARD_VERTICAL_INSET_DP);
         refreshFontChoices();
-        searchable(fontOptions,FONT_TITLE,"导入字体","系统","跟随系统","衬线","等宽","已导入字体","TTF","OTF","TTC");
+        searchable(fontOptions,text(FONT_TITLE),text(R.string.pb_settings_import_font),text(R.string.pb_settings_font_system),text(R.string.pb_settings_follow_system),text(R.string.pb_settings_font_serif),text(R.string.pb_settings_font_monospace),text(R.string.pb_settings_font_import_success),"TTF","OTF","TTC");
     }
 
     private void refreshFontChoices(){
@@ -653,19 +675,19 @@ final class SettingsPanel extends ScrollView {
             return;
         }
         fontOptions.removeAllViews();
-        String[] labels=Arrays.copyOf(FONT_NAMES,count);
-        Button importFont=inlineAction("导入字体",()->chooseDocument("*/*",FONT_FILE,"此设备无法打开系统文件选择器"));
+        String[] labels=Arrays.stream(FONT_NAMES,0,count).mapToObj(id->text(id)).toArray(String[]::new);
+        Button importFont=inlineAction(text(R.string.pb_settings_import_font),()->chooseDocument("*/*",FONT_FILE,text(R.string.pb_settings_file_picker_unavailable)));
         importFont.setTextSize(13);
         importFont.setSingleLine(true);
         importFont.setMinWidth(dp(host,48));
         importFont.setPadding(space(6),space(3),space(6),space(3));
-        importFont.setTooltipText("导入 TTF、OTF 或 TTC 字体");
+        importFont.setTooltipText(text(R.string.pb_settings_import_font_formats));
         SettingsIcons.action(importFont,R.drawable.ic_settings_font_file);
-        fontChoices=InlineChoice.addHorizontal(fontOptions,FONT_TITLE,labels,selected,importFont);
+        fontChoices=InlineChoice.addHorizontal(fontOptions,text(FONT_TITLE),labels,selected,importFont);
         for(int i=0;i<count;i++){
             String code=FONT_CODES[i];
             View option=fontChoices.getChildAt(i);
-            option.setContentDescription(FONT_TITLE+"，"+(i==0?"跟随系统":i==3?"已导入字体":labels[i]));
+            option.setContentDescription(text(FONT_TITLE)+" · "+(i==0?text(R.string.pb_settings_follow_system):i==3?text(R.string.pb_settings_font_import_success):labels[i]));
             option.setOnClickListener(v->{
                 if(code.equals(FONT_CODES[0]))UiFonts.reset(host);
                 else UiFonts.select(host,code);
@@ -688,7 +710,7 @@ final class SettingsPanel extends ScrollView {
             }catch(java.io.IOException | RuntimeException failure){
                 host.runOnUiThread(()->{
                     if(!host.isDestroyed() && UiFonts.isCurrentImport(revision))
-                        Toast.makeText(host,"无法导入字体，请选择不超过 32 MiB 的有效字体",Toast.LENGTH_LONG).show();
+                        Toast.makeText(host,text(R.string.pb_settings_font_import_failed),Toast.LENGTH_LONG).show();
                 });
             }
         });
@@ -796,7 +818,7 @@ final class SettingsPanel extends ScrollView {
                                    Supplier<String> get,Consumer<String> set){
         for(int i=0;i<names.length;i++){
             View option=options.getChildAt(i);
-            option.setContentDescription(title+"，"+names[i]);
+            option.setContentDescription(title+" · "+names[i]);
             String code=values.get(i);
             option.setOnClickListener(v->set.accept(code));
         }
@@ -848,7 +870,7 @@ final class SettingsPanel extends ScrollView {
     }
 
     private void defaultZoom(String restore){
-        String name=DefaultZoomChoice.TITLE;
+        String name=DefaultZoomChoice.title();
         LinearLayout line=row(label(host,name,16,R.color.pb_text));
         searchable(line,name,DefaultZoomChoice.labels());
         TextView current=label(host,DefaultZoomChoice.label(prefs.fit()),14,R.color.pb_secondary);

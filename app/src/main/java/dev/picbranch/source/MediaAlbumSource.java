@@ -1,5 +1,11 @@
 package dev.picbranch.source;
 
+import dev.picbranch.core.LocalizedIOException;
+
+import dev.picbranch.R;
+
+import static dev.picbranch.AppLanguage.text;
+
 import android.app.RecoverableSecurityException;
 import android.content.ContentResolver;
 import android.content.ContentUris;
@@ -61,7 +67,7 @@ public final class MediaAlbumSource implements Source {
             String[] parts=decoded.split("\u0000",-1);
             if (parts.length!=3 || parts[0].isEmpty() || parts[0].contains("/")) throw new IllegalArgumentException();
             volume=parts[0];bucket=parts[1];directory=parts[2];
-        } catch (RuntimeException invalid) { throw new IOException("系统相册标识无效"); }
+        } catch (RuntimeException invalid) { throw new LocalizedIOException(R.string.pb_source_album_id_invalid); }
         collection=includeVideos?MediaStore.Files.getContentUri(collectionVolume(volume)):imageCollection(volume);
     }
 
@@ -74,7 +80,7 @@ public final class MediaAlbumSource implements Source {
         String trimmed=path.endsWith("/")?path.substring(0,path.length()-1):path;
         return trimmed.substring(trimmed.lastIndexOf('/')+1);
     }
-    String label() {String value=name(directory);return value.isEmpty()?"系统相册":value;}
+    String label() {String value=name(directory);return value.isEmpty()?text(R.string.pb_home_system):value;}
     String displayLocation() {
         String path=Build.VERSION.SDK_INT>=29 ? directory :
                 legacyLocation(directory,android.os.Environment.getExternalStorageDirectory().getAbsolutePath())[1];
@@ -158,7 +164,7 @@ public final class MediaAlbumSource implements Source {
         Uri base=includeVideos?MediaStore.Files.getContentUri("external"):MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
         try (Cursor c=resolver.query(base,cols.toArray(new String[0]),
                 selection,args,ID+" DESC")) {
-            if(c==null)throw new IOException("无法读取系统相册");
+            if(c==null)throw new LocalizedIOException(R.string.pb_source_album_unreadable);
             // Consecutive rows often share the same album. Avoid encoding the same key per image.
             String lastVolume=null,lastBucket=null,lastDir=null;
             Summary last=null;
@@ -175,7 +181,7 @@ public final class MediaAlbumSource implements Source {
                     if(last==null){
                         String title=str(c,6);
                         if(title.isEmpty())title=name(dir);
-                        last=new Summary(k,title.isEmpty()?"系统相册":title,vol,relative,
+                        last=new Summary(k,title,vol,relative,
                                 entry(c,vol,includeVideos));
                         found.put(k,last);
                     }
@@ -185,11 +191,11 @@ public final class MediaAlbumSource implements Source {
                     last.cover=entry(c,vol,true);
                 last.include(c,addedColumn,takenColumn);
             }
-        } catch(RuntimeException denied) {throw new IOException("无法读取系统相册，请检查照片权限");}
+        } catch(RuntimeException denied) {throw new LocalizedIOException(R.string.pb_source_album_permissions);}
         List<SystemAlbum> albums=new ArrayList<>(found.size());
         for(Summary s:found.values())albums.add(new SystemAlbum(s.key,s.label,s.volume,s.directory,s.count,s.videos,s.cover,
                 new AlbumStats(s.bytes,s.modified,-1,-1,-1,s.added,s.taken)));
-        albums.sort(Comparator.comparing((SystemAlbum a)->a.label,String.CASE_INSENSITIVE_ORDER)
+        albums.sort(Comparator.comparing(SystemAlbum::label,String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(a->a.volume).thenComparing(a->a.key));
         return albums;
     }
@@ -248,7 +254,7 @@ public final class MediaAlbumSource implements Source {
             check(signal);
             c=resolver.query(collection,projection,params,signal);
             check(signal);
-            if(c==null)throw new IOException("系统相册无响应");
+            if(c==null)throw new LocalizedIOException(R.string.pb_source_album_no_response);
             if(offset>0 && limit>=0 && !supportsPaging){
                 c.moveToPosition(offset-1);
             }else if(offset>0 && limit>=0){
@@ -261,23 +267,23 @@ public final class MediaAlbumSource implements Source {
                     check(signal);
                     c=resolver.query(collection,projection,params,signal);
                     check(signal);
-                    if(c==null)throw new IOException("系统相册无响应");
+                    if(c==null)throw new LocalizedIOException(R.string.pb_source_album_no_response);
                     c.moveToPosition(offset-1);
                 }
             }
             return c;
         } catch(RuntimeException failure) {
             if(c!=null)c.close();
-            throw queryFailure(failure,"无法读取系统相册，请检查照片权限",signal);
+            throw queryFailure(failure,R.string.pb_source_album_permissions,signal);
         }
     }
     private static void check(CancellationSignal signal){
         if(signal!=null)signal.throwIfCanceled();
     }
-    private static IOException queryFailure(RuntimeException failure,String message,CancellationSignal signal){
+    private static IOException queryFailure(RuntimeException failure,int message,CancellationSignal signal){
         if(failure instanceof OperationCanceledException cancelled)throw cancelled;
         check(signal);
-        return new IOException(message);
+        return new LocalizedIOException(message,failure);
     }
     public int count() throws IOException {
         return count(null);
@@ -290,7 +296,7 @@ public final class MediaAlbumSource implements Source {
         CancellationSignal cancellation=signal;
         try(Cursor c=query(new String[]{ID},null,null,0,-1,ID+" DESC",pattern,cancellation)){
             return c.getCount();
-        }catch(RuntimeException changed){throw queryFailure(changed,"系统相册已变化，请刷新",cancellation);}
+        }catch(RuntimeException changed){throw queryFailure(changed,R.string.pb_source_album_changed,cancellation);}
     }
     public List<Entry> page(int offset,int limit) throws IOException {
         return pageWithOrder(offset,limit,ID+" DESC",null,null);
@@ -335,7 +341,7 @@ public final class MediaAlbumSource implements Source {
         try(Cursor c=query(CAPTURE_ITEMS,null,null,offset,limit,order,pattern,signal)){
             while(list.size()<limit&&c.moveToNext())list.add(entry(c));
             check(signal);
-        }catch(RuntimeException changed){throw queryFailure(changed,"系统相册已变化，请刷新",signal);}
+        }catch(RuntimeException changed){throw queryFailure(changed,R.string.pb_source_album_changed,signal);}
         return list;
     }
     private interface PhotoVisitor { boolean visit(Cursor row,int index); }
@@ -380,7 +386,7 @@ public final class MediaAlbumSource implements Source {
             boolean video=includeVideos && ContentUris.withAppendedId(videoCollection(volume),n).equals(item);
             if(n<0 || (!photo && !video))throw new IllegalArgumentException();
             return n;
-        } catch(RuntimeException bad){throw new IOException("媒体文件不属于此媒体卷");}
+        } catch(RuntimeException bad){throw new LocalizedIOException(R.string.pb_source_wrong_volume);}
     }
     /** Looks up a single image under this album's current MediaStore scope. */
     public Entry lookup(String id) throws IOException {
@@ -392,11 +398,11 @@ public final class MediaAlbumSource implements Source {
             if(!c.moveToFirst())return null;
             Entry item=entry(c);
             return item.id.equals(id)?item:null;
-        }catch(RuntimeException changed){throw queryFailure(changed,"照片已变化或无权查看",signal);}
+        }catch(RuntimeException changed){throw queryFailure(changed,R.string.pb_source_photo_changed,signal);}
     }
     Uri videoUri(String id) throws IOException {
         Entry item=lookup(id);
-        if(item==null || !videoMime(item.mime))throw new IOException("视频不在当前授权的相册内");
+        if(item==null || !videoMime(item.mime))throw new LocalizedIOException(R.string.pb_source_video_no_access);
         return Uri.parse(item.id);
     }
     public int position(String id) throws IOException {
@@ -415,7 +421,7 @@ public final class MediaAlbumSource implements Source {
             if(lookup(id,pattern,cancellation)==null)return -1;
             try(Cursor c=query(new String[]{ID},ID+">?",Long.toString(rowId(id)),0,-1,ID+" DESC",pattern,cancellation)){
                 return c.getCount();
-            }catch(RuntimeException changed){throw queryFailure(changed,"系统相册已变化，请刷新",cancellation);}
+            }catch(RuntimeException changed){throw queryFailure(changed,R.string.pb_source_album_changed,cancellation);}
         }
         long wanted=rowId(id);
         if(includeVideos && lookup(id,pattern,cancellation)==null)return -1;
@@ -435,7 +441,7 @@ public final class MediaAlbumSource implements Source {
                 return false;
             });
             return found[0];
-        }catch(RuntimeException changed){throw queryFailure(changed,"系统相册已变化，请刷新",cancellation);}
+        }catch(RuntimeException changed){throw queryFailure(changed,R.string.pb_source_album_changed,cancellation);}
     }
     public String displayPath(String id) throws IOException {
         Entry item=lookup(id);
@@ -446,21 +452,21 @@ public final class MediaAlbumSource implements Source {
     }
     @Override public String root(){return "";}
     @Override public void list(String dir,Sink sink,Cancel cancel) throws IOException {
-        if(!dir.isEmpty())throw new IOException("相册目录无效");
+        if(!dir.isEmpty())throw new LocalizedIOException(R.string.pb_source_album_path_invalid);
         try(Cursor c=query(ITEM,null,null,0,-1)){
             while(c.moveToNext()){cancel.check();sink.accept(entry(c));}
         }
     }
     @Override public InputStream open(String id) throws IOException {
-        if(lookup(id)==null)throw new IOException("照片不在当前授权的相册内");
+        if(lookup(id)==null)throw new LocalizedIOException(R.string.pb_source_photo_no_access);
         try{
             InputStream in=resolver.openInputStream(Uri.parse(id));
-            if(in==null)throw new IOException("无法打开照片");
+            if(in==null)throw new LocalizedIOException(R.string.pb_source_photo_open);
             return in;
-        }catch(SecurityException|IllegalArgumentException|java.io.FileNotFoundException e){throw new IOException("无法打开照片");}
+        }catch(SecurityException|IllegalArgumentException|java.io.FileNotFoundException e){throw new LocalizedIOException(R.string.pb_source_photo_open);}
     }
     IntentSender prepareDelete(String id) throws IOException {
-        if(lookup(id)==null)throw new IOException("照片不在当前授权的相册内");
+        if(lookup(id)==null)throw new LocalizedIOException(R.string.pb_source_photo_no_access);
         Uri item=Uri.parse(id);
         try {
             if(Build.VERSION.SDK_INT>=30)return MediaStore.createDeleteRequest(resolver,Collections.singleton(item)).getIntentSender();
@@ -471,49 +477,49 @@ public final class MediaAlbumSource implements Source {
         } catch(SecurityException denied) {
             if(Build.VERSION.SDK_INT==29 && denied instanceof RecoverableSecurityException)
                 return ((RecoverableSecurityException)denied).getUserAction().getActionIntent().getIntentSender();
-            throw new IOException("需要照片删除授权");
-        } catch(IllegalArgumentException unavailable){throw new IOException("系统未接受删除请求");}
+            throw new LocalizedIOException(R.string.pb_source_photo_delete_permission);
+        } catch(IllegalArgumentException unavailable){throw new LocalizedIOException(R.string.pb_source_delete_rejected);}
     }
     void deleteConfirmed(String id) throws IOException {
-        if(Build.VERSION.SDK_INT>=30)throw new IOException("需要系统删除确认");
-        if(lookup(id)==null)throw new IOException("照片不在当前授权的相册内");
+        if(Build.VERSION.SDK_INT>=30)throw new LocalizedIOException(R.string.pb_source_delete_confirm);
+        if(lookup(id)==null)throw new LocalizedIOException(R.string.pb_source_photo_no_access);
         try{
-            if(resolver.delete(Uri.parse(id),null,null)!=1)throw new IOException("系统未删除该照片");
-        }catch(SecurityException denied){throw new IOException("需要照片删除授权");}
-        catch(IllegalArgumentException unavailable){throw new IOException("系统未接受删除请求");}
+            if(resolver.delete(Uri.parse(id),null,null)!=1)throw new LocalizedIOException(R.string.pb_source_photo_not_deleted);
+        }catch(SecurityException denied){throw new LocalizedIOException(R.string.pb_source_photo_delete_permission);}
+        catch(IllegalArgumentException unavailable){throw new LocalizedIOException(R.string.pb_source_delete_rejected);}
     }
     void finishDelete(String id) throws IOException {
         rowId(id);
         if(Build.VERSION.SDK_INT==29)deleteConfirmed(id);
-        if(lookup(id)!=null)throw new IOException("该照片仍在相册中");
+        if(lookup(id)!=null)throw new LocalizedIOException(R.string.pb_source_photo_still_present);
     }
     @android.annotation.TargetApi(30)
     IntentSender deleteAlbum() throws IOException {
         List<Uri> photos=new ArrayList<>();
         try(Cursor c=query(new String[]{ID},null,null,0,2001)){
             while(c.moveToNext()){
-                if(photos.size()==2000)throw new IOException("此相册超过 2000 张，请分批删除");
+                if(photos.size()==2000)throw new LocalizedIOException(R.string.pb_source_album_delete_limit);
                 photos.add(ContentUris.withAppendedId(collection,c.getLong(0)));
             }
         }
-        if(photos.isEmpty())throw new IOException("此相册已没有可删除的照片");
+        if(photos.isEmpty())throw new LocalizedIOException(R.string.pb_source_album_nothing_to_delete);
         return MediaStore.createDeleteRequest(resolver,photos).getIntentSender();
     }
     IntentSender renamePhoto(String id,String name,boolean approved) throws IOException {
-        if(lookup(id)==null)throw new IOException("照片不在当前授权的相册内");
+        if(lookup(id)==null)throw new LocalizedIOException(R.string.pb_source_photo_no_access);
         Uri item=Uri.parse(id);
         ContentValues values=new ContentValues();
         values.put(NAME,name);
         try{
-            if(resolver.update(item,values,null,null)!=1)throw new IOException("系统未重命名该照片");
+            if(resolver.update(item,values,null,null)!=1)throw new LocalizedIOException(R.string.pb_source_photo_not_renamed);
             return null;
         }catch(SecurityException denied){
             if(!approved && Build.VERSION.SDK_INT>=30)
                 return MediaStore.createWriteRequest(resolver,Collections.singleton(item)).getIntentSender();
             if(!approved && Build.VERSION.SDK_INT==29 && denied instanceof RecoverableSecurityException)
                 return ((RecoverableSecurityException)denied).getUserAction().getActionIntent().getIntentSender();
-            throw new IOException("需要照片写入授权");
-        }catch(IllegalArgumentException failure){throw new IOException("系统未接受新文件名");}
+            throw new LocalizedIOException(R.string.pb_source_photo_write_permission);
+        }catch(IllegalArgumentException failure){throw new LocalizedIOException(R.string.pb_source_photo_name_rejected);}
     }
     @Override public void close(){}
 }

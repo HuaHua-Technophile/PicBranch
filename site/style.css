@@ -149,7 +149,7 @@ h1 {
   box-shadow: 0.75rem 1.35rem 2rem #05130fc9;
 }
 
-.workflow, .reader, .screens, .download { padding-block: clamp(3rem, 7vw, 6.3rem); }
+.workflow, .reader, .screens, .languages, .download { padding-block: clamp(3rem, 7vw, 6.3rem); }
 .section-heading { max-width: 43rem; margin-bottom: clamp(1.55rem, 3.7vw, 3rem); }
 .section-heading h2, .download h2 {
   font-size: clamp(1.9rem, 4vw, 3.4rem);
@@ -203,13 +203,14 @@ h1 {
 .directory-result span { font-size: 0.87rem; }
 
 .screens { background: var(--sand); }
-.screen-grid {
+.screen-grid, .screen-pair {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0,1fr));
   align-items: start;
-  gap: 1.35rem;
+  gap: clamp(0.6rem, 2vw, 1.35rem);
 }
-.screen-grid figure { min-width: 0; text-align: center; }
+.screen-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.screen-pair { grid-template-columns: repeat(2, minmax(0,1fr)); }
+:is(.screen-grid, .screen-pair) figure { min-width: 0; text-align: center; }
 .phone {
   display: block;
   width: min(15rem, 100%);
@@ -222,10 +223,34 @@ h1 {
 }
 .phone:hover { border-color: #466350; }
 .phone img { width: 100%; height: auto; }
-.screen-grid figcaption { margin: 0.94rem auto 0; max-width: 18rem; }
-.screen-grid figcaption strong { display: block; font-size: 1.02rem; }
-.screen-grid figcaption span { display: block; margin-top: 0.23rem; color: var(--quiet); font-size: 0.9rem; }
+:is(.screen-grid, .screen-pair) figcaption { margin: 0.8rem auto 0; max-width: 18rem; overflow-wrap: anywhere; }
+:is(.screen-grid, .screen-pair) figcaption strong { display: block; font-size: 1.02rem; }
+:is(.screen-grid, .screen-pair) figcaption > span { display: block; margin-top: 0.23rem; color: var(--quiet); font-size: 0.9rem; }
+.reading-paths {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1.45rem, 4vw, 3rem);
+  margin-top: clamp(2rem, 4.5vw, 3.5rem);
+}
+.reading-path { min-width: 0; border-top: 1px solid var(--line); padding-top: 0.95rem; }
+.reading-path h3 { font-size: clamp(1.25rem, 2.5vw, 1.55rem); }
+.reading-path p { margin-top: 0.35rem; color: var(--quiet); }
+.reading-path .screen-pair { margin-top: 1rem; }
+@supports (grid-template-rows: subgrid) {
+  @media (width > 44rem) {
+    .reading-path {
+      display: grid;
+      grid-row: span 2;
+      grid-template-rows: subgrid;
+      row-gap: 1rem;
+    }
+    .reading-path .screen-pair { margin-top: 0; }
+  }
+}
 .credits { margin-top: 1.9rem; color: var(--quiet); font-size: 0.88rem; }
+.screen-index { margin-top: 0.85rem; border-top: 1px solid var(--line); }
+.screen-index summary { min-height: 2.75rem; padding-block: 0.55rem; font-weight: 650; cursor: pointer; }
+.screen-index .credits { margin-top: 0.65rem; }
 
 .reader-details {
   display: grid;
@@ -235,6 +260,25 @@ h1 {
 }
 .reader-details > div { border-top: 1px solid var(--line); padding-top: 0.8rem; }
 .text-link { display: inline-flex; min-height: 2.75rem; align-items: center; gap: 0.25rem; font-weight: 650; }
+.languages { border-top: 1px solid var(--line); background: var(--cream); }
+.languages-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: clamp(1.4rem, 5vw, 4.8rem);
+}
+.languages .section-heading { margin-bottom: 0; }
+.language-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.38rem 1.1rem;
+  padding: 0.8rem 0;
+  margin: 0.85rem 0;
+  border-block: 1px solid var(--line);
+  list-style: none;
+  font-weight: 650;
+}
+.language-list li { white-space: nowrap; }
 .download { background: var(--pine-raised); }
 .download-layout {
   display: grid;
@@ -263,7 +307,9 @@ h1 {
 }
 
 @media (max-width: 44rem) {
-  .hero-layout, .workflow-layout, .download-layout { grid-template-columns: minmax(0, 1fr); }
+  .hero-layout, .workflow-layout, .download-layout,
+  .reading-paths, .languages-layout { grid-template-columns: minmax(0, 1fr); }
+  .reading-path .screen-pair, .languages .screen-pair { width: min(100%, 32rem); margin-inline: auto; }
   .hero-art { width: min(100%, 30rem); }
   .hero-layout { padding-block: 2.3rem 3rem; }
   h1 { font-size: clamp(2.95rem, 8.1vw, 4.4rem); }
@@ -275,6 +321,7 @@ h1 {
   .masthead nav { order: 3; width: 100%; }
   .header-content { padding-top: 0.35rem; }
   .masthead nav, .footer nav { gap: 0 1.1rem; }
-  .screen-grid { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+  .screen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem 0.65rem; }
+  .screen-grid figure:first-child { grid-column: 1 / -1; }
   .footer-content { padding-block: 0.25rem; }
 }

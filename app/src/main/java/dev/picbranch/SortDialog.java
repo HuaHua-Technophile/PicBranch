@@ -54,8 +54,8 @@ final class SortDialog {
         Runnable updateDirection=()->{
             int index=fields.indexOfChild(fields.findViewById(fields.getCheckedRadioButtonId()));
             boolean time=index>=0 && orders.get(index).isTime();
-            asc.setText(time?"正序（旧到新）":"正序");
-            desc.setText(time?"倒序（新到旧）":"倒序");
+            asc.setText(time?AppLanguage.text(R.string.pb_sort_oldest_first):AppLanguage.text(R.string.pb_sort_ascending));
+            desc.setText(time?AppLanguage.text(R.string.pb_sort_newest_first):AppLanguage.text(R.string.pb_sort_descending));
         };
         updateDirection.run();
         fields.setOnCheckedChangeListener((group,id)->updateDirection.run());
@@ -63,9 +63,9 @@ final class SortDialog {
 
         ScrollView scroll=new ScrollView(builder.getContext());
         scroll.addView(content,-1,-2);
-        AlertDialog dialog=AlbumPresentation.show(host,builder.setView(scroll).setNegativeButton("取消",null)
-                .setNeutralButton(SettingsDefaults.LABEL,null)
-                .setPositiveButton("应用",(choice,button)->{
+        AlertDialog dialog=AlbumPresentation.show(host,builder.setView(scroll).setNegativeButton(AppLanguage.text(R.string.pb_action_cancel),null)
+                .setNeutralButton(SettingsDefaults.label(),null)
+                .setPositiveButton(AppLanguage.text(R.string.pb_action_apply),(choice,button)->{
                     int index=fields.indexOfChild(fields.findViewById(fields.getCheckedRadioButtonId()));
                     if(index>=0 && index<orders.size())apply.accept(index,desc.isChecked());
                 }));

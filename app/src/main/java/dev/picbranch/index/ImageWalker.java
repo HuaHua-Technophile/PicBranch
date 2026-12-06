@@ -1,5 +1,9 @@
 package dev.picbranch.index;
 
+import dev.picbranch.core.LocalizedIOException;
+
+import dev.picbranch.R;
+
 import dev.picbranch.core.Cancel;
 import dev.picbranch.core.Entry;
 import dev.picbranch.core.Sink;
@@ -57,7 +61,7 @@ final class ImageWalker {
             while(!walker.pending.isEmpty())walker.scanDirect(walker.pending.removeFirst());
         }else if(!walker.pending.isEmpty())walker.scanParallel(threads);
         cancel.check();
-        if(walker.incomplete)throw new IOException("部分目录未能读完，已保留缓存");
+        if(walker.incomplete)throw new LocalizedIOException(R.string.pb_source_scan_partial);
     }
     private void scanDirect(Entry dir) throws IOException {
         cancel.check();
@@ -119,7 +123,7 @@ final class ImageWalker {
                     Thread.currentThread().interrupt();throw new InterruptedIOException("扫描已取消");
                 }catch(ExecutionException failed){
                     if(failed.getCause() instanceof Error)throw (Error)failed.getCause();
-                    throw new IOException("目录读取失败",failed.getCause());
+                    throw new LocalizedIOException(R.string.pb_source_folder_read,failed.getCause());
                 }
                 if(result==END)return;
                 if(result instanceof IOException){failed((IOException)result);return;}
