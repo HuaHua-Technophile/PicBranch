@@ -3,22 +3,30 @@ package dev.picbranch;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.text.Layout;
+import android.text.TextPaint;
 import android.text.TextUtils;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import dev.picbranch.ExplorerDisplay.Field;
+import dev.picbranch.ExplorerMetadata.Label;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.StringJoiner;
 import java.util.function.Function;
 
 /** Keeps the filename in its chosen position and joins adjacent details on the same line. */
 final class ExplorerCaption extends LinearLayout {
+    private static final String DETAIL_SEPARATOR=" · ";
     private final TextView beforeName,name,afterName,location;
     private final TextView[] details;
-    private boolean locationBeforeName;
+    private final boolean list;
+    private boolean locationBeforeName,thumbnailOverlay,measuredOverlay;
+    private List<Label> beforeLabels=List.of(),afterLabels=List.of();
 
     ExplorerCaption(Context context,boolean list,int titleSp,int detailSp){
         super(context);
+        this.list=list;
         setOrientation(VERTICAL);
         beforeName=label(detailSp);
         name=list?label(titleSp):new ThumbnailTitle(context);
@@ -61,6 +69,14 @@ final class ExplorerCaption extends LinearLayout {
         afterName.setMaxLines(lines);
     }
 
+    void setThumbnailInsets(boolean overlay){
+        thumbnailOverlay=overlay;
+        Context context=getContext();
+        UiSpacing spacing=UiSpacing.get(context);
+        int horizontal=spacing.px(context,overlay?4:2);
+        setPaddingRelative(horizontal,spacing.px(context,overlay?3:4),horizontal,overlay?spacing.px(context,4):0);
+    }
+
     void setTone(boolean photo,boolean overlay){
         Context context=getContext();
         int titleColor=Appearance.color(context,R.color.pb_text);
@@ -79,53 +95,169 @@ final class ExplorerCaption extends LinearLayout {
         }
     }
 
-    void bind(List<Field> order,String title,Function<Field,String> valueFor){
-        StringJoiner leading=new StringJoiner(" · "),trailing=new StringJoiner(" · ");
-        StringJoiner current=leading;
-        String pendingPath="",ownLine="";
+    void bind(List<Field> order,String title,Function<Field,Label> valueFor){
+        List<Label> leading=new ArrayList<>(),trailing=new ArrayList<>();
+        List<Label> current=leading;
+        Label pendingPath=null;
+        String ownLine="";
         boolean pathBefore=false;
         for(Field field:order){
             if(field==Field.NAME){
                 if(!title.isEmpty()){
-                    if(!pendingPath.isEmpty()){
-                        ownLine=pendingPath;
+                    if(pendingPath!=null){
+                        ownLine=pendingPath.full();
                         pathBefore=true;
-                        pendingPath="";
+                        pendingPath=null;
                     }
                     current=trailing;
                 }
                 continue;
             }
-            String value=valueFor.apply(field);
-            if(value.isEmpty())continue;
+            Label value=valueFor.apply(field);
+            if(value.full().isEmpty())continue;
             if(field==Field.LOCATION){
                 pendingPath=value;
             }else{
-                if(!pendingPath.isEmpty()){
+                if(pendingPath!=null){
                     current.add(pendingPath);
-                    pendingPath="";
+                    pendingPath=null;
                 }
                 current.add(value);
             }
         }
-        if(!pendingPath.isEmpty())ownLine=pendingPath;
+        if(pendingPath!=null)ownLine=pendingPath.full();
         if(!ownLine.isEmpty() && pathBefore!=locationBeforeName){
             removeView(location);
             addView(location,pathBefore?1:getChildCount());
             locationBeforeName=pathBefore;
         }
-        assign(beforeName,leading.toString());
+        if(list){
+            assign(beforeName,join(leading));
+            assign(afterName,join(trailing));
+        }else if(!beforeLabels.equals(leading) || !afterLabels.equals(trailing)){
+            beforeLabels=leading;
+            afterLabels=trailing;
+            requestLayout();
+        }
         assign(name,title);
-        assign(afterName,trailing.toString());
         assign(location,ownLine);
     }
 
+    @Override protected void onMeasure(int widthSpec,int heightSpec){
+        if(!list){
+            int width=MeasureSpec.getMode(widthSpec)==MeasureSpec.UNSPECIFIED?Integer.MAX_VALUE:
+                    MeasureSpec.getSize(widthSpec)-getPaddingLeft()-getPaddingRight();
+            measureDetails(beforeName,beforeLabels,width);
+            measureDetails(afterName,afterLabels,width);
+        }
+        measuredOverlay=thumbnailOverlay && MeasureSpec.getMode(widthSpec)==MeasureSpec.EXACTLY
+                && MeasureSpec.getMode(heightSpec)!=MeasureSpec.UNSPECIFIED;
+        if(!measuredOverlay){
+            super.onMeasure(widthSpec,heightSpec);
+            return;
+        }
+
+        // Reserve the title in short overlays, while drawing all fields in the chosen order.
+        int width=MeasureSpec.getSize(widthSpec);
+        int childWidth=MeasureSpec.makeMeasureSpec(Math.max(0,width-getPaddingLeft()-getPaddingRight()),MeasureSpec.EXACTLY);
+        int inset=getPaddingTop()+getPaddingBottom();
+        int height=Math.max(0,MeasureSpec.getSize(heightSpec)-inset);
+        int used=name.getVisibility()==VISIBLE?measureWholeLines(name,childWidth,height):0;
+        for(int i=0;i<getChildCount();i++){
+            TextView child=(TextView)getChildAt(i);
+            if(child!=name && child.getVisibility()!=GONE)used+=measureWholeLines(child,childWidth,height-used);
+        }
+        setMeasuredDimension(width,resolveSize(inset+used,heightSpec));
+    }
+
+    @Override protected void onLayout(boolean changed,int left,int top,int right,int bottom){
+        if(!measuredOverlay){
+            super.onLayout(changed,left,top,right,bottom);
+            return;
+        }
+        int y=getPaddingTop();
+        int x=getPaddingLeft();
+        for(int i=0;i<getChildCount();i++){
+            var child=getChildAt(i);
+            if(child.getVisibility()==GONE)continue;
+            int height=child.getMeasuredHeight();
+            child.layout(x,y,x+child.getMeasuredWidth(),y+height);
+            y+=height;
+        }
+    }
+
+    private static int measureWholeLines(TextView child,int widthSpec,int available){
+        child.measure(widthSpec,MeasureSpec.makeMeasureSpec(available,MeasureSpec.AT_MOST));
+        Layout layout=child.getLayout();
+        int measured=child.getMeasuredHeight(),fit=0;
+        if(layout!=null){
+            int padding=child.getCompoundPaddingTop()+child.getCompoundPaddingBottom();
+            int last=Math.min(layout.getLineCount(),child.getMaxLines())-1;
+            for(int line=last;line>=0;line--){
+                int end=layout.getLineBottom(line)+padding;
+                if(end<=measured){fit=end;break;}
+            }
+        }
+        if(fit!=measured)child.measure(widthSpec,MeasureSpec.makeMeasureSpec(fit,MeasureSpec.EXACTLY));
+        return fit;
+    }
+
+    private static void measureDetails(TextView view,List<Label> values,int width){
+        int available=width-view.getCompoundPaddingLeft()-view.getCompoundPaddingRight();
+        assign(view,available<=0?"":thumbnailLines(values,view.getPaint(),available,view.getMaxLines()));
+    }
+
+    private static String join(List<Label> values){
+        StringJoiner row=new StringJoiner(DETAIL_SEPARATOR);
+        for(Label value:values)row.add(value.full());
+        return row.toString();
+    }
+
+    private static String thumbnailLines(List<Label> values,TextPaint paint,int width,int limit){
+        StringJoiner lines=new StringJoiner("\n");
+        String row="";
+        int count=1;
+        for(Label value:values){
+            String field=fitField(value,paint,width);
+            if(field.isEmpty())continue;
+            if(row.isEmpty())row=field;
+            else{
+                String together=row+DETAIL_SEPARATOR+field;
+                if(fits(together,paint,width))row=together;
+                else{
+                    if(count>=limit){
+                        String more=row+" …";
+                        if(fits(more,paint,width))row=more;
+                        break;
+                    }
+                    lines.add(row);
+                    row=field;
+                    count++;
+                }
+            }
+        }
+        if(!row.isEmpty())lines.add(row);
+        return lines.toString();
+    }
+
+    private static String fitField(Label label,TextPaint paint,int width){
+        String full=label.full().replace('\n',' ').replace('\r',' ').replace('\u2028',' ').replace('\u2029',' ');
+        if(fits(full,paint,width))return full;
+        if(!label.compact().isEmpty() && fits(label.compact(),paint,width))return label.compact();
+        if(!label.dateOnly().isEmpty())return fits(label.dateOnly(),paint,width)?label.dateOnly():"";
+        return TextUtils.ellipsize(full,paint,width,TextUtils.TruncateAt.END).toString();
+    }
+
+    private static boolean fits(String value,TextPaint paint,int width){return Layout.getDesiredWidth(value,paint)<=width;}
+
     void clear(){
+        beforeLabels=afterLabels=List.of();
         assign(beforeName,"");assign(name,"");assign(afterName,"");assign(location,"");
     }
 
     private static void assign(TextView view,String text){
-        view.setText(text);
-        view.setVisibility(text.isEmpty()?GONE:VISIBLE);
+        if(!TextUtils.equals(view.getText(),text))view.setText(text);
+        int visibility=text.isEmpty()?GONE:VISIBLE;
+        if(view.getVisibility()!=visibility)view.setVisibility(visibility);
     }
 }

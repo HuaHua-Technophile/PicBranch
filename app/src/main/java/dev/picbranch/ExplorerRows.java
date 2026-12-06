@@ -270,14 +270,13 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             appliedOverlay=overlay;
             photoCaption=null;
             if(labels.getParent() instanceof ViewGroup previous)previous.removeView(labels);
+            labels.setThumbnailInsets(overlay);
             if(overlay){
-                labels.setPaddingRelative(space(6),space(4),space(6),space(5));
                 updateCaptionTone();
                 labels.setDetailLimit(2);
                 thumbnail.addView(labels,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
                 videoBadge.bringToFront();
             }else{
-                labels.setPaddingRelative(space(2),space(5),space(2),0);
                 labels.setTone(false,false);
                 labels.setDetailLimit(Integer.MAX_VALUE);
                 tile.addView(labels,-1,-2);
@@ -365,8 +364,8 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             summary.add(name).add(kind(entry));
             if(relative!=null)summary.add(AppLanguage.text(R.string.pb_explorer_announce_location,visibleLocation));
             labels.bind(fields,title,field->{
-                String value=metadata.value(field,entry,visibleLocation);
-                if(field!=Field.LOCATION && !value.isEmpty())details.add(value);
+                ExplorerMetadata.Label value=metadata.label(field,entry,visibleLocation,thumbnail!=null);
+                if(field!=Field.LOCATION && !value.full().isEmpty())details.add(value.full());
                 return value;
             });
             if(details.length()>0)summary.add(details.toString());

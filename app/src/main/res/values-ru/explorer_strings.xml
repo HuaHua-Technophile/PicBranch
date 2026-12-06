@@ -57,6 +57,11 @@
     <string name="pb_explorer_preview_created">Создание: %1$s</string>
     <string name="pb_explorer_preview_modified">Изменение: %1$s</string>
     <string name="pb_explorer_preview_taken">Снято: %1$s</string>
+    <string name="pb_explorer_compact_accessed">Доступ %1$s</string>
+    <string name="pb_explorer_compact_attributes_changed">Атр. %1$s</string>
+    <string name="pb_explorer_compact_created">Созд. %1$s</string>
+    <string name="pb_explorer_compact_modified">Изм. %1$s</string>
+    <string name="pb_explorer_compact_taken">Снято %1$s</string>
     <string name="pb_explorer_reading">Чтение папки</string>
     <string name="pb_explorer_relative_folder">Относительный путь</string>
     <string name="pb_explorer_rename_file">Переименовать файл</string>

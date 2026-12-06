@@ -57,6 +57,11 @@
     <string name="pb_explorer_preview_created">Created %1$s</string>
     <string name="pb_explorer_preview_modified">Modified %1$s</string>
     <string name="pb_explorer_preview_taken">Taken %1$s</string>
+    <string name="pb_explorer_compact_accessed">Access %1$s</string>
+    <string name="pb_explorer_compact_attributes_changed">Attr. %1$s</string>
+    <string name="pb_explorer_compact_created">Created %1$s</string>
+    <string name="pb_explorer_compact_modified">Mod. %1$s</string>
+    <string name="pb_explorer_compact_taken">Shot %1$s</string>
     <string name="pb_explorer_reading">Reading folder</string>
     <string name="pb_explorer_relative_folder">Relative folder</string>
     <string name="pb_explorer_rename_file">Rename file</string>

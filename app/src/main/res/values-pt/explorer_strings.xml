@@ -57,6 +57,11 @@
     <string name="pb_explorer_preview_created">Criação: %1$s</string>
     <string name="pb_explorer_preview_modified">Modificação: %1$s</string>
     <string name="pb_explorer_preview_taken">Captura: %1$s</string>
+    <string name="pb_explorer_compact_accessed">Acesso %1$s</string>
+    <string name="pb_explorer_compact_attributes_changed">Atrib. %1$s</string>
+    <string name="pb_explorer_compact_created">Criaç. %1$s</string>
+    <string name="pb_explorer_compact_modified">Mod. %1$s</string>
+    <string name="pb_explorer_compact_taken">Capt. %1$s</string>
     <string name="pb_explorer_reading">Lendo pasta</string>
     <string name="pb_explorer_relative_folder">Caminho relativo</string>
     <string name="pb_explorer_rename_file">Renomear arquivo</string>

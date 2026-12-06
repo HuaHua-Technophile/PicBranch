@@ -240,7 +240,8 @@ final class ExplorerDisplayOptions {
             labels.setDetailSize(detailSize);
             labels.setTone(grid&&overlay,grid&&overlay);
             labels.setDetailLimit(grid&&overlay?2:Integer.MAX_VALUE);
-            labels.bind(fieldOrder,title,field->shownInPreview(field)?metadata.value(field,entry,entry.relativeFolder):"");
+            labels.bind(fieldOrder,title,field->shownInPreview(field)
+                    ?metadata.label(field,entry,entry.relativeFolder,grid):ExplorerMetadata.Label.plain(""));
         });
         StringJoiner orderedLabels=new StringJoiner(" · ");
         for(Field field:fieldOrder){

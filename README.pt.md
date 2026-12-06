@@ -16,7 +16,7 @@
 <p align="center">
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>Baixar a versão de teste mais recente</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">Baixar a versão estável</a><br>
   <a href="#percorrer-pastas">Percorrer pastas</a> · <a href="#capturas-de-tela">Capturas em português</a> · <a href="#idioma-do-aplicativo">Idioma</a> · <a href="#browsing-settings">Navegação e configurações</a> · <a href="#instalação-e-verificação">Instalação</a><br>
-  <a href="https://huahua-technophile.github.io/PicBranch/pt/">Site do projeto</a> · <a href="docs/release-2.9.1.md">Novidades da versão 2.9.1</a>
+  <a href="https://huahua-technophile.github.io/PicBranch/pt/">Site do projeto</a> · <a href="docs/release-2.9.2.md">Novidades da versão 2.9.2</a>
 </p>
 
 **Visualizador de fotos para Android, pastas locais e compartilhamentos SMB 2/3.** Navegue pasta por pasta ou percorra todas as fotos de um ramo do álbum. Você pode retomar a leitura de onde parou.
@@ -123,10 +123,10 @@ Em **Configurações → Idioma do aplicativo**, selecione **Sistema** ou escolh
 
 ## 📦 Instalação e verificação
 
-Requer Android 8.0 ou posterior. Baixe o APK e o arquivo `.sha256` correspondente na mesma página. Confira a soma SHA-256 antes de instalar. A versão estável 2.9.1 mantém o certificado de assinatura para atualizar uma versão estável anterior. As versões de teste e estável podem coexistir e guardam configurações e histórico próprios. [Novidades 2.9.1 (chinês e inglês)](docs/release-2.9.1.md)
+Requer Android 8.0 ou posterior. Baixe o APK e o arquivo `.sha256` correspondente na mesma página. Confira a soma SHA-256 antes de instalar. A versão estável 2.9.2 mantém o certificado de assinatura para atualizar uma versão estável anterior. As versões de teste e estável podem coexistir e guardam configurações e histórico próprios. [Novidades 2.9.2 (chinês e inglês)](docs/release-2.9.2.md)
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.9.1.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.9.2.apk
 ```
 
 ### 🛠️ Compilação a partir do código-fonte

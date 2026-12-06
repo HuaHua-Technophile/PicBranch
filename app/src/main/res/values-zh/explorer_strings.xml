@@ -57,6 +57,11 @@
     <string name="pb_explorer_preview_created">创建 %1$s</string>
     <string name="pb_explorer_preview_modified">修改 %1$s</string>
     <string name="pb_explorer_preview_taken">拍摄 %1$s</string>
+    <string name="pb_explorer_compact_accessed">访问 %1$s</string>
+    <string name="pb_explorer_compact_attributes_changed">属性 %1$s</string>
+    <string name="pb_explorer_compact_created">建 %1$s</string>
+    <string name="pb_explorer_compact_modified">改 %1$s</string>
+    <string name="pb_explorer_compact_taken">拍 %1$s</string>
     <string name="pb_explorer_reading">读取目录中</string>
     <string name="pb_explorer_relative_folder">相对目录</string>
     <string name="pb_explorer_rename_file">重命名文件</string>

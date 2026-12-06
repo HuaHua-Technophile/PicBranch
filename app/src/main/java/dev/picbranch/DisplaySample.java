@@ -188,6 +188,10 @@ final class DisplaySample<T extends View> extends ViewGroup {
                 else addView(labels,-1,-2);
                 UiFonts.styleInserted(labels);
             }
+            if(labels instanceof ExplorerCaption caption){
+                caption.setThumbnailInsets(overlay);
+                return;
+            }
             boolean narrow=columns>=3;
             int horizontal=space(home?(narrow?6:11):overlay?6:2);
             int top=space(home?(narrow?3:7):overlay?4:5);

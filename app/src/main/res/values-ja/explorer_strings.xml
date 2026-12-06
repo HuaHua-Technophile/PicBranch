@@ -57,6 +57,11 @@
     <string name="pb_explorer_preview_created">作成：%1$s</string>
     <string name="pb_explorer_preview_modified">更新：%1$s</string>
     <string name="pb_explorer_preview_taken">撮影：%1$s</string>
+    <string name="pb_explorer_compact_accessed">参照 %1$s</string>
+    <string name="pb_explorer_compact_attributes_changed">属性 %1$s</string>
+    <string name="pb_explorer_compact_created">作成 %1$s</string>
+    <string name="pb_explorer_compact_modified">更新 %1$s</string>
+    <string name="pb_explorer_compact_taken">撮影 %1$s</string>
     <string name="pb_explorer_reading">フォルダーを読み込み中</string>
     <string name="pb_explorer_relative_folder">相対パス</string>
     <string name="pb_explorer_rename_file">ファイル名を変更</string>
