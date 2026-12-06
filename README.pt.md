@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/pt/"><img src="docs/media/l10n/pt/banner.webp?v=2.13" width="1200" alt="Banner do PicBranch 2.13 com o percurso por subpastas e o visualizador de fotos"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/pt/"><img src="docs/media/l10n/pt/banner.webp?v=2.14" width="1200" alt="Banner do PicBranch 2.14 com o percurso por subpastas e o visualizador de fotos"></a>
 </p>
 
 <p align="center">
@@ -25,20 +25,20 @@
 ## 🧭 Percorra o álbum Earth Atlas
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.13"><img src="docs/media/earth-atlas-tree.webp?v=2.13" width="620" alt="Árvore de pastas do Earth Atlas com 11 fotos em quatro pastas principais. Channels fica dentro de Wetlands, em 01 Lakes. Glaciers fica dentro de 03 Mountains."></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.14"><img src="docs/media/earth-atlas-tree.webp?v=2.14" width="620" alt="Árvore de pastas do Earth Atlas com 11 fotos em quatro pastas principais. Channels fica dentro de Wetlands, em 01 Lakes. Glaciers fica dentro de 03 Mountains."></a>
 </p>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/folders.webp?v=2.13"><img src="docs/media/l10n/pt/folders.webp?v=2.13" width="31%" alt="Visualização por pastas na raiz de Earth Atlas com quatro subpastas"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/explorer.webp?v=2.13"><img src="docs/media/l10n/pt/explorer.webp?v=2.13" width="31%" alt="Percurso pela raiz de Earth Atlas com 11 fotos e suas pastas de origem"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/subtree.webp?v=2.13"><img src="docs/media/l10n/pt/subtree.webp?v=2.13" width="31%" alt="Percurso por 01 Lakes com quatro fotos, incluindo as de Wetlands e da subpasta Channels"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/folders.webp?v=2.14"><img src="docs/media/l10n/pt/folders.webp?v=2.14" width="31%" alt="Visualização por pastas na raiz de Earth Atlas com quatro subpastas"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/explorer.webp?v=2.14"><img src="docs/media/l10n/pt/explorer.webp?v=2.14" width="31%" alt="Percurso pela raiz de Earth Atlas com 11 fotos e suas pastas de origem"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/subtree.webp?v=2.14"><img src="docs/media/l10n/pt/subtree.webp?v=2.14" width="31%" alt="Percurso por 01 Lakes com quatro fotos, incluindo as de Wetlands e da subpasta Channels"></a>
 </p>
 
 <p align="center">Pastas · Raiz (11) · 01 Lakes e subpastas (4)</p>
 
-Nos álbuns personalizados, as visualizações Miniaturas e Detalhes mostram prévias de fotos das subpastas. Alterne a visualização pelos dois ícones da barra superior e toque na pasta superior do caminho para voltar um nível.
+Nos álbuns personalizados, as visualizações Miniaturas e Detalhes mostram prévias de fotos das subpastas. Use os grupos Pastas / Percorrer e Miniaturas / Detalhes na barra superior e toque na pasta superior do caminho para voltar um nível.
 
-Adicione Earth Atlas pelo botão + em Álbuns personalizados e ordene por nome em ordem crescente. Toque no ícone de fotos sobrepostas ao lado de Voltar para percorrer a pasta atual e suas subpastas. Em `01 Lakes`, aparecem duas fotos da própria pasta, uma de `Wetlands` e outra da subpasta `Channels`. Toque na pasta destacada para voltar à visualização por pastas.
+Adicione Earth Atlas pelo botão + em Álbuns personalizados e ordene por nome em ordem crescente. Toque no ícone de fotos sobrepostas no grupo de alcance para percorrer a pasta atual e suas subpastas. Em `01 Lakes`, aparecem duas fotos da própria pasta, uma de `Wetlands` e outra da subpasta `Channels`. Toque na pasta destacada para voltar à visualização por pastas.
 
 - Entre pastas do mesmo nível, passe do lago Baikal em `01 Lakes` para as dunas do Namibe em `02 Dunes`.
 - Para descer um nível, passe do Himalaia em `03 Mountains` para a geleira Malaspina em `Glaciers`.
@@ -49,14 +49,14 @@ Adicione Earth Atlas pelo botão + em Álbuns personalizados e ordene por nome e
 ## 📱 Capturas de tela em português
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/library.webp?v=2.13"><img src="docs/media/l10n/pt/library.webp?v=2.13" width="30%" alt="Tela de álbuns personalizados"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader.webp?v=2.13"><img src="docs/media/l10n/pt/reader.webp?v=2.13" width="30%" alt="Visualizador imersivo com o caminho 01 Lakes/Wetlands/Channels/11 Sundarbans.webp e a posição 11 de 11"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/settings.webp?v=2.13"><img src="docs/media/l10n/pt/settings.webp?v=2.13" width="30%" alt="Ajustes da vista detalhada do explorador, com densidade da lista e prévia"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/library.webp?v=2.14"><img src="docs/media/l10n/pt/library.webp?v=2.14" width="30%" alt="Tela de álbuns personalizados"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader.webp?v=2.14"><img src="docs/media/l10n/pt/reader.webp?v=2.14" width="30%" alt="Visualizador imersivo com o caminho 01 Lakes/Wetlands/Channels/11 Sundarbans.webp e a posição 11 de 11"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/settings.webp?v=2.14"><img src="docs/media/l10n/pt/settings.webp?v=2.14" width="30%" alt="Ajustes da vista detalhada do explorador, com densidade da lista e prévia"></a>
 </p>
 
 <p align="center">Álbuns personalizados · Visualizador · Configurações</p>
 
-PicBranch 2.13 em um Redmi K80 Pro com tema claro. Toque em uma captura para abrir o original (1440 × 3200). [Pastas e créditos do álbum de exemplo](docs/demo-album.md) · [Captura das pastas em Detalhes](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/explorer-details.webp?v=2.13) · [Captura de um caminho aninhado](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/deep-path.webp?v=2.13)
+PicBranch 2.14 em um Redmi K80 Pro com tema claro. Toque em uma captura para abrir o original (1440 × 3200). [Pastas e créditos do álbum de exemplo](docs/demo-album.md) · [Captura das pastas em Detalhes](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/explorer-details.webp?v=2.14) · [Captura de um caminho aninhado](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/deep-path.webp?v=2.14) · [Modos do histórico](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/history-groups.webp?v=2.14) · [Opções de contraste do texto](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/text-effects.webp?v=2.14)
 
 <a name="browsing-settings"></a>
 
@@ -64,7 +64,7 @@ PicBranch 2.13 em um Redmi K80 Pro com tema claro. Toque em uma captura para abr
 
 ### 🗂️ Explorador de arquivos e pesquisa
 
-- **Navegação por pastas.** Dentro de uma subpasta, toque na pasta superior do caminho para voltar um nível. Use o menu de reticências para chegar a uma pasta de um nível anterior. A visualização por pastas mostra todos os arquivos que o PicBranch pode acessar. Em um álbum personalizado, o ícone de fotos empilhadas reúne os conteúdos de mídia da pasta e das subpastas. Toque no ícone de pasta realçado para voltar aos arquivos do nível atual. Cada visualização guarda sua posição.
+- **Navegação por pastas.** Dentro de uma subpasta, toque na pasta superior do caminho para voltar um nível. Use o menu de reticências para chegar a uma pasta de um nível anterior. A visualização por pastas mostra todos os arquivos que o PicBranch pode acessar. Em um álbum personalizado, o ícone de fotos empilhadas reúne os conteúdos de mídia da pasta e das subpastas. Toque no ícone de pasta do mesmo grupo para voltar aos arquivos do nível atual. Cada visualização guarda sua posição.
 - **Fotos e vídeos.** Abra um vídeo em sua pasta e ajuste a velocidade entre 0,5× e 2×. Ative **Mostrar vídeos nos álbuns** para incluí-los ao percorrer subpastas. As miniaturas dos vídeos têm uma marca no canto superior direito.
 - **Pesquisa.** As abas de álbuns procuram por nome e localização, o histórico por foto ou álbum, e as Configurações por controles, opções e valores. O explorador procura pelo nome do arquivo na pasta atual ou no percurso de mídia ativo. Se a consulta falhar, você pode tentar novamente com o mesmo texto. Ao fechar a pesquisa, a lista volta à posição anterior.
 - **Ações nos resultados.** Altere o filtro ou a amostragem diretamente na pesquisa de Configurações. Controles com prévia, ordenação ou outras opções de edição abrem o painel correspondente e mantêm a busca. Para confirmar o intervalo da apresentação de slides, o separador de caminhos, o modelo personalizado ou os valores RGB, use **Aplicar** ou a tecla de confirmação do teclado.
@@ -99,10 +99,10 @@ Em **Leitura e navegação**, escolha um modelo com o caminho e feche as ferrame
 
 ## 📦 Instalação e verificação
 
-Requer Android 8.0 ou posterior. Baixe o APK e o arquivo `.sha256` correspondente na mesma página. Confira a soma SHA-256 antes de instalar. A versão estável 2.13 mantém o certificado de assinatura para atualizar uma versão estável anterior. As versões de teste e estável podem coexistir e guardam configurações e histórico próprios. [Novidades 2.13 (chinês e inglês)](docs/release-2.13.md)
+Requer Android 8.0 ou posterior. Baixe o APK e o arquivo `.sha256` correspondente na mesma página. Confira a soma SHA-256 antes de instalar. A versão estável 2.14 mantém o certificado de assinatura para atualizar uma versão estável anterior. As versões de teste e estável podem coexistir e guardam configurações e histórico próprios. [Novidades 2.14 (chinês e inglês)](docs/release-2.14.md)
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.13.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.14.apk
 ```
 
 ### 🛠️ Compilação a partir do código-fonte

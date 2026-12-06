@@ -28,7 +28,7 @@ LOCALES = {
 TRAVERSAL_SCREENS = ("folders", "explorer", "subtree")
 INTERFACE_SCREENS = ("library", "reader", "settings")
 SCREENS = TRAVERSAL_SCREENS + INTERFACE_SCREENS
-SUPPLEMENTAL_SCREENS = ("explorer-details", "deep-path")
+SUPPLEMENTAL_SCREENS = ("explorer-details", "deep-path", "history-groups", "text-effects")
 COVER = "media/cover.jpg"
 COVER_WIDTH = 1084
 COVER_HEIGHT = 887
@@ -104,6 +104,8 @@ def render_page(template, locale, copy, version, style_revision, directory_art, 
         "interface_figures": "\n".join(figure(base + images[screen], labels[screen]) for screen in INTERFACE_SCREENS),
         "folder_details_src": base + images["explorer-details"],
         "nested_path_src": base + images["deep-path"],
+        "history_groups_src": base + images["history-groups"],
+        "text_effects_src": base + images["text-effects"],
         "structured_data": json.dumps({
             "@context": "https://schema.org",
             "@type": "SoftwareApplication",

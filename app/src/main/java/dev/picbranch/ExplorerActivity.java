@@ -198,7 +198,7 @@ public final class ExplorerActivity extends BranchActivity {
         GlassPane.Scene scene=new GlassPane.Scene(this);
         root.addView(scene,-1,-1);
         navigation=new ExplorerChrome(this,this::goBack,this::selectMode,this::sortMenu,this::refreshScan,
-                ()->setTraversal(!traversing),()->saveCover(null),this::jumpTo,this::showDisplayOptions,
+                this::setTraversal,()->saveCover(null),this::jumpTo,this::showDisplayOptions,
                 this::startSearch,this::searchChanged,this::finishSearch);
         messages=new LinearLayout(this);messages.setOrientation(LinearLayout.VERTICAL);
         LinearLayout notice=new LinearLayout(this);

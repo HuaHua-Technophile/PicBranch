@@ -1,7 +1,11 @@
 package dev.picbranch;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -13,6 +17,7 @@ import android.widget.TextView;
 import java.util.Arrays;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
+import java.util.function.Supplier;
 
 /** Directly visible single choices with a wrapped layout or a single horizontal strip. */
 public final class InlineChoice {
@@ -45,6 +50,40 @@ public final class InlineChoice {
         return add(body,title,labels,selected,null,null,Layout.STRIP,action);
     }
 
+    static RadioButton segment(Context context,String label){
+        RadioButton option=new RadioButton(context);
+        option.setButtonDrawable((Drawable)null);
+        option.setText(label);
+        option.setTextColor(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[0]},
+                new int[]{Appearance.color(context,R.color.pb_accent),Appearance.color(context,R.color.pb_text)}));
+        option.setTextSize(13);
+        option.setGravity(Gravity.CENTER);
+        option.setMinWidth(0);
+        option.setMinimumWidth(0);
+        int side=UiSpacing.pxFor(context,6),vertical=UiSpacing.pxFor(context,4);
+        GradientDrawable mask=new GradientDrawable();
+        mask.setColor(Color.WHITE);
+        mask.setCornerRadius(dp(context,10));
+        option.setBackground(new RippleDrawable(ColorStateList.valueOf(Appearance.color(context,R.color.pb_ripple)),null,mask));
+        option.setPaddingRelative(side,vertical,side,vertical);
+        return option;
+    }
+
+    static SegmentedChoice addSegmentedStrip(LinearLayout body,String title,String[] labels,int selected,IntConsumer change){
+        Context context=body.getContext();
+        RadioButton[] options=new RadioButton[labels.length];
+        for(int i=0;i<labels.length;i++){
+            RadioButton option=segment(context,labels[i]);
+            option.setSingleLine(true);
+            option.setContentDescription(AppLanguage.text(R.string.pb_settings_control_desc,title,labels[i]));
+            options[i]=option;
+        }
+        SegmentedChoice group=new SegmentedChoice(context,change,options);
+        group.select(selected,false);
+        addStrip(body,title,group,null,()->group.option(group.selectedIndex()));
+        return group;
+    }
+
     private static RadioGroup add(LinearLayout body,String title,String[] labels,int selected,
                                   IntFunction<Drawable> previews,IntConsumer change,Layout layout,View action){
         boolean singleRow=layout==Layout.STRIP;
@@ -75,12 +114,12 @@ public final class InlineChoice {
         if(change!=null)group.setOnCheckedChangeListener((view,id)->{
             for(int i=0;i<ids.length;i++)if(ids[i]==id){change.accept(i);return;}
         });
-        if(singleRow)addStrip(body,title,group,action);
+        if(singleRow)addStrip(body,title,group,action,()->group.findViewById(group.getCheckedRadioButtonId()));
         else body.addView(group,-1,-2);
         return group;
     }
 
-    private static void addStrip(LinearLayout body,String title,RadioGroup group,View action){
+    private static void addStrip(LinearLayout body,String title,View group,View action,Supplier<View> selection){
         Context context=body.getContext();
         LinearLayout strip=new LinearLayout(context);
         strip.setOrientation(LinearLayout.HORIZONTAL);
@@ -106,7 +145,7 @@ public final class InlineChoice {
                                                  int oldLeft,int oldTop,int oldRight,int oldBottom){
                 if(scroll.getWidth()==0)return;
                 scroll.removeOnLayoutChangeListener(this);
-                View selected=group.findViewById(group.getCheckedRadioButtonId());
+                View selected=selection.get();
                 if(selected!=null){
                     int offset=Math.min(group.getLeft()+selected.getLeft(),
                             Math.max(scroll.getScrollX(),group.getLeft()+selected.getRight()-scroll.getWidth()));

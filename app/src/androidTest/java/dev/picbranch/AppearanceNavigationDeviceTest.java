@@ -186,18 +186,23 @@ public final class AppearanceNavigationDeviceTest {
                 assertEntryAnimation((View)description(a.getWindow().getDecorView(),"看图历史列表").getParent());
             });
             await(screen,"看图历史页与选中背景到位",a->description(a.getWindow().getDecorView(),"看图历史列表").isShown()
-                    && indicatorCentered(dock(a),"看图历史"));
+                    && indicatorCentered(dock(a),"看图历史")
+                    && description(frame(a).header,"按图片").isClickable());
             screen.onActivity(a->{
                 LibraryFrame frame=frame(a);
                 assertFalse(frame.chrome.getClipChildren());
                 assertFalse(frame.chrome.getClipToPadding());
                 assertFalse(((ViewGroup)frame.chrome.getParent()).getClipChildren());
+                SegmentedChoice grouping=frame.header.findViewById(R.id.pb_history_grouping);
+                assertNotNull(grouping);
+                assertFalse(grouping.isClickable());
+                assertEquals(new Prefs(a).groupHistoryByAlbum()?1:0,grouping.selectedIndex());
                 int[] centers=new int[3],xy=new int[2];
                 int index=0;
                 for(String label:new String[]{"按图片","按相册","清除看图历史"}){
                     View action=description(frame.header,label);
                     assertTrue(action instanceof ImageButton && action.isShown());
-                    assertSame(frame.header,action.getParent());
+                    assertSame(index<2?grouping:frame.header,action.getParent());
                     assertNotNull(((ImageButton)action).getDrawable());
                     assertEquals(label,action.getTooltipText());
                     action.getLocationInWindow(xy);

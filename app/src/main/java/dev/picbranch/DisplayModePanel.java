@@ -8,7 +8,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.RadioGroup;
 import android.widget.TextView;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -17,11 +16,11 @@ import java.util.function.IntConsumer;
 final class DisplayModePanel extends LinearLayout {
     private final FrameLayout sample,controls;
     private final LinearLayout header;
-    private final RadioGroup modes;
+    private final SegmentedChoice modes;
     private final boolean compact,shortWindow;
     private final int minimumPinnedHeight;
     private DisplayFieldOptions<?> fields;
-    private boolean editingHeader,scrollingHeader;
+    private boolean scrollingHeader;
 
     DisplayModePanel(Context context,boolean grid,Consumer<Boolean> onMode){
         super(context);
@@ -42,10 +41,13 @@ final class DisplayModePanel extends LinearLayout {
         choices.setOrientation(VERTICAL);
         header.addView(choices,new LayoutParams(sideBySide?0:-1,-2,sideBySide?1:0));
         choices.setPaddingRelative(side,0,sideBySide?0:side,spacing.px(context,2));
-        modes=DisplayChoiceRow.add(choices,new String[]{text(R.string.pb_settings_thumbnails),text(R.string.pb_settings_details)},grid?0:1,null,
-                i->{if(!editingHeader)onMode.accept(i==0);},true);
-        SettingsIcons.centeredAction((TextView)modes.getChildAt(0),R.drawable.ic_home_grid);
-        SettingsIcons.centeredAction((TextView)modes.getChildAt(1),R.drawable.ic_home_list);
+        var thumbnails=InlineChoice.segment(context,text(R.string.pb_settings_thumbnails));
+        var details=InlineChoice.segment(context,text(R.string.pb_settings_details));
+        SettingsIcons.centeredAction(thumbnails,R.drawable.ic_home_grid);
+        SettingsIcons.centeredAction(details,R.drawable.ic_home_list);
+        modes=new SegmentedChoice(context,i->onMode.accept(i==0),thumbnails,details);
+        modes.select(grid?0:1,false);
+        choices.addView(modes,-1,-2);
         sample=new FrameLayout(context);
         LayoutParams space=new LayoutParams(sideBySide?0:-1,-2,sideBySide?1:0);
         if(sideBySide){
@@ -60,9 +62,7 @@ final class DisplayModePanel extends LinearLayout {
     boolean compact(){return compact;}
 
     void selectGrid(boolean grid){
-        editingHeader=true;
-        try{modes.check(modes.getChildAt(grid?0:1).getId());}
-        finally{editingHeader=false;}
+        modes.select(grid?0:1,false);
     }
 
     @Override protected void onMeasure(int widthSpec,int heightSpec){

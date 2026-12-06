@@ -269,7 +269,9 @@ public final class DisplaySettingsIconsDeviceTest {
             View choice=SettingsDestination.find(root,modeOption);
             View strength=SettingsDestination.find(root,levelOption);
             return choice instanceof RadioButton checked && checked.isChecked()
-                    && strength instanceof RadioButton checkedLevel && checkedLevel.isChecked();
+                    && choice.getParent() instanceof SegmentedChoice modes && modes.getChildCount()==2
+                    && strength instanceof RadioButton checkedLevel && checkedLevel.isChecked()
+                    && strength.getParent() instanceof SegmentedChoice levels && levels.getChildCount()==4;
         });
     }
 
@@ -309,6 +311,10 @@ public final class DisplaySettingsIconsDeviceTest {
                 RadioButton selected=(RadioButton)SettingsDestination.find(root,grid?"缩略图":"详细信息");
                 assertNotNull(selected);
                 assertTrue(selected.isChecked());
+                assertTrue(selected.getParent() instanceof SegmentedChoice);
+                SegmentedChoice modes=(SegmentedChoice)selected.getParent();
+                assertEquals(2,modes.getChildCount());
+                assertEquals(grid?0:1,modes.selectedIndex());
                 DisplaySample<?> sample=sample(root);
                 assertTrue(laidOut(sample));
                 assertNull("顶部预览没有附加背景",sample.getBackground());
@@ -320,6 +326,7 @@ public final class DisplaySettingsIconsDeviceTest {
                 for(String title:List.of("缩略图","详细信息")){
                     View mode=SettingsDestination.find(header,title);
                     assertTrue(mode instanceof RadioButton && mode.isClickable());
+                    assertSame(modes,mode.getParent());
                     Drawable icon=((RadioButton)mode).getCompoundDrawablesRelative()[0];
                     assertNotNull("模式选项保留首侧图标 "+title,icon);
                     verifySharedIcon(icon,title,index++,original,icons);

@@ -29,7 +29,6 @@ import android.widget.RadioButton;
 import android.widget.Switch;
 import android.widget.TextView;
 import androidx.core.view.ViewCompat;
-import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.lifecycle.Lifecycle;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -131,14 +130,15 @@ public final class ExplorerNavigationTest {
                         ExplorerChrome chrome=chrome(a);
                         assertTraversalAction(a,"查看整册的图片","按文件夹",false);
                         View scope=a.findViewById(R.id.pb_explorer_scope);
+                        View folders=a.findViewById(R.id.pb_explorer_folder_mode);
                         View back=action(a,"返回"),search=action(a,"搜索");
                         assertNotNull(back);assertNotNull(search);
-                        ViewGroup toolbar=(ViewGroup)scope.getParent();
+                        View scopeGroup=(View)scope.getParent();
+                        ViewGroup toolbar=(ViewGroup)scopeGroup.getParent();
                         assertSame(toolbar,back.getParent());assertSame(toolbar,search.getParent());
-                        assertEquals(toolbar.indexOfChild(back)+1,toolbar.indexOfChild(scope));
                         View grid=a.findViewById(R.id.pb_explorer_grid_mode),details=a.findViewById(R.id.pb_explorer_list_mode);
                         assertViewPair(chrome,grid,details);
-                        assertEquals(back.getTop(),scope.getTop());assertEquals(search.getTop(),scope.getTop());
+                        assertViewPair(chrome,folders,scope);
                         assertNull("范围状态只用顶栏图标呈现",find(chrome,v->v.isShown() && v instanceof TextView text &&
                                 Set.of("按文件夹","遍历图片","遍历媒体").contains(text.getText().toString())));
                         assertNotSame("玻璃与文件独立叠放",chrome.getParent(),list.getParent());
@@ -155,7 +155,8 @@ public final class ExplorerNavigationTest {
                     screen.onActivity(a->{
                         assertTraversalAction(a,"查看此文件夹及其子文件夹的图片","按文件夹",false);
                         View scope=a.findViewById(R.id.pb_explorer_scope);
-                        ViewGroup toolbar=(ViewGroup)scope.getParent();
+                        View scopeGroup=(View)scope.getParent();
+                        ViewGroup toolbar=(ViewGroup)scopeGroup.getParent();
                         View viewport=(View)chrome(a).getParent();
                         int width=View.MeasureSpec.makeMeasureSpec(viewport.getWidth(),View.MeasureSpec.EXACTLY);
                         int previousHeight=viewport.getHeight();
@@ -166,13 +167,14 @@ public final class ExplorerNavigationTest {
                         assertNotNull("搜索框和退出始终可达",action(a,"关闭搜索"));
                         assertNull(action(a,"当前位置，B层"));
                         assertNull(action(a,"查看此文件夹及其子文件夹的图片"));
+                        assertNull(action(a,"按文件夹"));
                         viewport.measure(width,View.MeasureSpec.makeMeasureSpec(
                                 Math.max(previousHeight,verticalInsets+toDp(viewport,300)),View.MeasureSpec.EXACTLY));
                         assertNotNull("恢复空间后路径重新显示",action(a,"当前位置，B层"));
-                        assertSame("搜索使用同一个范围按钮",scope,action(a,"查看此文件夹及其子文件夹的图片"));
-                        assertNotSame(toolbar,scope.getParent());
+                        assertSame("搜索复用同一个范围组",scope,action(a,"查看此文件夹及其子文件夹的图片"));
+                        assertNotSame(toolbar,scopeGroup.getParent());
                         a.onBackPressed();
-                        assertSame(toolbar,scope.getParent());
+                        assertSame(toolbar,scopeGroup.getParent());
                         viewport.requestLayout();
                     });
                     await(screen,"收起搜索后保留原有子目录",a->action(a,"搜索")!=null && action(a,"同名.png，图片")!=null);
@@ -283,7 +285,9 @@ public final class ExplorerNavigationTest {
                         screen.onActivity(a->{
                             View scope=a.findViewById(R.id.pb_explorer_scope);
                             assertNotNull(scope);
-                            assertEquals(View.GONE,scope.getVisibility());
+                            assertEquals(View.GONE,((View)scope.getParent()).getVisibility());
+                            assertFalse(a.findViewById(R.id.pb_explorer_folder_mode).isShown());
+                            assertTrue(a.findViewById(R.id.pb_explorer_grid_mode).isShown());
                             assertNotNull(action(a,"搜索"));
                         });
                     }
@@ -945,45 +949,71 @@ public final class ExplorerNavigationTest {
             screen.onActivity(activity->{
                 AtomicInteger cancellations=new AtomicInteger();
                 AtomicReference<Boolean> selected=new AtomicReference<>();
+                AtomicReference<Boolean> traversed=new AtomicReference<>();
                 ExplorerChrome bar=new ExplorerChrome(activity,()->{},selected::set,()->{},
-                        cancellations::incrementAndGet,()->{},()->{},position->{},()->{},()->{},query->{},()->{});
+                        cancellations::incrementAndGet,traversed::set,()->{},position->{},()->{},()->{},query->{},()->{});
                 ExplorerChrome.Model idle=toolbarModel(false);
                 bar.render(idle);
                 layoutToolbar(bar,560);
                 View more=bar.findViewById(R.id.pb_explorer_toolbar_more);
                 View grid=bar.findViewById(R.id.pb_explorer_grid_mode),list=bar.findViewById(R.id.pb_explorer_list_mode);
+                View folders=bar.findViewById(R.id.pb_explorer_folder_mode),scope=bar.findViewById(R.id.pb_explorer_scope);
                 assertEquals(View.GONE,more.getVisibility());
                 assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_settings_display_action));
+                for(int width:new int[]{384,360}){
+                    layoutToolbar(bar,width);
+                    assertModeGroupsInRow(bar,folders,scope,grid,list);
+                    assertToolbarControl(bar,more);
+                    assertEquals(toolbarBounds(bar,list).top,toolbarBounds(bar,more).top);
+                }
                 layoutToolbar(bar,320);
                 assertToolbarControl(bar,more);
                 assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_action_search));
-                assertToolbarControl(bar,bar.findViewById(R.id.pb_explorer_scope));
                 assertNull(visibleToolbarAction(bar,R.string.pb_settings_display_action));
-                assertViewPair(bar,grid,list);
-                assertEquals(more.getTop(),list.getTop());
+                assertModeGroupsInRow(bar,folders,scope,grid,list);
+                assertTrue(toolbarBounds(bar,more).top>=toolbarBounds(bar,list).bottom);
                 assertTrue(grid.isSelected());
                 assertFalse(list.isSelected());
+                assertTrue(folders.isSelected());
+                assertFalse(scope.isSelected());
                 assertTrue(list.performClick());
                 assertEquals(Boolean.TRUE,selected.get());
                 bar.render(new ExplorerChrome.Model(List.of("Atlas"),true,"Name",false,
                         false,true,false,true,false,"",false));
                 assertFalse(grid.isSelected());
                 assertTrue(list.isSelected());
+                assertTrue(scope.performClick());
+                assertEquals(Boolean.TRUE,traversed.get());
+                bar.render(new ExplorerChrome.Model(List.of("Atlas"),true,"Name",false,
+                        false,true,true,true,false,"",false));
+                assertTrue(list.isSelected() && scope.isSelected());
+                assertFalse(grid.isSelected() || folders.isSelected());
+                assertTrue(folders.performClick());
+                assertEquals(Boolean.FALSE,traversed.get());
                 assertTrue(grid.performClick());
                 assertEquals(Boolean.FALSE,selected.get());
 
                 bar.render(toolbarModel(true));
-                layoutToolbar(bar,320);
-                assertViewPair(bar,grid,list);
+                for(int width:new int[]{384,360,320}){
+                    layoutToolbar(bar,width);
+                    assertModeGroupsInRow(bar,folders,scope,grid,list);
+                    assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_explorer_cancel_scan));
+                }
                 View cancel=visibleToolbarAction(bar,R.string.pb_explorer_cancel_scan);
-                assertToolbarControl(bar,cancel);
                 assertTrue(cancel.performClick());
                 assertEquals(1,cancellations.get());
+                assertTrue(scope.performClick());
+                assertTrue(list.performClick());
+                assertEquals(Boolean.TRUE,traversed.get());
+                assertEquals(Boolean.TRUE,selected.get());
+                bar.render(new ExplorerChrome.Model(List.of("Atlas"),true,"Name",false,
+                        true,true,true,true,false,"",false));
 
                 bar.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
                 layoutToolbar(bar,220);
-                assertViewPair(bar,grid,list);
+                assertModeGroupsInRow(bar,folders,scope,grid,list);
                 assertEquals(grid.getLeft(),list.getRight());
+                assertEquals(folders.getLeft(),scope.getRight());
                 assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_action_search));
                 assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_explorer_cancel_scan));
                 bar.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
@@ -991,7 +1021,7 @@ public final class ExplorerNavigationTest {
                 bar.openSearch("Search","海岸",false);
                 layoutToolbar(bar,320);
                 assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_search_close));
-                assertToolbarControl(bar,bar.findViewById(R.id.pb_explorer_scope));
+                assertViewPair(bar,folders,scope);
                 View cancelInSearch=visibleToolbarAction(bar,R.string.pb_explorer_cancel_scan);
                 assertToolbarControl(bar,cancelInSearch);
                 assertTrue(cancelInSearch.performClick());
@@ -1001,8 +1031,12 @@ public final class ExplorerNavigationTest {
                 layoutToolbar(bar,220);
                 assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_search_close));
                 assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_explorer_cancel_scan));
+                assertViewPair(bar,folders,scope);
                 View editor=bar.findViewById(R.id.pb_search_input);
                 assertTrue(editor.getWidth()>=toDp(editor,48));
+                assertTrue(toolbarBounds(bar,folders).top>=toolbarBounds(bar,editor).bottom);
+                assertFalse(Rect.intersects(toolbarBounds(bar,scope),toolbarBounds(bar,cancelInSearch)));
+                assertEquals("海岸",bar.query());
 
                 bar.render(idle);
                 layoutToolbar(bar,320);
@@ -1013,7 +1047,7 @@ public final class ExplorerNavigationTest {
                 assertEquals(View.GONE,more.getVisibility());
                 assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_action_refresh));
                 assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_action_search));
-                assertViewPair(bar,grid,list);
+                assertModeGroupsInRow(bar,folders,scope,grid,list);
             });
         }
     }
@@ -1027,7 +1061,7 @@ public final class ExplorerNavigationTest {
             List<String> crumbs=List.of("Atlas","Upper branch","Parent",
                     "A long current folder name with several words");
             screen.onActivity(activity->{
-                chrome[0]=new ExplorerChrome(activity,()->{},mode->{},()->{},()->{},()->{},()->{},
+                chrome[0]=new ExplorerChrome(activity,()->{},mode->{},()->{},()->{},scope->{},()->{},
                         jumped::set,()->{},()->{},query->{},()->{});
                 activity.setContentView(chrome[0]);
                 chrome[0].render(pathModel(crumbs,false,""));
@@ -1087,8 +1121,18 @@ public final class ExplorerNavigationTest {
     private static void assertViewPair(ExplorerChrome bar,View grid,View list){
         assertToolbarControl(bar,grid);
         assertToolbarControl(bar,list);
+        assertSame(grid.getParent(),list.getParent());
         assertEquals(grid.getTop(),list.getTop());
         assertTrue(grid.getRight()==list.getLeft() || list.getRight()==grid.getLeft());
+    }
+
+    private static void assertModeGroupsInRow(ExplorerChrome bar,View folders,View scope,View grid,View list){
+        assertViewPair(bar,folders,scope);
+        assertViewPair(bar,grid,list);
+        Rect first=toolbarBounds(bar,(View)folders.getParent());
+        Rect second=toolbarBounds(bar,(View)grid.getParent());
+        assertEquals(first.top,second.top);
+        assertFalse(Rect.intersects(first,second));
     }
 
     private static ExplorerChrome.Model toolbarModel(boolean scanning){
@@ -1123,9 +1167,14 @@ public final class ExplorerNavigationTest {
         assertTrue(visibleInBar(bar,control) && control.isEnabled() && control.isClickable());
         int minimum=toDp(control,48);
         assertTrue(control.getWidth()>=minimum && control.getHeight()>=minimum);
+        Rect bounds=toolbarBounds(bar,control);
+        assertTrue("The full touch target is inside the viewport",bounds.left>=0 && bounds.right<=bar.getWidth());
+    }
+
+    private static Rect toolbarBounds(ExplorerChrome bar,View control){
         Rect bounds=new Rect(0,0,control.getWidth(),control.getHeight());
         bar.offsetDescendantRectToMyCoords(control,bounds);
-        assertTrue("The full touch target is inside the viewport",bounds.left>=0 && bounds.right<=bar.getWidth());
+        return bounds;
     }
 
     private static void runExplorerCommand(ActivityScenario<ExplorerActivity> screen,String label){
@@ -1254,7 +1303,7 @@ public final class ExplorerNavigationTest {
                     });
                     screen.onActivity(a->{
                         assertTraversalAction(a,"返回文件夹展示","遍历图片",true);
-                        View scope=a.findViewById(R.id.pb_explorer_scope);
+                        View scope=a.findViewById(R.id.pb_explorer_folder_mode);
                         View editor=a.findViewById(R.id.pb_search_input);
                         int[] scopeAt=new int[2],editorAt=new int[2];
                         scope.getLocationOnScreen(scopeAt);editor.getLocationOnScreen(editorAt);
@@ -1296,8 +1345,16 @@ public final class ExplorerNavigationTest {
 
     private static void assertTraversalAction(ExplorerActivity activity,String description,String state,boolean selected){
         View scope=activity.findViewById(R.id.pb_explorer_scope);
+        View folders=activity.findViewById(R.id.pb_explorer_folder_mode);
         assertNotNull(scope);
-        assertSame(scope,action(activity,description));
+        assertNotNull(folders);
+        assertSame(selected?folders:scope,action(activity,description));
+        assertSame(selected?scope:folders,action(activity,state));
+        assertScopeChoice(scope,selected);
+        assertScopeChoice(folders,!selected);
+    }
+
+    private static void assertScopeChoice(View scope,boolean selected){
         assertTrue(scope instanceof ImageButton button && button.getDrawable()!=null);
         assertTrue(scope.isAttachedToWindow() && scope.isLaidOut() && scope.isShown());
         int target=toDp(scope,48);
@@ -1310,10 +1367,9 @@ public final class ExplorerNavigationTest {
                 inViewport && visible.width()>=target && visible.height()>=target);
         AccessibilityNodeInfo node=scope.createAccessibilityNodeInfo();
         assertTrue(node.isClickable() && node.isFocusable());
-        assertEquals(description,node.getContentDescription());
         assertEquals(selected,node.isSelected());
-        assertEquals(state,AccessibilityNodeInfoCompat.wrap(node).getStateDescription());
-        assertEquals(state,ViewCompat.getStateDescription(scope));
+        assertTrue(node.isCheckable());
+        assertEquals(selected,node.isChecked());
     }
     private static RecyclerView recycler(ExplorerActivity a){return (RecyclerView)find(a.getWindow().getDecorView(),v->v instanceof RecyclerView);}
     private static ExplorerChrome chrome(ExplorerActivity a){return (ExplorerChrome)find(a.getWindow().getDecorView(),v->v instanceof ExplorerChrome);}

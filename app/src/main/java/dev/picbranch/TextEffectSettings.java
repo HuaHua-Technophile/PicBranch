@@ -14,7 +14,6 @@ import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import androidx.core.view.OneShotPreDrawListener;
@@ -29,7 +28,7 @@ final class TextEffectSettings {
     private final Mode[] modes=Mode.values();
     private final Level[] levels=Level.values();
     private final EffectText darkSample,lightSample;
-    private final RadioGroup modeOptions,levelOptions;
+    private final SegmentedChoice modeOptions,levelOptions;
 
     private TextEffectSettings(Activity host){
         this.host=host;
@@ -46,14 +45,10 @@ final class TextEffectSettings {
         lightSample=addSample(preview,R.drawable.pb_preview_namib,R.string.pb_settings_text_effect_light_sample,Color.TRANSPARENT);
 
         TextEffect current=TextEffect.current(host);
-        modeOptions=InlineChoice.addHorizontal(body,text(R.string.pb_settings_global_text_effect_mode),modeLabels(),
-                current.mode().ordinal(),null,null);
-        levelOptions=InlineChoice.addHorizontal(body,text(R.string.pb_settings_thumbnail_text_strength),levelLabels(),
-                current.level().ordinal(),null,index->selectLevel(levels[index]));
-        modeOptions.setOnCheckedChangeListener((group,id)->{
-            int index=group.indexOfChild(group.findViewById(id));
-            if(index>=0)selectMode(modes[index]);
-        });
+        modeOptions=InlineChoice.addSegmentedStrip(body,text(R.string.pb_settings_global_text_effect_mode),modeLabels(),
+                current.mode().ordinal(),index->selectMode(modes[index]));
+        levelOptions=InlineChoice.addSegmentedStrip(body,text(R.string.pb_settings_thumbnail_text_strength),levelLabels(),
+                current.level().ordinal(),index->selectLevel(levels[index]));
         updatePreview(current);
     }
 
@@ -86,7 +81,10 @@ final class TextEffectSettings {
         AlertDialog dialog=Appearance.dialog(host).setTitle(text(R.string.pb_settings_global_text_effect)).setView(scroll)
                 .setNeutralButton(SettingsDefaults.label(),null).setPositiveButton(text(R.string.pb_action_done),null).create();
         dialog.show();
-        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->apply(TextEffect.DEFAULT));
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
+            apply(TextEffect.DEFAULT);
+            revealLevel();
+        });
         Appearance.styleSettingsDialog(host,dialog);
         return dialog;
     }
@@ -105,14 +103,14 @@ final class TextEffectSettings {
 
     private void apply(TextEffect effect){
         TextEffect.save(host,effect);
-        modeOptions.check(modeOptions.getChildAt(effect.mode().ordinal()).getId());
-        levelOptions.check(levelOptions.getChildAt(effect.level().ordinal()).getId());
+        modeOptions.select(effect.mode().ordinal(),true);
+        levelOptions.select(effect.level().ordinal(),true);
         updatePreview(effect);
     }
 
     private void revealLevel(){
         OneShotPreDrawListener.add(levelOptions,()->{
-            View selected=levelOptions.findViewById(levelOptions.getCheckedRadioButtonId());
+            View selected=levelOptions.option(levelOptions.selectedIndex());
             if(selected==null || !levelOptions.isShown() || !(levelOptions.getParent() instanceof LinearLayout strip)
                     || !(strip.getParent() instanceof HorizontalScrollView scroll))return;
             int groupLeft=strip.getLeft()+levelOptions.getLeft();

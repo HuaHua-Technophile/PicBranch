@@ -60,7 +60,11 @@ final class HeaderActionMotion {
         this.expandedOnly=expandedOnly;
         for(int i=0;i<albumActions.length;i++)actions.add(new Action(albumActions[i],i,false,false));
         actions.add(new Action(add,albumActions.length,false,true));
-        for(int i=0;i<historyActions.length;i++)actions.add(new Action(historyActions[i],i,true,false));
+        int slot=0;
+        for(View action:historyActions){
+            actions.add(new Action(action,slot,true,false));
+            slot+=action instanceof SegmentedChoice group?group.getChildCount():1;
+        }
     }
 
     void select(int next,int direction,boolean animate){
@@ -82,7 +86,8 @@ final class HeaderActionMotion {
             action.target=visibleOn(action,next);
             if(action.target){
                 movingShared|=action.pose!=null;
-                boolean retained=view.getVisibility()==View.VISIBLE && view.isClickable();
+                View interactive=view instanceof SegmentedChoice group?group.option(0):view;
+                boolean retained=view.getVisibility()==View.VISIBLE && interactive.isClickable();
                 removeGhost(action);
                 view.setVisibility(View.VISIBLE);
                 setInteractive(view,retained);
@@ -238,6 +243,16 @@ final class HeaderActionMotion {
     }
 
     private static void setInteractive(View view,boolean active){
+        if(view instanceof SegmentedChoice group){
+            // The historical modes move as one surface and remain individual focusable controls.
+            group.setImportantForAccessibility(active?View.IMPORTANT_FOR_ACCESSIBILITY_YES:View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            for(int i=0;i<group.getChildCount();i++){
+                View option=group.option(i);
+                option.setClickable(active);
+                option.setFocusable(active);
+            }
+            return;
+        }
         view.setClickable(active);
         view.setFocusable(active);
         view.setImportantForAccessibility(active?View.IMPORTANT_FOR_ACCESSIBILITY_AUTO:View.IMPORTANT_FOR_ACCESSIBILITY_NO);

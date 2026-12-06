@@ -54,7 +54,8 @@ final class HistoryPane extends FrameLayout {
     private final ExecutorService io;
     private final UiSpacing spacing;
     private final RecyclerView list;
-    private final ImageButton byPicture,byAlbum,clear;
+    private final SegmentedChoice grouping;
+    private final ImageButton clear;
     private final Prefs prefs;
     private final ViewingHistory history;
     private final HistoryClearDialog clearDialog;
@@ -96,18 +97,20 @@ final class HistoryPane extends FrameLayout {
         list.setAdapter(rows);
         addView(list,-1,-1);
 
-        byPicture=host.iconButton(R.drawable.ic_history_picture,AppLanguage.text(R.string.pb_history_by_picture),()->groupByAlbum(false));
-        byAlbum=host.iconButton(R.drawable.ic_home_folder,AppLanguage.text(R.string.pb_history_by_album),()->groupByAlbum(true));
+        ImageButton byPicture=host.iconButton(R.drawable.ic_history_picture,AppLanguage.text(R.string.pb_history_by_picture),()->{});
+        ImageButton byAlbum=host.iconButton(R.drawable.ic_home_folder,AppLanguage.text(R.string.pb_history_by_album),()->{});
+        grouping=new SegmentedChoice(host,index->groupByAlbum(index==1),byPicture,byAlbum);
+        grouping.setId(R.id.pb_history_grouping);
+        grouping.select(grouped?1:0,false);
         clear=host.iconButton(R.drawable.ic_history_clear,AppLanguage.text(R.string.pb_history_clear),clearDialog::show);
         host.styleIcon(clear,false,R.color.pb_text);
         int clearColor=host.ink(R.color.pb_text);
         clear.setImageTintList(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[0]},
                 new int[]{ColorUtils.setAlphaComponent(clearColor,92),clearColor}));
         clear.setEnabled(false);
-        updateMode();
     }
 
-    View[] headerActions(){return new View[]{byPicture,byAlbum,clear};}
+    View[] headerActions(){return new View[]{grouping,clear};}
 
     void insets(int top,int bottom){list.setPadding(0,top,0,bottom);}
     void listen(RecyclerView.OnScrollListener listener){list.addOnScrollListener(listener);}
@@ -223,19 +226,8 @@ final class HistoryPane extends FrameLayout {
         grouped=mode;
         beforeSearch=null;
         prefs.setGroupHistoryByAlbum(mode);
-        updateMode();
         publishRows();
         restoreViewport(null);
-    }
-
-    private void updateMode(){
-        styleMode(byPicture,!grouped);
-        styleMode(byAlbum,grouped);
-    }
-
-    private void styleMode(ImageButton button,boolean selected){
-        button.setSelected(selected);
-        host.styleIcon(button,selected,selected?R.color.pb_accent:R.color.pb_text);
     }
 
     private void publishRows(){

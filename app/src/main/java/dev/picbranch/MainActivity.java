@@ -86,7 +86,8 @@ public final class MainActivity extends BranchActivity {
         shelf=new LibraryShelf(this,io,state);frame.content.addView(shelf,-1,-1);
         history=new HistoryPane(this,io,state==null?null:state.getBundle("home.history"));frame.content.addView(history,-1,-1);
         View[] historyActions=history.headerActions();
-        for(View action:historyActions)frame.header.addView(action,iconLayout());
+        for(View action:historyActions)
+            frame.header.addView(action,iconLayout(action instanceof SegmentedChoice group?group.getChildCount():1));
         headerMotion=new HeaderActionMotion(frame.header,new View[]{albumMode,locationMode,albumSort,displayMode},
                 locationMode,addConnection,historyActions);
         searchButton=iconButton(R.drawable.ic_search,getString(R.string.pb_action_search),()->openSearch("",true));
@@ -465,8 +466,11 @@ public final class MainActivity extends BranchActivity {
         return new ChromeIconButton(this,icon,name,click);
     }
     private LinearLayout.LayoutParams iconLayout() {
+        return iconLayout(1);
+    }
+    private LinearLayout.LayoutParams iconLayout(int slots) {
         int size=dp(ChromeIconButton.TARGET_DP);
-        return new LinearLayout.LayoutParams(size,size);
+        return new LinearLayout.LayoutParams(slots*size,size);
     }
     void showHomeMode(boolean grid) {
         homeGrid=grid;
