@@ -1,4 +1,5 @@
 from argparse import ArgumentParser
+from hashlib import sha256
 from html import escape
 import json
 from pathlib import Path
@@ -67,7 +68,7 @@ def figure(locale, base, screen, labels):
           </figure>"""
 
 
-def render_page(template, locale, copy, version):
+def render_page(template, locale, copy, version, style_revision):
     lang, open_graph_locale, _ = LOCALES[locale]
     canonical = SITE_URL + locale_path(locale)
     readme = "README.md" if locale == "zh" else f"README.{locale}.md"
@@ -77,6 +78,7 @@ def render_page(template, locale, copy, version):
     extra = {
         "lang": lang,
         "base": base,
+        "style_revision": style_revision,
         "canonical": canonical,
         "alternates": alternate_links(),
         "locale_options": language_nav(locale),
@@ -135,13 +137,15 @@ def build(output):
         raise SystemExit("Could not read the app version from app/build.gradle.")
 
     template = Template((SITE_DIR / "index.html").read_text(encoding="utf-8"))
+    stylesheet = SITE_DIR / "style.css"
+    style_revision = sha256(stylesheet.read_bytes()).hexdigest()[:10]
     for locale in LOCALES:
         copy = json.loads((SITE_DIR / "locales" / f"{locale}.json").read_text(encoding="utf-8"))
         page = output / locale_path(locale) / "index.html"
         page.parent.mkdir(parents=True, exist_ok=True)
-        page.write_text(render_page(template, locale, copy, version_match[1]), encoding="utf-8")
+        page.write_text(render_page(template, locale, copy, version_match[1], style_revision), encoding="utf-8")
 
-    shutil.copy2(SITE_DIR / "style.css", output / "style.css")
+    shutil.copy2(stylesheet, output / "style.css")
     shutil.copytree(media, output / "media", dirs_exist_ok=True)
     (output / "sitemap.xml").write_text(sitemap(), encoding="utf-8")
     (output / ".nojekyll").touch()
