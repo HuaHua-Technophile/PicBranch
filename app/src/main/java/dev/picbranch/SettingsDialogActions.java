@@ -2,6 +2,8 @@ package dev.picbranch;
 
 import android.app.AlertDialog;
 import android.content.Context;
+import android.text.Layout;
+import android.text.TextPaint;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -9,24 +11,27 @@ import android.widget.Space;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Measures settings actions together while retaining the buttons supplied by AlertDialog. */
+/** Fits native dialog buttons in one row and fades labels that exceed their slots. */
 final class SettingsDialogActions extends ViewGroup {
-    private final Button reset;
-    private final List<Button> actions;
-    private final int horizontalGap,rowGap;
-    private int actionsWidth,actionsHeight,minimumHeight;
-    private boolean separateReset;
+    private record Action(Button button,float letterSpacing,int textAlignment) {}
+
+    private static final float TIGHTER_LETTER_SPACING=.05f;
+    private final List<Action> actions=new ArrayList<>(3);
+    private final boolean hasReset;
+    private final int touch,side,compactSide,gap,buttonSide,fade;
+    private final TextPaint measuringPaint=new TextPaint();
+    private int rowInset,rowGap,rowWidth,minimumHeight;
 
     static void apply(Context context,AlertDialog dialog){
         UiSpacing spacing=UiSpacing.get(context);
         View title=frameworkView(dialog,"title_template");
         if(title!=null){
-            title.setPaddingRelative(title.getPaddingStart(),spacing.px(context,6),
-                    title.getPaddingEnd(),spacing.px(context,2));
+            title.setPaddingRelative(title.getPaddingStart(),spacing.px(context,4),
+                    title.getPaddingEnd(),spacing.px(context,1));
         }
         if(frameworkView(dialog,"titleDividerNoCustom") instanceof Space divider && divider.getVisibility()==VISIBLE){
             ViewGroup.LayoutParams params=divider.getLayoutParams();
-            params.height=spacing.px(context,3);
+            params.height=spacing.px(context,2);
             divider.setLayoutParams(params);
         }
 
@@ -57,85 +62,121 @@ final class SettingsDialogActions extends ViewGroup {
 
     private SettingsDialogActions(Context context,UiSpacing spacing,Button reset,List<Button> actions){
         super(context);
-        this.reset=reset;
-        this.actions=actions;
-        horizontalGap=spacing.px(context,4);
-        // The 48 dp touch targets provide the vertical space in the denser presets.
-        boolean roomy=spacing==UiSpacing.ROOMY;
-        rowGap=roomy?horizontalGap:0;
-        int side=spacing.px(context,8),vertical=roomy?spacing.px(context,2):0;
-        setPaddingRelative(side,vertical,side,vertical);
-        if(reset!=null)addAction(reset,spacing);
-        for(Button action:actions)addAction(action,spacing);
+        hasReset=reset!=null;
+        float density=context.getResources().getDisplayMetrics().density;
+        touch=Math.round(48*density);
+        fade=Math.round(12*density);
+        side=spacing.px(context,8);
+        compactSide=spacing.px(context,3);
+        gap=spacing.px(context,4);
+        buttonSide=spacing.px(context,6);
+        if(reset!=null)addAction(reset);
+        for(Button action:actions)addAction(action);
     }
 
-    private void addAction(Button button,UiSpacing spacing){
-        Context context=getContext();
-        int touch=Math.round(48*context.getResources().getDisplayMetrics().density);
-        int side=spacing.px(context,6),vertical=spacing.px(context,2);
+    private void addAction(Button button){
         button.setMinWidth(touch);
         button.setMinHeight(touch);
         button.setMinimumWidth(touch);
         button.setMinimumHeight(touch);
-        button.setPaddingRelative(side,vertical,side,vertical);
-        button.setSingleLine(false);
+        button.setSingleLine(true);
         button.setEllipsize(null);
+        actions.add(new Action(button,button.getLetterSpacing(),button.getTextAlignment()));
         addView(button,new LayoutParams(LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT));
     }
 
     @Override protected void onMeasure(int widthSpec,int heightSpec){
-        int width=MeasureSpec.getSize(widthSpec);
-        int available=Math.max(0,width-getPaddingLeft()-getPaddingRight());
-        measureActions(available,MeasureSpec.AT_MOST);
-        if(actionsWidth>available && actions.size()>1){
-            int share=Math.max(0,(available-horizontalGap*(actions.size()-1))/actions.size());
-            measureActions(share,MeasureSpec.EXACTLY);
+        int count=actions.size();
+        int[] labels=new int[count],preferred=new int[count];
+        int total=measureLabels(labels,preferred,buttonSide,false);
+        int desired=total+2*side+(count-1)*gap;
+        int width=MeasureSpec.getMode(widthSpec)==MeasureSpec.UNSPECIFIED?desired:MeasureSpec.getSize(widthSpec);
+        boolean compact=width<desired;
+        rowInset=compact?Math.min(compactSide,Math.max(0,(width-count*touch)/2)):side;
+        rowGap=compact?0:gap;
+        int inset=compact?compactSide:buttonSide;
+        int available=width-2*rowInset-(count-1)*rowGap;
+        if(compact)total=measureLabels(labels,preferred,inset,false);
+        int[] normalLabels=labels;
+        boolean tighten=total>available;
+        if(tighten){
+            labels=new int[count];
+            total=measureLabels(labels,preferred,inset,true);
         }
-        int resetHeight=0;
-        separateReset=false;
-        if(reset!=null){
-            measureButton(reset,available,MeasureSpec.AT_MOST);
-            resetHeight=reset.getMeasuredHeight();
-            separateReset=!actions.isEmpty() && reset.getMeasuredWidth()+horizontalGap+actionsWidth>available;
+
+        int remaining=available,extraWanted=total-count*touch;
+        rowWidth=(count-1)*rowGap;
+        minimumHeight=0;
+        for(int i=0;i<count;i++){
+            int childrenLeft=count-i;
+            int wanted=preferred[i]-touch;
+            int slot=preferred[i];
+            if(total>available){
+                if(available<count*touch)slot=remaining/childrenLeft;
+                else if(extraWanted>0)slot=touch+(int)((long)(remaining-childrenLeft*touch)*wanted/extraWanted);
+            }
+            int buttonInset=Math.min(inset,slot/4);
+            boolean compactText=tighten && normalLabels[i]+2*buttonInset>slot;
+            boolean overflows=(compactText?labels[i]:normalLabels[i])+2*buttonInset>slot;
+            Action action=actions.get(i);
+            measureAction(action,slot,buttonInset,compactText,overflows);
+            rowWidth+=slot;
+            minimumHeight=Math.max(minimumHeight,action.button().getMeasuredHeight());
+            remaining-=slot;
+            extraWanted-=wanted;
         }
-        minimumHeight=getPaddingTop()+getPaddingBottom()+(separateReset
-                ?resetHeight+rowGap+actionsHeight:Math.max(resetHeight,actionsHeight));
-        setMeasuredDimension(resolveSize(width,widthSpec),resolveSize(minimumHeight,heightSpec));
+        setMeasuredDimension(width,resolveSize(minimumHeight,heightSpec));
     }
 
-    private void measureActions(int width,int mode){
-        actionsWidth=horizontalGap*Math.max(0,actions.size()-1);
-        actionsHeight=0;
-        for(Button action:actions){
-            measureButton(action,width,mode);
-            actionsWidth+=action.getMeasuredWidth();
-            actionsHeight=Math.max(actionsHeight,action.getMeasuredHeight());
+    private int measureLabels(int[] labels,int[] preferred,int inset,boolean tighten){
+        int width=0;
+        for(int i=0;i<actions.size();i++){
+            Action action=actions.get(i);
+            Button button=action.button();
+            measuringPaint.set(button.getPaint());
+            measuringPaint.setLetterSpacing(letterSpacing(action,tighten));
+            CharSequence label=button.getText();
+            var transformation=button.getTransformationMethod();
+            if(transformation!=null)label=transformation.getTransformation(label,button);
+            int iconInsets=button.getCompoundPaddingLeft()+button.getCompoundPaddingRight()
+                    -button.getPaddingLeft()-button.getPaddingRight();
+            labels[i]=(int)Math.ceil(Layout.getDesiredWidth(label,measuringPaint))+iconInsets;
+            preferred[i]=Math.max(touch,labels[i]+2*inset);
+            width+=preferred[i];
         }
+        return width;
     }
 
-    private static void measureButton(Button button,int width,int mode){
-        button.measure(MeasureSpec.makeMeasureSpec(width,mode),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
+    private static float letterSpacing(Action action,boolean tighten){
+        return action.letterSpacing()-(tighten?TIGHTER_LETTER_SPACING:0f);
+    }
+
+    private void measureAction(Action action,int width,int inset,boolean tighten,boolean overflows){
+        Button button=action.button();
+        if(button.getPaddingStart()!=inset || button.getPaddingEnd()!=inset
+                || button.getPaddingTop()!=0 || button.getPaddingBottom()!=0)button.setPaddingRelative(inset,0,inset,0);
+        float spacing=letterSpacing(action,tighten);
+        if(button.getLetterSpacing()!=spacing)button.setLetterSpacing(spacing);
+        int alignment=overflows?View.TEXT_ALIGNMENT_TEXT_START:action.textAlignment();
+        if(button.getTextAlignment()!=alignment)button.setTextAlignment(alignment);
+        if(button.isHorizontalFadingEdgeEnabled()!=overflows)button.setHorizontalFadingEdgeEnabled(overflows);
+        if(overflows){
+            int length=Math.min(fade,Math.max(1,(width-2*inset)/4));
+            if(button.getHorizontalFadingEdgeLength()!=length)button.setFadingEdgeLength(length);
+        }
+        button.measure(MeasureSpec.makeMeasureSpec(width,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
     }
 
     // AlertDialog reserves the footer's minimum height before it measures the scrollable body.
     @Override public int getMinimumHeight(){return minimumHeight;}
 
     @Override protected void onLayout(boolean changed,int left,int top,int right,int bottom){
-        int y=getPaddingTop();
-        int height=actionsHeight;
-        if(reset!=null){
-            int resetHeight=reset.getMeasuredHeight();
-            height=Math.max(resetHeight,actionsHeight);
-            layoutButton(reset,getPaddingStart(),y+(separateReset?0:(height-resetHeight)/2));
-            if(separateReset){
-                y+=resetHeight+rowGap;
-                height=actionsHeight;
-            }
-        }
-        int x=getWidth()-getPaddingEnd()-actionsWidth;
-        for(Button action:actions){
-            layoutButton(action,x,y+(height-action.getMeasuredHeight())/2);
-            x+=action.getMeasuredWidth()+horizontalGap;
+        int endStart=getWidth()-rowInset-rowWidth;
+        for(int i=0;i<actions.size();i++){
+            Button button=actions.get(i).button();
+            int x=i==0 && hasReset?rowInset:endStart;
+            layoutButton(button,x,(getHeight()-button.getMeasuredHeight())/2);
+            endStart+=button.getMeasuredWidth()+rowGap;
         }
     }
 

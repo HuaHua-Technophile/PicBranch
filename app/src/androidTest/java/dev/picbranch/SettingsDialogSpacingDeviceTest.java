@@ -8,6 +8,7 @@ import android.os.SystemClock;
 import android.text.Layout;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
@@ -18,6 +19,8 @@ import android.widget.Space;
 import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.platform.app.InstrumentationRegistry;
+import dev.picbranch.core.BrowseOrder;
+import java.util.List;
 import java.util.function.Predicate;
 import org.junit.After;
 import org.junit.Before;
@@ -42,7 +45,7 @@ public final class SettingsDialogSpacingDeviceTest {
         assertTrue(editor.commit());
     }
 
-    @Test public void threeActionsReflowAndLeaveTheDialogBodyScrollable()throws Exception{
+    @Test public void threeActionsStayOnOneRowAndLeaveTheDialogBodyScrollable()throws Exception{
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
             DialogFixture[] fixture={null};
@@ -54,20 +57,21 @@ public final class SettingsDialogSpacingDeviceTest {
             for(UiSpacing spacing:new UiSpacing[]{UiSpacing.STANDARD,UiSpacing.ROOMY}){
                 screen.onActivity(host->{
                     UiSpacing.set(host,spacing);
-                    fixture[0]=dialog(host,320,"Reset","Cancel","Apply");
+                    fixture[0]=dialog(host,320,View.LAYOUT_DIRECTION_LTR,0,"Reset","Cancel","Apply");
                 });
                 try{
                     await(screen,host->ready(fixture[0]));
                     screen.onActivity(host->{
                         DialogFixture shown=fixture[0];
-                        assertActionsUnclipped(shown);
-                        assertTrue(sameRow(shown.reset,shown.cancel));
-                        assertTrue(sameRow(shown.cancel,shown.confirm));
+                        assertActionsOnOneRow(shown,true);
+                        assertUncompressedLabels(shown);
                         assertTitlePadding(shown.dialog,spacing);
-                        assertFooterSpacing(shown,spacing==UiSpacing.ROOMY?spacing.px(host,2):0);
+                        assertFooterSpacing(shown);
+                        assertEquals(compactRowHeight(shown),((View)shown.confirm.getParent()).getHeight());
                         View footer=(View)shown.confirm.getParent();
-                        if(spacing==UiSpacing.STANDARD)standardPadding[0]=footer.getPaddingStart();
-                        else assertTrue("宽松档增大外边距",footer.getPaddingStart()>standardPadding[0]);
+                        int outerLeft=bounds(shown.reset).left-bounds(footer).left;
+                        if(spacing==UiSpacing.STANDARD)standardPadding[0]=outerLeft;
+                        else assertTrue("宽松档增大外边距",outerLeft>standardPadding[0]);
                         assertTrue(shown.reset.performClick());
                         assertEquals(1,shown.calls[0]);
                         assertTrue(shown.dialog.isShowing());
@@ -79,22 +83,17 @@ public final class SettingsDialogSpacingDeviceTest {
 
             screen.onActivity(host->{
                 UiSpacing.set(host,UiSpacing.STANDARD);
-                DialogFixture narrow=dialog(host,215,"Rétablir les valeurs par défaut",
-                        "Annuler les modifications","Appliquer les modifications");
-                for(Button button:new Button[]{narrow.reset,narrow.cancel,narrow.confirm})button.setTextSize(20);
-                fixture[0]=narrow;
+                fixture[0]=dialog(host,215,View.LAYOUT_DIRECTION_LTR,20,
+                        "Rétablir les valeurs par défaut","Annuler les modifications","Appliquer les modifications");
             });
             try{
                 await(screen,host->ready(fixture[0]));
                 screen.onActivity(host->{
                     DialogFixture shown=fixture[0];
-                    assertActionsUnclipped(shown);
-                    assertEquals("标准间距的两行之间无需再留空",bounds(shown.reset).bottom,
-                            Math.min(bounds(shown.cancel).top,bounds(shown.confirm).top));
-                    assertTrue(sameRow(shown.cancel,shown.confirm));
-                    assertTrue(shown.cancel.getLineCount()>1 || shown.confirm.getLineCount()>1);
+                    assertActionsOnOneRow(shown,true);
+                    assertLongLabelsUseVisualOverflow(shown);
                     assertTitlePadding(shown.dialog,UiSpacing.STANDARD);
-                    assertFooterSpacing(shown,0);
+                    assertFooterSpacing(shown);
                     assertTrue(shown.body.canScrollVertically(1));
                     shown.body.scrollTo(0,shown.body.getChildAt(0).getHeight());
                 });
@@ -102,10 +101,65 @@ public final class SettingsDialogSpacingDeviceTest {
                 screen.onActivity(host->{
                     DialogFixture shown=fixture[0];
                     assertTrue(shown.body.getScrollY()>0);
-                    assertActionsUnclipped(shown);
+                    assertActionsOnOneRow(shown,true);
+                    assertEquals(0,shown.calls[1]);
                     assertTrue(shown.confirm.performClick());
                 });
                 await(screen,host->fixture[0].calls[1]==1 && !fixture[0].dialog.isShowing());
+            }finally{screen.onActivity(host->fixture[0].dialog.dismiss());}
+        }
+    }
+
+    @Test public void veryNarrowRtlFooterSharesWidthWithoutWrapping()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            DialogFixture[] fixture={null};
+            await(screen,host->host.getWindow().getDecorView().isLaidOut());
+            screen.onActivity(host->fixture[0]=dialog(host,132,View.LAYOUT_DIRECTION_RTL,20,
+                    "استعادة الإعدادات الافتراضية","إلغاء التغييرات","تطبيق التغييرات"));
+            try{
+                await(screen,host->ready(fixture[0]));
+                screen.onActivity(host->{
+                    DialogFixture shown=fixture[0];
+                    assertActionsOnOneRow(shown,false);
+                    assertFooterSpacing(shown);
+                    assertLongLabelsUseVisualOverflow(shown);
+                    int narrowest=Integer.MAX_VALUE, widest=0;
+                    for(Button button:buttons(shown)){
+                        assertTrue(button.getWidth()<dp(button,48));
+                        narrowest=Math.min(narrowest,button.getWidth());
+                        widest=Math.max(widest,button.getWidth());
+                    }
+                    assertTrue("窗口不足三份触控宽时均分空间",widest-narrowest<=1);
+                });
+            }finally{screen.onActivity(host->fixture[0].dialog.dismiss());}
+        }
+    }
+
+    @Test public void wideningTheSameDialogRestoresUncompressedLabels()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            DialogFixture[] fixture={null};
+            int[] narrowWidth={0};
+            await(screen,host->host.getWindow().getDecorView().isLaidOut());
+            screen.onActivity(host->fixture[0]=dialog(host,132,View.LAYOUT_DIRECTION_LTR,18,
+                    "Restore defaults","Cancel","Apply"));
+            try{
+                await(screen,host->ready(fixture[0]));
+                screen.onActivity(host->{
+                    DialogFixture shown=fixture[0];
+                    assertActionsOnOneRow(shown,false);
+                    assertLongLabelsUseVisualOverflow(shown);
+                    View decor=shown.dialog.getWindow().getDecorView();
+                    narrowWidth[0]=decor.getWidth();
+                    resizeDialog(host,shown.dialog,320);
+                });
+                await(screen,host->ready(fixture[0])
+                        && fixture[0].dialog.getWindow().getDecorView().getWidth()>narrowWidth[0]);
+                screen.onActivity(host->{
+                    assertActionsOnOneRow(fixture[0],true);
+                    assertUncompressedLabels(fixture[0]);
+                });
             }finally{screen.onActivity(host->fixture[0].dialog.dismiss());}
         }
     }
@@ -125,9 +179,44 @@ public final class SettingsDialogSpacingDeviceTest {
                     assertTitlePadding(shown[0],UiSpacing.STANDARD);
                     View divider=frameworkView(shown[0],"titleDividerNoCustom");
                     assertTrue(divider instanceof Space && divider.getVisibility()==View.VISIBLE);
-                    assertEquals(dp(divider,3),divider.getHeight());
+                    assertEquals(dp(divider,2),divider.getHeight());
                     assertEquals(2,shown[0].getListView().getCount());
                 });
+            }finally{screen.onActivity(host->shown[0].dismiss());}
+        }
+    }
+
+    @Test public void sortDialogAppliesItsDefaultOnlyAfterConfirmation()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            AlertDialog[] shown={null};
+            int[] applied={-1,0};
+            List<BrowseOrder> orders=List.of(BrowseOrder.NAME,BrowseOrder.TAKEN);
+            await(screen,host->host.getWindow().getDecorView().isLaidOut());
+            screen.onActivity(host->{
+                shown[0]=SortDialog.showInline(host,"Sort",List.of(BrowseOrder.NAME.label(),BrowseOrder.TAKEN.label()),
+                        orders,0,false,(index,descending)->{
+                            applied[0]=index;
+                            applied[1]=descending?1:0;
+                        });
+                resizeDialog(host,shown[0],215);
+            });
+            try{
+                await(screen,host->ready(shown[0]));
+                screen.onActivity(host->{
+                    AlertDialog dialog=shown[0];
+                    Button reset=dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
+                    Button cancel=dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+                    Button apply=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+                    assertTrue(reset.getParent() instanceof SettingsDialogActions);
+                    assertButtonGeometry(new Button[]{reset,cancel,apply},true,reset.getLayoutDirection());
+                    assertTrue(reset.performClick());
+                    assertTrue(dialog.isShowing());
+                    assertEquals(-1,applied[0]);
+                    assertTrue(apply.performClick());
+                });
+                await(screen,host->!shown[0].isShowing());
+                assertArrayEquals(new int[]{1,1},applied);
             }finally{screen.onActivity(host->shown[0].dismiss());}
         }
     }
@@ -172,9 +261,11 @@ public final class SettingsDialogSpacingDeviceTest {
     }
 
     private record DialogFixture(AlertDialog dialog,ScrollView body,TextView last,Button reset,
-                                 Button cancel,Button confirm,int[] calls){}
+                                 Button cancel,Button confirm,int[] calls,String[] labels,
+                                 float[] textSizes,float[] letterSpacings,int direction){}
 
-    private static DialogFixture dialog(SettingsActivity host,int width,String reset,String cancel,String confirm){
+    private static DialogFixture dialog(SettingsActivity host,int width,int direction,int textSize,
+                                        String reset,String cancel,String confirm){
         ScrollView body=new ScrollView(host);
         LinearLayout rows=new LinearLayout(host);
         rows.setOrientation(LinearLayout.VERTICAL);
@@ -194,31 +285,49 @@ public final class SettingsDialogSpacingDeviceTest {
         Button resetButton=dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
         Button cancelButton=dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
         Button confirmButton=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        ((View)resetButton.getParent()).setLayoutDirection(direction);
+        Button[] buttons={resetButton,cancelButton,confirmButton};
+        float[] textSizes=new float[buttons.length],letterSpacings=new float[buttons.length];
+        for(int i=0;i<buttons.length;i++){
+            if(textSize>0)buttons[i].setTextSize(textSize);
+            textSizes[i]=buttons[i].getTextSize();
+            letterSpacings[i]=buttons[i].getLetterSpacing();
+        }
         resetButton.setOnClickListener(view->calls[0]++);
         Appearance.styleSettingsDialog(host,dialog);
+        resizeDialog(host,dialog,width);
+        return new DialogFixture(dialog,body,label,resetButton,cancelButton,confirmButton,calls,
+                new String[]{reset,cancel,confirm},textSizes,letterSpacings,direction);
+    }
+
+    private static void resizeDialog(SettingsActivity host,AlertDialog dialog,int width){
         View available=host.getWindow().getDecorView();
-        dialog.getWindow().setLayout(Math.min(dp(body,width),available.getWidth()),Math.min(dp(body,420),available.getHeight()));
-        return new DialogFixture(dialog,body,label,resetButton,cancelButton,confirmButton,calls);
+        dialog.getWindow().setLayout(Math.min(dp(available,width),available.getWidth()),
+                Math.min(dp(available,420),available.getHeight()));
     }
 
     private static boolean ready(DialogFixture fixture){
-        return fixture.dialog.isShowing() && fixture.body.isLaidOut() && fixture.confirm.hasWindowFocus()
-                && fixture.confirm.getLayout()!=null && !fixture.confirm.isLayoutRequested();
+        return fixture.body.isLaidOut() && ready(fixture.dialog);
+    }
+
+    private static boolean ready(AlertDialog dialog){
+        Button confirm=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        return dialog.isShowing() && confirm.hasWindowFocus() && confirm.getLayout()!=null && !confirm.isLayoutRequested();
     }
 
     private static void assertTitlePadding(AlertDialog dialog,UiSpacing spacing){
         View title=frameworkView(dialog,"title_template");
         assertNotNull(title);
-        assertEquals(spacing.px(title.getContext(),6),title.getPaddingTop());
-        assertEquals(spacing.px(title.getContext(),2),title.getPaddingBottom());
+        assertEquals(spacing.px(title.getContext(),4),title.getPaddingTop());
+        assertEquals(spacing.px(title.getContext(),1),title.getPaddingBottom());
         assertTrue(entirelyVisible(title));
     }
 
-    private static void assertFooterSpacing(DialogFixture fixture,int outerPadding){
+    private static void assertFooterSpacing(DialogFixture fixture){
         Rect footer=bounds((View)fixture.confirm.getParent());
         Rect reset=bounds(fixture.reset),cancel=bounds(fixture.cancel),confirm=bounds(fixture.confirm);
-        assertEquals(outerPadding,Math.min(reset.top,Math.min(cancel.top,confirm.top))-footer.top);
-        assertEquals(outerPadding,footer.bottom-Math.max(reset.bottom,Math.max(cancel.bottom,confirm.bottom)));
+        assertEquals(0,Math.min(reset.top,Math.min(cancel.top,confirm.top))-footer.top);
+        assertEquals(0,footer.bottom-Math.max(reset.bottom,Math.max(cancel.bottom,confirm.bottom)));
     }
 
     private static View frameworkView(AlertDialog dialog,String name){
@@ -226,33 +335,93 @@ public final class SettingsDialogSpacingDeviceTest {
         return id==0?null:dialog.findViewById(id);
     }
 
-    private static void assertActionsUnclipped(DialogFixture fixture){
+    private static Button[] buttons(DialogFixture fixture){
+        return new Button[]{fixture.reset,fixture.cancel,fixture.confirm};
+    }
+
+    private static int compactRowHeight(DialogFixture fixture){
+        int height=dp(fixture.confirm,48);
+        for(Button button:buttons(fixture))
+            height=Math.max(height,button.getLayout().getHeight()
+                    +button.getCompoundPaddingTop()+button.getCompoundPaddingBottom());
+        return height;
+    }
+
+    private static void assertActionsOnOneRow(DialogFixture fixture,boolean roomForFullWidth){
         assertSame(fixture.reset,fixture.dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
         assertSame(fixture.cancel,fixture.dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
         assertSame(fixture.confirm,fixture.dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        assertFalse(Rect.intersects(bounds(fixture.reset),bounds(fixture.cancel)));
-        assertFalse(Rect.intersects(bounds(fixture.reset),bounds(fixture.confirm)));
-        assertFalse(Rect.intersects(bounds(fixture.cancel),bounds(fixture.confirm)));
-        for(Button button:new Button[]{fixture.reset,fixture.cancel,fixture.confirm}){
+        Button[] buttons=buttons(fixture);
+        assertButtonGeometry(buttons,roomForFullWidth,fixture.direction);
+        for(int i=0;i<buttons.length;i++){
+            Button button=buttons[i];
+            assertEquals(fixture.textSizes[i],button.getTextSize(),.001f);
+            assertEquals(fixture.labels[i],button.getText().toString());
+            AccessibilityNodeInfo node=button.createAccessibilityNodeInfo();
+            assertTrue("读屏保留完整动作名称",fixture.labels[i].contentEquals(String.valueOf(node.getText()))
+                    || fixture.labels[i].contentEquals(String.valueOf(node.getContentDescription())));
+        }
+    }
+
+    private static void assertButtonGeometry(Button[] buttons,boolean roomForFullWidth,int direction){
+        Rect previous=null;
+        for(Button button:buttons){
+            Rect position=bounds(button);
+            if(previous!=null){
+                assertTrue("所有动作的垂直中心对齐",Math.abs(previous.centerY()-position.centerY())<=1);
+                assertTrue("保留逻辑顺序且触控区不重叠",direction==View.LAYOUT_DIRECTION_RTL
+                        ?position.right<=previous.left:previous.right<=position.left);
+            }
+            previous=position;
             assertTrue("动作在窗口内完整可见 "+button.getText(),entirelyVisible(button));
-            assertTrue(button.getWidth()>=dp(button,48) && button.getHeight()>=dp(button,48));
+            assertTrue(button.getWidth()>0 && button.getHeight()>=dp(button,48));
+            if(roomForFullWidth)assertTrue("窗口足够宽时保留 48 dp 触控宽",button.getWidth()>=dp(button,48));
             Layout text=button.getLayout();
             assertNotNull(text);
-            int last=text.getLineCount()-1;
-            assertEquals(text.getText().length(),text.getLineEnd(last));
+            assertEquals("按钮文字始终单行",1,text.getLineCount());
             assertTrue(text.getHeight()+button.getCompoundPaddingTop()+button.getCompoundPaddingBottom()<=button.getHeight());
-            for(int line=0;line<=last;line++)assertEquals("动作文字没有省略",0,text.getEllipsisCount(line));
+            assertEquals("渐隐不替换文本",0,text.getEllipsisCount(0));
         }
+    }
+
+    private static void assertUncompressedLabels(DialogFixture fixture){
+        Button[] buttons=buttons(fixture);
+        for(int i=0;i<buttons.length;i++){
+            Button button=buttons[i];
+            assertEquals(fixture.letterSpacings[i],button.getLetterSpacing(),.001f);
+            assertTrue("短标签保持完整",fits(button));
+        }
+    }
+
+    private static void assertLongLabelsUseVisualOverflow(DialogFixture fixture){
+        boolean overflow=false;
+        for(Button button:buttons(fixture)){
+            if(fits(button))continue;
+            overflow=true;
+            assertTrue("超宽文字用单行末尾渐隐",button.isHorizontalFadingEdgeEnabled()
+                    && button.getHorizontalFadingEdgeLength()>0);
+            Layout line=button.getLayout();
+            int left=button.getScrollX(),right=left+textWidth(button);
+            if(line.getParagraphDirection(0)<0){
+                assertTrue("RTL 只裁切文字末尾",line.getLineLeft(0)<left && line.getLineRight(0)<=right+1);
+            }else{
+                assertTrue("LTR 只裁切文字末尾",line.getLineRight(0)>right && line.getLineLeft(0)>=left-1);
+            }
+        }
+        assertTrue("测试样本包含确实需要渐隐的长标签",overflow);
+    }
+
+    private static boolean fits(Button button){
+        return button.getLayout().getLineWidth(0)<=textWidth(button)+1;
+    }
+
+    private static int textWidth(Button button){
+        return button.getWidth()-button.getCompoundPaddingLeft()-button.getCompoundPaddingRight();
     }
 
     private static boolean entirelyVisible(View view){
         Rect visible=new Rect();
         return view.getLocalVisibleRect(visible) && visible.width()==view.getWidth() && visible.height()==view.getHeight();
-    }
-
-    private static boolean sameRow(View first,View second){
-        Rect left=bounds(first),right=bounds(second);
-        return Math.min(left.bottom,right.bottom)>Math.max(left.top,right.top);
     }
 
     private static Rect bounds(View view){
