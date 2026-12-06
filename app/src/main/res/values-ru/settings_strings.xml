@@ -340,7 +340,14 @@
     <string name="pb_settings_thumbnail_text_standard">Стандартный</string>
     <string name="pb_settings_thumbnail_text_pronounced">Заметный</string>
     <string name="pb_settings_thumbnail_text_strong">Сильный</string>
-    <string name="pb_settings_requires_thumbnail_overlay">Сначала включите «Текст поверх миниатюр»</string>
+    <string name="pb_settings_global_text_effect">Контраст текста</string>
+    <string name="pb_settings_global_text_effect_mode">Эффект текста</string>
+    <string name="pb_settings_global_text_effect_help">Настройте тень или обводку текста на фотографиях, пользовательских фонах и полупрозрачных панелях. Изменения применяются сразу.</string>
+    <string name="pb_settings_alias_global_text_effect">общая читаемость текста полупрозрачные панели подписи миниатюр</string>
+    <string name="pb_settings_open_global_text_effect">Общий контраст текста</string>
+    <string name="pb_settings_text_effect_dark_sample">Тёмный фон</string>
+    <string name="pb_settings_text_effect_light_sample">Светлый фон</string>
+    <string name="pb_settings_text_effect_sample">Название фотографии</string>
     <string name="pb_settings_alias_thumbnail_text_effect">тень обводка контур текста на миниатюрах</string>
     <string name="pb_settings_alias_thumbnail_text_strength">интенсивность тени толщина обводки</string>
     <string name="pb_settings_thumbnail_ratio">Пропорции миниатюр</string>

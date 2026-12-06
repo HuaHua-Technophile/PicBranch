@@ -386,7 +386,6 @@ final class ExplorerChrome extends LinearLayout {
             crumb.setTextColor(host.ink(R.color.pb_text));
             crumb.setTypeface(Typeface.DEFAULT,current?Typeface.BOLD:Typeface.NORMAL);
             crumb.setBackground(pathRipple());
-            crumb.setShadowLayer(dp(1),0,0,Appearance.light(host)?0xbfffffff:0xc2000000);
             path.addView(crumb,new LayoutParams(-2,-2));
             if(current){
                 if(restoreFocus)crumb.requestFocus();
@@ -413,10 +412,13 @@ final class ExplorerChrome extends LinearLayout {
     }
 
     private TextView action(String text,Runnable click){
-        Button view=new Button(host,null,android.R.attr.borderlessButtonStyle);
+        EffectText view=new EffectText(host){
+            @Override public CharSequence getAccessibilityClassName(){return Button.class.getName();}
+        };
         view.setText(text);
         view.setTextSize(14);
         view.setTextColor(host.ink(R.color.pb_text));
+        view.setEffectSurface(EffectText.Surface.GLASS);
         view.setAllCaps(false);
         view.setGravity(Gravity.CENTER);
         view.setMinHeight(dp(48));
@@ -431,9 +433,10 @@ final class ExplorerChrome extends LinearLayout {
     }
 
     private TextView label(int size,int color){
-        TextView view=new TextView(host);
+        EffectText view=new EffectText(host);
         view.setTextSize(size);
         view.setTextColor(host.ink(color));
+        view.setEffectSurface(EffectText.Surface.GLASS);
         return view;
     }
 

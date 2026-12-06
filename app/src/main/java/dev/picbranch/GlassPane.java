@@ -19,14 +19,12 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 import androidx.annotation.RequiresApi;
 import androidx.core.graphics.ColorUtils;
 import java.util.ArrayList;
@@ -58,7 +56,6 @@ public class GlassPane extends LinearLayout {
     private final int radius;
     private final int blurRadius,refraction,bendWidth;
     private final boolean dock;
-    private final int textShadow;
     private final Path mask=new Path();
     private final RectF glassEdge=new RectF();
     private final Paint lightRim=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -73,10 +70,6 @@ public class GlassPane extends LinearLayout {
     }
 
     public GlassPane(Context context,int radiusDp,Layer layer) {
-        this(context,radiusDp,layer,true);
-    }
-
-    protected GlassPane(Context context,int radiusDp,Layer layer,boolean outlineLabels) {
         super(context);
         radius=dp(context,radiusDp);
         dock=layer==Layer.DOCK;
@@ -84,7 +77,6 @@ public class GlassPane extends LinearLayout {
         blurRadius=dp(context,dock?13:chrome?11:15);
         refraction=dp(context,dock?8:radiusDp>0?4:0);
         bendWidth=dp(context,dock?16:10);
-        textShadow=chrome&&outlineLabels?(Appearance.light(context)?0xbfffffff:0xc2000000):Color.TRANSPARENT;
         lightRim.setStyle(Paint.Style.STROKE);
         lightRim.setStrokeWidth(getResources().getDisplayMetrics().density*(dock?1.1f:.72f));
         translucent=surface(context,radiusDp,layer,true);
@@ -97,20 +89,6 @@ public class GlassPane extends LinearLayout {
                 if(dock)outline.setAlpha(.58f);
             }
         });
-    }
-
-    @Override public void onViewAdded(View child) {
-        super.onViewAdded(child);
-        if(textShadow!=Color.TRANSPARENT)outlineText(child);
-    }
-
-    private void outlineText(View view) {
-        if(view instanceof TextView text) {
-            float density=getResources().getDisplayMetrics().density;
-            text.setShadowLayer(1.15f*density,0,.35f*density,textShadow);
-        } else if(view instanceof ViewGroup group) {
-            for(int i=0;i<group.getChildCount();i++)outlineText(group.getChildAt(i));
-        }
     }
 
     public void backdrop(Scene next) {

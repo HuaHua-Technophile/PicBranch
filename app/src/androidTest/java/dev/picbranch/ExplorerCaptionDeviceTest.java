@@ -11,8 +11,8 @@ import android.widget.TextView;
 import androidx.test.platform.app.InstrumentationRegistry;
 import dev.picbranch.ExplorerDisplay.Field;
 import dev.picbranch.ExplorerMetadata.Label;
-import dev.picbranch.ThumbnailTextEffect.Level;
-import dev.picbranch.ThumbnailTextEffect.Mode;
+import dev.picbranch.TextEffect.Level;
+import dev.picbranch.TextEffect.Mode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -170,7 +170,7 @@ public final class ExplorerCaptionDeviceTest {
         onMain(context -> {
             ExplorerCaption caption = new ExplorerCaption(context, false, TITLE_SP, DETAIL_SP);
             bind(caption, List.of(Field.SIZE, Field.NAME), FILE, Map.of(Field.SIZE, Label.plain(SIZE)));
-            caption.setTone(true, true);
+            caption.setTone(true, true, TextEffect.DEFAULT);
             visibleLinesAt(caption, widthFor(context, FILE));
 
             float density = context.getResources().getDisplayMetrics().density;
@@ -188,12 +188,12 @@ public final class ExplorerCaptionDeviceTest {
             bind(caption,List.of(Field.SIZE,Field.NAME),FILE,Map.of(Field.SIZE,Label.plain(SIZE)));
             assertEquals(List.of(SIZE,FILE),visibleLinesAt(caption,Math.round(260*density)));
             TextView title=findTitle(caption),metadata=(TextView)caption.getChildAt(0);
-            ThumbnailTextEffect fineShadow=ThumbnailTextEffect.DEFAULT.withMode(Mode.SHADOW).withLevel(Level.FINE);
-            ThumbnailTextEffect fineOutline=fineShadow.withMode(Mode.OUTLINE).withLevel(Level.FINE);
-            ThumbnailTextEffect strongOutline=fineOutline.withLevel(Level.STRONG);
+            TextEffect fineShadow=TextEffect.DEFAULT.withMode(Mode.SHADOW).withLevel(Level.FINE);
+            TextEffect fineOutline=fineShadow.withMode(Mode.OUTLINE).withLevel(Level.FINE);
+            TextEffect strongOutline=fineOutline.withLevel(Level.STRONG);
 
             for(TextView label:List.of(title,metadata)){
-                caption.setTone(true,true,ThumbnailTextEffect.DEFAULT);
+                caption.setTone(true,true,TextEffect.DEFAULT);
                 assertEquals(1.25f,label.getShadowRadius()/density,.01f);
                 caption.setTone(true,true,fineShadow);
                 assertEquals(.75f,label.getShadowRadius()/density,.01f);
@@ -203,8 +203,8 @@ public final class ExplorerCaptionDeviceTest {
                 int fineInk=inkPixels(label);
                 caption.setTone(true,true,strongOutline);
                 assertTrue("A stronger outline adds visible pixels",inkPixels(label)>fineInk);
-                caption.setTone(false,false,strongOutline);
-                assertTrue("Text outside the photo has no outline",inkPixels(label)<fineInk);
+                caption.setTone(false,true,strongOutline);
+                assertTrue("A placeholder thumbnail has no outline",inkPixels(label)<fineInk);
 
                 caption.setTone(true,true,strongOutline.withMode(Mode.SHADOW));
                 assertEquals("The shadow level was remembered independently",.75f,label.getShadowRadius()/density,.01f);
@@ -220,7 +220,7 @@ public final class ExplorerCaptionDeviceTest {
             String stem="MMMMMMMMM";
             String file=stem+"\u200B.webp";
             bind(caption,List.of(Field.NAME),file,Map.of());
-            caption.setTone(true,true,ThumbnailTextEffect.DEFAULT.withMode(Mode.OUTLINE).withLevel(Level.STRONG));
+            caption.setTone(true,true,TextEffect.DEFAULT.withMode(Mode.OUTLINE).withLevel(Level.STRONG));
             TextView title=findTitle(caption);
             int width=Math.round((Layout.getDesiredWidth(stem,title.getPaint())
                     +Layout.getDesiredWidth(file,title.getPaint()))/2f);

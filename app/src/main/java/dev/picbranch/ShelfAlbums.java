@@ -223,8 +223,8 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private int dp(int n){return Math.round(n*host.getResources().getDisplayMetrics().density);}
     private int space(int n){return uiSpacing.px(host,n);}
     private int color(int resource){return Appearance.color(host,resource);}
-    private TextView text(int size,int ink) {
-        TextView view=new TextView(host);
+    private EffectText text(int size,int ink) {
+        EffectText view=new EffectText(host);
         view.setTextSize(size);
         view.setTextColor(ink);
         view.setSingleLine(true);
@@ -252,6 +252,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private final class TileCover extends ImageView {
         private final ImageBackdrop backdrop=new ImageBackdrop();
         private final GradientDrawable cardSurface;
+        private Runnable imageChanged;
         private boolean transparent;
         TileCover(GradientDrawable cardSurface){
             super(host);
@@ -262,6 +263,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             if(backdrop!=null && getDrawable()!=drawable)backdrop.clear();
             super.setImageDrawable(drawable);
             applyFill();
+            if(imageChanged!=null)imageChanged.run();
         }
         @Override public void setScaleType(ScaleType type){
             super.setScaleType(type);
@@ -288,7 +290,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     final class AlbumHolder extends RecyclerView.ViewHolder {
         final boolean tiled;
         final ImageView cover;
-        final TextView title,location,count;
+        final EffectText title,location,count;
         final LinearLayout fields;
         private final EnumMap<HomeField,TextView> listDetails=new EnumMap<>(HomeField.class);
         private List<HomeField> appliedOrder=Collections.emptyList();
@@ -298,6 +300,8 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         private int appliedTitleSp,appliedDetailSp;
         private final GradientDrawable surface,coverMask;
         private ReadingProgress.Mark mark;
+        private boolean expectingCover;
+        private Boolean captionOnPhoto;
         LibraryShelf.Album album;
 
         AlbumHolder(ViewGroup card,int type) {
@@ -321,21 +325,26 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             int ink=tiled?Color.WHITE:color(R.color.pb_text);
             int secondary=tiled?Color.WHITE:color(R.color.pb_secondary);
             title=tiled?new ThumbnailTitle(host):text(15,ink);
+            title.setTextColor(ink);
             title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
             location=text(12,secondary);location.setEllipsize(TextUtils.TruncateAt.MIDDLE);
             count=text(12,secondary);
             fields=new LinearLayout(host);
             fields.setOrientation(LinearLayout.VERTICAL);
+            fields.setClipChildren(!tiled);
             fields.setPadding(space(10),space(7),space(8),space(7));
 
             if(tiled){
-                cover=new TileCover(surface);
+                TileCover artwork=new TileCover(surface);
+                cover=artwork;
+                artwork.imageChanged=this::styleCoverCaption;
                 card.addView(cover,new FrameLayout.LayoutParams(-1,-1));
-                Appearance.thumbnailLabel(title);
-                Appearance.thumbnailLabel(location);
-                Appearance.thumbnailLabel(count);
+                styleCoverCaption();
                 card.addView(fields,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
             }else{
+                title.setEffectSurface(EffectText.Surface.WALLPAPER);
+                location.setEffectSurface(EffectText.Surface.WALLPAPER);
+                count.setEffectSurface(EffectText.Surface.WALLPAPER);
                 cover=new ImageView(host);
                 GradientDrawable frame=new GradientDrawable();
                 frame.setColor(color(R.color.pb_placeholder));
@@ -370,7 +379,9 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 appliedOrder=order;
             }
             bindText(title,showName?a.title():null);
-            if(title instanceof ThumbnailTitle thumbnailTitle)thumbnailTitle.setTitleLines(titleLines);
+            if(title instanceof ThumbnailTitle thumbnailTitle){
+                thumbnailTitle.setTitleLines(titleLines);
+            }
             bindText(location,showLocation?a.location:null);
             mark=progress.get(a.key);
             itemView.setLongClickable(mark!=null || actions.hasAlbumMenu());
@@ -396,7 +407,8 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 ((Tile)itemView).ratio(shape);
                 cover.invalidate();
             }
-            if(a.cover!=null && !a.cover.isVideo()){
+            expectingCover=a.cover!=null && !a.cover.isVideo();
+            if(expectingCover){
                 cover.clearColorFilter();
                 ThumbnailRatio ratio=tiled?shape:ThumbnailRatio.SQUARE;
                 AlbumCover.show(host,cover,a.key,a.cover,a.generation,!tiled||crop,ratio.width,ratio.height);
@@ -407,7 +419,24 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 if(!tiled)cover.setColorFilter(color(R.color.pb_accent));
                 cover.setImageResource(tiled?R.drawable.ic_branch:a.videoCount>0?android.R.drawable.ic_media_play:R.drawable.ic_home_folder);
             }
-            if(tiled)((TileCover)cover).applyFill();
+            if(tiled){
+                ((TileCover)cover).applyFill();
+                styleCoverCaption();
+            }
+        }
+
+        private void styleCoverCaption(){
+            boolean photo=expectingCover && cover.getDrawable()!=null;
+            if(captionOnPhoto!=null && captionOnPhoto==photo)return;
+            captionOnPhoto=photo;
+            EffectText.Surface effect=photo?EffectText.Surface.PHOTO:null;
+            title.setTextColor(photo?Color.WHITE:color(R.color.pb_text));
+            int detail=photo?Color.WHITE:color(R.color.pb_secondary);
+            location.setTextColor(detail);
+            count.setTextColor(detail);
+            title.setEffectSurface(effect);
+            location.setEffectSurface(effect);
+            count.setEffectSurface(effect);
         }
 
         private void applyDensity(){
@@ -456,8 +485,11 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 case COUNT -> count;
                 case NAME -> title;
                 case LOCATION -> location;
-                default -> listDetails.computeIfAbsent(field,ignored->text(
-                        DisplayTextSize.DETAIL.homeSp(detailSp,density,tiled,columns),color(R.color.pb_secondary)));
+                default -> listDetails.computeIfAbsent(field,ignored->{
+                    EffectText detail=text(DisplayTextSize.DETAIL.homeSp(detailSp,density,tiled,columns),color(R.color.pb_secondary));
+                    detail.setEffectSurface(EffectText.Surface.WALLPAPER);
+                    return detail;
+                });
             };
         }
 

@@ -120,6 +120,7 @@ final class SettingsPanel extends ScrollView {
         prefs.listen(displayChanged);
         explorerDisplay.listen(displayChanged);
         searchState.listen(displayChanged);
+        TextEffect.listen(host,displayChanged);
         refreshInlineChoices();
         refreshFontChoices();
         background.listen(backgroundChanged);
@@ -131,6 +132,7 @@ final class SettingsPanel extends ScrollView {
         prefs.unlisten(displayChanged);
         explorerDisplay.unlisten(displayChanged);
         searchState.unlisten(displayChanged);
+        TextEffect.unlisten(host,displayChanged);
         if(activeDialog!=null)activeDialog.dismiss();
         super.onDetachedFromWindow();
     }
@@ -194,6 +196,7 @@ final class SettingsPanel extends ScrollView {
                 size->InterfaceFontSize.set(host,size),text(R.string.pb_settings_alias_global_font_size),text(R.string.pb_settings_alias_app_font_size),text(R.string.pb_settings_alias_text_size));
         interfaceChoice(text(R.string.pb_settings_interface_spacing),UiSpacing.values(),UiSpacing::label,()->UiSpacing.get(host),
                 option->UiSpacing.set(host,option),text(R.string.pb_settings_alias_page_margins),text(R.string.pb_settings_alias_global_margins),text(R.string.pb_settings_alias_density),text(R.string.pb_settings_alias_padding),text(R.string.pb_settings_alias_comfortable),text(R.string.pb_settings_alias_wide_spacing));
+        addTextEffect(restore);
         Switch dockLabels=toggle(text(R.string.pb_settings_home_navigation_labels),prefs.homeNavigationLabels(),
                 prefs::setHomeNavigationLabels,text(R.string.pb_settings_alias_home_navigation_labels));
         inlineUpdates.add(()->dockLabels.setChecked(prefs.homeNavigationLabels()));
@@ -648,6 +651,18 @@ final class SettingsPanel extends ScrollView {
         String summary=renderOptions.hasAdjustments()?text(R.string.pb_settings_adjusted):text(R.string.pb_settings_unadjusted);
         if(!summary.contentEquals(adjustmentsValue.getText()))adjustmentsValue.setText(summary);
     }
+
+    private void addTextEffect(String restore){
+        TextView value=subtitle(TextEffectSettings.summary(host));
+        LinearLayout line=summaryRow(panelTitle(Panel.TEXT_EFFECT),value);
+        inlineUpdates.add(()->{
+            String summary=TextEffectSettings.summary(host);
+            if(!summary.contentEquals(value.getText()))value.setText(summary);
+        });
+        line.setOnClickListener(v->openPanel(Panel.TEXT_EFFECT));
+        panelRows.add(settingSlot(line));
+        if(Panel.TEXT_EFFECT.name().equals(restore))reopen=line;
+    }
     private void addAppLanguage(){
         String title=text(R.string.pb_language_title);
         String[] labels=AppLanguage.AUTONYMS.clone();
@@ -732,7 +747,11 @@ final class SettingsPanel extends ScrollView {
     }
 
     private void section(String name,int icon) {
-        TextView v=label(host,name,14,R.color.pb_secondary);
+        EffectText v=new EffectText(host);
+        v.setText(name);
+        v.setTextSize(14);
+        v.setTextColor(ink(R.color.pb_secondary));
+        v.setEffectSurface(EffectText.Surface.WALLPAPER);
         v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
         v.setPaddingRelative(space(10),space(20),0,space(6));
         SettingsIcons.heading(v,icon);

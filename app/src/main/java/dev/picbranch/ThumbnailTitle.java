@@ -13,7 +13,7 @@ import android.text.StaticLayout;
 import android.text.TextDirectionHeuristics;
 
 /** Fades the end of the last visible line when a thumbnail title overflows. */
-final class ThumbnailTitle extends ExplorerText {
+final class ThumbnailTitle extends EffectText {
     static final int DEFAULT_LINES=1,MAX_LINES=3;
     private final Paint mask=new Paint();
     private record LastLine(Layout source,int line,int width,StaticLayout unwrapped) {}

@@ -272,8 +272,9 @@ final class HistoryPane extends FrameLayout {
     private int dp(int size){return Math.round(size*getResources().getDisplayMetrics().density);}
     private int space(int size){return spacing.px(getContext(),size);}
     private TextView text(int size,int color){
-        TextView label=new TextView(host);
+        EffectText label=new EffectText(host);
         label.setTextSize(size);label.setTextColor(host.ink(color));
+        label.setEffectSurface(EffectText.Surface.WALLPAPER);
         return label;
     }
     private final class Rows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {

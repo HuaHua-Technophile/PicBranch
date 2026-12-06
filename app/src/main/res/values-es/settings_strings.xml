@@ -340,7 +340,14 @@
     <string name="pb_settings_thumbnail_text_standard">Estándar</string>
     <string name="pb_settings_thumbnail_text_pronounced">Marcado</string>
     <string name="pb_settings_thumbnail_text_strong">Fuerte</string>
-    <string name="pb_settings_requires_thumbnail_overlay">Activa primero Texto sobre las miniaturas</string>
+    <string name="pb_settings_global_text_effect">Contraste del texto</string>
+    <string name="pb_settings_global_text_effect_mode">Efecto del texto</string>
+    <string name="pb_settings_global_text_effect_help">Ajusta la sombra o el contorno del texto sobre fotos, fondos personalizados o paneles translúcidos. Los cambios se aplican al instante.</string>
+    <string name="pb_settings_alias_global_text_effect">texto global paneles translúcidos legibilidad miniaturas</string>
+    <string name="pb_settings_open_global_text_effect">Contraste global del texto</string>
+    <string name="pb_settings_text_effect_dark_sample">Fondo oscuro</string>
+    <string name="pb_settings_text_effect_light_sample">Fondo claro</string>
+    <string name="pb_settings_text_effect_sample">Título de la foto</string>
     <string name="pb_settings_alias_thumbnail_text_effect">sombra contorno de texto trazo</string>
     <string name="pb_settings_alias_thumbnail_text_strength">intensidad de la sombra grosor del contorno</string>
     <string name="pb_settings_thumbnail_ratio">Proporción de las miniaturas</string>

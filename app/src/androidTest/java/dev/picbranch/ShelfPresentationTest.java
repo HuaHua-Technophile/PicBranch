@@ -29,10 +29,13 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
+import org.junit.Rule;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
 public final class ShelfPresentationTest {
+    @Rule public final DisplayPrefsRule displayPrefs=new DisplayPrefsRule();
+
     @Test public void sectionSpansCardRatiosOverlayFieldsProgressAndRecycling() throws Exception {
         Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
         String prefix="shelf-presentation-"+UUID.randomUUID();

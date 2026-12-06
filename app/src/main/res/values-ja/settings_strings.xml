@@ -340,7 +340,14 @@
     <string name="pb_settings_thumbnail_text_standard">標準</string>
     <string name="pb_settings_thumbnail_text_pronounced">目立つ</string>
     <string name="pb_settings_thumbnail_text_strong">強い</string>
-    <string name="pb_settings_requires_thumbnail_overlay">先に「サムネイルに文字を重ねる」をオンにしてください</string>
+    <string name="pb_settings_global_text_effect">文字のコントラスト</string>
+    <string name="pb_settings_global_text_effect_mode">文字効果</string>
+    <string name="pb_settings_global_text_effect_help">写真、カスタム背景、半透明パネルに重なる文字の影や縁取りを調整します。変更はすぐに反映されます。</string>
+    <string name="pb_settings_alias_global_text_effect">全体 ガラス 半透明 文字の見やすさ サムネイル</string>
+    <string name="pb_settings_open_global_text_effect">全体の文字コントラスト</string>
+    <string name="pb_settings_text_effect_dark_sample">暗い背景</string>
+    <string name="pb_settings_text_effect_light_sample">明るい背景</string>
+    <string name="pb_settings_text_effect_sample">写真のタイトル</string>
     <string name="pb_settings_alias_thumbnail_text_effect">サムネイル文字 影 縁取り アウトライン</string>
     <string name="pb_settings_alias_thumbnail_text_strength">影の強さ 縁取りの太さ 効果</string>
     <string name="pb_settings_thumbnail_ratio">サムネイルの縦横比</string>

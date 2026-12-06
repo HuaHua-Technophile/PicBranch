@@ -340,7 +340,14 @@
     <string name="pb_settings_thumbnail_text_standard">Standard</string>
     <string name="pb_settings_thumbnail_text_pronounced">Pronounced</string>
     <string name="pb_settings_thumbnail_text_strong">Strong</string>
-    <string name="pb_settings_requires_thumbnail_overlay">Enable Overlay text on thumbnails first</string>
+    <string name="pb_settings_global_text_effect">Text contrast</string>
+    <string name="pb_settings_global_text_effect_mode">Text effect</string>
+    <string name="pb_settings_global_text_effect_help">Adjust the shadow or outline for text over photos, on custom backgrounds or in translucent panels. Changes apply immediately.</string>
+    <string name="pb_settings_alias_global_text_effect">global text glass overlay readability thumbnail captions</string>
+    <string name="pb_settings_open_global_text_effect">Global text contrast</string>
+    <string name="pb_settings_text_effect_dark_sample">Dark background</string>
+    <string name="pb_settings_text_effect_light_sample">Light background</string>
+    <string name="pb_settings_text_effect_sample">Photo title</string>
     <string name="pb_settings_alias_thumbnail_text_effect">thumbnail text shadow outline stroke border</string>
     <string name="pb_settings_alias_thumbnail_text_strength">thumbnail effect strength shadow strength outline thickness</string>
     <string name="pb_settings_thumbnail_ratio">Thumbnail aspect ratio</string>

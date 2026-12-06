@@ -145,17 +145,20 @@ public class SettingsSearchCatalogTest {
         assertTrue(progress.condition().contains("张数"));
     }
 
-    @Test public void thumbnailTextEffectsSearchOnlyTargetsTheExplorerGrid(){
-        String overlay=AppLanguage.text(R.string.pb_settings_thumbnail_overlay);
-        for(int resource:new int[]{R.string.pb_settings_thumbnail_text_effect,R.string.pb_settings_thumbnail_text_strength}){
-            String label=AppLanguage.text(resource);
-            Entry match=only(label);
-            assertEquals(Panel.EXPLORER,match.panel());
-            assertEquals(Mode.GRID,match.mode());
-            assertEquals(label,match.anchor());
-            assertEquals(overlay,match.fallback());
-            assertEquals(AppLanguage.text(R.string.pb_settings_requires_thumbnail_overlay),match.condition());
-            assertTrue(results("二级资源管理器 列表 "+label).stream().noneMatch(entry->entry.titleId()==resource));
+    @Test public void textEffectAndLegacyAliasesSearchTheGlobalPanel(){
+        int effect=R.string.pb_settings_global_text_effect_mode;
+        int strength=R.string.pb_settings_thumbnail_text_strength;
+        List<String> queries=List.of(AppLanguage.text(effect),AppLanguage.text(strength),"叠字效果","描边");
+        for(String query:queries){
+            int expected=query.equals(AppLanguage.text(strength))?strength:effect;
+            List<Entry> matches=results(query);
+            Entry match=matches.stream().filter(entry->entry.titleId()==expected).findFirst()
+                    .orElseThrow(()->new AssertionError(query));
+            assertEquals(Panel.TEXT_EFFECT,match.panel());
+            assertEquals(Mode.CURRENT,match.mode());
+            assertEquals(AppLanguage.text(expected),match.anchor());
+            assertNull(match.fallback());
+            assertTrue(matches.stream().noneMatch(entry->entry.panel()==Panel.EXPLORER));
         }
     }
 

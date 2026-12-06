@@ -340,7 +340,14 @@
     <string name="pb_settings_thumbnail_text_standard">标准</string>
     <string name="pb_settings_thumbnail_text_pronounced">明显</string>
     <string name="pb_settings_thumbnail_text_strong">强</string>
-    <string name="pb_settings_requires_thumbnail_overlay">需先开启「文字叠在缩略图上」</string>
+    <string name="pb_settings_global_text_effect">文字衬托</string>
+    <string name="pb_settings_global_text_effect_mode">文字效果</string>
+    <string name="pb_settings_global_text_effect_help">调节图上、自定义背景和玻璃浮层中文字的阴影或描边。选择后立即生效。</string>
+    <string name="pb_settings_alias_global_text_effect">全局文字 玻璃栏 玻璃浮层 图上文字 文字可读性</string>
+    <string name="pb_settings_open_global_text_effect">全局文字衬托</string>
+    <string name="pb_settings_text_effect_dark_sample">深色背景</string>
+    <string name="pb_settings_text_effect_light_sample">浅色背景</string>
+    <string name="pb_settings_text_effect_sample">照片文件名</string>
     <string name="pb_settings_alias_thumbnail_text_effect">缩略图文字效果 缩略图阴影 缩略图描边 文字阴影 文字描边 轮廓</string>
     <string name="pb_settings_alias_thumbnail_text_strength">阴影强度 描边强度 描边粗细 字体轮廓粗细</string>
     <string name="pb_settings_thumbnail_ratio">缩略图宽高比</string>

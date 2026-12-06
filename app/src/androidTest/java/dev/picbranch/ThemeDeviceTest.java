@@ -114,7 +114,9 @@ public final class ThemeDeviceTest {
                     ImageView glyph=(ImageView)item.getChildAt(0);
                     assertEquals(Math.round(28*a.getResources().getDisplayMetrics().density),glyph.getWidth());
                     assertEquals(ImageView.ScaleType.FIT_CENTER,glyph.getScaleType());
-                    assertEquals("底栏标签不绘制阴影",0f,((TextView)item.getChildAt(1)).getShadowRadius(),0f);
+                    TextView caption=(TextView)item.getChildAt(1);
+                    float radiusDp=caption.getShadowRadius()/a.getResources().getDisplayMetrics().density;
+                    assertTrue("玻璃底栏文字使用较轻的默认衬托",radiusDp>0f && radiusDp<=1.25f);
                 }
                 assertEquals(4,((ViewGroup)bottom.getParent()).getChildCount());
                 GlassPane dock=(GlassPane)find(content(a),v->v instanceof HomeNavigation);

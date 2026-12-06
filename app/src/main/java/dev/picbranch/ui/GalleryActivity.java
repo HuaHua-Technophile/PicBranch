@@ -5,6 +5,7 @@ import static dev.picbranch.AppLanguage.text;
 
 import dev.picbranch.DefaultZoomChoice;
 import dev.picbranch.DialogChoice;
+import dev.picbranch.EffectText;
 
 import dev.picbranch.BranchActivity;
 import dev.picbranch.GlassPane;
@@ -411,7 +412,17 @@ public final class GalleryActivity extends BranchActivity {
     }
 
     private TextView label(float sp, int colorResource) {
-        TextView t = new TextView(this);
+        return configureLabel(new TextView(this),sp,colorResource);
+    }
+
+    private TextView glassLabel(float sp,int colorResource){
+        EffectText view=new EffectText(this);
+        configureLabel(view,sp,colorResource);
+        view.setEffectSurface(EffectText.Surface.GLASS);
+        return view;
+    }
+
+    private TextView configureLabel(TextView t,float sp,int colorResource){
         t.setTextSize(sp);
         t.setTextColor(ink(colorResource));
         t.setGravity(Gravity.CENTER_VERTICAL);
@@ -468,9 +479,9 @@ public final class GalleryActivity extends BranchActivity {
         LinearLayout heading = new LinearLayout(this);
         heading.setOrientation(LinearLayout.VERTICAL);
         heading.setGravity(Gravity.CENTER_VERTICAL);
-        title = label(21, R.color.pb_text);
+        title = glassLabel(21,R.color.pb_text);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        subhead = label(12, R.color.pb_text);
+        subhead = glassLabel(12,R.color.pb_text);
         heading.addView(title); heading.addView(subhead);
         header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
         action = button(text(R.string.pb_reader_refresh), () -> { if (state != null && state.scanning) catalog.cancel(key); else catalog.refresh(key); });
@@ -574,7 +585,7 @@ public final class GalleryActivity extends BranchActivity {
         imageFeedbackArea=new FrameLayout(this);
         imageFeedbackArea.setElevation(dp(4));
         imageFeedbackArea.addView(imageFeedback,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
-        caption=label(12,R.color.pb_text);
+        caption=glassLabel(12,R.color.pb_text);
         caption.setSingleLine(false);caption.setMaxLines(3);
         caption.setPadding(space(8),space(4),space(8),space(4));
         captionGlass=new GlassPane(this,9,GlassPane.Layer.FLOATING);
@@ -621,7 +632,7 @@ public final class GalleryActivity extends BranchActivity {
         controls.setGravity(Gravity.CENTER_VERTICAL);
         prior = button(text(R.string.pb_settings_previous_image), () -> move(-1));
         next = button(text(R.string.pb_settings_next_image), () -> move(1));
-        pageCount = label(14, R.color.pb_on_viewer);
+        pageCount = glassLabel(14,R.color.pb_on_viewer);
         pageCount.setGravity(Gravity.CENTER);
         controls.addView(prior);
         controls.addView(pageCount, new LinearLayout.LayoutParams(0, dp(48), 1));

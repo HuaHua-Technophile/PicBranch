@@ -36,6 +36,7 @@ final class SettingsDestinations {
             case READER -> ReaderSettings.show(host,new ReaderOptions(host),readerChanged);
             case RENDER -> RenderSettings.show(host,render,renderChanged);
             case ADJUSTMENTS -> RenderSettings.showAdjustments(host,render,renderChanged,()->{});
+            case TEXT_EFFECT -> TextEffectSettings.show(host);
         };
     }
 
@@ -54,6 +55,7 @@ final class SettingsDestinations {
             case READER -> R.drawable.ic_settings_reader;
             case RENDER -> R.drawable.ic_settings_quality;
             case ADJUSTMENTS -> R.drawable.ic_settings_image_adjustments;
+            case TEXT_EFFECT -> R.drawable.ic_display_caption;
         };
     }
 }

@@ -15,6 +15,7 @@ public final class SettingsDefaults {
     static void resetAll(Context context,HomeBackground background){
         new Prefs(context).resetAll();
         new ExplorerDisplay(context).reset();
+        TextEffect.save(context,TextEffect.DEFAULT);
         new ReaderOptions(context).reset();
         new RenderOptions(context).reset();
         Appearance.reset(context);

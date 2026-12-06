@@ -48,7 +48,7 @@ final class HomeNavigation extends GlassPane {
     private int scrollDistance;
 
     HomeNavigation(MainActivity host){
-        super(host,18,Layer.DOCK,false);
+        super(host,18,Layer.DOCK);
         prefs=new Prefs(host);
         spacing=UiSpacing.get(host);
         selectionInset=space(2);
@@ -279,7 +279,9 @@ final class HomeNavigation extends GlassPane {
             icon.setImageResource(ICONS[index]);
             icon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             addView(icon,dp(28),dp(28));
-            label=new TextView(context);
+            EffectText caption=new EffectText(context);
+            caption.setEffectSurface(EffectText.Surface.GLASS);
+            label=caption;
             label.setText(LABELS[index]);
             label.setGravity(Gravity.CENTER);
             label.setTextSize(11);

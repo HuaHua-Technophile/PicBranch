@@ -156,10 +156,20 @@ final class HomeDisplayOptions {
 
         private TextView newLabel(HomeField field){
             boolean title=field==HomeField.NAME;
-            TextView label=grid && title?new ThumbnailTitle(host):labelView("",title?R.color.pb_text:R.color.pb_secondary);
+            TextView label;
+            if(grid){
+                EffectText photo=title?new ThumbnailTitle(host):new EffectText(host);
+                photo.setTextColor(android.graphics.Color.WHITE);
+                photo.setEffectSurface(EffectText.Surface.PHOTO);
+                label=photo;
+            }else{
+                EffectText detail=new EffectText(host);
+                detail.setTextColor(Appearance.color(host,title?R.color.pb_text:R.color.pb_secondary));
+                detail.setEffectSurface(EffectText.Surface.WALLPAPER);
+                label=detail;
+            }
             if(!(label instanceof ThumbnailTitle)){label.setMaxLines(1);label.setEllipsize(TextUtils.TruncateAt.END);}
             if(title)label.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-            if(grid)Appearance.thumbnailLabel(label);
             return label;
         }
     }

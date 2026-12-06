@@ -10,7 +10,6 @@ import android.view.ViewConfiguration;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 import androidx.core.view.ViewCompat;
 import java.util.function.IntConsumer;
 
@@ -22,7 +21,7 @@ final class LibraryFrame extends FrameLayout {
     final GlassPane header;
     private final GlassPane.Scene scene;
     private final ImageView mark;
-    private final TextView title;
+    private final EffectText title;
     private final UiSpacing spacing;
     private boolean searching;
     private boolean fullWidthContent;
@@ -71,9 +70,10 @@ final class LibraryFrame extends FrameLayout {
         mark.setImageResource(R.drawable.ic_branch);
         mark.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         header.addView(mark,new LinearLayout.LayoutParams(dp(MARK_DP),dp(MARK_DP)));
-        title=new TextView(host);
+        title=new EffectText(host);
         title.setText(heading);
         title.setTextColor(Appearance.color(host,R.color.pb_text));
+        title.setEffectSurface(EffectText.Surface.GLASS);
         title.setTextSize(20);
         title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
         title.setSingleLine(true);

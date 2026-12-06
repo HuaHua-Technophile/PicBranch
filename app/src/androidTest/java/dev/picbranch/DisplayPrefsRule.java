@@ -30,9 +30,12 @@ public final class DisplayPrefsRule implements TestRule {
                     Map<String,?> before=prefs.getAll();
                     SharedPreferences render=app.getSharedPreferences("picture-render",Context.MODE_PRIVATE);
                     SharedPreferences reader=app.getSharedPreferences("reader-controls",Context.MODE_PRIVATE);
+                    SharedPreferences textEffect=app.getSharedPreferences("text-effects",Context.MODE_PRIVATE);
                     Map<String,?> oldRender=render.getAll(),oldReader=reader.getAll();
+                    Map<String,?> oldTextEffect=textEffect.getAll();
                     try {
                         assertTrue(render.edit().clear().commit());assertTrue(reader.edit().clear().commit());
+                        TextEffect.save(app,TextEffect.DEFAULT);
                         // Existing real albums may have saved rotations. Their records remain intact.
                         assertTrue("未能预置测试显示设置",prefs.edit()
                                 .putString("home","albums").putString("grid","grid")
@@ -52,7 +55,7 @@ public final class DisplayPrefsRule implements TestRule {
                                 .commit());
                         test.evaluate();
                     } finally {
-                        restoreAll(render,oldRender);restoreAll(reader,oldReader);
+                        restoreAll(render,oldRender);restoreAll(reader,oldReader);restoreAll(textEffect,oldTextEffect);
                         SharedPreferences.Editor restore=prefs.edit();
                         for (String key : KEYS) restoreValue(restore,key,before.get(key));
                         assertTrue("未能恢复测试前的显示设置",restore.commit());

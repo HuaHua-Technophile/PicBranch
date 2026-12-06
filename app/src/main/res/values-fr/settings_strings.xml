@@ -340,7 +340,14 @@
     <string name="pb_settings_thumbnail_text_standard">Standard</string>
     <string name="pb_settings_thumbnail_text_pronounced">Marqué</string>
     <string name="pb_settings_thumbnail_text_strong">Fort</string>
-    <string name="pb_settings_requires_thumbnail_overlay">Activez d’abord Texte sur les vignettes</string>
+    <string name="pb_settings_global_text_effect">Contraste du texte</string>
+    <string name="pb_settings_global_text_effect_mode">Effet du texte</string>
+    <string name="pb_settings_global_text_effect_help">Réglez l’ombre ou le contour du texte sur les photos, les fonds personnalisés ou les panneaux translucides. Les changements s’appliquent immédiatement.</string>
+    <string name="pb_settings_alias_global_text_effect">texte global panneaux translucides lisibilité vignettes</string>
+    <string name="pb_settings_open_global_text_effect">Contraste global du texte</string>
+    <string name="pb_settings_text_effect_dark_sample">Fond sombre</string>
+    <string name="pb_settings_text_effect_light_sample">Fond clair</string>
+    <string name="pb_settings_text_effect_sample">Titre de la photo</string>
     <string name="pb_settings_alias_thumbnail_text_effect">ombre contour du texte bordure des miniatures</string>
     <string name="pb_settings_alias_thumbnail_text_strength">intensité de l’ombre épaisseur du contour</string>
     <string name="pb_settings_thumbnail_ratio">Format des vignettes</string>

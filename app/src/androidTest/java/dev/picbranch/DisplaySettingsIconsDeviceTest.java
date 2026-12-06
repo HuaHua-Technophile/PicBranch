@@ -15,8 +15,8 @@ import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
-import dev.picbranch.ThumbnailTextEffect.Level;
-import dev.picbranch.ThumbnailTextEffect.Mode;
+import dev.picbranch.TextEffect.Level;
+import dev.picbranch.TextEffect.Mode;
 import dev.picbranch.render.RenderOptions;
 import dev.picbranch.render.RenderSettings;
 import dev.picbranch.ui.ReaderOptions;
@@ -185,75 +185,80 @@ public final class DisplaySettingsIconsDeviceTest {
         }
     }
 
-    @Test public void explorerDraftRemembersBothTextStrengthsAndUpdatesItsPreview()throws Exception{
+    @Test public void globalTextEffectUpdatesBothThumbnailPreviewsAndPreservesExplorerDraft()throws Exception{
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
-            ExplorerDisplayOptions.Session[] session={null};
-            ThumbnailTextEffect[] original={null};
-            screen.onActivity(host->{
-                original[0]=new ExplorerDisplay(host).thumbnailTextEffect();
-                session[0]=ExplorerDisplayOptions.edit(host,true,null,true,null);
-            });
-            try{
-                AlertDialog dialog=session[0].dialog();
-                screen.onActivity(host->assertTrue(dialog.getButton(AlertDialog.BUTTON_NEUTRAL).performClick()));
-                assertSelectedTextEffect(screen,dialog,Mode.SHADOW,Level.STANDARD);
-                awaitPreviewShadow(screen,dialog,1.25f);
-
-                select(screen,dialog,effectOption(R.string.pb_settings_thumbnail_text_strength,
-                        ExplorerDisplayOptions.effectLabel(Level.FINE)));
-                awaitPreviewShadow(screen,dialog,.75f);
-                select(screen,dialog,effectOption(R.string.pb_settings_thumbnail_text_effect,
-                        ExplorerDisplayOptions.effectLabel(Mode.OUTLINE)));
-                assertSelectedTextEffect(screen,dialog,Mode.OUTLINE,Level.STANDARD);
-                select(screen,dialog,effectOption(R.string.pb_settings_thumbnail_text_strength,
-                        ExplorerDisplayOptions.effectLabel(Level.STRONG)));
-                awaitPreviewShadow(screen,dialog,0f);
-
+            for(boolean home:new boolean[]{true,false}){
+                AlertDialog[] display={null},effect={null};
                 screen.onActivity(host->{
-                    Bundle saved=session[0].saveIfOpen();
-                    assertNotNull(saved);
-                    dialog.dismiss();
-                    session[0]=ExplorerDisplayOptions.edit(host,true,null,true,saved);
+                    TextEffect.save(host,TextEffect.DEFAULT);
+                    display[0]=home?HomeDisplayOptions.show(host,new Prefs(host),true,()->{},true)
+                            :ExplorerDisplayOptions.show(host,true,null,true);
+                    if(!home)display[0].getButton(AlertDialog.BUTTON_NEUTRAL).performClick();
                 });
-                AlertDialog restored=session[0].dialog();
-                assertSelectedTextEffect(screen,restored,Mode.OUTLINE,Level.STRONG);
-                select(screen,restored,effectOption(R.string.pb_settings_thumbnail_text_effect,
-                        ExplorerDisplayOptions.effectLabel(Mode.SHADOW)));
-                assertSelectedTextEffect(screen,restored,Mode.SHADOW,Level.FINE);
-                awaitPreviewShadow(screen,restored,.75f);
-
-                String overlay=AppLanguage.text(R.string.pb_settings_thumbnail_overlay);
-                String effect=AppLanguage.text(R.string.pb_settings_thumbnail_text_effect);
-                screen.onActivity(host->SettingsDestination.reveal(restored,overlay,null));
-                awaitLayout(screen,restored,"缩略图叠字开关已布局",root->laidOut(SettingsDestination.find(root,overlay)));
-                screen.onActivity(host->{
-                    Switch toggle=(Switch)SettingsDestination.find(restored.getWindow().getDecorView(),overlay);
-                    assertTrue(toggle.isChecked());
-                    toggle.performClick();
-                    assertFalse(toggle.isChecked());
-                    assertNull("叠字关闭时隐藏效果选项",SettingsDestination.find(restored.getWindow().getDecorView(),effect));
-                });
-                awaitPreviewShadow(screen,restored,0f);
-                screen.onActivity(host->{
-                    Switch toggle=(Switch)SettingsDestination.find(restored.getWindow().getDecorView(),overlay);
-                    toggle.performClick();
-                    assertTrue(toggle.isChecked());
-                });
-                assertSelectedTextEffect(screen,restored,Mode.SHADOW,Level.FINE);
-                awaitPreviewShadow(screen,restored,.75f);
-                screen.onActivity(host->{
-                    assertTrue(restored.getButton(AlertDialog.BUTTON_NEGATIVE).performClick());
-                    assertEquals("取消没有写入外部设置",original[0],new ExplorerDisplay(host).thumbnailTextEffect());
-                });
-            }finally{screen.onActivity(host->session[0].dialog().dismiss());}
+                try{
+                    awaitPreviewShadow(screen,display[0],1.25f);
+                    ThumbnailTitle[] attached={null};
+                    screen.onActivity(host->{
+                        attached[0]=previewTitle(display[0].getWindow().getDecorView());
+                        effect[0]=TextEffectSettings.show(host);
+                    });
+                    select(screen,effect[0],effectOption(R.string.pb_settings_thumbnail_text_strength,
+                            TextEffectSettings.levelLabel(Level.FINE)));
+                    awaitPreviewShadow(screen,display[0],.75f);
+                    select(screen,effect[0],effectOption(R.string.pb_settings_global_text_effect_mode,
+                            TextEffectSettings.modeLabel(Mode.OUTLINE)));
+                    assertSelectedTextEffect(screen,effect[0],Mode.OUTLINE,Level.STANDARD);
+                    select(screen,effect[0],effectOption(R.string.pb_settings_thumbnail_text_strength,
+                            TextEffectSettings.levelLabel(Level.STRONG)));
+                    awaitPreviewShadow(screen,display[0],0f);
+                    select(screen,effect[0],effectOption(R.string.pb_settings_global_text_effect_mode,
+                            TextEffectSettings.modeLabel(Mode.SHADOW)));
+                    assertSelectedTextEffect(screen,effect[0],Mode.SHADOW,Level.FINE);
+                    awaitPreviewShadow(screen,display[0],.75f);
+                    screen.onActivity(host->{
+                        assertSame(attached[0],previewTitle(display[0].getWindow().getDecorView()));
+                        effect[0].dismiss();
+                    });
+                    if(!home){
+                        String overlay=AppLanguage.text(R.string.pb_settings_thumbnail_overlay);
+                        String global=AppLanguage.text(R.string.pb_settings_open_global_text_effect);
+                        boolean[] defaultBackground={false};
+                        screen.onActivity(host->SettingsDestination.reveal(display[0],overlay,null));
+                        awaitLayout(screen,display[0],"缩略图叠字开关已布局",
+                                root->laidOut(SettingsDestination.find(root,overlay)));
+                        screen.onActivity(host->{
+                            View root=display[0].getWindow().getDecorView();
+                            Switch toggle=(Switch)SettingsDestination.find(root,overlay);
+                            assertTrue(toggle.isChecked());
+                            toggle.performClick();
+                            assertFalse(toggle.isChecked());
+                            assertNotNull("叠字关闭仍能打开全局设置",SettingsDestination.find(root,global));
+                            assertNull(SettingsDestination.find(root,AppLanguage.text(R.string.pb_settings_global_text_effect_mode)));
+                            assertNull(SettingsDestination.find(root,AppLanguage.text(R.string.pb_settings_thumbnail_text_strength)));
+                            defaultBackground[0]=!App.get(host).homeBackground().hasImage();
+                        });
+                        if(defaultBackground[0])awaitPreviewShadow(screen,display[0],0f);
+                        screen.onActivity(host->display[0].getButton(AlertDialog.BUTTON_NEUTRAL).performClick());
+                        awaitPreviewShadow(screen,display[0],.75f);
+                        screen.onActivity(host->display[0].getButton(AlertDialog.BUTTON_NEGATIVE).performClick());
+                    }
+                    screen.onActivity(host->assertEquals(new TextEffect(Mode.SHADOW,Level.FINE,Level.STRONG),
+                            TextEffect.current(host)));
+                }finally{
+                    screen.onActivity(host->{
+                        if(effect[0]!=null)effect[0].dismiss();
+                        display[0].dismiss();
+                    });
+                }
+            }
         }
     }
 
     private static void assertSelectedTextEffect(ActivityScenario<SettingsActivity> screen,AlertDialog dialog,
                                                  Mode mode,Level level){
-        String modeOption=effectOption(R.string.pb_settings_thumbnail_text_effect,ExplorerDisplayOptions.effectLabel(mode));
-        String levelOption=effectOption(R.string.pb_settings_thumbnail_text_strength,ExplorerDisplayOptions.effectLabel(level));
+        String modeOption=effectOption(R.string.pb_settings_global_text_effect_mode,TextEffectSettings.modeLabel(mode));
+        String levelOption=effectOption(R.string.pb_settings_thumbnail_text_strength,TextEffectSettings.levelLabel(level));
         screen.onActivity(host->SettingsDestination.reveal(dialog,modeOption,null));
         awaitLayout(screen,dialog,modeOption+"／"+levelOption,root->{
             View choice=SettingsDestination.find(root,modeOption);
@@ -265,12 +270,15 @@ public final class DisplaySettingsIconsDeviceTest {
 
     private static void awaitPreviewShadow(ActivityScenario<SettingsActivity> screen,AlertDialog dialog,float radiusDp){
         awaitLayout(screen,dialog,"顶部示意预览阴影 "+radiusDp+"dp",root->{
-            View preview=sample(root);
-            if(preview==null || !(find(preview,view->view instanceof ThumbnailTitle) instanceof TextView title)
-                    || !laidOut(title))
-                return false;
-            return Math.abs(title.getShadowRadius()-radiusDp*title.getResources().getDisplayMetrics().density)<.05f;
+            ThumbnailTitle title=previewTitle(root);
+            return laidOut(title)
+                    && Math.abs(title.getShadowRadius()-radiusDp*title.getResources().getDisplayMetrics().density)<.05f;
         });
+    }
+
+    private static ThumbnailTitle previewTitle(View root){
+        View preview=sample(root);
+        return preview==null?null:(ThumbnailTitle)find(preview,view->view instanceof ThumbnailTitle);
     }
 
     private static String effectOption(int groupTitle,String option){

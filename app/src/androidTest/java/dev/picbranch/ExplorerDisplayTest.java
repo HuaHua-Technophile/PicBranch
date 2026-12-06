@@ -36,6 +36,7 @@ public final class ExplorerDisplayTest {
             prefs.setHomeNavigationLabels(false);
             ExplorerDisplay explorer=new ExplorerDisplay(isolated);
             explorer.save(Set.of(),18,11,true);
+            TextEffect.save(isolated,TextEffect.DEFAULT.withLevel(TextEffect.Level.STRONG));
             AlbumPresentation album=new AlbumPresentation(isolated);
             album.sortShelf(true,BrowseOrder.NAME,false);
             album.sortShelf(false,BrowseOrder.SIZE,true);
@@ -52,12 +53,40 @@ public final class ExplorerDisplayTest {
             assertEquals(2,prefs.homeColumns());assertFalse(explorer.includeVideos());
             assertTrue(prefs.homeNavigationLabels());
             assertEquals(ExplorerDisplay.DEFAULT_FIELDS,explorer.fields());
+            assertEquals(TextEffect.DEFAULT,TextEffect.current(isolated));
             assertEquals(BrowseOrder.TAKEN,album.shelfOrder(true).field());
             assertEquals(BrowseOrder.TAKEN,album.shelfOrder(false).field());
             assertEquals(BrowseOrder.NAME,album.order("album"));assertFalse(album.descending("album"));
             assertEquals("我的画册",album.title("album",null,"画册"));
             assertEquals("cover",album.cover("album",null));assertTrue(album.hidden("album"));
             assertEquals(90,prefs.rotation("album","cover"));assertEquals("cover",progress.get("album").id);
+        }finally{for(String scope:scopes)base.deleteSharedPreferences(scope);}
+    }
+
+    @Test public void migratesBothExplorerTextStrengthsOnlyOnce(){
+        Context base=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        String prefix="text-effect-migration-"+UUID.randomUUID();
+        Set<String> scopes=new HashSet<>();
+        Context isolated=new ContextWrapper(base){
+            @Override public Context getApplicationContext(){return this;}
+            @Override public SharedPreferences getSharedPreferences(String name,int mode){
+                scopes.add(prefix+name);
+                return base.getSharedPreferences(prefix+name,mode);
+            }
+        };
+        try{
+            SharedPreferences legacy=isolated.getSharedPreferences("explorer-display",Context.MODE_PRIVATE);
+            legacy.edit().putString("thumbnailTextEffect","OUTLINE").putString("thumbnailShadowStrength","FINE")
+                    .putString("thumbnailOutlineStrength","STRONG").apply();
+            TextEffect migrated=new TextEffect(TextEffect.Mode.OUTLINE,TextEffect.Level.FINE,TextEffect.Level.STRONG);
+            assertEquals(migrated,TextEffect.current(isolated));
+
+            legacy.edit().clear().apply();
+            assertEquals(migrated,TextEffect.current(isolated));
+
+            TextEffect.save(isolated,TextEffect.DEFAULT);
+            legacy.edit().putString("thumbnailTextEffect","OUTLINE").putString("thumbnailOutlineStrength","FINE").apply();
+            assertEquals(TextEffect.DEFAULT,TextEffect.current(isolated));
         }finally{for(String scope:scopes)base.deleteSharedPreferences(scope);}
     }
 

@@ -37,6 +37,8 @@ import dev.picbranch.App;
 import dev.picbranch.Catalog;
 import dev.picbranch.DeviceUi;
 import dev.picbranch.DisplayPrefsRule;
+import dev.picbranch.EffectText;
+import dev.picbranch.TextEffect;
 import dev.picbranch.core.Cancel;
 import dev.picbranch.core.Entry;
 import dev.picbranch.core.Sink;
@@ -125,6 +127,41 @@ public final class ViewerOverlayTest {
             GalleryDeviceTest.waitFor(screen,a->filmstrip(a).getAdapter()==null && visible(a,AppLanguage.text(R.string.pb_reader_photo_progress))==null);
             stable(screen,rotated,false);assertMarkers(screen,rotated);
         }
+    }
+
+    @Test public void globalTextEffectUpdatesOpenViewerWithoutMovingItsPhoto()throws Exception{
+        TextEffect fine=TextEffect.DEFAULT.withLevel(TextEffect.Level.FINE);
+        TextEffect.save(context,fine);
+        try(ActivityScenario<GalleryActivity> screen=open(true,false)){
+            ready(screen,false);
+            reveal(screen);
+            GalleryDeviceTest.waitFor(screen,a->{
+                EffectText title=effectTitle(a,"页2.png");
+                return title!=null && title.isLaidOut();
+            });
+            Geometry before=measure(screen,false);
+            screen.onActivity(a->{
+                EffectText title=effectTitle(a,"页2.png");
+                float radius=title.getShadowRadius();
+                assertTrue(radius>0);
+                float textSize=title.getTextSize();
+
+                TextEffect.save(a,fine.withLevel(TextEffect.Level.STRONG));
+                assertTrue(title.getShadowRadius()>radius);
+
+                TextEffect.save(a,fine.withMode(TextEffect.Mode.OUTLINE));
+                assertEquals(0f,title.getShadowRadius(),0f);
+                assertSame(title,effectTitle(a,"页2.png"));
+                assertEquals(textSize,title.getTextSize(),0f);
+            });
+            stable(screen,before,false);
+            assertMarkers(screen,before);
+        }
+    }
+
+    private static EffectText effectTitle(GalleryActivity activity,String name){
+        return (EffectText)find(activity.getWindow().getDecorView(),
+                view->view instanceof EffectText label && label.isShown() && name.contentEquals(label.getText()));
     }
 
     @Test public void nativePhotoActionAndCollapseWorkWithTapGesturesDisabled()throws Exception{

@@ -18,8 +18,8 @@ import java.util.function.Function;
 /** Keeps the filename in its chosen position and joins adjacent details on the same line. */
 final class ExplorerCaption extends LinearLayout {
     private static final String DETAIL_SEPARATOR=" · ";
-    private final ExplorerText beforeName,name,afterName,location;
-    private final ExplorerText[] details;
+    private final EffectText beforeName,name,afterName,location;
+    private final EffectText[] details;
     private final boolean list;
     private boolean locationBeforeName,thumbnailOverlay,measuredOverlay;
     private List<Label> beforeLabels=List.of(),afterLabels=List.of();
@@ -38,7 +38,7 @@ final class ExplorerCaption extends LinearLayout {
         location=label(detailSp);
         location.setSingleLine(true);
         location.setEllipsize(TextUtils.TruncateAt.MIDDLE);
-        details=new ExplorerText[]{beforeName,afterName,location};
+        details=new EffectText[]{beforeName,afterName,location};
         addView(beforeName,-1,-2);
         addView(name,-1,-2);
         addView(afterName,-1,-2);
@@ -46,8 +46,8 @@ final class ExplorerCaption extends LinearLayout {
         setTone(false,false);
     }
 
-    private ExplorerText label(int sp){
-        ExplorerText view=new ExplorerText(getContext());
+    private EffectText label(int sp){
+        EffectText view=new EffectText(getContext());
         view.setTextSize(sp);
         view.setEllipsize(TextUtils.TruncateAt.END);
         view.setVisibility(GONE);
@@ -74,7 +74,7 @@ final class ExplorerCaption extends LinearLayout {
         Context context=getContext();
         UiSpacing spacing=UiSpacing.get(context);
         int horizontal=spacing.px(context,overlay?4:2);
-        int edge=overlay?Math.min(horizontal,(int)Math.ceil(ThumbnailTextEffect.Level.STRONG.outlineEdgeDp
+        int edge=overlay?Math.min(horizontal,(int)Math.ceil(TextEffect.Level.STRONG.outlineEdgeDp
                 *getResources().getDisplayMetrics().density)):0;
         for(int i=0;i<getChildCount();i++)getChildAt(i).setPaddingRelative(edge,0,edge,0);
         // Give glyph strokes room at the edges without changing the label's available text width.
@@ -82,28 +82,23 @@ final class ExplorerCaption extends LinearLayout {
     }
 
     void setTone(boolean photo,boolean overlay){
-        setTone(photo,overlay,ThumbnailTextEffect.DEFAULT);
+        setTone(photo,overlay,null);
     }
 
-    void setTone(boolean photo,boolean overlay,ThumbnailTextEffect effect){
+    void setTone(boolean photo,boolean overlay,TextEffect effect){
         Context context=getContext();
         boolean onPhoto=photo && overlay;
-        boolean outline=onPhoto && effect.mode()==ThumbnailTextEffect.Mode.OUTLINE;
         int titleColor=onPhoto?Color.WHITE:Appearance.color(context,R.color.pb_text);
         int detailColor=onPhoto?Color.WHITE:Appearance.color(context,R.color.pb_secondary);
-        float density=getResources().getDisplayMetrics().density;
-        var level=effect.level();
-        int shadow=onPhoto?level.shadowAlpha<<24:Appearance.color(context,R.color.pb_placeholder);
-        float radius=outline || !overlay?0:(onPhoto?level.shadowRadiusDp:1f)*density;
-        float edge=outline?level.outlineEdgeDp:0;
-        tone(name,titleColor,shadow,radius,edge);
-        for(ExplorerText detail:details)tone(detail,detailColor,shadow,radius,edge);
+        EffectText.Surface surface=onPhoto?EffectText.Surface.PHOTO:overlay?null:EffectText.Surface.WALLPAPER;
+        tone(name,titleColor,surface,effect);
+        for(EffectText detail:details)tone(detail,detailColor,surface,effect);
     }
 
-    private static void tone(ExplorerText view,int color,int shadow,float radius,float outlineEdge){
+    private static void tone(EffectText view,int color,EffectText.Surface surface,TextEffect effect){
         view.setTextColor(color);
-        view.setShadowLayer(radius,0,0,radius>0?shadow:Color.TRANSPARENT);
-        view.outline(outlineEdge);
+        if(effect==null || surface!=EffectText.Surface.PHOTO)view.setEffectSurface(surface);
+        else view.setPreviewEffect(surface,effect);
     }
 
     void bind(List<Field> order,String title,Function<Field,Label> valueFor){
