@@ -4,7 +4,7 @@ Earth Atlas 用九张不同的 NASA 公开影像演示目录浏览。红米 K80 
 
 项目 README 和介绍页的多语言实机图位于 `docs/media/l10n/`。简体中文、英语、西班牙语、葡萄牙语、法语、日语和俄语分别拍摄相册首页、递归资源管理器、看图、浏览设置和应用语言五个画面。所有画面来自红米 K80 Pro 上运行的图枝 2.9，使用浅色主题、同一套示例画册和 600 dpi 虚拟屏，保留 1440 × 3200 像素。照片和目录沿用样片名称，按钮、状态、菜单及设置由应用以所选语言显示。
 
-中文 README 使用[原版横幅](media/hero.jpg)。其他语言的 README 使用[Earth Atlas 横幅](media/readme-banner.webp)，其中的纳米布沙丘、喜马拉雅和大西洋沿岸沙丘来自下表。项目介绍页使用[湖山主图](media/cover.jpg)。
+中文 README 的[宽幅横幅](media/hero-2.9.webp)沿用[原版横幅](media/hero.jpg)的排版，右侧采用 2.9 的[遍历](media/l10n/zh/explorer.webp)和[看图](media/l10n/zh/reader.webp)实拍。其他语言的 README 使用[Earth Atlas 横幅](media/readme-banner.webp)，其中的纳米布沙丘、喜马拉雅和大西洋沿岸沙丘来自下表。项目介绍页使用[湖山主图](media/cover.jpg)。
 
 ## 复现截图
 

@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/"><img src="docs/media/hero.jpg" width="1200" alt="图枝 PicBranch 的递归平铺和跨文件夹连续看图"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/"><img src="docs/media/hero-2.9.webp" width="1200" alt="图枝 PicBranch 宽幅横幅，右侧为 2.9 遍历结果和带胶片带的看图实拍"></a>
 </p>
 
 <p align="center">
@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>下载最新版（测试版）</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">下载稳定版</a><br>
-  <a href="#跨文件夹看图">跨文件夹看图</a> · <a href="#android-实机截图">实机截图</a> · <a href="#应用语言">应用语言</a> · <a href="#安装与校验">安装与校验</a><br>
+  <a href="#跨文件夹看图">跨文件夹看图</a> · <a href="#android-实机截图">实机截图</a> · <a href="#应用语言">应用语言</a> · <a href="#浏览与设置参考">浏览与设置参考</a> · <a href="#安装与校验">安装与校验</a><br>
   <a href="https://huahua-technophile.github.io/PicBranch/">项目主页</a> · <a href="docs/release-2.9.md">2.9 更新日志</a>
 </p>
 
@@ -56,7 +56,15 @@
 ## 📱 实机截图 <a name="实机截图"></a>
 
 <p align="center">
-  <a href="docs/media/l10n/zh/explorer.webp"><img src="docs/media/l10n/zh/explorer.webp" width="31%" alt="资源管理器递归展示 Earth Atlas 的九张照片，每张标有来源目录"></a>
+  <a href="docs/media/l10n/zh/explorer.webp"><img src="docs/media/l10n/zh/explorer.webp" width="480" alt="图枝 2.9 从 Earth Atlas 根目录遍历九张照片，每张缩略图都标有来源目录"></a>
+</p>
+
+<p align="center">
+  <strong>遍历结果</strong> · 图枝 2.9 · <a href="docs/media/l10n/zh/explorer.webp">查看原图（1440 × 3200）</a><br>
+  从 Earth Atlas 根目录遍历的九张照片，每张缩略图都标有来源目录。
+</p>
+
+<p align="center">
   <a href="docs/media/l10n/zh/library.webp"><img src="docs/media/l10n/zh/library.webp" width="31%" alt="自定义相册中的样片画册"></a>
   <a href="docs/media/l10n/zh/reader.webp"><img src="docs/media/l10n/zh/reader.webp" width="31%" alt="打开样片的看图界面"></a>
 </p>
@@ -93,6 +101,8 @@
 在 **设置 → 应用语言** 点选 **跟随系统**，或直接选择简体中文、English、Español、Português、Français、日本語或 Русский。界面、操作提示和应用内错误信息会使用所选语言。Android 13 及以上也支持在系统中打开图枝的应用详情并选择语言。
 
 早期语言设置示例：[英语界面](docs/media/language-en.webp) · [日语界面](docs/media/language-ja.webp)
+
+## 🎛️ 浏览与设置参考 <a name="浏览与设置参考"></a>
 
 <details>
 <summary>首页、资源管理器和其他设置的参考截图</summary>
