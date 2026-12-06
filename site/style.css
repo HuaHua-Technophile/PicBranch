@@ -11,7 +11,7 @@
   --quiet: #4b5b51;
   --gold: #ecd296;
   --mist: #d0ded4;
-  --body: system-ui, "Microsoft YaHei", "PingFang SC", sans-serif;
+  --body: "Segoe UI", "Helvetica Neue", Arial, "Liberation Sans", "PingFang SC", "Microsoft YaHei", sans-serif;
   --serif: Georgia, "Songti SC", "Noto Serif CJK SC", SimSun, serif;
   font-family: var(--body);
   background: var(--paper);
