@@ -1,4 +1,8 @@
 <p align="center">
+  <a href="https://huahua-technophile.github.io/PicBranch/en/"><img src="docs/media/cover.jpg" width="600" alt="Three overlapping photographic prints, with a lake and snow-covered mountains in the foreground"></a>
+</p>
+
+<p align="center">
   <a href="README.md" lang="zh-Hans">简体中文</a> · <strong>English</strong> · <a href="README.es.md" lang="es">Español</a> · <a href="README.pt.md" lang="pt">Português</a> · <a href="README.fr.md" lang="fr">Français</a> · <a href="README.ja.md" lang="ja">日本語</a> · <a href="README.ru.md" lang="ru">Русский</a>
 </p>
 
@@ -13,10 +17,6 @@
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>Download the latest preview</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">Download the stable release</a><br>
   <a href="#browse-across-folders">Browse across folders</a> · <a href="#device-preview">Device screenshots</a> · <a href="#app-language">App language</a> · <a href="#install-or-build">Install or build</a><br>
   <a href="https://huahua-technophile.github.io/PicBranch/en/">Project site</a> · <a href="docs/release-2.9.md">2.9 release notes</a>
-</p>
-
-<p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/en/"><img src="docs/media/cover.jpg" width="600" alt="Three overlapping photographic prints, with a lake and snow-covered mountains in the foreground"></a>
 </p>
 
 **An Android photo viewer for nested folders, local albums, and SMB shares.** Browse by folder or page through photos from a folder and its descendants in one view. Pick up where you left off in the same album.

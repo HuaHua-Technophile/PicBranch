@@ -1,4 +1,8 @@
 <p align="center">
+  <a href="https://huahua-technophile.github.io/PicBranch/ru/"><img src="docs/media/cover.jpg" width="600" alt="Три наложенные друг на друга фотографии пейзажей, в центре снежная гора и озеро"></a>
+</p>
+
+<p align="center">
   <a href="README.md" lang="zh-Hans">简体中文</a> · <a href="README.en.md" lang="en">English</a> · <a href="README.es.md" lang="es">Español</a> · <a href="README.pt.md" lang="pt">Português</a> · <a href="README.fr.md" lang="fr">Français</a> · <a href="README.ja.md" lang="ja">日本語</a> · <strong>Русский</strong>
 </p>
 
@@ -13,10 +17,6 @@
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>Скачать последнюю тестовую версию</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">Скачать стабильную версию</a><br>
   <a href="https://huahua-technophile.github.io/PicBranch/ru/">Сайт проекта</a> · <a href="docs/release-2.9.md">Что нового в версии 2.9</a>
   <br><a href="#browse-across-folders">Просмотр вложенных папок</a> · <a href="#device-preview">Снимки экрана</a> · <a href="#app-language">Язык приложения</a>
-</p>
-
-<p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/ru/"><img src="docs/media/cover.jpg" width="600" alt="Три наложенные друг на друга фотографии пейзажей, в центре снежная гора и озеро"></a>
 </p>
 
 <a name="browse-across-folders"></a>

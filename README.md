@@ -1,4 +1,8 @@
 <p align="center">
+  <a href="https://huahua-technophile.github.io/PicBranch/"><img src="docs/media/cover.jpg" width="600" alt="山林间叠放的三张摄影印相，前景是湖面和雪山"></a>
+</p>
+
+<p align="center">
   <strong>简体中文</strong> · <a href="README.en.md" lang="en">English</a> · <a href="README.es.md" lang="es">Español</a> · <a href="README.pt.md" lang="pt">Português</a> · <a href="README.fr.md" lang="fr">Français</a> · <a href="README.ja.md" lang="ja">日本語</a> · <a href="README.ru.md" lang="ru">Русский</a>
 </p>
 
@@ -13,10 +17,6 @@
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>下载最新版（测试版）</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">下载稳定版</a><br>
   <a href="#跨文件夹看图">跨文件夹看图</a> · <a href="#android-实机截图">实机截图</a> · <a href="#应用语言">应用语言</a> · <a href="#安装与校验">安装与校验</a><br>
   <a href="https://huahua-technophile.github.io/PicBranch/">项目主页</a> · <a href="docs/release-2.9.md">2.9 更新日志</a>
-</p>
-
-<p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/"><img src="docs/media/cover.jpg" width="600" alt="山林间叠放的三张摄影印相，前景是湖面和雪山"></a>
 </p>
 
 **图枝是一款 Android 图片浏览器。** 从手机文件夹或 NAS 的 SMB 共享打开照片，既可按文件夹逐层找图，也可把当前目录及其子目录连起来翻看。浏览系统相册时也可继续上次阅读。

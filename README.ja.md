@@ -1,4 +1,8 @@
 <p align="center">
+  <a href="https://huahua-technophile.github.io/PicBranch/ja/"><img src="docs/media/cover.jpg" width="600" alt="雪山と湖の写真を中央に、風景写真を3枚重ねたイメージ"></a>
+</p>
+
+<p align="center">
   <a href="README.md" lang="zh-Hans">简体中文</a> · <a href="README.en.md" lang="en">English</a> · <a href="README.es.md" lang="es">Español</a> · <a href="README.pt.md" lang="pt">Português</a> · <a href="README.fr.md" lang="fr">Français</a> · <strong>日本語</strong> · <a href="README.ru.md" lang="ru">Русский</a>
 </p>
 
@@ -13,10 +17,6 @@
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>最新のテスト版をダウンロード</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">安定版をダウンロード</a><br>
   <a href="https://huahua-technophile.github.io/PicBranch/ja/">プロジェクトサイト</a> · <a href="docs/release-2.9.md">2.9 の更新内容</a>
   <br><a href="#browse-across-folders">サブフォルダーもまとめて閲覧</a> · <a href="#device-preview">実機スクリーンショット</a> · <a href="#app-language">アプリの言語</a>
-</p>
-
-<p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/ja/"><img src="docs/media/cover.jpg" width="600" alt="雪山と湖の写真を中央に、風景写真を3枚重ねたイメージ"></a>
 </p>
 
 <a name="browse-across-folders"></a>

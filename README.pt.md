@@ -1,4 +1,8 @@
 <p align="center">
+  <a href="https://huahua-technophile.github.io/PicBranch/pt/"><img src="docs/media/cover.jpg" width="600" alt="Três fotografias de paisagens sobrepostas, com um lago e uma montanha nevada no centro"></a>
+</p>
+
+<p align="center">
   <a href="README.md" lang="zh-Hans">简体中文</a> · <a href="README.en.md" lang="en">English</a> · <a href="README.es.md" lang="es">Español</a> · <strong>Português</strong> · <a href="README.fr.md" lang="fr">Français</a> · <a href="README.ja.md" lang="ja">日本語</a> · <a href="README.ru.md" lang="ru">Русский</a>
 </p>
 
@@ -13,10 +17,6 @@
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>Baixar a versão de teste mais recente</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">Baixar a versão estável</a><br>
   <a href="#percorrer-pastas">Percorrer pastas</a> · <a href="#capturas-de-tela">Capturas em português</a> · <a href="#idioma-do-aplicativo">Idioma</a> · <a href="#instalação-e-verificação">Instalação</a><br>
   <a href="https://huahua-technophile.github.io/PicBranch/pt/">Site do projeto</a> · <a href="docs/release-2.9.md">Novidades da versão 2.9</a>
-</p>
-
-<p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/pt/"><img src="docs/media/cover.jpg" width="600" alt="Três fotografias de paisagens sobrepostas, com um lago e uma montanha nevada no centro"></a>
 </p>
 
 **Visualizador de fotos para Android, pastas locais e compartilhamentos SMB 2/3.** Navegue pasta por pasta ou percorra todas as fotos de um ramo do álbum. Você pode retomar a leitura de onde parou.
