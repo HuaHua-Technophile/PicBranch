@@ -19,8 +19,8 @@
     <string name="pb_settings_alias_allow_sleep">Тайм-аут экрана не дает экрану спать</string>
     <string name="pb_settings_alias_app_font_size">Размер шрифта приложения</string>
     <string name="pb_settings_alias_autoplay">Автозапуск</string>
-    <string name="pb_settings_alias_boundary">Ничего не делать, попросить зациклить, переместить в соседнюю папку или системный альбом.</string>
-    <string name="pb_settings_alias_caption_overlay">Наложение подписей</string>
+    <string name="pb_settings_alias_boundary">ничего не делать подтверждать повтор зацикливание край соседняя папка системный альбом</string>
+    <string name="pb_settings_alias_caption_overlay">подпись текст поверх фото сведения изображение полноэкранный режим</string>
     <string name="pb_settings_alias_comfortable">Удобный</string>
     <string name="pb_settings_alias_cover_fill">Примеры цветов: размытие прозрачного фона приложения, использование темы</string>
     <string name="pb_settings_alias_cover_fit">Обрезка по размеру с сохранением соотношения сторон обложки альбома</string>
@@ -65,7 +65,7 @@
     <string name="pb_settings_alias_lock_scale">Блокировка масштаба блокировки масштаба</string>
     <string name="pb_settings_alias_padding">Заполнение</string>
     <string name="pb_settings_alias_page_margins">Поля страницы</string>
-    <string name="pb_settings_alias_page_progress">Прогресс просмотра панели прогресса чтения</string>
+    <string name="pb_settings_alias_page_progress">индикатор прогресса позиция снимок ползунок перелистывание навигация</string>
     <string name="pb_settings_alias_paging">Настройки пейджинга проведите пальцем по экрану</string>
     <string name="pb_settings_alias_picture_details">Детали изображения</string>
     <string name="pb_settings_alias_portrait">Заблокировать портрет</string>
@@ -123,8 +123,8 @@
     <string name="pb_settings_bottom_right">Внизу справа</string>
     <string name="pb_settings_boundary_action">На первой или последней странице</string>
     <string name="pb_settings_boundary_adjacent">Соседняя папка или системный альбом</string>
-    <string name="pb_settings_boundary_ask">Попросить зациклить</string>
-    <string name="pb_settings_boundary_wrap">Цикл с первой или последней страницы</string>
+    <string name="pb_settings_boundary_ask">Спрашивать перед повтором</string>
+    <string name="pb_settings_boundary_wrap">Зацикливать просмотр</string>
     <string name="pb_settings_brightness">Яркость</string>
     <string name="pb_settings_browsing">Навигация</string>
     <string name="pb_settings_center">Центр</string>
@@ -135,6 +135,7 @@
     <string name="pb_settings_columns_three">3 столбца</string>
     <string name="pb_settings_columns_two">2 столбца</string>
     <string name="pb_settings_compact">Компактный</string>
+    <string name="pb_settings_control_desc">%1$s, %2$s</string>
     <string name="pb_settings_contrast">Контраст</string>
     <string name="pb_settings_cover_crop">Заполнить с обрезкой</string>
     <string name="pb_settings_cover_crop_long">Заполнить с обрезкой краёв</string>
@@ -196,7 +197,7 @@
     <string name="pb_settings_hue">Хюэ</string>
     <string name="pb_settings_image_adjustments">Коррекция изображения</string>
     <string name="pb_settings_image_picker_unavailable">Средство выбора системных фотографий недоступно на этом устройстве.</string>
-    <string name="pb_settings_immersive_caption">Иммерсивные субтитры</string>
+    <string name="pb_settings_immersive_caption">Подпись в полноэкранном режиме</string>
     <string name="pb_settings_import_font">Импортировать шрифт</string>
     <string name="pb_settings_import_font_formats">Импортируйте шрифт TTF, OTF или TTC.</string>
     <string name="pb_settings_include_videos">Показывать видео в альбомах</string>
@@ -235,7 +236,7 @@
     <string name="pb_settings_orientation">Ориентация экрана</string>
     <string name="pb_settings_orientation_auto">Авто</string>
     <string name="pb_settings_page_and_display">Листание и отображение</string>
-    <string name="pb_settings_page_progress">Индикатор выполнения страницы</string>
+    <string name="pb_settings_page_progress">Полоса навигации по снимкам</string>
     <string name="pb_settings_page_transition">Переход страницы</string>
     <string name="pb_settings_portrait">Портрет</string>
     <string name="pb_settings_preserve_wide_gamut">Сохранение широкой цветовой гаммы</string>
@@ -278,8 +279,6 @@
     <string name="pb_settings_sample_orbit_coast">Побережье с орбиты</string>
     <string name="pb_settings_saturation">Насыщенность</string>
     <string name="pb_settings_scan_threads">Потоки сканирования</string>
-    <string name="pb_settings_search">Поиск</string>
-    <string name="pb_settings_search_settings">Настройки поиска</string>
     <string name="pb_settings_seconds_per_picture">Секунд на изображение</string>
     <string name="pb_settings_seconds_value">%1$d с</string>
     <string name="pb_settings_selected_count">Выбрано: %1$d</string>

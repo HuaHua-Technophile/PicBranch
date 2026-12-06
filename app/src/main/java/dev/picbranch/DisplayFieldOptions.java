@@ -238,7 +238,7 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
         boolean enabled=secondary.primaryRequirement()==null || row.check.isChecked();
         row.secondary.setEnabled(enabled);
         row.secondary.setAlpha(enabled?1f:.5f);
-        row.secondary.setContentDescription(enabled?null:secondary.label()+" · "+secondary.primaryRequirement());
+        row.secondary.setContentDescription(enabled?null:text(R.string.pb_settings_control_desc,secondary.label(),secondary.primaryRequirement()));
     }
 
     private void showMoveMenu(FieldRow row){
@@ -322,7 +322,7 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
                 String label=text(i==0?R.string.pb_settings_line_one:R.string.pb_settings_line_count,i+1);
                 fullLabels[i]=label;
                 choice.setText(label);
-                choice.setContentDescription(text(TITLE_LINES_LABEL)+" · "+label);
+                choice.setContentDescription(text(R.string.pb_settings_control_desc,text(TITLE_LINES_LABEL),label));
                 addView(choice,new RadioGroup.LayoutParams(0,-2,1));
             }
             setOnCheckedChangeListener((group,id)->{

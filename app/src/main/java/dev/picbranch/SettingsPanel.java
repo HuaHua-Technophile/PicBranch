@@ -84,6 +84,7 @@ final class SettingsPanel extends ScrollView {
     private int beforeSearch;
     private Integer restoredSearchScroll;
     private Integer queryScroll;
+    private static final String DEFAULT_ZOOM_CHOICE="defaultZoom";
     private String openChoice;
     private String openDestination;
     private View reopen;
@@ -278,7 +279,7 @@ final class SettingsPanel extends ScrollView {
             title.addView(subtitle(detail),MATCH,WRAP);
             LinearLayout line=row(searchResults,title);
             line.addView(label(host,"›",20,R.color.pb_secondary));
-            line.setContentDescription(setting.title()+" · "+detail);
+            line.setContentDescription(text(R.string.pb_settings_control_desc,setting.title(),detail));
             LinearLayout controls=searchCard(false);
             controls.setVisibility(GONE);
             line.setOnClickListener(view->{
@@ -306,7 +307,7 @@ final class SettingsPanel extends ScrollView {
         path.setPaddingRelative(side,0,side,space(7));
         block.addView(path,MATCH,WRAP);
         if(setting.view() instanceof Switch){
-            setting.view().setContentDescription(setting.title()+" · "+group);
+            setting.view().setContentDescription(text(R.string.pb_settings_control_desc,setting.title(),group));
             path.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
     }
@@ -331,7 +332,7 @@ final class SettingsPanel extends ScrollView {
             searchUpdates.add(()->{
                 String subtitle=resultPath(entry);
                 path.setText(subtitle);
-                toggle.setContentDescription(entry.title()+" · "+subtitle);
+                toggle.setContentDescription(text(R.string.pb_settings_control_desc,entry.title(),subtitle));
                 toggle.setChecked(binding.read().getAsBoolean());
             });
             return;
@@ -348,7 +349,7 @@ final class SettingsPanel extends ScrollView {
             SettingsSearchState.Detail detail=searchState.describe(entry,resultGrid(entry));
             if(!detail.value().isEmpty())subtitle+=" · "+detail.value();
             path.setText(subtitle);
-            line.setContentDescription(entry.title()+" · "+subtitle);
+            line.setContentDescription(text(R.string.pb_settings_control_desc,entry.title(),subtitle));
         });
     }
 
@@ -539,7 +540,7 @@ final class SettingsPanel extends ScrollView {
         for(int i=0;i<Appearance.ACCENTS.length;i++){
             String code=Appearance.ACCENTS[i];
             View option=options.getChildAt(i);
-            option.setContentDescription(title+" · "+names[i]);
+            option.setContentDescription(text(R.string.pb_settings_control_desc,title,names[i]));
             option.setOnClickListener(v->{
                 if(Appearance.accent(host).equals(code))return;
                 Appearance.accent(host,code);
@@ -687,7 +688,8 @@ final class SettingsPanel extends ScrollView {
         for(int i=0;i<count;i++){
             String code=FONT_CODES[i];
             View option=fontChoices.getChildAt(i);
-            option.setContentDescription(text(FONT_TITLE)+" · "+(i==0?text(R.string.pb_settings_follow_system):i==3?text(R.string.pb_settings_font_import_success):labels[i]));
+            String description=i==0?text(R.string.pb_settings_follow_system):i==3?text(R.string.pb_settings_font_import_success):labels[i];
+            option.setContentDescription(text(R.string.pb_settings_control_desc,text(FONT_TITLE),description));
             option.setOnClickListener(v->{
                 if(code.equals(FONT_CODES[0]))UiFonts.reset(host);
                 else UiFonts.select(host,code);
@@ -818,7 +820,7 @@ final class SettingsPanel extends ScrollView {
                                    Supplier<String> get,Consumer<String> set){
         for(int i=0;i<names.length;i++){
             View option=options.getChildAt(i);
-            option.setContentDescription(title+" · "+names[i]);
+            option.setContentDescription(text(R.string.pb_settings_control_desc,title,names[i]));
             String code=values.get(i);
             option.setOnClickListener(v->set.accept(code));
         }
@@ -875,11 +877,11 @@ final class SettingsPanel extends ScrollView {
         searchable(line,name,DefaultZoomChoice.labels());
         TextView current=label(host,DefaultZoomChoice.label(prefs.fit()),14,R.color.pb_secondary);
         line.addView(current);
-        line.setOnClickListener(v->showChoice(name,DefaultZoomChoice.create(host,prefs.fit(),value->{
+        line.setOnClickListener(v->showChoice(DEFAULT_ZOOM_CHOICE,DefaultZoomChoice.create(host,prefs.fit(),value->{
             prefs.setFit(value);
             current.setText(DefaultZoomChoice.label(value));
         })));
-        if(name.equals(restore))reopen=line;
+        if(DEFAULT_ZOOM_CHOICE.equals(restore))reopen=line;
     }
     private void showChoice(String name,AlertDialog dialog){
         openChoice=name;openDestination=null;activeDialog=dialog;

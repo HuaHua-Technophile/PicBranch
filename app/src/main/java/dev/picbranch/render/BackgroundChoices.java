@@ -72,7 +72,7 @@ public final class BackgroundChoices extends LinearLayout {
             Choice choice=this.choices.get(i);
             LinearLayout card=new LinearLayout(a);cards[i]=card;card.setOrientation(VERTICAL);
             int padding=spacing.px(a,4);card.setPadding(padding,padding,padding,padding);card.setFocusable(true);
-            card.setContentDescription(caption+" · "+text(choice.labelId));card.setOnClickListener(v->choose(choice.mode));
+            card.setContentDescription(text(R.string.pb_settings_control_desc,caption,text(choice.labelId)));card.setOnClickListener(v->choose(choice.mode));
             LayoutParams cell=new LayoutParams(0,-2,1);cell.setMarginEnd(i+1<this.choices.size()?spacing.px(a,6):0);row.addView(card,cell);
             Sample sample=new Sample(a,choice.mode,color);
             samples[i]=sample;

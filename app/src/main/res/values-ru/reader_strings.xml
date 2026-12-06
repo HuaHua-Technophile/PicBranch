@@ -21,7 +21,7 @@
     <string name="pb_reader_caption_preview">"Пример: %1$s"</string>
     <string name="pb_reader_sample_folder">"Путешествие"</string>
     <string name="pb_reader_sample_file">Фото.jpg</string>
-    <string name="pb_reader_photo_removed_from_album">Эта фотография удалена из альбома</string>
+    <string name="pb_reader_photo_removed_from_album">Это фото сейчас недоступно в альбоме</string>
     <string name="pb_reader_no_other_photos">Других фотографий в этом альбоме нет</string>
     <string name="pb_reader_last_album">"Это последний альбом"</string>
     <string name="pb_reader_first_album">"Это первый альбом"</string>
@@ -68,7 +68,7 @@
     <string name="pb_reader_display">"Вид"</string>
     <string name="pb_reader_display_and_rotate">"Отображение и поворот"</string>
     <string name="pb_reader_switch_grid">Переключиться на сетку миниатюр</string>
-    <string name="pb_reader_switch_list">Перейти к списку файлов</string>
+    <string name="pb_reader_switch_list">Перейти к списку фотографий</string>
     <string name="pb_reader_photo_list">Список фотографий</string>
     <string name="pb_reader_reading_index">"Чтение индекса…"</string>
     <string name="pb_reader_status_summary">"%1$s · %2$s"</string>

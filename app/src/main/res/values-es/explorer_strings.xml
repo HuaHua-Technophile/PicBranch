@@ -79,8 +79,8 @@
     <string name="pb_explorer_status_changed">Cambio de estado</string>
     <string name="pb_explorer_switch_grid">Cambiar a miniaturas</string>
     <string name="pb_explorer_switch_list">Cambiar a la lista de archivos</string>
-    <string name="pb_explorer_traverse_images">Explorar todas las imágenes</string>
-    <string name="pb_explorer_traverse_media">Explorar imágenes y vídeos</string>
+    <string name="pb_explorer_traverse_images">Imágenes de la carpeta y sus subcarpetas</string>
+    <string name="pb_explorer_traverse_media">Imágenes y vídeos de la carpeta y sus subcarpetas</string>
     <string name="pb_file_accessed_time">Último acceso</string>
     <string name="pb_file_attributes_changed">Cambio de atributos</string>
     <string name="pb_file_created_time">Fecha de creación</string>

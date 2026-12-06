@@ -135,6 +135,7 @@
     <string name="pb_settings_columns_three">3 列</string>
     <string name="pb_settings_columns_two">2 列</string>
     <string name="pb_settings_compact">紧凑</string>
+    <string name="pb_settings_control_desc">%1$s，%2$s</string>
     <string name="pb_settings_contrast">对比度</string>
     <string name="pb_settings_cover_crop">等比填满</string>
     <string name="pb_settings_cover_crop_long">等比填满，裁剪边缘</string>
@@ -278,8 +279,6 @@
     <string name="pb_settings_sample_orbit_coast">轨道上的海岸</string>
     <string name="pb_settings_saturation">饱和度</string>
     <string name="pb_settings_scan_threads">扫描并发数</string>
-    <string name="pb_settings_search">搜索</string>
-    <string name="pb_settings_search_settings">搜索设置</string>
     <string name="pb_settings_seconds_per_picture">每张停留秒数</string>
     <string name="pb_settings_seconds_value">%1$d 秒</string>
     <string name="pb_settings_selected_count">已选 %1$d 项</string>

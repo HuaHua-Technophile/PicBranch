@@ -19,8 +19,8 @@
     <string name="pb_settings_alias_allow_sleep">画面タイムアウトにより画面が起動されたままになります</string>
     <string name="pb_settings_alias_app_font_size">アプリのフォントサイズ</string>
     <string name="pb_settings_alias_autoplay">自動再生</string>
-    <string name="pb_settings_alias_boundary">何も要求せずに、隣接するフォルダーまたはシステムアルバムにループループ移動します</string>
-    <string name="pb_settings_alias_caption_overlay">キャプションオーバーレイ</string>
+    <string name="pb_settings_alias_boundary">何もしない 確認 ループ 繰り返し 先頭 末尾 隣接フォルダー システムアルバム</string>
+    <string name="pb_settings_alias_caption_overlay">キャプション オーバーレイ 全画面 画像情報 イマーシブ</string>
     <string name="pb_settings_alias_comfortable">快適</string>
     <string name="pb_settings_alias_cover_fill">サンプルカラーのぼかし透明表示アプリの背景使用テーマ</string>
     <string name="pb_settings_alias_cover_fit">フィットフィルクロップアスペクト比を維持するアルバムカバー</string>
@@ -65,7 +65,7 @@
     <string name="pb_settings_alias_lock_scale">ズームロック スケールロック</string>
     <string name="pb_settings_alias_padding">パディング</string>
     <string name="pb_settings_alias_page_margins">ページ余白</string>
-    <string name="pb_settings_alias_page_progress">読書進行状況ページネーションバービューアの進行状況</string>
+    <string name="pb_settings_alias_page_progress">進捗バー スライダー 閲覧位置 写真の位置 ページ送り</string>
     <string name="pb_settings_alias_paging">ページング設定のスワイプ</string>
     <string name="pb_settings_alias_picture_details">画像の詳細</string>
     <string name="pb_settings_alias_portrait">ロックポートレート</string>
@@ -123,8 +123,8 @@
     <string name="pb_settings_bottom_right">右下</string>
     <string name="pb_settings_boundary_action">最初または最後のページで</string>
     <string name="pb_settings_boundary_adjacent">隣接するフォルダーまたはシステムアルバム</string>
-    <string name="pb_settings_boundary_ask">ループするように依頼する</string>
-    <string name="pb_settings_boundary_wrap">最初または最後のページからループします</string>
+    <string name="pb_settings_boundary_ask">ループするか確認</string>
+    <string name="pb_settings_boundary_wrap">先頭と末尾をつなぐ</string>
     <string name="pb_settings_brightness">明るさ</string>
     <string name="pb_settings_browsing">ブラウズ</string>
     <string name="pb_settings_center">センター</string>
@@ -135,6 +135,7 @@
     <string name="pb_settings_columns_three">3列</string>
     <string name="pb_settings_columns_two">2列</string>
     <string name="pb_settings_compact">コンパクト</string>
+    <string name="pb_settings_control_desc">%1$s、%2$s</string>
     <string name="pb_settings_contrast">コントラスト</string>
     <string name="pb_settings_cover_crop">画面いっぱいに表示</string>
     <string name="pb_settings_cover_crop_long">端を切り取って全面表示</string>
@@ -196,7 +197,7 @@
     <string name="pb_settings_hue">色相</string>
     <string name="pb_settings_image_adjustments">画像調整</string>
     <string name="pb_settings_image_picker_unavailable">システム フォト ピッカーはこのデバイスでは使用できません</string>
-    <string name="pb_settings_immersive_caption">没入型キャプション</string>
+    <string name="pb_settings_immersive_caption">全画面の画像情報</string>
     <string name="pb_settings_import_font">フォントをインポートする</string>
     <string name="pb_settings_import_font_formats">TTF、OTF、または TTC フォントをインポートする</string>
     <string name="pb_settings_include_videos">アルバムに動画を表示</string>
@@ -235,7 +236,7 @@
     <string name="pb_settings_orientation">画面の向き</string>
     <string name="pb_settings_orientation_auto">自動</string>
     <string name="pb_settings_page_and_display">ページ送りと表示</string>
-    <string name="pb_settings_page_progress">ページ進行状況バー</string>
+    <string name="pb_settings_page_progress">閲覧位置バー</string>
     <string name="pb_settings_page_transition">ページ遷移</string>
     <string name="pb_settings_portrait">肖像画</string>
     <string name="pb_settings_preserve_wide_gamut">広い色域を維持する</string>
@@ -278,8 +279,6 @@
     <string name="pb_settings_sample_orbit_coast">軌道から見た海岸</string>
     <string name="pb_settings_saturation">彩度</string>
     <string name="pb_settings_scan_threads">同時スキャン数</string>
-    <string name="pb_settings_search">検索</string>
-    <string name="pb_settings_search_settings">検索設定</string>
     <string name="pb_settings_seconds_per_picture">画像あたりの秒数</string>
     <string name="pb_settings_seconds_value">%1$d</string>
     <string name="pb_settings_selected_count">%1$d 件選択済み</string>

@@ -21,7 +21,7 @@
     <string name="pb_reader_caption_preview">"Aperçu : %1$s"</string>
     <string name="pb_reader_sample_folder">"Voyage"</string>
     <string name="pb_reader_sample_file">Photo.jpg</string>
-    <string name="pb_reader_photo_removed_from_album">Cette photo a été supprimée de l\'album</string>
+    <string name="pb_reader_photo_removed_from_album">Cette photo n’est pas disponible dans cet album</string>
     <string name="pb_reader_no_other_photos">Il n\'y a pas d\'autres photos dans cet album</string>
     <string name="pb_reader_last_album">"Vous êtes déjà au dernier album"</string>
     <string name="pb_reader_first_album">"Vous êtes déjà au premier album"</string>
@@ -68,7 +68,7 @@
     <string name="pb_reader_display">"Affichage"</string>
     <string name="pb_reader_display_and_rotate">"Affichage et rotation"</string>
     <string name="pb_reader_switch_grid">Passer à la grille de vignettes</string>
-    <string name="pb_reader_switch_list">Passer à la liste des fichiers</string>
+    <string name="pb_reader_switch_list">Passer à la liste des photos</string>
     <string name="pb_reader_photo_list">Liste de photos</string>
     <string name="pb_reader_reading_index">"Lecture de l’index…"</string>
     <string name="pb_reader_status_summary">"%1$s · %2$s"</string>

@@ -1,13 +1,14 @@
 package dev.picbranch;
 
 import android.content.Context;
-import android.os.Build;
 import android.os.SystemClock;
 import android.view.View;
+import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.platform.app.InstrumentationRegistry;
 import dev.picbranch.core.LocalizedIOException;
 import java.util.ArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
@@ -55,7 +56,7 @@ public final class AppLanguageDeviceTest {
                 settings.onActivity(activity->choose(activity,"Español"));
                 awaitText(R.string.pb_action_cancel,"Cancelar");
                 assertEquals("es",AppLanguage.selectedOption(context));
-                if(Build.VERSION.SDK_INT<33)settings.recreate();
+                awaitTitle(settings,"Idioma de la aplicación");
                 settings.onActivity(activity->choose(activity,AppLanguage.text(R.string.pb_language_system)));
                 assertEquals("",AppLanguage.selection(context));
             }
@@ -83,5 +84,25 @@ public final class AppLanguageDeviceTest {
             SystemClock.sleep(30);
         }
         assertEquals(expected,AppLanguage.text(id));
+    }
+
+    private static void awaitTitle(ActivityScenario<SettingsActivity> scenario,String title){
+        AtomicBoolean changed=new AtomicBoolean();
+        long deadline=SystemClock.elapsedRealtime()+5000;
+        do{
+            scenario.onActivity(activity->changed.set(findText(activity.getWindow().getDecorView(),title)!=null));
+            if(changed.get())return;
+            SystemClock.sleep(30);
+        }while(SystemClock.elapsedRealtime()<deadline);
+        assertTrue("Settings should update after choosing Spanish",changed.get());
+    }
+
+    private static View findText(View root,String target){
+        ArrayList<View> found=new ArrayList<>();
+        root.findViewsWithText(found,target,View.FIND_VIEWS_WITH_TEXT);
+        for(View view:found){
+            if(view instanceof TextView label && target.contentEquals(label.getText()))return label;
+        }
+        return null;
     }
 }

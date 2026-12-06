@@ -19,8 +19,8 @@
     <string name="pb_settings_alias_allow_sleep">Screen timeout keep screen awake</string>
     <string name="pb_settings_alias_app_font_size">App font size</string>
     <string name="pb_settings_alias_autoplay">Autoplay</string>
-    <string name="pb_settings_alias_boundary">Do nothing ask to loop loop move to adjacent folder or system album</string>
-    <string name="pb_settings_alias_caption_overlay">Caption overlay</string>
+    <string name="pb_settings_alias_boundary">do nothing confirm loop wrap around repeat adjacent folder system album</string>
+    <string name="pb_settings_alias_caption_overlay">caption overlay image info fullscreen</string>
     <string name="pb_settings_alias_comfortable">Comfortable</string>
     <string name="pb_settings_alias_cover_fill">Sample colors blur transparent show app background use theme</string>
     <string name="pb_settings_alias_cover_fit">Fit fill crop keep aspect ratio album cover</string>
@@ -123,8 +123,8 @@
     <string name="pb_settings_bottom_right">Bottom right</string>
     <string name="pb_settings_boundary_action">At the first or last page</string>
     <string name="pb_settings_boundary_adjacent">Adjacent folder or system album</string>
-    <string name="pb_settings_boundary_ask">Ask to loop</string>
-    <string name="pb_settings_boundary_wrap">Loop from the first or last page</string>
+    <string name="pb_settings_boundary_ask">Ask before looping</string>
+    <string name="pb_settings_boundary_wrap">Loop at either end</string>
     <string name="pb_settings_brightness">Brightness</string>
     <string name="pb_settings_browsing">Browsing</string>
     <string name="pb_settings_center">Center</string>
@@ -135,6 +135,7 @@
     <string name="pb_settings_columns_three">3 columns</string>
     <string name="pb_settings_columns_two">2 columns</string>
     <string name="pb_settings_compact">Compact</string>
+    <string name="pb_settings_control_desc">%1$s, %2$s</string>
     <string name="pb_settings_contrast">Contrast</string>
     <string name="pb_settings_cover_crop">Fill and crop</string>
     <string name="pb_settings_cover_crop_long">Fill and crop edges</string>
@@ -196,7 +197,7 @@
     <string name="pb_settings_hue">Hue</string>
     <string name="pb_settings_image_adjustments">Image adjustments</string>
     <string name="pb_settings_image_picker_unavailable">The system photo picker is unavailable on this device</string>
-    <string name="pb_settings_immersive_caption">Immersive captions</string>
+    <string name="pb_settings_immersive_caption">Immersive caption</string>
     <string name="pb_settings_import_font">Import font</string>
     <string name="pb_settings_import_font_formats">Import a TTF, OTF or TTC font</string>
     <string name="pb_settings_include_videos">Show videos in albums</string>
@@ -278,8 +279,6 @@
     <string name="pb_settings_sample_orbit_coast">Coast from orbit</string>
     <string name="pb_settings_saturation">Saturation</string>
     <string name="pb_settings_scan_threads">Concurrent scan threads</string>
-    <string name="pb_settings_search">Search</string>
-    <string name="pb_settings_search_settings">Search settings</string>
     <string name="pb_settings_seconds_per_picture">Seconds per image</string>
     <string name="pb_settings_seconds_value">%1$d s</string>
     <string name="pb_settings_selected_count">%1$d selected</string>

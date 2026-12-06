@@ -30,7 +30,7 @@ public final class SettingsActivity extends BranchActivity {
         back=returnButton;
         int target=Math.round(ChromeIconButton.TARGET_DP*getResources().getDisplayMetrics().density);
         frame.header.addView(back,0,new LinearLayout.LayoutParams(target,target));
-        searchButton=new ChromeIconButton(this,R.drawable.ic_search,text(R.string.pb_settings_search),()->openSearch("",true));
+        searchButton=new ChromeIconButton(this,R.drawable.ic_search,text(R.string.pb_action_search),()->openSearch("",true));
         frame.header.addView(searchButton,new LinearLayout.LayoutParams(target,target));
         frame.title(text(R.string.pb_home_settings),2);
         settings=new SettingsPanel(this,state,()->{});
@@ -50,7 +50,7 @@ public final class SettingsActivity extends BranchActivity {
         back.setVisibility(View.GONE);
         searchButton.setVisibility(View.GONE);
         setWindowBackPriority(BackPriority.OVERLAY);
-        topSearch.open(text(R.string.pb_settings_search_settings),query,focus);
+        topSearch.open(text(R.string.pb_home_search_settings),query,focus);
     }
 
     private void closeSearch(){

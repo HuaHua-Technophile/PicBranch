@@ -21,7 +21,7 @@
     <string name="pb_reader_caption_preview">"プレビュー：%1$s"</string>
     <string name="pb_reader_sample_folder">"旅行"</string>
     <string name="pb_reader_sample_file">写真.jpg</string>
-    <string name="pb_reader_photo_removed_from_album">この写真はアルバムから削除されました</string>
+    <string name="pb_reader_photo_removed_from_album">このアルバムでは現在この写真を表示できません</string>
     <string name="pb_reader_no_other_photos">このアルバムには他に写真はありません</string>
     <string name="pb_reader_last_album">"最後のアルバムです"</string>
     <string name="pb_reader_first_album">"最初のアルバムです"</string>
@@ -68,7 +68,7 @@
     <string name="pb_reader_display">"表示"</string>
     <string name="pb_reader_display_and_rotate">"表示と回転"</string>
     <string name="pb_reader_switch_grid">サムネイルグリッドに切り替える</string>
-    <string name="pb_reader_switch_list">ファイルリストに切り替える</string>
+    <string name="pb_reader_switch_list">写真一覧に切り替える</string>
     <string name="pb_reader_photo_list">写真一覧</string>
     <string name="pb_reader_reading_index">"インデックスを読み込み中…"</string>
     <string name="pb_reader_status_summary">"%1$s · %2$s"</string>

@@ -79,8 +79,8 @@
     <string name="pb_explorer_status_changed">Изменение статуса</string>
     <string name="pb_explorer_switch_grid">Переключиться на миниатюры</string>
     <string name="pb_explorer_switch_list">Переключиться на список файлов</string>
-    <string name="pb_explorer_traverse_images">Просмотреть все изображения</string>
-    <string name="pb_explorer_traverse_media">Просмотр изображений и видео</string>
+    <string name="pb_explorer_traverse_images">Изображения в папке и подпапках</string>
+    <string name="pb_explorer_traverse_media">Изображения и видео в папке и подпапках</string>
     <string name="pb_file_accessed_time">Последний доступ</string>
     <string name="pb_file_attributes_changed">Изменение атрибутов</string>
     <string name="pb_file_created_time">Дата создания</string>

@@ -19,8 +19,8 @@
     <string name="pb_settings_alias_allow_sleep">O tempo limite da tela mantém a tela ativa</string>
     <string name="pb_settings_alias_app_font_size">Tamanho da fonte do aplicativo</string>
     <string name="pb_settings_alias_autoplay">Reprodução automática</string>
-    <string name="pb_settings_alias_boundary">Não faça nada, peça para fazer um loop, mover para a pasta adjacente ou álbum do sistema</string>
-    <string name="pb_settings_alias_caption_overlay">Sobreposição de legenda</string>
+    <string name="pb_settings_alias_boundary">nenhuma ação confirmar loop repetir outra extremidade pasta próxima álbum do sistema</string>
+    <string name="pb_settings_alias_caption_overlay">legenda texto sobreposto imagem informações modo imersivo tela cheia ecrã</string>
     <string name="pb_settings_alias_comfortable">Confortável</string>
     <string name="pb_settings_alias_cover_fill">Cores de amostra desfocam o tema transparente de uso do plano de fundo do aplicativo</string>
     <string name="pb_settings_alias_cover_fit">Ajuste, preenchimento, corte, mantenha a proporção da capa do álbum</string>
@@ -65,7 +65,7 @@
     <string name="pb_settings_alias_lock_scale">Bloqueio de escala de bloqueio de zoom</string>
     <string name="pb_settings_alias_padding">Preenchimento</string>
     <string name="pb_settings_alias_page_margins">Margens da página</string>
-    <string name="pb_settings_alias_page_progress">Lendo o progresso do visualizador da barra de paginação do progresso</string>
+    <string name="pb_settings_alias_page_progress">barra de progresso posição foto página controle de navegação</string>
     <string name="pb_settings_alias_paging">Deslizar nas configurações de paginação</string>
     <string name="pb_settings_alias_picture_details">Detalhes da imagem</string>
     <string name="pb_settings_alias_portrait">Bloquear retrato</string>
@@ -123,8 +123,8 @@
     <string name="pb_settings_bottom_right">Canto inferior direito</string>
     <string name="pb_settings_boundary_action">Na primeira ou na última página</string>
     <string name="pb_settings_boundary_adjacent">Pasta adjacente ou álbum do sistema</string>
-    <string name="pb_settings_boundary_ask">Peça para fazer um loop</string>
-    <string name="pb_settings_boundary_wrap">Loop da primeira ou última página</string>
+    <string name="pb_settings_boundary_ask">Perguntar antes de repetir</string>
+    <string name="pb_settings_boundary_wrap">Repetir pela outra extremidade</string>
     <string name="pb_settings_brightness">Brilho</string>
     <string name="pb_settings_browsing">Navegação</string>
     <string name="pb_settings_center">Centro</string>
@@ -135,6 +135,7 @@
     <string name="pb_settings_columns_three">3 colunas</string>
     <string name="pb_settings_columns_two">2 colunas</string>
     <string name="pb_settings_compact">Compacto</string>
+    <string name="pb_settings_control_desc">%1$s, %2$s</string>
     <string name="pb_settings_contrast">Contraste</string>
     <string name="pb_settings_cover_crop">Preencher e cortar</string>
     <string name="pb_settings_cover_crop_long">Preencher com corte nas bordas</string>
@@ -196,7 +197,7 @@
     <string name="pb_settings_hue">Matiz</string>
     <string name="pb_settings_image_adjustments">Ajustes de imagem</string>
     <string name="pb_settings_image_picker_unavailable">O seletor de fotos do sistema não está disponível neste dispositivo</string>
-    <string name="pb_settings_immersive_caption">Legendas envolventes</string>
+    <string name="pb_settings_immersive_caption">Informações em tela cheia</string>
     <string name="pb_settings_import_font">Importar fonte</string>
     <string name="pb_settings_import_font_formats">Importe uma fonte TTF, OTF ou TTC</string>
     <string name="pb_settings_include_videos">Mostrar vídeos nos álbuns</string>
@@ -235,7 +236,7 @@
     <string name="pb_settings_orientation">Orientação da tela</string>
     <string name="pb_settings_orientation_auto">Auto</string>
     <string name="pb_settings_page_and_display">Paginação e exibição</string>
-    <string name="pb_settings_page_progress">Barra de progresso da página</string>
+    <string name="pb_settings_page_progress">Barra de navegação por fotos</string>
     <string name="pb_settings_page_transition">Transição de página</string>
     <string name="pb_settings_portrait">Retrato</string>
     <string name="pb_settings_preserve_wide_gamut">Preservar ampla gama de cores</string>
@@ -278,8 +279,6 @@
     <string name="pb_settings_sample_orbit_coast">Costa vista da órbita</string>
     <string name="pb_settings_saturation">Saturação</string>
     <string name="pb_settings_scan_threads">Tarefas de varredura</string>
-    <string name="pb_settings_search">Pesquisar</string>
-    <string name="pb_settings_search_settings">Configurações de pesquisa</string>
     <string name="pb_settings_seconds_per_picture">Segundos por imagem</string>
     <string name="pb_settings_seconds_value">%1$ds</string>
     <string name="pb_settings_selected_count">Seleção: %1$d</string>

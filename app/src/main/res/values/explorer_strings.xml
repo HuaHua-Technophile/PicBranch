@@ -79,8 +79,8 @@
     <string name="pb_explorer_status_changed">Status changed</string>
     <string name="pb_explorer_switch_grid">Switch to thumbnails</string>
     <string name="pb_explorer_switch_list">Switch to file list</string>
-    <string name="pb_explorer_traverse_images">Browse all images</string>
-    <string name="pb_explorer_traverse_media">Browse all media</string>
+    <string name="pb_explorer_traverse_images">Images in this folder and below</string>
+    <string name="pb_explorer_traverse_media">Media in this folder and below</string>
     <string name="pb_file_accessed_time">Accessed</string>
     <string name="pb_file_attributes_changed">Attributes changed</string>
     <string name="pb_file_created_time">Created</string>

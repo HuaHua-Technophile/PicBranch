@@ -112,15 +112,17 @@ public final class HomeSearchDeviceTest {
                 open(a);
                 input(a,"胶片带");
             });
-            await(screen,"设置关键词过滤真实选项",a->shownText(a,"阅读与导航") && !shownText(a,"软件字体"));
+            await(screen,"设置关键词过滤真实选项",a->shownText(a,"底部胶片带") &&
+                    shownText(a,"阅读与导航 › 翻页与显示") && !shownText(a,"软件字体"));
             screen.recreate();
             await(screen,"设置搜索状态重建",a->editor(a).isShown() && "胶片带".contentEquals(editor(a).getText()) &&
-                    shownText(a,"阅读与导航") && !shownText(a,"软件字体"));
+                    shownText(a,"底部胶片带") && shownText(a,"阅读与导航 › 翻页与显示") && !shownText(a,"软件字体"));
             screen.onActivity(a->input(a,"界面与性能"));
             await(screen,"设置按分组查询",a->shownText(a,"软件字体") && shownText(a,"扫描并发数") &&
                     !shownText(a,"阅读与导航"));
             screen.onActivity(a->input(a,"详情列表密度"));
-            await(screen,"设置查找资源管理器子选项",a->shownText(a,"资源管理器显示") && !shownText(a,"软件字体"));
+            await(screen,"设置查找资源管理器子选项",a->shownText(a,"列表显示密度") &&
+                    shownTextStartingWith(a,"资源管理器显示 › 详细信息") && !shownText(a,"软件字体"));
             screen.onActivity(a->assertTrue(described(a,"清除搜索").performClick()));
             await(screen,"清空保留输入框并恢复所有设置",a->editor(a).isShown() && shownText(a,"阅读与导航") &&
                     shownText(a,"软件字体"));
@@ -132,7 +134,8 @@ public final class HomeSearchDeviceTest {
         }
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
             screen.onActivity(a->{open(a);input(a,"ＨＤＲ");});
-            await(screen,"独立设置入口使用相同搜索",a->shownText(a,"画质与背景") && !shownText(a,"软件字体"));
+            await(screen,"独立设置入口使用相同搜索",a->shownText(a,"显示 Ultra HDR") &&
+                    shownText(a,"画质与背景 › 解码与采样") && !shownText(a,"软件字体"));
             screen.onActivity(SettingsActivity::onBackPressed);
             await(screen,"独立设置返回先关闭搜索",a->!editor(a).isShown() && described(a,"返回")!=null);
         }
@@ -280,6 +283,10 @@ public final class HomeSearchDeviceTest {
     private static boolean shownText(Activity a,String text){
         return find(a.getWindow().getDecorView(),v->v instanceof TextView label && v.isShown() &&
                 text.contentEquals(label.getText()))!=null;
+    }
+    private static boolean shownTextStartingWith(Activity a,String prefix){
+        return find(a.getWindow().getDecorView(),v->v instanceof TextView label && v.isShown() &&
+                label.getText().toString().startsWith(prefix))!=null;
     }
     private static View described(Activity a,String text){
         return find(a.getWindow().getDecorView(),v->v.isShown() && text.contentEquals(String.valueOf(v.getContentDescription())));

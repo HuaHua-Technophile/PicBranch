@@ -21,7 +21,7 @@
     <string name="pb_reader_caption_preview">"Vista previa: %1$s"</string>
     <string name="pb_reader_sample_folder">"Viaje"</string>
     <string name="pb_reader_sample_file">Foto.jpg</string>
-    <string name="pb_reader_photo_removed_from_album">Esta foto ha sido eliminada del álbum</string>
+    <string name="pb_reader_photo_removed_from_album">Esta foto no está disponible en este álbum</string>
     <string name="pb_reader_no_other_photos">No hay otras fotos en este álbum</string>
     <string name="pb_reader_last_album">"Ya estás en el último álbum"</string>
     <string name="pb_reader_first_album">"Ya estás en el primer álbum"</string>
@@ -68,7 +68,7 @@
     <string name="pb_reader_display">"Vista"</string>
     <string name="pb_reader_display_and_rotate">"Visualización y rotación"</string>
     <string name="pb_reader_switch_grid">Cambiar a la cuadrícula de miniaturas</string>
-    <string name="pb_reader_switch_list">Cambiar a la lista de archivos</string>
+    <string name="pb_reader_switch_list">Cambiar a la lista de fotos</string>
     <string name="pb_reader_photo_list">Lista de fotos</string>
     <string name="pb_reader_reading_index">"Leyendo el índice…"</string>
     <string name="pb_reader_status_summary">"%1$s · %2$s"</string>

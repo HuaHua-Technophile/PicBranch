@@ -53,7 +53,7 @@ public final class InlineChoice {
             option.setId(ids[i]);
             option.setText(labels[i]);
             if(singleRow)option.setSingleLine(true);
-            if(title!=null)option.setContentDescription(title+" · "+labels[i]);
+            if(title!=null)option.setContentDescription(AppLanguage.text(R.string.pb_settings_control_desc,title,labels[i]));
             int horizontal=UiSpacing.pxFor(context,6),vertical=UiSpacing.pxFor(context,5);
             option.setPadding(horizontal,vertical,horizontal,vertical);
             if(previews!=null){

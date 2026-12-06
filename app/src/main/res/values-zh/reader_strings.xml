@@ -21,7 +21,7 @@
     <string name="pb_reader_caption_preview">"预览　%1$s"</string>
     <string name="pb_reader_sample_folder">"旅行"</string>
     <string name="pb_reader_sample_file">"照片.jpg"</string>
-    <string name="pb_reader_photo_removed_from_album">"这张图片已移出画册"</string>
+    <string name="pb_reader_photo_removed_from_album">当前无法在画册中打开这张图片</string>
     <string name="pb_reader_no_other_photos">"画册中没有其他图片"</string>
     <string name="pb_reader_last_album">"已是最后一个相册"</string>
     <string name="pb_reader_first_album">"已是第一个相册"</string>
@@ -68,7 +68,7 @@
     <string name="pb_reader_display">"显示"</string>
     <string name="pb_reader_display_and_rotate">"显示与旋转"</string>
     <string name="pb_reader_switch_grid">"切换为缩略图网格"</string>
-    <string name="pb_reader_switch_list">"切换为文件列表"</string>
+    <string name="pb_reader_switch_list">切换为图片列表</string>
     <string name="pb_reader_photo_list">"图片列表"</string>
     <string name="pb_reader_reading_index">"读取索引中"</string>
     <string name="pb_reader_status_summary">"%1$s  ·  %2$s"</string>

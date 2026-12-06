@@ -24,7 +24,7 @@
     <string name="pb_source_delete_permissions">Impossible de supprimer cet élément. Vérifiez le fichier et ses autorisations.</string>
     <string name="pb_source_delete_provider">Le fournisseur de fichiers n\'a pas supprimé cet élément.</string>
     <string name="pb_source_provider_denied">Le fournisseur de fichiers n\'autorise pas cette opération.</string>
-    <string name="pb_source_root_rename">Renommez le dossier source de son parent.</string>
+    <string name="pb_source_root_rename">Ouvrez le dossier parent pour renommer ce dossier source.</string>
     <string name="pb_source_rename_provider">Le fournisseur de fichiers n\'a pas renommé cet élément.</string>
     <string name="pb_source_rename_permissions">Impossible de renommer l\'élément. Vérifiez le nom et ses autorisations.</string>
     <string name="pb_source_address_invalid">Entrez un nom d\'hôte, de port et de partage valide.</string>
@@ -51,7 +51,7 @@
     <string name="pb_source_photo_not_renamed">Android n\'a pas renommé la photo.</string>
     <string name="pb_source_photo_write_permission">Une autorisation est requise pour modifier la photo.</string>
     <string name="pb_source_photo_name_rejected">Android a rejeté le nouveau nom de fichier.</string>
-    <string name="pb_source_smb_reopen">Le partage a été déconnecté. Ouvrez-le à nouveau.</string>
+    <string name="pb_source_smb_reopen">Le partage a été déconnecté. Rouvrez-le.</string>
     <string name="pb_source_smb_status">La requête SMB a échoué (0x%1$s).</string>
     <string name="pb_source_smb_read">Impossible de lire le partage SMB. Vérifiez le réseau et ouvrez-le à nouveau.</string>
     <string name="pb_source_smb_link_delete">Ce dossier est un lien de partage et ne peut pas être supprimé en toute sécurité.</string>
