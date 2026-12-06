@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/ru/"><img src="docs/media/l10n/ru/banner.webp?v=2.12.3-atlas11" width="1200" alt="Баннер PicBranch 2.12.3 с просмотром вложенных папок и фотографий"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/ru/"><img src="docs/media/l10n/ru/banner.webp?v=2.12.4" width="1200" alt="Баннер PicBranch 2.12.4 с просмотром вложенных папок и фотографий"></a>
 </p>
 
 <p align="center">
@@ -22,13 +22,13 @@
 ## 🧭 Просмотр вложенных папок
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.12.3-atlas11"><img src="docs/media/earth-atlas-tree.webp?v=2.12.3-atlas11" width="620" alt="В альбоме Earth Atlas 11 фотографий в четырёх папках верхнего уровня. В 01 Lakes папка Channels находится внутри Wetlands. Папка Glaciers находится в 03 Mountains."></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.12.4"><img src="docs/media/earth-atlas-tree.webp?v=2.12.4" width="620" alt="В альбоме Earth Atlas 11 фотографий в четырёх папках верхнего уровня. В 01 Lakes папка Channels находится внутри Wetlands. Папка Glaciers находится в 03 Mountains."></a>
 </p>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/folders.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/ru/folders.webp?v=2.12.3-atlas11" width="31%" alt="Просмотр по папкам в корне Earth Atlas, где показаны четыре подпапки"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/ru/explorer.webp?v=2.12.3-atlas11" width="31%" alt="Просмотр 11 фотографий из корня Earth Atlas с указанием их исходных папок"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/subtree.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/ru/subtree.webp?v=2.12.3-atlas11" width="31%" alt="Просмотр четырёх фотографий из 01 Lakes, включая снимки из Wetlands и вложенной папки Channels"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/folders.webp?v=2.12.4"><img src="docs/media/l10n/ru/folders.webp?v=2.12.4" width="31%" alt="Просмотр по папкам в корне Earth Atlas, где показаны четыре подпапки"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer.webp?v=2.12.4"><img src="docs/media/l10n/ru/explorer.webp?v=2.12.4" width="31%" alt="Просмотр 11 фотографий из корня Earth Atlas с указанием их исходных папок"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/subtree.webp?v=2.12.4"><img src="docs/media/l10n/ru/subtree.webp?v=2.12.4" width="31%" alt="Просмотр четырёх фотографий из 01 Lakes, включая снимки из Wetlands и вложенной папки Channels"></a>
 </p>
 
 <p align="center">Папки · Корень (11) · 01 Lakes и подпапки (4)</p>
@@ -44,14 +44,14 @@
 ## 📱 Снимки экрана с телефона
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/library.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/ru/library.webp?v=2.12.3-atlas11" width="30%" alt="Экран пользовательских альбомов"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/ru/reader.webp?v=2.12.3-atlas11" width="30%" alt="Иммерсивный просмотр 01 Lakes/Wetlands/Channels/11 Sundarbans.webp, снимок 11 из 11"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/settings.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/ru/settings.webp?v=2.12.3-atlas11" width="30%" alt="Настройки подробного вида файлового менеджера с плотностью списка и предпросмотром"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/library.webp?v=2.12.4"><img src="docs/media/l10n/ru/library.webp?v=2.12.4" width="30%" alt="Экран пользовательских альбомов"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader.webp?v=2.12.4"><img src="docs/media/l10n/ru/reader.webp?v=2.12.4" width="30%" alt="Иммерсивный просмотр 01 Lakes/Wetlands/Channels/11 Sundarbans.webp, снимок 11 из 11"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/settings.webp?v=2.12.4"><img src="docs/media/l10n/ru/settings.webp?v=2.12.4" width="30%" alt="Настройки подробного вида файлового менеджера с плотностью списка и предпросмотром"></a>
 </p>
 
 <p align="center">Пользовательские альбомы · Просмотр · Настройки</p>
 
-PicBranch 2.12.3 на Redmi K80 Pro со светлой темой. Нажмите на снимок, чтобы открыть оригинал (1440 × 3200). [Структура и источники фотографий демонстрационного альбома](docs/demo-album.md) · [Снимок списка с подробностями](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer-details.webp?v=2.12.3-atlas11)
+PicBranch 2.12.4 на Redmi K80 Pro со светлой темой. Нажмите на снимок, чтобы открыть оригинал (1440 × 3200). [Структура и источники фотографий демонстрационного альбома](docs/demo-album.md) · [Снимок списка с подробностями](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer-details.webp?v=2.12.4)
 
 ## 🗂️ Альбомы и источники фотографий
 
@@ -91,10 +91,10 @@ PicBranch 2.12.3 на Redmi K80 Pro со светлой темой. Нажмит
 Требуется Android 8.0 или новее. Скачайте APK и соответствующий файл `.sha256`, сравните контрольную сумму SHA‑256 и установите приложение. Стабильная версия обновляется поверх установленной, а у тестовой версии отдельные настройки и история просмотра. При удалении фотографии из PicBranch удаляется исходный файл в месте хранения.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.12.3.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.12.4.apk
 ```
 
-[Открыть стабильную версию 2.12.3](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.12.3)
+[Открыть стабильную версию 2.12.4](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.12.4)
 
 ## 🧪 Тестовая версия и материалы проекта
 

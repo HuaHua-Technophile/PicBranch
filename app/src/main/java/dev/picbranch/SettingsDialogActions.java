@@ -5,6 +5,7 @@ import android.content.Context;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.Space;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -12,17 +13,21 @@ import java.util.List;
 final class SettingsDialogActions extends ViewGroup {
     private final Button reset;
     private final List<Button> actions;
-    private final int gap;
+    private final int horizontalGap,rowGap;
     private int actionsWidth,actionsHeight,minimumHeight;
     private boolean separateReset;
 
     static void apply(Context context,AlertDialog dialog){
         UiSpacing spacing=UiSpacing.get(context);
-        int titleId=dialog.getContext().getResources().getIdentifier("title_template","id","android");
-        View title=titleId==0?null:dialog.findViewById(titleId);
+        View title=frameworkView(dialog,"title_template");
         if(title!=null){
-            title.setPaddingRelative(title.getPaddingStart(),spacing.px(context,12),
-                    title.getPaddingEnd(),spacing.px(context,3));
+            title.setPaddingRelative(title.getPaddingStart(),spacing.px(context,6),
+                    title.getPaddingEnd(),spacing.px(context,2));
+        }
+        if(frameworkView(dialog,"titleDividerNoCustom") instanceof Space divider && divider.getVisibility()==VISIBLE){
+            ViewGroup.LayoutParams params=divider.getLayoutParams();
+            params.height=spacing.px(context,3);
+            divider.setLayoutParams(params);
         }
 
         Button reset=shown(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
@@ -54,8 +59,11 @@ final class SettingsDialogActions extends ViewGroup {
         super(context);
         this.reset=reset;
         this.actions=actions;
-        gap=spacing.px(context,4);
-        int side=spacing.px(context,8),vertical=spacing.px(context,2);
+        horizontalGap=spacing.px(context,4);
+        // The 48 dp touch targets provide the vertical space in the denser presets.
+        boolean roomy=spacing==UiSpacing.ROOMY;
+        rowGap=roomy?horizontalGap:0;
+        int side=spacing.px(context,8),vertical=roomy?spacing.px(context,2):0;
         setPaddingRelative(side,vertical,side,vertical);
         if(reset!=null)addAction(reset,spacing);
         for(Button action:actions)addAction(action,spacing);
@@ -80,7 +88,7 @@ final class SettingsDialogActions extends ViewGroup {
         int available=Math.max(0,width-getPaddingLeft()-getPaddingRight());
         measureActions(available,MeasureSpec.AT_MOST);
         if(actionsWidth>available && actions.size()>1){
-            int share=Math.max(0,(available-gap*(actions.size()-1))/actions.size());
+            int share=Math.max(0,(available-horizontalGap*(actions.size()-1))/actions.size());
             measureActions(share,MeasureSpec.EXACTLY);
         }
         int resetHeight=0;
@@ -88,15 +96,15 @@ final class SettingsDialogActions extends ViewGroup {
         if(reset!=null){
             measureButton(reset,available,MeasureSpec.AT_MOST);
             resetHeight=reset.getMeasuredHeight();
-            separateReset=!actions.isEmpty() && reset.getMeasuredWidth()+gap+actionsWidth>available;
+            separateReset=!actions.isEmpty() && reset.getMeasuredWidth()+horizontalGap+actionsWidth>available;
         }
         minimumHeight=getPaddingTop()+getPaddingBottom()+(separateReset
-                ?resetHeight+gap+actionsHeight:Math.max(resetHeight,actionsHeight));
+                ?resetHeight+rowGap+actionsHeight:Math.max(resetHeight,actionsHeight));
         setMeasuredDimension(resolveSize(width,widthSpec),resolveSize(minimumHeight,heightSpec));
     }
 
     private void measureActions(int width,int mode){
-        actionsWidth=gap*Math.max(0,actions.size()-1);
+        actionsWidth=horizontalGap*Math.max(0,actions.size()-1);
         actionsHeight=0;
         for(Button action:actions){
             measureButton(action,width,mode);
@@ -120,14 +128,14 @@ final class SettingsDialogActions extends ViewGroup {
             height=Math.max(resetHeight,actionsHeight);
             layoutButton(reset,getPaddingStart(),y+(separateReset?0:(height-resetHeight)/2));
             if(separateReset){
-                y+=resetHeight+gap;
+                y+=resetHeight+rowGap;
                 height=actionsHeight;
             }
         }
         int x=getWidth()-getPaddingEnd()-actionsWidth;
         for(Button action:actions){
             layoutButton(action,x,y+(height-action.getMeasuredHeight())/2);
-            x+=action.getMeasuredWidth()+gap;
+            x+=action.getMeasuredWidth()+horizontalGap;
         }
     }
 
@@ -138,4 +146,9 @@ final class SettingsDialogActions extends ViewGroup {
     }
 
     private static Button shown(Button value){return value!=null && value.getVisibility()==View.VISIBLE?value:null;}
+
+    private static View frameworkView(AlertDialog dialog,String name){
+        int id=dialog.getContext().getResources().getIdentifier(name,"id","android");
+        return id==0?null:dialog.findViewById(id);
+    }
 }

@@ -536,7 +536,7 @@ final class SettingsPanel extends ScrollView {
         activeDialog=dialog;
         dialog.setOnDismissListener(current->{if(activeDialog==dialog)activeDialog=null;});
         dialog.show();
-        Appearance.styleDialog(host,dialog);
+        Appearance.styleSettingsDialog(host,dialog);
     }
     private void addBackground() {
         LinearLayout card=inlineCard(INLINE_CARD_VERTICAL_INSET_DP);

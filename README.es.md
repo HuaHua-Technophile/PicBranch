@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/es/"><img src="docs/media/l10n/es/banner.webp?v=2.12.3-atlas11" width="1200" alt="Banner de PicBranch 2.12.3 con el recorrido de carpetas y el visor de fotos"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/es/"><img src="docs/media/l10n/es/banner.webp?v=2.12.4" width="1200" alt="Banner de PicBranch 2.12.4 con el recorrido de carpetas y el visor de fotos"></a>
 </p>
 
 <p align="center">
@@ -25,13 +25,13 @@
 ## 🧭 Recorre el álbum Earth Atlas
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.12.3-atlas11"><img src="docs/media/earth-atlas-tree.webp?v=2.12.3-atlas11" width="620" alt="Árbol de Earth Atlas con 11 fotos en cuatro carpetas principales. Channels está dentro de Wetlands, en 01 Lakes. Glaciers está dentro de 03 Mountains."></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.12.4"><img src="docs/media/earth-atlas-tree.webp?v=2.12.4" width="620" alt="Árbol de Earth Atlas con 11 fotos en cuatro carpetas principales. Channels está dentro de Wetlands, en 01 Lakes. Glaciers está dentro de 03 Mountains."></a>
 </p>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/folders.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/es/folders.webp?v=2.12.3-atlas11" width="31%" alt="Vista por carpetas en la raíz de Earth Atlas con sus cuatro subcarpetas"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/explorer.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/es/explorer.webp?v=2.12.3-atlas11" width="31%" alt="Recorrido desde la raíz de Earth Atlas con 11 fotos y sus carpetas de origen"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/subtree.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/es/subtree.webp?v=2.12.3-atlas11" width="31%" alt="Recorrido desde 01 Lakes con cuatro fotos, incluidas las de Wetlands y su subcarpeta Channels"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/folders.webp?v=2.12.4"><img src="docs/media/l10n/es/folders.webp?v=2.12.4" width="31%" alt="Vista por carpetas en la raíz de Earth Atlas con sus cuatro subcarpetas"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/explorer.webp?v=2.12.4"><img src="docs/media/l10n/es/explorer.webp?v=2.12.4" width="31%" alt="Recorrido desde la raíz de Earth Atlas con 11 fotos y sus carpetas de origen"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/subtree.webp?v=2.12.4"><img src="docs/media/l10n/es/subtree.webp?v=2.12.4" width="31%" alt="Recorrido desde 01 Lakes con cuatro fotos, incluidas las de Wetlands y su subcarpeta Channels"></a>
 </p>
 
 <p align="center">Carpetas · Raíz (11) · Subárbol de 01 Lakes (4)</p>
@@ -47,14 +47,14 @@ Añade Earth Atlas con el botón + de Álbumes personalizados y ordena por nombr
 ## 📱 Capturas de pantalla en español
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/library.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/es/library.webp?v=2.12.3-atlas11" width="30%" alt="Pantalla de álbumes personalizados"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/reader.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/es/reader.webp?v=2.12.3-atlas11" width="30%" alt="Visor inmersivo con la ruta 01 Lakes/Wetlands/Channels/11 Sundarbans.webp y la posición 11 de 11"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/settings.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/es/settings.webp?v=2.12.3-atlas11" width="30%" alt="Ajustes de la vista detallada del explorador, con densidad de lista y vista previa"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/library.webp?v=2.12.4"><img src="docs/media/l10n/es/library.webp?v=2.12.4" width="30%" alt="Pantalla de álbumes personalizados"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/reader.webp?v=2.12.4"><img src="docs/media/l10n/es/reader.webp?v=2.12.4" width="30%" alt="Visor inmersivo con la ruta 01 Lakes/Wetlands/Channels/11 Sundarbans.webp y la posición 11 de 11"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/settings.webp?v=2.12.4"><img src="docs/media/l10n/es/settings.webp?v=2.12.4" width="30%" alt="Ajustes de la vista detallada del explorador, con densidad de lista y vista previa"></a>
 </p>
 
 <p align="center">Álbumes personalizados · Visor · Configuración</p>
 
-PicBranch 2.12.3 en un Redmi K80 Pro con tema claro. Pulsa una captura para abrir el original (1440 × 3200). [Carpetas e imágenes del álbum de ejemplo](docs/demo-album.md) · [Captura de la vista Detalles](https://huahua-technophile.github.io/PicBranch/media/l10n/es/explorer-details.webp?v=2.12.3-atlas11)
+PicBranch 2.12.4 en un Redmi K80 Pro con tema claro. Pulsa una captura para abrir el original (1440 × 3200). [Carpetas e imágenes del álbum de ejemplo](docs/demo-album.md) · [Captura de la vista Detalles](https://huahua-technophile.github.io/PicBranch/media/l10n/es/explorer-details.webp?v=2.12.4)
 
 <a name="browsing-settings"></a>
 
@@ -97,10 +97,10 @@ En **Lectura y navegación**, elige una plantilla con la ruta y oculta las herra
 
 ## 📦 Instalación y verificación
 
-Requiere Android 8.0 o posterior. Descarga el APK y su archivo `.sha256` de la misma página. Comprueba la suma SHA-256 antes de instalar. La versión estable 2.12.3 conserva el certificado de firma para actualizar una instalación estable anterior. La versión de prueba y la estable pueden coexistir y guardan por separado la configuración y el historial. [Novedades 2.12.3 (chino e inglés)](docs/release-2.12.3.md)
+Requiere Android 8.0 o posterior. Descarga el APK y su archivo `.sha256` de la misma página. Comprueba la suma SHA-256 antes de instalar. La versión estable 2.12.4 conserva el certificado de firma para actualizar una instalación estable anterior. La versión de prueba y la estable pueden coexistir y guardan por separado la configuración y el historial. [Novedades 2.12.4 (chino e inglés)](docs/release-2.12.4.md)
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.12.3.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.12.4.apk
 ```
 
 ### 🛠️ Compilación desde el código fuente

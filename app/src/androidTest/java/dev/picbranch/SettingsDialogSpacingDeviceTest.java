@@ -14,6 +14,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.ScrollView;
+import android.widget.Space;
 import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -62,6 +63,8 @@ public final class SettingsDialogSpacingDeviceTest {
                         assertActionsUnclipped(shown);
                         assertTrue(sameRow(shown.reset,shown.cancel));
                         assertTrue(sameRow(shown.cancel,shown.confirm));
+                        assertTitlePadding(shown.dialog,spacing);
+                        assertFooterSpacing(shown,spacing==UiSpacing.ROOMY?spacing.px(host,2):0);
                         View footer=(View)shown.confirm.getParent();
                         if(spacing==UiSpacing.STANDARD)standardPadding[0]=footer.getPaddingStart();
                         else assertTrue("宽松档增大外边距",footer.getPaddingStart()>standardPadding[0]);
@@ -74,16 +77,24 @@ public final class SettingsDialogSpacingDeviceTest {
                 }finally{screen.onActivity(host->fixture[0].dialog.dismiss());}
             }
 
-            screen.onActivity(host->fixture[0]=dialog(host,215,"Restaurer les paramètres par défaut",
-                    "Annuler les modifications","Appliquer les modifications"));
+            screen.onActivity(host->{
+                UiSpacing.set(host,UiSpacing.STANDARD);
+                DialogFixture narrow=dialog(host,215,"Rétablir les valeurs par défaut",
+                        "Annuler les modifications","Appliquer les modifications");
+                for(Button button:new Button[]{narrow.reset,narrow.cancel,narrow.confirm})button.setTextSize(20);
+                fixture[0]=narrow;
+            });
             try{
                 await(screen,host->ready(fixture[0]));
                 screen.onActivity(host->{
                     DialogFixture shown=fixture[0];
                     assertActionsUnclipped(shown);
-                    assertTrue("窄窗的恢复键先独占一行",bounds(shown.reset).bottom<=bounds(shown.cancel).top);
+                    assertEquals("标准间距的两行之间无需再留空",bounds(shown.reset).bottom,
+                            Math.min(bounds(shown.cancel).top,bounds(shown.confirm).top));
                     assertTrue(sameRow(shown.cancel,shown.confirm));
                     assertTrue(shown.cancel.getLineCount()>1 || shown.confirm.getLineCount()>1);
+                    assertTitlePadding(shown.dialog,UiSpacing.STANDARD);
+                    assertFooterSpacing(shown,0);
                     assertTrue(shown.body.canScrollVertically(1));
                     shown.body.scrollTo(0,shown.body.getChildAt(0).getHeight());
                 });
@@ -96,6 +107,28 @@ public final class SettingsDialogSpacingDeviceTest {
                 });
                 await(screen,host->fixture[0].calls[1]==1 && !fixture[0].dialog.isShowing());
             }finally{screen.onActivity(host->fixture[0].dialog.dismiss());}
+        }
+    }
+
+    @Test public void nativeChoiceUsesTheCompactSettingsTitleAndDivider()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            AlertDialog[] shown={null};
+            screen.onActivity(host->{
+                shown[0]=DialogChoice.create(host,"Options",new String[]{"First","Second"},0,0,ignored->{},null);
+                DialogChoice.show(host,shown[0]);
+            });
+            try{
+                await(screen,host->shown[0].getListView().isLaidOut()
+                        && shown[0].getListView().hasWindowFocus());
+                screen.onActivity(host->{
+                    assertTitlePadding(shown[0],UiSpacing.STANDARD);
+                    View divider=frameworkView(shown[0],"titleDividerNoCustom");
+                    assertTrue(divider instanceof Space && divider.getVisibility()==View.VISIBLE);
+                    assertEquals(dp(divider,3),divider.getHeight());
+                    assertEquals(2,shown[0].getListView().getCount());
+                });
+            }finally{screen.onActivity(host->shown[0].dismiss());}
         }
     }
 
@@ -171,6 +204,26 @@ public final class SettingsDialogSpacingDeviceTest {
     private static boolean ready(DialogFixture fixture){
         return fixture.dialog.isShowing() && fixture.body.isLaidOut() && fixture.confirm.hasWindowFocus()
                 && fixture.confirm.getLayout()!=null && !fixture.confirm.isLayoutRequested();
+    }
+
+    private static void assertTitlePadding(AlertDialog dialog,UiSpacing spacing){
+        View title=frameworkView(dialog,"title_template");
+        assertNotNull(title);
+        assertEquals(spacing.px(title.getContext(),6),title.getPaddingTop());
+        assertEquals(spacing.px(title.getContext(),2),title.getPaddingBottom());
+        assertTrue(entirelyVisible(title));
+    }
+
+    private static void assertFooterSpacing(DialogFixture fixture,int outerPadding){
+        Rect footer=bounds((View)fixture.confirm.getParent());
+        Rect reset=bounds(fixture.reset),cancel=bounds(fixture.cancel),confirm=bounds(fixture.confirm);
+        assertEquals(outerPadding,Math.min(reset.top,Math.min(cancel.top,confirm.top))-footer.top);
+        assertEquals(outerPadding,footer.bottom-Math.max(reset.bottom,Math.max(cancel.bottom,confirm.bottom)));
+    }
+
+    private static View frameworkView(AlertDialog dialog,String name){
+        int id=dialog.getContext().getResources().getIdentifier(name,"id","android");
+        return id==0?null:dialog.findViewById(id);
     }
 
     private static void assertActionsUnclipped(DialogFixture fixture){
