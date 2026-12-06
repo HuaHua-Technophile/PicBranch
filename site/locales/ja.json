@@ -1,7 +1,6 @@
 {
   "title": "PicBranch | フォルダーやNASを閲覧できるAndroid写真ビューアー",
   "description": "Androidのアルバム、ローカルフォルダー、SMB 2/3共有を閲覧できます。フォルダーを順に開くことも、下の階層にある写真をまとめて見ることもできます。",
-  "social_alt": "Earth Atlasの地球写真を3枚重ねたPicBranchのイメージ",
   "skip": "本文へ移動",
   "project_navigation": "プロジェクトのナビゲーション",
   "browse_nav": "閲覧方法",

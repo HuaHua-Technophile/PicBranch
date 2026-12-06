@@ -26,7 +26,9 @@ LOCALES = {
     "ru": ("ru", "ru_RU", "Русский"),
 }
 SCREENS = ("library", "explorer", "reader", "settings", "language")
-BANNER = "media/readme-banner.webp"
+COVER = "media/cover.jpg"
+COVER_WIDTH = 1084
+COVER_HEIGHT = 887
 
 
 def locale_path(locale):
@@ -71,6 +73,7 @@ def figure(locale, base, screen, labels):
 def render_page(template, locale, copy, version, style_revision):
     lang, open_graph_locale, _ = LOCALES[locale]
     canonical = SITE_URL + locale_path(locale)
+    cover_url = SITE_URL + COVER
     readme = "README.md" if locale == "zh" else f"README.{locale}.md"
     base = "" if locale == "zh" else "../"
     labels = copy["figures"]
@@ -83,7 +86,10 @@ def render_page(template, locale, copy, version, style_revision):
         "alternates": alternate_links(),
         "locale_options": language_nav(locale),
         "open_graph_locale": open_graph_locale,
-        "site_url": SITE_URL,
+        "cover_src": base + COVER,
+        "cover_url": cover_url,
+        "cover_width": COVER_WIDTH,
+        "cover_height": COVER_HEIGHT,
         "repository": REPOSITORY,
         "readme_url": f"{REPOSITORY}/blob/main/{readme}",
         "preview_url": PREVIEW_URL,
@@ -102,7 +108,7 @@ def render_page(template, locale, copy, version, style_revision):
             "softwareVersion": version,
             "inLanguage": [tag for tag, _, _ in LOCALES.values()],
             "url": canonical,
-            "image": SITE_URL + BANNER,
+            "image": cover_url,
             "screenshot": [SITE_URL + screenshot_path(locale, screen) for screen in SCREENS],
             "downloadUrl": PREVIEW_URL,
             "offers": {"@type": "Offer", "price": 0, "priceCurrency": "USD"},
@@ -123,8 +129,8 @@ def build(output):
             file = media / "l10n" / locale / f"{screen}.webp"
             if not file.is_file():
                 raise SystemExit(f"Missing localized screenshot: {file.relative_to(PROJECT_DIR)}")
-    if not (PROJECT_DIR / "docs" / BANNER).is_file():
-        raise SystemExit(f"Missing social banner: docs/{BANNER}")
+    if not (PROJECT_DIR / "docs" / COVER).is_file():
+        raise SystemExit(f"Missing project cover: docs/{COVER}")
 
     app_locales = ElementTree.parse(PROJECT_DIR / "app/src/main/res/xml/locales_config.xml")
     app_tags = {locale.attrib["{http://schemas.android.com/apk/res/android}name"] for locale in app_locales.findall("locale")}
