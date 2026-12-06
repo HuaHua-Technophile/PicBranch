@@ -62,7 +62,8 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
     private static final int HEADER=0, FIELD=1, WITH_SUPPLEMENT=2, WITH_TITLE_LINES=4;
     static final String TITLE_LINES_LABEL="缩略图名称行数";
     private final Activity host;
-    private final View header;
+    private final LinearLayout header;
+    private View leading;
     private final List<F> order;
     private final Function<F,FieldText> text;
     private final Function<F,Supplement> supplement;
@@ -80,7 +81,9 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
                         Consumer<List<F>> onReorder,int pad){
         super(host);
         this.host=host;
-        this.header=header;
+        this.header=new LinearLayout(host);
+        this.header.setOrientation(LinearLayout.VERTICAL);
+        this.header.addView(header,new LinearLayout.LayoutParams(-1,-2));
         this.order=new ArrayList<>(order);
         this.text=text;
         this.supplement=supplement;
@@ -92,7 +95,7 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
         setPadding(pad,0,pad,pad/2);
         setClipToPadding(false);
         setFocusableInTouchMode(true);
-        header.setLayoutParams(new LayoutParams(-1,-2));
+        this.header.setLayoutParams(new LayoutParams(-1,-2));
         rows=new Adapter<>(){
             @Override public int getItemCount(){return 1+DisplayFieldOptions.this.order.size();}
             @Override public int getItemViewType(int index){
@@ -103,7 +106,7 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
             }
             @Override public long getItemId(int index){return index==0?Long.MAX_VALUE:fieldAt(index).ordinal();}
             @Override public ViewHolder onCreateViewHolder(ViewGroup parent,int type){
-                if(type==HEADER)return new ViewHolder(header){};
+                if(type==HEADER)return new ViewHolder(DisplayFieldOptions.this.header){};
                 FieldRow row=new FieldRow(DisplayFieldOptions.this.host,(type&WITH_SUPPLEMENT)!=0,
                         (type&WITH_TITLE_LINES)!=0?titleLines:null);
                 row.handle.setOnLongClickListener(v->{drag.startDrag(row);return true;});
@@ -166,6 +169,15 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
     }
 
     private F fieldAt(int position){return order.get(position-1);}
+
+    void leadingContent(View view){
+        if(leading!=null)header.removeView(leading);
+        leading=view;
+        if(view!=null){
+            header.addView(view,0,new LinearLayout.LayoutParams(-1,-2));
+            UiFonts.styleInserted(view);
+        }
+    }
 
     int settingPosition(String label){
         if(SettingsDestination.find(header,label)!=null)return 0;

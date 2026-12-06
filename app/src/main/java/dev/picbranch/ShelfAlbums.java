@@ -366,6 +366,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             if(!order.equals(appliedOrder)){
                 fields.removeAllViews();
                 for(HomeField field:order)fields.addView(fieldView(field));
+                UiFonts.styleInserted(fields);
                 appliedOrder=order;
             }
             bindText(title,showName?a.title():null);

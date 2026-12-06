@@ -1,6 +1,7 @@
 package dev.picbranch;
 
 import android.content.Context;
+import android.os.Parcelable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -13,16 +14,23 @@ import java.util.function.IntConsumer;
 /** Keeps the mode buttons and their live sample above the scrollable settings. */
 final class DisplayModePanel extends LinearLayout {
     private final FrameLayout sample,controls;
-    private final boolean compact;
+    private final LinearLayout header;
+    private final RadioGroup modes;
+    private final boolean compact,shortWindow;
+    private final int minimumPinnedHeight;
+    private DisplayFieldOptions<?> fields;
+    private boolean editingHeader,scrollingHeader;
 
     DisplayModePanel(Context context,boolean grid,Consumer<Boolean> onMode){
         super(context);
         setOrientation(VERTICAL);
         var configuration=context.getResources().getConfiguration();
         compact=configuration.screenHeightDp<490;
+        shortWindow=configuration.screenHeightDp>0 && configuration.screenHeightDp<370;
+        minimumPinnedHeight=Math.round(250*getResources().getDisplayMetrics().density);
         boolean sideBySide=compact&&configuration.screenWidthDp>=420;
         UiSpacing spacing=UiSpacing.get(context);
-        LinearLayout header=new LinearLayout(context);
+        header=new LinearLayout(context);
         header.setOrientation(sideBySide?HORIZONTAL:VERTICAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
         int side=spacing.px(context,DisplayChoiceRow.HORIZONTAL_INSET_DP);
@@ -32,8 +40,8 @@ final class DisplayModePanel extends LinearLayout {
         choices.setOrientation(VERTICAL);
         header.addView(choices,new LayoutParams(sideBySide?0:-1,-2,sideBySide?1:0));
         choices.setPaddingRelative(side,0,sideBySide?0:side,spacing.px(context,4));
-        RadioGroup modes=DisplayChoiceRow.add(choices,new String[]{"缩略图","详细信息"},grid?0:1,null,
-                i->onMode.accept(i==0),true);
+        modes=DisplayChoiceRow.add(choices,new String[]{"缩略图","详细信息"},grid?0:1,null,
+                i->{if(!editingHeader)onMode.accept(i==0);},true);
         SettingsIcons.centeredAction((TextView)modes.getChildAt(0),R.drawable.ic_home_grid);
         SettingsIcons.centeredAction((TextView)modes.getChildAt(1),R.drawable.ic_home_list);
         sample=new FrameLayout(context);
@@ -49,14 +57,46 @@ final class DisplayModePanel extends LinearLayout {
 
     boolean compact(){return compact;}
 
+    void selectGrid(boolean grid){
+        editingHeader=true;
+        try{modes.check(modes.getChildAt(grid?0:1).getId());}
+        finally{editingHeader=false;}
+    }
+
+    @Override protected void onMeasure(int widthSpec,int heightSpec){
+        boolean tight=shortWindow || MeasureSpec.getMode(heightSpec)!=MeasureSpec.UNSPECIFIED
+                && MeasureSpec.getSize(heightSpec)<minimumPinnedHeight;
+        if(fields!=null && tight!=scrollingHeader){
+            scrollingHeader=tight;
+            if(tight){
+                removeView(header);
+                fields.leadingContent(header);
+            }else{
+                fields.leadingContent(null);
+                addView(header,0,new LayoutParams(-1,-2));
+            }
+        }
+        super.onMeasure(widthSpec,heightSpec);
+    }
+
     void showSample(View view){
         sample.removeAllViews();
         sample.addView(view,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER_HORIZONTAL));
+        UiFonts.styleInserted(view);
     }
 
-    void showControls(View view){
+    void showControls(DisplayFieldOptions<?> view){
+        if(scrollingHeader)fields.leadingContent(null);
         controls.removeAllViews();
+        fields=view;
+        if(scrollingHeader)fields.leadingContent(header);
         controls.addView(view,-1,-1);
+    }
+
+    Parcelable saveScroll(){return fields.getLayoutManager().onSaveInstanceState();}
+
+    void restoreScroll(Parcelable state){
+        if(state!=null)fields.getLayoutManager().onRestoreInstanceState(state);
     }
 
     static void typography(LinearLayout body,DisplayFonts.Size fonts,IntConsumer title,IntConsumer detail){

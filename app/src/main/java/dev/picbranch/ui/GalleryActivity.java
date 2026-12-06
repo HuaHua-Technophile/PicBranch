@@ -59,6 +59,7 @@ import dev.picbranch.ReadingProgress;
 import dev.picbranch.render.RenderOptions;
 import dev.picbranch.render.RenderSettings;
 import dev.picbranch.core.Entry;
+import dev.picbranch.ui.ReaderLocator.Anchor;
 import java.io.IOException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -75,6 +76,7 @@ public final class GalleryActivity extends BranchActivity {
     private RequestManager images;
     private final Runnable changes = this::update;
     private final ExecutorService lookups = Executors.newSingleThreadExecutor();
+    private ReaderLocator locator;
     private GridLayoutManager layout;
     private RecyclerView grid;
     private ViewPager2 pager;
@@ -147,7 +149,6 @@ public final class GalleryActivity extends BranchActivity {
     private String appliedOrientation, fitMode;
     private String requestedId;
     private long lastOpenLookup=-1;
-    private boolean openLookup;
     private int requestedPosition=-1;
     private ProgressBar progress;
     private GlassPane topChrome;
@@ -159,9 +160,8 @@ public final class GalleryActivity extends BranchActivity {
     private FrameLayout panel;
     private boolean viewer, destroyed;
     private boolean fromExplorer;
-    private int resolveVersion, userSelection;
-    private Saved waiting;
-    private Saved returnedPhoto;
+    private Anchor waiting;
+    private Anchor returnedPhoto;
     private String zoomId;
     private float[] savedZoom;
 
@@ -242,10 +242,10 @@ public final class GalleryActivity extends BranchActivity {
         }
         PhotoRequests.install(this);
         images = Glide.with(this);
-        rows=new PageWindow((offset,limit,signal)->ordered
-                ?catalog.browsePhotos(key,browseParent,browseDirect,browseOrder,browseDescending,offset,limit,signal)
-                :catalog.page(key,offset,limit,signal),this::pageLoaded,this::scheduleImageFeedback);
-        waiting = saved == null ? null : new Saved(saved);
+        rows=new PageWindow((offset,limit,signal)->catalog.readerPage(key,browseParent,browseDirect,
+                ordered?browseOrder:null,browseDescending,offset,limit,signal),this::pageLoaded,this::scheduleImageFeedback);
+        locator=new ReaderLocator(lookups,this::runOnUiThread,this::restorePosition);
+        waiting = saved == null ? null : new Anchor(saved);
         viewer = waiting != null && waiting.viewer;
         if (saved != null) { zoomId = saved.getString("zoomId"); savedZoom = saved.getFloatArray("zoom"); }
         build();
@@ -310,7 +310,7 @@ public final class GalleryActivity extends BranchActivity {
     private void applyPreferences() {
         boolean nextList="list".equals(prefs.grid());
         if (nextList!=listMode) {
-            Saved anchor=returnedPhoto!=null?returnedPhoto:waiting==null?capture():waiting;
+            Anchor anchor=returnedPhoto!=null?returnedPhoto:waiting==null?capture():waiting;
             listMode=nextList;
             layout.setSpanCount(columns());
             tiles.notifyDataSetChanged();
@@ -668,7 +668,9 @@ public final class GalleryActivity extends BranchActivity {
         view.setLayoutParams(p);
     }
 
-    private void abandonRestore() { userSelection++; waiting = null; returnedPhoto=null; restoreLookupFailed=false; }
+    private void abandonRestore() {
+        locator.cancelRestore();waiting=null;returnedPhoto=null;restoring=false;restoreLookupFailed=false;
+    }
     private void move(int step) {
         playback.step(step,false);
     }
@@ -910,7 +912,7 @@ public final class GalleryActivity extends BranchActivity {
         if (destroyed) return;
         Catalog.State latest = catalog.state(key);
         if(latest==null)return;
-        if(ordered && !key.startsWith("media.")){
+        if(!key.startsWith("media.")){
             if(scopeRevision==latest.revision)return;
             scopeRevision=latest.revision;
             lookups.execute(()->{
@@ -925,7 +927,7 @@ public final class GalleryActivity extends BranchActivity {
         }else applyUpdate(latest,latest.count);
     }
     private int imagePosition(String id){
-        return ordered?catalog.browsePhotoPosition(key,browseParent,browseDirect,browseOrder,browseDescending,id):catalog.position(key,id);
+        try{return restorePosition(id);}catch(IOException unavailable){return -1;}
     }
     private int restorePosition(String id)throws IOException{
         return catalog.readerPosition(key,browseParent,browseDirect,ordered?browseOrder:null,browseDescending,id);
@@ -935,14 +937,16 @@ public final class GalleryActivity extends BranchActivity {
             state.generation == latest.generation && state.count == latest.count &&
             state.scanning == latest.scanning && state.status.equals(latest.status)) return;
         int oldCount = rows.count;
-        boolean reordered = state != null && ((state.scanning && !latest.scanning) ||
+        boolean filteredRoot=!ordered && !key.startsWith("media.") &&
+                (count!=latest.count || state!=null && oldCount!=state.count);
+        boolean reordered = state != null && (filteredRoot || (state.scanning && !latest.scanning) ||
             ordered && browseOrder==BrowseOrder.TAKEN && state.capturePending && !latest.capturePending ||
             state.count > latest.count || state.generation != latest.generation || ordered && oldCount!=count);
         if(reordered && viewer && readerTouched(readerList())) {
             scopeRevision=Long.MIN_VALUE;updateAfterGesture=true;return;
         }
         updateAfterGesture=false;
-        Saved anchor = waiting;
+        Anchor anchor = waiting;
         if (reordered) {
             if (anchor == null) anchor = capture();
             saveCurrentZoom();
@@ -964,7 +968,7 @@ public final class GalleryActivity extends BranchActivity {
             if(mediaCatalogueUnavailable()){
                 waiting=anchor;
                 restoring=false;
-                resolveVersion++;
+                locator.cancelRestore();
                 refreshChrome();
                 return;
             }
@@ -980,37 +984,29 @@ public final class GalleryActivity extends BranchActivity {
 
     /** An opaque deep link can arrive before its directory has been scanned. Only open an exact match. */
     private void findRequested() {
-        if (requestedId==null || state==null || openLookup || lastOpenLookup==state.revision
+        if (requestedId==null || state==null || locator.opening() || lastOpenLookup==state.revision
                 || rows.count==0 && (state.scanning || mediaCatalogueUnavailable())) return;
         final String id=requestedId; final long revision=state.revision;
-        openLookup=true; lastOpenLookup=revision; requestedPosition=-1;
+        lastOpenLookup=revision; requestedPosition=-1;
         openLookupFailed=false;
         scheduleImageFeedback();
-        lookups.execute(()->{
-            int resolved;
-            try{resolved=restorePosition(id);}
-            catch(IOException | RuntimeException unavailable){resolved=Integer.MIN_VALUE;}
-            int index=resolved;
-            runOnUiThread(()->{
-                if (destroyed) return;
-                openLookup=false;
-                if (!id.equals(requestedId) || state==null) return;
-                if (state.revision!=revision) { findRequested(); return; }
-                if(index==Integer.MIN_VALUE){
-                    openLookupFailed=true;
-                    scheduleImageFeedback();
-                }else if (index>=0 && index<rows.count) {
-                    requestedPosition=index;
-                    openRequestedRow();
-                } else if (!state.scanning) {
-                    requestedId=null;
-                    if(fromExplorer)leaveExplorerReader("该图片已移除或访问权限已变更");
-                    else{
-                        android.widget.Toast.makeText(this,"当前目录已找不到该图片",android.widget.Toast.LENGTH_SHORT).show();
-                        refreshChrome();
-                    }
+        locator.open(id,result->{
+            if(!id.equals(requestedId) || state==null)return;
+            if(state.revision!=revision){findRequested();return;}
+            if(!result.available()){
+                openLookupFailed=true;
+                scheduleImageFeedback();
+            }else if(result.photo()>=0 && result.photo()<rows.count){
+                requestedPosition=result.photo();
+                openRequestedRow();
+            }else if(!state.scanning){
+                requestedId=null;
+                if(fromExplorer)leaveExplorerReader("该图片已移除或访问权限已变更");
+                else{
+                    android.widget.Toast.makeText(this,"当前目录已找不到该图片",android.widget.Toast.LENGTH_SHORT).show();
+                    refreshChrome();
                 }
-            });
+            }
         });
     }
 
@@ -1228,7 +1224,7 @@ public final class GalleryActivity extends BranchActivity {
             Entry selected=rows.peek(index);
             // A list can display fewer entries than the corresponding grid. Keep the
             // returned photo as anchor until a user scroll selects another area.
-            returnedPhoto=new Saved(false,selected==null?currentId:selected.id,index,0,null,0);
+            returnedPhoto=new Anchor(false,selected==null?currentId:selected.id,index,0,null,0);
             refreshChrome();
             int first = layout.findFirstCompletelyVisibleItemPosition();
             int last = layout.findLastCompletelyVisibleItemPosition();
@@ -1243,70 +1239,47 @@ public final class GalleryActivity extends BranchActivity {
         }
     }
 
-    private static final class Saved {
-        final boolean viewer;
-        final String gridId, viewId;
-        final int gridIndex, viewIndex, offset;
-        Saved(boolean viewer, String gridId, int gridIndex, int offset, String viewId, int viewIndex) {
-            this.viewer=viewer; this.gridId=gridId; this.gridIndex=gridIndex; this.offset=offset;
-            this.viewId=viewId; this.viewIndex=viewIndex;
-        }
-        Saved(Bundle b) { this(b.getBoolean("viewer"), b.getString("gridId"), b.getInt("gridIndex"),
-            b.getInt("offset"), b.getString("viewId"), b.getInt("viewIndex")); }
-        void save(Bundle b) {
-            b.putBoolean("viewer",viewer); b.putString("gridId",gridId); b.putInt("gridIndex",gridIndex);
-            b.putInt("offset",offset); b.putString("viewId",viewId); b.putInt("viewIndex",viewIndex);
-        }
-    }
-    private Saved capture() {
+    private Anchor capture() {
         int i = Math.max(0, layout.findFirstVisibleItemPosition());
         View v = layout.findViewByPosition(i);
         Entry tile = rows.peek(i);
-        return new Saved(viewer, tile == null ? null : tile.id, i, v == null ? 0 : layout.getDecoratedTop(v) - grid.getPaddingTop(),
+        return new Anchor(viewer, tile == null ? null : tile.id, i, v == null ? 0 : layout.getDecoratedTop(v) - grid.getPaddingTop(),
             currentId, readerIndex());
     }
     private boolean restoring;
-    private void resolve(Saved anchor) {
+    private void resolve(Anchor anchor) {
         waiting = anchor;
         restoring = true;
         restoreLookupFailed=false;
         scheduleImageFeedback();
-        int version = ++resolveVersion;
-        int user = userSelection;
-        lookups.execute(() -> {
-            int gi,vi;
-            try{
-                vi=anchor.viewer && anchor.viewId!=null?restorePosition(anchor.viewId):-1;
-                gi=anchor.gridId==null || anchor.viewer && fromExplorer?-1:restorePosition(anchor.gridId);
-            }catch(IOException | RuntimeException unavailable){
-                runOnUiThread(()->{
-                    if(destroyed || user!=userSelection || version!=resolveVersion || waiting!=anchor)return;
-                    if(anchor.viewer){restoreLookupFailed=true;scheduleImageFeedback();}
-                    else {restoring=false;waiting=null;}
-                });
-                return;
-            }
-            runOnUiThread(() -> {
-                if (destroyed || user != userSelection || version != resolveVersion || rows.count == 0) return;
-                restoring = false;
-                waiting = null;
-                layout.scrollToPositionWithOffset(clampIndex(gi, anchor.gridIndex), anchor.offset);
-                if (anchor.viewer) {
-                    if(fromExplorer && anchor.viewId!=null && vi<0){
-                        if(state!=null && state.scanning)waiting=anchor;
-                        else leaveExplorerReader("该图片已移除或访问权限已变更");
-                        return;
-                    }
-                    if(key.startsWith("media.") && anchor.viewId!=null && vi<0) {
-                        viewer=false;currentId=null;toolsVisible=false;refreshChrome();return;
-                    }
-                    viewer = true;
-                    refreshChrome();
-                    setReaderPosition(clampIndex(vi,anchor.viewIndex),false,continuous()?streamOffset:0);
-                    refreshChrome();
-                }
-            });
-        });
+        locator.restore(anchor,!(anchor.viewer && fromExplorer),result->finishRestore(anchor,result));
+    }
+
+    private void finishRestore(Anchor anchor,ReaderLocator.Result result){
+        if(waiting!=anchor)return;
+        if(!result.available()){
+            if(anchor.viewer){restoreLookupFailed=true;scheduleImageFeedback();}
+            else{restoring=false;waiting=null;}
+            return;
+        }
+        if(rows.count==0)return;
+        restoring=false;
+        waiting=null;
+        layout.scrollToPositionWithOffset(clampIndex(result.grid(),anchor.gridIndex),anchor.offset);
+        if(!anchor.viewer)return;
+        int photo=result.photo();
+        if(fromExplorer && anchor.viewId!=null && photo<0){
+            if(state!=null && state.scanning)waiting=anchor;
+            else leaveExplorerReader("该图片已移除或访问权限已变更");
+            return;
+        }
+        if(key.startsWith("media.") && anchor.viewId!=null && photo<0){
+            viewer=false;currentId=null;toolsVisible=false;refreshChrome();return;
+        }
+        viewer=true;
+        refreshChrome();
+        setReaderPosition(clampIndex(photo,anchor.viewIndex),false,continuous()?streamOffset:0);
+        refreshChrome();
     }
     private int clampIndex(int found, int fallback) {
         return Math.max(0, Math.min(rows.count - 1, found < 0 ? fallback : found));
@@ -1346,6 +1319,7 @@ public final class GalleryActivity extends BranchActivity {
     }
     @Override protected void onDestroy() {
         destroyed = true;
+        if(locator!=null)locator.close();
         if(root!=null)root.removeCallbacks(recordOnFrame);
         if(root!=null)root.removeCallbacks(imageFeedbackOnFrame);
         if(root!=null)root.removeCallbacks(restoreZoomOnFrame);

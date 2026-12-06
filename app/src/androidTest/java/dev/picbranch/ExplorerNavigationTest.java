@@ -402,6 +402,11 @@ public final class ExplorerNavigationTest {
                         displayMode("详细信息");
                     });
                     await(screen,"回到列表密度选项",a->dialogText("紧凑") instanceof android.widget.RadioButton);
+                    screen.recreate();
+                    await(screen,"重建恢复未提交的资源管理器显示草稿",a->dialogText("紧凑") instanceof android.widget.RadioButton option
+                            && option.isChecked() && dialogText("画册显示视频") instanceof Switch videos && videos.isChecked());
+                    assertFalse("重建不会自动发布草稿",display.includeVideos());
+                    assertEquals(initialOrder,display.fieldOrder());
                     screen.onActivity(a->assertTrue(dialogText("应用").performClick()));
                     await(screen,"开启后同一范围混显视频",a->recycler(a).getAdapter().getItemCount()==3 &&
                             action(a,"返回文件夹展示")!=null && action(a,"短片.mp4，视频，位置：当前文件夹")!=null &&
@@ -513,12 +518,17 @@ public final class ExplorerNavigationTest {
                     });
                     assertEquals(ExplorerDisplay.Field.NAME,display.fieldOrder().get(1));
                     screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
+                    await(screen,"准备从详细信息模式恢复默认值",a->dialogText("详细信息") instanceof android.widget.RadioButton);
+                    screen.onActivity(a->{displayMode("详细信息");assertTrue(dialogText("应用").performClick());});
+                    await(screen,"已应用详细信息模式",a->((GridLayoutManager)recycler(a).getLayoutManager()).getSpanCount()==1);
+                    screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
                     await(screen,"资源管理器提供当前面板重置",a->dialogText(SettingsDefaults.LABEL)!=null);
                     screen.onActivity(a->assertTrue(dialogText(SettingsDefaults.LABEL).performClick()));
                     await(screen,"字段和缩略图设置重新布局为默认值",a->dialogText("文字叠在缩略图上") instanceof Switch option
                             && option.isChecked());
                     screen.onActivity(a->{
                         assertTrue(dialogText("取消").performClick());
+                        assertEquals("list",new Prefs(a).explorerGrid());
                         assertFalse(display.thumbnailOverlay());
                         assertEquals(ThumbnailSpacing.EXTRA_NARROW,display.thumbnailSpacing());
                         assertEquals(3,display.thumbnailTitleLines());

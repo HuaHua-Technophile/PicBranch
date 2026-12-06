@@ -94,6 +94,7 @@ public final class FileExplorerIndexTest {
         try{
             try(Index original=new Index(context,db)){
                 SQLiteDatabase old=original.getWritableDatabase();
+                LegacyIndexFixture.removeV10Schema(old);
                 old.execSQL("DROP TABLE files");
                 old.execSQL("INSERT INTO roots VALUES('album','v6',1,1)");
                 old.execSQL("INSERT INTO images(source,id,slot,name,mime,bytes,modified,seen,parent,taken)"
@@ -153,6 +154,7 @@ public final class FileExplorerIndexTest {
         try{
             try(Index original=new Index(context,db)){
                 SQLiteDatabase old=original.getWritableDatabase();
+                LegacyIndexFixture.removeV10Schema(old);
                 old.execSQL("DROP TABLE files");
                 old.execSQL("CREATE TABLE files(source TEXT,id TEXT,parent TEXT,slot INTEGER,name TEXT,mime TEXT,bytes INTEGER,"
                         +"modified INTEGER,created INTEGER,accessed INTEGER,changed INTEGER,seen TEXT,video INTEGER,"
@@ -294,7 +296,9 @@ public final class FileExplorerIndexTest {
                     }
                 },()->{},()->{});
                 SQLiteDatabase prior=index.getWritableDatabase();
+                LegacyIndexFixture.removeV10Schema(prior);
                 prior.execSQL("DROP INDEX image_folder_capture_order");
+                prior.execSQL("UPDATE files SET supersedes_photo=1");
                 prior.setVersion(8);
             }
             try(Index migrated=new Index(context,db)){

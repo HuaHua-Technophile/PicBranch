@@ -207,7 +207,11 @@ public final class HomeDisplayOptionsTest {
                 toggle("等比完整显示，不裁剪");
                 assertTrue(blur.isSelected());
                 assertEquals("blur",prefs.homeBackdrop());
+                toggle("详细信息");
+                assertEquals("directories",prefs.home());
                 assertTrue(inDialog("恢复默认值").performClick());
+                assertEquals("albums",prefs.home());
+                assertTrue(checked("缩略图"));
                 assertTrue(prefs.homeCrop());
             });
             dialog(home);

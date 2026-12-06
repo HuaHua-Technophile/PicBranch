@@ -32,16 +32,13 @@ import android.widget.TextView;
 import android.widget.Toast;
 import dev.picbranch.render.RenderChoices;
 import dev.picbranch.render.RenderOptions;
-import dev.picbranch.render.RenderSettings;
 import dev.picbranch.SettingsSearchCatalog.Entry;
 import dev.picbranch.SettingsSearchCatalog.Mode;
 import dev.picbranch.SettingsSearchCatalog.Panel;
 import dev.picbranch.ui.ReaderOptions;
-import dev.picbranch.ui.ReaderSettings;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -68,8 +65,9 @@ final class SettingsPanel extends ScrollView {
     private final RenderOptions renderOptions;
     private final SettingsSearchState searchState;
     private final LinearLayout body,searchResults;
-    private final EnumMap<Panel,Function<Boolean,AlertDialog>> destinations=new EnumMap<>(Panel.class);
+    private final SettingsDestinations destinations;
     private final String restoredDestination;
+    private final Bundle restoredExplorerDraft;
     private final int restoredScroll;
     private boolean pendingRestore;
     private boolean restoringScroll;
@@ -88,6 +86,7 @@ final class SettingsPanel extends ScrollView {
     private String openDestination;
     private View reopen;
     private AlertDialog activeDialog;
+    private TextView adjustmentsValue;
     private final HomeBackground background;
     private ImageView backgroundPreview;
     private Button backgroundPick,backgroundReset;
@@ -137,10 +136,12 @@ final class SettingsPanel extends ScrollView {
         prefs=new Prefs(host);
         explorerDisplay=new ExplorerDisplay(host);
         renderOptions=new RenderOptions(host);
+        destinations=new SettingsDestinations(host,prefs,renderOptions,homeChanged,this::syncShortcut,this::updateAdjustmentsSummary);
         searchState=new SettingsSearchState(host);
         background=App.get(host).homeBackground();
         restoredScroll=state==null?0:state.getInt("scroll");
         restoredDestination=state==null?null:state.getString("destination");
+        restoredExplorerDraft=state==null?null:state.getBundle("explorerDraft");
         if(state!=null && state.containsKey("filteredScroll"))restoredSearchScroll=state.getInt("filteredScroll");
         pendingRestore=state!=null;
         setClipToPadding(false);
@@ -159,12 +160,12 @@ final class SettingsPanel extends ScrollView {
         browsingChoice("首页视图",Prefs.HOME,new String[]{"缩略图画册","相册列表"},prefs::home,value->{
             if(!value.equals(prefs.home())){prefs.setHome(value);homeChanged.run();}
         },prefs::homeColumns,prefs::homeDensity,"位置索引");
-        panel(Panel.HOME,mode->HomeDisplayOptions.show(host,prefs,true,homeChanged,mode),restore);
+        panel(Panel.HOME,restore);
         browsingChoice("资源管理器视图",Prefs.GRID,new String[]{"缩略图网格","文件列表"},prefs::explorerGrid,
                 prefs::setExplorerGrid,explorerDisplay::thumbnailColumns,explorerDisplay::density);
-        panel(Panel.EXPLORER,mode->ExplorerDisplayOptions.show(host,true,null,mode),restore);
+        panel(Panel.EXPLORER,restore);
         section("看图",R.drawable.ic_home_photos);
-        panel(Panel.READER,mode->ReaderSettings.show(host,new ReaderOptions(host),this::syncShortcut),restore);
+        panel(Panel.READER,restore);
         defaultZoom(restore);
         inlineStrip("屏幕方向",new String[]{"auto","landscape","portrait"},new String[]{"跟随","横屏","竖屏"},
                 prefs::orientation,prefs::setOrientation,
@@ -178,22 +179,15 @@ final class SettingsPanel extends ScrollView {
         toggle("记住图片旋转",prefs.rememberRotation(),prefs::setRememberRotation);
         String adjustments=Panel.ADJUSTMENTS.title();
         LinearLayout line=row(panelTitle(Panel.ADJUSTMENTS));
-        TextView value=label(host,"",14,R.color.pb_secondary);
-        line.addView(value);
+        adjustmentsValue=label(host,"",14,R.color.pb_secondary);
+        line.addView(adjustmentsValue);
         line.addView(panelChevron());
-        Runnable update=()->{
-            String summary=renderOptions.hasAdjustments()?"已调整":"原色";
-            if(!summary.contentEquals(value.getText()))value.setText(summary);
-        };
-        inlineUpdates.add(update);
-        update.run();
-        destinations.put(Panel.ADJUSTMENTS,mode->SettingsActivity.showAdjustments(host,prefs,update,()->{
-            activeDialog=null;openChoice=null;openDestination=null;
-        }));
+        inlineUpdates.add(this::updateAdjustmentsSummary);
+        updateAdjustmentsSummary();
         line.setOnClickListener(v->openPanel(Panel.ADJUSTMENTS));
         panelRows.add(settingSlot(line));
         if(adjustments.equals(restore))reopen=line;
-        panel(Panel.RENDER,mode->RenderSettings.show(host,renderOptions,update),restore);
+        panel(Panel.RENDER,restore);
         section("界面与性能",R.drawable.ic_settings_performance);
         addFontChoices();
         interfaceChoice("软件字号",InterfaceFontSize.values(),size->size.label,()->InterfaceFontSize.get(host),
@@ -337,7 +331,7 @@ final class SettingsPanel extends ScrollView {
         text.addView(path,MATCH,WRAP);
         LinearLayout line=row(searchResults,text);
         line.addView(panelChevron());
-        line.setOnClickListener(view->openSearchResult(entry,line));
+        line.setOnClickListener(view->openSearchResult(entry,line,null));
         searchUpdates.add(()->{
             String subtitle=resultPath(entry);
             SettingsSearchState.Detail detail=searchState.describe(entry,resultGrid(entry));
@@ -385,7 +379,7 @@ final class SettingsPanel extends ScrollView {
         };
     }
 
-    private void openSearchResult(Entry entry,View returnFocus){
+    private void openSearchResult(Entry entry,View returnFocus,Bundle draft){
         if(host.getCurrentFocus() instanceof EditText input){
             InputMethodManager keyboard=host.getSystemService(InputMethodManager.class);
             if(keyboard!=null)keyboard.hideSoftInputFromWindow(input.getWindowToken(),0);
@@ -398,17 +392,19 @@ final class SettingsPanel extends ScrollView {
         };
         openChoice=entry.panel().title();
         openDestination=entry.key();
-        AlertDialog dialog=destinations.get(entry.panel()).apply(grid);
+        AlertDialog dialog=destinations.open(entry.panel(),grid,draft);
         activeDialog=dialog;
         dialog.setOnDismissListener(closed->{
-            if(activeDialog==dialog){activeDialog=null;openChoice=null;openDestination=null;}
+            onPanelDismissed(dialog);
             syncShortcut();
             updateSearchResults();
             restoreResultFocus(returnFocus);
         });
-        boolean shownGrid=resultGrid(entry);
-        SettingsSearchState.Detail detail=searchState.describe(entry,shownGrid);
-        SettingsDestination.reveal(dialog,searchState.destination(entry,shownGrid,detail),entry.fallback());
+        if(draft==null || !draft.containsKey("scroll")){
+            boolean shownGrid=resultGrid(entry);
+            SettingsSearchState.Detail detail=searchState.describe(entry,shownGrid);
+            SettingsDestination.reveal(dialog,searchState.destination(entry,shownGrid,detail),entry.fallback());
+        }
     }
 
     private void restoreResultFocus(View row){
@@ -439,9 +435,14 @@ final class SettingsPanel extends ScrollView {
         if(firstLayout && restoredDestination!=null){
             Entry entry=SettingsSearchCatalog.byKey(restoredDestination);
             if(entry!=null)post(()->{
-                if(searchResults.isShown() && SettingsSearchCatalog.score(query,entry)>=0)openSearchResult(entry,null);
+                if(searchResults.isShown() && SettingsSearchCatalog.score(query,entry)>=0)
+                    openSearchResult(entry,null,restoredExplorerDraft);
             });
-        }else if(firstLayout && reopen!=null)post(()->{if(reopen.isShown())reopen.performClick();});
+        }else if(firstLayout && reopen!=null)post(()->{
+            if(!reopen.isShown())return;
+            if(restoredExplorerDraft!=null)openPanel(Panel.EXPLORER,restoredExplorerDraft);
+            else reopen.performClick();
+        });
     }
 
     boolean restoringScroll(){return restoringScroll;}
@@ -450,6 +451,10 @@ final class SettingsPanel extends ScrollView {
         boolean dialogOpen=activeDialog!=null && activeDialog.isShowing();
         out.putString("choice",dialogOpen?openChoice:null);
         out.putString("destination",dialogOpen?openDestination:null);
+        if(dialogOpen){
+            Bundle draft=destinations.saveDraft(activeDialog);
+            if(draft!=null)out.putBundle("explorerDraft",draft);
+        }
         out.putInt("scroll",!query.isEmpty()?beforeSearch:queryScroll!=null?queryScroll:
                 pendingRestore?restoredScroll:getScrollY());
         if(!query.isEmpty())out.putInt("filteredScroll",queryScroll==null?getScrollY():queryScroll);
@@ -470,7 +475,8 @@ final class SettingsPanel extends ScrollView {
     private void confirmReset(){
         openChoice=null;openDestination=null;
         AlertDialog dialog=Appearance.dialog(host).setTitle(RESET_APP)
-                .setMessage("将恢复主题、首页、资源管理器、阅读和画质等全局设置。已导入的相册、文件和阅读记录会保留。")
+                .setMessage("将恢复主题、首页显示与排序、资源管理器显示、阅读和画质等全局设置。"
+                        +"每册的排序、名称、封面和隐藏状态会保留。已导入的相册、文件、图片旋转和阅读记录也会保留。")
                 .setNegativeButton("取消",null).setPositiveButton(SettingsDefaults.LABEL,(current,button)->{
                     SettingsDefaults.resetAll(host,background);
                     host.recreate();
@@ -573,26 +579,18 @@ final class SettingsPanel extends ScrollView {
         }
     }
 
-    private void panel(Panel panel,Function<Boolean,AlertDialog> make,String restore) {
+    private void panel(Panel panel,String restore) {
         String title=panel.title();
         LinearLayout line=row(panelTitle(panel));
         line.addView(panelChevron());
-        destinations.put(panel,make);
         line.setOnClickListener(v->openPanel(panel));
         panelRows.add(settingSlot(line));
         if(title.equals(restore))reopen=line;
     }
 
     private TextView panelTitle(Panel panel){
-        int icon=switch(panel){
-            case HOME -> R.drawable.ic_home_grid;
-            case EXPLORER -> R.drawable.ic_explorer_folder;
-            case READER -> R.drawable.ic_home_photos;
-            case RENDER -> R.drawable.ic_settings_appearance;
-            case ADJUSTMENTS -> R.drawable.ic_home_display;
-        };
         TextView title=label(host,panel.title(),16,R.color.pb_text);
-        SettingsIcons.action(title,icon);
+        SettingsIcons.action(title,SettingsDestinations.icon(panel));
         return title;
     }
 
@@ -604,8 +602,24 @@ final class SettingsPanel extends ScrollView {
     }
 
     private void openPanel(Panel panel){
+        openPanel(panel,null);
+    }
+
+    private void openPanel(Panel panel,Bundle draft){
         openChoice=panel.title();openDestination=null;
-        activeDialog=destinations.get(panel).apply(null);
+        AlertDialog dialog=destinations.open(panel,null,draft);
+        activeDialog=dialog;
+        dialog.setOnDismissListener(closed->onPanelDismissed(dialog));
+    }
+
+    private void onPanelDismissed(AlertDialog dialog){
+        destinations.dismissed(dialog);
+        if(activeDialog==dialog){activeDialog=null;openChoice=null;openDestination=null;}
+    }
+
+    private void updateAdjustmentsSummary(){
+        String summary=renderOptions.hasAdjustments()?"已调整":"原色";
+        if(!summary.contentEquals(adjustmentsValue.getText()))adjustmentsValue.setText(summary);
     }
     private void addThemeModes(){
         Supplier<String> current=()->Appearance.mode(host);

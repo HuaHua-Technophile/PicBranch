@@ -11,6 +11,7 @@ import android.widget.RadioButton;
 import android.widget.Switch;
 import android.widget.TextView;
 import androidx.core.view.ViewCompat;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import java.util.List;
@@ -84,6 +85,42 @@ public final class DisplaySettingsIconsDeviceTest {
                 }finally{screen.onActivity(host->dialog[0].dismiss());}
             }
         }
+    }
+
+    @Test public void shortDialogsKeepTheirPreviewAndLastEditorReachable()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            for(boolean home:new boolean[]{true,false}){
+                AlertDialog[] dialog={null};
+                screen.onActivity(host->{
+                    dialog[0]=home?HomeDisplayOptions.show(host,new Prefs(host),true,()->{},true)
+                            :ExplorerDisplayOptions.show(host,true,null,true);
+                    dialog[0].getWindow().setLayout(-1,dp(host.getWindow().getDecorView(),265));
+                });
+                try{
+                    awaitLayout(screen,dialog[0],"矮窗口预览和设置列表可以滚动",root->{
+                        DisplayFieldOptions<?> fields=fieldList(root);
+                        return laidOut(sample(root)) && laidOut(fields) && fields.getHeight()>=dp(fields,72)
+                                && fields.canScrollVertically(1);
+                    });
+                    screen.onActivity(host->{
+                        var fields=fieldList(dialog[0].getWindow().getDecorView());
+                        assertSame("矮窗口把示意放进同一设置列表",sample(fields),sample(dialog[0].getWindow().getDecorView()));
+                        fields.scrollToPosition(fields.getAdapter().getItemCount()-1);
+                    });
+                    awaitLayout(screen,dialog[0],"可以滚到最后一个展示字段",root->{
+                        var fields=fieldList(root);
+                        var layout=(LinearLayoutManager)fields.getLayoutManager();
+                        return layout.findLastVisibleItemPosition()==fields.getAdapter().getItemCount()-1
+                                && fields.canScrollVertically(-1);
+                    });
+                }finally{screen.onActivity(host->dialog[0].dismiss());}
+            }
+        }
+    }
+
+    private static DisplayFieldOptions<?> fieldList(View root){
+        return (DisplayFieldOptions<?>)find(root,view->view instanceof DisplayFieldOptions<?>);
     }
 
     private static Bitmap[] checkPanel(ActivityScenario<SettingsActivity> screen,boolean home,boolean grid,Bitmap[] original){

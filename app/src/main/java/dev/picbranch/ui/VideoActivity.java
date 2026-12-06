@@ -41,6 +41,7 @@ public final class VideoActivity extends BranchActivity {
     private static final int NORMAL_RATE=2;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final Runnable tick=this::refreshProgress;
+    private final VideoPosition position=new VideoPosition();
     private String source,id;
     private VideoSurface surface;
     private TextView status,time;
@@ -50,8 +51,8 @@ public final class VideoActivity extends BranchActivity {
     private AlertDialog speedDialog;
     private OpenVideo video;
     private Future<?> opening;
-    private boolean visible,prepared,scrubbing,wantsPlay=true,atEnd;
-    private int generation,position,rate=NORMAL_RATE,appliedRate=NORMAL_RATE,seekTarget=-1;
+    private boolean visible,prepared,scrubbing,wantsPlay=true,started;
+    private int generation,rate=NORMAL_RATE,appliedRate=NORMAL_RATE;
 
     public static Intent openIntent(Context context,String source,Entry entry){
         return new Intent(context,VideoActivity.class).putExtra("source",source)
@@ -65,7 +66,7 @@ public final class VideoActivity extends BranchActivity {
         id=getIntent().getStringExtra("videoId");
         if(source==null || id==null){finish();return;}
         if(state!=null){
-            position=state.getInt("position");
+            position.restore(state.getInt("position"));
             wantsPlay=state.getBoolean("playing");
             rate=Math.max(0,Math.min(RATES.length-1,state.getInt("rate",NORMAL_RATE)));
         }
@@ -138,7 +139,7 @@ public final class VideoActivity extends BranchActivity {
         controls.addView(retry,-2,-2);
         root.addView(controls,-1,-2);
         setContentView(root);
-        showTime(0);
+        showTime(position.resume());
     }
 
     @Override protected void onStart(){
@@ -149,18 +150,16 @@ public final class VideoActivity extends BranchActivity {
 
     @Override protected void onStop(){
         visible=false;
-        savePosition();
-        if(prepared && video!=null)try {
-            if(video.player.isPlaying())video.player.pause();
-        } catch(IllegalStateException ignored){}
+        samplePosition();
+        if(started && video!=null)try {video.player.pause();}catch(IllegalStateException ignored){}
         if(speedDialog!=null){speedDialog.dismiss();speedDialog=null;}
         discard();
         super.onStop();
     }
 
     @Override protected void onSaveInstanceState(Bundle state){
-        savePosition();
-        state.putInt("position",position);
+        samplePosition();
+        state.putInt("position",position.resume());
         state.putInt("rate",rate);
         state.putBoolean("playing",wantsPlay);
         super.onSaveInstanceState(state);
@@ -212,25 +211,31 @@ public final class VideoActivity extends BranchActivity {
             seek.setMax(Math.max(0,current.getDuration()));
             seek.setEnabled(seek.getMax()>0);
             play.setEnabled(true);
-            if(position>0 && seek.getMax()>0)seekTo(Math.min(position,seek.getMax()));
-            else {
-                seek.setProgress(0);
-                showTime(0);
+            int resume=position.resume();
+            if(resume>0 && seek.getMax()>0){
+                seekTo(Math.min(resume,seek.getMax()));
+                refreshProgress();
+            }else{
+                position.restore(0);
+                if(wantsPlay)startPlayback();else refreshProgress();
             }
-            if(video==next && wantsPlay)startPlayback();else refreshProgress();
         });
         player.setOnSeekCompleteListener(current->{
-            if(video!=next)return;
-            seekTarget=-1;
-            refreshProgress();
+            if(video!=next || !position.seeking())return;
+            try {
+                int pending=position.completeSeek(current::getCurrentPosition);
+                if(pending!=VideoPosition.NO_SEEK){sendSeek(pending);return;}
+                if(wantsPlay && !started)startPlayback();else refreshProgress();
+            }catch(IllegalStateException stopped){showError();}
         });
         player.setOnVideoSizeChangedListener((current,width,height)->{
             if(video==next)surface.aspect(width,height);
         });
         player.setOnCompletionListener(current->{
             if(video!=next)return;
-            atEnd=true;
-            wantsPlay=false;
+            started=false;
+            // An end event for the old position must not erase a newer user seek.
+            if(position.complete())wantsPlay=false;
             refreshProgress();
         });
         player.setOnErrorListener((current,what,extra)->{
@@ -242,25 +247,28 @@ public final class VideoActivity extends BranchActivity {
     }
 
     private void seekTo(int value){
-        position=value;
-        atEnd=false;
-        seekTarget=value;
-        try{video.player.seekTo(value,MediaPlayer.SEEK_CLOSEST);}
-        catch(IllegalStateException stopped){showError();return;}
+        int pending=position.requestSeek(value);
         seek.setProgress(value);
         showTime(value);
+        if(pending!=VideoPosition.NO_SEEK)sendSeek(pending);
+    }
+
+    private void sendSeek(int target){
+        try{video.player.seekTo(target,MediaPlayer.SEEK_CLOSEST);}
+        catch(RuntimeException stopped){showError();}
     }
 
     private void togglePlayback(){
         if(!prepared || video==null)return;
         try {
-            if(video.player.isPlaying()){
+            if(wantsPlay){
                 wantsPlay=false;
-                video.player.pause();
+                if(started){video.player.pause();started=false;}
                 refreshProgress();
             }else{
-                if(atEnd)seekTo(0);
-                if(video!=null)startPlayback();
+                wantsPlay=true;
+                if(position.ended())seekTo(0);
+                if(position.seeking())refreshProgress();else if(video!=null)startPlayback();
             }
         }catch(IllegalStateException stopped){showError();}
     }
@@ -268,7 +276,7 @@ public final class VideoActivity extends BranchActivity {
     private void startPlayback(){
         try {
             video.player.start();
-            wantsPlay=true;
+            started=true;
             applySpeed();
             refreshProgress();
         }catch(RuntimeException failed){showError();}
@@ -283,9 +291,7 @@ public final class VideoActivity extends BranchActivity {
     private void changeSpeed(int item){
         rate=item;
         updateSpeedLabel();
-        if(prepared && video!=null)try {
-            if(video.player.isPlaying())applySpeed();
-        } catch(IllegalStateException stopped){showError();}
+        if(started && video!=null)applySpeed();
     }
 
     private void applySpeed(){
@@ -307,23 +313,20 @@ public final class VideoActivity extends BranchActivity {
         if(!visible || !prepared || video==null)return;
         MediaPlayer player=video.player;
         try {
-            boolean playing=player.isPlaying();
-            play.setText(playing?"暂停":atEnd?"重播":"播放");
+            if(position.canSample())position.observe(player.getCurrentPosition());
+            play.setText(wantsPlay?"暂停":position.ended()?"重播":"播放");
             if(!scrubbing){
-                int value=seekTarget>=0?seekTarget:atEnd?seek.getMax():player.getCurrentPosition();
+                int value=position.display(seek.getMax());
                 seek.setProgress(value);
                 showTime(value);
             }
-            if(playing)main.postDelayed(tick,250);
+            if(started && wantsPlay)main.postDelayed(tick,250);
         }catch(IllegalStateException stopped){showError();}
     }
 
-    private void savePosition(){
-        if(!prepared || video==null)return;
-        try {
-            position=seekTarget>=0?seekTarget:atEnd?0:video.player.getCurrentPosition();
-            wantsPlay=video.player.isPlaying();
-        }catch(IllegalStateException ignored){wantsPlay=false;}
+    private void samplePosition(){
+        if(!prepared || video==null || !position.canSample())return;
+        try{position.observe(video.player.getCurrentPosition());}catch(IllegalStateException ignored){}
     }
 
     private void discard(){
@@ -332,8 +335,8 @@ public final class VideoActivity extends BranchActivity {
         if(opening!=null){opening.cancel(false);opening=null;}
         prepared=false;
         scrubbing=false;
-        atEnd=false;
-        seekTarget=-1;
+        started=false;
+        position.disconnect();
         OpenVideo prior=video;
         video=null;
         if(prior!=null){
@@ -352,6 +355,8 @@ public final class VideoActivity extends BranchActivity {
         status.setVisibility(View.VISIBLE);
         play.setEnabled(false);
         seek.setEnabled(false);
+        seek.setProgress(position.resume());
+        showTime(position.resume());
         retry.setVisibility(View.VISIBLE);
     }
 

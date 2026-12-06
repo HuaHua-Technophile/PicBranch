@@ -185,6 +185,7 @@ final class DisplaySample<T extends View> extends ViewGroup {
                 if(parent!=null)parent.removeView(labels);
                 if(overlay)photo.addView(labels,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
                 else addView(labels,-1,-2);
+                UiFonts.styleInserted(labels);
             }
             boolean narrow=columns>=3;
             int horizontal=space(home?(narrow?6:11):overlay?6:2);
@@ -202,7 +203,10 @@ final class DisplaySample<T extends View> extends ViewGroup {
             setMinimumHeight(dp(density.rowDp));
             int inset=space(density.insetDp);
             setPaddingRelative(space(home?8:6),inset,space(home?8:2),inset);
-            if(labels.getParent()==null)addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+            if(labels.getParent()==null){
+                addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+                UiFonts.styleInserted(labels);
+            }
             labels.setPaddingRelative(space(density.labelGapDp),0,space(home?4:2),0);
         }
 

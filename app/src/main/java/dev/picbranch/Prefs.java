@@ -124,7 +124,7 @@ public final class Prefs {
 
     void resetAll(){settings.edit().clear().apply();}
     void resetHomeDisplay(){
-        SharedPreferences.Editor edit=settings.edit();
+        SharedPreferences.Editor edit=settings.edit().remove("home");
         for(String key:new String[]{"homeShowLast","homeColumns","homeShape","homeListDensity","homeCrop",
                 "homeBackdrop","homeBackdropColor","homeFieldOrder","homeThumbnailSpacing","homeTitleSp","homeDetailSp",
                 "homeThumbnailTitleLines","homeTitleSpGrid","homeDetailSpGrid","homeTitleSpList","homeDetailSpList"})edit.remove(key);

@@ -41,6 +41,7 @@ import java.util.concurrent.TimeUnit;
 /** The same album browser is used from both presentations of the shelf. */
 public final class ExplorerActivity extends BranchActivity {
     private static final int WRITE_PHOTO=41, DELETE_PERMISSION=42;
+    private static final String DISPLAY_DRAFT="explorerDisplayDraft";
     private static final long LIVE_READ_INTERVAL_MS=160;
     private final ArrayList<Folder> trail=new ArrayList<>();
     private final ThreadPoolExecutor loader=new ThreadPoolExecutor(1,1,5,TimeUnit.SECONDS,new LinkedBlockingQueue<>());
@@ -254,6 +255,8 @@ public final class ExplorerActivity extends BranchActivity {
         setContentView(root);
         if(searching)navigation.openSearch(searchHint(),searchQuery,false);
         newWindow();chrome();
+        Bundle draft=saved==null?null:saved.getBundle(DISPLAY_DRAFT);
+        if(draft!=null)root.post(()->showDisplayOptions(draft));
     }
     private void newWindow(){
         request++;loading=false;readAgain=false;restoreSequence++;
@@ -282,21 +285,21 @@ public final class ExplorerActivity extends BranchActivity {
     private boolean obsolete(int version,CancellationSignal signal){
         return version!=request || (signal!=null && signal.isCanceled());
     }
-    private boolean unfilteredLocalCover(String query){
+    private boolean localCoverWithoutQuery(String query){
         return pickingCover && query.isEmpty() && !MediaAlbumSource.isMedia(key);
     }
     private List<Entry> page(String scope,boolean flat,boolean videos,BrowseOrder selected,boolean reverse,
                              int offset,int limit,String query,CancellationSignal signal){
-        return unfilteredLocalCover(query)?catalog.browse(key,scope,true,selected,reverse,offset,limit)
+        return localCoverWithoutQuery(query)?catalog.browsePhotos(key,scope,false,selected,reverse,offset,limit,signal)
                 :catalog.explorerPage(key,scope,flat,videos,selected,reverse,offset,limit,query,signal);
     }
     private int count(String scope,boolean flat,boolean videos,String query,CancellationSignal signal){
-        return unfilteredLocalCover(query)?catalog.browseCount(key,scope,true)
+        return localCoverWithoutQuery(query)?catalog.browsePhotoCount(key,scope,false,signal)
                 :catalog.explorerCount(key,scope,flat,videos,query,signal);
     }
     private int position(String scope,boolean flat,boolean videos,BrowseOrder selected,boolean reverse,
                          String anchor,boolean folder,String query,CancellationSignal signal){
-        return unfilteredLocalCover(query)?catalog.browsePosition(key,scope,true,selected,reverse,anchor,folder)
+        return localCoverWithoutQuery(query)?(folder?-1:catalog.browsePhotoPosition(key,scope,false,selected,reverse,anchor,signal))
                 :catalog.explorerPosition(key,scope,flat,videos,selected,reverse,anchor,folder,query,signal);
     }
     private boolean syncDisplay(){
@@ -358,14 +361,23 @@ public final class ExplorerActivity extends BranchActivity {
         return true;
     }
     private void finishSearch(){if(clearSearch())locationChanged();}
-    private void showDisplayOptions(){
-        ExplorerDisplayOptions.show(this,traversing,()->{
+    private ExplorerDisplayOptions.Session displaySession;
+
+    private void showDisplayOptions(){showDisplayOptions(null);}
+
+    private void showDisplayOptions(Bundle draft){
+        if(isFinishing() || isDestroyed() || displaySession!=null && displaySession.dialog().isShowing())return;
+        displaySession=ExplorerDisplayOptions.edit(this,traversing,()->{
             if(isDestroyed() || isFinishing())return;
             remember();
             applyViewMode(prefs.explorerGrid().equals("list"));
             if(syncDisplay()){locationChanged();return;}
             chrome();
             if(rows.size()>0)restoreAfterLayout(anchor().position,anchor().offset);
+        },null,draft);
+        var dialog=displaySession.dialog();
+        dialog.setOnDismissListener(closed->{
+            if(displaySession!=null && displaySession.dialog()==dialog)displaySession=null;
         });
     }
     @Override protected void onStart(){
@@ -402,6 +414,7 @@ public final class ExplorerActivity extends BranchActivity {
         super.onStop();
     }
     @Override protected void onDestroy(){
+        if(displaySession!=null)displaySession.dialog().dismiss();
         cancelDirectoryRead();if(rows!=null)rows.close();loader.shutdownNow();super.onDestroy();
     }
     private void remember(){
@@ -412,6 +425,10 @@ public final class ExplorerActivity extends BranchActivity {
     }
     @Override protected void onSaveInstanceState(Bundle out){
         if(rows!=null)remember();ArrayList<Bundle> state=new ArrayList<>();for(Folder f:trail)state.add(f.save());
+        if(displaySession!=null){
+            Bundle draft=displaySession.saveIfOpen();
+            if(draft!=null)out.putBundle(DISPLAY_DRAFT,draft);
+        }
         out.putString("pendingId",pendingId);out.putString("pendingName",pendingName);
         out.putParcelableArrayList("trail",state);out.putBoolean("traversing",traversing);
         out.putBoolean("searching",searching);

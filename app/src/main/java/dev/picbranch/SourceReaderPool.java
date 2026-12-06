@@ -5,6 +5,7 @@ import dev.picbranch.core.SourceUnavailableException;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
@@ -15,18 +16,21 @@ final class SourceReaderPool {
     private static final class Reader {
         final String key;
         final Source source;
+        final long request;
         int leases;
         boolean retired;
 
-        Reader(String key, Source source) {
+        Reader(String key, Source source, long request) {
             this.key = key;
             this.source = source;
+            this.request = request;
         }
     }
 
     private final Connector connector;
     private final Consumer<Source> closeSource;
     private Reader current;
+    private long generation, requests;
 
     SourceReaderPool(Connector connector, Consumer<Source> closeSource) {
         this.connector = connector;
@@ -45,6 +49,7 @@ final class SourceReaderPool {
     }
 
     synchronized void retire() {
+        generation++;
         if (current != null) retire(current);
     }
 
@@ -56,22 +61,47 @@ final class SourceReaderPool {
     }
 
     private Reader acquire(String key) throws IOException {
-        synchronized (this) {
-            if (current != null && current.key.equals(key)) {
-                current.leases++;
-                return current;
+        while (!Thread.currentThread().isInterrupted()) {
+            long version, request;
+            synchronized (this) {
+                if (current != null && current.key.equals(key)) {
+                    current.leases++;
+                    return current;
+                }
+                version = generation;
+                request = ++requests;
             }
+            // Reopen outside the lock, then verify that an explicit refresh did not supersede it.
+            Source candidate;
+            try { candidate = connector.open(key); }
+            catch (IOException | RuntimeException failure) {
+                synchronized (this) {
+                    if (version == generation) throw failure;
+                }
+                continue;
+            }
+            synchronized (this) {
+                if (version == generation && !Thread.currentThread().isInterrupted()) {
+                    if (current != null && current.key.equals(key)) {
+                        closeSource.accept(candidate);
+                        current.leases++;
+                        return current;
+                    }
+                    Reader opened = new Reader(key, candidate, request);
+                    opened.leases = 1;
+                    if (current != null && current.request > request) {
+                        // A slower request can finish using its own source without replacing the newer one.
+                        opened.retired = true;
+                    } else {
+                        if (current != null) retire(current);
+                        current = opened;
+                    }
+                    return opened;
+                }
+            }
+            closeSource.accept(candidate);
         }
-        // Connecting may block. No lease or UI caller waits behind the network under this lock.
-        Source candidate = connector.open(key);
-        synchronized (this) {
-            if (current == null || !current.key.equals(key)) {
-                retire();
-                current = new Reader(key, candidate);
-            } else closeSource.accept(candidate);
-            current.leases++;
-            return current;
-        }
+        throw new InterruptedIOException("来源读取已取消");
     }
 
     private synchronized void release(Reader owner) {

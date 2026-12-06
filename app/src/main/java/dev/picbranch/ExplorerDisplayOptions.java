@@ -1,21 +1,28 @@
 package dev.picbranch;
 
 import android.app.AlertDialog;
+import android.os.Bundle;
 import android.text.TextUtils;
 import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
+import android.widget.Toast;
 import dev.picbranch.ExplorerDisplay.Field;
 import dev.picbranch.core.Entry;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.StringJoiner;
+import java.util.function.Supplier;
 
 /** Edits the explorer's mode, typography and metadata as one draft. */
 final class ExplorerDisplayOptions {
     static final String TITLE="资源管理器显示";
+    record Session(AlertDialog dialog,Supplier<Bundle> snapshot){
+        Bundle saveIfOpen(){return dialog.isShowing()?snapshot.get():null;}
+    }
     private static final List<Entry> SAMPLES=List.of(
             entry("shore","冬日海岸观景路线与沿途照片记录.webp",2400000,"海岸 / 冬季"),
             entry("sunset","沿海公路的晚霞.webp",1800000,"海岸 / 日落"),
@@ -67,12 +74,53 @@ final class ExplorerDisplayOptions {
     }
 
     static AlertDialog show(BranchActivity host,boolean showLocations,Runnable onChanged,Boolean initialGrid){
-        return new ExplorerDisplayOptions(host,showLocations,initialGrid).dialog(onChanged);
+        return edit(host,showLocations,onChanged,initialGrid,null).dialog();
     }
 
-    private AlertDialog dialog(Runnable onChanged){
+    static Session edit(BranchActivity host,boolean showLocations,Runnable onChanged,Boolean initialGrid,Bundle state){
+        ExplorerDisplayOptions options=new ExplorerDisplayOptions(host,showLocations,initialGrid);
+        if(state!=null)options.restore(state);
+        return new Session(options.dialog(onChanged,state),options::save);
+    }
+
+    private Bundle save(){
+        Bundle state=new Bundle();
+        state.putBoolean("grid",grid);state.putBoolean("modeChosen",modeChosen);
+        state.putStringArray("fields",selected.stream().map(Field::name).toArray(String[]::new));
+        state.putString("order",DisplayFieldOrder.encode(fieldOrder));
+        state.putInt("gridTitle",fonts.thumbnails().title());state.putInt("gridDetail",fonts.thumbnails().detail());
+        state.putInt("listTitle",fonts.list().title());state.putInt("listDetail",fonts.list().detail());
+        state.putInt("columns",thumbnailColumns);state.putInt("titleLines",titleLines);
+        state.putString("ratio",thumbnailRatio.label);state.putString("density",density.name());
+        if(spacing!=null)state.putString("spacing",spacing.name());
+        state.putBoolean("videos",includeVideos);state.putBoolean("overlay",overlay);
+        state.putParcelable("scroll",panel.saveScroll());
+        return state;
+    }
+
+    private void restore(Bundle state){
+        grid=state.getBoolean("grid",grid);modeChosen=state.getBoolean("modeChosen");
+        String[] fields=state.getStringArray("fields");
+        if(fields!=null){
+            selected.clear();
+            var names=Arrays.asList(fields);
+            for(Field field:Field.values())if(names.contains(field.name()))selected.add(field);
+        }
+        fieldOrder=DisplayFieldOrder.decode(ExplorerDisplay.DEFAULT_FIELD_ORDER,state.getString("order",""));
+        fonts=new DisplayFonts(new DisplayFonts.Size(state.getInt("gridTitle",fonts.thumbnails().title()),
+                state.getInt("gridDetail",fonts.thumbnails().detail())),
+                new DisplayFonts.Size(state.getInt("listTitle",fonts.list().title()),state.getInt("listDetail",fonts.list().detail())));
+        thumbnailColumns=state.getInt("columns",thumbnailColumns);titleLines=state.getInt("titleLines",titleLines);
+        thumbnailRatio=ThumbnailRatio.fromLabel(state.getString("ratio",thumbnailRatio.label));
+        density=DisplayDensity.fromName(state.getString("density",density.name()));
+        spacing=ThumbnailSpacing.saved(state.getString("spacing"));
+        includeVideos=state.getBoolean("videos",includeVideos);overlay=state.getBoolean("overlay",overlay);
+    }
+
+    private AlertDialog dialog(Runnable onChanged,Bundle state){
         panel=new DisplayModePanel(host,grid,next->{grid=next;modeChosen=true;rebuild();});
         rebuild();
+        if(state!=null)panel.restoreScroll(state.getParcelable("scroll"));
         AlertDialog dialog=Appearance.dialog(host).setTitle(TITLE).setView(panel)
                 .setNeutralButton(SettingsDefaults.LABEL,null)
                 .setNegativeButton("取消",null).setPositiveButton("应用",(d,button)->{
@@ -89,6 +137,7 @@ final class ExplorerDisplayOptions {
                 }).create();
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
+            grid=true;modeChosen=true;panel.selectGrid(true);
             selected.clear();selected.addAll(ExplorerDisplay.DEFAULT_FIELDS);
             fieldOrder=ExplorerDisplay.DEFAULT_FIELD_ORDER;
             fonts=DisplayFonts.DEFAULT;
@@ -98,6 +147,7 @@ final class ExplorerDisplayOptions {
             spacing=null;
             includeVideos=ExplorerDisplay.VIDEOS_DEFAULT;overlay=ExplorerDisplay.OVERLAY_DEFAULT;
             rebuild();
+            Toast.makeText(host,"已恢复显示草稿，点按应用后生效",Toast.LENGTH_SHORT).show();
         });
         Appearance.styleDialog(host,dialog);
         return dialog;

@@ -330,6 +330,58 @@ public final class SettingsSearchDeviceTest {
         }
     }
 
+    @Test public void explorerDraftReopensFromSettingsAndSearchWithoutPublishing()throws Exception{
+        DeviceUi.foreground();
+        String title=ExplorerDisplayOptions.TITLE;
+        boolean[] savedVideos={false};
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            screen.onActivity(a->{
+                savedVideos[0]=new ExplorerDisplay(a).includeVideos();
+                openResult(settings(a),title);
+            });
+            await(screen,"资源管理器显示的直接入口",a->visibleRadio(dialog(a,title),"详细信息")!=null);
+            for(boolean fromSearch:new boolean[]{false,true}){
+                if(fromSearch){
+                    search(screen,"资源管理器 网格");
+                    screen.onActivity(a->openResult(settings(a),title,"缩略图"));
+                    await(screen,"搜索结果打开缩略图设置",a->visibleRadio(dialog(a,title),"缩略图")!=null);
+                }
+                screen.onActivity(a->{
+                    View root=dialog(a,title);
+                    assertTrue("打开时是缩略图模式",radio(root,"缩略图").isChecked());
+                    RadioButton list=radio(root,"详细信息");
+                    list.performClick();
+                    assertTrue("已选中详细信息",list.isChecked());
+                });
+                await(screen,"列表预览已打开",a->label(dialog(a,title),"画册显示视频") instanceof Switch);
+                screen.onActivity(a->{
+                    Switch videos=(Switch)label(dialog(a,title),"画册显示视频");
+                    assertEquals(savedVideos[0],videos.isChecked());
+                    videos.performClick();
+                    assertEquals(!savedVideos[0],videos.isChecked());
+                });
+                screen.recreate();
+                await(screen,"重建后保留显示模式和视频草稿",a->{
+                    View root=dialog(a,title);
+                    RadioButton list=visibleRadio(root,"详细信息");
+                    return list!=null && list.isChecked() && label(root,"画册显示视频") instanceof Switch row
+                            && row.isChecked()!=savedVideos[0];
+                });
+                screen.onActivity(a->{
+                    assertEquals("grid",new Prefs(a).explorerGrid());
+                    assertEquals(savedVideos[0],new ExplorerDisplay(a).includeVideos());
+                    assertTrue(label(dialog(a,title),"取消").performClick());
+                });
+                await(screen,"取消后不恢复草稿",a->dialog(a,title)==null);
+                screen.onActivity(a->{
+                    assertEquals("grid",new Prefs(a).explorerGrid());
+                    assertEquals(savedVideos[0],new ExplorerDisplay(a).includeVideos());
+                });
+            }
+            screen.onActivity(a->assertEquals("资源管理器 网格",editor(a).getText().toString()));
+        }
+    }
+
     @Test public void largerPaletteExpandsItsOriginalChoicesOnDemand()throws Exception{
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){

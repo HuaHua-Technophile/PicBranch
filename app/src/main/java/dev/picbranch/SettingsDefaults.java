@@ -4,7 +4,7 @@ import android.content.Context;
 import dev.picbranch.render.RenderOptions;
 import dev.picbranch.ui.ReaderOptions;
 
-/** Resets settings through their owners so library and reading records stay intact. */
+/** Restores application defaults and shelf order. Per-album presentation and reading records stay separate. */
 public final class SettingsDefaults {
     public static final String LABEL="恢复默认值";
 

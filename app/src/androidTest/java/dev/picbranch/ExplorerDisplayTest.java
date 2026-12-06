@@ -4,7 +4,10 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.SharedPreferences;
 import androidx.test.platform.app.InstrumentationRegistry;
+import dev.picbranch.core.BrowseOrder;
+import java.io.File;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -14,6 +17,47 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public final class ExplorerDisplayTest {
+    @Test public void globalDefaultsResetShelfAndViewsWhileKeepingAlbumMemory(){
+        Context base=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        String prefix="settings-defaults-"+UUID.randomUUID();
+        Set<String> scopes=new HashSet<>();
+        Context isolated=new ContextWrapper(base){
+            @Override public Context getApplicationContext(){return this;}
+            @Override public File getFilesDir(){return new File(base.getCacheDir(),prefix);}
+            @Override public SharedPreferences getSharedPreferences(String name,int mode){
+                scopes.add(prefix+name);
+                return base.getSharedPreferences(prefix+name,mode);
+            }
+        };
+        try{
+            Prefs prefs=new Prefs(isolated);
+            prefs.setHome("directories");prefs.setExplorerGrid("list");prefs.setHomeColumns(4);
+            ExplorerDisplay explorer=new ExplorerDisplay(isolated);
+            explorer.save(Set.of(),18,11,true);
+            AlbumPresentation album=new AlbumPresentation(isolated);
+            album.sortShelf(true,BrowseOrder.NAME,false);
+            album.sortShelf(false,BrowseOrder.SIZE,true);
+            album.sort("album",BrowseOrder.NAME,false);
+            album.setTitle("album",null,"我的画册");
+            album.setCover("album",null,"cover");album.hide("album",true);
+            prefs.setRotation("album","cover",90);
+            ReadingProgress progress=new ReadingProgress(isolated);
+            progress.record("album","cover",2,7);
+
+            SettingsDefaults.resetAll(isolated,new HomeBackground(isolated));
+
+            assertEquals("albums",prefs.home());assertEquals("grid",prefs.explorerGrid());
+            assertEquals(2,prefs.homeColumns());assertFalse(explorer.includeVideos());
+            assertEquals(ExplorerDisplay.DEFAULT_FIELDS,explorer.fields());
+            assertEquals(BrowseOrder.TAKEN,album.shelfOrder(true).field());
+            assertEquals(BrowseOrder.TAKEN,album.shelfOrder(false).field());
+            assertEquals(BrowseOrder.NAME,album.order("album"));assertFalse(album.descending("album"));
+            assertEquals("我的画册",album.title("album",null,"画册"));
+            assertEquals("cover",album.cover("album",null));assertTrue(album.hidden("album"));
+            assertEquals(90,prefs.rotation("album","cover"));assertEquals("cover",progress.get("album").id);
+        }finally{for(String scope:scopes)base.deleteSharedPreferences(scope);}
+    }
+
     @Test public void migratesSharedSizesIntoFourIndependentModes(){
         Context base=InstrumentationRegistry.getInstrumentation().getTargetContext();
         String name="mode-fonts-"+UUID.randomUUID();

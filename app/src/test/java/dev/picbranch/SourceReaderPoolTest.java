@@ -2,6 +2,7 @@ package dev.picbranch;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import dev.picbranch.core.Cancel;
 import dev.picbranch.core.Sink;
@@ -11,6 +12,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.Test;
 
 public final class SourceReaderPoolTest {
@@ -72,6 +77,90 @@ public final class SourceReaderPoolTest {
         assertEquals(1, connections.size());
         readers.retire();
         assertEquals(1, connections.get(0).closes);
+    }
+
+    @Test public void refreshRejectsAConnectionThatStartedBeforeRetirementEvenWhenPoolWasEmpty() throws Exception {
+        Connection stale = new Connection(1), fresh = new Connection(2);
+        CountDownLatch connecting = new CountDownLatch(1), continueOpening = new CountDownLatch(1);
+        AtomicInteger attempts = new AtomicInteger();
+        SourceReaderPool pool = new SourceReaderPool(key -> {
+            if (attempts.incrementAndGet() > 1) return fresh;
+            connecting.countDown();
+            awaitConnector(continueOpening);
+            return stale;
+        }, source -> ((Connection) source).close());
+
+        FutureTask<InputStream> pending = new FutureTask<>(() -> pool.open("smb.album", "other"));
+        new Thread(pending, "pool-orphan-candidate").start();
+        try {
+            assertTrue(connecting.await(5, TimeUnit.SECONDS));
+            pool.retire();
+            try (InputStream current = pool.open("smb.album", "other")) {
+                assertEquals(2, current.read());
+                continueOpening.countDown();
+                try (InputStream reopened = pending.get(5, TimeUnit.SECONDS)) {
+                    assertEquals(2, reopened.read());
+                    assertEquals(1, stale.closes);
+                    pool.retire();
+                    assertEquals(0, fresh.closes);
+                    assertEquals(2, current.read());
+                    assertEquals(2, reopened.read());
+                }
+                assertEquals(0, fresh.closes);
+            }
+            assertEquals(1, fresh.closes);
+            assertEquals(2, attempts.get());
+        } finally {
+            continueOpening.countDown();
+            pool.retire();
+        }
+    }
+
+    @Test public void slowerDifferentSourceDoesNotReplaceTheNewerHealthySession() throws Exception {
+        Connection slow = new Connection(1), fresh = new Connection(2);
+        CountDownLatch connecting = new CountDownLatch(1), continueOpening = new CountDownLatch(1);
+        AtomicInteger fastAttempts = new AtomicInteger();
+        SourceReaderPool pool = new SourceReaderPool(key -> {
+            if (key.equals("smb.fast")) {
+                fastAttempts.incrementAndGet();
+                return fresh;
+            }
+            connecting.countDown();
+            awaitConnector(continueOpening);
+            return slow;
+        }, source -> ((Connection) source).close());
+
+        FutureTask<InputStream> pending = new FutureTask<>(() -> pool.open("smb.slow", "other"));
+        new Thread(pending, "pool-slow-source").start();
+        try {
+            assertTrue(connecting.await(5, TimeUnit.SECONDS));
+            try (InputStream current = pool.open("smb.fast", "other")) {
+                continueOpening.countDown();
+                try (InputStream slower = pending.get(5, TimeUnit.SECONDS)) {
+                    assertEquals(1, slower.read());
+                    assertEquals(0, slow.closes);
+                    try (InputStream newer = pool.open("smb.fast", "other")) {
+                        assertEquals(2, newer.read());
+                        assertEquals(2, current.read());
+                        assertEquals(1, fastAttempts.get());
+                    }
+                }
+                assertEquals(1, slow.closes);
+            }
+            assertEquals(0, fresh.closes);
+        } finally {
+            continueOpening.countDown();
+            pool.retire();
+        }
+        assertEquals(1, fresh.closes);
+    }
+
+    private static void awaitConnector(CountDownLatch latch) throws IOException {
+        try { assertTrue(latch.await(5, TimeUnit.SECONDS)); }
+        catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new IOException(interrupted);
+        }
     }
 
     private static final class Connection implements Source {

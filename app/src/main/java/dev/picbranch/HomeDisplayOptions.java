@@ -58,6 +58,8 @@ final class HomeDisplayOptions {
                 .setNeutralButton(SettingsDefaults.LABEL,null).setPositiveButton("完成",null).show();
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
             prefs.resetHomeDisplay();
+            grid="albums".equals(prefs.home());
+            panel.selectGrid(grid);
             rebuild();
             changed.run();
         });
@@ -139,6 +141,7 @@ final class HomeDisplayOptions {
                 if(indexOfChild(label)!=position){
                     if(label.getParent()==this)removeView(label);
                     addView(label,position,new LinearLayout.LayoutParams(-1,-2));
+                    UiFonts.styleInserted(label);
                 }
                 if(label instanceof ThumbnailTitle name)name.setTitleLines(prefs.homeThumbnailTitleLines());
                 label.setTextSize(field==HomeField.NAME?nameSize:detailSize);

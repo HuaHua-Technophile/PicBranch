@@ -346,7 +346,11 @@ public final class Catalog {
         return MediaAlbumSource.isMedia(key)?indexedCount(key):index.browseCount(key,parent,flat);
     }
     public int browsePhotoCount(String key,String parent,boolean direct){
-        return MediaAlbumSource.isMedia(key)?indexedCount(key):index.browsePhotoCount(key,parent,direct);
+        return browsePhotoCount(key,parent,direct,null);
+    }
+    public int browsePhotoCount(String key,String parent,boolean direct,CancellationSignal signal){
+        if(!MediaAlbumSource.isMedia(key))return index.browsePhotoCount(key,parent,direct,signal);
+        try{return media(key).count(null,signal);}catch(IOException unavailable){return 0;}
     }
     public int browsePosition(String key,String parent,boolean flat,BrowseOrder order,boolean desc,String id,boolean folder){
         if(id==null)return -1;
@@ -355,9 +359,19 @@ public final class Catalog {
         try{return media(key).position(id,order,desc);}catch(IOException e){return -1;}
     }
     public int browsePhotoPosition(String key,String parent,boolean direct,BrowseOrder order,boolean desc,String id){
+        return browsePhotoPosition(key,parent,direct,order,desc,id,null);
+    }
+    public int browsePhotoPosition(String key,String parent,boolean direct,BrowseOrder order,boolean desc,String id,
+                                   CancellationSignal signal){
         if(id==null)return -1;
-        return MediaAlbumSource.isMedia(key)?browsePosition(key,parent,true,order,desc,id,false)
-                :index.browsePhotoPosition(key,parent,direct,order,desc,id);
+        if(!MediaAlbumSource.isMedia(key))return index.browsePhotoPosition(key,parent,direct,order,desc,id,signal);
+        try{return media(key).position(id,order,desc,null,signal);}catch(IOException unavailable){return -1;}
+    }
+    /** A null order keeps discovery order on local sources and MediaStore's original album order. */
+    public List<Entry> readerPage(String key,String parent,boolean direct,BrowseOrder order,boolean desc,
+                                  int offset,int limit,CancellationSignal signal){
+        if(order==null && MediaAlbumSource.isMedia(key))return page(key,offset,limit,signal);
+        return browsePhotos(key,parent,direct,order==null?BrowseOrder.DEFAULT:order,order!=null && desc,offset,limit,signal);
     }
     /** A confirmed missing image is distinct from a source that could not answer the lookup. */
     public int readerPosition(String key,String parent,boolean direct,BrowseOrder order,boolean desc,String id)throws IOException{
@@ -366,7 +380,7 @@ public final class Catalog {
             MediaAlbumSource source=media(key);
             return order==null?source.position(id):source.position(id,order,desc);
         }
-        return order==null?index.position(key,id):index.browsePhotoPosition(key,parent,direct,order,desc,id);
+        return index.browsePhotoPosition(key,parent,direct,order==null?BrowseOrder.DEFAULT:order,order!=null && desc,id);
     }
     Entry cover(String key,String id,Entry fallback){
         if(id==null || fallback!=null && id.equals(fallback.id))return fallback;
@@ -405,7 +419,7 @@ public final class Catalog {
         return index.displayPath(key,fileId);
     }
     public int adjacentFolder(String key,String fileId,int direction) {
-        return MediaAlbumSource.isMedia(key)?-1:index.adjacentFolder(key,fileId,direction);
+        return MediaAlbumSource.isMedia(key)?-1:index.visibleAdjacentFolder(key,fileId,direction);
     }
     public static final class AlbumTarget {
         public final String key,label,id;
@@ -442,7 +456,7 @@ public final class Catalog {
             int at=position(key,fileId),to=at+(direction<0?-1:1);
             return at>=0 && to>=0 && to<indexedCount(key)?to:-1;
         }
-        return index.neighborInFolder(key,fileId,direction);
+        return index.visibleNeighborInFolder(key,fileId,direction);
     }
 
     /** Prepare system consent without deleting the file. Null means an app confirmation is needed. */

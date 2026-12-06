@@ -216,6 +216,7 @@ public class FolderNavigationTest {
         try{
             try(Index existing=new Index(context,name)){
                 SQLiteDatabase db=existing.getWritableDatabase();
+                LegacyIndexFixture.removeV10Schema(db);
                 db.execSQL("DROP INDEX image_capture_order");
                 db.execSQL("DROP TABLE files");
                 db.execSQL("INSERT INTO roots VALUES('k','old',4,1)");

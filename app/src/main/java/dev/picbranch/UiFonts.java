@@ -7,8 +7,10 @@ import android.net.Uri;
 import android.text.method.PasswordTransformationMethod;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.Window;
 import android.widget.TextView;
+import androidx.recyclerview.widget.RecyclerView;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -94,9 +96,45 @@ public final class UiFonts {
             stamp.key=key;
             stamp.applied=face==null?stamp.original:Typeface.create(face,stamp.original==null?Typeface.NORMAL:stamp.original.getStyle());
             if(before!=stamp.applied)text.setTypeface(stamp.applied);
+        }else if(v instanceof RecyclerView list){
+            RowFonts rows=(RowFonts)list.getTag(R.id.pb_font_rows);
+            if(rows==null){
+                if(face==null)return;
+                rows=new RowFonts();
+                list.setTag(R.id.pb_font_rows,rows);
+                rows.update(list,face,key);
+                list.addOnChildAttachStateChangeListener(rows);
+                return;
+            }
+            rows.update(list,face,key);
         }else if(v instanceof ViewGroup){
             ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++)apply(g.getChildAt(i),face,key);
         }
+    }
+
+    /** Fonts for a subtree inserted into a row that is already attached. */
+    static void styleInserted(View view){
+        for(ViewParent parent=view.getParent();parent instanceof View node;parent=node.getParent()){
+            if(node instanceof RecyclerView){
+                if(node.getTag(R.id.pb_font_rows) instanceof RowFonts rows)rows.onChildViewAttachedToWindow(view);
+                return;
+            }
+        }
+    }
+
+    private static final class RowFonts implements RecyclerView.OnChildAttachStateChangeListener {
+        private Typeface face;
+        private String key;
+
+        void update(RecyclerView list,Typeface face,String key){
+            if(face==this.face && key.equals(this.key))return;
+            this.face=face;
+            this.key=key;
+            for(int i=0;i<list.getChildCount();i++)apply(list.getChildAt(i),face,key);
+        }
+
+        @Override public void onChildViewAttachedToWindow(View view){apply(view,face,key);}
+        @Override public void onChildViewDetachedFromWindow(View view){}
     }
     public static void watch(Window w){
         if(w==null)return;
