@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/ja/"><img src="docs/media/cover.jpg" width="600" alt="雪山と湖の写真を中央に、風景写真を3枚重ねたイメージ"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/ja/"><img src="docs/media/readme-banner.webp" width="1200" alt="PicBranch のロゴタイプと Earth Atlas の写真 3 枚"></a>
 </p>
 
 <p align="center">

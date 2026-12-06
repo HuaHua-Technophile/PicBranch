@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/"><img src="docs/media/cover.jpg" width="600" alt="山林间叠放的三张摄影印相，前景是湖面和雪山"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/"><img src="docs/media/hero.jpg" width="1200" alt="图枝 PicBranch 的递归平铺和跨文件夹连续看图"></a>
 </p>
 
 <p align="center">

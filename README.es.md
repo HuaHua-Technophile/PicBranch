@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/es/"><img src="docs/media/cover.jpg" width="600" alt="Tres fotografías de paisajes superpuestas, con un lago y una montaña nevada en el centro"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/es/"><img src="docs/media/readme-banner.webp" width="1200" alt="El nombre de PicBranch junto a tres fotografías de Earth Atlas"></a>
 </p>
 
 <p align="center">
