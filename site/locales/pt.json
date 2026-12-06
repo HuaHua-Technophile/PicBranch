@@ -5,7 +5,6 @@
   "project_navigation": "Navegação do projeto",
   "browse_nav": "Navegação",
   "screens_nav": "Capturas",
-  "language_nav": "Idiomas",
   "download_title": "Baixar",
   "website_language": "Idioma do site",
   "platform": "Visualizador de fotos para Android",
@@ -26,33 +25,41 @@
   "demo_label": "Estrutura do álbum de exemplo",
   "demo_result_title": "Explorar o álbum inteiro",
   "demo_result": "4 pastas no mesmo nível, 1 subpasta e 9 fotos",
-  "screens_title": "PicBranch no celular",
-  "screens_intro": "Capturas feitas em um Redmi K80 Pro com o álbum de exemplo Earth Atlas e a interface em português. Toque para abrir em tamanho original.",
+  "traversal_title": "Um álbum, três formas de navegar",
+  "traversal_intro": "Toque no ícone de fotos sobrepostas na raiz do Earth Atlas para ver o álbum inteiro. Para ver só montanhas e geleiras, abra 03 Mountains e toque no mesmo ícone.",
+  "capture_info": "Capturas de um Redmi K80 Pro · PicBranch {version} · Abra qualquer captura em tamanho original",
+  "screens_title": "Álbuns, visualizador e configurações",
+  "screens_intro": "Abra uma foto em um álbum personalizado. Escolha separadamente os campos e a ordem deles na visualização de miniaturas e na lista detalhada.",
   "figures": {
+    "folders": [
+      "Raiz · Por pastas",
+      "Abra uma das quatro pastas para explorar o conteúdo.",
+      "Pasta raiz de Earth Atlas no explorador em português, com pastas de lagos, dunas, montanhas e imagens em órbita."
+    ],
+    "explorer": [
+      "Raiz · As 9 fotos",
+      "Veja as nove fotos do álbum juntas, cada uma com a pasta de origem.",
+      "Explorador em português com as nove fotos do Earth Atlas e suas pastas de origem."
+    ],
+    "subtree": [
+      "Montanhas · 3 fotos",
+      "Veja uma foto de 03 Mountains e duas fotos de geleiras da subpasta Glaciers.",
+      "Explorador em português com uma foto do Himalaia e duas fotos de geleiras da pasta Mountains e da subpasta."
+    ],
     "library": [
       "Álbuns personalizados",
       "Escolha um álbum para abrir.",
       "Álbuns personalizados em português com seis álbuns de exemplo"
     ],
-    "explorer": [
-      "Explorador de arquivos",
-      "Veja as nove fotos com suas pastas de origem.",
-      "Explorador com as nove fotos de Earth Atlas e suas pastas de origem"
-    ],
     "reader": [
       "Visualizador de fotos",
-      "Veja a geleira Malaspina com as ferramentas do visualizador abertas.",
-      "Visualizador em português com a geleira Malaspina e as ferramentas abertas"
+      "Veja a pasta de origem e a posição da foto no álbum enquanto navega.",
+      "Visualizador em português com a geleira Malaspina de 03 Mountains/Glaciers na posição 6 de 9."
     ],
     "settings": [
-      "Ajustes de navegação e leitura",
-      "Ajuste a exibição, o modo de leitura e os efeitos de imagem.",
-      "Opções de navegação e leitura nas Configurações em português"
-    ],
-    "language": [
-      "Idioma do app",
-      "Mude o idioma no fim das Configurações.",
-      "Configurações de idioma com o português selecionado"
+      "Configurações de exibição do explorador",
+      "Ajuste a densidade da lista detalhada e confira o resultado na prévia.",
+      "Configurações do explorador em português com a prévia da lista detalhada e as opções de densidade."
     ]
   },
   "demo_credits": "Veja o álbum de exemplo e os créditos das fotos da NASA",
@@ -64,8 +71,6 @@
   "reader_controls_body": "Customize o toque simples, o toque duplo e as áreas para avançar ou voltar. Use a barra de progresso ou a faixa de miniaturas para pular para uma foto.",
   "reader_image_title": "Imagem e vídeo",
   "reader_image_body": "Ajuste as cores ou espelhe a imagem. Reproduza vídeos em pastas acessíveis e altere a velocidade de reprodução.",
-  "language_title": "Sete idiomas para o app",
-  "language_intro": "Escolha um idioma no fim das Configurações ou siga o idioma do sistema Android.",
   "readme_link": "Ler o README em português",
   "download_intro": "Para Android 8.0 ou superior. A versão de teste é instalada separadamente, com configurações e histórico próprios.",
   "verify_title": "Verifique o instalador",

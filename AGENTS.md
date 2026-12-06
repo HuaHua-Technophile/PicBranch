@@ -20,3 +20,4 @@
 - 每次交付 Android 改动，将当轮 APK 直接安装到指定的实机和测试机。用同签名 APK 覆盖有画册数据的 `dev.picbranch`，保留相册、设置和历史。测试机每轮只更新最新可验收的安装，逐台读回 SHA-256 并记录未完成项。
 - 可在虚拟屏完成的验收优先用 Escrcpy 内置 scrcpy、隔离测试包和演示数据。核对逻辑显示器 ID 后用 `adb shell input -d <ID>` 操作。代点已获授权的测试包启动确认前，核对窗口、包名和按钮。普通输入无效时可用临时 USB HID，先确认悬停落在同一弹窗，点击一次，读回目标焦点并结束输入会话。[Android HID](https://android.googlesource.com/platform/frameworks/base/%2Bshow/1789c71c123e/cmds/hid/README.md)
 - 界面改动后用浅色模式和公开样片或专用演示数据采集截图。验收用户指出的边距和对齐时，逐项检查实际可见内容边界。读取 `adb shell wm size` 与 `adb shell wm density`，保留原生像素尺寸并优先使用 WebP。同步 `docs/media/`、README 和介绍页对应展示。临时脚本、缓存和原图放入系统临时目录。
+- 每次 UI 变更都要更新受影响的展示场景。对应用支持的每种语言，在同一当前版本的实机上各采一张对应场景截图。各语言 README 和 GitHub Pages 只展示同语言的当前版本实拍，横幅中的应用界面也按语种更新。每个截图的点击链接应直接打开该语言的原尺寸新图，发布前逐语核对版本、画面和链接。

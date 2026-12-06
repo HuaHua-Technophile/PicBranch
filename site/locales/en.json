@@ -5,7 +5,6 @@
   "project_navigation": "Project navigation",
   "browse_nav": "Browsing",
   "screens_nav": "Screenshots",
-  "language_nav": "Languages",
   "download_title": "Download",
   "website_language": "Website language",
   "platform": "Android photo browser",
@@ -26,33 +25,41 @@
   "demo_label": "Sample album layout",
   "demo_result_title": "Browse the full album",
   "demo_result": "4 sibling folders, 1 nested folder, 9 photos",
-  "screens_title": "PicBranch on a phone",
-  "screens_intro": "Captured on a Redmi K80 Pro with the Earth Atlas sample album and the English interface. Open any screenshot at full size.",
+  "traversal_title": "One album, three ways to browse",
+  "traversal_intro": "Tap the stacked-photo icon at the Earth Atlas root to see the entire album. To see just the mountains and glaciers, open 03 Mountains and tap the same icon.",
+  "capture_info": "Captured on Redmi K80 Pro · PicBranch {version} · Open any screenshot at full size",
+  "screens_title": "Albums, viewer, and settings",
+  "screens_intro": "Open a photo from a custom album. Choose which fields to show and how to order them separately for thumbnails and the details list.",
   "figures": {
+    "folders": [
+      "Root · Folder view",
+      "Open any of the four folders to browse its contents.",
+      "Earth Atlas root in the English file browser, showing the Lakes, Dunes, Mountains, and From Orbit folders."
+    ],
+    "explorer": [
+      "Root · All 9 photos",
+      "See all nine photos together, each labeled with its source folder.",
+      "English file browser showing all nine Earth Atlas photos and their source folders."
+    ],
+    "subtree": [
+      "Mountains · 3 photos",
+      "Browse one mountain photo from 03 Mountains and two glacier photos from its Glaciers subfolder.",
+      "English file browser showing one Himalayas photo and two glacier photos from the Mountains folder and its subfolder."
+    ],
     "library": [
       "Custom albums",
       "Choose an album to open.",
       "PicBranch Custom albums in English with six sample albums"
     ],
-    "explorer": [
-      "File browser",
-      "Browse all nine photos together with their source folders.",
-      "File browser showing all nine Earth Atlas photos and their source folders"
-    ],
     "reader": [
       "Photo viewer",
-      "View Malaspina Glacier with the reader tools open.",
-      "English photo viewer displaying Malaspina Glacier with the reader tools open"
+      "See the photo’s source folder and its place in the album while viewing it.",
+      "English photo viewer showing Malaspina Glacier from 03 Mountains/Glaciers at photo 6 of 9."
     ],
     "settings": [
-      "Browsing and reading settings",
-      "Adjust the view, how photos open, and image effects.",
-      "PicBranch browsing and reader settings in English"
-    ],
-    "language": [
-      "App language",
-      "Change the language at the bottom of Settings.",
-      "App language settings with English selected"
+      "File browser display settings",
+      "Change the density of the details list and see the result in the preview.",
+      "English file browser settings showing the details list preview and density options."
     ]
   },
   "demo_credits": "Explore the demo album and NASA photo credits",
@@ -64,8 +71,6 @@
   "reader_controls_body": "Customize single taps, double taps, and page-turn zones. Use the optional progress slider or filmstrip to jump to a photo.",
   "reader_image_title": "Images and video",
   "reader_image_body": "Adjust colors or flip the image. Play videos in folders the app can access and change playback speed.",
-  "language_title": "Seven app languages",
-  "language_intro": "Choose an app language at the bottom of Settings, or follow the Android system language.",
   "readme_link": "Read the English README",
   "download_intro": "For Android 8.0 and later. The rolling preview installs separately, with its own settings and reading history.",
   "verify_title": "Verify the installer",

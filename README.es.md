@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/es/"><img src="docs/media/l10n/es/banner.webp" width="1200" alt="PicBranch 2.9 en español, con capturas reales del recorrido por subcarpetas y del visor con tira de miniaturas"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/es/"><img src="docs/media/l10n/es/banner.webp?v=2.12" width="1200" alt="Banner de PicBranch 2.12 con el recorrido de carpetas y el visor de fotos"></a>
 </p>
 
 <p align="center">
@@ -14,9 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>Descargar la última versión de prueba</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">Descargar la versión estable</a><br>
-  <a href="#recorrer-carpetas">Recorrer carpetas</a> · <a href="#capturas-de-pantalla">Capturas en español</a> · <a href="#idioma-de-la-aplicación">Idioma</a> · <a href="#browsing-settings">Navegación y configuración</a> · <a href="#instalación-y-verificación">Instalación</a><br>
-  <a href="https://huahua-technophile.github.io/PicBranch/es/">Sitio del proyecto</a> · <a href="docs/release-2.12.md">Novedades de la versión 2.12</a>
+  <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>Descargar la última versión de prueba</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">Descargar la versión estable</a>
 </p>
 
 **Visor de fotos para Android, carpetas locales y recursos compartidos por SMB 2/3.** Explora por carpetas o recorre todas las fotos de una rama del álbum. Puedes continuar donde lo dejaste.
@@ -26,50 +24,50 @@
 
 ## 🧭 Recorre el álbum Earth Atlas
 
-**Álbumes personalizados → +** permite añadir una carpeta propia o una carpeta de un NAS compartida mediante SMB. Para probar los recorridos con las mismas nueve imágenes de la NASA, crea el álbum **Earth Atlas** siguiendo el [árbol de carpetas y los créditos de las fotografías](docs/demo-album.md) (guía en chino). En el explorador, selecciona **Nombre → Ascendente**.
+```text
+Earth Atlas/
+├── 01 Lakes/
+│   ├── 01 Great Salt Lake.webp
+│   └── 02 Lake Baikal.webp
+├── 02 Dunes/
+│   ├── 03 Namib Dunes.webp
+│   └── 04 Atacama Coast.webp
+├── 03 Mountains/
+│   ├── 05 Himalayas.webp
+│   └── Glaciers/
+│       ├── 06 Malaspina Glacier.webp
+│       └── 07 Susitna Glacier.webp
+└── 04 From Orbit/
+    ├── 08 Bear Lake and Great Salt Lake.webp
+    └── 09 Dunes by the Atlantic.webp
+```
 
-| Recorrido | Qué hacer | Qué verás |
-| --- | --- | --- |
-| 🗂️ Incluye las subcarpetas | En la raíz de `Earth Atlas`, toca el icono de fotos apiladas junto a Atrás. Entra en `03 Mountains` y pulsa el mismo icono para limitar el recorrido. | Desde la raíz aparecen **nueve fotos**. Desde `03 Mountains` aparecen **tres**, una del Himalaya y dos de `Glaciers`. |
-| ↔️ Pasa a otra carpeta del mismo nivel | En el recorrido desde la raíz, abre `02 Lake Baikal` y pasa a la siguiente foto. | Pasas de `01 Lakes` a `02 Dunes`, donde se encuentra `03 Namib Dunes`. |
-| ↘️ Pasa a una carpeta de un nivel inferior | En el recorrido de `03 Mountains`, abre `05 Himalayas` y pasa a la siguiente foto. | Se abre `06 Malaspina Glacier` en `03 Mountains/Glaciers`, un nivel más abajo. |
+<p align="center">
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/folders.webp?v=2.12"><img src="docs/media/l10n/es/folders.webp?v=2.12" width="31%" alt="Vista por carpetas en la raíz de Earth Atlas con sus cuatro subcarpetas"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/explorer.webp?v=2.12"><img src="docs/media/l10n/es/explorer.webp?v=2.12" width="31%" alt="Recorrido desde la raíz de Earth Atlas con nueve fotos y sus carpetas de origen"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/subtree.webp?v=2.12"><img src="docs/media/l10n/es/subtree.webp?v=2.12" width="31%" alt="Recorrido desde 03 Mountains con tres fotos, incluidas las de Glaciers"></a>
+</p>
 
-Al abrir una foto desde la vista por carpetas, el visor sigue las fotos de esa carpeta. Si quieres ver la ruta durante el recorrido, en **Configuración → Lectura y navegación → Plantilla de información** elige un modelo que incluya la ruta. Al ocultar las herramientas aparece al pie de la foto. Mantén pulsado un álbum y elige **Continuar viendo** para retomar el recorrido guardado.
+<p align="center">Carpetas · Raíz (9) · Montañas (3)</p>
 
-<details>
-<summary>Ver la secuencia histórica de Earth Atlas (interfaz en chino)</summary>
+Añade Earth Atlas con el botón + de Álbumes personalizados y ordena por nombre de forma ascendente. Toca el icono de fotos superpuestas junto a Atrás para recorrer la carpeta actual y sus subcarpetas. Toca la carpeta resaltada para volver a la vista por carpetas.
 
-- **Alcance** · [Raíz por carpetas](docs/media/atlas-folders.webp) · [Nueve fotos desde la raíz](docs/media/atlas-traverse.webp) · [Tres fotos en la rama Mountains](docs/media/atlas-subtree.webp).
-- **Mismo nivel** · [Lago Baikal en 01 Lakes](docs/media/atlas-sibling-lake.webp) → [Dunas del Namib en 02 Dunes](docs/media/atlas-sibling-dunes.webp).
-- **Nivel inferior** · [Himalaya en 03 Mountains](docs/media/atlas-depth-mountains.webp) → [Glaciar Malaspina en Glaciers](docs/media/atlas-depth-glacier.webp).
-
-</details>
+- Entre carpetas del mismo nivel, pasa del lago Baikal en `01 Lakes` a las dunas del Namib en `02 Dunes`.
+- Para bajar un nivel, pasa del Himalaya en `03 Mountains` al glaciar Malaspina en `Glaciers`.
 
 <a name="capturas-de-pantalla"></a>
 
 ## 📱 Capturas de pantalla en español
 
 <p align="center">
-  <a href="docs/media/l10n/es/explorer.webp"><img src="docs/media/l10n/es/explorer.webp" width="480" alt="PicBranch 2.9 reúne las nueve fotos de Earth Atlas y muestra la carpeta de origen en cada miniatura"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/library.webp?v=2.12"><img src="docs/media/l10n/es/library.webp?v=2.12" width="30%" alt="Pantalla de álbumes personalizados"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/reader.webp?v=2.12"><img src="docs/media/l10n/es/reader.webp?v=2.12" width="30%" alt="Visor inmersivo con la ruta de la foto y el número de página"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/settings.webp?v=2.12"><img src="docs/media/l10n/es/settings.webp?v=2.12" width="30%" alt="Ajustes de la vista detallada del explorador, con densidad de lista y vista previa"></a>
 </p>
 
-<p align="center">
-  <strong>Resultado del recorrido</strong> · PicBranch 2.9 · <a href="docs/media/l10n/es/explorer.webp">Ver la captura original (1440 × 3200)</a><br>
-  Nueve fotos reunidas desde la raíz de Earth Atlas, cada una con su carpeta de origen.
-</p>
+<p align="center">Álbumes personalizados · Visor · Configuración</p>
 
-<p align="center">
-  <a href="docs/media/l10n/es/library.webp"><img src="docs/media/l10n/es/library.webp" width="31%" alt="Seis álbumes de ejemplo en la pestaña Álbumes personalizados"></a>
-  <a href="docs/media/l10n/es/reader.webp"><img src="docs/media/l10n/es/reader.webp" width="31%" alt="El visor muestra el glaciar Malaspina con las herramientas abiertas"></a>
-</p>
-
-Tomadas con un Redmi K80 Pro en tema claro. Abre cualquier captura para verla en su resolución original. [Configuración de navegación](docs/media/l10n/es/settings.webp) · [Selección del idioma de la aplicación](docs/media/l10n/es/language.webp)
-
-<a name="idioma-de-la-aplicación"></a>
-
-## 🌐 Idioma de la aplicación
-
-Al final de **Configuración**, en la sección **Idioma de la aplicación**, selecciona **Sistema** o elige 简体中文, English, Español, Português, Français, 日本語 o Русский. El idioma se aplica a la interfaz, los avisos y los mensajes de error. A partir de Android 13 también puedes elegirlo desde los ajustes de la aplicación en el sistema. [Selector en español](docs/media/l10n/es/language.webp)
+PicBranch 2.12 en un Redmi K80 Pro con tema claro. Pulsa una captura para abrir el original (1440 × 3200). [Carpetas e imágenes del álbum de ejemplo](docs/demo-album.md)
 
 <a name="browsing-settings"></a>
 
@@ -93,6 +91,8 @@ Al final de **Configuración**, en la sección **Idioma de la aplicación**, sel
 
 ### 📖 Lectura, imagen y apariencia
 
+En **Lectura y navegación**, elige una plantilla con la ruta y oculta las herramientas para ver la carpeta de origen debajo de la foto. Mantén pulsado un álbum para reanudar la lectura.
+
 - **Modo de lectura.** Puedes avanzar foto a foto o desplazarte de forma continua en horizontal o en vertical. Haz visibles la barra de progreso o la tira de miniaturas para saltar a otra foto. El índice de fotos y el explorador se deslizan bajo sus barras flotantes. Si una imagen tarda en cargarse, el visor muestra el estado. Si falla la carga, toca **Reintentar** para volver a abrirla.
 - **Gestos y zoom.** El panel de lectura ilustra las zonas de toque simple y doble. Para el zoom inicial hay un selector ilustrado de nueve posiciones. El panel de renderizado incluye muestras para zonas transparentes. Puedes cambiar las transiciones entre páginas, las opciones para volver a una imagen aleatoria, la transparencia, los filtros y el muestreo en filas de selección. En pantallas estrechas, desliza esas filas en horizontal para ver todas las opciones.
 - **Imagen y orientación.** Los ajustes de imagen muestran una muestra original y el efecto resultante, lado a lado. Puedes ajustar el color y voltear la imagen. En la fila **Orientación de la pantalla** puedes elegir **Auto**, **paisaje** o **retrato**.
@@ -105,19 +105,6 @@ Al final de **Configuración**, en la sección **Idioma de la aplicación**, sel
 - La pestaña de álbumes personalizados tiene un botón para añadir orígenes. Mantén pulsado un álbum para cambiar su título, portada o visibilidad. Cuando termina de examinar una carpeta vacía, la aplicación muestra un aviso.
 - En **Álbumes del sistema** aparece un botón central para conceder acceso cuando falta el permiso. En Android 14 y posteriores puedes autorizar únicamente las fotos seleccionadas. También puedes usar una carpeta independiente o un recurso compartido SMB.
 - El historial se puede consultar por foto o por álbum, para retomar la navegación. Puedes elegir un intervalo para borrar registros. Las fechas se muestran con años de dos cifras. También puedes usar una portada propia, un color del sistema o una imagen de fondo. Las barras superior e inferior se animan al cambiar de vista.
-
-<details>
-<summary>🗃️ Galería de referencia de versiones anteriores (interfaz en chino)</summary>
-
-- **Álbumes** · [Del sistema](docs/media/system.webp) · [Personalizados](docs/media/home.webp) · [Acciones de álbum](docs/media/album-menu.webp) · [Álbumes ocultos](docs/media/hidden.webp) · [Permiso de fotos](docs/media/system-album-permission.webp).
-- **Listas y portadas** · [Lista del sistema](docs/media/home-list-system.webp) · [Lista personalizada](docs/media/home-list-custom.webp) · [Campo y orden](docs/media/home-list-fields.webp) · [Vista inicial](docs/media/thumbnail-options-home.webp) · [Comparación de densidades](docs/media/display-density.webp) · [Relleno de portada](docs/media/home-fill-options.webp) · [Portada transparente](docs/media/home-transparent-fill.webp).
-- **Explorador** · [Cuadrícula](docs/media/explorer.webp) · [Lista detallada](docs/media/explorer-details.webp) · [Recorrido multimedia](docs/media/explorer-media.webp) · [Miniaturas 2:3](docs/media/explorer-portrait.webp) · [Separación](docs/media/thumbnail-spacing.webp) · [Campos y vista previa](docs/media/explorer-field-order.webp) · [Opciones de visualización](docs/media/explorer-settings.webp) · [Tamaño de texto](docs/media/explorer-font-presets.webp) · [Ejemplo de texto](docs/media/explorer-text-preview.webp) · [Barra flotante](docs/media/explorer-floating.webp) · [Reproductor de vídeo](docs/media/video.webp).
-- **Lectura** · [Vista de fotos](docs/media/gallery.webp) · [Pantalla completa](docs/media/reader.webp) · [Índice flotante](docs/media/gallery-floating.webp) · [Reintento](docs/media/reader-retry.webp) · [Vista vacía](docs/media/folder-empty.webp) · [Ajustes de lectura](docs/media/reader-settings.webp) · [Zonas de toque](docs/media/reader-tap-zones.webp) · [Campos editables](docs/media/reader-editors.webp).
-- **Configuración y apariencia** · [Configuración general](docs/media/settings.webp) · [Restablecimiento](docs/media/settings-reset.webp) · [Renderizado](docs/media/render-settings.webp) · [Ajustes de imagen](docs/media/image-adjustments.webp) · [Tema y fondo](docs/media/settings-appearance.webp) · [Espaciado y tipografía](docs/media/settings-interface-profiles.webp) · [Color personalizado](docs/media/render-custom-color.webp) · [Barra sobre fondo](docs/media/glass-wallpaper.webp) · [Diálogo sobre fondo](docs/media/glass-dialog.webp).
-- **Búsqueda** · [Álbumes](docs/media/search-system.webp) · [Historial](docs/media/search-history.webp) · [Configuración](docs/media/search-settings.webp) · [Archivos](docs/media/search-explorer.webp) · [Controles directos en resultados](docs/media/search-settings-render.webp).
-- **Historial y orden** · [Por foto](docs/media/history.webp) · [Por álbum](docs/media/history-albums.webp) · [Borrar por fechas](docs/media/history-clear.webp) · [Intervalo personalizado](docs/media/history-date-picker.webp) · [Ordenar una galería](docs/media/sort.webp) · [Ordenar álbumes del sistema](docs/media/home-album-sort.webp) · [Ordenar álbumes personalizados](docs/media/home-custom-sort.webp).
-
-</details>
 
 <a name="instalación-y-verificación"></a>
 

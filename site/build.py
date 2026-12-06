@@ -25,7 +25,9 @@ LOCALES = {
     "ja": ("ja", "ja_JP", "日本語"),
     "ru": ("ru", "ru_RU", "Русский"),
 }
-SCREENS = ("library", "explorer", "reader", "settings", "language")
+TRAVERSAL_SCREENS = ("folders", "explorer", "subtree")
+INTERFACE_SCREENS = ("library", "reader", "settings")
+SCREENS = TRAVERSAL_SCREENS + INTERFACE_SCREENS
 COVER = "media/cover.jpg"
 COVER_WIDTH = 1084
 COVER_HEIGHT = 887
@@ -59,9 +61,8 @@ def alternate_links():
     return "\n".join(lines)
 
 
-def figure(locale, base, screen, labels):
-    name, caption, alt = map(escape, labels[screen])
-    image = base + screenshot_path(locale, screen)
+def figure(image, labels):
+    name, caption, alt = map(escape, labels)
     return f"""          <figure>
             <a class="phone" href="{image}">
               <img src="{image}" width="1440" height="3200" loading="lazy" decoding="async" alt="{alt}">
@@ -70,7 +71,7 @@ def figure(locale, base, screen, labels):
           </figure>"""
 
 
-def render_page(template, locale, copy, version, style_revision):
+def render_page(template, locale, copy, version, style_revision, images):
     lang, open_graph_locale, _ = LOCALES[locale]
     canonical = SITE_URL + locale_path(locale)
     cover_url = SITE_URL + COVER
@@ -95,8 +96,9 @@ def render_page(template, locale, copy, version, style_revision):
         "preview_url": PREVIEW_URL,
         "stable_url": STABLE_URL,
         "brand": ('<span class="title-cn">图枝</span> ' if locale == "zh" else "") + '<span lang="en">PicBranch</span>',
-        "main_figures": "\n".join(figure(locale, base, screen, labels) for screen in SCREENS[:3]),
-        "settings_figures": "\n".join(figure(locale, base, screen, labels) for screen in SCREENS[3:]),
+        "capture_info": escape(copy["capture_info"].format(version=version)),
+        "traversal_figures": "\n".join(figure(base + images[screen], labels[screen]) for screen in TRAVERSAL_SCREENS),
+        "interface_figures": "\n".join(figure(base + images[screen], labels[screen]) for screen in INTERFACE_SCREENS),
         "structured_data": json.dumps({
             "@context": "https://schema.org",
             "@type": "SoftwareApplication",
@@ -109,12 +111,12 @@ def render_page(template, locale, copy, version, style_revision):
             "inLanguage": [tag for tag, _, _ in LOCALES.values()],
             "url": canonical,
             "image": cover_url,
-            "screenshot": [SITE_URL + screenshot_path(locale, screen) for screen in SCREENS],
+            "screenshot": [SITE_URL + images[screen] for screen in SCREENS],
             "downloadUrl": PREVIEW_URL,
             "offers": {"@type": "Offer", "price": 0, "priceCurrency": "USD"},
         }, ensure_ascii=False, indent=2).replace("<", "\\u003c"),
     }
-    return template.substitute({key: escape(value) for key, value in copy.items() if key != "figures"}, **extra)
+    return template.substitute({key: escape(value) for key, value in copy.items() if key not in ("figures", "capture_info")}, **extra)
 
 
 def sitemap():
@@ -124,11 +126,16 @@ def sitemap():
 
 def build(output):
     media = PROJECT_DIR / "docs/media"
+    screenshots = {}
     for locale in LOCALES:
+        screenshots[locale] = {}
         for screen in SCREENS:
-            file = media / "l10n" / locale / f"{screen}.webp"
+            path = screenshot_path(locale, screen)
+            file = PROJECT_DIR / "docs" / path
             if not file.is_file():
                 raise SystemExit(f"Missing localized screenshot: {file.relative_to(PROJECT_DIR)}")
+            revision = sha256(file.read_bytes()).hexdigest()[:10]
+            screenshots[locale][screen] = f"{path}?v={revision}"
     if not (PROJECT_DIR / "docs" / COVER).is_file():
         raise SystemExit(f"Missing project cover: docs/{COVER}")
 
@@ -149,7 +156,8 @@ def build(output):
         copy = json.loads((SITE_DIR / "locales" / f"{locale}.json").read_text(encoding="utf-8"))
         page = output / locale_path(locale) / "index.html"
         page.parent.mkdir(parents=True, exist_ok=True)
-        page.write_text(render_page(template, locale, copy, version_match[1], style_revision), encoding="utf-8")
+        page.write_text(render_page(template, locale, copy, version_match[1], style_revision, screenshots[locale]),
+                        encoding="utf-8")
 
     shutil.copy2(stylesheet, output / "style.css")
     shutil.copytree(media, output / "media", dirs_exist_ok=True)

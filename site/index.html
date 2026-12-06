@@ -35,12 +35,11 @@ $alternates
       <nav aria-label="$project_navigation">
         <a href="#workflow">$browse_nav</a>
         <a href="#screenshots">$screens_nav</a>
-        <a href="#languages">$language_nav</a>
         <a href="#download">$download_title</a>
       </nav>
       <a class="header-source" href="$repository">GitHub</a>
     </div>
-    <nav class="language-switch" aria-label="$website_language">
+    <nav class="language-switch" id="languages" aria-label="$website_language">
       <ul class="wrap language-options">
 $locale_options
       </ul>
@@ -95,24 +94,34 @@ $locale_options
           <ul class="directory-list" lang="en">
             <li><span>01 Lakes /</span></li>
             <li><span>02 Dunes /</span></li>
-            <li><span>03 Mountains /</span><ul><li>Glaciers /</li></ul></li>
+            <li class="directory-branch"><span>03 Mountains /</span><ul><li>Glaciers /</li></ul></li>
             <li><span>04 From Orbit /</span></li>
           </ul>
           <p class="directory-result"><strong>$demo_result_title</strong><span>$demo_result</span></p>
         </aside>
       </div>
+      <section class="traversal" id="screenshots" aria-labelledby="traversal-title">
+        <div class="section-heading">
+          <h3 id="traversal-title">$traversal_title</h3>
+          <p>$traversal_intro</p>
+          <p class="capture-info">$capture_info</p>
+        </div>
+        <div class="screen-grid">
+$traversal_figures
+        </div>
+        <p class="credits"><a href="${repository}/blob/main/docs/demo-album.md" hreflang="zh-Hans">$demo_credits</a></p>
+      </section>
     </section>
 
-    <section class="screens" id="screenshots" aria-labelledby="screens-title">
+    <section class="screens" aria-labelledby="screens-title">
       <div class="wrap">
         <div class="section-heading">
           <h2 id="screens-title">$screens_title</h2>
           <p>$screens_intro</p>
         </div>
         <div class="screen-grid">
-$main_figures
+$interface_figures
         </div>
-        <p class="credits"><a href="${repository}/blob/main/docs/demo-album.md" hreflang="zh-Hans">$demo_credits</a></p>
       </div>
     </section>
 
@@ -126,19 +135,6 @@ $main_figures
         <div><dt>$reader_controls_title</dt><dd>$reader_controls_body</dd></div>
         <div><dt>$reader_image_title</dt><dd>$reader_image_body</dd></div>
       </dl>
-    </section>
-
-    <section class="languages" id="languages" aria-labelledby="language-title">
-      <div class="wrap languages-layout">
-        <div class="section-heading">
-          <h2 id="language-title">$language_title</h2>
-          <p>$language_intro</p>
-          <p><a class="text-link" href="$readme_url" hreflang="$lang">$readme_link</a></p>
-        </div>
-        <div class="screen-pair">
-$settings_figures
-        </div>
-      </div>
     </section>
 
     <section class="download" id="download" aria-labelledby="download-title">

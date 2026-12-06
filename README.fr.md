@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/fr/"><img src="docs/media/l10n/fr/banner.webp" width="1200" alt="Captures sur téléphone de PicBranch 2.9, avec le parcours récursif et le bandeau de miniatures de la visionneuse"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/fr/"><img src="docs/media/l10n/fr/banner.webp?v=2.12" width="1200" alt="Bannière de PicBranch 2.12 avec le parcours des dossiers et la visionneuse de photos"></a>
 </p>
 
 <p align="center">
@@ -14,49 +14,57 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>Télécharger la dernière version de test</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">Télécharger la version stable</a><br>
-  <a href="https://huahua-technophile.github.io/PicBranch/fr/">Site du projet</a> · <a href="docs/release-2.12.md">Nouveautés de la version 2.12</a>
-  <br><a href="#browse-across-folders">Parcourir les sous-dossiers</a> · <a href="#device-preview">Captures d’écran</a> · <a href="#app-language">Langue</a> · <a href="#browsing-settings">Navigation et paramètres</a>
+  <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>Télécharger la dernière version de test</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">Télécharger la version stable</a>
 </p>
 
 <a name="browse-across-folders"></a>
 
 ## 🧭 Parcourir les sous-dossiers
 
-Dans **Albums personnalisés**, utilisez le bouton **+** pour ajouter un dossier local ou un partage SMB. Dans l’explorateur, touchez **Images du dossier et de ses sous-dossiers**, l’icône de photos superposées à côté du bouton Retour. La grille rassemble les photos du dossier ouvert et de tous ses sous-dossiers. Ouvrez une photo pour parcourir cette même séquence. Touchez l’icône de dossier en surbrillance pour revenir à **Parcourir par dossier**.
+```text
+Earth Atlas/
+├── 01 Lakes/
+│   ├── 01 Great Salt Lake.webp
+│   └── 02 Lake Baikal.webp
+├── 02 Dunes/
+│   ├── 03 Namib Dunes.webp
+│   └── 04 Atacama Coast.webp
+├── 03 Mountains/
+│   ├── 05 Himalayas.webp
+│   └── Glaciers/
+│       ├── 06 Malaspina Glacier.webp
+│       └── 07 Susitna Glacier.webp
+└── 04 From Orbit/
+    ├── 08 Bear Lake and Great Salt Lake.webp
+    └── 09 Dunes by the Atlantic.webp
+```
 
-### Essayer avec Earth Atlas
+<p align="center">
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/folders.webp?v=2.12"><img src="docs/media/l10n/fr/folders.webp?v=2.12" width="31%" alt="Vue par dossier à la racine d’Earth Atlas, avec quatre sous-dossiers"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/explorer.webp?v=2.12"><img src="docs/media/l10n/fr/explorer.webp?v=2.12" width="31%" alt="Parcours depuis la racine d’Earth Atlas, avec neuf photos et leurs dossiers d’origine"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/subtree.webp?v=2.12"><img src="docs/media/l10n/fr/subtree.webp?v=2.12" width="31%" alt="Parcours de 03 Mountains, avec trois photos dont celles de Glaciers"></a>
+</p>
 
-Triez les photos **par nom, dans l’ordre croissant**. L’album de démonstration réunit neuf photos de la NASA.
+<p align="center">Dossiers · Racine (9) · Montagnes (3)</p>
 
-| Ce que vous voulez voir | Étapes dans l’album |
-| --- | --- |
-| Tout l’album | Activez le parcours à la racine d’`Earth Atlas` pour voir les **9 photos** dans une grille. |
-| Les montagnes et leurs glaciers | Ouvrez `03 Mountains`, puis activez le parcours. La grille affiche les **3 photos** de ce dossier et de `Glaciers`. |
-| Passer entre deux dossiers de même niveau | Depuis le parcours à la racine, ouvrez `02 Lake Baikal` dans `01 Lakes`, puis passez à `03 Namib Dunes` dans `02 Dunes`. |
-| Descendre d’un niveau pendant la lecture | Depuis le parcours de `03 Mountains`, ouvrez `05 Himalayas`, puis passez à `06 Malaspina Glacier` dans `Glaciers`. |
+Ajoutez Earth Atlas avec le bouton + des Albums personnalisés, puis triez par nom dans l’ordre croissant. Touchez les photos superposées à côté de Retour pour parcourir le dossier ouvert et tous ses sous-dossiers. Touchez le dossier en surbrillance pour revenir à la vue par dossier.
 
-Dans **Lecture et navigation**, choisissez un modèle d’information contenant le chemin pour voir de quel dossier provient la photo. Pour reprendre ensuite, maintenez le doigt sur l’album et choisissez de continuer la lecture. [Album, parcours et sources NASA (en chinois)](docs/demo-album.md)
+- Entre dossiers de même niveau, passez du lac Baïkal dans `01 Lakes` aux dunes du Namib dans `02 Dunes`.
+- Pour atteindre le sous-dossier, passez de l’Himalaya dans `03 Mountains` au glacier Malaspina dans `Glaciers`.
 
 <a name="device-preview"></a>
 
 ## 📱 Captures d’écran sur téléphone
 
 <p align="center">
-  <a href="docs/media/l10n/fr/explorer.webp"><img src="docs/media/l10n/fr/explorer.webp" width="480" alt="PicBranch 2.9 affiche neuf photos d’Earth Atlas, chacune avec son dossier d’origine"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/library.webp?v=2.12"><img src="docs/media/l10n/fr/library.webp?v=2.12" width="30%" alt="Écran des albums personnalisés"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader.webp?v=2.12"><img src="docs/media/l10n/fr/reader.webp?v=2.12" width="30%" alt="Visionneuse immersive montrant le chemin du fichier et le numéro de page"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/settings.webp?v=2.12"><img src="docs/media/l10n/fr/settings.webp?v=2.12" width="30%" alt="Réglages de la vue détaillée de l’explorateur, avec densité de liste et aperçu"></a>
 </p>
 
-<p align="center">
-  <strong>Parcours récursif</strong> · PicBranch 2.9 · <a href="docs/media/l10n/fr/explorer.webp">Voir l’image originale (1440 × 3200)</a><br>
-  Les neuf photos affichées depuis la racine d’Earth Atlas portent chacune le nom de leur dossier d’origine.
-</p>
+<p align="center">Albums personnalisés · Visionneuse · Paramètres</p>
 
-<p align="center">
-  <a href="docs/media/l10n/fr/library.webp"><img src="docs/media/l10n/fr/library.webp" width="31%" alt="Album de démonstration sur l’écran des albums personnalisés"></a>
-  <a href="docs/media/l10n/fr/reader.webp"><img src="docs/media/l10n/fr/reader.webp" width="31%" alt="Photo de démonstration ouverte dans la visionneuse"></a>
-</p>
-
-Captures réalisées sur un Redmi K80 Pro en thème clair. Ouvrez une image pour la voir à sa résolution d’origine. [Capture des paramètres](docs/media/l10n/fr/settings.webp) · [Capture du choix de la langue](docs/media/l10n/fr/language.webp)
+PicBranch 2.12 sur un Redmi K80 Pro en thème clair. Ouvrez une capture pour la voir à sa résolution d’origine (1440 × 3200). [Dossiers et crédits de l’album de démonstration](docs/demo-album.md)
 
 ## 🗂️ Albums et sources
 
@@ -81,15 +89,11 @@ Les albums système et personnalisés gardent leurs propres tris. Le tri chronol
 
 ### 🎞️ Lecture, gestes et rendu
 
+Dans **Lecture et navigation**, choisissez un modèle contenant le chemin, puis masquez les outils pour voir le dossier d’origine sous la photo. Maintenez le doigt sur un album pour reprendre la lecture.
+
 Feuilletez les photos une à une ou faites-les défiler en continu à l’horizontale ou à la verticale. Le bandeau de miniatures et la barre de progression permettent d’atteindre une photo. Le diaporama avance automatiquement. Si le chargement échoue, réessayez depuis la visionneuse. Choisissez le zoom par défaut, la position de départ, les transitions et le comportement aux extrémités de l’album. Les réglages de pression simple et double illustrent les zones tactiles.
 
 Les réglages d’image affichent côte à côte la photo d’origine et l’effet obtenu. Le rendu permet de régler la transparence, le fond, le filtre de base et l’échantillonnage. Les effets, le miroir ou la rotation modifient l’affichage de la photo.
-
-<a name="app-language"></a>
-
-## 🌐 Langue de l’application
-
-En bas des **Paramètres**, dans la section **Langue de l’application**, choisissez l’une des sept langues ou sélectionnez **Système**. L’interface et les messages de l’application suivent ce choix. Sur Android 13 ou ultérieur, la langue peut aussi être réglée dans les paramètres Android de PicBranch.
 
 <a name="install-or-build"></a>
 
@@ -101,6 +105,8 @@ Android 8.0 ou version ultérieure. Téléchargez l’APK et son fichier `.sha25
 Get-FileHash -Algorithm SHA256 .\PicBranch-2.12.apk
 ```
 
+[Voir la version stable 2.12](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.12)
+
 ## 🧪 Versions et vérifications du projet
 
 Chaque mise à jour de `main` actualise la version de test après la compilation, les tests unitaires et Lint. Le numéro court du commit identifie le résultat dans GitHub Actions. Les étiquettes `v` déclenchent la publication des versions stables.
@@ -110,8 +116,6 @@ Chaque mise à jour de `main` actualise la version de test après la compilation
 ## 🛠️ En savoir plus sur PicBranch
 
 [Guide d’utilisation (en chinois)](docs/usage.md) · [Album de démonstration et crédits des images de la NASA](docs/demo-album.md) · [Signaler un problème](https://github.com/HuaHua-Technophile/PicBranch/issues)
-
-[Comparaisons et captures de référence de la version 2.9 (texte anglais, captures en chinois)](https://github.com/HuaHua-Technophile/PicBranch/blob/9d06117/README.en.md#device-preview)
 
 <details>
 <summary>Compiler depuis le code source</summary>

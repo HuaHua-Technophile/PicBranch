@@ -5,7 +5,6 @@
   "project_navigation": "Navigation du projet",
   "browse_nav": "Parcours",
   "screens_nav": "Captures",
-  "language_nav": "Langues",
   "download_title": "Télécharger",
   "website_language": "Langue du site",
   "platform": "Visionneuse de photos pour Android",
@@ -26,33 +25,41 @@
   "demo_label": "Structure de l’album de démonstration",
   "demo_result_title": "Parcourir tout l’album",
   "demo_result": "4 dossiers au même niveau, 1 sous-dossier et 9 photos",
-  "screens_title": "PicBranch sur un téléphone",
-  "screens_intro": "Captures réalisées sur un Redmi K80 Pro avec l’album Earth Atlas et l’interface en français. Ouvrez une capture pour l’afficher en taille réelle.",
+  "traversal_title": "Un album, trois façons de le parcourir",
+  "traversal_intro": "Touchez l’icône des photos superposées à la racine d’Earth Atlas pour voir tout l’album. Pour voir les montagnes et les glaciers, ouvrez 03 Mountains et touchez la même icône.",
+  "capture_info": "Captures sur Redmi K80 Pro · PicBranch {version} · Ouvrez une capture pour l’afficher en taille réelle",
+  "screens_title": "Albums, visionneuse et paramètres",
+  "screens_intro": "Ouvrez une photo depuis un album personnalisé. Choisissez séparément les champs et leur ordre pour les vignettes et la liste détaillée.",
   "figures": {
+    "folders": [
+      "Racine · Par dossier",
+      "Ouvrez l’un des quatre dossiers pour en parcourir le contenu.",
+      "Racine d’Earth Atlas dans l’explorateur en français, avec les dossiers des lacs, des dunes, des montagnes et des vues orbitales."
+    ],
+    "explorer": [
+      "Racine · Les 9 photos",
+      "Retrouvez les neuf photos de l’album avec le dossier d’origine de chacune.",
+      "Explorateur en français affichant les neuf photos d’Earth Atlas et leur dossier d’origine."
+    ],
+    "subtree": [
+      "Montagnes · 3 photos",
+      "Une photo de 03 Mountains et deux photos de glaciers issues du sous-dossier Glaciers.",
+      "Explorateur en français affichant une photo de l’Himalaya et deux photos de glaciers du dossier Mountains et de son sous-dossier."
+    ],
     "library": [
       "Albums personnalisés",
       "Choisissez un album à ouvrir.",
       "Albums personnalisés en français avec six albums de démonstration"
     ],
-    "explorer": [
-      "Explorateur de fichiers",
-      "Parcourez les neuf photos avec leurs dossiers d’origine.",
-      "Explorateur affichant les neuf photos d’Earth Atlas et leurs dossiers d’origine"
-    ],
     "reader": [
       "Visionneuse de photos",
-      "Affichez le glacier Malaspina avec les outils de la visionneuse ouverts.",
-      "Visionneuse en français affichant le glacier Malaspina avec les outils ouverts"
+      "Pendant la consultation, retrouvez le dossier d’origine de la photo et sa position dans l’album.",
+      "Visionneuse en français affichant le glacier Malaspina, photo 6 sur 9, du dossier 03 Mountains/Glaciers."
     ],
     "settings": [
-      "Paramètres de parcours et de lecture",
-      "Ajustez l’affichage, le mode de lecture et les effets d’image.",
-      "Paramètres de parcours et de lecture en français"
-    ],
-    "language": [
-      "Langue de l’application",
-      "Changez de langue en bas des Paramètres.",
-      "Paramètres de langue avec le français sélectionné"
+      "Paramètres d’affichage de l’explorateur",
+      "Modifiez la densité de la liste détaillée et voyez le résultat dans l’aperçu.",
+      "Paramètres de l’explorateur en français avec l’aperçu de la liste détaillée et les options de densité."
     ]
   },
   "demo_credits": "Voir l’album de démonstration et les crédits des images de la NASA",
@@ -64,8 +71,6 @@
   "reader_controls_body": "Adaptez les pressions simples et doubles ainsi que les zones de changement de page. Accédez à une photo avec la barre de progression ou le bandeau de miniatures.",
   "reader_image_title": "Image et vidéo",
   "reader_image_body": "Ajustez les couleurs ou retournez l’image. Lisez les vidéos des dossiers accessibles et réglez leur vitesse.",
-  "language_title": "Sept langues dans l’application",
-  "language_intro": "Choisissez une langue en bas des Paramètres ou utilisez la langue du système Android.",
   "readme_link": "Lire le README en français",
   "download_intro": "Pour Android 8.0 ou version ultérieure. La version de test s’installe séparément, avec ses propres paramètres et son propre historique.",
   "verify_title": "Vérifier le fichier d’installation",
