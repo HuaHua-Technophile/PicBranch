@@ -32,6 +32,52 @@ import org.junit.runner.RunWith;
 @SdkSuppress(minSdkVersion = 29)
 public class SettingsDeviceTest {
     @org.junit.Rule public final dev.picbranch.DisplayPrefsRule displayPrefs = new dev.picbranch.DisplayPrefsRule();
+
+    @Test public void browsingGroupsShareOneSurfaceAndKeepPanelAndSearchActionsIndependent()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            View[] controls=new View[2];
+            screen.onActivity(a->{
+                View root=a.getWindow().getDecorView();
+                for(int i=0;i<2;i++){
+                    String title=i==0?"首页显示":"资源管理器显示";
+                    int cardId=i==0?R.id.pb_home_browsing:R.id.pb_explorer_browsing;
+                    View card=a.findViewById(cardId);
+                    assertNotNull(card);
+                    assertNotNull(card.getBackground());
+                    TextView entry=text(card,title);
+                    assertNotNull(entry);
+                    assertNotNull(entry.getCompoundDrawablesRelative()[0]);
+                    RadioButton radio=option(card,i==0?"相册列表":"文件列表");
+                    controls[i]=radio;
+                    assertEquals(2,((RadioGroup)radio.getParent()).getChildCount());
+                    radio.performClick();
+                    assertTrue(radio.isChecked());
+                    assertNull("选择视图时不会打开高级显示面板",dialog(v->v.findViewById(cardId)==null && text(v,title)!=null));
+                }
+                SettingsPanel settings=(SettingsPanel)find(root,v->v instanceof SettingsPanel);
+                settings.search("位置索引");
+                assertTrue(controls[0].isShown());
+                assertFalse(controls[1].isShown());
+                assertFalse(a.findViewById(R.id.pb_home_browsing).isShown());
+                assertFalse(a.findViewById(R.id.pb_explorer_browsing).isShown());
+                settings.search("");
+                assertSame(controls[0],option(a.findViewById(R.id.pb_home_browsing),"相册列表"));
+                assertSame(controls[1],option(a.findViewById(R.id.pb_explorer_browsing),"文件列表"));
+                clickRow(a.findViewById(R.id.pb_home_browsing),"首页显示");
+            });
+            await(screen,"首页高级显示打开",()->dialog(v->v.findViewById(R.id.pb_home_browsing)==null
+                    && text(v,"首页显示")!=null && text(v,"完成")!=null)!=null);
+            screen.onActivity(a->clickRow(dialog(v->v.findViewById(R.id.pb_home_browsing)==null
+                    && text(v,"首页显示")!=null && text(v,"完成")!=null),"完成"));
+            await(screen,"首页高级显示关闭",()->dialog(v->v.findViewById(R.id.pb_home_browsing)==null
+                    && text(v,"首页显示")!=null && text(v,"完成")!=null)==null);
+            screen.onActivity(a->clickRow(a.findViewById(R.id.pb_explorer_browsing),"资源管理器显示"));
+            await(screen,"资源管理器高级显示打开",()->dialog(v->v.findViewById(R.id.pb_explorer_browsing)==null
+                    && text(v,"资源管理器显示")!=null && text(v,"应用")!=null)!=null);
+        }
+    }
+
     @Test public void shortChoicesAreDirectSearchableAndSyncWithPreferences()throws Exception{
         Context context=ApplicationProvider.getApplicationContext();
         Prefs stored=new Prefs(context);

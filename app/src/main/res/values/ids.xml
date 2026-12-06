@@ -8,4 +8,6 @@
     <item name="pb_wallpaper_preview" type="id"/>
     <item name="pb_dock_selection" type="id"/>
     <item name="pb_explorer_scope" type="id"/>
+    <item name="pb_home_browsing" type="id"/>
+    <item name="pb_explorer_browsing" type="id"/>
 </resources>

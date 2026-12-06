@@ -315,7 +315,8 @@ public final class SettingsSearchDeviceTest {
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
             String title="恢复应用默认值";
-            search(screen,title);
+            String alias="还原设置";
+            search(screen,alias);
             screen.onActivity(a->{
                 assertNotNull(pathText(settings(a),"全局"));
                 openResult(settings(a),title);
@@ -326,7 +327,7 @@ public final class SettingsSearchDeviceTest {
             });
             screen.onActivity(a->assertTrue(label(dialog(a,title),"取消").performClick()));
             await(screen,"取消恢复后返回搜索",a->dialog(a,title)==null);
-            screen.onActivity(a->assertEquals(title,editor(a).getText().toString()));
+            screen.onActivity(a->assertEquals(alias,editor(a).getText().toString()));
         }
     }
 

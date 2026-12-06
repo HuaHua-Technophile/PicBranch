@@ -43,7 +43,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
@@ -51,7 +50,7 @@ final class SettingsPanel extends ScrollView {
     private static final int MATCH=ViewGroup.LayoutParams.MATCH_PARENT, WRAP=ViewGroup.LayoutParams.WRAP_CONTENT;
     private static final int INLINE_CARD_VERTICAL_INSET_DP=8;
     private record Setting(View view,FrameLayout slot,String title,String keywords,CharSequence description,
-                           Supplier<String> collapsedValue) {}
+                           Supplier<String> collapsedValue,boolean resultNeedsTitle) {}
     private record Match(int score,Runnable add) {}
     private static final class Section {
         final TextView heading;
@@ -157,13 +156,13 @@ final class SettingsPanel extends ScrollView {
         addThemeColors();
         addBackground();
         section("浏览",R.drawable.ic_home_grid);
-        browsingChoice("首页视图",Prefs.HOME,new String[]{"缩略图画册","相册列表"},prefs::home,value->{
+        browsingCard(Panel.HOME,R.id.pb_home_browsing,restore,"首页视图",Prefs.HOME,
+                new String[]{"缩略图画册","相册列表"},prefs::home,value->{
             if(!value.equals(prefs.home())){prefs.setHome(value);homeChanged.run();}
         },prefs::homeColumns,prefs::homeDensity,"位置索引");
-        panel(Panel.HOME,restore);
-        browsingChoice("资源管理器视图",Prefs.GRID,new String[]{"缩略图网格","文件列表"},prefs::explorerGrid,
+        browsingCard(Panel.EXPLORER,R.id.pb_explorer_browsing,restore,"资源管理器视图",Prefs.GRID,
+                new String[]{"缩略图网格","文件列表"},prefs::explorerGrid,
                 prefs::setExplorerGrid,explorerDisplay::thumbnailColumns,explorerDisplay::density);
-        panel(Panel.EXPLORER,restore);
         section("看图",R.drawable.ic_home_photos);
         panel(Panel.READER,restore);
         defaultZoom(restore);
@@ -196,10 +195,12 @@ final class SettingsPanel extends ScrollView {
                 option->UiSpacing.set(host,option),"页面边距","全局边距","界面密度","留白","舒适","略宽");
         inlineStrip("扫描并发数",new String[]{"1","2","3","4"},new String[]{"1 线程","2 线程","3 线程","4 线程"},
                 ()->Integer.toString(prefs.scanThreads()),v->prefs.setScanThreads(Integer.parseInt(v)),null,"工作线程");
-        section("还原设置",R.drawable.ic_explorer_refresh);
-        LinearLayout reset=row(label(host,RESET_APP,16,R.color.pb_text));
-        reset.addView(label(host,"›",20,R.color.pb_secondary));
-        searchable(reset,RESET_APP,SettingsDefaults.LABEL,"重置","全局设置");
+        TextView resetTitle=label(host,RESET_APP,16,R.color.pb_text);
+        SettingsIcons.action(resetTitle,R.drawable.ic_explorer_refresh);
+        LinearLayout reset=row(resetTitle);
+        ((LinearLayout.LayoutParams)reset.getLayoutParams()).topMargin=space(12);
+        reset.addView(panelChevron());
+        searchable(reset,RESET_APP,SettingsDefaults.LABEL,"还原设置","重置","全局设置");
         reset.setOnClickListener(v->confirmReset());
         noMatches=label(host,"未找到匹配的设置",14,R.color.pb_secondary);
         noMatches.setPadding(space(12),space(13),space(12),space(13));
@@ -284,7 +285,11 @@ final class SettingsPanel extends ScrollView {
             });
             return;
         }
-        LinearLayout block=searchCard(false);
+        LinearLayout block=searchCard(setting.resultNeedsTitle());
+        if(setting.resultNeedsTitle()){
+            block.setPaddingRelative(space(12),0,space(12),0);
+            DisplayChoiceRow.heading(block,setting.title());
+        }
         mountPrimaryResult(setting,group,block);
     }
 
@@ -292,7 +297,8 @@ final class SettingsPanel extends ScrollView {
         setting.slot().removeView(setting.view());
         block.addView(setting.view(),MATCH,WRAP);
         TextView path=subtitle(RESET_APP.equals(setting.title())?"全局设置":group);
-        path.setPadding(space(12),0,space(12),space(7));
+        int side=setting.resultNeedsTitle()?0:space(12);
+        path.setPaddingRelative(side,0,side,space(7));
         block.addView(path,MATCH,WRAP);
         if(setting.view() instanceof Switch){
             setting.view().setContentDescription(setting.title()+"，"+group);
@@ -580,12 +586,15 @@ final class SettingsPanel extends ScrollView {
     }
 
     private void panel(Panel panel,String restore) {
-        String title=panel.title();
-        LinearLayout line=row(panelTitle(panel));
+        panelRows.add(settingSlot(panelLink(body,panel,restore,true)));
+    }
+
+    private LinearLayout panelLink(LinearLayout target,Panel panel,String restore,boolean surface){
+        LinearLayout line=row(target,panelTitle(panel),surface);
         line.addView(panelChevron());
         line.setOnClickListener(v->openPanel(panel));
-        panelRows.add(settingSlot(line));
-        if(title.equals(restore))reopen=line;
+        if(panel.title().equals(restore))reopen=line;
+        return line;
     }
 
     private TextView panelTitle(Panel panel){
@@ -700,56 +709,63 @@ final class SettingsPanel extends ScrollView {
 
     private void searchable(View row,String title,Supplier<String> collapsedValue,String... keywords){
         currentSection.rows.add(new Setting(row,settingSlot(row),title,String.join(" ",keywords),
-                row.getContentDescription(),collapsedValue));
+                row.getContentDescription(),collapsedValue,false));
     }
 
     private FrameLayout settingSlot(View row){
         FrameLayout slot=new FrameLayout(host);
-        int index=body.indexOfChild(row);
+        ViewGroup container=(ViewGroup)row.getParent();
+        int index=container.indexOfChild(row);
         ViewGroup.LayoutParams layout=row.getLayoutParams();
-        body.removeViewAt(index);
-        body.addView(slot,index,layout);
+        container.removeViewAt(index);
+        container.addView(slot,index,layout);
         slot.addView(row,MATCH,WRAP);
         return slot;
     }
 
-    private void browsingChoice(String title,String[] codes,String[] names,Supplier<String> get,Consumer<String> set,
-                                IntSupplier columns,Supplier<DisplayDensity> density,String... aliases){
+    private void browsingCard(Panel panel,int id,String restore,String title,String[] codes,String[] names,
+                              Supplier<String> get,Consumer<String> set,IntSupplier columns,
+                              Supplier<DisplayDensity> density,String... aliases){
+        LinearLayout card=inlineCard(0);
+        card.setId(id);
+        panelLink(card,panel,restore,false);
         int count=columns.getAsInt();
         DisplayDensity style=density.get();
-        RadioGroup options=inlineChoice(title,codes,names,get,set,i->i==0
-                ?DisplayChoiceRow.columnPreview(host,count):DisplayChoiceRow.densityPreview(host,style),aliases);
-        watchPreview((TextView)options.getChildAt(0),count,columns::getAsInt,value->DisplayChoiceRow.columnPreview(host,value));
-        watchPreview((TextView)options.getChildAt(1),style,density,value->DisplayChoiceRow.densityPreview(host,value));
+        List<String> values=Arrays.asList(codes);
+        RadioGroup options=DisplayChoiceRow.add(card,names,values.indexOf(get.get()),i->i==0
+                ?DisplayChoiceRow.columnPreview(host,count):DisplayChoiceRow.densityPreview(host,style),null,true);
+        for(int i=0;i<options.getChildCount();i++){
+            TextView option=(TextView)options.getChildAt(i);
+            option.getLayoutParams().height=MATCH;
+            option.setCompoundDrawablePadding(space(2));
+            option.setPaddingRelative(space(4),space(3),space(4),space(3));
+            setBrowsingPreview(option,option.getCompoundDrawables()[1]);
+        }
+        watchBrowsingPreview((TextView)options.getChildAt(0),count,columns::getAsInt,value->DisplayChoiceRow.columnPreview(host,value));
+        watchBrowsingPreview((TextView)options.getChildAt(1),style,density,value->DisplayChoiceRow.densityPreview(host,value));
+        bindInlineChoices(options,title,values,names,get,set);
+        currentSection.rows.add(new Setting(options,settingSlot(options),title,
+                String.join(" ",choiceKeywords(names,aliases)),null,null,true));
+        panelRows.add(settingSlot(card));
     }
 
-    private <T> void watchPreview(TextView option,T initial,Supplier<T> read,Function<T,Drawable> render){
+    private void setBrowsingPreview(TextView option,Drawable preview){
+        int width=dp(host,36);
+        int height=Math.round(width*preview.getIntrinsicHeight()/(float)preview.getIntrinsicWidth());
+        preview.setBounds(0,0,width,height);
+        option.setCompoundDrawables(null,preview,null,null);
+    }
+
+    private <T> void watchBrowsingPreview(TextView option,T initial,Supplier<T> read,Function<T,Drawable> render){
         inlineUpdates.add(new Runnable(){
             private T shown=initial;
             @Override public void run(){
                 T value=read.get();
                 if(Objects.equals(value,shown))return;
                 shown=value;
-                option.setCompoundDrawablesWithIntrinsicBounds(null,render.apply(value),null,null);
+                setBrowsingPreview(option,render.apply(value));
             }
         });
-    }
-
-    private RadioGroup inlineChoice(String title,String[] codes,String[] names,Supplier<String> get,
-                              Consumer<String> set,IntFunction<Drawable> previews,String... aliases){
-        LinearLayout card=inlineCard();
-        List<String> values=Arrays.asList(codes);
-        int selected=values.indexOf(get.get());
-        RadioGroup options;
-        if(previews==null){
-            options=InlineChoice.add(card,title,names,selected,null);
-        }else{
-            DisplayChoiceRow.heading(card,title);
-            options=DisplayChoiceRow.add(card,names,selected,previews,null,true);
-            for(int i=0;i<names.length;i++)options.getChildAt(i).getLayoutParams().height=MATCH;
-        }
-        bindInlineChoices(card,options,title,values,names,get,set,aliases);
-        return options;
     }
 
     private void inlineStrip(String title,String[] codes,String[] names,Supplier<String> get,
@@ -761,7 +777,8 @@ final class SettingsPanel extends ScrollView {
             icon.setTint(ink(R.color.pb_text));
             return icon;
         },null);
-        bindInlineChoices(card,options,title,values,names,get,set,aliases);
+        bindInlineChoices(options,title,values,names,get,set);
+        searchable(card,title,choiceKeywords(names,aliases));
     }
 
     private <E extends Enum<E>> void interfaceChoice(String title,E[] values,Function<E,String> label,
@@ -775,8 +792,8 @@ final class SettingsPanel extends ScrollView {
         },null,aliases);
     }
 
-    private void bindInlineChoices(LinearLayout card,RadioGroup options,String title,List<String> values,String[] names,
-                                   Supplier<String> get,Consumer<String> set,String... aliases){
+    private void bindInlineChoices(RadioGroup options,String title,List<String> values,String[] names,
+                                   Supplier<String> get,Consumer<String> set){
         for(int i=0;i<names.length;i++){
             View option=options.getChildAt(i);
             option.setContentDescription(title+"，"+names[i]);
@@ -787,13 +804,12 @@ final class SettingsPanel extends ScrollView {
             int index=values.indexOf(get.get());
             if(index>=0)options.check(options.getChildAt(index).getId());
         });
-        String[] keywords=Arrays.copyOf(names,names.length+aliases.length);
-        System.arraycopy(aliases,0,keywords,names.length,aliases.length);
-        searchable(card,title,keywords);
     }
 
-    private LinearLayout inlineCard(){
-        return inlineCard(0);
+    private static String[] choiceKeywords(String[] names,String[] aliases){
+        String[] keywords=Arrays.copyOf(names,names.length+aliases.length);
+        System.arraycopy(aliases,0,keywords,names.length,aliases.length);
+        return keywords;
     }
 
     private LinearLayout inlineCard(int topInsetDp){
@@ -853,11 +869,17 @@ final class SettingsPanel extends ScrollView {
     private LinearLayout row(TextView title){return row(body,title);}
 
     private LinearLayout row(LinearLayout target,View title) {
+        return row(target,title,true);
+    }
+
+    private LinearLayout row(LinearLayout target,View title,boolean surface){
         LinearLayout line=new LinearLayout(host);
         line.setGravity(Gravity.CENTER_VERTICAL);
-        line.setPadding(space(12),space(4),space(12),space(4));
+        int side=surface?space(12):0;
+        line.setPaddingRelative(side,space(4),side,space(4));
         line.setMinimumHeight(dp(host,48)+space(4));
-        rowBackground(host,line);
+        if(surface)rowBackground(host,line);
+        else rowFeedback(host,line);
         line.setFocusable(true);
         line.addView(title,new LinearLayout.LayoutParams(0,WRAP,1f));
         target.addView(line);

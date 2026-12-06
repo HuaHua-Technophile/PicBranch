@@ -3,6 +3,9 @@ package dev.picbranch.ui;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.media.AudioAttributes;
 import android.media.MediaDataSource;
 import android.media.MediaPlayer;
@@ -15,6 +18,7 @@ import android.view.Gravity;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
+import android.widget.ScrollView;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -23,6 +27,7 @@ import android.widget.TextView;
 import dev.picbranch.App;
 import dev.picbranch.Appearance;
 import dev.picbranch.BranchActivity;
+import dev.picbranch.ChromeIconButton;
 import dev.picbranch.DialogChoice;
 import dev.picbranch.R;
 import dev.picbranch.UiSpacing;
@@ -44,6 +49,7 @@ public final class VideoActivity extends BranchActivity {
     private final VideoPosition position=new VideoPosition();
     private String source,id;
     private VideoSurface surface;
+    private ScrollView feedback;
     private TextView status,time;
     private Button play,speed,retry;
     private SeekBar seek;
@@ -80,7 +86,7 @@ public final class VideoActivity extends BranchActivity {
             return in.consumeSystemWindowInsets();
         });
         LinearLayout header=row();
-        header.addView(button("返回",this::finish),new LinearLayout.LayoutParams(-2,-2));
+        header.addView(new ChromeIconButton(this,R.drawable.ic_explorer_back,"返回",this::finish),dp(48),dp(48));
         TextView title=label(18,R.color.pb_text);
         title.setText(getIntent().getStringExtra("name"));
         title.setMaxLines(2);
@@ -101,17 +107,13 @@ public final class VideoActivity extends BranchActivity {
                 if(video!=null)video.player.setDisplay(null);
             }
         });
-        status=label(16,R.color.pb_text);
-        status.setTextColor(0xfff6f7f1);
-        status.setGravity(Gravity.CENTER);
-        status.setPadding(space(20),space(16),space(20),space(16));
-        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        stage.addView(status,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));
+        addFeedback(stage);
         root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
 
         seek=new SeekBar(this);
         seek.setContentDescription("视频进度");
         seek.setMinimumHeight(dp(48));
+        seek.setVisibility(View.GONE);
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             @Override public void onStartTrackingTouch(SeekBar bar){scrubbing=true;}
             @Override public void onProgressChanged(SeekBar bar,int value,boolean user){
@@ -127,6 +129,7 @@ public final class VideoActivity extends BranchActivity {
         root.addView(seek,-1,-2);
         LinearLayout controls=row();
         play=button("播放",this::togglePlayback);
+        play.setVisibility(View.GONE);
         controls.addView(play,-2,-2);
         time=label(13,R.color.pb_secondary);
         time.setGravity(Gravity.CENTER);
@@ -134,12 +137,44 @@ public final class VideoActivity extends BranchActivity {
         speed=button("",this::chooseSpeed);
         updateSpeedLabel();
         controls.addView(speed,-2,-2);
-        retry=button("重试",this::load);
-        retry.setVisibility(View.GONE);
-        controls.addView(retry,-2,-2);
         root.addView(controls,-1,-2);
         setContentView(root);
         showTime(position.resume());
+    }
+
+    private void addFeedback(FrameLayout stage){
+        feedback=new ScrollView(this);
+        feedback.setFillViewport(true);
+        feedback.setVerticalScrollBarEnabled(false);
+        feedback.setOverScrollMode(View.OVER_SCROLL_NEVER);
+
+        var screen=getResources().getConfiguration();
+        boolean inline=screen.screenHeightDp<370 && screen.screenWidthDp>=320;
+        LinearLayout message=new LinearLayout(this);
+        message.setOrientation(inline?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
+        message.setGravity(Gravity.CENTER);
+        message.setPaddingRelative(space(16),space(4),space(16),space(4));
+        status=label(16,R.color.pb_text);
+        status.setTextColor(0xfff6f7f1);
+        status.setGravity(Gravity.CENTER);
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        message.addView(status,new LinearLayout.LayoutParams(inline?0:-1,-2,inline?1:0));
+
+        retry=button("重试",this::load);
+        retry.setMinWidth(dp(48));
+        retry.setTextColor(ink(R.color.pb_on_accent));
+        GradientDrawable fill=new GradientDrawable();
+        fill.setCornerRadius(dp(10));
+        fill.setColor(ink(R.color.pb_accent));
+        retry.setBackground(new RippleDrawable(ColorStateList.valueOf(ink(R.color.pb_ripple)),fill,null));
+        LinearLayout.LayoutParams action=new LinearLayout.LayoutParams(-2,-2);
+        if(inline)action.setMarginStart(space(10));
+        else action.topMargin=space(8);
+        message.addView(retry,action);
+        retry.setVisibility(View.GONE);
+
+        feedback.addView(message,-1,-2);
+        stage.addView(feedback,-1,-1);
     }
 
     @Override protected void onStart(){
@@ -169,9 +204,12 @@ public final class VideoActivity extends BranchActivity {
         discard();
         int version=generation;
         status.setText("正在读取视频…");
-        status.setVisibility(View.VISIBLE);
+        feedback.setVisibility(View.VISIBLE);
+        feedback.scrollTo(0,0);
         retry.setVisibility(View.GONE);
         play.setEnabled(false);
+        play.setVisibility(View.GONE);
+        seek.setVisibility(View.GONE);
         seek.setEnabled(false);
         opening=IO.submit(()->{
             MediaPlayer player=null;
@@ -207,10 +245,12 @@ public final class VideoActivity extends BranchActivity {
         player.setOnPreparedListener(current->{
             if(video!=next)return;
             prepared=true;
-            status.setVisibility(View.GONE);
+            feedback.setVisibility(View.GONE);
             seek.setMax(Math.max(0,current.getDuration()));
             seek.setEnabled(seek.getMax()>0);
+            seek.setVisibility(seek.getMax()>0?View.VISIBLE:View.GONE);
             play.setEnabled(true);
+            play.setVisibility(View.VISIBLE);
             int resume=position.resume();
             if(resume>0 && seek.getMax()>0){
                 seekTo(Math.min(resume,seek.getMax()));
@@ -352,15 +392,23 @@ public final class VideoActivity extends BranchActivity {
     private void showError(){
         discard();
         status.setText("无法播放视频，请检查格式、权限或连接。");
-        status.setVisibility(View.VISIBLE);
+        feedback.setVisibility(View.VISIBLE);
         play.setEnabled(false);
+        play.setVisibility(View.GONE);
         seek.setEnabled(false);
+        seek.setVisibility(View.GONE);
         seek.setProgress(position.resume());
         showTime(position.resume());
         retry.setVisibility(View.VISIBLE);
     }
 
-    private void showTime(int millis){time.setText(clock(millis)+" / "+clock(seek.getMax()));}
+    private void showTime(int millis){
+        time.setVisibility(prepared || millis>0?View.VISIBLE:View.INVISIBLE);
+        String elapsed=clock(millis);
+        if(prepared && seek.getMax()>0)elapsed+=" / "+clock(seek.getMax());
+        else if(!prepared && millis>0)elapsed="上次 "+elapsed;
+        time.setText(elapsed);
+    }
     private static String clock(int millis){
         int seconds=Math.max(0,millis)/1000;
         return seconds>=3600?String.format(Locale.ROOT,"%d:%02d:%02d",seconds/3600,seconds/60%60,seconds%60)

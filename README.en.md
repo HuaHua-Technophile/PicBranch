@@ -52,7 +52,7 @@ Page transitions, random back, transparency, filters, and sampling each fit on a
 
 Switch between System, Light, Dark, and Black in a single row. Choose a system accent or one of seven fixed colors. Settings also offers four interface spacing presets, three text sizes, and a single row for choosing or importing fonts. Reading layout, page turns, filters, and sampling are available in their respective panels. The color input appears when you select a custom fill. [Theme and background](docs/media/settings-appearance.webp) · [Interface settings](docs/media/settings-interface-profiles.webp) · [Custom color](docs/media/render-custom-color.webp)
 
-Choose the Home view, Explorer view, and reading orientation directly in Settings. System, Landscape, and Portrait appear with icons in one row. The Browsing illustrations reflect each view’s selected column count and list density. [Device screenshot](docs/media/settings.webp)
+The Home and Explorer settings cards each place their view choices under a sliders button for display options. The illustrations reflect the selected column count and list density. System, Landscape, and Portrait remain together in the reading orientation row. [Device screenshot](docs/media/settings.webp)
 
 [Album search](docs/media/search-system.webp) · [History search](docs/media/search-history.webp) · [Settings search](docs/media/search-settings.webp) · [Explorer search](docs/media/search-explorer.webp)
 
@@ -97,7 +97,7 @@ The [user guide](docs/usage.md) covers cover views, slideshows, EXIF orientation
 
 ## 📦 Install or build
 
-- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. Stable 2.7 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.7 release notes](docs/release-2.7.md)
+- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. Stable 2.7.1 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.7.1 release notes](docs/release-2.7.1.md)
 - **Build the current source.** Use JDK 17, Android SDK Platform 35, and Build Tools 35.0.0. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')` on Windows.
 
 <a name="try-the-development-build"></a>

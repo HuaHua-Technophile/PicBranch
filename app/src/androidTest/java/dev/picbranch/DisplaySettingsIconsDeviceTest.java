@@ -30,6 +30,35 @@ public final class DisplaySettingsIconsDeviceTest {
 
     @Rule public final DisplayPrefsRule displayPrefs=new DisplayPrefsRule();
 
+    @Test public void displayDestinationsUseSlidersAndReadingPanelsHaveDistinctIcons()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            screen.onActivity(host->{
+                View root=host.getWindow().getDecorView();
+                int[] resources={R.drawable.ic_home_display,R.drawable.ic_home_display,R.drawable.ic_settings_reader,
+                        R.drawable.ic_settings_quality,R.drawable.ic_settings_image_adjustments};
+                SettingsSearchCatalog.Panel[] destinations={SettingsSearchCatalog.Panel.HOME,SettingsSearchCatalog.Panel.EXPLORER,
+                        SettingsSearchCatalog.Panel.READER,SettingsSearchCatalog.Panel.RENDER,SettingsSearchCatalog.Panel.ADJUSTMENTS};
+                for(int i=0;i<destinations.length;i++){
+                    String title=destinations[i].title();
+                    View match=find(root,view->view instanceof TextView text && title.contentEquals(text.getText()));
+                    assertNotNull(title,match);
+                    TextView label=(TextView)match;
+                    Drawable actual=startIcon(label,title);
+                    Drawable expected=host.getDrawable(resources[i]).mutate();
+                    expected.setBounds(actual.getBounds());
+                    expected.setLayoutDirection(actual.getLayoutDirection());
+                    expected.setTintList(label.getTextColors());
+                    Bitmap[] baseline=new Bitmap[1];
+                    try{
+                        verifySharedIcon(expected,title,0,null,baseline);
+                        verifySharedIcon(actual,title,0,baseline,null);
+                    }finally{recycle(baseline);}
+                }
+            });
+        }
+    }
+
     @Test public void homeAndExplorerKeepSemanticIconsAndPreviewsInBothModes()throws Exception{
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
@@ -238,7 +267,7 @@ public final class DisplaySettingsIconsDeviceTest {
         Bitmap image=Bitmap.createBitmap(icon.getBounds().width(),icon.getBounds().height(),Bitmap.Config.ARGB_8888);
         icon.draw(new Canvas(image));
         if(original==null){result[index]=image;return;}
-        try{assertTrue("首页和资源管理器使用同一图标 "+title,image.sameAs(original[index]));}
+        try{assertTrue("实际图标与预期一致 "+title,image.sameAs(original[index]));}
         finally{image.recycle();}
     }
 

@@ -68,12 +68,12 @@ public final class AppearanceNavigationDeviceTest {
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(intent(app,SettingsActivity.class))){
             assertEquals("system",Appearance.mode(app));assertEquals("system",Appearance.accent(app));
-            await(screen,"主题区完成布局",a->settingLabel(a,"主题").isLaidOut() && settingLabel(a,"首页视图").isLaidOut());
+            await(screen,"主题区完成布局",a->settingLabel(a,"主题").isLaidOut() && a.findViewById(R.id.pb_home_browsing).isLaidOut());
             screen.onActivity(a->{
                 View stripe=(View)settingLabel(a,"主题").getParent();
                 View scroll=(View)stripe.getParent();
                 ThemeDeviceTest.assertPanelLightweight((View)scroll.getParent());
-                ThemeDeviceTest.assertPanelLightweight((View)settingLabel(a,"首页视图").getParent());
+                ThemeDeviceTest.assertPanelLightweight(a.findViewById(R.id.pb_home_browsing));
                 RadioButton first=inlineOption(a,"主题，跟随系统");
                 assertSame(stripe,((View)first.getParent()).getParent());
                 assertAppearanceCardInsets(a);
@@ -96,7 +96,7 @@ public final class AppearanceNavigationDeviceTest {
             screen.onActivity(a->assertTrue(inlineOption(a,"主题色，海蓝").performClick()));
             await(screen,"暗色海蓝已应用",a->a.ink(R.color.pb_accent)==0xff9ccaff);
             screen.recreate();
-            await(screen,"新主题完成布局",a->settingLabel(a,"首页视图").isLaidOut());
+            await(screen,"新主题完成布局",a->a.findViewById(R.id.pb_home_browsing).isLaidOut());
             screen.onActivity(a->{
                 assertEquals(0xff9ccaff,a.ink(R.color.pb_accent));
                 assertEquals(0xff9ccaff,nativeAccent(a));
