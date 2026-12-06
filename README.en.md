@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/en/"><img src="docs/media/readme-banner.webp" width="1200" alt="PicBranch wordmark beside three Earth Atlas photographs"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/en/"><img src="docs/media/l10n/en/banner.webp" width="1200" alt="PicBranch 2.9 device screenshots showing folder traversal and the viewer with its filmstrip"></a>
 </p>
 
 <p align="center">
@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>Download the latest preview</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">Download the stable release</a><br>
-  <a href="#browse-across-folders">Browse across folders</a> · <a href="#device-preview">Device screenshots</a> · <a href="#app-language">App language</a> · <a href="#install-or-build">Install or build</a><br>
+  <a href="#browse-across-folders">Browse across folders</a> · <a href="#device-preview">Device screenshots</a> · <a href="#app-language">App language</a> · <a href="#browsing-settings">Browsing and settings</a> · <a href="#install-or-build">Install or build</a><br>
   <a href="https://huahua-technophile.github.io/PicBranch/en/">Project site</a> · <a href="docs/release-2.9.md">2.9 release notes</a>
 </p>
 
@@ -59,7 +59,15 @@ To resume a session, long-press the album and choose **Resume reading**. [User g
 ## 📱 Device preview <a name="device-screenshots"></a>
 
 <p align="center">
-  <a href="docs/media/l10n/en/explorer.webp"><img src="docs/media/l10n/en/explorer.webp" width="31%" alt="The file browser shows nine Earth Atlas photos from the folder tree, each labeled with its source folder"></a>
+  <a href="docs/media/l10n/en/explorer.webp"><img src="docs/media/l10n/en/explorer.webp" width="480" alt="PicBranch 2.9 shows nine Earth Atlas photos from the folder tree, each labeled with its source folder"></a>
+</p>
+
+<p align="center">
+  <strong>Folder traversal</strong> · PicBranch 2.9 · <a href="docs/media/l10n/en/explorer.webp">View full-size image (1440 × 3200)</a><br>
+  The nine photos shown from the Earth Atlas album root are labeled with their source folders.
+</p>
+
+<p align="center">
   <a href="docs/media/l10n/en/library.webp"><img src="docs/media/l10n/en/library.webp" width="31%" alt="A sample album on the Custom albums screen"></a>
   <a href="docs/media/l10n/en/reader.webp"><img src="docs/media/l10n/en/reader.webp" width="31%" alt="A sample photograph open in the viewer"></a>
 </p>
@@ -82,6 +90,8 @@ These light-theme screenshots were taken on a Redmi K80 Pro. The Earth Atlas alb
 Open **Settings → App language**. Choose **Follow system** or select 简体中文, English, Español, Português, Français, 日本語, or Русский. The choice applies to the interface, prompts, and in-app error messages. On Android 13 and later, you can also change the language from the app’s Android system settings.
 
 Earlier language settings screenshots: [English](docs/media/language-en.webp) · [Japanese](docs/media/language-ja.webp).
+
+## 🎛️ Browsing and settings reference <a name="browsing-settings"></a>
 
 <details>
 <summary>More controls and earlier reference screenshots</summary>

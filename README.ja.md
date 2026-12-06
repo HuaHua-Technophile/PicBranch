@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/ja/"><img src="docs/media/readme-banner.webp" width="1200" alt="PicBranch のロゴタイプと Earth Atlas の写真 3 枚"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/ja/"><img src="docs/media/l10n/ja/banner.webp" width="1200" alt="PicBranch 2.9 の横長バナー。右側にサブフォルダーを含む写真一覧とサムネイル帯付きの閲覧画面"></a>
 </p>
 
 <p align="center">
@@ -16,7 +16,7 @@
 <p align="center">
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>最新のテスト版をダウンロード</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">安定版をダウンロード</a><br>
   <a href="https://huahua-technophile.github.io/PicBranch/ja/">プロジェクトサイト</a> · <a href="docs/release-2.9.md">2.9 の更新内容</a>
-  <br><a href="#browse-across-folders">サブフォルダーもまとめて閲覧</a> · <a href="#device-preview">実機スクリーンショット</a> · <a href="#app-language">アプリの言語</a>
+  <br><a href="#browse-across-folders">サブフォルダーもまとめて閲覧</a> · <a href="#device-preview">実機スクリーンショット</a> · <a href="#app-language">アプリの言語</a> · <a href="#browsing-settings">閲覧と設定ガイド</a>
 </p>
 
 <a name="browse-across-folders"></a>
@@ -43,7 +43,15 @@
 ## 📱 実機スクリーンショット
 
 <p align="center">
-  <a href="docs/media/l10n/ja/explorer.webp"><img src="docs/media/l10n/ja/explorer.webp" width="31%" alt="ファイルブラウザーに Earth Atlas の写真 9 枚が表示され、各写真に元のフォルダー名が付いている"></a>
+  <a href="docs/media/l10n/ja/explorer.webp"><img src="docs/media/l10n/ja/explorer.webp" width="480" alt="PicBranch 2.9 で Earth Atlas のルートから写真 9 枚を一覧に表示し、各サムネイルに元のフォルダー名を表示"></a>
+</p>
+
+<p align="center">
+  <strong>サブフォルダーを含む一覧</strong> · PicBranch 2.9 · <a href="docs/media/l10n/ja/explorer.webp">原寸画像を表示（1440 × 3200）</a><br>
+  Earth Atlas の最上位フォルダーとその配下にある写真 9 枚をまとめて表示。各サムネイルに元のフォルダー名が表示されます。
+</p>
+
+<p align="center">
   <a href="docs/media/l10n/ja/library.webp"><img src="docs/media/l10n/ja/library.webp" width="31%" alt="カスタムアルバムに表示されたサンプルアルバム"></a>
   <a href="docs/media/l10n/ja/reader.webp"><img src="docs/media/l10n/ja/reader.webp" width="31%" alt="ビューアーで開いたサンプル写真"></a>
 </p>
@@ -56,7 +64,17 @@ Redmi K80 Pro のライトテーマで撮影。画像を開くと元の解像度
 
 システムアルバムとカスタムアルバムでは、並べ替えを別々に記憶します。撮影日時がない場合はファイルの更新日時を使い、閲覧画面にも選んだ順番が反映されます。アルバムの長押しで名前、表紙、表示の有無を設定できます。履歴は写真別・アルバム別に切り替えられ、期間を指定して削除できます。日付の年は 2 桁で表示されます。
 
-## 🖼️ 表示とファイルブラウザー
+<a name="app-language"></a>
+
+## 🌐 アプリの言語
+
+**設定 → アプリの言語** で 7 言語から選ぶか、**システム設定** を選択します。画面とアプリ内のメッセージには選んだ言語が適用されます。 Android 13 以降では、Android のアプリ設定から PicBranch の言語を変更することもできます。
+
+<a name="browsing-settings"></a>
+
+## 🎛️ 閲覧と設定ガイド
+
+### 🖼️ 表示とファイルブラウザー
 
 <details>
 <summary>表示項目、検索、動画の設定</summary>
@@ -69,17 +87,13 @@ Redmi K80 Pro のライトテーマで撮影。画像を開くと元の解像度
 
 </details>
 
-## 🎞️ 閲覧、タップ操作、画像調整
+### 🎞️ 閲覧、タップ操作、画像調整
 
 ページめくり、横方向と縦方向の連続表示を切り替えられます。フィルムストリップ、進行バー、スライドショーで閲覧を進め、読み込みに失敗した場合は画面上から再試行できます。初期倍率や位置、ページ切り替え、アルバムの端での動作を設定できます。シングルタップとダブルタップの設定には操作範囲の見本があります。
 
 画像調整では元の写真と調整後を並べて確認できます。描画設定には透過部分の色、背景、基本フィルター、サンプリングの選択肢があります。色調、反転、回転は写真の表示に反映されます。
 
-<a name="app-language"></a>
-
-## 🌐 アプリの言語
-
-**設定 → アプリの言語** で 7 言語から選ぶか、**システム設定** を選択します。画面とアプリ内のメッセージには選んだ言語が適用されます。 Android 13 以降では、Android のアプリ設定から PicBranch の言語を変更することもできます。
+[2.9 の操作比較と参考スクリーンショット（解説は英語、画像内の表示は中国語）](https://github.com/HuaHua-Technophile/PicBranch/blob/9d06117/README.en.md#device-preview)
 
 <a name="install-or-build"></a>
 
@@ -100,8 +114,6 @@ Get-FileHash -Algorithm SHA256 .\PicBranch-2.9.apk
 ## 🛠️ PicBranch の詳しい情報
 
 [使い方（中国語）](docs/usage.md) · [サンプルアルバムと NASA 画像の出典](docs/demo-album.md) · [問題を報告](https://github.com/HuaHua-Technophile/PicBranch/issues)
-
-[2.9 の操作比較と参考スクリーンショット（解説は英語、画像内の表示は中国語）](https://github.com/HuaHua-Technophile/PicBranch/blob/9d06117/README.en.md#device-preview)
 
 <details>
 <summary>ソースコードからビルド</summary>

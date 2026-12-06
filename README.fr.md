@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/fr/"><img src="docs/media/readme-banner.webp" width="1200" alt="Le nom PicBranch à côté de trois photographies d’Earth Atlas"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/fr/"><img src="docs/media/l10n/fr/banner.webp" width="1200" alt="Captures sur téléphone de PicBranch 2.9, avec le parcours récursif et le bandeau de miniatures de la visionneuse"></a>
 </p>
 
 <p align="center">
@@ -16,7 +16,7 @@
 <p align="center">
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>Télécharger la dernière version de test</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">Télécharger la version stable</a><br>
   <a href="https://huahua-technophile.github.io/PicBranch/fr/">Site du projet</a> · <a href="docs/release-2.9.md">Nouveautés de la version 2.9</a>
-  <br><a href="#browse-across-folders">Parcourir les sous-dossiers</a> · <a href="#device-preview">Captures d’écran</a> · <a href="#app-language">Langue</a>
+  <br><a href="#browse-across-folders">Parcourir les sous-dossiers</a> · <a href="#device-preview">Captures d’écran</a> · <a href="#app-language">Langue</a> · <a href="#browsing-settings">Navigation et paramètres</a>
 </p>
 
 <a name="browse-across-folders"></a>
@@ -43,7 +43,15 @@ Dans **Lecture et navigation**, choisissez un modèle d’information contenant 
 ## 📱 Captures d’écran sur téléphone
 
 <p align="center">
-  <a href="docs/media/l10n/fr/explorer.webp"><img src="docs/media/l10n/fr/explorer.webp" width="31%" alt="L’explorateur affiche neuf photos d’Earth Atlas, chacune avec son dossier d’origine"></a>
+  <a href="docs/media/l10n/fr/explorer.webp"><img src="docs/media/l10n/fr/explorer.webp" width="480" alt="PicBranch 2.9 affiche neuf photos d’Earth Atlas, chacune avec son dossier d’origine"></a>
+</p>
+
+<p align="center">
+  <strong>Parcours récursif</strong> · PicBranch 2.9 · <a href="docs/media/l10n/fr/explorer.webp">Voir l’image originale (1440 × 3200)</a><br>
+  Les neuf photos affichées depuis la racine d’Earth Atlas portent chacune le nom de leur dossier d’origine.
+</p>
+
+<p align="center">
   <a href="docs/media/l10n/fr/library.webp"><img src="docs/media/l10n/fr/library.webp" width="31%" alt="Album de démonstration sur l’écran des albums personnalisés"></a>
   <a href="docs/media/l10n/fr/reader.webp"><img src="docs/media/l10n/fr/reader.webp" width="31%" alt="Photo de démonstration ouverte dans la visionneuse"></a>
 </p>
@@ -56,7 +64,9 @@ Les albums système s’affichent après autorisation d’Android. Lorsque l’a
 
 Les albums système et personnalisés gardent leurs propres tris. Le tri chronologique utilise la date de prise de vue et, à défaut, la date de modification du fichier. La visionneuse suit le tri choisi. Maintenez le doigt sur un album pour changer son titre, sa couverture ou sa visibilité. L’historique distingue les photos des albums et permet d’effacer une période. Les années sont indiquées sur deux chiffres.
 
-## 🖼️ Présentation et explorateur de fichiers
+## 🎛️ Navigation et paramètres <a name="browsing-settings"></a>
+
+### 🖼️ Présentation et explorateur de fichiers
 
 <details>
 <summary>Affichage, champs, recherche et vidéo</summary>
@@ -69,7 +79,7 @@ Les albums système et personnalisés gardent leurs propres tris. Le tri chronol
 
 </details>
 
-## 🎞️ Lecture, gestes et rendu
+### 🎞️ Lecture, gestes et rendu
 
 Feuilletez les photos une à une ou faites-les défiler en continu à l’horizontale ou à la verticale. Le bandeau de miniatures et la barre de progression permettent d’atteindre une photo. Le diaporama avance automatiquement. Si le chargement échoue, réessayez depuis la visionneuse. Choisissez le zoom par défaut, la position de départ, les transitions et le comportement aux extrémités de l’album. Les réglages de pression simple et double illustrent les zones tactiles.
 

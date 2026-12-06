@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/pt/"><img src="docs/media/readme-banner.webp" width="1200" alt="O nome PicBranch ao lado de três fotografias do Earth Atlas"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/pt/"><img src="docs/media/l10n/pt/banner.webp" width="1200" alt="PicBranch 2.9 em português, com capturas reais do percurso pelas subpastas e do visualizador com faixa de miniaturas"></a>
 </p>
 
 <p align="center">
@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>Baixar a versão de teste mais recente</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">Baixar a versão estável</a><br>
-  <a href="#percorrer-pastas">Percorrer pastas</a> · <a href="#capturas-de-tela">Capturas em português</a> · <a href="#idioma-do-aplicativo">Idioma</a> · <a href="#instalação-e-verificação">Instalação</a><br>
+  <a href="#percorrer-pastas">Percorrer pastas</a> · <a href="#capturas-de-tela">Capturas em português</a> · <a href="#idioma-do-aplicativo">Idioma</a> · <a href="#browsing-settings">Navegação e configurações</a> · <a href="#instalação-e-verificação">Instalação</a><br>
   <a href="https://huahua-technophile.github.io/PicBranch/pt/">Site do projeto</a> · <a href="docs/release-2.9.md">Novidades da versão 2.9</a>
 </p>
 
@@ -50,8 +50,16 @@ Ao abrir uma foto pela visualização por pastas, o visualizador segue as fotos 
 ## 📱 Capturas de tela em português
 
 <p align="center">
+  <a href="docs/media/l10n/pt/explorer.webp"><img src="docs/media/l10n/pt/explorer.webp" width="480" alt="PicBranch 2.9 reúne as nove fotos de Earth Atlas e mostra a pasta de origem em cada miniatura"></a>
+</p>
+
+<p align="center">
+  <strong>Resultado do percurso</strong> · PicBranch 2.9 · <a href="docs/media/l10n/pt/explorer.webp">Ver a captura original (1440 × 3200)</a><br>
+  Nove fotos reunidas a partir da raiz de Earth Atlas, cada uma com sua pasta de origem.
+</p>
+
+<p align="center">
   <a href="docs/media/l10n/pt/library.webp"><img src="docs/media/l10n/pt/library.webp" width="31%" alt="Seis álbuns de exemplo na aba Álbuns personalizados"></a>
-  <a href="docs/media/l10n/pt/explorer.webp"><img src="docs/media/l10n/pt/explorer.webp" width="31%" alt="O explorador reúne as nove fotos de Earth Atlas e mostra a pasta de origem de cada uma"></a>
   <a href="docs/media/l10n/pt/reader.webp"><img src="docs/media/l10n/pt/reader.webp" width="31%" alt="O visualizador mostra a geleira Malaspina com as ferramentas abertas"></a>
 </p>
 
@@ -63,14 +71,18 @@ Capturas feitas em um Redmi K80 Pro com o tema claro. Abra qualquer imagem para 
 
 Em **Configurações → Idioma do aplicativo**, selecione **Sistema** ou escolha entre 简体中文, English, Español, Português, Français, 日本語 e Русский. A interface, os avisos e as mensagens de erro seguem essa escolha. A partir do Android 13, também é possível mudar o idioma nas configurações do aplicativo no sistema. [Seletor em português](docs/media/l10n/pt/language.webp)
 
-## 🗂️ Explorador de arquivos e pesquisa
+<a name="browsing-settings"></a>
+
+## 🎛️ Referência de navegação e configurações
+
+### 🗂️ Explorador de arquivos e pesquisa
 
 - **Navegação por pastas.** Dentro de uma subpasta, toque em um dos itens do caminho para ir direto à pasta correspondente. A visualização por pastas mostra todos os arquivos que o PicBranch pode acessar. Em um álbum personalizado, o ícone de fotos empilhadas reúne os conteúdos de mídia da pasta e das subpastas. Toque no ícone de pasta realçado para voltar aos arquivos do nível atual. Cada visualização guarda sua posição.
 - **Fotos e vídeos.** Abra um vídeo em sua pasta e ajuste a velocidade entre 0,5× e 2×. Ative **Mostrar vídeos nos álbuns** para incluí-los ao percorrer subpastas. As miniaturas dos vídeos têm uma marca no canto superior direito.
 - **Pesquisa.** As abas de álbuns procuram por nome e localização, o histórico por foto ou álbum, e as Configurações por controles, opções e valores. O explorador procura pelo nome do arquivo na pasta atual ou no percurso de mídia ativo. Se a consulta falhar, você pode tentar novamente com o mesmo texto. Ao fechar a pesquisa, a lista volta à posição anterior.
 - **Ações nos resultados.** Altere o filtro ou a amostragem diretamente na pesquisa de Configurações. Controles com prévia, ordenação ou outras opções de edição abrem o painel correspondente e mantêm a busca. Para confirmar o intervalo da apresentação de slides, o separador de caminhos, o modelo personalizado ou os valores RGB, use **Aplicar** ou a tecla de confirmação do teclado.
 
-## 🎛️ Miniaturas, listas e campos visíveis
+### 🎛️ Miniaturas, listas e campos visíveis
 
 - **Formatos separados.** Em **Configurações → Navegação**, o ícone de casa leva a **Álbuns do sistema / Álbuns personalizados**, e o ícone de pasta leva a **Explorador de arquivos de segundo nível**. Alterne a visualização na própria linha ou abra os detalhes de cada painel. Cada área guarda os próprios tamanhos de texto para o nome e para os detalhes, na grade e na lista.
 - **Grade e densidade.** Escolha 2, 3 ou 4 colunas, proporções de 1:1, 3:4 ou 2:3 e várias opções de espaçamento. O espaçamento também ajusta as margens externas. O ajuste de 1 px deixa um pixel entre miniaturas e encosta as colunas externas nos limites da área segura. Na tela de álbuns, o espaçamento inicial é **Padrão**. No explorador, o padrão é três colunas com separação de 1 px. A densidade da lista tem um ajuste próprio.
@@ -79,14 +91,14 @@ Em **Configurações → Idioma do aplicativo**, selecione **Sistema** ou escolh
 - **Capas completas.** Ao mostrar a foto inteira, o espaço livre assume por padrão uma cor extraída da imagem. A opção de preenchimento escolhida fica salva. O preenchimento transparente deixa à mostra o fundo do tema ou uma imagem de fundo personalizada. Nas listas, uma capa quadrada aparece no início de cada linha.
 - **Redefinição.** Restaure um painel para voltar aos valores padrão dele. Ao redefinir todo o aplicativo, os álbuns importados, os arquivos originais e o histórico de leitura são preservados.
 
-## 📖 Leitura, imagem e aparência
+### 📖 Leitura, imagem e aparência
 
 - **Modo de leitura.** Passe uma foto de cada vez ou role continuamente na horizontal ou na vertical. Mostre a barra de progresso ou a faixa de miniaturas para ir a outra foto. O índice de fotos e o explorador rolam sob as barras flutuantes. Se uma imagem demorar para carregar, o visualizador mostra o andamento. Se o carregamento falhar, toque em **Tentar novamente** para abrir a mesma imagem.
 - **Gestos e zoom.** As configurações de leitura ilustram as áreas de toque simples e duplo. Há uma grade com nove posições para ajustar o ponto inicial do zoom e amostras para as áreas transparentes nas configurações de renderização. As opções de transição de página, retorno aleatório, transparência, filtro e amostragem ficam em linhas de seleção. Em telas estreitas, deslize essas linhas na horizontal para ver todas as opções.
 - **Imagem e orientação.** Os ajustes de imagem exibem uma amostra original ao lado do efeito aplicado. Ajuste as cores ou espelhe a imagem. Em **Orientação da tela**, escolha **Auto**, **Paisagem** ou **Retrato**.
 - **Tema e tipografia.** Alterne entre **Sistema**, **Claro**, **Escuro** e **Preto**. Escolha a cor de destaque do sistema ou uma das sete cores fixas. Há quatro níveis de espaçamento da interface, três tamanhos de texto e uma linha para escolher ou importar fontes. Selecione o preenchimento personalizado para abrir o editor de cor.
 
-## 🕘 Álbuns e histórico
+### 🕘 Álbuns e histórico
 
 - Os álbuns do sistema e os personalizados guardam a ordenação separadamente. Por padrão, as fotos mais recentes aparecem primeiro, de acordo com a data de captura. Se ela estiver ausente, usa-se a data de modificação. O visualizador segue a ordem escolhida.
 - Nas listas, há densidade compacta, padrão e espaçosa. Por padrão, aparecem o nome e o número de itens de cada álbum. É possível incluir a localização, a data da foto mais recente, a data de modificação e o progresso. O campo de origem aparece na lista de álbuns personalizados e identifica pastas locais, compartilhamentos SMB e pontos de montagem WebDAV do DAVx⁵ importados pelo seletor de arquivos do Android.
