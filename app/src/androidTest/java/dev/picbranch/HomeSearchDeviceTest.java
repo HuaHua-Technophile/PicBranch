@@ -95,6 +95,12 @@ public final class HomeSearchDeviceTest {
                 screen.onActivity(a->{open(a);input(a,"树林");});
                 await(screen,"按图片模式保持无分组",a->thumbnailFillsHistoryRow(a,"树林.png") && !shownText(a,"海岸.png") &&
                         !shownText(a,"徒步相册  ·  1 张"));
+                screen.onActivity(a->((ViewGroup)historyTitle(a,"树林.png").getParent()).getChildAt(1).setVisibility(View.GONE));
+                await(screen,"隐藏详情后历史行仍保留默认正方形",a->{
+                    if(!thumbnailFillsHistoryRow(a,"树林.png"))return false;
+                    View row=historyList(a).findContainingItemView(historyTitle(a,"树林.png"));
+                    return row.getHeight()==Math.round(70*row.getResources().getDisplayMetrics().density);
+                });
                 int[] initialHeight={0};
                 screen.onActivity(a->{
                     TextView label=historyTitle(a,"树林.png");
@@ -302,14 +308,16 @@ public final class HomeSearchDeviceTest {
         if(label==null)return false;
         View row=listing.findContainingItemView(label);
         if(row==null || !(find(row,v->v instanceof ImageView) instanceof ImageView photo))return false;
+        int square=Math.round(70*row.getResources().getDisplayMetrics().density);
+        int labelsHeight=((View)label.getParent()).getHeight();
         int[] rowPosition=new int[2],photoPosition=new int[2];
         row.getLocationInWindow(rowPosition);
         photo.getLocationInWindow(photoPosition);
         boolean rtl=row.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL;
         int rowStart=rowPosition[0]+(rtl?row.getWidth():0);
         int photoStart=photoPosition[0]+(rtl?photo.getWidth():0);
-        return photo.getHeight()>0 && photo.getHeight()==row.getHeight() && photoPosition[1]==rowPosition[1]
-                && photoStart==rowStart && photo.getWidth()==Math.round(54*row.getResources().getDisplayMetrics().density);
+        return photo.getHeight()==Math.max(square,labelsHeight) && photo.getHeight()==row.getHeight()
+                && photoPosition[1]==rowPosition[1] && photoStart==rowStart && photo.getWidth()==square;
     }
 
     private static TextView historyTitle(MainActivity activity,String name){

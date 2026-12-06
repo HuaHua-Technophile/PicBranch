@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/"><img src="docs/media/l10n/zh/banner.webp?v=2.12" width="1200" alt="图枝 PicBranch 2.12 横幅，展示目录遍历和看图界面"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/"><img src="docs/media/l10n/zh/banner.webp?v=2.12.1" width="1200" alt="图枝 PicBranch 2.12.1 横幅，展示目录遍历和看图界面"></a>
 </p>
 
 <p align="center">
@@ -43,9 +43,9 @@ Earth Atlas/
 ```
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/folders.webp?v=2.12"><img src="docs/media/l10n/zh/folders.webp?v=2.12" width="31%" alt="按文件夹查看 Earth Atlas 根目录，显示四个子文件夹"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/explorer.webp?v=2.12"><img src="docs/media/l10n/zh/explorer.webp?v=2.12" width="31%" alt="从 Earth Atlas 根目录遍历九张照片，每张标有来源目录"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/subtree.webp?v=2.12"><img src="docs/media/l10n/zh/subtree.webp?v=2.12" width="31%" alt="从 03 Mountains 遍历三张照片，包含 Glaciers 子目录"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/folders.webp?v=2.12.1"><img src="docs/media/l10n/zh/folders.webp?v=2.12.1" width="31%" alt="按文件夹查看 Earth Atlas 根目录，显示四个子文件夹"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/explorer.webp?v=2.12.1"><img src="docs/media/l10n/zh/explorer.webp?v=2.12.1" width="31%" alt="从 Earth Atlas 根目录遍历九张照片，每张标有来源目录"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/subtree.webp?v=2.12.1"><img src="docs/media/l10n/zh/subtree.webp?v=2.12.1" width="31%" alt="从 03 Mountains 遍历三张照片，包含 Glaciers 子目录"></a>
 </p>
 
 <p align="center">按文件夹 · 根遍历 9 张 · 子树遍历 3 张</p>
@@ -61,14 +61,14 @@ Earth Atlas/
 ## 📱 实机截图 <a name="实机截图"></a>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/library.webp?v=2.12"><img src="docs/media/l10n/zh/library.webp?v=2.12" width="30%" alt="自定义相册页面"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader.webp?v=2.12"><img src="docs/media/l10n/zh/reader.webp?v=2.12" width="30%" alt="沉浸看图显示照片的文件路径和页码"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/settings.webp?v=2.12"><img src="docs/media/l10n/zh/settings.webp?v=2.12" width="30%" alt="二级资源管理器的详细信息设置，显示列表密度和实时预览"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/library.webp?v=2.12.1"><img src="docs/media/l10n/zh/library.webp?v=2.12.1" width="30%" alt="自定义相册页面"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader.webp?v=2.12.1"><img src="docs/media/l10n/zh/reader.webp?v=2.12.1" width="30%" alt="沉浸看图显示照片的文件路径和页码"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/settings.webp?v=2.12.1"><img src="docs/media/l10n/zh/settings.webp?v=2.12.1" width="30%" alt="二级资源管理器的详细信息设置，显示列表密度和实时预览"></a>
 </p>
 
 <p align="center">自定义相册 · 看图 · 设置</p>
 
-图枝 2.12 红米 K80 Pro 浅色实拍。点图打开原图（1440 × 3200）。 [样片目录和出处](docs/demo-album.md)
+图枝 2.12.1 红米 K80 Pro 浅色实拍。点图打开原图（1440 × 3200）。 [样片目录和出处](docs/demo-album.md)
 
 <a name="从画册到下一张"></a>
 
@@ -92,7 +92,7 @@ Earth Atlas/
 ### 首页和看图历史参考
 
 - 首页画册和画册内图片默认按拍摄时间从新到旧排列。缺少拍摄时间时使用文件修改时间。系统相册和自定义相册分别记住排序。
-- 系统相册和自定义相册的列表把封面放在每行开头。紧凑、标准、宽松调整列表的字号、行高和图文间距。网格间距由单独的选项控制。默认显示相册名称和数量，详细信息默认也显示位置。位置、最新影像时间、最近修改及阅读进度可按需勾选。「来源」仅用于自定义相册列表，可识别本地文件夹、SMB 共享和从系统文件选择器导入的 DAVx⁵ WebDAV 挂载。
+- 系统相册和自定义相册的列表把封面放在每行开头。封面以正方形为基准，固定宽度，仅在文字需要更多空间时向下延伸。紧凑、标准、宽松调整列表的字号、行高和图文间距。网格间距由单独的选项控制。默认显示相册名称和数量，详细信息默认也显示位置。位置、最新影像时间、最近修改及阅读进度可按需勾选。「来源」仅用于自定义相册列表，可识别本地文件夹、SMB 共享和从系统文件选择器导入的 DAVx⁵ WebDAV 挂载。
 - 在「系统相册 / 自定义相册」中，列表和缩略图卡片分别记住勾选的字段和拖拽后的顺序，名称也可移动。
 - 首页和资源管理器在显示设置顶部用图标切换「缩略图」和「详细信息」。缩略图示意跟随网格列数、比例与间距，列表示意跟随显示密度。两级各自保存缩略图与列表的名称、详情字号，共四套。
 - 在可拖拽的名称字段内直接点「1 行」「2 行」或「3 行」。两级分别保存，默认 1 行。超长名称在最后一行末尾渐隐。
@@ -132,13 +132,13 @@ Earth Atlas/
 
 ## 📦 安装与校验
 
-需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.12 的文件名，校验测试版时请换成下载的 APK 文件名。
+需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.12.1 的文件名，校验测试版时请换成下载的 APK 文件名。
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.12.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.12.1.apk
 ~~~
 
-稳定版 2.12 沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.12 更新说明](docs/release-2.12.md) · [样片目录与出处](docs/demo-album.md)
+稳定版 2.12.1 沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.12.1 更新说明](docs/release-2.12.1.md) · [样片目录与出处](docs/demo-album.md)
 
 > 「删除这张图片」删除来源中的原文件。系统相册在 Android 11 及以上由系统确认一次。本地文件夹或 SMB 由图枝确认一次。操作前请核对文件名和所在目录。
 

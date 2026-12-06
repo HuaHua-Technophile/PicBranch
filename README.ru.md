@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/ru/"><img src="docs/media/l10n/ru/banner.webp?v=2.12" width="1200" alt="Баннер PicBranch 2.12 с просмотром вложенных папок и фотографий"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/ru/"><img src="docs/media/l10n/ru/banner.webp?v=2.12.1" width="1200" alt="Баннер PicBranch 2.12.1 с просмотром вложенных папок и фотографий"></a>
 </p>
 
 <p align="center">
@@ -40,9 +40,9 @@ Earth Atlas/
 ```
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/folders.webp?v=2.12"><img src="docs/media/l10n/ru/folders.webp?v=2.12" width="31%" alt="Просмотр по папкам в корне Earth Atlas, где показаны четыре подпапки"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer.webp?v=2.12"><img src="docs/media/l10n/ru/explorer.webp?v=2.12" width="31%" alt="Просмотр девяти фотографий из корня Earth Atlas с указанием их исходных папок"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/subtree.webp?v=2.12"><img src="docs/media/l10n/ru/subtree.webp?v=2.12" width="31%" alt="Три фотографии из 03 Mountains и вложенной папки Glaciers"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/folders.webp?v=2.12.1"><img src="docs/media/l10n/ru/folders.webp?v=2.12.1" width="31%" alt="Просмотр по папкам в корне Earth Atlas, где показаны четыре подпапки"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer.webp?v=2.12.1"><img src="docs/media/l10n/ru/explorer.webp?v=2.12.1" width="31%" alt="Просмотр девяти фотографий из корня Earth Atlas с указанием их исходных папок"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/subtree.webp?v=2.12.1"><img src="docs/media/l10n/ru/subtree.webp?v=2.12.1" width="31%" alt="Три фотографии из 03 Mountains и вложенной папки Glaciers"></a>
 </p>
 
 <p align="center">Папки · Корень (9) · Горы (3)</p>
@@ -57,14 +57,14 @@ Earth Atlas/
 ## 📱 Снимки экрана с телефона
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/library.webp?v=2.12"><img src="docs/media/l10n/ru/library.webp?v=2.12" width="30%" alt="Экран пользовательских альбомов"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader.webp?v=2.12"><img src="docs/media/l10n/ru/reader.webp?v=2.12" width="30%" alt="Иммерсивный просмотр фотографии с путём к файлу и номером страницы"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/settings.webp?v=2.12"><img src="docs/media/l10n/ru/settings.webp?v=2.12" width="30%" alt="Настройки подробного вида файлового менеджера с плотностью списка и предпросмотром"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/library.webp?v=2.12.1"><img src="docs/media/l10n/ru/library.webp?v=2.12.1" width="30%" alt="Экран пользовательских альбомов"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader.webp?v=2.12.1"><img src="docs/media/l10n/ru/reader.webp?v=2.12.1" width="30%" alt="Иммерсивный просмотр фотографии с путём к файлу и номером страницы"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/settings.webp?v=2.12.1"><img src="docs/media/l10n/ru/settings.webp?v=2.12.1" width="30%" alt="Настройки подробного вида файлового менеджера с плотностью списка и предпросмотром"></a>
 </p>
 
 <p align="center">Пользовательские альбомы · Просмотр · Настройки</p>
 
-PicBranch 2.12 на Redmi K80 Pro со светлой темой. Нажмите на снимок, чтобы открыть оригинал (1440 × 3200). [Структура и источники фотографий демонстрационного альбома](docs/demo-album.md)
+PicBranch 2.12.1 на Redmi K80 Pro со светлой темой. Нажмите на снимок, чтобы открыть оригинал (1440 × 3200). [Структура и источники фотографий демонстрационного альбома](docs/demo-album.md)
 
 ## 🗂️ Альбомы и источники фотографий
 
@@ -81,7 +81,7 @@ PicBranch 2.12 на Redmi K80 Pro со светлой темой. Нажмите
 <details>
 <summary>Вид альбомов, поля, поиск и видео</summary>
 
-- **Альбомы и файловый менеджер.** В настройках на карточках домашнего экрана и файлового менеджера можно переключать режим и открывать его параметры. Сетка и список отдельно запоминают размер имени и подробностей. Для сетки доступны от двух до четырёх столбцов и пропорции 1:1, 3:4 и 2:3. У списка три плотности. Предпросмотр отражает выбранные параметры.
+- **Альбомы и файловый менеджер.** В настройках на карточках домашнего экрана и файлового менеджера можно переключать режим и открывать его параметры. Сетка и список отдельно запоминают размер имени и подробностей. Для сетки доступны от двух до четырёх столбцов и пропорции 1:1, 3:4 и 2:3. У списка три плотности. Предпросмотр отражает выбранные параметры. Обложка в начале строки по умолчанию квадратная, её ширина фиксирована. Она вытягивается вниз, только если тексту нужно больше места.
 - **Поля и миниатюры.** Выбирайте поля и перетаскивайте их, меняя порядок. Имя файла и расширение перемещаются вместе. Имя можно показывать в одну, две или три строки. Конец слишком длинного имени плавно скрывается. Текст можно расположить поверх миниатюры или под ней. В файловом менеджере по умолчанию три столбца, размер имени 13 sp, подробностей 10 sp. При интервале 1 px крайние столбцы доходят до безопасной границы экрана. Свободное место вокруг обложки заполняется цветом из снимка, выбранным цветом или остаётся прозрачным.
 - **Папки и видео.** В подпапке нажмите на часть пути, чтобы перейти к родительской папке. В режиме папок видны все доступные файлы. Видео можно воспроизводить со скоростью от 0,5× до 2×. Если включить показ видео в альбомах, видео появятся и в общей сетке с подпапками. На миниатюре видео есть отметка в правом верхнем углу.
 - **Поиск.** Альбомы ищутся по названиям и местам хранения, история — по фотографиям и альбомам, а в файловом менеджере поиск идёт по именам в текущей папке или общей сетке. В результатах поиска по настройкам можно менять основной фильтр и способ масштабирования. Длительность слайд-шоу, разделители, собственные шаблоны и RGB можно ввести и применить с клавиатуры.
@@ -104,10 +104,10 @@ PicBranch 2.12 на Redmi K80 Pro со светлой темой. Нажмите
 Требуется Android 8.0 или новее. Скачайте APK и соответствующий файл `.sha256`, сравните контрольную сумму SHA‑256 и установите приложение. Стабильная версия обновляется поверх установленной, а у тестовой версии отдельные настройки и история просмотра. При удалении фотографии из PicBranch удаляется исходный файл в месте хранения.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.12.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.12.1.apk
 ```
 
-[Открыть стабильную версию 2.12](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.12)
+[Открыть стабильную версию 2.12.1](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.12.1)
 
 ## 🧪 Тестовая версия и материалы проекта
 

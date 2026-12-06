@@ -1367,12 +1367,11 @@ public final class GalleryActivity extends BranchActivity {
             if (list) {
                 LinearLayout row=(LinearLayout)cell;
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setMinimumHeight(dp(76));
                 row.setLayoutParams(new RecyclerView.LayoutParams(-1,-2));
                 row.setBackgroundColor(ink(R.color.pb_surface));
                 ListRowThumbnail thumbnail=new ListRowThumbnail(GalleryActivity.this,0);
                 thumbnail.addView(image,-1,-1);
-                row.addView(thumbnail,dp(68),-1);
+                thumbnail.fitRow(row,76);
                 LinearLayout lines=new LinearLayout(GalleryActivity.this);
                 lines.setOrientation(LinearLayout.VERTICAL);
                 lines.setPaddingRelative(space(14),space(5),space(10),space(5));

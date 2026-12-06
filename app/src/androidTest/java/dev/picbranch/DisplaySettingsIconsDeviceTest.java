@@ -127,20 +127,25 @@ public final class DisplaySettingsIconsDeviceTest {
                         });
                     }
                     select(screen,dialog[0],"详细信息");
-                    int[] previous={0};
+                    int[] previousWidth={0};
                     for(DisplayDensity density:DisplayDensity.values()){
                         select(screen,dialog[0],density.label());
                         awaitLayout(screen,dialog[0],density.label()+"列表预览完成布局",root->{
                             DisplaySample<?> sample=sample(root);
                             return laidOut(sample) && visibleTiles(sample)>=1 && laidOut(photoInFirstTile(sample))
-                                    && photoInFirstTile(sample).getWidth()==dp(sample,density.thumbnailDp);
+                                    && photoInFirstTile(sample).getWidth()==dp(sample,density.squareDp);
                         });
                         screen.onActivity(host->{
                             DisplaySample<?> sample=sample(dialog[0].getWindow().getDecorView());
-                            View firstRow=sample.getChildAt(0);
-                            assertTrue("列表密度依次增加预览行高",firstRow.getHeight()>previous[0]);
-                            assertTrue(firstRow.getHeight()>=dp(sample,density.rowDp));
-                            previous[0]=firstRow.getHeight();
+                            ViewGroup row=(ViewGroup)sample.getChildAt(0);
+                            View photo=photoInFirstTile(sample);
+                            int square=dp(sample,density.squareDp);
+                            int textHeight=row.getChildAt(1).getHeight();
+                            assertTrue("列表密度依次增加固定封面宽度",square>previousWidth[0]);
+                            assertEquals("正文高于方形下限时仅增加高度",Math.max(square,textHeight),row.getHeight());
+                            assertEquals(0,photo.getTop());
+                            assertEquals(row.getHeight(),photo.getHeight());
+                            previousWidth[0]=square;
                         });
                     }
                     select(screen,dialog[0],"缩略图");

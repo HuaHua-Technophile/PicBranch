@@ -125,6 +125,7 @@ final class DisplaySample<T extends View> extends ViewGroup {
         laidOut=0;
         for(int i=0;i<active;i++){
             Tile<T> tile=tiles.get(i);
+            if(rowLimit<tile.getMinimumHeight())break;
             tile.measure(exact(rowWidth),i==0?atMost(rowLimit):MeasureSpec.UNSPECIFIED);
             int rowHeight=tile.getMeasuredHeight()+listInset*2;
             if(rowHeight>limit-height)break;
@@ -209,9 +210,7 @@ final class DisplaySample<T extends View> extends ViewGroup {
         void layoutList(boolean home,DisplayDensity density){
             if(listDensity==density)return;
             listDensity=density;
-            int width=dp(density.thumbnailDp);
-            photo.setLayoutParams(new LinearLayout.LayoutParams(width,LayoutParams.MATCH_PARENT));
-            setMinimumHeight(dp(density.rowDp));
+            ((ListRowThumbnail)photo).fitRow(this,density.squareDp);
             int inset=space(density.insetDp);
             setPaddingRelative(0,0,space(home?8:2),0);
             if(labels.getParent()==null){

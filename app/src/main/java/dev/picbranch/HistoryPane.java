@@ -326,14 +326,13 @@ final class HistoryPane extends FrameLayout {
             line.setLayoutParams(inset);
             line.setGravity(Gravity.CENTER_VERTICAL);
             line.setPaddingRelative(0,0,space(12),0);
-            line.setMinimumHeight(dp(54)+2*space(8));
             line.setFocusable(true);
             line.setBackground(new RippleDrawable(ColorStateList.valueOf(host.ink(R.color.pb_ripple)),
                     GlassPane.panel(line,15),null));
             ListRowThumbnail thumbnail=new ListRowThumbnail(host,15);
             cover.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             thumbnail.addView(cover,-1,-1);
-            line.addView(thumbnail,dp(54),-1);
+            thumbnail.fitRow(line,70);
             LinearLayout labels=new LinearLayout(host);labels.setOrientation(LinearLayout.VERTICAL);
             labels.setPaddingRelative(space(11),space(8),0,space(8));
             title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);

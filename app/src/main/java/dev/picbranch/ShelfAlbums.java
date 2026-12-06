@@ -354,7 +354,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 listThumbnail=new ListRowThumbnail(host,16);
                 listThumbnail.addView(cover,-1,-1);
                 ((LinearLayout)card).setGravity(Gravity.CENTER_VERTICAL);
-                card.addView(listThumbnail,new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.MATCH_PARENT));
+                listThumbnail.fitRow((LinearLayout)card,density.squareDp);
                 card.addView(fields,new LinearLayout.LayoutParams(0,-2,1));
             }
             card.setOnLongClickListener(v->{
@@ -461,13 +461,10 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 itemView.invalidateOutline();
                 fields.setPaddingRelative(space(narrow?6:11),space(narrow?3:7),space(narrow?6:11),space(narrow?4:9));
             }else{
-                itemView.setMinimumHeight(dp(density.rowDp));
                 int inset=space(density.insetDp);
                 itemView.setPaddingRelative(0,0,space(8),0);
                 fields.setPaddingRelative(space(density.labelGapDp),inset,space(4),inset);
-                ViewGroup.LayoutParams size=listThumbnail.getLayoutParams();
-                size.width=dp(density.thumbnailDp);
-                listThumbnail.setLayoutParams(size);
+                listThumbnail.fitRow((LinearLayout)itemView,density.squareDp);
             }
         }
 

@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/fr/"><img src="docs/media/l10n/fr/banner.webp?v=2.12" width="1200" alt="Bannière de PicBranch 2.12 avec le parcours des dossiers et la visionneuse de photos"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/fr/"><img src="docs/media/l10n/fr/banner.webp?v=2.12.1" width="1200" alt="Bannière de PicBranch 2.12.1 avec le parcours des dossiers et la visionneuse de photos"></a>
 </p>
 
 <p align="center">
@@ -40,9 +40,9 @@ Earth Atlas/
 ```
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/folders.webp?v=2.12"><img src="docs/media/l10n/fr/folders.webp?v=2.12" width="31%" alt="Vue par dossier à la racine d’Earth Atlas, avec quatre sous-dossiers"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/explorer.webp?v=2.12"><img src="docs/media/l10n/fr/explorer.webp?v=2.12" width="31%" alt="Parcours depuis la racine d’Earth Atlas, avec neuf photos et leurs dossiers d’origine"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/subtree.webp?v=2.12"><img src="docs/media/l10n/fr/subtree.webp?v=2.12" width="31%" alt="Parcours de 03 Mountains, avec trois photos dont celles de Glaciers"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/folders.webp?v=2.12.1"><img src="docs/media/l10n/fr/folders.webp?v=2.12.1" width="31%" alt="Vue par dossier à la racine d’Earth Atlas, avec quatre sous-dossiers"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/explorer.webp?v=2.12.1"><img src="docs/media/l10n/fr/explorer.webp?v=2.12.1" width="31%" alt="Parcours depuis la racine d’Earth Atlas, avec neuf photos et leurs dossiers d’origine"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/subtree.webp?v=2.12.1"><img src="docs/media/l10n/fr/subtree.webp?v=2.12.1" width="31%" alt="Parcours de 03 Mountains, avec trois photos dont celles de Glaciers"></a>
 </p>
 
 <p align="center">Dossiers · Racine (9) · Montagnes (3)</p>
@@ -57,14 +57,14 @@ Ajoutez Earth Atlas avec le bouton + des Albums personnalisés, puis triez par n
 ## 📱 Captures d’écran sur téléphone
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/library.webp?v=2.12"><img src="docs/media/l10n/fr/library.webp?v=2.12" width="30%" alt="Écran des albums personnalisés"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader.webp?v=2.12"><img src="docs/media/l10n/fr/reader.webp?v=2.12" width="30%" alt="Visionneuse immersive montrant le chemin du fichier et le numéro de page"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/settings.webp?v=2.12"><img src="docs/media/l10n/fr/settings.webp?v=2.12" width="30%" alt="Réglages de la vue détaillée de l’explorateur, avec densité de liste et aperçu"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/library.webp?v=2.12.1"><img src="docs/media/l10n/fr/library.webp?v=2.12.1" width="30%" alt="Écran des albums personnalisés"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader.webp?v=2.12.1"><img src="docs/media/l10n/fr/reader.webp?v=2.12.1" width="30%" alt="Visionneuse immersive montrant le chemin du fichier et le numéro de page"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/settings.webp?v=2.12.1"><img src="docs/media/l10n/fr/settings.webp?v=2.12.1" width="30%" alt="Réglages de la vue détaillée de l’explorateur, avec densité de liste et aperçu"></a>
 </p>
 
 <p align="center">Albums personnalisés · Visionneuse · Paramètres</p>
 
-PicBranch 2.12 sur un Redmi K80 Pro en thème clair. Ouvrez une capture pour la voir à sa résolution d’origine (1440 × 3200). [Dossiers et crédits de l’album de démonstration](docs/demo-album.md)
+PicBranch 2.12.1 sur un Redmi K80 Pro en thème clair. Ouvrez une capture pour la voir à sa résolution d’origine (1440 × 3200). [Dossiers et crédits de l’album de démonstration](docs/demo-album.md)
 
 ## 🗂️ Albums et sources
 
@@ -79,7 +79,7 @@ Les albums système et personnalisés gardent leurs propres tris. Le tri chronol
 <details>
 <summary>Affichage, champs, recherche et vidéo</summary>
 
-- **Accueil et explorateur.** Les cartes **Albums système / Albums personnalisés** et **Explorateur de fichiers de second niveau** permettent de changer de vue et d’ouvrir les réglages. Chacun mémorise ses propres valeurs pour la grille et la liste, y compris les tailles du nom et des détails. La grille propose deux, trois ou quatre colonnes, les rapports 1:1, 3:4 et 2:3, et un aperçu de l’espacement. Les listes offrent trois densités.
+- **Accueil et explorateur.** Les cartes **Albums système / Albums personnalisés** et **Explorateur de fichiers de second niveau** permettent de changer de vue et d’ouvrir les réglages. Chacun mémorise ses propres valeurs pour la grille et la liste, y compris les tailles du nom et des détails. La grille propose deux, trois ou quatre colonnes, les rapports 1:1, 3:4 et 2:3, et un aperçu de l’espacement. Les listes offrent trois densités. La couverture placée en début de ligne est carrée par défaut. Elle garde sa largeur et s’allonge vers le bas si le texte a besoin de plus de place.
 - **Champs et miniatures.** Choisissez les champs à afficher et faites-les glisser pour les réordonner. Dans l’explorateur, le nom et l’extension se déplacent ensemble. Les titres occupent une, deux ou trois lignes et les plus longs s’estompent sur la dernière ligne. L’aperçu suit les champs, la densité et la position du texte. Les miniatures de l’explorateur utilisent par défaut trois colonnes et un texte ombré de 13 sp et 10 sp. L’écart de 1 px laisse les colonnes extérieures au bord de la zone sûre. Une couverture affichée en entier peut utiliser une couleur échantillonnée, une couleur choisie ou un fond transparent.
 - **Dossiers et vidéo.** Dans un sous-dossier, touchez un élément du chemin pour remonter à ce niveau. La vue par dossier affiche les fichiers accessibles. Les vidéos se lisent de 0,5× à 2×. L’option d’affichage des vidéos dans les albums les inclut dans le parcours récursif. Leur miniature est marquée dans le coin supérieur droit.
 - **Recherche.** Cherchez un album par nom ou emplacement, un élément de l’historique par photo ou album et un fichier dans le dossier ou le parcours actif. Recherchez aussi des options dans les paramètres et modifiez-y directement le filtre de base ou l’échantillonnage du zoom. Les champs de durée, de modèle, de séparateur ou de couleur RGB s’appliquent également depuis le clavier.
@@ -102,10 +102,10 @@ Les réglages d’image affichent côte à côte la photo d’origine et l’eff
 Android 8.0 ou version ultérieure. Téléchargez l’APK et son fichier `.sha256`, comparez la somme de contrôle SHA‑256, puis installez l’application. La version stable se met à jour sur l’installation existante. La version de test conserve ses propres paramètres et son propre historique. La suppression d’une photo dans PicBranch efface le fichier d’origine à l’emplacement où il est stocké.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.12.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.12.1.apk
 ```
 
-[Voir la version stable 2.12](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.12)
+[Voir la version stable 2.12.1](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.12.1)
 
 ## 🧪 Versions et vérifications du projet
 

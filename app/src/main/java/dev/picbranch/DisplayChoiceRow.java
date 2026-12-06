@@ -99,14 +99,14 @@ final class DisplayChoiceRow {
         return preview(context,54,38,canvas->{
             Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
             int soft=Appearance.color(context,R.color.pb_soft),accent=Appearance.color(context,R.color.pb_accent);
-            float rowHeight=density.rowDp*.21f,thumb=density.thumbnailDp*.2f;
-            float textX=3+thumb+spacing.scaledDp(density.labelGapDp)*.55f,stroke=2+density.textOffsetSp*.25f;
+            float rowHeight=density.squareDp*.21f;
+            float textX=3+rowHeight+spacing.scaledDp(density.labelGapDp)*.55f,stroke=2+density.textOffsetSp*.25f;
             for(int i=0;i<2;i++){
                 float y=1+i*(rowHeight+2),center=y+rowHeight/2;
                 paint.setColor(soft);
                 canvas.drawRoundRect(3,y,51,y+rowHeight,3,3,paint);
                 paint.setColor(accent);
-                canvas.drawRoundRect(3,y,3+thumb,y+rowHeight,3,3,paint);
+                canvas.drawRoundRect(3,y,3+rowHeight,y+rowHeight,3,3,paint);
                 canvas.drawRoundRect(textX,center-3.5f,46,center-3.5f+stroke,1,1,paint);
                 canvas.drawRoundRect(textX,center+1,43,center+1+stroke,1,1,paint);
             }

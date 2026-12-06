@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/pt/"><img src="docs/media/l10n/pt/banner.webp?v=2.12" width="1200" alt="Banner do PicBranch 2.12 com o percurso por subpastas e o visualizador de fotos"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/pt/"><img src="docs/media/l10n/pt/banner.webp?v=2.12.1" width="1200" alt="Banner do PicBranch 2.12.1 com o percurso por subpastas e o visualizador de fotos"></a>
 </p>
 
 <p align="center">
@@ -43,9 +43,9 @@ Earth Atlas/
 ```
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/folders.webp?v=2.12"><img src="docs/media/l10n/pt/folders.webp?v=2.12" width="31%" alt="Visualização por pastas na raiz de Earth Atlas com quatro subpastas"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/explorer.webp?v=2.12"><img src="docs/media/l10n/pt/explorer.webp?v=2.12" width="31%" alt="Percurso pela raiz de Earth Atlas com nove fotos e suas pastas de origem"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/subtree.webp?v=2.12"><img src="docs/media/l10n/pt/subtree.webp?v=2.12" width="31%" alt="Percurso de 03 Mountains com três fotos, incluindo as de Glaciers"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/folders.webp?v=2.12.1"><img src="docs/media/l10n/pt/folders.webp?v=2.12.1" width="31%" alt="Visualização por pastas na raiz de Earth Atlas com quatro subpastas"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/explorer.webp?v=2.12.1"><img src="docs/media/l10n/pt/explorer.webp?v=2.12.1" width="31%" alt="Percurso pela raiz de Earth Atlas com nove fotos e suas pastas de origem"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/subtree.webp?v=2.12.1"><img src="docs/media/l10n/pt/subtree.webp?v=2.12.1" width="31%" alt="Percurso de 03 Mountains com três fotos, incluindo as de Glaciers"></a>
 </p>
 
 <p align="center">Pastas · Raiz (9) · Montanhas (3)</p>
@@ -60,14 +60,14 @@ Adicione Earth Atlas pelo botão + em Álbuns personalizados e ordene por nome e
 ## 📱 Capturas de tela em português
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/library.webp?v=2.12"><img src="docs/media/l10n/pt/library.webp?v=2.12" width="30%" alt="Tela de álbuns personalizados"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader.webp?v=2.12"><img src="docs/media/l10n/pt/reader.webp?v=2.12" width="30%" alt="Visualizador imersivo com o caminho do arquivo e o número da página"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/settings.webp?v=2.12"><img src="docs/media/l10n/pt/settings.webp?v=2.12" width="30%" alt="Ajustes da vista detalhada do explorador, com densidade da lista e prévia"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/library.webp?v=2.12.1"><img src="docs/media/l10n/pt/library.webp?v=2.12.1" width="30%" alt="Tela de álbuns personalizados"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader.webp?v=2.12.1"><img src="docs/media/l10n/pt/reader.webp?v=2.12.1" width="30%" alt="Visualizador imersivo com o caminho do arquivo e o número da página"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/settings.webp?v=2.12.1"><img src="docs/media/l10n/pt/settings.webp?v=2.12.1" width="30%" alt="Ajustes da vista detalhada do explorador, com densidade da lista e prévia"></a>
 </p>
 
 <p align="center">Álbuns personalizados · Visualizador · Configurações</p>
 
-PicBranch 2.12 em um Redmi K80 Pro com tema claro. Toque em uma captura para abrir o original (1440 × 3200). [Pastas e créditos do álbum de exemplo](docs/demo-album.md)
+PicBranch 2.12.1 em um Redmi K80 Pro com tema claro. Toque em uma captura para abrir o original (1440 × 3200). [Pastas e créditos do álbum de exemplo](docs/demo-album.md)
 
 <a name="browsing-settings"></a>
 
@@ -86,7 +86,7 @@ PicBranch 2.12 em um Redmi K80 Pro com tema claro. Toque em uma captura para abr
 - **Grade e densidade.** Escolha 2, 3 ou 4 colunas, proporções de 1:1, 3:4 ou 2:3 e várias opções de espaçamento. O espaçamento também ajusta as margens externas. O ajuste de 1 px deixa um pixel entre miniaturas e encosta as colunas externas nos limites da área segura. Na tela de álbuns, o espaçamento inicial é **Padrão**. No explorador, o padrão é três colunas com separação de 1 px. A densidade da lista tem um ajuste próprio.
 - **Prévia.** A grade de exemplo acompanha as colunas, a proporção e o espaçamento. A prévia em lista acompanha a densidade. Por padrão, as miniaturas do explorador têm nomes em 13 sp e detalhes em 10 sp, com sombra sobre a imagem. Experimente colocar o texto abaixo da miniatura e veja o resultado na hora.
 - **Ordem e linhas.** Selecione os campos que aparecem e arraste-os para mudar a ordem. O nome do arquivo e a extensão se movem juntos. Você também pode arrastar o nome do álbum. Na linha arrastável do nome, escolha uma, duas ou três linhas. Uma linha é o padrão. Nomes mais longos desaparecem gradualmente no fim da última linha visível.
-- **Capas completas.** Ao mostrar a foto inteira, o espaço livre assume por padrão uma cor extraída da imagem. A opção de preenchimento escolhida fica salva. O preenchimento transparente deixa à mostra o fundo do tema ou uma imagem de fundo personalizada. Nas listas, uma capa quadrada aparece no início de cada linha.
+- **Capas completas.** Ao mostrar a foto inteira, o espaço livre assume por padrão uma cor extraída da imagem. A opção de preenchimento escolhida fica salva. O preenchimento transparente deixa à mostra o fundo do tema ou uma imagem de fundo personalizada. Nas listas, a capa aparece no início de cada linha. Ela parte de um quadrado de largura fixa e só cresce para baixo quando o texto precisa de mais espaço.
 - **Redefinição.** Restaure um painel para voltar aos valores padrão dele. Ao redefinir todo o aplicativo, os álbuns importados, os arquivos originais e o histórico de leitura são preservados.
 
 ### 📖 Leitura, imagem e aparência
@@ -101,7 +101,7 @@ Em **Leitura e navegação**, escolha um modelo com o caminho e feche as ferrame
 ### 🕘 Álbuns e histórico
 
 - Os álbuns do sistema e os personalizados guardam a ordenação separadamente. Por padrão, as fotos mais recentes aparecem primeiro, de acordo com a data de captura. Se ela estiver ausente, usa-se a data de modificação. O visualizador segue a ordem escolhida.
-- Nas listas, há densidade compacta, padrão e espaçosa. Por padrão, aparecem o nome e o número de itens de cada álbum. É possível incluir a localização, a data da foto mais recente, a data de modificação e o progresso. O campo de origem aparece na lista de álbuns personalizados e identifica pastas locais, compartilhamentos SMB e pontos de montagem WebDAV do DAVx⁵ importados pelo seletor de arquivos do Android.
+- Nas listas, há densidade compacta, padrão e espaçosa. Por padrão, a visualização detalhada mostra o nome, o número de itens e a localização de cada álbum. Você também pode exibir a data da foto mais recente, a data de modificação e o progresso. O campo de origem aparece na lista de álbuns personalizados e identifica pastas locais, compartilhamentos SMB e pontos de montagem WebDAV do DAVx⁵ importados pelo seletor de arquivos do Android.
 - Na aba dos álbuns personalizados, há um botão para adicionar origens. Pressione e segure um álbum para alterar seu título, sua capa ou sua visibilidade. Quando termina de examinar uma pasta vazia, o aplicativo mostra um aviso.
 - Em **Álbuns do sistema**, há um botão central para permitir acesso às fotos quando falta a permissão. No Android 14 e posterior, você pode autorizar apenas fotos selecionadas. Também é possível adicionar uma pasta independente ou um compartilhamento SMB.
 - Consulte o histórico por foto ou por álbum para retomar a leitura. Você pode escolher um intervalo de datas para limpar registros. As datas usam anos com dois dígitos. É possível usar uma capa própria, a cor de destaque do sistema ou um fundo personalizado. As barras superior e inferior são animadas ao alternar as visualizações.
@@ -110,10 +110,10 @@ Em **Leitura e navegação**, escolha um modelo com o caminho e feche as ferrame
 
 ## 📦 Instalação e verificação
 
-Requer Android 8.0 ou posterior. Baixe o APK e o arquivo `.sha256` correspondente na mesma página. Confira a soma SHA-256 antes de instalar. A versão estável 2.12 mantém o certificado de assinatura para atualizar uma versão estável anterior. As versões de teste e estável podem coexistir e guardam configurações e histórico próprios. [Novidades 2.12 (chinês e inglês)](docs/release-2.12.md)
+Requer Android 8.0 ou posterior. Baixe o APK e o arquivo `.sha256` correspondente na mesma página. Confira a soma SHA-256 antes de instalar. A versão estável 2.12.1 mantém o certificado de assinatura para atualizar uma versão estável anterior. As versões de teste e estável podem coexistir e guardam configurações e histórico próprios. [Novidades 2.12.1 (chinês e inglês)](docs/release-2.12.1.md)
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.12.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.12.1.apk
 ```
 
 ### 🛠️ Compilação a partir do código-fonte

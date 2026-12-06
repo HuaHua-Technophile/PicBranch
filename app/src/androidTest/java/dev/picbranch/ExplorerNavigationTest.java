@@ -465,10 +465,15 @@ public final class ExplorerNavigationTest {
                         View photo=action(a,"风景.png，图片");
                         if(tile==null || photo==null)return false;
                         View thumb=find(photo,v->v instanceof ListRowThumbnail);
+                        View descriptions=find(photo,v->v instanceof ExplorerCaption);
+                        View actions=find(photo,v->v instanceof ImageButton);
                         ImageView icon=(ImageView)find(tile,v->v instanceof ImageView && !(v instanceof ImageButton));
                         TextView name=fileLabel(tile,"说明.txt");
-                        return thumb!=null && thumb.getWidth()==toDp(tile,DisplayDensity.COMPACT.thumbnailDp)
+                        int square=toDp(tile,DisplayDensity.COMPACT.squareDp);
+                        return thumb!=null && thumb.getWidth()==square && descriptions!=null
+                                && thumb.getHeight()==Math.max(square,descriptions.getHeight())
                                 && thumb.getLeft()==0 && thumb.getTop()==0 && thumb.getBottom()==photo.getHeight()
+                                && actions!=null && actions.getHeight()>=toDp(tile,48)
                                 && icon!=null && icon.getScaleType()==ImageView.ScaleType.CENTER_INSIDE
                                 && name!=null && textSizeIs(name,17)
                                 && ((View)name.getParent()).getPaddingStart()==toDp(tile,DisplayDensity.COMPACT.labelGapDp);

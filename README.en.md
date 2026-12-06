@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/en/"><img src="docs/media/l10n/en/banner.webp?v=2.12" width="1200" alt="PicBranch 2.12 banner with folder traversal and the photo viewer"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/en/"><img src="docs/media/l10n/en/banner.webp?v=2.12.1" width="1200" alt="PicBranch 2.12.1 banner with folder traversal and the photo viewer"></a>
 </p>
 
 <p align="center">
@@ -43,9 +43,9 @@ Earth Atlas/
 ```
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/folders.webp?v=2.12"><img src="docs/media/l10n/en/folders.webp?v=2.12" width="31%" alt="Folder view from the Earth Atlas root showing four subfolders"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/explorer.webp?v=2.12"><img src="docs/media/l10n/en/explorer.webp?v=2.12" width="31%" alt="Recursive browsing from the Earth Atlas root showing nine photos and their source folders"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/subtree.webp?v=2.12"><img src="docs/media/l10n/en/subtree.webp?v=2.12" width="31%" alt="Recursive browsing from 03 Mountains showing three photos including those in Glaciers"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/folders.webp?v=2.12.1"><img src="docs/media/l10n/en/folders.webp?v=2.12.1" width="31%" alt="Folder view from the Earth Atlas root showing four subfolders"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/explorer.webp?v=2.12.1"><img src="docs/media/l10n/en/explorer.webp?v=2.12.1" width="31%" alt="Recursive browsing from the Earth Atlas root showing nine photos and their source folders"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/subtree.webp?v=2.12.1"><img src="docs/media/l10n/en/subtree.webp?v=2.12.1" width="31%" alt="Recursive browsing from 03 Mountains showing three photos including those in Glaciers"></a>
 </p>
 
 <p align="center">Folders · Root (9) · Mountains (3)</p>
@@ -62,14 +62,14 @@ Use the plus button in Custom albums to add Earth Atlas and sort by name in asce
 ## 📱 Device preview <a name="device-screenshots"></a>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/library.webp?v=2.12"><img src="docs/media/l10n/en/library.webp?v=2.12" width="30%" alt="Custom albums screen"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader.webp?v=2.12"><img src="docs/media/l10n/en/reader.webp?v=2.12" width="30%" alt="Immersive photo viewer showing the source file path and page count"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/settings.webp?v=2.12"><img src="docs/media/l10n/en/settings.webp?v=2.12" width="30%" alt="Second-level file browser detail settings with list density and a live preview"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/library.webp?v=2.12.1"><img src="docs/media/l10n/en/library.webp?v=2.12.1" width="30%" alt="Custom albums screen"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader.webp?v=2.12.1"><img src="docs/media/l10n/en/reader.webp?v=2.12.1" width="30%" alt="Immersive photo viewer showing the source file path and page count"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/settings.webp?v=2.12.1"><img src="docs/media/l10n/en/settings.webp?v=2.12.1" width="30%" alt="Second-level file browser detail settings with list density and a live preview"></a>
 </p>
 
 <p align="center">Custom albums · Viewer · Settings</p>
 
-PicBranch 2.12 in light mode on a Redmi K80 Pro. Select a screenshot to open the full-size image (1440 × 3200). [Sample folder tree and image credits](docs/demo-album.md)
+PicBranch 2.12.1 in light mode on a Redmi K80 Pro. Select a screenshot to open the full-size image (1440 × 3200). [Sample folder tree and image credits](docs/demo-album.md)
 
 ## 🎛️ Browsing and settings reference <a name="browsing-settings"></a>
 
@@ -109,7 +109,7 @@ Change the filter or sampling directly in Settings search. Slideshow timing, pat
 ### Album views and viewing history reference
 
 - The system and custom album views remember separate sort preferences. Pictures are sorted newest first by capture time by default, with file modification time as a fallback. The reader follows the selected order.
-- Album lists put the cover at the start of each row and offer Compact, Standard, and Spacious layouts. Album name and item count are visible by default. Detail view also shows the folder location by default. The latest media date, modification date, and reading progress are optional. Source is available only in the custom album list and identifies local folders, SMB shares, and DAVx⁵ WebDAV mounts selected through Android's file picker.
+- Album lists put the cover at the start of each row and offer Compact, Standard, and Spacious layouts. Covers start square at a fixed width and grow downward only when the text needs more room. Album name and item count are visible by default. Detail view also shows the folder location by default. The latest media date, modification date, and reading progress are optional. Source is available only in the custom album list and identifies local folders, SMB shares, and DAVx⁵ WebDAV mounts selected through Android's file picker.
 - In System albums / Custom albums, choose and reorder fields separately for album lists and thumbnail cards. The album name can also be moved.
 - The Custom albums tab has the add-source control. Long-press an album to manage its title, cover, or visibility. An empty folder shows a notice after scanning.
 - Viewing history offers photo and album views, and lets you choose a range of dates to clear. The app also supports custom covers, a system accent or custom background, and animated changes in the top and bottom bars.
@@ -120,7 +120,7 @@ Change the filter or sampling directly in Settings search. Slideshow timing, pat
 
 ## 📦 Install or build <a name="install-and-verify"></a>
 
-- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. On Windows, use `Get-FileHash -Algorithm SHA256 .\PicBranch-2.12.apk`. Stable 2.12 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.12 release notes](docs/release-2.12.md)
+- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. On Windows, use `Get-FileHash -Algorithm SHA256 .\PicBranch-2.12.1.apk`. Stable 2.12.1 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.12.1 release notes](docs/release-2.12.1.md)
 - **Build the current source.** Use JDK 17, Android SDK Platform 35, and Build Tools 35.0.0. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')` on Windows.
 
 <a name="try-the-development-build"></a>

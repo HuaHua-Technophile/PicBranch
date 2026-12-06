@@ -129,6 +129,16 @@ public final class ReadingToolsTest {
                     });
                     throw new AssertionError("布局切换后的锚点 "+detail[0],e);
                 }
+                screen.onActivity(a->{
+                    View row=indexRow(a,selected[0]);
+                    TextView title=(TextView)find(row,v->v instanceof TextView);
+                    ((ViewGroup)title.getParent()).getChildAt(1).setVisibility(View.GONE);
+                });
+                waitFor(screen,a->{
+                    View row=indexRow(a,selected[0]);
+                    return row!=null && thumbnailFillsRow(row)
+                            && row.getHeight()==Math.round(76*row.getResources().getDisplayMetrics().density);
+                });
                 int[] initialHeight={0};
                 screen.onActivity(a->{
                     View row=indexRow(a,selected[0]);
@@ -155,14 +165,18 @@ public final class ReadingToolsTest {
 
     private static boolean thumbnailFillsRow(View row){
         if(!(find(row,v->v instanceof ImageView) instanceof ImageView photo) || photo.getDrawable()==null)return false;
+        View title=find(row,v->v instanceof TextView);
+        if(title==null)return false;
+        int labelsHeight=((View)title.getParent()).getHeight();
+        int square=Math.round(76*row.getResources().getDisplayMetrics().density);
         int[] rowPosition=new int[2],photoPosition=new int[2];
         row.getLocationInWindow(rowPosition);
         photo.getLocationInWindow(photoPosition);
         boolean rtl=row.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL;
         int rowStart=rowPosition[0]+(rtl?row.getWidth():0);
         int photoStart=photoPosition[0]+(rtl?photo.getWidth():0);
-        return photo.getHeight()>0 && photo.getHeight()==row.getHeight() && photoPosition[1]==rowPosition[1]
-                && photoStart==rowStart && photo.getWidth()==Math.round(68*row.getResources().getDisplayMetrics().density);
+        return photo.getHeight()==Math.max(square,labelsHeight) && photo.getHeight()==row.getHeight()
+                && photoPosition[1]==rowPosition[1] && photoStart==rowStart && photo.getWidth()==square;
     }
 
     private static void seed(Context c,Index index,String key) throws Exception {

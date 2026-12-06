@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/ja/"><img src="docs/media/l10n/ja/banner.webp?v=2.12" width="1200" alt="PicBranch 2.12 のバナー。フォルダーをまとめて閲覧する画面と写真ビューアー"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/ja/"><img src="docs/media/l10n/ja/banner.webp?v=2.12.1" width="1200" alt="PicBranch 2.12.1 のバナー。フォルダーをまとめて閲覧する画面と写真ビューアー"></a>
 </p>
 
 <p align="center">
@@ -40,9 +40,9 @@ Earth Atlas/
 ```
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/folders.webp?v=2.12"><img src="docs/media/l10n/ja/folders.webp?v=2.12" width="31%" alt="Earth Atlas のルートをフォルダー別で表示した画面。4 つのサブフォルダーが並ぶ"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer.webp?v=2.12"><img src="docs/media/l10n/ja/explorer.webp?v=2.12" width="31%" alt="Earth Atlas のルートから再帰的に表示した 9 枚の写真。元のフォルダー名付き"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/subtree.webp?v=2.12"><img src="docs/media/l10n/ja/subtree.webp?v=2.12" width="31%" alt="03 Mountains から再帰的に表示した 3 枚の写真。Glaciers を含む"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/folders.webp?v=2.12.1"><img src="docs/media/l10n/ja/folders.webp?v=2.12.1" width="31%" alt="Earth Atlas のルートをフォルダー別で表示した画面。4 つのサブフォルダーが並ぶ"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer.webp?v=2.12.1"><img src="docs/media/l10n/ja/explorer.webp?v=2.12.1" width="31%" alt="Earth Atlas のルートから再帰的に表示した 9 枚の写真。元のフォルダー名付き"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/subtree.webp?v=2.12.1"><img src="docs/media/l10n/ja/subtree.webp?v=2.12.1" width="31%" alt="03 Mountains から再帰的に表示した 3 枚の写真。Glaciers を含む"></a>
 </p>
 
 <p align="center">フォルダー別 · ルート（9枚） · 山脈（3枚）</p>
@@ -57,14 +57,14 @@ Earth Atlas/
 ## 📱 実機スクリーンショット
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/library.webp?v=2.12"><img src="docs/media/l10n/ja/library.webp?v=2.12" width="30%" alt="カスタムアルバム画面"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader.webp?v=2.12"><img src="docs/media/l10n/ja/reader.webp?v=2.12" width="30%" alt="元のファイルパスとページ番号を表示した没入ビューアー"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/settings.webp?v=2.12"><img src="docs/media/l10n/ja/settings.webp?v=2.12" width="30%" alt="ファイルブラウザーの詳細表示設定。リストの間隔とプレビューを表示"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/library.webp?v=2.12.1"><img src="docs/media/l10n/ja/library.webp?v=2.12.1" width="30%" alt="カスタムアルバム画面"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader.webp?v=2.12.1"><img src="docs/media/l10n/ja/reader.webp?v=2.12.1" width="30%" alt="元のファイルパスとページ番号を表示した没入ビューアー"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/settings.webp?v=2.12.1"><img src="docs/media/l10n/ja/settings.webp?v=2.12.1" width="30%" alt="ファイルブラウザーの詳細表示設定。リストの間隔とプレビューを表示"></a>
 </p>
 
 <p align="center">カスタムアルバム · ビューアー · 設定</p>
 
-Redmi K80 Pro で PicBranch 2.12 をライトテーマにして撮影。画像を開くと原寸（1440 × 3200）で確認できます。[サンプルアルバムの構成と画像の出典](docs/demo-album.md)
+Redmi K80 Pro で PicBranch 2.12.1 をライトテーマにして撮影。画像を開くと原寸（1440 × 3200）で確認できます。[サンプルアルバムの構成と画像の出典](docs/demo-album.md)
 
 ## 🗂️ アルバムと写真の保存先
 
@@ -81,7 +81,7 @@ Redmi K80 Pro で PicBranch 2.12 をライトテーマにして撮影。画像�
 <details>
 <summary>表示項目、検索、動画の設定</summary>
 
-- **アルバム一覧とファイルブラウザー。** 設定のホームと第 2 階層のカードでは表示形式を切り替えたり、表示の詳細設定を開いたりできます。グリッドとリストそれぞれで、名前と詳細の文字サイズを記憶します。グリッドは 2〜4 列と 1:1・3:4・2:3 の比率を選べます。リストの表示密度は 3 段階で、設定は見本に反映されます。
+- **アルバム一覧とファイルブラウザー。** 設定のホームと第 2 階層のカードでは表示形式を切り替えたり、表示の詳細設定を開いたりできます。グリッドとリストそれぞれで、名前と詳細の文字サイズを記憶します。グリッドは 2〜4 列と 1:1・3:4・2:3 の比率を選べます。リストの表示密度は 3 段階で、設定は見本に反映されます。各行の先頭にある表紙は正方形が基準で、幅は固定です。文字に高さが必要な場合だけ、下に伸びます。
 - **表示する項目とサムネイル。** 項目の表示と順序を選びます。ファイル名と拡張子はまとめてドラッグできます。名前の行数は 1〜3 行で、収まらない文字は最終行の端で薄くなります。サムネイルの文字は写真に重ねるか、写真の下に表示できます。ファイルブラウザーの初期値は 3 列、名前 13 sp、詳細 10 sp です。1 px の間隔を選ぶと外側の列が画面のセーフエリアに接します。表紙の余白には自動抽出色、指定色、透過を使えます。
 - **フォルダーと動画。** サブフォルダーのパスをタップして上の階層へ戻れます。フォルダー別の表示にはアクセス可能なファイルが並びます。動画は 0.5〜2 倍速で再生でき、アルバムの動画表示を有効にするとまとめて表示する一覧に含まれます。動画のサムネイルには右上に印が付きます。
 - **検索。** アルバムは名前や場所、履歴は写真やアルバム、ファイルブラウザーは現在の範囲内のファイル名を検索できます。設定の検索結果から基本フィルターや拡大時のサンプリングを変更できます。スライドショーの秒数、区切り文字、カスタムテンプレート、RGB 値はキーボードからも確定できます。
@@ -104,10 +104,10 @@ Redmi K80 Pro で PicBranch 2.12 をライトテーマにして撮影。画像�
 Android 8.0 以上に対応しています。APK と対応する `.sha256` ファイルをダウンロードし、SHA‑256 チェックサムを照合してからインストールしてください。安定版は上書き更新でき、テスト版は別の設定と閲覧履歴を持ちます。 写真を削除すると、保存先にある元のファイルが削除されます。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.12.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.12.1.apk
 ```
 
-[安定版 2.12 を見る](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.12)
+[安定版 2.12.1 を見る](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.12.1)
 
 ## 🧪 テスト版と開発資料
 

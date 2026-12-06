@@ -216,7 +216,9 @@ public final class ShelfPresentationTest {
                 assertEquals(0,thumbnail.getLeft());
                 assertEquals(row.itemView.getHeight(),thumbnail.getHeight());
                 assertEquals(ImageView.ScaleType.CENTER_CROP,row.cover.getScaleType());
-                assertEquals(size(a,DisplayDensity.COMPACT.thumbnailDp),row.cover.getWidth());
+                int square=size(a,DisplayDensity.COMPACT.squareDp);
+                assertEquals(square,row.cover.getWidth());
+                assertEquals(Math.max(square,row.fields.getHeight()),row.cover.getHeight());
                 assertEquals(size(a,DisplayDensity.COMPACT.labelGapDp),row.fields.getPaddingStart());
                 assertSize(row.title,14);assertSize(row.count,11);
                 assertEquals(List.of("SMB 共享","12张",imported.location,"Camera"),visibleFields(row).subList(0,4));
@@ -267,7 +269,7 @@ public final class ShelfPresentationTest {
                 adapter[0].configure(false);
             });
             waitUi(lifecycle,()->holder(list[0],0)!=null && imported.key.equals(holder(list[0],0).itemView.getTag())
-                    && holder(list[0],0).cover.getWidth()==size(context,DisplayDensity.ROOMY.thumbnailDp));
+                    && holder(list[0],0).cover.getWidth()==size(context,DisplayDensity.ROOMY.squareDp));
             lifecycle.onActivity(a->{
                 ShelfAlbums.AlbumHolder row=holder(list[0],0);
                 assertEquals(View.GONE,row.title.getVisibility());

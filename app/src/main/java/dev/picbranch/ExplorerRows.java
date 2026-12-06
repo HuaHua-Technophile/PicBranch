@@ -189,14 +189,15 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             tile.setFocusable(true);
             tile.setGravity(line?Gravity.CENTER_VERTICAL:Gravity.TOP);
             tile.setOrientation(line?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
-            if(line)layoutRow(tile,density);
             tile.setBackground(ripple(Color.TRANSPARENT,10));
             icon=line?new ImageView(host):new ThumbnailImage();
             icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             if(line){
                 thumbnail=null;
-                preview=new ListRowThumbnail(host,10);
-                tile.addView(preview,dp(density.thumbnailDp),ViewGroup.LayoutParams.MATCH_PARENT);
+                tile.setPaddingRelative(0,0,space(2),0);
+                ListRowThumbnail listThumbnail=new ListRowThumbnail(host,10);
+                listThumbnail.fitRow(tile,density.squareDp);
+                preview=listThumbnail;
             }else{
                 thumbnail=new ThumbnailFrame();
                 preview=thumbnail;
@@ -255,11 +256,6 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             menu.accept(bound);return true;
         }
 
-        private void layoutRow(Tile tile,DisplayDensity style){
-            tile.setPaddingRelative(0,0,space(2),0);
-            tile.setMinimumHeight(dp(style.rowDp));
-        }
-
         private void layoutListLabels(){
             int inset=space(density.insetDp);
             labels.setPaddingRelative(space(density.labelGapDp),inset,space(2),inset);
@@ -308,11 +304,8 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             if(appliedDensity!=density){
                 appliedDensity=density;
                 if(tile.line){
-                    layoutRow(tile,density);
                     layoutListLabels();
-                    ViewGroup.LayoutParams size=preview.getLayoutParams();
-                    size.width=dp(density.thumbnailDp);
-                    preview.setLayoutParams(size);
+                    ((ListRowThumbnail)preview).fitRow(tile,density.squareDp);
                 }
             }
             ThumbnailRatio ratio=tile.line?ThumbnailRatio.SQUARE:thumbnailRatio;
