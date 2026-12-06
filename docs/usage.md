@@ -6,7 +6,7 @@
 
 ## 应用语言
 
-打开底栏的「设置」并滚动到底部。在「应用语言」直接选择「系统」、简体中文、English、Español、Português、Français、日本語或 Русский。「系统」会跟随 Android 语言，也可以在 Android 13 及以上的应用详情里设置图枝的语言。 [简体中文界面](media/l10n/zh/language.webp) · [英语界面](media/l10n/en/language.webp) · [日语界面](media/l10n/ja/language.webp)
+打开底栏的「设置」并滚动到底部。在「应用语言」直接选择「系统」、简体中文、English、Español、Português、Français、日本語或 Русский。「系统」会跟随 Android 语言，也可以在 Android 13 及以上的应用详情里设置图枝的语言。 [简体中文界面](media/l10n/zh/language.webp?v=2.16) · [英语界面](media/l10n/en/language.webp?v=2.16) · [日语界面](media/l10n/ja/language.webp?v=2.16)
 
 ## 用 Earth Atlas 试三种浏览路径
 
@@ -14,9 +14,9 @@
 
 | 想看的范围 | 怎么操作 | 实机截图 |
 | --- | --- | --- |
-| 当前文件夹及其子文件夹 | 在画册根目录点顶栏范围组里的叠图图标，查看全部十一张。在 `01 Lakes` 点同一图标，可浏览当前目录的两张，以及 `Wetlands` 和它里面的 `Channels` 各一张。 | [按文件夹](media/l10n/zh/folders.webp?v=2.15) · [遍历整册](media/l10n/zh/explorer.webp?v=2.15) · [遍历湖泊目录](media/l10n/zh/subtree.webp?v=2.15) |
-| 同层不同文件夹 | 在根目录的遍历视图打开 `01 Lakes` 的贝加尔湖，翻到下一张 `02 Dunes` 的纳米布沙丘。 | [遍历结果中的来源目录](media/l10n/zh/explorer.webp?v=2.15) |
-| 跨不同层级 | 在 `03 Mountains` 的遍历视图打开喜马拉雅，翻到下一张 `Glaciers` 内的马拉斯皮纳冰川。整册遍历时，也可从 `10 Lena Delta` 翻到 `01 Lakes/Wetlands/Channels/11 Sundarbans.webp`（11/11）。 | [看图页中的来源路径](media/l10n/zh/reader.webp?v=2.15) |
+| 当前文件夹及其子文件夹 | 在画册根目录点顶栏范围组里的叠图图标，查看全部十一张。在 `01 Lakes` 点同一图标，可浏览当前目录的两张，以及 `Wetlands` 和它里面的 `Channels` 各一张。 | [按文件夹](media/l10n/zh/folders.webp?v=2.16) · [遍历整册](media/l10n/zh/explorer.webp?v=2.16) · [遍历湖泊目录](media/l10n/zh/subtree.webp?v=2.16) |
+| 同层不同文件夹 | 在根目录的遍历视图打开 `01 Lakes` 的贝加尔湖，翻到下一张 `02 Dunes` 的纳米布沙丘。 | [遍历结果中的来源目录](media/l10n/zh/explorer.webp?v=2.16) |
+| 跨不同层级 | 在 `03 Mountains` 的遍历视图打开喜马拉雅，翻到下一张 `Glaciers` 内的马拉斯皮纳冰川。整册遍历时，也可从 `10 Lena Delta` 翻到 `01 Lakes/Wetlands/Channels/11 Sundarbans.webp`（11/11）。 | [看图页中的来源路径](media/l10n/zh/reader.webp?v=2.16) |
 
 需要在看图时确认所在层级，可在「设置 → 阅读与导航 → 信息模板」选择包含 `${pathname}` 的模板，收起工具后即可在照片底部查看路径。
 
@@ -68,10 +68,11 @@
 python -B design/reader/export.py
 ```
 
-2.15 的本地构建输出 `dist/PicBranch-2.15-debug.apk`。Windows 脚本将构建中间文件放入 `%TEMP%\PicBranchTools`。网页原型可独立导出为 `dist/PicBranch-2.1-prototype.html`，可离线使用。
+2.16 的本地构建输出 `dist/PicBranch-2.16-debug.apk`。Windows 脚本将构建中间文件放入 `%TEMP%\PicBranchTools`。网页原型可独立导出为 `dist/PicBranch-2.1-prototype.html`，可离线使用。
 
 ## 工程记录
 
+- [2.16 中英双语更新日志](release-2.16.md)
 - [2.15 中英双语更新日志](release-2.15.md)
 - [2.14.1 中英双语更新日志](release-2.14.1.md)
 - [2.14 中英双语更新日志](release-2.14.md)

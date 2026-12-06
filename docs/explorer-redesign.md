@@ -36,7 +36,7 @@
 
 ## 删除与索引
 
-- 确认后在页面底部显示删除进度，正在处理的目标暂时不可打开，其他目录仍可浏览。收到存储端成功后，先撤下对应条目，再读回新索引。若存储失败，恢复目标并显示原因。存储成功、索引同步失败时单独提示列表待复核。 [删除进度实拍](media/l10n/zh/delete-progress.webp?v=2.15)
+- 确认后在页面底部显示删除进度，正在处理的目标暂时不可打开，其他目录仍可浏览。收到存储端成功后，先撤下对应条目，再读回新索引。若存储失败，恢复目标并显示原因。存储成功、索引同步失败时单独提示列表待复核。 [删除进度实拍](media/l10n/zh/delete-progress.webp?v=2.16)
 - 本地目录由 Android 文档提供方执行删除。图枝在后台按索引的父子关系清理受影响的分支，完整索引无需再遍历整个画册。旧扫描的迟到结果失效。拍摄时间补齐如果因删除被打断，可继续读取剩余照片的缺失值。 [Android 文档提供方](https://developer.android.com/reference/android/provider/DocumentsProvider#deleteDocument(java.lang.String))
 - SMB 递归删除在支持的服务器上用打开时设置的删除标记合并子文件操作。服务器明确拒绝选项时走兼容路径。 [SMB2 CREATE 规范](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb2/e8fb45c1-a03d-44ca-b7ae-47385cfd7997)
 

@@ -11,6 +11,8 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import androidx.core.view.ViewCompat;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.IntConsumer;
 
 /** Shared library background and glass chrome for the tabs and the reader's settings entry. */
@@ -28,7 +30,6 @@ final class LibraryFrame extends FrameLayout {
     private boolean preferMark;
     private int actionSlots;
     private int headerContentWidth;
-    private Runnable headerWidthChanged;
 
     LibraryFrame(Activity host,String heading) {
         this(host,heading,null);
@@ -60,7 +61,7 @@ final class LibraryFrame extends FrameLayout {
         chrome.setClipChildren(false);
         viewport.addView(chrome,new LayoutParams(-1,-1,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
 
-        header=new GlassPane(host,16);
+        header=swipePage==null?new GlassPane(host,16):new AlbumHeader(host);
         header.backdrop(scene);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setMinimumHeight(dp(48));
@@ -93,22 +94,10 @@ final class LibraryFrame extends FrameLayout {
     void title(String heading,int slots,boolean preferMark){
         this.preferMark=preferMark;
         title.setText(heading);
-        actionSlots(slots);
-    }
-
-    void actionSlots(int slots){
         actionSlots=slots;
         updateBrand();
     }
 
-    void onHeaderWidthChanged(Runnable handler){
-        headerWidthChanged=handler;
-        if(headerContentWidth>0)handler.run();
-    }
-
-    boolean fitsHeaderActionsAndMark(int slots){
-        return headerContentWidth>=dp(ChromeIconButton.TARGET_DP)*slots+dp(MARK_DP);
-    }
     void searching(boolean value){
         searching=value;
         updateBrand();
@@ -154,10 +143,80 @@ final class LibraryFrame extends FrameLayout {
         int nextWidth=Math.max(0,Math.min(available,dp(720))-2*gutter-start-end);
         if(headerContentWidth!=nextWidth){
             headerContentWidth=nextWidth;
-            if(headerWidthChanged!=null)headerWidthChanged.run();
             updateBrand();
         }
         super.onMeasure(widthSpec,heightSpec);
+    }
+
+    private record ActionRow(List<View> actions,int width,int height){}
+
+    /** A narrow window wraps complete actions. They stay in the same glass pane for tab motion. */
+    private final class AlbumHeader extends GlassPane {
+        private final List<ActionRow> rows=new ArrayList<>(2);
+
+        AlbumHeader(Activity host){super(host,16);}
+
+        @Override protected void onMeasure(int widthSpec,int heightSpec){
+            rows.clear();
+            int width=MeasureSpec.getSize(widthSpec);
+            int available=Math.max(0,width-getPaddingLeft()-getPaddingRight());
+            int required=0;
+            for(int i=0;i<getChildCount();i++){
+                View child=getChildAt(i);
+                if(isAction(child))required+=child.getLayoutParams().width;
+            }
+            if(searching || MeasureSpec.getMode(widthSpec)==MeasureSpec.UNSPECIFIED || required<=available){
+                super.onMeasure(widthSpec,heightSpec);
+                return;
+            }
+            List<View> actions=new ArrayList<>();
+            int rowWidth=0,rowHeight=0,height=getPaddingTop()+getPaddingBottom();
+            for(int i=0;i<getChildCount();i++){
+                View child=getChildAt(i);
+                if(!isAction(child))continue;
+                int childWidth=Math.min(available,child.getLayoutParams().width);
+                if(!actions.isEmpty() && rowWidth+childWidth>available){
+                    rows.add(new ActionRow(actions,rowWidth,rowHeight));
+                    height+=rowHeight;
+                    actions=new ArrayList<>();
+                    rowWidth=rowHeight=0;
+                }
+                int childHeight=child instanceof SegmentedChoice?0:MeasureSpec.makeMeasureSpec(child.getLayoutParams().height,MeasureSpec.EXACTLY);
+                child.measure(MeasureSpec.makeMeasureSpec(childWidth,MeasureSpec.EXACTLY),childHeight);
+                actions.add(child);
+                rowWidth+=child.getMeasuredWidth();
+                rowHeight=Math.max(rowHeight,child.getMeasuredHeight());
+            }
+            rows.add(new ActionRow(actions,rowWidth,rowHeight));
+            setMeasuredDimension(width,resolveSize(Math.max(getMinimumHeight(),height+rowHeight),heightSpec));
+        }
+
+        @Override protected void onLayout(boolean changed,int left,int top,int right,int bottom){
+            if(rows.isEmpty()){
+                super.onLayout(changed,left,top,right,bottom);
+                return;
+            }
+            mark.layout(0,0,0,0);
+            title.layout(0,0,0,0);
+            boolean rtl=getLayoutDirection()==LAYOUT_DIRECTION_RTL;
+            int available=getWidth()-getPaddingLeft()-getPaddingRight();
+            int rowTop=getPaddingTop();
+            for(ActionRow row:rows){
+                int start=available-row.width();
+                for(View child:row.actions()){
+                    int childWidth=child.getMeasuredWidth(),childHeight=child.getMeasuredHeight();
+                    int childLeft=rtl?getWidth()-getPaddingRight()-start-childWidth:getPaddingLeft()+start;
+                    int childTop=rowTop+(row.height()-childHeight)/2;
+                    child.layout(childLeft,childTop,childLeft+childWidth,childTop+childHeight);
+                    start+=childWidth;
+                }
+                rowTop+=row.height();
+            }
+        }
+
+        private boolean isAction(View view){
+            return view!=mark && view!=title && view.getVisibility()!=GONE && view.getLayoutParams().width>0;
+        }
     }
 
     private class CappedFrame extends FrameLayout {

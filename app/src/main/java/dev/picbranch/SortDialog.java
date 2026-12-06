@@ -43,9 +43,10 @@ final class SortDialog {
         gap.setMargins(0,spacing.px(host,7),0,spacing.px(host,3));
         content.addView(divider,gap);
 
-        RadioGroup direction=new RadioGroup(builder.getContext());
+        RadioGroup direction=new AnimatedRadioGroup(builder.getContext(),2);
         direction.setOrientation(RadioGroup.HORIZONTAL);
-        RadioButton asc=new RadioButton(builder.getContext()),desc=new RadioButton(builder.getContext());
+        RadioButton asc=DisplayChoiceRow.animatedChoice(builder.getContext(),true);
+        RadioButton desc=DisplayChoiceRow.animatedChoice(builder.getContext(),true);
         asc.setId(View.generateViewId());
         desc.setId(View.generateViewId());
         direction.addView(asc,new RadioGroup.LayoutParams(0,-2,1));

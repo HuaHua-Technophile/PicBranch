@@ -14,6 +14,7 @@ import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.provider.MediaStore;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -32,6 +33,7 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.core.view.OneShotPreDrawListener;
 import dev.picbranch.render.RenderChoices;
 import dev.picbranch.render.RenderOptions;
 import dev.picbranch.SettingsSearchCatalog.Entry;
@@ -54,9 +56,11 @@ final class SettingsPanel extends ScrollView {
     private static final int MATCH=ViewGroup.LayoutParams.MATCH_PARENT, WRAP=ViewGroup.LayoutParams.WRAP_CONTENT;
     private static final int CARD_GAP_DP=3;
     private static final int INLINE_CARD_VERTICAL_INSET_DP=4;
+    private static final long CHOICE_MOTION_TIMEOUT_MS=1800;
     private record Setting(View view,FrameLayout slot,String title,String keywords,CharSequence description,
                            Supplier<String> collapsedValue,boolean resultNeedsTitle) {}
     private record Match(int score,Runnable add) {}
+    private record ChoiceMotion(int group,int from,int to,long chosenAt) {}
     // Keep the first visible row aligned when a spacing change remeasures the content.
     // The pixel offset alone remains usable for saved states without a row anchor.
     private record ScrollPosition(int pixels,int row,int offset) {
@@ -93,6 +97,9 @@ final class SettingsPanel extends ScrollView {
     private final ScrollPosition restoredScroll;
     private boolean pendingRestore;
     private boolean restoringScroll;
+    private final ChoiceMotion restoredChoiceMotion;
+    private ChoiceMotion choiceMotion;
+    private boolean choiceRebuildRequested;
     private final List<Section> sections=new ArrayList<>();
     private final List<FrameLayout> panelRows=new ArrayList<>();
     private final List<Runnable> searchUpdates=new ArrayList<>();
@@ -166,6 +173,9 @@ final class SettingsPanel extends ScrollView {
         searchState=new SettingsSearchState(host);
         background=App.get(host).homeBackground();
         restoredScroll=ScrollPosition.read(state,"scroll");
+        restoredChoiceMotion=state!=null && state.containsKey("choiceMotionGroup")?
+                new ChoiceMotion(state.getInt("choiceMotionGroup"),state.getInt("choiceMotionFrom"),
+                        state.getInt("choiceMotionTo"),0):null;
         restoredDestination=state==null?null:state.getString("destination");
         restoredExplorerDraft=state==null?null:state.getBundle("explorerDraft");
         if(state!=null && state.containsKey("filteredScroll"))restoredSearchScroll=ScrollPosition.read(state,"filteredScroll");
@@ -209,9 +219,9 @@ final class SettingsPanel extends ScrollView {
         panel(Panel.RENDER,restore);
         section(text(R.string.pb_settings_interface_and_performance),R.drawable.ic_settings_performance);
         addFontChoices();
-        interfaceChoice(text(R.string.pb_settings_app_font_size),InterfaceFontSize.values(),InterfaceFontSize::label,()->InterfaceFontSize.get(host),
+        interfaceChoice(R.string.pb_settings_app_font_size,InterfaceFontSize.values(),InterfaceFontSize::label,()->InterfaceFontSize.get(host),
                 size->InterfaceFontSize.set(host,size),text(R.string.pb_settings_alias_global_font_size),text(R.string.pb_settings_alias_app_font_size),text(R.string.pb_settings_alias_text_size));
-        interfaceChoice(text(R.string.pb_settings_interface_spacing),UiSpacing.values(),UiSpacing::label,()->UiSpacing.get(host),
+        interfaceChoice(R.string.pb_settings_interface_spacing,UiSpacing.values(),UiSpacing::label,()->UiSpacing.get(host),
                 option->UiSpacing.set(host,option),text(R.string.pb_settings_alias_page_margins),text(R.string.pb_settings_alias_global_margins),text(R.string.pb_settings_alias_density),text(R.string.pb_settings_alias_padding),text(R.string.pb_settings_alias_comfortable),text(R.string.pb_settings_alias_wide_spacing));
         addTextEffect(restore);
         Switch dockLabels=toggle(text(R.string.pb_settings_home_navigation_labels),prefs.homeNavigationLabels(),
@@ -277,6 +287,8 @@ final class SettingsPanel extends ScrollView {
             String group=section.heading==null?"":section.heading.getText().toString();
             for(Setting row:section.rows){
                 int score=SettingsSearchCatalog.score(ranked,row.title(),row.keywords(),group);
+                // An existing query may use the previous language's caption after a locale change.
+                if(score<0 && restoringChangedSetting(row))score=0;
                 if(score>=0)matches.add(new Match(score,()->addPrimaryResult(row,group)));
             }
         }
@@ -293,7 +305,7 @@ final class SettingsPanel extends ScrollView {
     }
 
     private void addPrimaryResult(Setting setting,String group){
-        if(setting.collapsedValue()!=null){
+        if(setting.collapsedValue()!=null && !restoringChangedSetting(setting)){
             String detail=group+" · "+setting.collapsedValue().get();
             LinearLayout title=column(host);
             title.addView(label(host,setting.title(),16,R.color.pb_text),MATCH,WRAP);
@@ -318,6 +330,11 @@ final class SettingsPanel extends ScrollView {
             compactChoiceHeading(DisplayChoiceRow.heading(block,setting.title()));
         }
         mountPrimaryResult(setting,group,block);
+    }
+
+    private boolean restoringChangedSetting(Setting setting){
+        return pendingRestore && restoredChoiceMotion!=null
+                && setting.title().equals(text(restoredChoiceMotion.group()));
     }
 
     private void mountPrimaryResult(Setting setting,String group,LinearLayout block){
@@ -511,6 +528,12 @@ final class SettingsPanel extends ScrollView {
                 pendingRestore?restoredScroll:scrollPosition(body);
         position.save(out,"scroll");
         if(!query.isEmpty())(queryScroll==null?scrollPosition(searchResults):queryScroll).save(out,"filteredScroll");
+        // The platform can apply a language preference without recreating this activity.
+        if(choiceMotion!=null && SystemClock.elapsedRealtime()-choiceMotion.chosenAt()<=CHOICE_MOTION_TIMEOUT_MS){
+            out.putInt("choiceMotionGroup",choiceMotion.group());
+            out.putInt("choiceMotionFrom",choiceMotion.from());
+            out.putInt("choiceMotionTo",choiceMotion.to());
+        }
     }
     void dispose(){
         fontIo.shutdown();
@@ -569,25 +592,20 @@ final class SettingsPanel extends ScrollView {
     }
 
     private void addThemeColors(){
-        String title=text(R.string.pb_settings_accent_color);
+        int titleId=R.string.pb_settings_accent_color;
+        String title=text(titleId);
         LinearLayout card=inlineCard(INLINE_CARD_VERTICAL_INSET_DP);
         compactChoiceHeading(DisplayChoiceRow.heading(card,title));
-        int selected=Arrays.asList(Appearance.ACCENTS).indexOf(Appearance.accent(host));
+        List<String> values=Arrays.asList(Appearance.ACCENTS);
+        Supplier<String> selected=()->Appearance.accent(host);
         String[] names=Appearance.accentNames();
-        RadioGroup options=InlineChoice.addPalette(card,names,selected,
+        RadioGroup options=InlineChoice.addPalette(card,names,values.indexOf(selected.get()),
                 i->accentDot(Appearance.ACCENTS[i]));
-        for(int i=0;i<Appearance.ACCENTS.length;i++){
-            String code=Appearance.ACCENTS[i];
-            View option=options.getChildAt(i);
-            option.setContentDescription(text(R.string.pb_settings_control_desc,title,names[i]));
-            option.setOnClickListener(v->{
-                if(Appearance.accent(host).equals(code))return;
-                Appearance.accent(host,code);
-                host.recreate();
-            });
-        }
-        searchable(card,title,()->names[Math.max(0,
-                Arrays.asList(Appearance.ACCENTS).indexOf(Appearance.accent(host)))],names);
+        bindInlineChoices(options,title,values,names,selected,code->{
+            Appearance.accent(host,code);
+            rebuildForChoice();
+        },titleId);
+        searchable(card,title,()->names[Math.max(0,values.indexOf(selected.get()))],names);
     }
 
     private Drawable accentDot(String code){
@@ -713,18 +731,20 @@ final class SettingsPanel extends ScrollView {
         compactChoiceHeading(heading);
         SettingsIcons.action(heading,R.drawable.ic_settings_language);
         bindInlineChoices(options,title,codes,labels,selected,value->{
-            if(AppLanguage.set(host,value) && android.os.Build.VERSION.SDK_INT<33)host.recreate();
-        });
+            if(AppLanguage.set(host,value) && Build.VERSION.SDK_INT<33)rebuildForChoice();
+        },R.string.pb_language_title);
         searchable(card,title,choiceKeywords(labels,new String[]{text(R.string.pb_language_aliases),
                 text(R.string.pb_settings_follow_system)}));
     }
 
     private void addThemeModes(){
+        int titleId=R.string.pb_settings_theme;
         Supplier<String> current=()->Appearance.mode(host);
         int[] icons={R.drawable.ic_theme_system,R.drawable.ic_theme_light,R.drawable.ic_theme_dark,R.drawable.ic_theme_black};
-        inlineStrip(text(R.string.pb_settings_theme),Appearance.MODES,Appearance.modeNames(),current,value->{
-            if(!value.equals(current.get())){Appearance.mode(host,value);host.recreate();}
-        },icons,text(R.string.pb_settings_system_accent),text(R.string.pb_settings_alias_pure_black));
+        inlineStrip(text(titleId),Appearance.MODES,Appearance.modeNames(),current,value->{
+            Appearance.mode(host,value);
+            rebuildForChoice();
+        },icons,titleId,text(R.string.pb_settings_system_accent),text(R.string.pb_settings_alias_pure_black));
     }
 
     private void addFontChoices(){
@@ -865,6 +885,11 @@ final class SettingsPanel extends ScrollView {
 
     private void inlineStrip(String title,String[] codes,String[] names,Supplier<String> get,
                              Consumer<String> set,int[] icons,String... aliases){
+        inlineStrip(title,codes,names,get,set,icons,0,aliases);
+    }
+
+    private void inlineStrip(String title,String[] codes,String[] names,Supplier<String> get,
+                             Consumer<String> set,int[] icons,int rebuildingGroup,String... aliases){
         LinearLayout card=inlineCard(INLINE_CARD_VERTICAL_INSET_DP);
         List<String> values=Arrays.asList(codes);
         RadioGroup options=InlineChoice.addHorizontal(card,title,names,values.indexOf(get.get()),icons==null?null:i->{
@@ -872,33 +897,60 @@ final class SettingsPanel extends ScrollView {
             icon.setTint(ink(R.color.pb_text));
             return icon;
         },null);
-        bindInlineChoices(options,title,values,names,get,set);
+        bindInlineChoices(options,title,values,names,get,set,rebuildingGroup);
         searchable(card,title,choiceKeywords(names,aliases));
     }
 
-    private <E extends Enum<E>> void interfaceChoice(String title,E[] values,Function<E,String> label,
+    private <E extends Enum<E>> void interfaceChoice(int title,E[] values,Function<E,String> label,
                                                     Supplier<E> current,Consumer<E> save,String... aliases){
         String[] codes=Arrays.stream(values).map(Enum::name).toArray(String[]::new);
         String[] names=Arrays.stream(values).map(label).toArray(String[]::new);
-        inlineStrip(title,codes,names,()->current.get().name(),code->{
+        inlineStrip(text(title),codes,names,()->current.get().name(),code->{
             E before=current.get();
             E next=Enum.valueOf(before.getDeclaringClass(),code);
-            if(next!=before){save.accept(next);host.recreate();}
-        },null,aliases);
+            save.accept(next);
+            rebuildForChoice();
+        },null,title,aliases);
     }
 
     private void bindInlineChoices(RadioGroup options,String title,List<String> values,String[] names,
                                    Supplier<String> get,Consumer<String> set){
+        bindInlineChoices(options,title,values,names,get,set,0);
+    }
+
+    private void bindInlineChoices(RadioGroup options,String title,List<String> values,String[] names,
+                                   Supplier<String> get,Consumer<String> set,int rebuildingGroup){
         for(int i=0;i<names.length;i++){
             View option=options.getChildAt(i);
             option.setContentDescription(text(R.string.pb_settings_control_desc,title,names[i]));
+            int index=i;
             String code=values.get(i);
-            option.setOnClickListener(v->set.accept(code));
+            option.setOnClickListener(v->{
+                int previous=values.indexOf(get.get());
+                if(previous==index)return;
+                if(rebuildingGroup!=0 && previous>=0)
+                    choiceMotion=new ChoiceMotion(rebuildingGroup,previous,index,SystemClock.elapsedRealtime());
+                set.accept(code);
+            });
         }
         inlineUpdates.add(()->{
             int index=values.indexOf(get.get());
             if(index>=0)options.check(options.getChildAt(index).getId());
         });
+        if(restoredChoiceMotion!=null && rebuildingGroup==restoredChoiceMotion.group()
+                && options instanceof AnimatedRadioGroup animated){
+            OneShotPreDrawListener.add(this,()->{
+                View target=options.getChildAt(restoredChoiceMotion.to());
+                if(target!=null && target.isShown() && target.getId()==options.getCheckedRadioButtonId())
+                    animated.replaySelectionFrom(restoredChoiceMotion.from());
+            });
+        }
+    }
+
+    private void rebuildForChoice(){
+        if(choiceRebuildRequested)return;
+        choiceRebuildRequested=true;
+        host.recreate();
     }
 
     private static String[] choiceKeywords(String[] names,String[] aliases){

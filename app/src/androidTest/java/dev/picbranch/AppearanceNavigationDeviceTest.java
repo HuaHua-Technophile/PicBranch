@@ -24,7 +24,6 @@ import android.widget.ImageView;
 import android.widget.RadioButton;
 import android.widget.Switch;
 import android.widget.TextView;
-import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.filters.SdkSuppress;
@@ -456,8 +455,9 @@ public final class AppearanceNavigationDeviceTest {
                     assertTrue("共用按钮向顶栏起始侧让出加号位置",
                             rtl?positions[1][i]>positions[0][i]:positions[1][i]<positions[0][i]);
                 if(animated[0]){
-                    assertTrue("四个按钮经过相册布局之间的中间帧",trace.crossed(positions[0],positions[1]));
-                    assertTrue("共用按钮各自移动",trace.independent(positions[0],positions[1]));
+                    assertTrue("视图组与其他按钮经过相册布局之间的中间帧",trace.crossed(positions[0],positions[1]));
+                    assertTrue("独立操作的移动时序仍分别处理",trace.independent(positions[0],positions[1]));
+                    assertTrue("两个视图选项在两页之间始终作为整组移动",trace.together(positions[0]));
                     assertTrue("加号有可见的入场缩放帧",trace.addAnimated);
                 }
                 trace.start(header);
@@ -474,6 +474,7 @@ public final class AppearanceNavigationDeviceTest {
                 if(animated[0]){
                     assertTrue("回切也经过中间帧",trace.crossed(positions[1],positions[0]));
                     assertTrue("回切时也各自移动",trace.independent(positions[1],positions[0]));
+                    assertTrue("回切也保留视图组内的间距",trace.together(positions[1]));
                 }
                 for(String label:new String[]{"自定义相册","看图历史","设置","系统相册"})
                     assertTrue(label,description(dock(a),label).performClick());
@@ -490,16 +491,17 @@ public final class AppearanceNavigationDeviceTest {
         }
     }
 
-    @Test public void narrowHomeToolbarUsesOneViewControlAndKeepsSearchReachable() throws Exception{
+    @Test public void narrowHomeToolbarKeepsTheViewPairAndSearchReachable() throws Exception{
         Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
         DeviceUi.foreground();
         try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(intent(app,MainActivity.class))){
             screen.onActivity(a->a.selectTab(HomeNavigation.CUSTOM));
             await(screen,"自定义相册工具栏",a->frame(a).isLaidOut()
                     && shown(frame(a).header,a.getString(R.string.pb_home_add_source)));
+            int[] windowWidths=new int[2];
             screen.onActivity(a->{
                 LibraryFrame frame=frame(a);
-                View header=frame.header;
+                ViewGroup header=frame.header;
                 View mode=header.findViewById(R.id.pb_home_view_toggle);
                 View list=separateListButton(header);
                 String thumbnails=a.getString(R.string.pb_home_thumbnails);
@@ -511,22 +513,86 @@ public final class AppearanceNavigationDeviceTest {
                 layoutLibraryAtWidth(frame,560);
                 assertTrue(mode.isShown() && list.isShown());
                 assertEquals(thumbnails,mode.getContentDescription());
+                assertSame(mode.getParent(),list.getParent());
+                assertTrue(mode.getParent() instanceof SegmentedChoice);
                 layoutLibraryAtWidth(frame,320);
-                assertTrue(mode.isShown());
-                assertFalse("Compact mode uses one view button",list.isShown());
-                assertEquals(thumbnails,ViewCompat.getStateDescription(mode));
-                assertEquals(folders,mode.getContentDescription());
+                View searchButton=description(header,search);
                 assertToolbarTarget(header,mode);
-                assertToolbarTarget(header,description(header,search));
-                assertTrue(mode.performClick());
+                assertToolbarTarget(header,list);
+                assertToolbarTarget(header,searchButton);
+                assertEquals(folders,list.getContentDescription());
+                if(UiSpacing.get(a)==UiSpacing.STANDARD)
+                    assertEquals(toolbarBounds(header,mode).top,toolbarBounds(header,searchButton).top);
+                assertTrue(list.performClick());
                 assertEquals("directories",new Prefs(a).home());
-                assertEquals(folders,ViewCompat.getStateDescription(mode));
-                assertEquals(thumbnails,mode.getContentDescription());
+                assertFalse(mode.isSelected());
+                assertTrue(list.isSelected());
+                AccessibilityNodeInfo listNode=list.createAccessibilityNodeInfo();
+                assertTrue(listNode.isCheckable());
+                assertTrue(listNode.isChecked());
+
+                int direction=frame.getLayoutDirection();
+                for(int order:new int[]{View.LAYOUT_DIRECTION_LTR,View.LAYOUT_DIRECTION_RTL}){
+                    frame.setLayoutDirection(order);
+                    layoutLibraryAtWidth(frame,220);
+                    Rect gridBounds=toolbarBounds(header,mode),listBounds=toolbarBounds(header,list);
+                    assertToolbarTarget(header,mode);
+                    assertToolbarTarget(header,list);
+                    assertToolbarTarget(header,searchButton);
+                    assertEquals(gridBounds.top,listBounds.top);
+                    assertEquals(order==View.LAYOUT_DIRECTION_LTR?gridBounds.right:listBounds.right,
+                            order==View.LAYOUT_DIRECTION_LTR?listBounds.left:gridBounds.left);
+                    assertTrue("操作空间不足时另起一行，保留完整视图组",toolbarBounds(header,searchButton).top>gridBounds.top);
+                }
+                frame.setLayoutDirection(direction);
+                assertTrue(searchButton.performClick());
+                assertFalse(mode.isShown());
+                assertFalse(list.isShown());
+                assertTrue(frame.findViewById(R.id.pb_search_input).isShown());
+                a.onBackPressed();
+                assertTrue(mode.isShown() && list.isShown());
+                assertTrue(list.isSelected());
 
                 layoutLibraryAtWidth(frame,560);
-                assertTrue("Both view buttons return with the same current mode",mode.isShown() && list.isShown());
+                assertTrue(mode.isShown() && list.isShown());
                 assertTrue(list.isSelected());
-                frame.requestLayout();
+                assertTrue(mode.performClick());
+                assertEquals("albums",new Prefs(a).home());
+                ViewGroup.LayoutParams params=frame.getLayoutParams();
+                windowWidths[0]=params.width;
+                windowWidths[1]=Math.round(220*frame.getResources().getDisplayMetrics().density);
+                params.width=windowWidths[1];
+                frame.setLayoutParams(params);
+            });
+            await(screen,"极窄窗口完成两行排版",a->{
+                LibraryFrame frame=frame(a);
+                ViewGroup header=frame.header;
+                return frame.getWidth()==windowWidths[1] && !header.isLayoutRequested() &&
+                        toolbarBounds(header,description(header,a.getString(R.string.pb_action_search))).top
+                                >toolbarBounds(header,header.findViewById(R.id.pb_home_view_toggle)).top;
+            });
+            screen.onActivity(a->a.selectTab(HomeNavigation.HISTORY));
+            await(screen,"进入历史后，相册视图组选项退场",a->{
+                View header=frame(a).header;
+                View history=header.findViewById(R.id.pb_history_grouping);
+                return !header.findViewById(R.id.pb_home_view_toggle).isShown() &&
+                        history.isShown() && history.getAlpha()==1f && history.getScaleX()==1f;
+            });
+            screen.onActivity(a->a.selectTab(HomeNavigation.CUSTOM));
+            await(screen,"返回后视图组在窄窗原位复显",a->{
+                View header=frame(a).header;
+                View grid=header.findViewById(R.id.pb_home_view_toggle);
+                View group=(View)grid.getParent();
+                View list=separateListButton(header);
+                return !header.isLayoutRequested() && grid.isShown() && list!=null && list.isShown() &&
+                        grid.isSelected() && grid.isClickable() && list.isClickable() && group.getAlpha()==1f &&
+                        group.getTranslationX()==0f && group.getTranslationY()==0f;
+            });
+            screen.onActivity(a->{
+                LibraryFrame frame=frame(a);
+                ViewGroup.LayoutParams params=frame.getLayoutParams();
+                params.width=windowWidths[0];
+                frame.setLayoutParams(params);
             });
         }
     }
@@ -539,12 +605,19 @@ public final class AppearanceNavigationDeviceTest {
         frame.layout(0,0,width,height);
     }
 
-    private static void assertToolbarTarget(View header,View target){
+    private static void assertToolbarTarget(ViewGroup header,View target){
         assertNotNull(target);
         assertTrue(target.isShown() && target.isEnabled() && target.isClickable());
         int minimum=Math.round(48*header.getResources().getDisplayMetrics().density);
-        assertTrue(target.getWidth()>=minimum && target.getHeight()>=minimum);
-        assertTrue(target.getLeft()>=0 && target.getRight()<=header.getWidth());
+        Rect bounds=toolbarBounds(header,target);
+        assertTrue(bounds.width()>=minimum && bounds.height()>=minimum);
+        assertTrue(bounds.left>=0 && bounds.right<=header.getWidth() && bounds.top>=0 && bounds.bottom<=header.getHeight());
+    }
+
+    private static Rect toolbarBounds(ViewGroup header,View target){
+        Rect bounds=new Rect(0,0,target.getWidth(),target.getHeight());
+        header.offsetDescendantRectToMyCoords(target,bounds);
+        return bounds;
     }
 
     private static int[] toolbarCenters(View header){
@@ -621,6 +694,11 @@ public final class AppearanceNavigationDeviceTest {
             }
             return false;
         }
+        boolean together(int[] resting){
+            int distance=resting[1]-resting[0];
+            for(int[] sample:frames)if(Math.abs(sample[1]-sample[0]-distance)>1)return false;
+            return !frames.isEmpty();
+        }
     }
 
     @Test public void inlineFontChoiceAndSettingsScrollSurviveRecreation()throws Exception{
@@ -629,22 +707,45 @@ public final class AppearanceNavigationDeviceTest {
         String previous=prefs.getString("choice",null);
         DeviceUi.foreground();
         try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(intent(app,MainActivity.class))){
-            int[] scroll={0};
+            SettingsAnchor[] anchor={null};
             screen.onActivity(a->a.selectTab(HomeNavigation.SETTINGS));
             await(screen,"设置页已布局",a->settingLabel(a,"软件字体").isLaidOut());
+            screen.onActivity(a->assertTrue(inlineOption(a,"软件字体，衬线").performClick()));
+            await(screen,"衬线字体已重新布局",a->inlineOption(a,"软件字体，衬线").isChecked()
+                    && !settings(a).isLayoutRequested());
             screen.onActivity(a->{
-                assertTrue(inlineOption(a,"软件字体，衬线").performClick());
                 SettingsPanel panel=settings(a);
                 panel.scrollTo(0,panel.getHeight()/4);
-                scroll[0]=panel.getScrollY();
-                assertTrue(scroll[0]>0);
+                assertTrue(panel.getScrollY()>0);
+                anchor[0]=settingsAnchor(panel);
+                assertNotNull(anchor[0]);
             });
             screen.recreate();
-            await(screen,"重建后保留字体选项与设置滚动位置",a->description(dock(a),"设置").isSelected() &&
-                    inlineOption(a,"软件字体，衬线").isChecked() && settings(a).getScrollY()==scroll[0]);
+            await(screen,"重建后保留字体选项与设置滚动位置",a->{
+                SettingsAnchor restored=settingsAnchor(settings(a));
+                return description(dock(a),"设置").isSelected() && inlineOption(a,"软件字体，衬线").isChecked()
+                        && restored!=null && anchor[0].row()==restored.row()
+                        && Math.abs(anchor[0].offset()-restored.offset())<=1;
+            });
         }finally{
             restore(prefs.edit(),"choice",previous).apply();
         }
+    }
+
+    private record SettingsAnchor(int row,int offset) {}
+
+    private static SettingsAnchor settingsAnchor(SettingsPanel panel){
+        ViewGroup content=(ViewGroup)panel.getChildAt(0);
+        Rect viewport=new Rect(0,panel.getPaddingTop(),panel.getWidth(),panel.getHeight());
+        for(int index=0;index<content.getChildCount();index++){
+            View row=content.getChildAt(index);
+            if(!row.isShown())continue;
+            Rect bounds=new Rect(0,0,row.getWidth(),row.getHeight());
+            panel.offsetDescendantRectToMyCoords(row,bounds);
+            int edge=panel.getScrollY()+viewport.top;
+            if(bounds.bottom>edge)return new SettingsAnchor(index,edge-bounds.top);
+        }
+        return null;
     }
 
     private static SettingsPanel settings(MainActivity activity){
@@ -736,7 +837,7 @@ public final class AppearanceNavigationDeviceTest {
         return find(a.getWindow().getDecorView(),v->v instanceof TextView t && name.contentEquals(t.getText()));
     }
     private static void assertAppearanceCardInsets(Activity a){
-        int inset=Math.round(8*a.getResources().getDisplayMetrics().density);
+        int inset=UiSpacing.pxFor(a,4);
         View scroll=(View)((View)settingLabel(a,"主题").getParent()).getParent();
         assertCardInsets("主题",(ViewGroup)scroll.getParent(),scroll,scroll,inset);
 

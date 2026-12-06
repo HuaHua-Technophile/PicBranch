@@ -4,21 +4,27 @@ import static dev.picbranch.AppLanguage.text;
 
 import dev.picbranch.Appearance;
 import android.app.Activity;
+import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
 import android.view.View;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.RadioButton;
 import android.widget.TextView;
 import dev.picbranch.R;
 import dev.picbranch.GlassPane;
+import dev.picbranch.SelectionPlate;
 import dev.picbranch.SettingsEditorRow;
 import dev.picbranch.UiSpacing;
 import java.util.Locale;
@@ -43,6 +49,7 @@ public final class BackgroundChoices extends LinearLayout {
     private final Runnable changed;
     private final List<Choice> choices;
     private final LinearLayout[] cards;
+    private final PreviewRow row;
     private final Sample[] samples;
     private final SettingsEditorRow colorRow;
     private final EditText hex;
@@ -66,13 +73,25 @@ public final class BackgroundChoices extends LinearLayout {
         Button reset=new Button(a,null,android.R.attr.borderlessButtonStyle);reset.setText(text(R.string.pb_settings_use_theme));
         reset.setTextColor(Appearance.color(a,R.color.pb_accent));reset.setOnClickListener(v->choose("theme"));heading.addView(reset);
         addView(heading);
-        LinearLayout row=new LinearLayout(a);addView(row,-1,-2);
+        row=new PreviewRow(a);addView(row,-1,-2);
         UiSpacing spacing=UiSpacing.get(a);
         for(int i=0;i<this.choices.size();i++){
             Choice choice=this.choices.get(i);
             LinearLayout card=new LinearLayout(a);cards[i]=card;card.setOrientation(VERTICAL);
             int padding=spacing.px(a,4);card.setPadding(padding,padding,padding,padding);card.setFocusable(true);
             card.setContentDescription(text(R.string.pb_settings_control_desc,caption,text(choice.labelId)));card.setOnClickListener(v->choose(choice.mode));
+            GradientDrawable rippleMask=new GradientDrawable();
+            rippleMask.setColor(Color.WHITE);
+            rippleMask.setCornerRadius(dp(8));
+            card.setBackground(new RippleDrawable(ColorStateList.valueOf(Appearance.color(a,R.color.pb_ripple)),null,rippleMask));
+            card.setAccessibilityDelegate(new View.AccessibilityDelegate(){
+                @Override public void onInitializeAccessibilityNodeInfo(View host,AccessibilityNodeInfo info){
+                    super.onInitializeAccessibilityNodeInfo(host,info);
+                    info.setClassName(RadioButton.class.getName());
+                    info.setCheckable(true);
+                    info.setChecked(host.isSelected());
+                }
+            });
             LayoutParams cell=new LayoutParams(0,-2,1);cell.setMarginEnd(i+1<this.choices.size()?spacing.px(a,6):0);row.addView(card,cell);
             Sample sample=new Sample(a,choice.mode,color);
             samples[i]=sample;
@@ -103,10 +122,10 @@ public final class BackgroundChoices extends LinearLayout {
             return true;
         });
         addView(colorRow,-1,-2);
-        refresh();
+        refresh(false);
     }
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
-    private void choose(String mode){select.accept(mode);refresh();changed.run();}
+    private void choose(String mode){select.accept(mode);refresh(true);changed.run();}
     void placeColorEditorIn(LinearLayout parent,BooleanSupplier visible){
         colorVisible=visible;
         removeView(colorRow);
@@ -122,14 +141,56 @@ public final class BackgroundChoices extends LinearLayout {
         }
         colorRow.setVisibility(custom?VISIBLE:GONE);
     }
-    private void refresh(){
+    private void refresh(){refresh(false);}
+
+    private void refresh(boolean animate){
         refreshColorVisibility();
         String mode=current.get();
+        View selected=null;
         for(int i=0;i<choices.size();i++){
             boolean chosen=mode.equals(choices.get(i).mode);
             cards[i].setSelected(chosen);
-            cards[i].setBackground(GlassPane.surface(activity,8,chosen?GlassPane.Layer.SELECTED:GlassPane.Layer.CONTROL));
+            if(chosen)selected=cards[i];
             samples[i].invalidate();
+        }
+        row.select(selected,animate);
+    }
+
+    private static final class PreviewRow extends LinearLayout {
+        private final Drawable neutral;
+        private final SelectionPlate plate;
+        private View selected;
+
+        PreviewRow(Activity activity){
+            super(activity);
+            neutral=GlassPane.surface(activity,8,GlassPane.Layer.CONTROL);
+            plate=new SelectionPlate(this,0,8);
+            setWillNotDraw(false);
+        }
+
+        void select(View target,boolean animate){
+            selected=target;
+            plate.select(target,animate);
+        }
+
+        @Override protected void onLayout(boolean changed,int left,int top,int right,int bottom){
+            super.onLayout(changed,left,top,right,bottom);
+            plate.layout(selected);
+        }
+
+        @Override protected void onDraw(Canvas canvas){
+            super.onDraw(canvas);
+            for(int i=0;i<getChildCount();i++){
+                View card=getChildAt(i);
+                neutral.setBounds(card.getLeft(),card.getTop(),card.getRight(),card.getBottom());
+                neutral.draw(canvas);
+            }
+            plate.draw(canvas);
+        }
+
+        @Override protected void onDetachedFromWindow(){
+            plate.detach();
+            super.onDetachedFromWindow();
         }
     }
     private static final class Sample extends View {

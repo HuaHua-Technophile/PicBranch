@@ -8,7 +8,6 @@ import android.provider.DocumentsContract;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
-import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -72,14 +71,11 @@ public class HomeModeTest {
                             assertTrue(toggle.performClick());
                         }
                         assertEquals(expected,prefs.home());
-                        View compactOrGrid=a.findViewById(R.id.pb_home_view_toggle);
-                        CharSequence state=ViewCompat.getStateDescription(compactOrGrid);
-                        if(state!=null)assertEquals(mode,state.toString());
-                        else {
-                            View selected=find(root,v->v.isShown() && mode.equals(v.getContentDescription()));
-                            assertNotNull(selected);
-                            assertTrue(selected.isSelected());
-                        }
+                        View grid=a.findViewById(R.id.pb_home_view_toggle);
+                        View selected=find(root,v->v.isShown() && mode.equals(v.getContentDescription()));
+                        assertNotNull(selected);
+                        assertSame(grid.getParent(),selected.getParent());
+                        assertTrue(selected.isSelected());
                     });
                     waitUntil("可点击的真实画册或索引条目",()->{
                         boolean[] opened={false};

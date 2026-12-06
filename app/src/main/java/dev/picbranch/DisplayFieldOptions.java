@@ -301,7 +301,7 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
         }
     }
 
-    private static final class InlineTitleLines extends RadioGroup {
+    private static final class InlineTitleLines extends AnimatedRadioGroup {
         private final int[] ids=new int[ThumbnailTitle.MAX_LINES];
         private final String[] fullLabels=new String[ThumbnailTitle.MAX_LINES];
         private final Paint labelPaint=new Paint();
@@ -309,14 +309,14 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
         private boolean binding;
 
         InlineTitleLines(Activity host,IntConsumer change){
-            super(host);
+            super(host,2,8);
             setOrientation(HORIZONTAL);
             minLabelSize=TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,9,
                     host.getResources().getDisplayMetrics());
             setContentDescription(text(TITLE_LINES_LABEL));
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             for(int i=0;i<ids.length;i++){
-                RadioButton choice=DisplayChoiceRow.compactChoice(host,true);
+                RadioButton choice=DisplayChoiceRow.animatedCompactChoice(host,true);
                 ids[i]=View.generateViewId();
                 choice.setId(ids[i]);
                 String label=text(i==0?R.string.pb_settings_line_one:R.string.pb_settings_line_count,i+1);

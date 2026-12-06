@@ -6,11 +6,16 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.RectF;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.FrameLayout;
 import android.widget.RadioButton;
 import androidx.test.platform.app.InstrumentationRegistry;
 import java.util.ArrayList;
@@ -145,6 +150,102 @@ public final class SegmentedChoiceDeviceTest {
             assertEquals(pixel(expected,touch,y),pixel(group,touch,y));
             assertEquals(pixel(expected,3*touch,y),pixel(group,3*touch,y));
         });
+    }
+
+    @Test public void translucentFillCoversTheOuterHalfOfTheRimInBothThemes()throws Exception{
+        onUi(context->{
+            var preferences=context.getSharedPreferences("appearance",Context.MODE_PRIVATE);
+            String original=preferences.getString("mode",null);
+            try{
+                for(boolean light:new boolean[]{true,false}){
+                    Appearance.mode(context,light?"light":"dark");
+                    var config=new Configuration(context.getResources().getConfiguration());
+                    config.uiMode=(config.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
+                            | (light?Configuration.UI_MODE_NIGHT_NO:Configuration.UI_MODE_NIGHT_YES);
+                    Context themed=context.createConfigurationContext(config);
+                    var host=new FrameLayout(themed);
+                    var option=new View(themed);
+                    int size=dp(themed,48);
+                    host.addView(option,new FrameLayout.LayoutParams(size,size));
+                    layout(host,size);
+                    var plate=new SelectionPlate(host,3,10);
+                    plate.layout(option);
+                    assertCoveredRim(plate,size,size,dp(themed,3),size/2);
+                    int centerAlpha=Color.alpha(platePixel(plate,size,size,size/2,size/2));
+                    assertTrue("The middle of the plate stays translucent",centerAlpha>0 && centerAlpha<100);
+                }
+            }finally{
+                var restore=preferences.edit();
+                if(original==null)restore.remove("mode");else restore.putString("mode",original);
+                restore.apply();
+            }
+        });
+    }
+
+    @Test public void retargetingAPartlyMovedPlateKeepsItsFillAndRimTogether()throws Exception{
+        onUi(context->{
+            var host=new FrameLayout(context){
+                @Override public boolean isAttachedToWindow(){return true;}
+                @Override public boolean isShown(){return true;}
+            };
+            int width=dp(context,48),inset=dp(context,3);
+            View[] options={new View(context),new View(context),new View(context)};
+            for(int i=0;i<options.length;i++){
+                var position=new FrameLayout.LayoutParams(width,width);
+                position.leftMargin=i*width;
+                host.addView(options[i],position);
+            }
+            layout(host,3*width);
+            var plate=new SelectionPlate(host,3,10);
+            plate.layout(options[0]);
+            plate.select(options[2],true);
+            if(ValueAnimator.areAnimatorsEnabled()){
+                field(plate,"animation",ValueAnimator.class).setCurrentFraction(.23f);
+                RectF bounds=field(plate,"bounds",RectF.class);
+                assertTrue(bounds.left>inset);
+                assertTrue(bounds.left<2*width+inset);
+                assertCoveredRim(plate,3*width,width,bounds.left,width/2);
+                var moved=(FrameLayout.LayoutParams)options[2].getLayoutParams();
+                moved.leftMargin+=inset;
+                options[2].setLayoutParams(moved);
+                layout(host,3*width+inset);
+                RectF beforeResize=new RectF(bounds);
+                plate.layout(options[2]);
+                assertEquals(beforeResize,bounds);
+                field(plate,"animation",ValueAnimator.class).setCurrentFraction(.32f);
+                RectF before=new RectF(bounds);
+                plate.select(options[1],true);
+                assertEquals(before,bounds);
+                field(plate,"animation",ValueAnimator.class).setCurrentFraction(.45f);
+                assertCoveredRim(plate,host.getWidth(),width,bounds.left,width/2);
+            }else assertCoveredRim(plate,3*width,width,2*width+inset,width/2);
+            plate.select(null,true);
+            assertEquals(0,Color.alpha(platePixel(plate,3*width,width,width+inset,width/2)));
+            plate.detach();
+        });
+    }
+
+    private static void assertCoveredRim(SelectionPlate plate,int width,int height,float start,int middle){
+        int alpha=Color.alpha(platePixel(plate,width,height,(int)Math.ceil(start),middle));
+        // The accent's alpha alone is 216. The outer pixel includes the fill beneath it.
+        assertTrue("Fill extends under the visible rim",alpha>216);
+        assertEquals(0,Color.alpha(platePixel(plate,width,height,(int)Math.floor(start)-1,middle)));
+    }
+
+    private static int platePixel(SelectionPlate plate,int width,int height,int x,int y){
+        Bitmap pixels=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);
+        plate.draw(new Canvas(pixels));
+        int color=pixels.getPixel(x,y);
+        pixels.recycle();
+        return color;
+    }
+
+    private static <T> T field(SelectionPlate plate,String name,Class<T> type){
+        try{
+            var field=SelectionPlate.class.getDeclaredField(name);
+            field.setAccessible(true);
+            return type.cast(field.get(plate));
+        }catch(ReflectiveOperationException failure){throw new AssertionError(failure);}
     }
 
     private static RadioButton label(Context context,String title){

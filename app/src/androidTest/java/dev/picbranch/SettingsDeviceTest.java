@@ -35,6 +35,32 @@ import org.junit.runner.RunWith;
 public class SettingsDeviceTest {
     @org.junit.Rule public final dev.picbranch.DisplayPrefsRule displayPrefs = new dev.picbranch.DisplayPrefsRule();
 
+    @Test public void settingsChoiceFamiliesUseTheAnimatedRadioGroup()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            screen.onActivity(activity->{
+                View root=activity.getWindow().getDecorView();
+                assertAnimatedChoice(root,R.string.pb_settings_theme,Appearance.modeNames()[0]);
+                assertAnimatedChoice(root,R.string.pb_settings_accent_color,Appearance.accentNames()[0]);
+                assertAnimatedChoice(root,R.string.pb_settings_home_view,AppLanguage.text(R.string.pb_settings_album_list));
+                assertAnimatedChoice(root,R.string.pb_settings_explorer_view,AppLanguage.text(R.string.pb_settings_file_list));
+                assertAnimatedChoice(root,R.string.pb_settings_orientation,AppLanguage.text(R.string.pb_settings_landscape));
+                assertAnimatedChoice(root,R.string.pb_settings_app_font,AppLanguage.text(R.string.pb_settings_font_serif));
+                assertAnimatedChoice(root,R.string.pb_settings_app_font_size,InterfaceFontSize.values()[0].label());
+                assertAnimatedChoice(root,R.string.pb_settings_interface_spacing,UiSpacing.values()[0].label());
+                assertAnimatedChoice(root,R.string.pb_settings_scan_threads,AppLanguage.text(R.string.pb_settings_threads_three));
+                assertAnimatedChoice(root,R.string.pb_language_title,"English");
+            });
+        }
+    }
+
+    private static void assertAnimatedChoice(View root,int title,String choice){
+        String description=AppLanguage.text(R.string.pb_settings_control_desc,AppLanguage.text(title),choice);
+        View button=find(root,view->view instanceof RadioButton && description.contentEquals(String.valueOf(view.getContentDescription())));
+        assertNotNull(description,button);
+        assertTrue(description,button.getParent() instanceof AnimatedRadioGroup);
+    }
+
     @Test public void browsingGroupsShareOneSurfaceAndKeepPanelAndSearchActionsIndependent()throws Exception{
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){

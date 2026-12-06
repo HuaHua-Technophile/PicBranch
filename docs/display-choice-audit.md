@@ -70,3 +70,8 @@
 - 结果读取实际前置状态。「张数」关闭时提示阅读进度的前置条件，开启后显示当前进度开关状态。首页和看图的 RGB 控件按路径区分。
 - 一级设置复用原行。子项目录按实际面板和控件登记，共用一套相关度规则。实际修改同一设置的图像调整只保留一个搜索入口。
 - 仪器回归逐项查找子项的实际控件或前置设置，包括首页和资源管理器的两种显示模式。新增控件时同步更新目录及覆盖用例。 [Chromium 设置界面与索引一致性测试](https://chromium.googlesource.com/chromium/src.git/+/HEAD/components/browser_ui/settings/android/settings_search_testing.md)
+## 单选底板的绘制和复用
+
+图枝 2.16 用同一个外圆角绘制半透明填色，边框在该轮廓内绘制。实机像素验证检查了边框外半部仍叠有填色，以及缩放、移动和快速改选时两者的边界。Android 原先的 `GradientDrawable` 会在有描边时将填色矩形内缩半个描边宽度。 [AOSP 绘制代码](https://github.com/aosp-mirror/platform_frameworks_base/blob/master/graphics/java/android/graphics/drawable/GradientDrawable.java#L1192-L1205)
+
+持续留在界面的互斥选项共用一个选中底板。一级和二级工具栏使用图标组，主题、软件偏好和阅读设置使用可滚动的横排或多行网格。主题、字号、间距和语言变更先保存选择，重建后按当前排列续播。点击即关闭的原生单选列表由系统给出选中反馈。 [首页顶栏实拍](media/l10n/zh/library.webp?v=2.16) · [主题和主题色](media/l10n/zh/appearance-choices.webp?v=2.16) · [界面与性能](media/l10n/zh/interface-choices.webp?v=2.16) · [语言网格](media/l10n/zh/language.webp?v=2.16)

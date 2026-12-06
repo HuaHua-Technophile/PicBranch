@@ -1,16 +1,11 @@
 package dev.picbranch;
 
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
-import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
-import android.view.animation.PathInterpolator;
 import android.widget.Checkable;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
@@ -18,13 +13,11 @@ import java.util.function.IntConsumer;
 
 /** A single choice with one accent plate shared by its touch targets. */
 public final class SegmentedChoice extends ViewGroup {
-    private static final PathInterpolator MOTION=new PathInterpolator(.22f,.72f,.24f,1f);
-    private final int target,trackInset,trackSide,plateInset,plateSide;
+    private final int target,trackInset,trackSide;
     private final int[] preferredWidths;
-    private final GradientDrawable track,plate;
-    private final RectF plateBounds=new RectF(),destination=new RectF();
+    private final GradientDrawable track;
+    private final SelectionPlate selectionPlate;
     private int columns=1,selected;
-    private ValueAnimator animation;
 
     public SegmentedChoice(Context context,IntConsumer onChoice,View... options){
         super(context);
@@ -33,10 +26,8 @@ public final class SegmentedChoice extends ViewGroup {
         target=dp(context,ChromeIconButton.TARGET_DP);
         trackInset=dp(context,4);
         trackSide=dp(context,1);
-        plateInset=dp(context,6);
-        plateSide=dp(context,3);
         track=GlassPane.surface(context,14,GlassPane.Layer.CONTROL);
-        plate=GlassPane.surface(context,10,GlassPane.Layer.SELECTED);
+        selectionPlate=new SelectionPlate(this,3,6,10);
         setWillNotDraw(false);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         for(int i=0;i<options.length;i++){
@@ -80,7 +71,7 @@ public final class SegmentedChoice extends ViewGroup {
         updateOption(selected,false);
         selected=index;
         updateOption(selected,true);
-        placeSelection(animate);
+        selectionPlate.select(option(index),animate);
     }
 
     private void updateOption(int index,boolean chosen){
@@ -142,7 +133,7 @@ public final class SegmentedChoice extends ViewGroup {
             }
             y+=height;
         }
-        placeSelection(false);
+        selectionPlate.layout(option(selected));
     }
 
     @Override protected void onDraw(Canvas canvas){
@@ -150,53 +141,11 @@ public final class SegmentedChoice extends ViewGroup {
         if(getHeight()<=2*trackInset)return;
         track.setBounds(trackSide,trackInset,getWidth()-trackSide,getHeight()-trackInset);
         track.draw(canvas);
-        if(!plateBounds.isEmpty()){
-            plate.setBounds(Math.round(plateBounds.left),Math.round(plateBounds.top),
-                    Math.round(plateBounds.right),Math.round(plateBounds.bottom));
-            plate.draw(canvas);
-        }
-    }
-
-    private void placeSelection(boolean animate){
-        View option=option(selected);
-        if(option.getWidth()==0 || option.getHeight()==0)return;
-        var next=new RectF(option.getLeft()+plateSide,option.getTop()+plateInset,
-                option.getRight()-plateSide,option.getBottom()-plateInset);
-        if(next.equals(destination))return;
-        destination.set(next);
-        cancelMotion();
-        if(!animate || !isAttachedToWindow() || !isShown() || !ValueAnimator.areAnimatorsEnabled() || plateBounds.isEmpty()){
-            plateBounds.set(destination);
-            invalidate();
-            return;
-        }
-
-        var from=new RectF(plateBounds);
-        ValueAnimator motion=ValueAnimator.ofFloat(0f,1f);
-        animation=motion;
-        motion.setDuration(220);
-        motion.setInterpolator(MOTION);
-        motion.addUpdateListener(frame->{
-            float fraction=(float)frame.getAnimatedValue();
-            plateBounds.set(mix(from.left,next.left,fraction),mix(from.top,next.top,fraction),
-                    mix(from.right,next.right,fraction),mix(from.bottom,next.bottom,fraction));
-            invalidate();
-        });
-        motion.addListener(new AnimatorListenerAdapter(){
-            @Override public void onAnimationEnd(Animator ended){if(animation==ended)animation=null;}
-        });
-        motion.start();
-    }
-
-    private void cancelMotion(){
-        ValueAnimator previous=animation;
-        animation=null;
-        if(previous!=null)previous.cancel();
+        selectionPlate.draw(canvas);
     }
 
     @Override protected void onDetachedFromWindow(){
-        cancelMotion();
-        plateBounds.set(destination);
+        selectionPlate.detach();
         super.onDetachedFromWindow();
     }
 
@@ -210,5 +159,4 @@ public final class SegmentedChoice extends ViewGroup {
     private static int cellShare(int width,int cell,int count){return width*(cell+1)/count-width*cell/count;}
     private static int dp(Context context,int value){return Math.round(value*context.getResources().getDisplayMetrics().density);}
     private static int exact(int size){return MeasureSpec.makeMeasureSpec(size,MeasureSpec.EXACTLY);}
-    private static float mix(float from,float to,float fraction){return from+(to-from)*fraction;}
 }

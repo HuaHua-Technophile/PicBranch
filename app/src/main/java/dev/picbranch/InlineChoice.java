@@ -92,7 +92,7 @@ public final class InlineChoice {
         ChoiceGrid group=new ChoiceGrid(context,layout);
         int[] ids=new int[labels.length];
         for(int i=0;i<labels.length;i++){
-            RadioButton option=DisplayChoiceRow.choice(context,true);
+            RadioButton option=DisplayChoiceRow.animatedChoice(context,true);
             ids[i]=View.generateViewId();
             option.setId(ids[i]);
             option.setText(labels[i]);
@@ -156,7 +156,7 @@ public final class InlineChoice {
         body.addView(scroll,-1,-2);
     }
 
-    private static final class ChoiceGrid extends RadioGroup {
+    private static final class ChoiceGrid extends AnimatedRadioGroup {
         private static final int COMPACT_COLUMNS=4;
         private final int gap,target,wrappedColumnLimit;
         private final boolean singleRow,compactGrid;
@@ -175,7 +175,7 @@ public final class InlineChoice {
         };
 
         ChoiceGrid(Context context,Layout layout){
-            super(context);
+            super(context,layout==Layout.STRIP?2:0);
             singleRow=layout==Layout.STRIP;
             compactGrid=layout==Layout.COMPACT_GRID;
             wrappedColumnLimit=layout==Layout.PALETTE || compactGrid?COMPACT_COLUMNS:3;
@@ -257,6 +257,7 @@ public final class InlineChoice {
                 if((i+1)%columns==0){x=0;y+=height+gap;}
                 else x+=width+gap;
             }
+            layoutSelection();
         }
 
         private boolean fitCompactColumns(int width){

@@ -47,24 +47,23 @@ final class HeaderActionMotion {
     }
 
     private final GlassPane header;
-    private final View expandedOnly;
     private final List<Action> actions=new ArrayList<>();
     private ValueAnimator animation;
     private ViewTreeObserver.OnPreDrawListener preDraw;
     private int tab=HomeNavigation.SYSTEM;
     private boolean searching;
-    private boolean compactAlbums;
-
-    HeaderActionMotion(GlassPane header,View[] albumActions,View expandedOnly,View add,View[] historyActions){
+    HeaderActionMotion(GlassPane header,View[] albumActions,View add,View[] historyActions){
         this.header=header;
-        this.expandedOnly=expandedOnly;
-        for(int i=0;i<albumActions.length;i++)actions.add(new Action(albumActions[i],i,false,false));
-        actions.add(new Action(add,albumActions.length,false,true));
         int slot=0;
-        for(View action:historyActions){
-            actions.add(new Action(action,slot,true,false));
-            slot+=action instanceof SegmentedChoice group?group.getChildCount():1;
-        }
+        for(View action:albumActions)slot=add(action,slot,false);
+        actions.add(new Action(add,slot,false,true));
+        slot=0;
+        for(View action:historyActions)slot=add(action,slot,true);
+    }
+
+    private int add(View action,int slot,boolean history){
+        actions.add(new Action(action,slot,history,false));
+        return slot+(action instanceof SegmentedChoice group?group.getChildCount():1);
     }
 
     void select(int next,int direction,boolean animate){
@@ -83,7 +82,7 @@ final class HeaderActionMotion {
                 action.pose=view.getVisibility()==View.VISIBLE && view.getAlpha()>.001f && view.getWidth()>0
                         ?new Pose(view.getX(),view.getY(),view.getAlpha(),view.getScaleX()):null;
             }
-            action.target=visibleOn(action,next);
+            action.target=action.visibleOn(next);
             if(action.target){
                 movingShared|=action.pose!=null;
                 View interactive=view instanceof SegmentedChoice group?group.option(0):view;
@@ -118,16 +117,6 @@ final class HeaderActionMotion {
     void searching(boolean value){
         searching=value;
         cancel();
-    }
-
-    void compactAlbums(boolean compact){
-        if(compactAlbums==compact)return;
-        compactAlbums=compact;
-        cancel();
-    }
-
-    private boolean visibleOn(Action action,int page){
-        return action.visibleOn(page) && (!compactAlbums || action.view!=expandedOnly);
     }
 
     private void stop(){
@@ -197,7 +186,7 @@ final class HeaderActionMotion {
             removeGhost(action);
             action.pose=null;
             View view=action.view;
-            boolean visible=!searching && visibleOn(action,tab);
+            boolean visible=!searching && action.visibleOn(tab);
             view.setVisibility(visible?View.VISIBLE:View.GONE);
             view.setAlpha(1);
             view.setScaleX(1);
@@ -244,7 +233,7 @@ final class HeaderActionMotion {
 
     private static void setInteractive(View view,boolean active){
         if(view instanceof SegmentedChoice group){
-            // The historical modes move as one surface and remain individual focusable controls.
+            // A mode group moves as one surface while preserving individual focus targets.
             group.setImportantForAccessibility(active?View.IMPORTANT_FOR_ACCESSIBILITY_YES:View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
             for(int i=0;i<group.getChildCount();i++){
                 View option=group.option(i);

@@ -125,7 +125,8 @@ public final class ThemeDeviceTest {
                 View top=content(a).findViewById(R.id.pb_home_view_toggle);
                 assertNotNull(top);
                 assertTrue(top.isShown() && top.isEnabled());
-                int topAlpha=paneAlpha((GlassPane)top.getParent());
+                SegmentedChoice modeGroup=(SegmentedChoice)top.getParent();
+                int topAlpha=paneAlpha((GlassPane)modeGroup.getParent());
                 int bottomAlpha=paneAlpha(dock);
                 assertTrue("底栏玻璃比顶栏更透",bottomAlpha<topAlpha);
                 assertEquals("顶栏兼容底色",dark?153:138,topAlpha,1);
@@ -133,15 +134,14 @@ public final class ThemeDeviceTest {
                 tint.setBounds(0,0,100,50);
                 assertEquals("实时模糊模式的栏位底色",dark?77:59,Color.alpha(centerPixel(tint)),1);
                 ImageButton display=(ImageButton)icon(content(a),"显示设置");
-                assertSame(top.getParent(),display.getParent());
-                assertEquals(top.getTop(),display.getTop());
+                assertSame(modeGroup.getParent(),display.getParent());
+                assertEquals(modeGroup.getTop(),display.getTop());
                 assertTrue(display.getDrawable().getIntrinsicWidth()<display.getWidth()/2);
                 View separateList=find(content(a),view->view!=top && view instanceof ImageButton && view.isShown()
                         && AppLanguage.text(R.string.pb_home_album_list).equals(view.getContentDescription()));
-                if(separateList!=null){
-                    assertSame(top.getParent(),separateList.getParent());
-                    assertEquals(top.getTop(),separateList.getTop());
-                }
+                assertNotNull(separateList);
+                assertSame(modeGroup,separateList.getParent());
+                assertEquals(top.getTop(),separateList.getTop());
                 assertSystemBars(a.getWindow(), dark);
             });
         }
