@@ -248,11 +248,18 @@ public final class AppearanceNavigationDeviceTest {
             await(screen,"底栏位于默认选中栏目",a->indicatorCentered(dock(a),AppLanguage.text(R.string.pb_home_system)));
             View[] originalDock={null};
             Switch[] originalSwitch={null};
+            int[] labeledHeight={0},labeledBottomInset={0};
             screen.onActivity(a->{
                 assertTrue(new Prefs(a).homeNavigationLabels());
                 checkDockLabels(a,true,AppLanguage.text(R.string.pb_home_system));
                 originalDock[0]=dock(a);
                 assertTrue(description(dock(a),settings).performClick());
+            });
+            await(screen,"带文字的底栏及设置留白完成布局",
+                    a->dockSelectionSettled(a,settings) && !settingsPanel(a).isLayoutRequested());
+            screen.onActivity(a->{
+                labeledHeight[0]=dock(a).getHeight();
+                labeledBottomInset[0]=settingsPanel(a).getPaddingBottom();
                 Switch toggle=dockLabelsSwitch(a);
                 originalSwitch[0]=toggle;
                 assertTrue(toggle.isChecked());
@@ -261,10 +268,13 @@ public final class AppearanceNavigationDeviceTest {
                 assertFalse(new Prefs(a).homeNavigationLabels());
                 assertEquals(View.GONE,dockItemLabel(dock(a),settings).getVisibility());
             });
-            await(screen,"隐藏文字后保留选中背景",a->dockSelectionSettled(a,settings));
+            await(screen,"隐藏文字后保留选中背景",
+                    a->dockSelectionSettled(a,settings) && !settingsPanel(a).isLayoutRequested());
             screen.onActivity(a->{
                 assertSame(originalDock[0],dock(a));
                 checkDockLabels(a,false,settings);
+                assertTrue("纯图标底栏变矮",dock(a).getHeight()<labeledHeight[0]);
+                assertTrue("设置内容底部留白随底栏缩小",settingsPanel(a).getPaddingBottom()<labeledBottomInset[0]);
                 assertTrue(description(frame(a).header,AppLanguage.text(R.string.pb_action_search)).performClick());
                 EditText editor=a.findViewById(R.id.pb_search_input);
                 // A localized alias, rather than the switch title, exercises normal settings search.
@@ -287,8 +297,14 @@ public final class AppearanceNavigationDeviceTest {
                 assertSame(originalSwitch[0],dockLabelsSwitch(a));
                 assertTrue(dockLabelsSwitch(a).isChecked());
             });
-            await(screen,"恢复文字后保持底栏选择",a->dockSelectionSettled(a,settings));
-            screen.onActivity(a->checkDockLabels(a,true,settings));
+            await(screen,"恢复文字后保持底栏选择",
+                    a->dockSelectionSettled(a,settings) && !settingsPanel(a).isLayoutRequested());
+            screen.onActivity(a->{
+                assertSame(originalDock[0],dock(a));
+                checkDockLabels(a,true,settings);
+                assertEquals("显示文字后恢复底栏高度",labeledHeight[0],dock(a).getHeight());
+                assertEquals("显示文字后恢复内容底部留白",labeledBottomInset[0],settingsPanel(a).getPaddingBottom());
+            });
         }finally{
             restoreDockLabelChoice(store,previous);
         }
@@ -372,6 +388,10 @@ public final class AppearanceNavigationDeviceTest {
         String title=AppLanguage.text(R.string.pb_settings_home_navigation_labels);
         return (Switch)find(activity.getWindow().getDecorView(),
                 view->view instanceof Switch toggle && title.contentEquals(toggle.getText()));
+    }
+
+    private static SettingsPanel settingsPanel(MainActivity activity){
+        return (SettingsPanel)find(frame(activity).content,view->view instanceof SettingsPanel);
     }
 
     private static ImageView dockIcon(View dock,String name){

@@ -26,6 +26,7 @@ import androidx.recyclerview.widget.RecyclerView;
 final class HomeNavigation extends GlassPane {
     static final int SYSTEM=0, CUSTOM=1, HISTORY=3, SETTINGS=4;
     private static final int TAB_MOTION_MS=240, LABEL_DELAY_MS=32;
+    private static final int LABELED_ITEM_HEIGHT_DP=56, ICON_ITEM_HEIGHT_DP=48;
     private static final PathInterpolator EASE=new PathInterpolator(.22f,.72f,.24f,1f);
     private static final int[] LABELS={R.string.pb_home_system,R.string.pb_home_custom,R.string.pb_home_history,R.string.pb_home_settings};
     private static final int[] PAGES={SYSTEM,CUSTOM,HISTORY,SETTINGS};
@@ -40,6 +41,7 @@ final class HomeNavigation extends GlassPane {
     };
     private final UiSpacing spacing;
     private final int selectionInset;
+    private int itemMinimumHeight;
     private int selectedIndex=-1;
     private ValueAnimator selectionMotion, visibilityMotion;
     private boolean shown=true;
@@ -50,7 +52,6 @@ final class HomeNavigation extends GlassPane {
         prefs=new Prefs(host);
         spacing=UiSpacing.get(host);
         selectionInset=space(2);
-        setPadding(space(5),space(4),space(5),space(4));
         setElevation(dp(6));
         setGravity(Gravity.CENTER_VERTICAL);
         FrameLayout controls=new FrameLayout(host);
@@ -70,7 +71,7 @@ final class HomeNavigation extends GlassPane {
         plate.setCornerRadius(dp(14));
         plate.setStroke(dp(1),ColorUtils.setAlphaComponent(paper,105));
         selection.setBackground(plate);
-        FrameLayout.LayoutParams glass=new FrameLayout.LayoutParams(dp(80),dp(52),Gravity.TOP|Gravity.START);
+        FrameLayout.LayoutParams glass=new FrameLayout.LayoutParams(dp(80),dp(LABELED_ITEM_HEIGHT_DP-4),Gravity.TOP|Gravity.START);
         glass.topMargin=selectionInset;
         controls.addView(selection,glass);
         row=new LinearLayout(host);
@@ -86,8 +87,20 @@ final class HomeNavigation extends GlassPane {
     }
     void refreshLabels(){
         boolean visible=prefs.homeNavigationLabels();
-        for(DockItem item:items)item.showLabel(visible);
+        int itemHeightDp=visible?LABELED_ITEM_HEIGHT_DP:ICON_ITEM_HEIGHT_DP;
+        itemMinimumHeight=dp(itemHeightDp);
+        int vertical=space(visible?4:2);
+        setPadding(space(5),vertical,space(5),vertical);
+        // The plate shares the row's FrameLayout and must fit inside the compact measured height.
+        FrameLayout.LayoutParams plate=(FrameLayout.LayoutParams)selection.getLayoutParams();
+        int plateHeight=dp(itemHeightDp-4);
+        if(plate.height!=plateHeight){
+            plate.height=plateHeight;
+            selection.setLayoutParams(plate);
+        }
+        for(DockItem item:items)item.showLabel(visible,itemMinimumHeight);
     }
+    int minimumDockHeight(){return itemMinimumHeight+getPaddingTop()+getPaddingBottom();}
     @Override protected void onAttachedToWindow(){
         super.onAttachedToWindow();
         prefs.listen(labelsChanged);
@@ -256,7 +269,6 @@ final class HomeNavigation extends GlassPane {
             super(context);
             setOrientation(VERTICAL);
             setGravity(Gravity.CENTER);
-            setMinimumHeight(dp(56));
             setPadding(space(2),space(3),space(2),space(3));
             setFocusable(true);
             setDefaultFocusHighlightEnabled(false);
@@ -348,7 +360,8 @@ final class HomeNavigation extends GlassPane {
             setClickable(interactive);
             setFocusable(interactive);
         }
-        void showLabel(boolean visible){
+        void showLabel(boolean visible,int minimumHeight){
+            if(getMinimumHeight()!=minimumHeight)setMinimumHeight(minimumHeight);
             label.setVisibility(visible?VISIBLE:GONE);
             // The underlined text is otherwise the keyboard-focus indicator.
             setDefaultFocusHighlightEnabled(!visible);

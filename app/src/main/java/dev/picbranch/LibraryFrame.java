@@ -125,7 +125,7 @@ final class LibraryFrame extends FrameLayout {
     }
     int topInset(){return Math.max(spacing.px(getContext(),48,16),header.getHeight()+space(16));}
 
-    int bottomInset(HomeNavigation dock){return Math.max(spacing.px(getContext(),56,20),dock.getHeight()+space(13));}
+    int bottomInset(HomeNavigation dock){return Math.max(dock.minimumDockHeight(),dock.getHeight())+space(13);}
 
     @Override protected void onMeasure(int widthSpec,int heightSpec){
         int available=MeasureSpec.getSize(widthSpec)-getPaddingLeft()-getPaddingRight();
