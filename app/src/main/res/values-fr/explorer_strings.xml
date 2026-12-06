@@ -27,6 +27,8 @@
     <string name="pb_explorer_delete_folder_body">\"%1$s\" et tous les fichiers qu\'il contient seront définitivement supprimés.</string>
     <string name="pb_explorer_delete_folder_title">Supprimer ce dossier ?</string>
     <string name="pb_explorer_delete_image_title">Supprimer cette image ?</string>
+    <string name="pb_explorer_deleting_item">Suppression de « %1$s »…</string>
+    <string name="pb_explorer_deleted_item">« %1$s » supprimé</string>
     <string name="pb_explorer_delete_video_title">Supprimer cette vidéo ?</string>
     <string name="pb_explorer_detail_line">%1$s : %2$s</string>
     <string name="pb_explorer_display_title">Explorateur de fichiers de second niveau</string>

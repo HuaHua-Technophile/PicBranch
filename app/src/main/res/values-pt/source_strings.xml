@@ -6,6 +6,7 @@
     <string name="pb_source_item_gone">Este item não está mais indexado.</string>
     <string name="pb_source_photo_gone">Esta imagem não está mais indexada.</string>
     <string name="pb_source_index_update">Não foi possível atualizar o índice local.</string>
+    <string name="pb_source_delete_index_pending">O item foi excluído do armazenamento. O índice da lista precisa ser verificado novamente.</string>
     <string name="pb_source_vault_key_missing">A chave de conexão não está disponível. Insira suas credenciais novamente.</string>
     <string name="pb_source_vault_random">O serviço de chave do sistema retornou dados inválidos.</string>
     <string name="pb_source_vault_save">O serviço de chave do sistema não conseguiu salvar os detalhes da conexão.</string>

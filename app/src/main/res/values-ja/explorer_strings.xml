@@ -27,6 +27,8 @@
     <string name="pb_explorer_delete_folder_body">「%1$s」とその中のすべてのファイルは完全に削除されます。</string>
     <string name="pb_explorer_delete_folder_title">このフォルダーを削除しますか？</string>
     <string name="pb_explorer_delete_image_title">この画像を削除しますか?</string>
+    <string name="pb_explorer_deleting_item">「%1$s」を削除しています…</string>
+    <string name="pb_explorer_deleted_item">「%1$s」を削除しました</string>
     <string name="pb_explorer_delete_video_title">このビデオを削除しますか?</string>
     <string name="pb_explorer_detail_line">%1$s：%2$s</string>
     <string name="pb_explorer_display_title">第2階層のファイルブラウザー</string>

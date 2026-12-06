@@ -2,6 +2,7 @@ package dev.picbranch;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -53,5 +54,11 @@ public final class ReadingProgress {
     public void clear(String key){records.edit().remove("last."+key).apply();}
     void forgetIfCurrent(String key,String id){
         synchronized(records){Mark mark=get(key);if(mark!=null && id.equals(mark.id))clear(key);}
+    }
+    void forgetIfRemoved(String key,Set<String> photos,Set<String> folders){
+        synchronized(records){
+            Mark mark=get(key);
+            if(mark!=null && (photos.contains(mark.id) || mark.folder!=null && folders.contains(mark.folder)))clear(key);
+        }
     }
 }

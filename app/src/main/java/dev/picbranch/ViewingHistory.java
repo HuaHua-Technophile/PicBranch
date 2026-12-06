@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONException;
 
@@ -59,6 +60,9 @@ public final class ViewingHistory {
     }
     synchronized void remove(String source,String id){
         if(visits.removeIf(v->v.source.equals(source) && v.picture.id.equals(id)))save();
+    }
+    synchronized void remove(String source,Set<String> ids){
+        if(!ids.isEmpty() && visits.removeIf(v->v.source.equals(source) && ids.contains(v.picture.id)))save();
     }
     private void save(){
         JSONArray entries=new JSONArray();

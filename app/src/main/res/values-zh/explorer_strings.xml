@@ -27,6 +27,8 @@
     <string name="pb_explorer_delete_folder_body">将永久删除「%1$s」及其中所有文件。</string>
     <string name="pb_explorer_delete_folder_title">确认删除文件夹？</string>
     <string name="pb_explorer_delete_image_title">确认删除图片？</string>
+    <string name="pb_explorer_deleting_item">正在删除「%1$s」…</string>
+    <string name="pb_explorer_deleted_item">已删除「%1$s」</string>
     <string name="pb_explorer_delete_video_title">确认删除视频？</string>
     <string name="pb_explorer_detail_line">%1$s　%2$s</string>
     <string name="pb_explorer_display_title">二级资源管理器</string>

@@ -21,15 +21,18 @@ import android.provider.DocumentsContract;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
+import android.view.inspector.WindowInspector;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
+import android.widget.ListView;
 import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 import dev.picbranch.index.Index;
+import dev.picbranch.core.Entry;
 import dev.picbranch.source.Sources;
 import dev.picbranch.ui.UiImageFixture;
 import java.io.File;
@@ -40,6 +43,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
@@ -53,7 +57,8 @@ import static org.junit.Assert.*;
 public final class ExplorerStartupTest {
     private static final String TREE="root-folders", METADATA="root-metadata", SECOND="root-second", MIXED="root-mixed";
     private static final String PREVIEWS="root-previews", PICTURE_FOLDER="有后代照片的目录", EMPTY_FOLDER="空目录";
-    private static final String[] FIXTURE_ROOTS={TREE,METADATA,SECOND,MIXED,PREVIEWS};
+    private static final String DELETE_MENU="root-delete-menu", DELETE_FILE="可取消删除的文本.txt", DELETE_VIDEO="可取消删除的视频.mp4";
+    private static final String[] FIXTURE_ROOTS={TREE,METADATA,SECOND,MIXED,PREVIEWS,DELETE_MENU};
     private static final String FIRST_FOLDER="A-首层", SLOW_FOLDER="Z-首层";
     private static final String INSIDE_FOLDER="分支内容.txt", SECOND_FILE="另一画册.txt";
     static final String MEDIA_NAME="系统相册样片.png", MEDIA_ID="content://media/external_primary/images/media/800000077";
@@ -123,6 +128,151 @@ public final class ExplorerStartupTest {
                 fixture.provider.releaseRemaining.countDown();
             }
         }
+    }
+
+    @Test public void confirmedDeleteKeepsOtherFoldersUsableAndClearsPendingStateOnFailure()throws Exception{
+        DeviceUi.foreground();
+        try(Fixture fixture=new Fixture(); ActivityScenario<ExplorerActivity> screen=fixture.launch(TREE)){
+            fixture.provider.releaseSubtree.countDown();
+            await(screen,"隔离的两个目录可见",a->folderOrder(a));
+            openDeleteConfirmation(screen,SLOW_FOLDER,R.string.pb_explorer_delete_folder_title);
+            screen.onActivity(a->assertTrue(dialogAction(R.string.pb_explorer_delete_folder_title,android.R.id.button2).performClick()));
+            await(screen,"取消危险确认不进入删除状态",a->row(a,SLOW_FOLDER)!=null && row(a,SLOW_FOLDER).isEnabled()
+                    && !a.findViewById(R.id.pb_explorer_delete_progress).isShown());
+
+            Field executorField=ExplorerMutation.class.getDeclaredField("WORKER");
+            executorField.setAccessible(true);
+            Executor worker=(Executor)executorField.get(null);
+            CountDownLatch entered=new CountDownLatch(1), release=new CountDownLatch(1);
+            worker.execute(()->FixtureProvider.hold(entered,release));
+            try{
+                assertTrue("工作线程闸门已关闭",entered.await(5,TimeUnit.SECONDS));
+                openDeleteConfirmation(screen,SLOW_FOLDER,R.string.pb_explorer_delete_folder_title);
+                screen.onActivity(a->assertTrue(dialogAction(R.string.pb_explorer_delete_folder_title,android.R.id.button1).performClick()));
+                await(screen,"工作线程尚未执行删除，目标已有非模态反馈",a->deletionShown(a,R.string.pb_explorer_deleting_item,SLOW_FOLDER)
+                        && deletionPending(a,SLOW_FOLDER));
+                screen.onActivity(a->assertTrue(row(a,FIRST_FOLDER).performClick()));
+                await(screen,"删除等待期间可进入另一个文件夹",a->currentFolder(a,FIRST_FOLDER)
+                        && deletionShown(a,R.string.pb_explorer_deleting_item,SLOW_FOLDER));
+                screen.recreate();
+                await(screen,"重建保留正在删除状态和当前目录",a->currentFolder(a,FIRST_FOLDER)
+                        && deletionShown(a,R.string.pb_explorer_deleting_item,SLOW_FOLDER));
+                screen.onActivity(ExplorerActivity::onBackPressed);
+                await(screen,"返回父目录后目标仍不可再次操作",a->deletionPending(a,SLOW_FOLDER));
+                release.countDown();
+                await(screen,"测试树无持久写权限，失败后目标恢复且未宣称删除",a->{
+                    View target=row(a,SLOW_FOLDER);
+                    var feedback=(TextView)a.findViewById(R.id.pb_explorer_delete_feedback);
+                    return target!=null && target.isEnabled() && target.getAlpha()==1f
+                            && !a.findViewById(R.id.pb_explorer_delete_progress).isShown()
+                            && feedback.isShown() && !deletionShown(a,R.string.pb_explorer_deleted_item,SLOW_FOLDER);
+                });
+                assertEquals(2,fixture.catalog.explorerCount(fixture.key(TREE),null,false,false,""));
+            }finally{
+                release.countDown();
+                CountDownLatch drained=new CountDownLatch(1);
+                worker.execute(drained::countDown);
+                assertTrue("自有测试操作已结束",drained.await(5,TimeUnit.SECONDS));
+            }
+        }
+    }
+
+    @Test public void committedDirectoryDeleteHidesTheOldRowAndKeepsItsSibling()throws Exception{
+        DeviceUi.foreground();
+        try(Fixture fixture=new Fixture(); ActivityScenario<ExplorerActivity> screen=fixture.launch(TREE)){
+            fixture.provider.releaseSubtree.countDown();
+            String key=fixture.key(TREE);
+            await(screen,"读取可控制的隔离索引",a->{
+                var status=fixture.catalog.state(key);
+                return status!=null && status.complete && folderOrder(a);
+            });
+            fixture.index.removeDirectory(key,"slow");
+            var receive=ExplorerActivity.class.getDeclaredMethod("mutationFinished",ExplorerMutation.Result.class);
+            receive.setAccessible(true);
+            screen.onActivity(a->{
+                View old=row(a,SLOW_FOLDER);
+                assertNotNull(old);
+                Entry entry=new Entry("slow",SLOW_FOLDER,MIME_DIR,true,0,1);
+                try{receive.invoke(a,new ExplorerMutation.Result(entry.id,null,null,null,entry,null));}
+                catch(ReflectiveOperationException failure){throw new AssertionError(failure);}
+                assertEquals("确认提交后立即隐藏旧行",0f,old.getAlpha(),0f);
+                assertNotNull(row(a,FIRST_FOLDER));
+                assertTrue(deletionShown(a,R.string.pb_explorer_deleted_item,SLOW_FOLDER));
+            });
+            await(screen,"新索引直接替换删除前的列表",a->row(a,SLOW_FOLDER)==null && row(a,FIRST_FOLDER)!=null
+                    && deletionShown(a,R.string.pb_explorer_deleted_item,SLOW_FOLDER));
+        }
+    }
+
+    @Test public void customFileAndVideoMenusKeepTheirActionsAndRequireDeletionConfirmation()throws Exception{
+        DeviceUi.foreground();
+        try(Fixture fixture=new Fixture(); ActivityScenario<ExplorerActivity> screen=fixture.launch(DELETE_MENU)){
+            await(screen,"文本与视频测试项已加载",a->row(a,DELETE_FILE)!=null && row(a,DELETE_VIDEO)!=null);
+            String[] names={DELETE_FILE,DELETE_VIDEO};
+            int[] titles={R.string.pb_explorer_delete_file_title,R.string.pb_explorer_delete_video_title};
+            for(int i=0;i<names.length;i++){
+                String name=names[i];int title=titles[i];
+                openDeleteConfirmation(screen,name,title);
+                screen.onActivity(a->assertTrue(dialogAction(title,android.R.id.button2).performClick()));
+                await(screen,"取消确认保留该项",a->row(a,name)!=null && row(a,name).isEnabled()
+                        && !a.findViewById(R.id.pb_explorer_delete_progress).isShown());
+            }
+        }
+    }
+
+    private static void openDeleteConfirmation(ActivityScenario<ExplorerActivity> screen,String name,int title){
+        screen.onActivity(a->assertTrue(row(a,name).performLongClick()));
+        await(screen,"文件菜单显示删除",a->chooseDeleteFromMenu(title));
+        await(screen,"已打开该项目的危险确认",a->dialogAction(title,android.R.id.button1)!=null);
+    }
+
+    private static boolean chooseDeleteFromMenu(int title){
+        String label=AppLanguage.text(R.string.pb_action_delete);
+        for(View root:WindowInspector.getGlobalWindowViews()){
+            View selector=find(root,v->v instanceof ListView && v.isShown());
+            if(!(selector instanceof ListView options))continue;
+            for(int i=0;i<options.getCount();i++)if(label.contentEquals(String.valueOf(options.getItemAtPosition(i)))){
+                assertTrue(hasMenuLabel(options,R.string.pb_explorer_file_details));
+                if(title==R.string.pb_explorer_delete_video_title)
+                    assertTrue(hasMenuLabel(options,R.string.pb_explorer_play_video));
+                View item=options.getChildAt(i-options.getFirstVisiblePosition());
+                if(item==null){options.setSelection(i);return false;}
+                return options.performItemClick(item,i,options.getItemIdAtPosition(i));
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasMenuLabel(ListView options,int resource){
+        String label=AppLanguage.text(resource);
+        for(int i=0;i<options.getCount();i++)if(label.contentEquals(String.valueOf(options.getItemAtPosition(i))))return true;
+        return false;
+    }
+
+    private static View dialogAction(int title,int action){
+        String label=AppLanguage.text(title);
+        for(View root:WindowInspector.getGlobalWindowViews()){
+            if(find(root,v->v instanceof TextView text && v.isShown() && label.contentEquals(text.getText()))==null)continue;
+            View button=root.findViewById(action);
+            if(button!=null && button.isShown())return button;
+        }
+        return null;
+    }
+
+    private static boolean deletionShown(ExplorerActivity activity,int resource,String name){
+        var feedback=(TextView)activity.findViewById(R.id.pb_explorer_delete_feedback);
+        return feedback!=null && feedback.isShown() && AppLanguage.text(resource,name).contentEquals(feedback.getText());
+    }
+
+    private static boolean deletionPending(ExplorerActivity activity,String name){
+        View target=row(activity,name);
+        return target!=null && !target.isEnabled() && target.getAlpha()>0f && target.getAlpha()<1f
+                && activity.findViewById(R.id.pb_explorer_delete_progress).isShown();
+    }
+
+    private static boolean currentFolder(ExplorerActivity activity,String name){
+        String label=AppLanguage.text(R.string.pb_explorer_path_here,name);
+        return find(activity.getWindow().getDecorView(),v->v.isShown() && label.contentEquals(String.valueOf(v.getContentDescription())))!=null;
     }
 
     @Test public void anotherAlbumOpensWhileExifProviderHasNotReturned()throws Exception {
@@ -409,6 +559,10 @@ public final class ExplorerStartupTest {
                 }
                 case METADATA -> add(result,"blocked.jpg","拍摄时间样片.jpg","image/jpeg",1024,2);
                 case SECOND -> add(result,"other.txt",SECOND_FILE,MIME_TEXT,10,3);
+                case DELETE_MENU -> {
+                    add(result,"deletable.txt",DELETE_FILE,MIME_TEXT,10,1);
+                    add(result,"deletable.mp4",DELETE_VIDEO,"video/mp4",512,2);
+                }
                 default -> { }
             }
             return result;

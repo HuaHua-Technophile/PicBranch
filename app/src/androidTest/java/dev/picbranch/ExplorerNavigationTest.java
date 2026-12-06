@@ -66,16 +66,19 @@ public final class ExplorerNavigationTest {
 
     @Test public void fileOperationResultIsDeliveredOnlyToTheCurrentScreen() throws Exception {
         ExplorerMutation request=new ExplorerMutation(ctx);
+        Entry missing=file("missing","未建立索引.png",0);
         AtomicInteger obsoleteCalls=new AtomicInteger();
         AtomicReference<ExplorerMutation.Result> received=new AtomicReference<>();
         CountDownLatch delivered=new CountDownLatch(1);
         ins.runOnMainSync(()->{
             request.receiver(result->obsoleteCalls.incrementAndGet());
-            request.submit(key,file("missing","未建立索引.png",0),null,false);
+            request.submit(key,missing,null,false);
             assertTrue(request.busy());
+            assertSame(missing,request.deleting());
             request.receiver(null);
         });
         ins.runOnMainSync(()->request.receiver(result->{
+            assertNull(request.deleting());
             received.set(result);
             delivered.countDown();
         }));
@@ -83,6 +86,7 @@ public final class ExplorerNavigationTest {
         assertEquals(0,obsoleteCalls.get());
         assertEquals("missing",received.get().id());
         assertNull(received.get().consent());
+        assertNull("失败的删除不会回报成功项目",received.get().deleted());
         assertNotNull(received.get().error());
         ins.runOnMainSync(()->{
             assertFalse(request.busy());

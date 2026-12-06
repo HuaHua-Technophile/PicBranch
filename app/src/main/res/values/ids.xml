@@ -10,4 +10,6 @@
     <item name="pb_explorer_scope" type="id"/>
     <item name="pb_home_browsing" type="id"/>
     <item name="pb_explorer_browsing" type="id"/>
+    <item name="pb_explorer_delete_feedback" type="id"/>
+    <item name="pb_explorer_delete_progress" type="id"/>
 </resources>

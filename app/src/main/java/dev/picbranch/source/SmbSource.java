@@ -4,6 +4,7 @@ import dev.picbranch.core.LocalizedIOException;
 
 import dev.picbranch.R;
 
+import com.hierynomus.mserref.NtStatus;
 import com.hierynomus.msdtyp.AccessMask;
 import com.hierynomus.msfscc.FileAttributes;
 import com.hierynomus.msfscc.fileinformation.FileBasicInformation;
@@ -45,6 +46,7 @@ final class SmbSource implements Source {
     private DiskShare share;
     private boolean closed;
     private volatile boolean unavailable;
+    private boolean deleteOnOpenSupported=true;
 
     SmbSource(SmbEndpoint endpoint, SmbConfig config) {
         this.endpoint = endpoint;
@@ -248,9 +250,34 @@ final class SmbSource implements Source {
             if(item.directory)list(item.id,todo::addLast,()->{},true);
         }
         for(Entry item:reverse){
-            try(DiskEntry handle=openMutable(item.id,item.directory)){handle.deleteOnClose();}
+            if(!item.directory){
+                deleteDescendantFile(item.id);
+                continue;
+            }
+            try(DiskEntry handle=openMutable(item.id,true)){handle.deleteOnClose();}
             catch(RuntimeException error){throw failure(error);}
         }
+    }
+
+    private void deleteDescendantFile(String id)throws IOException {
+        if(!deleteOnOpenSupported){deleteFile(id);return;}
+        String path=endpoint.remote(id);
+        File handle;
+        try{
+            // Set delete-on-close in CREATE to save a SET_INFO round trip per file.
+            handle=share().openFile(path,EnumSet.of(AccessMask.DELETE),null,SMB2ShareAccess.ALL,
+                    SMB2CreateDisposition.FILE_OPEN,EnumSet.of(SMB2CreateOptions.FILE_OPEN_REPARSE_POINT,
+                    SMB2CreateOptions.FILE_DELETE_ON_CLOSE));
+        }catch(SMBApiException rejected){
+            long status=rejected.getStatusCode();
+            if(status!=NtStatus.STATUS_NOT_SUPPORTED.getValue() && status!=NtStatus.STATUS_INVALID_PARAMETER.getValue()
+                    && status!=NtStatus.STATUS_NOT_IMPLEMENTED.getValue())throw failure(rejected);
+            deleteOnOpenSupported=false;
+            deleteFile(id);
+            return;
+        }catch(RuntimeException error){throw failure(error);}
+        // Any uncertainty after an accepted CREATE must reach the caller as a partial failure.
+        try{handle.close();}catch(RuntimeException error){throw failure(error);}
     }
 
     private DiskEntry openMutable(String id,boolean directory)throws IOException {

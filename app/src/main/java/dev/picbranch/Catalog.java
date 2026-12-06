@@ -7,6 +7,7 @@ import android.os.Handler;
 import android.content.IntentSender;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.util.Log;
 import dev.picbranch.core.Entry;
 import dev.picbranch.core.AlbumStats;
 import dev.picbranch.core.BrowseOrder;
@@ -20,10 +21,13 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Collections;
 import java.util.ArrayList;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.ExecutorService;
@@ -83,6 +87,9 @@ public final class Catalog {
     private final AtomicBoolean notificationPending = new AtomicBoolean();
     private final Map<String, State> states = new HashMap<>();
     private final Map<String, Run> runs = new HashMap<>();
+    private final Map<String,Integer> indexedDeletes=new HashMap<>();
+    private final Set<String> indexReviews=new HashSet<>();
+    private final Set<String> captureReviews=new HashSet<>();
     private Run active;
     private Run enriching;
     private long generation = UUID.randomUUID().getMostSignificantBits();
@@ -111,12 +118,17 @@ public final class Catalog {
     public void unlistenLibrary(Runnable callback){libraryListeners.remove(callback);}
 
     public synchronized void enter(String key) {
+        currentKey=key;
+        if(indexedDeletes.containsKey(key))return;
         if (active != null && active.key.equals(key) && !active.cancelled) return;
         if (enriching != null && enriching.key.equals(key) && !enriching.cancelled) return;
         refresh(key);
     }
 
     public synchronized void refresh(String key) {
+        if(indexedDeletes.containsKey(key)){indexReviews.add(key);return;}
+        indexReviews.remove(key);
+        captureReviews.remove(key);
         if (active != null) stop(active);
         if (enriching != null) stop(enriching);
         // A new connection sees current credentials and recovers after a transport loss.
@@ -130,7 +142,10 @@ public final class Catalog {
         writer.execute(() -> scan(run));
     }
 
+    synchronized boolean needsIndexReview(String key){return indexReviews.contains(key);}
+
     public synchronized void cancel(String key) {
+        captureReviews.remove(key);
         Run run = runs.get(key);
         if (run != null) stop(run);
     }
@@ -204,6 +219,7 @@ public final class Catalog {
         }
         publish(run,count,status,false,complete);
         runs.remove(run.key,run);
+        startCaptureReview(currentKey);
         return false;
     }
 
@@ -211,6 +227,15 @@ public final class Catalog {
         int status=R.string.pb_scan_complete;
         try{
             run.check();
+            if(source==null){
+                // Deletion changed the index token. Resume only the missing metadata on the new one.
+                token=index.pendingCaptureToken(run.key);
+                if(token==null)return;
+                source=sources.connect(run.key);
+                run.source.set(source);
+                run.check();
+                threads=scanThreads.getAsInt();
+            }
             index.enrichCaptureTimes(run.key,token,source,run::check,()->{
                 if(timeForUpdate(run,false))publish(run,count,R.string.pb_scan_reading_capture,false,true,true);
             },threads);
@@ -222,8 +247,21 @@ public final class Catalog {
                 if(!run.cancelled)publish(run,count,status,false,true);
                 runs.remove(run.key,run);
                 if(enriching==run)enriching=null;
+                startCaptureReview(currentKey);
             }
         }
+    }
+
+    private void startCaptureReview(String key){
+        if(active!=null || enriching!=null || runs.containsKey(key) || indexedDeletes.containsKey(key) || indexReviews.contains(key)
+                || !captureReviews.remove(key))return;
+        State state=states.get(key);
+        if(state==null || !state.complete || state.count==0)return;
+        Run run=new Run(key,++generation);
+        enriching=run;
+        runs.put(key,run);
+        publish(run,state.count,R.string.pb_scan_reading_capture,false,true,true);
+        captureReader.execute(()->enrich(run,state.count,null,null,1));
     }
 
     private void closeRunSource(Run run){
@@ -413,8 +451,13 @@ public final class Catalog {
     }
     void deleteFolder(String key,Entry item) throws IOException {
         validateIndexed(key,item);
-        try{sources.deleteFolder(key,item.id);}
-        finally{refresh(key);}
+        deleteIndexed(key,item.id,true);
+    }
+    void deleteIndexedFile(String key,Entry item) throws IOException {
+        if(item.directory || MediaAlbumSource.isMedia(key)
+                || (item.isImage()?!index.contains(key,item.id,false):!index.containsFile(key,item.id)))
+            throw new LocalizedIOException(R.string.pb_source_item_gone);
+        deleteIndexed(key,item.id,false);
     }
     private void validateIndexed(String key,Entry item) throws IOException {
         if(!index.contains(key,item.id,item.directory))throw new LocalizedIOException(R.string.pb_source_item_gone);
@@ -471,17 +514,109 @@ public final class Catalog {
     }
     /** Call on an I/O thread after the app's confirmation for this particular image. */
     public void deleteConfirmed(String key,String imageId) throws IOException {
-        if(imageId==null||(!MediaAlbumSource.isMedia(key)&&!index.contains(key,imageId,false)))
+        boolean media=MediaAlbumSource.isMedia(key);
+        if(imageId==null || !media && !index.contains(key,imageId,false))
             throw new LocalizedIOException(R.string.pb_source_photo_gone);
+        if(!media){deleteIndexed(key,imageId,false);return;}
         sources.deleteConfirmed(key,imageId);
-        afterDelete(key,imageId);
+        afterMediaDelete(key,imageId);
     }
     /** Call only after RESULT_OK from the sender returned by prepareMediaDelete. */
     public void finishSystemDelete(String key,String imageId) throws IOException {
         sources.finishSystemDelete(key,imageId);
-        afterDelete(key,imageId);
+        afterMediaDelete(key,imageId);
     }
-    private void afterDelete(String key,String id) throws IOException {
+
+    private void deleteIndexed(String key,String id,boolean directory) throws IOException {
+        beginIndexedDelete(key);
+        boolean updated=false;
+        try{
+            if(directory)sources.deleteFolder(key,id);
+            else sources.deleteConfirmed(key,id);
+            Index.RemovedDirectory removed;
+            try{
+                // SQLite serializes writes. A stopped scan may still be waiting on its source,
+                // so do not put this transaction behind the enumeration executor.
+                removed=directory?index.removeDirectory(key,id):null;
+                if(!directory)index.removeImage(key,id);
+            }catch(RuntimeException failure){
+                throw new LocalizedIOException(R.string.pb_source_delete_index_pending,failure);
+            }
+            try{
+                if(removed!=null){
+                    epochs.removed(key,removed.photos());
+                    Set<String> photos=new HashSet<>(removed.photos());
+                    reading.forgetIfRemoved(key,photos,removed.folders());
+                    history.remove(key,photos);
+                }else{
+                    epochs.removed(key,id);
+                    reading.forgetIfCurrent(key,id);
+                    history.remove(key,id);
+                }
+            }catch(RuntimeException unavailable){
+                Log.w("PicBranch","Could not clear the saved state associated with deleted files");
+            }
+            try{publishIndexedDeletion(key,true);}
+            catch(RuntimeException failure){throw new LocalizedIOException(R.string.pb_source_delete_index_pending,failure);}
+            updated=true;
+        }finally{
+            if(!updated){
+                try{
+                    index.requireRefresh(key);
+                    publishIndexedDeletion(key,false);
+                }catch(RuntimeException ignored){/* Allow a later scan to repair an unavailable index. */}
+            }
+            finishIndexedDelete(key,!updated);
+        }
+    }
+
+    private synchronized void beginIndexedDelete(String key){
+        indexedDeletes.merge(key,1,Integer::sum);
+        Run run=runs.remove(key);
+        if(run==null)return;
+        if(active==run){
+            active=null;
+            if(!run.cancelled)indexReviews.add(key);
+        }
+        if(enriching==run){
+            enriching=null;
+            if(!run.cancelled)captureReviews.add(key);
+        }
+        stop(run);
+        State prior=states.get(key);
+        if(prior!=null && (prior.scanning || prior.capturePending)){
+            int status=prior.complete?R.string.pb_scan_complete:R.string.pb_scan_incomplete;
+            states.put(key,new State(prior.count,status,false,prior.complete,++revision,++generation));
+            notifyListeners();
+        }
+    }
+
+    private void publishIndexedDeletion(String key,boolean updated){
+        synchronized(this){
+            boolean complete=updated && index.isComplete(key);
+            int status=complete?R.string.pb_scan_complete:R.string.pb_scan_incomplete;
+            states.put(key,new State(index.count(key),status,false,complete,++revision,++generation));
+            if(Objects.equals(currentKey,key))retireReader();
+            sources.invalidateSystemAlbums();
+            notifyListeners();
+        }
+    }
+
+    private synchronized void finishIndexedDelete(String key,boolean review){
+        if(review)indexReviews.add(key);
+        if(indexedDeletes.computeIfPresent(key,(ignored,depth)->depth>1?depth-1:null)!=null)return;
+        if(!indexReviews.contains(key) && !captureReviews.contains(key))return;
+        main.post(()->{
+            synchronized(this){
+                // A repair from a previous screen must not interrupt the newly opened source.
+                if(!Objects.equals(currentKey,key) || indexedDeletes.containsKey(key))return;
+                if(indexReviews.contains(key))refresh(key);
+                else startCaptureReview(key);
+            }
+        });
+    }
+
+    private void afterMediaDelete(String key,String id) throws IOException {
         epochs.removed(key,id);
         reading.forgetIfCurrent(key,id);
         history.remove(key,id);
@@ -492,12 +627,10 @@ public final class Catalog {
             retireReader();
             sources.invalidateSystemAlbums();
             task=writer.submit(()->{
-                if(!MediaAlbumSource.isMedia(key))index.removeImage(key,id);
                 int count=indexedCount(key);
                 synchronized(this){
                     if(!runs.containsKey(key)){
-                        boolean complete=MediaAlbumSource.isMedia(key)||index.isComplete(key);
-                        states.put(key,new State(count,complete?R.string.pb_scan_complete:R.string.pb_scan_deleted_partial,false,complete,++revision,++generation));
+                        states.put(key,new State(count,R.string.pb_scan_complete,false,true,++revision,++generation));
                         notifyListeners();
                     }
                 }
@@ -508,6 +641,7 @@ public final class Catalog {
     public void clearIndex() throws IOException {
         Future<?> task;
         synchronized(this){
+            captureReviews.clear();
             for(Run run:new ArrayList<>(runs.values())) if(!MediaAlbumSource.isMedia(run.key)){
                 stop(run);runs.remove(run.key);if(active==run)active=null;
             }

@@ -27,6 +27,8 @@
     <string name="pb_explorer_delete_folder_body">Папка «%1$s» и все её файлы будут удалены без возможности восстановления.</string>
     <string name="pb_explorer_delete_folder_title">Удалить эту папку?</string>
     <string name="pb_explorer_delete_image_title">Удалить это изображение?</string>
+    <string name="pb_explorer_deleting_item">Удаление «%1$s»…</string>
+    <string name="pb_explorer_deleted_item">«%1$s» удалён</string>
     <string name="pb_explorer_delete_video_title">Удалить это видео?</string>
     <string name="pb_explorer_detail_line">%1$s: %2$s</string>
     <string name="pb_explorer_display_title">Файловый менеджер второго уровня</string>

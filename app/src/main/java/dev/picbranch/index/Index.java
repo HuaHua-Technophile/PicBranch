@@ -25,6 +25,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.StringJoiner;
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
@@ -174,6 +175,13 @@ public final class Index extends SQLiteOpenHelper {
         }
     }
     public boolean isComplete(String key) { return state(key,"complete",null)!=0; }
+
+    public String pendingCaptureToken(String key){
+        try(Cursor c=rawBrowseQuery("SELECT token FROM roots WHERE source=?1 AND complete=1"
+                +" AND EXISTS (SELECT 1 FROM images WHERE source=?1 AND taken=-2)",new String[]{key},null)){
+            return c.moveToFirst()?c.getString(0):null;
+        }
+    }
 
     private int state(String key,String column,CancellationSignal signal) {
         try(Cursor c=rawBrowseQuery("SELECT "+column+" FROM roots WHERE source=?",new String[]{key},signal)){
@@ -733,6 +741,13 @@ public final class Index extends SQLiteOpenHelper {
             return c.moveToFirst();
         }
     }
+    public boolean containsFile(String key,String id){
+        if(id==null)return false;
+        try(Cursor c=rawBrowseQuery("SELECT 1 FROM files WHERE source=? AND id=?"+FILES_VISIBLE,
+                new String[]{key,id},null)){
+            return c.moveToFirst();
+        }
+    }
     public int browsePosition(String key,String parent,boolean flat,BrowseOrder order,boolean desc,String id,boolean folder){
         return browsePosition(key,parent,flat?Scope.RECURSIVE:Scope.ITEMS,order,desc,id,folder);
     }
@@ -1003,14 +1018,75 @@ public final class Index extends SQLiteOpenHelper {
             int removedFile=db.delete("files","source=? AND id=?",new String[]{key,id});
             if(oldSlot>=0){
                 db.delete("images","source=? AND id=?",new String[]{key,id});
-                // Use a disjoint temporary range so UNIQUE(source,slot) holds during both updates.
-                db.execSQL("UPDATE images SET slot=-slot-1 WHERE source=? AND slot>?",new Object[]{key,oldSlot});
-                db.execSQL("UPDATE images SET slot=-slot-2 WHERE source=? AND slot<0",new Object[]{key});
-                db.execSQL("UPDATE roots SET total=total-1,token=?,revision=revision+1 WHERE source=?",
-                        new Object[]{UUID.randomUUID().toString(),key});
-            }else if(removedFile>0)db.execSQL("UPDATE roots SET revision=revision+1 WHERE source=?",new Object[]{key});
+                shiftAfterGap(db,key,oldSlot,1);
+            }
+            if(oldSlot>=0 || removedFile>0)updateAfterRemoval(db,key,oldSlot>=0?1:0);
             db.setTransactionSuccessful();
         }finally{db.endTransaction();}
+    }
+
+    public record RemovedDirectory(Set<String> folders,List<String> photos) {}
+
+    /** Drop a confirmed deletion by stored parent edges. Source-native IDs may be opaque. */
+    public RemovedDirectory removeDirectory(String key,String id){
+        SQLiteDatabase db=getWritableDatabase();
+        HashSet<String> folders=new HashSet<>();
+        ArrayList<String> photos=new ArrayList<>();
+        db.beginTransactionNonExclusive();
+        try{
+            db.execSQL("CREATE TEMP TABLE removed_folders (id TEXT PRIMARY KEY) WITHOUT ROWID");
+            db.execSQL("WITH RECURSIVE branch(id) AS (SELECT ?2 UNION SELECT f.id FROM branch b"
+                            +" CROSS JOIN folders f ON f.source=?1 AND f.parent='d'||b.id)"
+                            +" INSERT INTO temp.removed_folders SELECT id FROM branch",new Object[]{key,id});
+            db.execSQL("CREATE TEMP TABLE removed_entries (id TEXT PRIMARY KEY) WITHOUT ROWID");
+            String children="source=?1 AND parent IN (SELECT 'd'||id FROM temp.removed_folders)";
+            // Each ID is resolved using the same visible classification as the browser.
+            db.execSQL("INSERT INTO temp.removed_entries SELECT id FROM images WHERE "+children+PHOTOS_VISIBLE
+                            +" UNION SELECT id FROM files WHERE "+children+FILES_VISIBLE,new Object[]{key});
+            try(Cursor c=db.rawQuery("SELECT id FROM temp.removed_folders",null)){
+                while(c.moveToNext())folders.add(c.getString(0));
+            }
+            String removed="source=? AND id IN (SELECT id FROM temp.removed_entries)";
+            String[] args={key};
+            int first=Integer.MAX_VALUE,last=-1;
+            try(Cursor c=db.rawQuery("SELECT id,slot FROM images WHERE "+removed,args)){
+                while(c.moveToNext()){
+                    photos.add(c.getString(0));
+                    first=Math.min(first,c.getInt(1));
+                    last=Math.max(last,c.getInt(1));
+                }
+            }
+            db.delete("files",removed,args);
+            int deleted=db.delete("images",removed,args);
+            db.delete("folders","source=? AND id IN (SELECT id FROM temp.removed_folders)",args);
+            if(deleted>0){
+                if(last-first==deleted-1)shiftAfterGap(db,key,last,deleted);
+                else compact(db,key,first);
+                db.execSQL("UPDATE files SET supersedes_photo=0 WHERE source=? AND supersedes_photo=1"
+                        +noCachedPhoto("files."),new Object[]{key});
+            }
+            updateAfterRemoval(db,key,deleted);
+            db.execSQL("DROP TABLE temp.removed_entries");
+            db.execSQL("DROP TABLE temp.removed_folders");
+            db.setTransactionSuccessful();
+        }finally{db.endTransaction();}
+        return new RemovedDirectory(folders,photos);
+    }
+
+    public void requireRefresh(String key){
+        getWritableDatabase().execSQL("UPDATE roots SET complete=0,token=?,revision=revision+1 WHERE source=?",
+                new Object[]{UUID.randomUUID().toString(),key});
+    }
+
+    private static void updateAfterRemoval(SQLiteDatabase db,String key,int removed){
+        db.execSQL("UPDATE roots SET total=total-?,token=?,revision=revision+1 WHERE source=?",
+                new Object[]{removed,UUID.randomUUID().toString(),key});
+    }
+
+    private static void shiftAfterGap(SQLiteDatabase db,String key,int last,int removed){
+        // Move a contiguous gap using a disjoint temporary range to preserve UNIQUE(source,slot).
+        db.execSQL("UPDATE images SET slot=-slot-1 WHERE source=? AND slot>?",new Object[]{key,last});
+        db.execSQL("UPDATE images SET slot=-slot-1-? WHERE source=? AND slot<0",new Object[]{removed,key});
     }
 
     private static int activeCount(SQLiteDatabase db, String key, String token) throws IOException {
@@ -1228,5 +1304,10 @@ public final class Index extends SQLiteOpenHelper {
                 after = window[size - 1];
             }
         }
+    }
+
+    private static void compact(SQLiteDatabase db,String key,int gap){
+        try{compact(db,key,gap,()->{});}
+        catch(IOException unreachable){throw new AssertionError(unreachable);}
     }
 }

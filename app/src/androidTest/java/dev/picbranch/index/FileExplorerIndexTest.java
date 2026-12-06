@@ -15,7 +15,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import static org.junit.Assert.*;
@@ -26,6 +31,91 @@ public final class FileExplorerIndexTest {
         @Override public String root(){return "root";}
         @Override public InputStream open(String id){throw new AssertionError("枚举文件时不应读取文件内容");}
         @Override public void close(){}
+    }
+
+    @Test public void confirmedLocalDeletionPrunesOnlyItsOpaqueSubtreeAndCompactsSurvivors()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="explorer-delete-"+UUID.randomUUID()+".db";
+        try(Index index=new Index(context,db)){
+            Tree source=new Tree(){
+                @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                    switch(id){
+                        case "root" -> {
+                            sink.accept(new Entry("opaque","目录","",true,0,12));
+                            sink.accept(new Entry("opaque-peer","同前缀","",true,0,12));
+                            sink.accept(new Entry("anchor","原位置.jpg","image/jpeg",false,20,999));
+                            sink.accept(new Entry("clip","视频.mp4","video/mp4",false,30,999));
+                        }
+                        case "opaque" -> {
+                            sink.accept(new Entry("unrelated-native-id","后代","",true,0,12));
+                            sink.accept(new Entry("first","直接.jpg","image/jpeg",false,20,999));
+                            sink.accept(new Entry("doc","文档.pdf","application/pdf",false,20,999));
+                        }
+                        case "unrelated-native-id" -> sink.accept(new Entry("second","深层.jpg","image/jpeg",false,20,999));
+                        case "opaque-peer" -> sink.accept(new Entry("survivor","相邻.jpg","image/jpeg",false,20,999));
+                    }
+                }
+            };
+            index.scan("first-source",source,()->{},()->{});
+            index.scan("other-source",source,()->{},()->{});
+            String previousCaptureToken=index.pendingCaptureToken("first-source");
+            assertNotNull(previousCaptureToken);
+            Index.RemovedDirectory removed=index.removeDirectory("first-source","opaque");
+            assertEquals(Set.of("opaque","unrelated-native-id"),removed.folders());
+            assertEquals(Set.of("first","second"),Set.copyOf(removed.photos()));
+            assertFalse(index.contains("first-source","opaque",true));
+            assertFalse(index.contains("first-source","unrelated-native-id",true));
+            assertFalse(index.containsFile("first-source","doc"));
+            assertTrue(index.contains("first-source","opaque-peer",true));
+            assertTrue(index.isComplete("first-source"));
+            String newCaptureToken=index.pendingCaptureToken("first-source");
+            assertNotNull(newCaptureToken);
+            assertNotEquals(previousCaptureToken,newCaptureToken);
+            assertEquals(2,index.count("first-source"));
+            assertEquals("anchor",index.page("first-source",0,1).get(0).id);
+            assertEquals("survivor",index.page("first-source",1,1).get(0).id);
+            assertEquals(1,index.position("first-source","survivor"));
+            assertEquals(4,index.count("other-source"));
+            assertTrue(index.containsFile("other-source","doc"));
+            assertTrue(index.containsFile("first-source","clip"));
+            index.removeImage("first-source","clip");
+            assertFalse(index.containsFile("first-source","clip"));
+            assertEquals(2,index.count("first-source"));
+            assertTrue(index.containsFile("other-source","clip"));
+        }finally{context.deleteDatabase(db);}
+    }
+
+    @Test public void deletionFencesAnEnumerationThatReturnsAnOldFolderListing()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="explorer-delete-race-"+UUID.randomUUID()+".db";
+        CountDownLatch entered=new CountDownLatch(1),release=new CountDownLatch(1);
+        var worker=Executors.newSingleThreadExecutor();
+        try(Index index=new Index(context,db)){
+            Tree source=new Tree(){
+                @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                    if(root().equals(id))sink.accept(new Entry("opaque","目录","",true,0,12));
+                    else{
+                        entered.countDown();
+                        try{if(!release.await(5,TimeUnit.SECONDS))throw new IOException("测试目录读取超时");}
+                        catch(InterruptedException e){Thread.currentThread().interrupt();throw new IOException(e);}
+                        sink.accept(new Entry("late","旧列表.jpg","image/jpeg",false,18,999));
+                    }
+                }
+            };
+            try{
+                var old=worker.submit(()->index.scanEntries("source",source,()->{},()->{},1));
+                assertTrue(entered.await(5,TimeUnit.SECONDS));
+                assertTrue(index.contains("source","opaque",true));
+                index.removeDirectory("source","opaque");
+                assertFalse(index.contains("source","opaque",true));
+                assertNull(index.pendingCaptureToken("source"));
+                release.countDown();
+                try{old.get(5,TimeUnit.SECONDS);fail("过期扫描不应重写已删除目录");}
+                catch(ExecutionException stale){assertTrue(stale.getCause() instanceof IOException);}
+                assertFalse(index.contains("source","late",false));
+                assertEquals(0,index.count("source"));
+            }finally{release.countDown();}
+        }finally{worker.shutdownNow();context.deleteDatabase(db);}
     }
 
     @Test public void directoryShowsAllFilesAndTraversalAddsOnlyVideos()throws Exception{

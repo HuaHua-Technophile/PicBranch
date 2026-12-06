@@ -6,6 +6,7 @@
     <string name="pb_source_item_gone">该项目已不在索引中</string>
     <string name="pb_source_photo_gone">该图片已不在索引中</string>
     <string name="pb_source_index_update">本机索引更新失败</string>
+    <string name="pb_source_delete_index_pending">该项已从存储中删除，列表索引需要重新校验。</string>
     <string name="pb_source_vault_key_missing">连接密钥不可用，请重新输入凭据</string>
     <string name="pb_source_vault_random">密钥服务返回无效的随机数</string>
     <string name="pb_source_vault_save">系统密钥服务无法保存连接信息</string>

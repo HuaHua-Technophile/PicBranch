@@ -6,6 +6,7 @@
     <string name="pb_source_item_gone">Этот элемент больше не индексируется.</string>
     <string name="pb_source_photo_gone">Эта фотография больше не индексируется.</string>
     <string name="pb_source_index_update">Не удалось обновить локальный индекс.</string>
+    <string name="pb_source_delete_index_pending">Элемент удалён из хранилища. Индекс списка нужно проверить повторно.</string>
     <string name="pb_source_vault_key_missing">Ключ подключения недоступен. Введите свои учетные данные еще раз.</string>
     <string name="pb_source_vault_random">Служба системных ключей вернула неверные данные.</string>
     <string name="pb_source_vault_save">Службе системных ключей не удалось сохранить данные подключения.</string>

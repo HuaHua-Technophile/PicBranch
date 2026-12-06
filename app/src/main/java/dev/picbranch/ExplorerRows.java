@@ -41,6 +41,8 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     private final ExplorerFolderPreviews folderPreviews;
     private RecyclerView recycler;
     private PageWindow window;
+    private Entry deleting;
+    private List<Entry> deleted=List.of();
     private long renderedGeneration=Long.MIN_VALUE;
     private boolean listMode,showLocations,thumbnailOverlay=ExplorerDisplay.OVERLAY_DEFAULT;
     private FieldPresentation thumbnailFields=new FieldPresentation(ExplorerDisplay.DEFAULT_FIELD_LAYOUT);
@@ -138,6 +140,23 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     void pauseFolderPreviews(){folderPreviews.pause();}
     void closeFolderPreviews(){folderPreviews.close();}
     void refreshFolderPreviews(){folderPreviews.invalidate();updateAttachedFolderPreviews();}
+
+    void showDeletion(Entry pending,List<Entry> finished){
+        if(deleting==pending && deleted.equals(finished))return;
+        deleting=pending;deleted=List.copyOf(finished);
+        if(recycler==null)return;
+        for(int i=0;i<recycler.getChildCount();i++)
+            if(recycler.getChildViewHolder(recycler.getChildAt(i)) instanceof Holder holder)holder.updateDeletion();
+    }
+
+    static boolean sameEntry(Entry entry,Entry other){
+        return entry!=null && other!=null && entry.directory==other.directory && entry.id.equals(other.id);
+    }
+
+    static boolean containsEntry(List<Entry> entries,Entry target){
+        for(Entry entry:entries)if(sameEntry(entry,target))return true;
+        return false;
+    }
 
     private void updateAttachedFolderPreviews(){
         if(recycler==null)return;
@@ -349,11 +368,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             boolean sameDirectory=entry!=null && entry.directory && previous!=null && previous.directory
                     && entry.id.equals(previous.id);
             if(!sameDirectory && (entry==null || entry.directory || previous!=null && previous.directory))resetImage();
-            itemView.setClickable(entry!=null);
-            itemView.setFocusable(entry!=null);
-            itemView.setImportantForAccessibility(entry==null?View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-                    :View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
-            itemView.setLongClickable(entry!=null && !pickingCover);
+            updateDeletion();
             videoBadge.setVisibility(entry!=null && entry.isVideo()?View.VISIBLE:View.GONE);
             if(operations!=null)operations.setVisibility(entry==null?View.INVISIBLE:View.VISIBLE);
             if(entry==null){
@@ -389,6 +404,20 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             icon.setImageTintList(glyphTint);
             icon.setImageResource(entry.isVideo()?android.R.drawable.ic_media_play:R.drawable.ic_explorer_file);
             updatePreviewTone();
+        }
+
+        private void updateDeletion(){
+            boolean gone=containsEntry(deleted,bound);
+            boolean pending=sameEntry(bound,deleting);
+            boolean available=bound!=null && !gone && !pending;
+            itemView.setAlpha(gone?0f:pending?.55f:1f);
+            itemView.setEnabled(!gone && !pending);
+            itemView.setClickable(available);
+            itemView.setFocusable(bound!=null && !gone);
+            itemView.setLongClickable(available && !pickingCover);
+            itemView.setImportantForAccessibility(bound==null || gone?View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                    :View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+            if(operations!=null)operations.setEnabled(available);
         }
 
         private void resetImage(){

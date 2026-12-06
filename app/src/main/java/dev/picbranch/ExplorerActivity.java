@@ -16,6 +16,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.core.graphics.Insets;
@@ -43,6 +44,7 @@ public final class ExplorerActivity extends BranchActivity {
     private static final int WRITE_PHOTO=41, DELETE_PERMISSION=42;
     private static final String DISPLAY_DRAFT="explorerDisplayDraft";
     private static final long LIVE_READ_INTERVAL_MS=160;
+    private static final long DELETE_FEEDBACK_MS=3000;
     private final ArrayList<Folder> trail=new ArrayList<>();
     private final ThreadPoolExecutor loader=new ThreadPoolExecutor(1,1,5,TimeUnit.SECONDS,new LinkedBlockingQueue<>());
     private final Runnable changed=this::catalogChanged;
@@ -64,6 +66,7 @@ public final class ExplorerActivity extends BranchActivity {
     private ThumbnailSpacing thumbnailSpacing;
     private String coverFolder,pendingId,pendingName;
     private ExplorerMutation mutation;
+    private final List<Entry> deletedFromWindow=new ArrayList<>();
     private String key;
     private RecyclerView files;
     private GridLayoutManager layout;
@@ -73,6 +76,10 @@ public final class ExplorerActivity extends BranchActivity {
     private ExplorerChrome navigation;
     private LinearLayout messages;
     private TextView empty,noticeTitle;
+    private GlassPane deleteFeedback;
+    private TextView deleteMessage;
+    private ProgressBar deleteProgress;
+    private final Runnable hideDeleteFeedback=()->deleteFeedback.setVisibility(View.GONE);
     private Button retry;
     private View noPictures;
     private int motion,restoreSequence;
@@ -260,6 +267,7 @@ public final class ExplorerActivity extends BranchActivity {
         // The glass samples the sibling Scene, so neither the toolbar nor its shadow is captured.
         navigation.backdrop(scene);
         root.addView(navigation,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
+        addDeleteFeedback(root,scene);
         setContentView(root);
         if(searching)navigation.openSearch(searchHint(),searchQuery,false);
         newWindow();chrome();
@@ -268,6 +276,8 @@ public final class ExplorerActivity extends BranchActivity {
     }
     private void newWindow(){
         request++;loading=false;readAgain=false;restoreSequence++;
+        deletedFromWindow.clear();
+        adapter.showDeletion(mutation.deleting(),deletedFromWindow);
         files.setPreserveFocusAfterLayout(true);
         files.removeCallbacks(read);readPosted=false;resolved=false;readFailed=false;emptyScanRevision=Long.MIN_VALUE;
         cancelDirectoryRead();
@@ -400,7 +410,7 @@ public final class ExplorerActivity extends BranchActivity {
         if(syncDisplay())newWindow();
         rows.resumeReads();
         boolean media=key.startsWith("media.");
-        if(media || catalog.state(key)==null || !visited){catalog.enter(key);visited=true;}
+        if(media || catalog.state(key)==null || !visited || catalog.needsIndexReview(key)){catalog.enter(key);visited=true;}
         boolean preferredList=prefs.explorerGrid().equals("list");
         if(!applyViewMode(preferredList))adapter.notifyDataSetChanged();
         chrome();readDirectory();
@@ -408,7 +418,10 @@ public final class ExplorerActivity extends BranchActivity {
     private boolean visited;
     @Override protected void onResume(){
         super.onResume();
-        if(mutation!=null && !isFinishing())mutation.receiver(this::mutationFinished);
+        if(mutation!=null && !isFinishing()){
+            showPendingDelete();
+            mutation.receiver(this::mutationFinished);
+        }
     }
     @Override protected void onPause(){
         if(sortDialog!=null){sortDialog.dismiss();sortDialog=null;}
@@ -430,6 +443,7 @@ public final class ExplorerActivity extends BranchActivity {
     }
     @Override protected void onDestroy(){
         if(displaySession!=null)displaySession.dialog().dismiss();
+        if(deleteFeedback!=null)deleteFeedback.removeCallbacks(hideDeleteFeedback);
         if(adapter!=null)adapter.closeFolderPreviews();
         cancelDirectoryRead();if(rows!=null)rows.close();loader.shutdownNow();super.onDestroy();
     }
@@ -532,7 +546,11 @@ public final class ExplorerActivity extends BranchActivity {
                 runOnUiThread(()->{
                     if(!active || obsolete(version,signal))return;
                     readFailed=false;emptyScanRevision=noImages?scan.revision:Long.MIN_VALUE;
-                    resolved=true;boolean unchanged=adapter.replace(total,pageStart,loadedEntries);chrome();
+                    resolved=true;boolean unchanged=adapter.replace(total,pageStart,loadedEntries);
+                    rows.resumeReads();
+                    deletedFromWindow.clear();
+                    adapter.showDeletion(mutation.deleting(),deletedFromWindow);
+                    chrome();
                     if((!unchanged || pendingAnchor) && total>0 && idle && motion==gesture
                             && files.getScrollState()==RecyclerView.SCROLL_STATE_IDLE)
                         restoreAfterLayout(restoredPosition,offset);
@@ -552,6 +570,7 @@ public final class ExplorerActivity extends BranchActivity {
     }
     private void showReadFailure(){
         readFailed=true;
+        rows.resumeReads();
         if(MediaAlbumSource.isMedia(key)){
             cancelDirectoryRead();
             remember();pendingAnchor=true;restoreSequence++;
@@ -588,6 +607,7 @@ public final class ExplorerActivity extends BranchActivity {
         });
     }
     private void enter(Entry e){
+        if(deletionTargets(e))return;
         if(pickingCover){if(e.isImage())saveCover(e.id);return;}
         if(e.directory){
             remember();clearSearch();trail.add(new Folder(e.id,e.name));locationChanged();return;
@@ -640,15 +660,21 @@ public final class ExplorerActivity extends BranchActivity {
     }
 
     private void itemMenu(Entry entry){
-        if(pickingCover)return;
+        if(pickingCover || deletionTargets(entry))return;
+        boolean custom=!MediaAlbumSource.isMedia(key);
+        boolean canMutate=pendingId==null && !mutation.busy();
+        ArrayList<String> labels=new ArrayList<>();ArrayList<Runnable> choices=new ArrayList<>();
         if(!entry.directory && !entry.isImage()){
-            if(entry.isVideo())AlbumPresentation.actions(this,entry.name,List.of(AppLanguage.text(R.string.pb_explorer_play_video),AppLanguage.text(R.string.pb_explorer_file_details)),
-                    List.of(()->enter(entry),()->fileDetails(entry)));
-            else fileDetails(entry);
+            if(entry.isVideo()){
+                labels.add(AppLanguage.text(R.string.pb_explorer_play_video));choices.add(()->enter(entry));
+            }
+            if(custom && canMutate)addDeleteAction(entry,labels,choices);
+            if(labels.isEmpty()){fileDetails(entry);return;}
+            labels.add(AppLanguage.text(R.string.pb_explorer_file_details));choices.add(()->fileDetails(entry));
+            AlbumPresentation.actions(this,entry.name,labels,choices);
             return;
         }
-        if(pendingId!=null || mutation.busy())return;
-        ArrayList<String> labels=new ArrayList<>();ArrayList<Runnable> choices=new ArrayList<>();
+        if(!canMutate){fileDetails(entry);return;}
         String shown=presentation.title(key,entry.id,entry.name);
         if(entry.directory && !recursiveListing()){
             labels.add(AppLanguage.text(R.string.pb_action_edit_title));choices.add(()->AlbumPresentation.edit(this,AppLanguage.text(R.string.pb_explorer_edit_folder_title),
@@ -659,14 +685,23 @@ public final class ExplorerActivity extends BranchActivity {
         labels.add(entry.directory?AppLanguage.text(R.string.pb_explorer_rename_folder):AppLanguage.text(R.string.pb_explorer_rename_file));
         choices.add(()->AlbumPresentation.edit(this,entry.directory?AppLanguage.text(R.string.pb_explorer_rename_folder):AppLanguage.text(R.string.pb_explorer_rename_file),entry.name,true,
                 value->{if(!entry.name.equals(value))mutation.submit(key,entry,value,false);}));
+        addDeleteAction(entry,labels,choices);
+        labels.add(AppLanguage.text(R.string.pb_explorer_file_details));choices.add(()->fileDetails(entry));
+        AlbumPresentation.actions(this,shown,labels,choices);
+    }
+
+    private void addDeleteAction(Entry entry,List<String> labels,List<Runnable> choices){
         labels.add(AppLanguage.text(R.string.pb_action_delete));
         choices.add(()->{
+            if(pendingId!=null || mutation.busy() || deletionTargets(entry))return;
             if(!entry.directory && MediaAlbumSource.isMedia(key) && android.os.Build.VERSION.SDK_INT>=29)
                 mutation.prepareDelete(key,entry);
             else showDeleteConfirmation(entry);
         });
-        labels.add(AppLanguage.text(R.string.pb_explorer_file_details));choices.add(()->fileDetails(entry));
-        AlbumPresentation.actions(this,shown,labels,choices);
+    }
+
+    private boolean deletionTargets(Entry entry){
+        return ExplorerRows.sameEntry(entry,mutation.deleting()) || ExplorerRows.containsEntry(deletedFromWindow,entry);
     }
 
     private void showDeleteConfirmation(Entry entry){
@@ -674,12 +709,16 @@ public final class ExplorerActivity extends BranchActivity {
                 .setTitle(AppLanguage.text(entry.directory?R.string.pb_explorer_delete_folder_title:entry.isImage()?R.string.pb_explorer_delete_image_title:entry.isVideo()?R.string.pb_explorer_delete_video_title:R.string.pb_explorer_delete_file_title))
                 .setMessage(AppLanguage.text(entry.directory?R.string.pb_explorer_delete_folder_body:R.string.pb_explorer_delete_file_body,entry.name))
                 .setNegativeButton(AppLanguage.text(R.string.pb_action_cancel),null).setPositiveButton(AppLanguage.text(R.string.pb_action_confirm_delete),(d,w)->{
+                    if(pendingId!=null || mutation.busy() || deletionTargets(entry))return;
                     if(!entry.directory && MediaAlbumSource.isMedia(key) && android.os.Build.VERSION.SDK_INT<29
                             && checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
                             !=android.content.pm.PackageManager.PERMISSION_GRANTED){
                         pendingId=entry.id;pendingName=null;
                         requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE},DELETE_PERMISSION);
-                    }else mutation.submit(key,entry,null,false);
+                    }else{
+                        mutation.submit(key,entry,null,false);
+                        showPendingDelete();
+                    }
                 }));
     }
 
@@ -710,8 +749,86 @@ public final class ExplorerActivity extends BranchActivity {
         details.append(AppLanguage.text(R.string.pb_explorer_detail_line,name,value));
     }
 
+    private void addDeleteFeedback(FrameLayout root,GlassPane.Scene scene){
+        deleteFeedback=new GlassPane(this,14,GlassPane.Layer.MEDIA_CHROME);
+        deleteFeedback.setOrientation(LinearLayout.HORIZONTAL);
+        deleteFeedback.setGravity(Gravity.CENTER_VERTICAL);
+        deleteFeedback.setPaddingRelative(space(14),space(8),space(14),space(8));
+        deleteFeedback.setElevation(dp(4));
+        deleteFeedback.backdrop(scene);
+        deleteFeedback.setVisibility(View.GONE);
+        deleteProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleSmall);
+        deleteProgress.setId(R.id.pb_explorer_delete_progress);
+        deleteProgress.setIndeterminateTintList(ColorStateList.valueOf(ink(R.color.pb_accent)));
+        deleteProgress.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        deleteProgress.setVisibility(View.GONE);
+        LinearLayout.LayoutParams spinner=new LinearLayout.LayoutParams(dp(18),dp(18));
+        spinner.setMarginEnd(space(8));
+        deleteFeedback.addView(deleteProgress,spinner);
+        deleteMessage=text(14,R.color.pb_text);
+        deleteMessage.setId(R.id.pb_explorer_delete_feedback);
+        deleteMessage.setSingleLine(false);
+        deleteMessage.setMaxLines(2);
+        deleteMessage.setMaxWidth(dp(360));
+        deleteMessage.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        deleteFeedback.addView(deleteMessage,-2,-2);
+        FrameLayout.LayoutParams position=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+        position.setMargins(space(12),0,space(12),space(12));
+        root.addView(deleteFeedback,position);
+    }
+
+    private void showPendingDelete(){
+        Entry target=mutation.deleting();
+        adapter.showDeletion(target,deletedFromWindow);
+        if(target!=null)showDeleteFeedback(target,true);
+    }
+
+    private void showDeleteFeedback(Entry entry,boolean underway){
+        String name=presentation.title(key,entry.id,entry.name);
+        showDeleteFeedback(AppLanguage.text(underway?R.string.pb_explorer_deleting_item:R.string.pb_explorer_deleted_item,name),underway);
+    }
+
+    private void showDeleteFeedback(String message,boolean underway){
+        deleteFeedback.removeCallbacks(hideDeleteFeedback);
+        deleteProgress.setVisibility(underway?View.VISIBLE:View.GONE);
+        deleteFeedback.setVisibility(View.VISIBLE);
+        deleteMessage.setText(message);
+        if(!underway)deleteFeedback.postDelayed(hideDeleteFeedback,DELETE_FEEDBACK_MS);
+    }
+
+    private void deleteCommitted(Entry entry){
+        remember();
+        deletedFromWindow.add(entry);
+        adapter.showDeletion(null,deletedFromWindow);
+        showDeleteFeedback(entry,false);
+        if(entry.directory)for(int depth=1;depth<trail.size();depth++)if(entry.id.equals(trail.get(depth).id)){
+            jumpTo(depth-1);
+            return;
+        }
+        // A query started before the commit could put the deleted entry back on screen.
+        cancelDirectoryRead();
+        rows.pauseReads();
+        files.removeCallbacks(read);
+        readPosted=false;loading=false;readAgain=false;
+        Catalog.State state=catalog.state(key);
+        if(state!=null){lastRevision=state.revision;readingCaptureTimes=state.capturePending;}
+        adapter.refreshFolderPreviews();
+        chrome();
+        readDirectory();
+    }
+
     private void mutationFinished(ExplorerMutation.Result result){
         if(isDestroyed() || isFinishing())return;
+        if(result.deleted()!=null){
+            deleteCommitted(result.deleted());
+            return;
+        }
+        adapter.showDeletion(null,deletedFromWindow);
+        if(deleteProgress.getVisibility()==View.VISIBLE && result.error()!=null){
+            showDeleteFeedback(AppLanguage.error(result.error(),R.string.pb_error_file_operation),false);
+            readDirectory();
+            return;
+        }
         if(result.unconfirmedDelete()!=null){
             showDeleteConfirmation(result.unconfirmedDelete());
             return;

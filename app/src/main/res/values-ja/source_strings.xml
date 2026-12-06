@@ -6,6 +6,7 @@
     <string name="pb_source_item_gone">このアイテムはインデックス化されなくなりました。</string>
     <string name="pb_source_photo_gone">この画像はインデックスに登録されていません。</string>
     <string name="pb_source_index_update">ローカルインデックスを更新できませんでした。</string>
+    <string name="pb_source_delete_index_pending">ストレージから削除しました。一覧のインデックスを再確認する必要があります。</string>
     <string name="pb_source_vault_key_missing">接続キーが使用できません。資格情報を再度入力します。</string>
     <string name="pb_source_vault_random">システム キー サービスが無効なデータを返しました。</string>
     <string name="pb_source_vault_save">システム キー サービスは接続の詳細を保存できませんでした。</string>
