@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/fr/"><img src="docs/media/l10n/fr/banner.webp?v=2.12.3" width="1200" alt="Bannière de PicBranch 2.12.3 avec le parcours des dossiers et la visionneuse de photos"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/fr/"><img src="docs/media/l10n/fr/banner.webp?v=2.12.3-atlas11" width="1200" alt="Bannière de PicBranch 2.12.3 avec le parcours des dossiers et la visionneuse de photos"></a>
 </p>
 
 <p align="center">
@@ -22,35 +22,36 @@
 ## 🧭 Parcourir les sous-dossiers
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.12.3"><img src="docs/media/earth-atlas-tree.webp?v=2.12.3" width="620" alt="Arborescence d’Earth Atlas avec neuf photos dans Lakes, Dunes, Mountains et From Orbit. Le dossier Glaciers se trouve dans Mountains."></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.12.3-atlas11"><img src="docs/media/earth-atlas-tree.webp?v=2.12.3-atlas11" width="620" alt="Arborescence d’Earth Atlas avec 11 photos réparties dans quatre dossiers principaux. Dans 01 Lakes, Wetlands contient Channels. Le dossier Glaciers est dans 03 Mountains."></a>
 </p>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/folders.webp?v=2.12.3"><img src="docs/media/l10n/fr/folders.webp?v=2.12.3" width="31%" alt="Vue par dossier à la racine d’Earth Atlas, avec quatre sous-dossiers"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/explorer.webp?v=2.12.3"><img src="docs/media/l10n/fr/explorer.webp?v=2.12.3" width="31%" alt="Parcours depuis la racine d’Earth Atlas, avec neuf photos et leurs dossiers d’origine"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/subtree.webp?v=2.12.3"><img src="docs/media/l10n/fr/subtree.webp?v=2.12.3" width="31%" alt="Parcours de 03 Mountains, avec trois photos dont celles de Glaciers"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/folders.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/fr/folders.webp?v=2.12.3-atlas11" width="31%" alt="Vue par dossier à la racine d’Earth Atlas, avec quatre sous-dossiers"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/explorer.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/fr/explorer.webp?v=2.12.3-atlas11" width="31%" alt="Parcours depuis la racine d’Earth Atlas, avec 11 photos et leurs dossiers d’origine"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/subtree.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/fr/subtree.webp?v=2.12.3-atlas11" width="31%" alt="Parcours de 01 Lakes, avec quatre photos dont celles de Wetlands et de son sous-dossier Channels"></a>
 </p>
 
-<p align="center">Dossiers · Racine (9) · Montagnes (3)</p>
+<p align="center">Dossiers · Racine (11) · 01 Lakes et sous-dossiers (4)</p>
 
-Ajoutez Earth Atlas avec le bouton + des Albums personnalisés, puis triez par nom dans l’ordre croissant. Touchez les photos superposées à côté de Retour pour parcourir le dossier ouvert et tous ses sous-dossiers. Touchez le dossier en surbrillance pour revenir à la vue par dossier.
+Ajoutez Earth Atlas avec le bouton + des Albums personnalisés, puis triez par nom dans l’ordre croissant. Touchez les photos superposées à côté de Retour pour parcourir le dossier ouvert et tous ses sous-dossiers. Depuis `01 Lakes`, le parcours affiche deux photos du dossier, une de `Wetlands` et une de son sous-dossier `Channels`. Touchez le dossier en surbrillance pour revenir à la vue par dossier.
 
 - Entre dossiers de même niveau, passez du lac Baïkal dans `01 Lakes` aux dunes du Namib dans `02 Dunes`.
 - Pour atteindre le sous-dossier, passez de l’Himalaya dans `03 Mountains` au glacier Malaspina dans `Glaciers`.
+- Dans le parcours de l’album entier, passez de `10 Lena Delta` dans `Wetlands` à `11 Sundarbans` dans `01 Lakes/Wetlands/Channels` (11/11).
 
 <a name="device-preview"></a>
 
 ## 📱 Captures d’écran sur téléphone
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/library.webp?v=2.12.3"><img src="docs/media/l10n/fr/library.webp?v=2.12.3" width="30%" alt="Écran des albums personnalisés"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader.webp?v=2.12.3"><img src="docs/media/l10n/fr/reader.webp?v=2.12.3" width="30%" alt="Visionneuse immersive montrant le chemin du fichier et le numéro de page"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/settings.webp?v=2.12.3"><img src="docs/media/l10n/fr/settings.webp?v=2.12.3" width="30%" alt="Réglages de la vue détaillée de l’explorateur, avec densité de liste et aperçu"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/library.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/fr/library.webp?v=2.12.3-atlas11" width="30%" alt="Écran des albums personnalisés"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/fr/reader.webp?v=2.12.3-atlas11" width="30%" alt="Visionneuse immersive avec le chemin 01 Lakes/Wetlands/Channels/11 Sundarbans.webp et la position 11 sur 11"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/settings.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/fr/settings.webp?v=2.12.3-atlas11" width="30%" alt="Réglages de la vue détaillée de l’explorateur, avec densité de liste et aperçu"></a>
 </p>
 
 <p align="center">Albums personnalisés · Visionneuse · Paramètres</p>
 
-PicBranch 2.12.3 sur un Redmi K80 Pro en thème clair. Ouvrez une capture pour la voir à sa résolution d’origine (1440 × 3200). [Dossiers et crédits de l’album de démonstration](docs/demo-album.md) · [Capture du mode Détails](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/explorer-details.webp?v=2.12.3)
+PicBranch 2.12.3 sur un Redmi K80 Pro en thème clair. Ouvrez une capture pour la voir à sa résolution d’origine (1440 × 3200). [Dossiers et crédits de l’album de démonstration](docs/demo-album.md) · [Capture du mode Détails](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/explorer-details.webp?v=2.12.3-atlas11)
 
 ## 🗂️ Albums et sources
 

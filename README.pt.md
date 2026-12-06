@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/pt/"><img src="docs/media/l10n/pt/banner.webp?v=2.12.3" width="1200" alt="Banner do PicBranch 2.12.3 com o percurso por subpastas e o visualizador de fotos"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/pt/"><img src="docs/media/l10n/pt/banner.webp?v=2.12.3-atlas11" width="1200" alt="Banner do PicBranch 2.12.3 com o percurso por subpastas e o visualizador de fotos"></a>
 </p>
 
 <p align="center">
@@ -25,35 +25,36 @@
 ## 🧭 Percorra o álbum Earth Atlas
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.12.3"><img src="docs/media/earth-atlas-tree.webp?v=2.12.3" width="620" alt="Árvore de pastas do Earth Atlas com nove fotos em Lakes, Dunes, Mountains e From Orbit. Glaciers fica dentro de Mountains."></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.12.3-atlas11"><img src="docs/media/earth-atlas-tree.webp?v=2.12.3-atlas11" width="620" alt="Árvore de pastas do Earth Atlas com 11 fotos em quatro pastas principais. Channels fica dentro de Wetlands, em 01 Lakes. Glaciers fica dentro de 03 Mountains."></a>
 </p>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/folders.webp?v=2.12.3"><img src="docs/media/l10n/pt/folders.webp?v=2.12.3" width="31%" alt="Visualização por pastas na raiz de Earth Atlas com quatro subpastas"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/explorer.webp?v=2.12.3"><img src="docs/media/l10n/pt/explorer.webp?v=2.12.3" width="31%" alt="Percurso pela raiz de Earth Atlas com nove fotos e suas pastas de origem"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/subtree.webp?v=2.12.3"><img src="docs/media/l10n/pt/subtree.webp?v=2.12.3" width="31%" alt="Percurso de 03 Mountains com três fotos, incluindo as de Glaciers"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/folders.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/pt/folders.webp?v=2.12.3-atlas11" width="31%" alt="Visualização por pastas na raiz de Earth Atlas com quatro subpastas"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/explorer.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/pt/explorer.webp?v=2.12.3-atlas11" width="31%" alt="Percurso pela raiz de Earth Atlas com 11 fotos e suas pastas de origem"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/subtree.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/pt/subtree.webp?v=2.12.3-atlas11" width="31%" alt="Percurso por 01 Lakes com quatro fotos, incluindo as de Wetlands e da subpasta Channels"></a>
 </p>
 
-<p align="center">Pastas · Raiz (9) · Montanhas (3)</p>
+<p align="center">Pastas · Raiz (11) · 01 Lakes e subpastas (4)</p>
 
-Adicione Earth Atlas pelo botão + em Álbuns personalizados e ordene por nome em ordem crescente. Toque no ícone de fotos sobrepostas ao lado de Voltar para percorrer a pasta atual e suas subpastas. Toque na pasta destacada para voltar à visualização por pastas.
+Adicione Earth Atlas pelo botão + em Álbuns personalizados e ordene por nome em ordem crescente. Toque no ícone de fotos sobrepostas ao lado de Voltar para percorrer a pasta atual e suas subpastas. Em `01 Lakes`, aparecem duas fotos da própria pasta, uma de `Wetlands` e outra da subpasta `Channels`. Toque na pasta destacada para voltar à visualização por pastas.
 
 - Entre pastas do mesmo nível, passe do lago Baikal em `01 Lakes` para as dunas do Namibe em `02 Dunes`.
 - Para descer um nível, passe do Himalaia em `03 Mountains` para a geleira Malaspina em `Glaciers`.
+- Ao percorrer o álbum inteiro, passe de `10 Lena Delta` em `Wetlands` para `11 Sundarbans` em `01 Lakes/Wetlands/Channels` (11/11).
 
 <a name="capturas-de-tela"></a>
 
 ## 📱 Capturas de tela em português
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/library.webp?v=2.12.3"><img src="docs/media/l10n/pt/library.webp?v=2.12.3" width="30%" alt="Tela de álbuns personalizados"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader.webp?v=2.12.3"><img src="docs/media/l10n/pt/reader.webp?v=2.12.3" width="30%" alt="Visualizador imersivo com o caminho do arquivo e o número da página"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/settings.webp?v=2.12.3"><img src="docs/media/l10n/pt/settings.webp?v=2.12.3" width="30%" alt="Ajustes da vista detalhada do explorador, com densidade da lista e prévia"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/library.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/pt/library.webp?v=2.12.3-atlas11" width="30%" alt="Tela de álbuns personalizados"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/pt/reader.webp?v=2.12.3-atlas11" width="30%" alt="Visualizador imersivo com o caminho 01 Lakes/Wetlands/Channels/11 Sundarbans.webp e a posição 11 de 11"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/settings.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/pt/settings.webp?v=2.12.3-atlas11" width="30%" alt="Ajustes da vista detalhada do explorador, com densidade da lista e prévia"></a>
 </p>
 
 <p align="center">Álbuns personalizados · Visualizador · Configurações</p>
 
-PicBranch 2.12.3 em um Redmi K80 Pro com tema claro. Toque em uma captura para abrir o original (1440 × 3200). [Pastas e créditos do álbum de exemplo](docs/demo-album.md) · [Captura da visualização Detalhes](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/explorer-details.webp?v=2.12.3)
+PicBranch 2.12.3 em um Redmi K80 Pro com tema claro. Toque em uma captura para abrir o original (1440 × 3200). [Pastas e créditos do álbum de exemplo](docs/demo-album.md) · [Captura da visualização Detalhes](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/explorer-details.webp?v=2.12.3-atlas11)
 
 <a name="browsing-settings"></a>
 

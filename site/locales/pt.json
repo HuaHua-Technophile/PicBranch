@@ -23,12 +23,12 @@
   "resume_title": "Continue de onde parou",
   "resume_body": "Passe uma foto por vez ou deslize continuamente na horizontal ou na vertical. Pressione e segure um álbum para continuar de onde parou.",
   "demo_label": "Estrutura do álbum de exemplo",
-  "directory_alt": "Árvore de pastas do Earth Atlas com nove fotos em Lakes, Dunes, Mountains e From Orbit. Glaciers fica dentro de Mountains.",
+  "directory_alt": "Árvore de pastas do Earth Atlas com 11 fotos em quatro pastas principais. Em 01 Lakes, Wetlands contém Channels. Glaciers fica dentro de 03 Mountains.",
   "directory_open": "Ampliar o diagrama",
   "demo_result_title": "Explorar o álbum inteiro",
-  "demo_result": "4 pastas no mesmo nível, 1 subpasta e 9 fotos",
+  "demo_result": "4 pastas principais, 3 subpastas e 11 fotos",
   "traversal_title": "Um álbum, três formas de navegar",
-  "traversal_intro": "Toque no ícone de fotos sobrepostas na raiz do Earth Atlas para ver o álbum inteiro. Para ver só montanhas e geleiras, abra 03 Mountains e toque no mesmo ícone.",
+  "traversal_intro": "Toque no ícone de fotos sobrepostas na raiz do Earth Atlas para ver o álbum inteiro. Para navegar pelo ramo dos lagos, abra 01 Lakes e toque no mesmo ícone.",
   "capture_info": "Capturas de um Redmi K80 Pro · PicBranch {version} · Abra qualquer captura em tamanho original",
   "screens_title": "Álbuns, visualizador e configurações",
   "screens_intro": "Abra uma foto em um álbum personalizado. Escolha separadamente os campos e a ordem deles na visualização de miniaturas e na lista detalhada.",
@@ -39,14 +39,14 @@
       "Pasta raiz de Earth Atlas no explorador em português, com pastas de lagos, dunas, montanhas e imagens em órbita."
     ],
     "explorer": [
-      "Raiz · As 9 fotos",
-      "Veja as nove fotos do álbum juntas, cada uma com a pasta de origem.",
-      "Explorador em português com as nove fotos do Earth Atlas e suas pastas de origem."
+      "Raiz · As 11 fotos",
+      "Veja juntas as 11 fotos do álbum, cada uma com a pasta de origem.",
+      "Explorador em português com as 11 fotos do Earth Atlas e suas pastas de origem."
     ],
     "subtree": [
-      "Montanhas · 3 fotos",
-      "Veja uma foto de 03 Mountains e duas fotos de geleiras da subpasta Glaciers.",
-      "Explorador em português com uma foto do Himalaia e duas fotos de geleiras da pasta Mountains e da subpasta."
+      "Lagos · 4 fotos",
+      "Duas fotos de 01 Lakes, uma de Wetlands e uma da subpasta Channels.",
+      "Explorador em português com quatro fotos de 01 Lakes, Wetlands e Channels."
     ],
     "library": [
       "Álbuns personalizados",
@@ -55,8 +55,8 @@
     ],
     "reader": [
       "Visualizador de fotos",
-      "Veja a pasta de origem e a posição da foto no álbum enquanto navega.",
-      "Visualizador em português com a geleira Malaspina de 03 Mountains/Glaciers na posição 6 de 9."
+      "Abra Sundarbans no álbum inteiro para ver o caminho de origem e a posição da foto.",
+      "Visualizador em português com 11 Sundarbans.webp, de 01 Lakes/Wetlands/Channels, na posição 11 de 11."
     ],
     "settings": [
       "Configurações de exibição do explorador",

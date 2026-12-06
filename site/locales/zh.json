@@ -23,12 +23,12 @@
   "resume_title": "接着上次的进度看",
   "resume_body": "切换单张翻页、横向或纵向连续浏览。有记录时，长按画册可继续上次阅读。",
   "demo_label": "演示画册结构",
-  "directory_alt": "Earth Atlas 的九张照片按湖泊、沙丘、山脉和轨道观测分组。冰川目录位于山脉目录下。",
+  "directory_alt": "Earth Atlas 根目录下的四个文件夹共含 11 张照片。01 Lakes 下依次嵌套 Wetlands 和 Channels，03 Mountains 下另有 Glaciers。",
   "directory_open": "放大目录图",
   "demo_result_title": "遍历整个画册",
-  "demo_result": "4 个同层目录，1 个下级目录，9 张样片",
+  "demo_result": "根目录下 4 个文件夹，另有 3 个嵌套文件夹，共 11 张样片",
   "traversal_title": "同一画册，三种浏览范围",
-  "traversal_intro": "在 Earth Atlas 根目录点叠图图标，即可遍历整册照片。要只看山脉与冰川，先进入 03 Mountains 再点同一个图标。",
+  "traversal_intro": "在 Earth Atlas 根目录点叠图图标即可遍历全册。也可先进入 01 Lakes，再点同一个图标，把范围缩小到湖泊和它的下级目录。",
   "capture_info": "红米 K80 Pro 实拍 · 图枝 {version} · 点击截图查看原尺寸",
   "screens_title": "相册、看图与设置",
   "screens_intro": "从自定义相册进入图片查看器。可分别设置缩略图和详细信息视图的字段及顺序。",
@@ -39,14 +39,14 @@
       "简体中文资源管理器的 Earth Atlas 根目录显示湖泊、沙丘、山脉和轨道观测四个文件夹。"
     ],
     "explorer": [
-      "整册 · 9 张",
-      "从根目录遍历，九张照片都标有来源目录。",
-      "简体中文根目录遍历界面显示 Earth Atlas 的九张照片及各自的来源目录。"
+      "整册 · 11 张",
+      "从根目录遍历，11 张照片都标有来源目录。",
+      "简体中文资源管理器在同一视图中显示 Earth Atlas 的 11 张照片及来源目录。"
     ],
     "subtree": [
-      "山脉 · 3 张",
-      "只看 03 Mountains 和下级 Glaciers 的三张照片。",
-      "简体中文山脉子树遍历界面显示一张喜马拉雅照片和两张冰川照片。"
+      "湖泊 · 4 张",
+      "01 Lakes 里有两张，Wetlands 和它的子目录 Channels 各有一张。",
+      "简体中文资源管理器显示湖泊子树的四张照片，分别来自 01 Lakes、Wetlands 和 Channels。"
     ],
     "library": [
       "自定义相册",
@@ -55,8 +55,8 @@
     ],
     "reader": [
       "图片查看器",
-      "看图时可查看当前照片的来源和在整册中的位置。",
-      "简体中文图片查看器显示马拉斯皮纳冰川，来源为 03 Mountains/Glaciers，进度为 6/9。"
+      "从整册遍历打开 Sundarbans，查看它的来源路径和整册位置。",
+      "简体中文图片查看器显示 01 Lakes/Wetlands/Channels 中的 11 Sundarbans.webp，进度为 11/11。"
     ],
     "settings": [
       "资源管理器的显示设置",

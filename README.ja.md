@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/ja/"><img src="docs/media/l10n/ja/banner.webp?v=2.12.3" width="1200" alt="PicBranch 2.12.3 のバナー。フォルダーをまとめて閲覧する画面と写真ビューアー"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/ja/"><img src="docs/media/l10n/ja/banner.webp?v=2.12.3-atlas11" width="1200" alt="PicBranch 2.12.3 のバナー。フォルダーをまとめて閲覧する画面と写真ビューアー"></a>
 </p>
 
 <p align="center">
@@ -22,35 +22,36 @@
 ## 🧭 サブフォルダーもまとめて閲覧
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.12.3"><img src="docs/media/earth-atlas-tree.webp?v=2.12.3" width="620" alt="Earth Atlas のフォルダー構成。Lakes、Dunes、Mountains、From Orbit に写真が合計9枚あり、Glaciers は Mountains の中です。"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.12.3-atlas11"><img src="docs/media/earth-atlas-tree.webp?v=2.12.3-atlas11" width="620" alt="Earth Atlas のフォルダー構成。4 つの最上位フォルダーに写真が計 11 枚あります。01 Lakes の Wetlands の中に Channels があり、03 Mountains の中に Glaciers があります。"></a>
 </p>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/folders.webp?v=2.12.3"><img src="docs/media/l10n/ja/folders.webp?v=2.12.3" width="31%" alt="Earth Atlas のルートをフォルダー別で表示した画面。4 つのサブフォルダーが並ぶ"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer.webp?v=2.12.3"><img src="docs/media/l10n/ja/explorer.webp?v=2.12.3" width="31%" alt="Earth Atlas のルートから再帰的に表示した 9 枚の写真。元のフォルダー名付き"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/subtree.webp?v=2.12.3"><img src="docs/media/l10n/ja/subtree.webp?v=2.12.3" width="31%" alt="03 Mountains から再帰的に表示した 3 枚の写真。Glaciers を含む"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/folders.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/ja/folders.webp?v=2.12.3-atlas11" width="31%" alt="Earth Atlas のルートをフォルダー別で表示した画面。4 つのサブフォルダーが並ぶ"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/ja/explorer.webp?v=2.12.3-atlas11" width="31%" alt="Earth Atlas のルートから再帰的に表示した 11 枚の写真。元のフォルダー名付き"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/subtree.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/ja/subtree.webp?v=2.12.3-atlas11" width="31%" alt="01 Lakes から再帰的に表示した 4 枚の写真。Wetlands と、その中の Channels の写真を含む"></a>
 </p>
 
-<p align="center">フォルダー別 · ルート（9枚） · 山脈（3枚）</p>
+<p align="center">フォルダー別 · ルート（11 枚） · 01 Lakes 配下（4 枚）</p>
 
-カスタムアルバムの「＋」から Earth Atlas を追加し、名前の昇順で並べます。戻るボタンの隣にある画像が重なったアイコンをタップすると、現在のフォルダーとその配下の写真をまとめて閲覧できます。強調表示されたフォルダーアイコンをタップすると、フォルダー別表示に戻ります。
+カスタムアルバムの「＋」から Earth Atlas を追加し、名前の昇順で並べます。戻るボタンの隣にある画像が重なったアイコンをタップすると、現在のフォルダーとその配下の写真をまとめて閲覧できます。`01 Lakes` から閲覧すると、その直下の 2 枚と、`Wetlands` とその中の `Channels` にある各 1 枚が表示されます。強調表示されたフォルダーアイコンをタップすると、フォルダー別表示に戻ります。
 
 - 同じ階層では、`01 Lakes` のバイカル湖から `02 Dunes` のナミブ砂丘へ。
 - 異なる階層では、`03 Mountains` のヒマラヤから `Glaciers` のマラスピナ氷河へ。
+- アルバム全体を閲覧すると、`Wetlands` の `10 Lena Delta` の次に `01 Lakes/Wetlands/Channels` の `11 Sundarbans`（11/11）が表示されます。
 
 <a name="device-preview"></a>
 
 ## 📱 実機スクリーンショット
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/library.webp?v=2.12.3"><img src="docs/media/l10n/ja/library.webp?v=2.12.3" width="30%" alt="カスタムアルバム画面"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader.webp?v=2.12.3"><img src="docs/media/l10n/ja/reader.webp?v=2.12.3" width="30%" alt="元のファイルパスとページ番号を表示した没入ビューアー"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/settings.webp?v=2.12.3"><img src="docs/media/l10n/ja/settings.webp?v=2.12.3" width="30%" alt="ファイルブラウザーの詳細表示設定。リストの間隔とプレビューを表示"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/library.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/ja/library.webp?v=2.12.3-atlas11" width="30%" alt="カスタムアルバム画面"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/ja/reader.webp?v=2.12.3-atlas11" width="30%" alt="01 Lakes/Wetlands/Channels/11 Sundarbans.webp のパスと 11/11 を表示した没入ビューアー"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/settings.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/ja/settings.webp?v=2.12.3-atlas11" width="30%" alt="ファイルブラウザーの詳細表示設定。リストの間隔とプレビューを表示"></a>
 </p>
 
 <p align="center">カスタムアルバム · ビューアー · 設定</p>
 
-Redmi K80 Pro で PicBranch 2.12.3 をライトテーマにして撮影。画像を開くと原寸（1440 × 3200）で確認できます。[サンプルアルバムの構成と画像の出典](docs/demo-album.md) · [詳細リストの実機画面](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer-details.webp?v=2.12.3)
+Redmi K80 Pro で PicBranch 2.12.3 をライトテーマにして撮影。画像を開くと原寸（1440 × 3200）で確認できます。[サンプルアルバムの構成と画像の出典](docs/demo-album.md) · [詳細リストの実機画面](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer-details.webp?v=2.12.3-atlas11)
 
 ## 🗂️ アルバムと写真の保存先
 

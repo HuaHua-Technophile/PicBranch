@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/"><img src="docs/media/l10n/zh/banner.webp?v=2.12.3" width="1200" alt="图枝 PicBranch 2.12.3 横幅，展示目录遍历和看图界面"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/"><img src="docs/media/l10n/zh/banner.webp?v=2.12.3-atlas11" width="1200" alt="图枝 PicBranch 2.12.3 横幅，展示目录遍历和看图界面"></a>
 </p>
 
 <p align="center">
@@ -25,21 +25,22 @@
 ## 🧭 跨文件夹看图 <a name="从相册到下一张"></a>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.12.3"><img src="docs/media/earth-atlas-tree.webp?v=2.12.3" width="620" alt="Earth Atlas 的九张照片分布在 Lakes、Dunes、Mountains 和 From Orbit 四个目录。Glaciers 位于 Mountains 内。"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.12.3-atlas11"><img src="docs/media/earth-atlas-tree.webp?v=2.12.3-atlas11" width="620" alt="Earth Atlas 共有十一张照片和四个一级目录。01 Lakes 下有 Wetlands，Wetlands 下还有 Channels。Glaciers 位于 03 Mountains 内。"></a>
 </p>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/folders.webp?v=2.12.3"><img src="docs/media/l10n/zh/folders.webp?v=2.12.3" width="31%" alt="按文件夹查看 Earth Atlas 根目录，显示四个子文件夹"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/explorer.webp?v=2.12.3"><img src="docs/media/l10n/zh/explorer.webp?v=2.12.3" width="31%" alt="从 Earth Atlas 根目录遍历九张照片，每张标有来源目录"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/subtree.webp?v=2.12.3"><img src="docs/media/l10n/zh/subtree.webp?v=2.12.3" width="31%" alt="从 03 Mountains 遍历三张照片，包含 Glaciers 子目录"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/folders.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/zh/folders.webp?v=2.12.3-atlas11" width="31%" alt="按文件夹查看 Earth Atlas 根目录，显示四个子文件夹"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/explorer.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/zh/explorer.webp?v=2.12.3-atlas11" width="31%" alt="从 Earth Atlas 根目录遍历十一张照片，每张标有来源目录"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/subtree.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/zh/subtree.webp?v=2.12.3-atlas11" width="31%" alt="从 01 Lakes 遍历四张照片，包含 Wetlands 和更深一层的 Channels"></a>
 </p>
 
-<p align="center">按文件夹 · 根遍历 9 张 · 子树遍历 3 张</p>
+<p align="center">按文件夹 · 整册遍历 11 张 · 01 Lakes 子树 4 张</p>
 
-从「自定义相册」添加 Earth Atlas，按名称升序排列。点返回按钮旁的叠图图标，即可遍历当前文件夹和所有子文件夹。点高亮的文件夹图标可切回按目录查看。
+从「自定义相册」添加 Earth Atlas，按名称升序排列。点返回按钮旁的叠图图标，即可遍历当前文件夹和所有子文件夹。在 `01 Lakes` 中遍历可看当前目录的两张，以及 `Wetlands` 与其子目录 `Channels` 中各一张。点高亮的文件夹图标可切回按目录查看。
 
 - 同层翻页可从 `01 Lakes` 的贝加尔湖翻到 `02 Dunes` 的纳米布沙丘。
 - 跨层翻页可从 `03 Mountains` 的喜马拉雅翻到 `Glaciers` 里的马拉斯皮纳冰川。
+- 整册遍历时，从 `Wetlands` 的 `10 Lena Delta` 翻一张，即可看到 `01 Lakes/Wetlands/Channels` 里的 `11 Sundarbans`（11/11）。
 
 <a name="android-实机截图"></a>
 <a name="-android-实机截图"></a>
@@ -47,14 +48,14 @@
 ## 📱 实机截图 <a name="实机截图"></a>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/library.webp?v=2.12.3"><img src="docs/media/l10n/zh/library.webp?v=2.12.3" width="30%" alt="自定义相册页面"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader.webp?v=2.12.3"><img src="docs/media/l10n/zh/reader.webp?v=2.12.3" width="30%" alt="沉浸看图显示照片的文件路径和页码"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/settings.webp?v=2.12.3"><img src="docs/media/l10n/zh/settings.webp?v=2.12.3" width="30%" alt="二级资源管理器的详细信息设置，显示列表密度和实时预览"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/library.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/zh/library.webp?v=2.12.3-atlas11" width="30%" alt="自定义相册页面"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/zh/reader.webp?v=2.12.3-atlas11" width="30%" alt="沉浸看图显示 01 Lakes/Wetlands/Channels/11 Sundarbans.webp，页码 11/11"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/settings.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/zh/settings.webp?v=2.12.3-atlas11" width="30%" alt="二级资源管理器的详细信息设置，显示列表密度和实时预览"></a>
 </p>
 
 <p align="center">自定义相册 · 看图 · 设置</p>
 
-图枝 2.12.3 红米 K80 Pro 浅色实拍。点图打开原图（1440 × 3200）。 [样片目录和出处](docs/demo-album.md) · [详细信息列表实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/explorer-details.webp?v=2.12.3)
+图枝 2.12.3 红米 K80 Pro 浅色实拍。点图打开原图（1440 × 3200）。 [样片目录和出处](docs/demo-album.md) · [详细信息列表实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/explorer-details.webp?v=2.12.3-atlas11)
 
 <a name="从画册到下一张"></a>
 

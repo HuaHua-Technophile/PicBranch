@@ -10,13 +10,13 @@
 
 ## 用 Earth Atlas 试三种浏览路径
 
-「Earth Atlas」共有九张图片。先从「自定义相册」添加目录，再在资源管理器的排序中选择「名称」升序，即可重现以下顺序。有自己的图片时，可用同样的方法浏览。 [样片目录与出处](demo-album.md)
+「Earth Atlas」共有十一张图片。先从「自定义相册」添加目录，再在资源管理器的排序中选择「名称」升序，即可重现以下顺序。有自己的图片时，可用同样的方法浏览。 [样片目录与出处](demo-album.md)
 
 | 想看的范围 | 怎么操作 | 实机截图 |
 | --- | --- | --- |
-| 当前文件夹及其子文件夹 | 在画册根目录点返回按钮旁的叠图图标，查看全部九张。在 `03 Mountains` 点同一图标，只浏览山脉目录和它的 `Glaciers` 子目录。 | [按文件夹](media/l10n/zh/folders.webp) · [遍历整册](media/l10n/zh/explorer.webp) · [遍历山脉目录](media/l10n/zh/subtree.webp) |
-| 同层不同文件夹 | 在根目录的遍历视图打开 `01 Lakes` 的贝加尔湖，翻到下一张 `02 Dunes` 的纳米布沙丘。 | [遍历结果中的来源目录](media/l10n/zh/explorer.webp) |
-| 跨不同层级 | 在 `03 Mountains` 的遍历视图打开喜马拉雅，翻到下一张 `Glaciers` 内的马拉斯皮纳冰川。 | [看图页中的来源路径](media/l10n/zh/reader.webp) |
+| 当前文件夹及其子文件夹 | 在画册根目录点返回按钮旁的叠图图标，查看全部十一张。在 `01 Lakes` 点同一图标，可浏览当前目录的两张，以及 `Wetlands` 和它里面的 `Channels` 各一张。 | [按文件夹](media/l10n/zh/folders.webp?v=2.12.3-atlas11) · [遍历整册](media/l10n/zh/explorer.webp?v=2.12.3-atlas11) · [遍历湖泊目录](media/l10n/zh/subtree.webp?v=2.12.3-atlas11) |
+| 同层不同文件夹 | 在根目录的遍历视图打开 `01 Lakes` 的贝加尔湖，翻到下一张 `02 Dunes` 的纳米布沙丘。 | [遍历结果中的来源目录](media/l10n/zh/explorer.webp?v=2.12.3-atlas11) |
+| 跨不同层级 | 在 `03 Mountains` 的遍历视图打开喜马拉雅，翻到下一张 `Glaciers` 内的马拉斯皮纳冰川。整册遍历时，也可从 `10 Lena Delta` 翻到 `01 Lakes/Wetlands/Channels/11 Sundarbans.webp`（11/11）。 | [看图页中的来源路径](media/l10n/zh/reader.webp?v=2.12.3-atlas11) |
 
 需要在看图时确认所在层级，可在「设置 → 阅读与导航 → 信息模板」选择包含 `${pathname}` 的模板，收起工具后即可在照片底部查看路径。
 

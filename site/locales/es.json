@@ -23,12 +23,12 @@
   "resume_title": "Continúa donde lo dejaste",
   "resume_body": "Pasa de página o desplázate de forma continua, en horizontal o vertical. Mantén pulsado un álbum para retomarlo donde lo dejaste.",
   "demo_label": "Estructura del álbum de ejemplo",
-  "directory_alt": "Árbol de Earth Atlas con nueve fotos en Lakes, Dunes, Mountains y From Orbit. Glaciers está dentro de Mountains.",
+  "directory_alt": "Árbol de Earth Atlas con 11 fotos en cuatro carpetas principales. Dentro de 01 Lakes, Wetlands contiene Channels. Glaciers está dentro de 03 Mountains.",
   "directory_open": "Ampliar el diagrama",
   "demo_result_title": "Explorar todo el álbum",
-  "demo_result": "4 carpetas al mismo nivel, 1 subcarpeta y 9 fotos",
+  "demo_result": "4 carpetas principales, 3 subcarpetas y 11 fotos",
   "traversal_title": "Un álbum, tres formas de explorarlo",
-  "traversal_intro": "Pulsa el icono de fotos superpuestas en la raíz de Earth Atlas para ver todo el álbum. Para ver solo montañas y glaciares, abre 03 Mountains y pulsa el mismo icono.",
+  "traversal_intro": "Pulsa el icono de fotos superpuestas en la raíz de Earth Atlas para ver todo el álbum. Para explorar la rama de los lagos, abre 01 Lakes y pulsa el mismo icono.",
   "capture_info": "Capturas de un Redmi K80 Pro · PicBranch {version} · Pulsa una captura para verla a tamaño original",
   "screens_title": "Álbumes, visor y ajustes",
   "screens_intro": "Abre una foto desde un álbum personalizado. Elige por separado los campos y su orden en la vista de miniaturas y en la lista detallada.",
@@ -39,14 +39,14 @@
       "Carpeta raíz de Earth Atlas en el explorador en español, con las carpetas de lagos, dunas, montañas y vistas desde órbita."
     ],
     "explorer": [
-      "Raíz · Las 9 fotos",
-      "Reúne las nueve fotos del álbum y muestra la carpeta de origen de cada una.",
-      "Explorador en español con las nueve fotos de Earth Atlas y sus carpetas de origen."
+      "Raíz · Las 11 fotos",
+      "Reúne las 11 fotos del álbum y muestra la carpeta de origen de cada una.",
+      "Explorador en español con las 11 fotos de Earth Atlas y sus carpetas de origen."
     ],
     "subtree": [
-      "Montañas · 3 fotos",
-      "Muestra una foto de 03 Mountains y dos fotos de glaciares de la subcarpeta Glaciers.",
-      "Explorador en español con una foto del Himalaya y dos fotos de glaciares de la carpeta Mountains y su subcarpeta."
+      "Lagos · 4 fotos",
+      "Dos fotos de 01 Lakes, una de Wetlands y una de su subcarpeta Channels.",
+      "Explorador en español con cuatro fotos de 01 Lakes, Wetlands y Channels."
     ],
     "library": [
       "Álbumes personalizados",
@@ -55,8 +55,8 @@
     ],
     "reader": [
       "Visor de fotos",
-      "Consulta la carpeta de origen de la foto y su posición en el álbum mientras la ves.",
-      "Visor en español con el glaciar Malaspina de 03 Mountains/Glaciers en la posición 6 de 9."
+      "Abre Sundarbans desde el álbum completo para ver su ruta de origen y posición.",
+      "Visor en español con 11 Sundarbans.webp, de 01 Lakes/Wetlands/Channels, en la posición 11 de 11."
     ],
     "settings": [
       "Ajustes de vista del explorador",

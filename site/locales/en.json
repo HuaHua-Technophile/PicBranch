@@ -23,12 +23,12 @@
   "resume_title": "Pick up where you left off",
   "resume_body": "Turn pages one at a time or scroll continuously, horizontally or vertically. Long-press an album to resume where you stopped.",
   "demo_label": "Sample album layout",
-  "directory_alt": "Earth Atlas folder tree with nine photos under Lakes, Dunes, Mountains, and From Orbit. Glaciers is inside Mountains.",
+  "directory_alt": "Earth Atlas folder tree with 11 photos across four top-level folders. In 01 Lakes, Wetlands contains Channels. Glaciers is inside 03 Mountains.",
   "directory_open": "Open full-size diagram",
   "demo_result_title": "Browse the full album",
-  "demo_result": "4 sibling folders, 1 nested folder, 9 photos",
+  "demo_result": "4 top-level folders, 3 nested folders, 11 photos",
   "traversal_title": "One album, three ways to browse",
-  "traversal_intro": "Tap the stacked-photo icon at the Earth Atlas root to see the entire album. To see just the mountains and glaciers, open 03 Mountains and tap the same icon.",
+  "traversal_intro": "Tap the stacked-photo icon at the Earth Atlas root to see the entire album. To browse the lakes branch, open 01 Lakes and tap the same icon.",
   "capture_info": "Captured on Redmi K80 Pro · PicBranch {version} · Open any screenshot at full size",
   "screens_title": "Albums, viewer, and settings",
   "screens_intro": "Open a photo from a custom album. Choose which fields to show and how to order them separately for thumbnails and the details list.",
@@ -39,14 +39,14 @@
       "Earth Atlas root in the English file browser, showing the Lakes, Dunes, Mountains, and From Orbit folders."
     ],
     "explorer": [
-      "Root · All 9 photos",
-      "See all nine photos together, each labeled with its source folder.",
-      "English file browser showing all nine Earth Atlas photos and their source folders."
+      "Root · All 11 photos",
+      "See all 11 photos together, each labeled with its source folder.",
+      "English file browser showing all 11 Earth Atlas photos and their source folders together."
     ],
     "subtree": [
-      "Mountains · 3 photos",
-      "Browse one mountain photo from 03 Mountains and two glacier photos from its Glaciers subfolder.",
-      "English file browser showing one Himalayas photo and two glacier photos from the Mountains folder and its subfolder."
+      "Lakes · 4 photos",
+      "Browse two photos in 01 Lakes, one in Wetlands, and one in its Channels subfolder.",
+      "English file browser showing four photos from 01 Lakes, Wetlands, and Channels."
     ],
     "library": [
       "Custom albums",
@@ -55,8 +55,8 @@
     ],
     "reader": [
       "Photo viewer",
-      "See the photo’s source folder and its place in the album while viewing it.",
-      "English photo viewer showing Malaspina Glacier from 03 Mountains/Glaciers at photo 6 of 9."
+      "Open Sundarbans from the full album to see its source path and position in the set.",
+      "English photo viewer showing 11 Sundarbans.webp from 01 Lakes/Wetlands/Channels, photo 11 of 11."
     ],
     "settings": [
       "File browser display settings",

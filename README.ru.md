@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/ru/"><img src="docs/media/l10n/ru/banner.webp?v=2.12.3" width="1200" alt="Баннер PicBranch 2.12.3 с просмотром вложенных папок и фотографий"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/ru/"><img src="docs/media/l10n/ru/banner.webp?v=2.12.3-atlas11" width="1200" alt="Баннер PicBranch 2.12.3 с просмотром вложенных папок и фотографий"></a>
 </p>
 
 <p align="center">
@@ -22,35 +22,36 @@
 ## 🧭 Просмотр вложенных папок
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.12.3"><img src="docs/media/earth-atlas-tree.webp?v=2.12.3" width="620" alt="Девять фотографий Earth Atlas в папках Lakes, Dunes, Mountains и From Orbit. Папка Glaciers находится внутри Mountains."></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.12.3-atlas11"><img src="docs/media/earth-atlas-tree.webp?v=2.12.3-atlas11" width="620" alt="В альбоме Earth Atlas 11 фотографий в четырёх папках верхнего уровня. В 01 Lakes папка Channels находится внутри Wetlands. Папка Glaciers находится в 03 Mountains."></a>
 </p>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/folders.webp?v=2.12.3"><img src="docs/media/l10n/ru/folders.webp?v=2.12.3" width="31%" alt="Просмотр по папкам в корне Earth Atlas, где показаны четыре подпапки"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer.webp?v=2.12.3"><img src="docs/media/l10n/ru/explorer.webp?v=2.12.3" width="31%" alt="Просмотр девяти фотографий из корня Earth Atlas с указанием их исходных папок"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/subtree.webp?v=2.12.3"><img src="docs/media/l10n/ru/subtree.webp?v=2.12.3" width="31%" alt="Три фотографии из 03 Mountains и вложенной папки Glaciers"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/folders.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/ru/folders.webp?v=2.12.3-atlas11" width="31%" alt="Просмотр по папкам в корне Earth Atlas, где показаны четыре подпапки"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/ru/explorer.webp?v=2.12.3-atlas11" width="31%" alt="Просмотр 11 фотографий из корня Earth Atlas с указанием их исходных папок"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/subtree.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/ru/subtree.webp?v=2.12.3-atlas11" width="31%" alt="Просмотр четырёх фотографий из 01 Lakes, включая снимки из Wetlands и вложенной папки Channels"></a>
 </p>
 
-<p align="center">Папки · Корень (9) · Горы (3)</p>
+<p align="center">Папки · Корень (11) · 01 Lakes и подпапки (4)</p>
 
-Добавьте Earth Atlas через кнопку «+» в пользовательских альбомах и отсортируйте снимки по имени по возрастанию. Нажмите значок с наложенными фотографиями рядом с кнопкой «Назад», чтобы просмотреть текущую папку и все её подпапки. Нажмите выделенную папку, чтобы вернуться к просмотру по папкам.
+Добавьте Earth Atlas через кнопку «+» в пользовательских альбомах и отсортируйте снимки по имени по возрастанию. Нажмите значок с наложенными фотографиями рядом с кнопкой «Назад», чтобы просмотреть текущую папку и все её подпапки. При просмотре `01 Lakes` видны две фотографии из самой папки и по одной из `Wetlands` и её подпапки `Channels`. Нажмите выделенную папку, чтобы вернуться к просмотру по папкам.
 
 - На одном уровне можно перейти от озера Байкал в `01 Lakes` к дюнам Намиба в `02 Dunes`.
 - Во вложенную папку можно перейти от Гималаев в `03 Mountains` к леднику Маласпина в `Glaciers`.
+- При просмотре всего альбома после `10 Lena Delta` из `Wetlands` идёт `11 Sundarbans` из `01 Lakes/Wetlands/Channels` (11/11).
 
 <a name="device-preview"></a>
 
 ## 📱 Снимки экрана с телефона
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/library.webp?v=2.12.3"><img src="docs/media/l10n/ru/library.webp?v=2.12.3" width="30%" alt="Экран пользовательских альбомов"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader.webp?v=2.12.3"><img src="docs/media/l10n/ru/reader.webp?v=2.12.3" width="30%" alt="Иммерсивный просмотр фотографии с путём к файлу и номером страницы"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/settings.webp?v=2.12.3"><img src="docs/media/l10n/ru/settings.webp?v=2.12.3" width="30%" alt="Настройки подробного вида файлового менеджера с плотностью списка и предпросмотром"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/library.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/ru/library.webp?v=2.12.3-atlas11" width="30%" alt="Экран пользовательских альбомов"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/ru/reader.webp?v=2.12.3-atlas11" width="30%" alt="Иммерсивный просмотр 01 Lakes/Wetlands/Channels/11 Sundarbans.webp, снимок 11 из 11"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/settings.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/ru/settings.webp?v=2.12.3-atlas11" width="30%" alt="Настройки подробного вида файлового менеджера с плотностью списка и предпросмотром"></a>
 </p>
 
 <p align="center">Пользовательские альбомы · Просмотр · Настройки</p>
 
-PicBranch 2.12.3 на Redmi K80 Pro со светлой темой. Нажмите на снимок, чтобы открыть оригинал (1440 × 3200). [Структура и источники фотографий демонстрационного альбома](docs/demo-album.md) · [Снимок списка с подробностями](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer-details.webp?v=2.12.3)
+PicBranch 2.12.3 на Redmi K80 Pro со светлой темой. Нажмите на снимок, чтобы открыть оригинал (1440 × 3200). [Структура и источники фотографий демонстрационного альбома](docs/demo-album.md) · [Снимок списка с подробностями](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer-details.webp?v=2.12.3-atlas11)
 
 ## 🗂️ Альбомы и источники фотографий
 

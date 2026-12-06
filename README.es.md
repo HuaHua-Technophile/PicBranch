@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/es/"><img src="docs/media/l10n/es/banner.webp?v=2.12.3" width="1200" alt="Banner de PicBranch 2.12.3 con el recorrido de carpetas y el visor de fotos"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/es/"><img src="docs/media/l10n/es/banner.webp?v=2.12.3-atlas11" width="1200" alt="Banner de PicBranch 2.12.3 con el recorrido de carpetas y el visor de fotos"></a>
 </p>
 
 <p align="center">
@@ -25,35 +25,36 @@
 ## 🧭 Recorre el álbum Earth Atlas
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.12.3"><img src="docs/media/earth-atlas-tree.webp?v=2.12.3" width="620" alt="Árbol de Earth Atlas con nueve fotos en Lakes, Dunes, Mountains y From Orbit. Glaciers está dentro de Mountains."></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.12.3-atlas11"><img src="docs/media/earth-atlas-tree.webp?v=2.12.3-atlas11" width="620" alt="Árbol de Earth Atlas con 11 fotos en cuatro carpetas principales. Channels está dentro de Wetlands, en 01 Lakes. Glaciers está dentro de 03 Mountains."></a>
 </p>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/folders.webp?v=2.12.3"><img src="docs/media/l10n/es/folders.webp?v=2.12.3" width="31%" alt="Vista por carpetas en la raíz de Earth Atlas con sus cuatro subcarpetas"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/explorer.webp?v=2.12.3"><img src="docs/media/l10n/es/explorer.webp?v=2.12.3" width="31%" alt="Recorrido desde la raíz de Earth Atlas con nueve fotos y sus carpetas de origen"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/subtree.webp?v=2.12.3"><img src="docs/media/l10n/es/subtree.webp?v=2.12.3" width="31%" alt="Recorrido desde 03 Mountains con tres fotos, incluidas las de Glaciers"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/folders.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/es/folders.webp?v=2.12.3-atlas11" width="31%" alt="Vista por carpetas en la raíz de Earth Atlas con sus cuatro subcarpetas"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/explorer.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/es/explorer.webp?v=2.12.3-atlas11" width="31%" alt="Recorrido desde la raíz de Earth Atlas con 11 fotos y sus carpetas de origen"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/subtree.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/es/subtree.webp?v=2.12.3-atlas11" width="31%" alt="Recorrido desde 01 Lakes con cuatro fotos, incluidas las de Wetlands y su subcarpeta Channels"></a>
 </p>
 
-<p align="center">Carpetas · Raíz (9) · Montañas (3)</p>
+<p align="center">Carpetas · Raíz (11) · Subárbol de 01 Lakes (4)</p>
 
-Añade Earth Atlas con el botón + de Álbumes personalizados y ordena por nombre de forma ascendente. Toca el icono de fotos superpuestas junto a Atrás para recorrer la carpeta actual y sus subcarpetas. Toca la carpeta resaltada para volver a la vista por carpetas.
+Añade Earth Atlas con el botón + de Álbumes personalizados y ordena por nombre de forma ascendente. Toca el icono de fotos superpuestas junto a Atrás para recorrer la carpeta actual y sus subcarpetas. Desde `01 Lakes` se ven dos fotos de esa carpeta, una de `Wetlands` y otra de su subcarpeta `Channels`. Toca la carpeta resaltada para volver a la vista por carpetas.
 
 - Entre carpetas del mismo nivel, pasa del lago Baikal en `01 Lakes` a las dunas del Namib en `02 Dunes`.
 - Para bajar un nivel, pasa del Himalaya en `03 Mountains` al glaciar Malaspina en `Glaciers`.
+- Al recorrer todo el álbum, pasa de `10 Lena Delta` en `Wetlands` a `11 Sundarbans` en `01 Lakes/Wetlands/Channels` (11/11).
 
 <a name="capturas-de-pantalla"></a>
 
 ## 📱 Capturas de pantalla en español
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/library.webp?v=2.12.3"><img src="docs/media/l10n/es/library.webp?v=2.12.3" width="30%" alt="Pantalla de álbumes personalizados"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/reader.webp?v=2.12.3"><img src="docs/media/l10n/es/reader.webp?v=2.12.3" width="30%" alt="Visor inmersivo con la ruta de la foto y el número de página"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/settings.webp?v=2.12.3"><img src="docs/media/l10n/es/settings.webp?v=2.12.3" width="30%" alt="Ajustes de la vista detallada del explorador, con densidad de lista y vista previa"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/library.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/es/library.webp?v=2.12.3-atlas11" width="30%" alt="Pantalla de álbumes personalizados"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/reader.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/es/reader.webp?v=2.12.3-atlas11" width="30%" alt="Visor inmersivo con la ruta 01 Lakes/Wetlands/Channels/11 Sundarbans.webp y la posición 11 de 11"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/settings.webp?v=2.12.3-atlas11"><img src="docs/media/l10n/es/settings.webp?v=2.12.3-atlas11" width="30%" alt="Ajustes de la vista detallada del explorador, con densidad de lista y vista previa"></a>
 </p>
 
 <p align="center">Álbumes personalizados · Visor · Configuración</p>
 
-PicBranch 2.12.3 en un Redmi K80 Pro con tema claro. Pulsa una captura para abrir el original (1440 × 3200). [Carpetas e imágenes del álbum de ejemplo](docs/demo-album.md) · [Captura de la vista Detalles](https://huahua-technophile.github.io/PicBranch/media/l10n/es/explorer-details.webp?v=2.12.3)
+PicBranch 2.12.3 en un Redmi K80 Pro con tema claro. Pulsa una captura para abrir el original (1440 × 3200). [Carpetas e imágenes del álbum de ejemplo](docs/demo-album.md) · [Captura de la vista Detalles](https://huahua-technophile.github.io/PicBranch/media/l10n/es/explorer-details.webp?v=2.12.3-atlas11)
 
 <a name="browsing-settings"></a>
 
