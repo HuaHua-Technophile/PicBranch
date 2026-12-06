@@ -16,7 +16,7 @@
 <p align="center">
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>Download the latest preview</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">Download the stable release</a><br>
   <a href="#browse-across-folders">Browse across folders</a> · <a href="#device-preview">Device screenshots</a> · <a href="#app-language">App language</a> · <a href="#browsing-settings">Browsing and settings</a> · <a href="#install-or-build">Install or build</a><br>
-  <a href="https://huahua-technophile.github.io/PicBranch/en/">Project site</a> · <a href="docs/release-2.11.md">2.11 release notes</a>
+  <a href="https://huahua-technophile.github.io/PicBranch/en/">Project site</a> · <a href="docs/release-2.12.md">2.12 release notes</a>
 </p>
 
 **An Android photo viewer for nested folders, local albums, and SMB shares.** Browse by folder or page through photos from a folder and its descendants in one view. Pick up where you left off in the same album.
@@ -140,7 +140,7 @@ Open the [system albums](docs/media/system.webp), [custom albums](docs/media/hom
 
 - The system and custom album views remember separate sort preferences. Pictures are sorted newest first by capture time by default, with file modification time as a fallback. The reader follows the selected order.
 - Album lists put the cover at the start of each row and offer Compact, Standard, and Spacious layouts. Album name and item count are visible by default. Folder location, latest media date, modification date, and reading progress are optional. Source is available only in the custom album list and identifies local folders, SMB shares, and DAVx⁵ WebDAV mounts selected through Android's file picker. [System album list](docs/media/home-list-system.webp) · [Custom album list](docs/media/home-list-custom.webp) · [Field settings](docs/media/home-list-fields.webp)
-- Drag fields in System albums / Custom albums to set the order used by album lists and thumbnail cards. The album name can also be moved.
+- In System albums / Custom albums, choose and reorder fields separately for album lists and thumbnail cards. The album name can also be moved.
 - The Custom albums tab has the add-source control. Long-press an album to manage its title, cover, or visibility. An empty folder shows a notice after scanning.
 - Viewing history offers photo and album views, and lets you choose a range of dates to clear. The app also supports custom covers, a system accent or custom background, and animated changes in the top and bottom bars.
 
@@ -161,7 +161,7 @@ Open the [system albums](docs/media/system.webp), [custom albums](docs/media/hom
 
 ## 📦 Install or build <a name="install-and-verify"></a>
 
-- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. On Windows, use `Get-FileHash -Algorithm SHA256 .\PicBranch-2.11.apk`. Stable 2.11 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.11 release notes](docs/release-2.11.md)
+- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. On Windows, use `Get-FileHash -Algorithm SHA256 .\PicBranch-2.12.apk`. Stable 2.12 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.12 release notes](docs/release-2.12.md)
 - **Build the current source.** Use JDK 17, Android SDK Platform 35, and Build Tools 35.0.0. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')` on Windows.
 
 <a name="try-the-development-build"></a>

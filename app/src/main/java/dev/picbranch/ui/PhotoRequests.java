@@ -187,24 +187,49 @@ final class PhotoRequests {
     }
     static RequestBuilder<android.graphics.drawable.Drawable> thumbnail(RequestManager manager, Photo photo,
             boolean crop,int width,int height) {
+        return thumbnail(manager,photo,crop?ThumbnailForm.CROP:ThumbnailForm.FIT,width,height);
+    }
+
+    static RequestBuilder<android.graphics.drawable.Drawable> listThumbnail(RequestManager manager,Photo photo){
+        return thumbnail(manager,photo,ThumbnailForm.ROW,THUMB_SIZE,THUMB_SIZE);
+    }
+
+    private enum ThumbnailForm {
+        CROP(""),FIT(":fit"),ROW(":row");
+
+        final String cacheSuffix;
+        ThumbnailForm(String cacheSuffix){this.cacheSuffix=cacheSuffix;}
+
+        RequestBuilder<android.graphics.drawable.Drawable> configure(RequestBuilder<android.graphics.drawable.Drawable> request){
+            return switch(this){
+                case CROP -> request.optionalCenterCrop().downsample(ThumbDecode.INSTANCE);
+                case FIT -> request.optionalCenterInside();
+                // Preserve the short edge of regular wide photos and bound very wide panoramas.
+                case ROW -> request.dontTransform().downsample(ThumbDecode.INSTANCE);
+            };
+        }
+    }
+
+    private static RequestBuilder<android.graphics.drawable.Drawable> thumbnail(RequestManager manager,Photo photo,
+            ThumbnailForm form,int width,int height){
         RequestBuilder<android.graphics.drawable.Drawable> fresh = manager.load(photo).override(width,height)
             .diskCacheStrategy(ENCODABLE_RESOURCE).dontAnimate();
-        fresh = crop ? fresh.optionalCenterCrop().downsample(ThumbDecode.INSTANCE) : fresh.optionalCenterInside();
+        fresh=form.configure(fresh);
         boolean raw=rendering!=null && !rendering.exif();
         if(raw)fresh=fresh.set(NativePictureDecoder.MODE,NativePictureDecoder.NATIVE|NativePictureDecoder.THUMB);
         if (photo.modified > 0) return fresh;
-        String identity = PreviewVersions.identity(photo,width,height,true)+(crop?"":":fit")+(raw?":raw":"");
-        RequestBuilder<android.graphics.drawable.Drawable> old=cached(manager,photo,identity,width,height,crop);
+        String identity=PreviewVersions.identity(photo,width,height,true)+form.cacheSuffix+(raw?":raw":"");
+        RequestBuilder<android.graphics.drawable.Drawable> old=cached(manager,photo,identity,width,height,form);
         if(raw)old=old.set(NativePictureDecoder.MODE,NativePictureDecoder.NATIVE|NativePictureDecoder.THUMB);
         return fresh.thumbnail(old)
             .addListener(recordSuccess(identity,photo.generation));
     }
 
     private static RequestBuilder<android.graphics.drawable.Drawable> cached(RequestManager manager, Photo photo,
-            String identity, int w, int h, boolean thumb) {
+            String identity,int w,int h,ThumbnailForm form){
         RequestBuilder<android.graphics.drawable.Drawable> request = manager.load(new Preview(photo,identity)).override(w,h)
             .diskCacheStrategy(ENCODABLE_RESOURCE).onlyRetrieveFromCache(true).dontAnimate();
-        return thumb ? request.optionalCenterCrop().downsample(ThumbDecode.INSTANCE) : request.optionalCenterInside();
+        return form.configure(request);
     }
     private static RequestListener<android.graphics.drawable.Drawable> recordSuccess(String identity, long generation) {
         return new RequestListener<android.graphics.drawable.Drawable>() {
@@ -235,7 +260,7 @@ final class PhotoRequests {
         RequestBuilder<android.graphics.drawable.Drawable> warm = thumbnail(manager, photo).onlyRetrieveFromCache(true);
         if (photo.modified <= 0) {
             String identity = PreviewVersions.identity(photo,size[0],size[1],false)+(nativeMode?config.decodeKey():"");
-            RequestBuilder<android.graphics.drawable.Drawable> historic=cached(manager,photo,identity,size[0],size[1],false);
+            RequestBuilder<android.graphics.drawable.Drawable> historic=cached(manager,photo,identity,size[0],size[1],ThumbnailForm.FIT);
             if(nativeMode)historic=historic.dontTransform().set(NativePictureDecoder.MODE,nativeFlags).diskCacheStrategy(DiskCacheStrategy.DATA);
             if(config.legacyPixels())historic=historic.disallowHardwareConfig();
             warm=historic.thumbnail(warm);

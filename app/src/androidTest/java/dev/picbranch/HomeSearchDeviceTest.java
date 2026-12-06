@@ -6,10 +6,12 @@ import android.content.ContextWrapper;
 import android.content.SharedPreferences;
 import android.graphics.RectF;
 import android.os.SystemClock;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
@@ -83,7 +85,7 @@ public final class HomeSearchDeviceTest {
                 screen.onActivity(a->a.selectTab(HomeNavigation.HISTORY));
                 await(screen,"历史分组已加载",a->shownText(a,"徒步相册  ·  2 张"));
                 screen.onActivity(a->{open(a);input(a,"海岸");});
-                await(screen,"历史按文件名筛选并保留相册分组",a->shownText(a,"海岸.png") &&
+                await(screen,"历史按文件名筛选并保留相册分组",a->thumbnailFillsHistoryRow(a,"海岸.png") &&
                         !shownText(a,"树林.png") && shownText(a,"徒步相册  ·  1 张"));
                 screen.onActivity(a->input(a,"徒步相册"));
                 await(screen,"历史按当前相册标题筛选",a->shownText(a,"树林.png") && shownText(a,"徒步相册  ·  2 张"));
@@ -91,8 +93,16 @@ public final class HomeSearchDeviceTest {
                 await(screen,"过滤未授权历史",a->shownText(a,"未找到匹配的历史记录"));
                 screen.onActivity(a->{a.onBackPressed();assertTrue(described(a,"按图片").performClick());});
                 screen.onActivity(a->{open(a);input(a,"树林");});
-                await(screen,"按图片模式保持无分组",a->shownText(a,"树林.png") && !shownText(a,"海岸.png") &&
+                await(screen,"按图片模式保持无分组",a->thumbnailFillsHistoryRow(a,"树林.png") && !shownText(a,"海岸.png") &&
                         !shownText(a,"徒步相册  ·  1 张"));
+                int[] initialHeight={0};
+                screen.onActivity(a->{
+                    TextView label=historyTitle(a,"树林.png");
+                    initialHeight[0]=historyList(a).findContainingItemView(label).getHeight();
+                    label.setTextSize(TypedValue.COMPLEX_UNIT_PX,initialHeight[0]);
+                });
+                await(screen,"标题加大后，封面仍铺满增高的历史行",a->thumbnailFillsHistoryRow(a,"树林.png") &&
+                        historyList(a).findContainingItemView(historyTitle(a,"树林.png")).getHeight()>initialHeight[0]);
             }
         }finally{
             history.remove(imported,coast);
@@ -283,6 +293,28 @@ public final class HomeSearchDeviceTest {
     private static boolean shownText(Activity a,String text){
         return find(a.getWindow().getDecorView(),v->v instanceof TextView label && v.isShown() &&
                 text.contentEquals(label.getText()))!=null;
+    }
+
+    private static boolean thumbnailFillsHistoryRow(MainActivity activity,String name){
+        RecyclerView listing=historyList(activity);
+        if(listing==null)return false;
+        View label=historyTitle(activity,name);
+        if(label==null)return false;
+        View row=listing.findContainingItemView(label);
+        if(row==null || !(find(row,v->v instanceof ImageView) instanceof ImageView photo))return false;
+        int[] rowPosition=new int[2],photoPosition=new int[2];
+        row.getLocationInWindow(rowPosition);
+        photo.getLocationInWindow(photoPosition);
+        boolean rtl=row.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL;
+        int rowStart=rowPosition[0]+(rtl?row.getWidth():0);
+        int photoStart=photoPosition[0]+(rtl?photo.getWidth():0);
+        return photo.getHeight()>0 && photo.getHeight()==row.getHeight() && photoPosition[1]==rowPosition[1]
+                && photoStart==rowStart && photo.getWidth()==Math.round(54*row.getResources().getDisplayMetrics().density);
+    }
+
+    private static TextView historyTitle(MainActivity activity,String name){
+        return (TextView)find(historyList(activity),
+                v->v instanceof TextView title && title.isShown() && name.contentEquals(title.getText()));
     }
     private static boolean shownTextStartingWith(Activity a,String prefix){
         return find(a.getWindow().getDecorView(),v->v instanceof TextView label && v.isShown() &&

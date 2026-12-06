@@ -1,5 +1,6 @@
 package dev.picbranch;
 
+import android.app.AlertDialog;
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
@@ -7,6 +8,7 @@ import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.os.Bundle;
 import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.View;
@@ -310,10 +312,39 @@ public final class ExplorerNavigationTest {
         }
         assertTrue("实际滚动到分页目标",reached[0]);
     }
+    @Test public void legacyDisplayDraftRestoresBothLayoutsWithoutSaving() throws IOException {
+        ExplorerDisplay display=new ExplorerDisplay(ctx);
+        ExplorerDisplay.FieldLayout priorGrid=display.fieldLayout(true),priorList=display.fieldLayout(false);
+        DeviceUi.foreground();
+        try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(MainActivity.class)){
+            screen.onActivity(activity->{
+                Bundle legacy=new Bundle();
+                legacy.putBoolean("grid",false);
+                legacy.putBoolean("modeChosen",true);
+                String[] storedFields={"EXTENSION","TAKEN"};
+                String storedOrder="TAKEN,NAME,SIZE";
+                legacy.putStringArray("fields",storedFields);
+                legacy.putString("order",storedOrder);
+                ExplorerDisplayOptions.Session session=ExplorerDisplayOptions.edit(activity,true,null,true,legacy);
+                Bundle restored=session.saveIfOpen();
+                assertNotNull(restored);
+                assertFalse(restored.getBoolean("grid"));
+                assertArrayEquals(storedFields,restored.getStringArray("gridFields"));
+                assertArrayEquals(storedFields,restored.getStringArray("listFields"));
+                String order=DisplayFieldOrder.encode(DisplayFieldOrder.decode(ExplorerDisplay.DEFAULT_FIELD_ORDER,storedOrder));
+                assertEquals(order,restored.getString("gridOrder"));
+                assertEquals(order,restored.getString("listOrder"));
+                assertTrue(session.dialog().getButton(AlertDialog.BUTTON_NEGATIVE).performClick());
+                assertEquals(priorGrid,display.fieldLayout(true));
+                assertEquals(priorList,display.fieldLayout(false));
+            });
+        }
+    }
+
     @SdkSuppress(minSdkVersion=29)
     @Test public void directoryShowsFilesWhileVideoTraversalAndMetadataAreOptional() throws Exception {
         ExplorerDisplay display=new ExplorerDisplay(ctx);
-        Set<ExplorerDisplay.Field> priorFields=display.fields();
+        ExplorerDisplay.FieldLayout priorGrid=display.fieldLayout(true),priorList=display.fieldLayout(false);
         DisplayFonts priorFonts=display.fonts();
         int priorColumns=display.thumbnailColumns();
         DisplayDensity priorDensity=display.density();
@@ -322,16 +353,20 @@ public final class ExplorerNavigationTest {
         boolean priorOverlay=display.thumbnailOverlay();
         ThumbnailSpacing priorSpacing=display.savedSpacing();
         int priorTitleLines=display.thumbnailTitleLines();
-        List<ExplorerDisplay.Field> priorOrder=display.fieldOrder();
-        List<ExplorerDisplay.Field> initialOrder=DisplayFieldOrder.decode(ExplorerDisplay.DEFAULT_FIELD_ORDER,
+        List<ExplorerDisplay.Field> detailOrder=DisplayFieldOrder.decode(ExplorerDisplay.DEFAULT_FIELD_ORDER,
                 "MODIFIED,LOCATION,NAME");
+        List<ExplorerDisplay.Field> thumbnailOrder=DisplayFieldOrder.decode(ExplorerDisplay.DEFAULT_FIELD_ORDER,
+                "LOCATION,MODIFIED,NAME");
         String sub="slice";
         byte[] png=UiImageFixture.png(0xff408560,120,80);
         UiImageFixture.install(ctx,key,new AtomicReference<>(png));
         new Prefs(ctx).setExplorerGrid("list");
-        display.save(Set.of(ExplorerDisplay.Field.NAME,ExplorerDisplay.Field.EXTENSION,ExplorerDisplay.Field.MODIFIED,ExplorerDisplay.Field.CREATED,
-                ExplorerDisplay.Field.TAKEN,ExplorerDisplay.Field.LOCATION),
-                18,14,false,3,DisplayDensity.STANDARD,ThumbnailRatio.SQUARE,true,null,initialOrder,1);
+        Set<ExplorerDisplay.Field> activeFields=Set.of(ExplorerDisplay.Field.NAME,ExplorerDisplay.Field.EXTENSION,
+                ExplorerDisplay.Field.MODIFIED,ExplorerDisplay.Field.CREATED,ExplorerDisplay.Field.TAKEN,ExplorerDisplay.Field.LOCATION);
+        var textSize=new DisplayFonts.Size(18,14);
+        display.save(new ExplorerDisplay.FieldLayout(activeFields,thumbnailOrder),
+                new ExplorerDisplay.FieldLayout(activeFields,detailOrder),new DisplayFonts(textSize,textSize),
+                false,3,DisplayDensity.STANDARD,ThumbnailRatio.SQUARE,true,null,1);
         try(Index db=new Index(ctx)){
             db.scan(key,new Source(){
                 @Override public String root(){return "root";}
@@ -377,7 +412,8 @@ public final class ExplorerNavigationTest {
                     moveFieldUp(screen,"所在目录");
                     screen.onActivity(a->assertTrue(dialogText("取消").performClick()));
                     await(screen,"取消字段排序",a->dialogText("应用")==null);
-                    assertEquals(initialOrder,display.fieldOrder());
+                    assertEquals(detailOrder,display.fieldOrder(false));
+                    assertEquals(thumbnailOrder,display.fieldOrder(true));
                     runExplorerCommand(screen,"显示设置");
                     await(screen,"遍历显示设置可编辑",a->dialogText("画册显示视频") instanceof Switch &&
                             dialogText("应用")!=null && dialogText("紧凑")!=null);
@@ -406,12 +442,14 @@ public final class ExplorerNavigationTest {
                     await(screen,"重建恢复未提交的资源管理器显示草稿",a->dialogText("紧凑") instanceof android.widget.RadioButton option
                             && option.isChecked() && dialogText("画册显示视频") instanceof Switch videos && videos.isChecked());
                     assertFalse("重建不会自动发布草稿",display.includeVideos());
-                    assertEquals(initialOrder,display.fieldOrder());
+                    assertEquals(detailOrder,display.fieldOrder(false));
+                    assertEquals(thumbnailOrder,display.fieldOrder(true));
                     screen.onActivity(a->assertTrue(dialogText("应用").performClick()));
                     await(screen,"开启后同一范围混显视频",a->recycler(a).getAdapter().getItemCount()==3 &&
                             action(a,"返回文件夹展示")!=null && action(a,"短片.mp4，视频，位置：当前文件夹")!=null &&
                             action(a,"深层.mp4，视频，位置：子目录")!=null && action(a,"说明.txt，文本文档")==null);
-                    assertEquals(ExplorerDisplay.Field.LOCATION,display.fieldOrder().get(0));
+                    assertEquals(ExplorerDisplay.Field.LOCATION,display.fieldOrder(false).get(0));
+                    assertEquals(thumbnailOrder,display.fieldOrder(true));
                     screen.onActivity(a->{
                         assertTraversalAction(a,"返回文件夹展示","遍历媒体",true);
                         View video=action(a,"深层.mp4，视频，位置：子目录");
@@ -422,13 +460,17 @@ public final class ExplorerNavigationTest {
                     await(screen,"返回目录仍可浏览普通文件",a->recycler(a).getAdapter().getItemCount()==4 &&
                             action(a,"说明.txt，文本文档")!=null);
                     screen.onActivity(a->assertTraversalAction(a,"查看整册的图片和视频","按文件夹",false));
-                    await(screen,"紧凑密度缩小详情列表的图标、字号和文字间距",a->{
+                    await(screen,"紧凑详情列表的缩略图贴边同高，文件占位居中",a->{
                         View tile=action(a,"说明.txt，文本文档");
-                        if(tile==null)return false;
-                        View icon=find(tile,v->v instanceof ImageView && !(v instanceof ImageButton));
+                        View photo=action(a,"风景.png，图片");
+                        if(tile==null || photo==null)return false;
+                        View thumb=find(photo,v->v instanceof ListRowThumbnail);
+                        ImageView icon=(ImageView)find(tile,v->v instanceof ImageView && !(v instanceof ImageButton));
                         TextView name=fileLabel(tile,"说明.txt");
-                        return icon!=null && icon.getWidth()==Math.round(36*a.getResources().getDisplayMetrics().density)
-                                && icon.getHeight()==icon.getWidth() && name!=null && textSizeIs(name,17)
+                        return thumb!=null && thumb.getWidth()==toDp(tile,DisplayDensity.COMPACT.thumbnailDp)
+                                && thumb.getLeft()==0 && thumb.getTop()==0 && thumb.getBottom()==photo.getHeight()
+                                && icon!=null && icon.getScaleType()==ImageView.ScaleType.CENTER_INSIDE
+                                && name!=null && textSizeIs(name,17)
                                 && ((View)name.getParent()).getPaddingStart()==toDp(tile,DisplayDensity.COMPACT.labelGapDp);
                     });
                     runExplorerCommand(screen,"显示设置");
@@ -516,7 +558,9 @@ public final class ExplorerNavigationTest {
                         assertEquals(3,title.getMaxLines());
                         assertFalse(metadataBeforeName(photo,title));
                     });
-                    assertEquals(ExplorerDisplay.Field.NAME,display.fieldOrder().get(1));
+                    assertEquals(ExplorerDisplay.Field.NAME,display.fieldOrder(true).get(1));
+                    assertFalse(display.fields(true).contains(ExplorerDisplay.Field.EXTENSION));
+                    assertTrue(display.fields(false).contains(ExplorerDisplay.Field.EXTENSION));
                     runExplorerCommand(screen,"显示设置");
                     await(screen,"准备从详细信息模式恢复默认值",a->dialogText("详细信息") instanceof android.widget.RadioButton);
                     screen.onActivity(a->{displayMode("详细信息");assertTrue(dialogText("应用").performClick());});
@@ -541,12 +585,12 @@ public final class ExplorerNavigationTest {
                     });
                     await(screen,"应用后恢复默认缩略图布局并隐藏扩展名",a->onThumbnail(a,"风景.png","风景") && hasThumbnailRatio(a,ThumbnailRatio.SQUARE)
                             && gridStyle(a,"风景",ThumbnailSpacing.NONE,13));
-                    assertEquals(ExplorerDisplay.DEFAULT_FIELDS,display.fields());
-                    assertEquals(ExplorerDisplay.DEFAULT_FIELD_ORDER,display.fieldOrder());
+                    assertEquals(ExplorerDisplay.DEFAULT_FIELD_LAYOUT,display.fieldLayout(true));
+                    assertEquals(ExplorerDisplay.DEFAULT_FIELD_LAYOUT,display.fieldLayout(false));
                     assertEquals(1,display.thumbnailTitleLines());
                 }
             }finally{db.clear(key);}
-        }finally{display.save(priorFields,priorFonts,priorVideos,priorColumns,priorDensity,priorRatio,priorOverlay,priorSpacing,priorOrder,priorTitleLines);}
+        }finally{display.save(priorGrid,priorList,priorFonts,priorVideos,priorColumns,priorDensity,priorRatio,priorOverlay,priorSpacing,priorTitleLines);}
     }
 
     private static void displayMode(String label){
@@ -765,10 +809,11 @@ public final class ExplorerNavigationTest {
 
     @Test public void searchKeepsCurrentScopeAndViewerOrder() throws Exception {
         ExplorerDisplay display=new ExplorerDisplay(ctx);
-        Set<ExplorerDisplay.Field> fields=display.fields();
+        ExplorerDisplay.FieldLayout priorGrid=display.fieldLayout(true),priorList=display.fieldLayout(false);
         boolean videos=display.includeVideos();
-        display.save(Set.of(ExplorerDisplay.Field.NAME,ExplorerDisplay.Field.LOCATION),
-                display.titleSp(),display.detailSp(),false);
+        var searchFields=new ExplorerDisplay.FieldLayout(Set.of(ExplorerDisplay.Field.NAME,ExplorerDisplay.Field.LOCATION),priorGrid.order());
+        display.save(searchFields,priorList,display.fonts(),false,display.thumbnailColumns(),display.density(),
+                display.thumbnailRatio(),display.thumbnailOverlay(),display.savedSpacing(),display.thumbnailTitleLines());
         String child="guide";
         byte[] png=UiImageFixture.png(0xff408560,120,80);
         UiImageFixture.install(ctx,key,new AtomicReference<>(png));
@@ -862,7 +907,8 @@ public final class ExplorerNavigationTest {
                     await(screen,"切换范围时关闭搜索",a->action(a,"搜索")!=null && action(a,"说明.txt，文本文档")!=null);
                 }
             }finally{db.clear(key);new ReadingProgress(ctx).clear(key);}
-        }finally{display.save(fields,display.titleSp(),display.detailSp(),videos);}
+        }finally{display.save(priorGrid,priorList,display.fonts(),videos,display.thumbnailColumns(),display.density(),
+                display.thumbnailRatio(),display.thumbnailOverlay(),display.savedSpacing(),display.thumbnailTitleLines());}
     }
     private void openAndCheckScope(ActivityScenario<ExplorerActivity> screen,String label,String imageId,
                                    String scope,boolean direct,int count){

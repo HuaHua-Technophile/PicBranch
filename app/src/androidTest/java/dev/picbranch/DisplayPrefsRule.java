@@ -20,6 +20,17 @@ public final class DisplayPrefsRule implements TestRule {
             "homeFieldOrder","homeListDensity","homeThumbnailSpacing","homeTitleSp","homeDetailSp","homeThumbnailTitleLines",
             "homeTitleSpGrid","homeDetailSpGrid","homeTitleSpList","homeDetailSpList",
             "homeShowSource","homeShowRecent","homeShowModified"};
+    private static final Set<String> HOME_PROFILE_KEYS=modeKeys();
+
+    private static Set<String> modeKeys(){
+        Set<String> keys=new HashSet<>(Set.of("homeFieldModesMigrated"));
+        for(String mode:new String[]{"Grid","List"}){
+            keys.add("homeFieldOrder"+mode);
+            keys.add("homeShowLast"+mode);
+            for(Prefs.HomeField field:Prefs.HomeField.values())keys.add(field.key+mode);
+        }
+        return keys;
+    }
 
     @Override public Statement apply(Statement test, Description description) {
         return new Statement() {
@@ -37,7 +48,9 @@ public final class DisplayPrefsRule implements TestRule {
                         assertTrue(render.edit().clear().commit());assertTrue(reader.edit().clear().commit());
                         TextEffect.save(app,TextEffect.DEFAULT);
                         // Existing real albums may have saved rotations. Their records remain intact.
-                        assertTrue("未能预置测试显示设置",prefs.edit()
+                        SharedPreferences.Editor defaults=prefs.edit();
+                        for(String key:HOME_PROFILE_KEYS)defaults.remove(key);
+                        assertTrue("未能预置测试显示设置",defaults
                                 .putString("home","albums").putString("grid","grid")
                                 .remove("explorerGrid")
                                 .remove("homeShowLast").putBoolean("homeShowName",true)
@@ -58,6 +71,7 @@ public final class DisplayPrefsRule implements TestRule {
                         restoreAll(render,oldRender);restoreAll(reader,oldReader);restoreAll(textEffect,oldTextEffect);
                         SharedPreferences.Editor restore=prefs.edit();
                         for (String key : KEYS) restoreValue(restore,key,before.get(key));
+                        for(String key:HOME_PROFILE_KEYS)restoreValue(restore,key,before.get(key));
                         assertTrue("未能恢复测试前的显示设置",restore.commit());
                     }
                 }

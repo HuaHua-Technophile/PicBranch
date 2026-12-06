@@ -12,16 +12,16 @@ import java.util.List;
 final class HomeFieldOptions extends DisplayFieldOptions<HomeField> {
     HomeFieldOptions(Activity host,View header,Prefs prefs,boolean grid,Runnable changed,int pad){
         super(host,header,visibleOrder(prefs,grid),HomeFieldOptions::fieldText,
-                field->field==HomeField.COUNT?new Supplement(text(R.string.pb_settings_show_reading_progress),prefs::homeShowLast,on->{
-                    prefs.setHomeShowLast(on);changed.run();
+                field->field==HomeField.COUNT?new Supplement(text(R.string.pb_settings_show_reading_progress),()->prefs.homeShowLast(grid),on->{
+                    prefs.setHomeShowLast(grid,on);changed.run();
                 },text(R.string.pb_settings_requires_count_short)):null,grid?HomeField.NAME:null,grid?new TitleLines(prefs::homeThumbnailTitleLines,lines->{
                     prefs.setHomeThumbnailTitleLines(lines);changed.run();
-                }):null,prefs::homeShows,(field,on)->{prefs.setHomeShows(field,on);changed.run();},
-                order->{prefs.setHomeFieldOrder(mergeOrder(prefs,grid,order));changed.run();},pad);
+                }):null,field->prefs.homeShows(field,grid),(field,on)->{prefs.setHomeShows(field,grid,on);changed.run();},
+                order->{prefs.setHomeFieldOrder(grid,mergeOrder(prefs,grid,order));changed.run();},pad);
     }
 
     static List<HomeField> visibleOrder(Prefs prefs,boolean grid){
-        List<HomeField> order=prefs.homeFieldOrder();
+        List<HomeField> order=prefs.homeFieldOrder(grid);
         if(!grid)return order;
         List<HomeField> visible=new ArrayList<>();
         for(HomeField field:order)if(!field.listOnly)visible.add(field);
@@ -32,7 +32,7 @@ final class HomeFieldOptions extends DisplayFieldOptions<HomeField> {
         if(!grid)return visible;
         var next=visible.iterator();
         List<HomeField> order=new ArrayList<>();
-        for(HomeField field:prefs.homeFieldOrder())order.add(field.listOnly?field:next.next());
+        for(HomeField field:prefs.homeFieldOrder(true))order.add(field.listOnly?field:next.next());
         return order;
     }
 

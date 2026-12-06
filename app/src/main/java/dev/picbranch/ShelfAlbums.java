@@ -56,9 +56,9 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private List<LibraryShelf.Album> visibleSystem=Collections.emptyList(),visibleImported=Collections.emptyList();
     private List<LibraryShelf.Album> matches=Collections.emptyList();
     private SearchQuery query=new SearchQuery("");
-    private boolean loaded, showSystem=true, grid, crop, showName, showLocation, showCount, showLast;
+    private boolean loaded, showSystem=true, grid, crop;
     private ThumbnailRatio shape;
-    private List<HomeField> cardOrder=Collections.emptyList(),listOrder=Collections.emptyList();
+    private CaptionFields cardFields,listFields;
     private DisplayDensity density;
     private ThumbnailSpacing spacing;
     private int columns,fillColor,titleSp,detailSp,titleLines;
@@ -66,6 +66,8 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private boolean systemError, importError, systemAccessRequired;
     private int hiddenCount;
     private boolean showingHidden;
+
+    private record CaptionFields(List<HomeField> order,boolean name,boolean location,boolean count,boolean progress){}
 
     ShelfAlbums(Activity host,Prefs prefs,ReadingProgress progress,Actions actions) {
         this.host=host;
@@ -86,20 +88,20 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         titleSp=font.title();detailSp=font.detail();
         titleLines=prefs.homeThumbnailTitleLines();
         spacing=prefs.homeThumbnailSpacing();
-        cardOrder=new ArrayList<>();
-        listOrder=new ArrayList<>();
-        for(HomeField field:prefs.homeFieldOrder()){
-            if(!field.listOnly)cardOrder.add(field);
-            if(!field.listOnly || prefs.homeShows(field))listOrder.add(field);
-        }
+        cardFields=captionFields(true);
+        listFields=captionFields(false);
         fill=prefs.homeBackdrop();
         fillColor=prefs.homeBackdropColor();
         crop=prefs.homeCrop();
-        showName=prefs.homeShowName();
-        showLocation=prefs.homeShowLocation();
-        showCount=prefs.homeShowCount();
-        showLast=prefs.homeShowLast();
         notifyDataSetChanged();
+    }
+    private CaptionFields captionFields(boolean grid){
+        List<HomeField> order=new ArrayList<>();
+        for(HomeField field:prefs.homeFieldOrder(grid)){
+            if(!field.listOnly || !grid && prefs.homeShows(field,false))order.add(field);
+        }
+        return new CaptionFields(order,prefs.homeShows(HomeField.NAME,grid),prefs.homeShows(HomeField.LOCATION,grid),
+                prefs.homeShows(HomeField.COUNT,grid),prefs.homeShowLast(grid));
     }
     boolean loaded(){return loaded;}
     void select(boolean systemSection){
@@ -292,6 +294,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         final ImageView cover;
         final EffectText title,location,count;
         final LinearLayout fields;
+        private final ListRowThumbnail listThumbnail;
         private final EnumMap<HomeField,TextView> listDetails=new EnumMap<>(HomeField.class);
         private List<HomeField> appliedOrder=Collections.emptyList();
         private DisplayDensity appliedDensity;
@@ -335,6 +338,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             fields.setPadding(space(10),space(7),space(8),space(7));
 
             if(tiled){
+                listThumbnail=null;
                 TileCover artwork=new TileCover(surface);
                 cover=artwork;
                 artwork.imageChanged=this::styleCoverCaption;
@@ -346,14 +350,11 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 location.setEffectSurface(EffectText.Surface.WALLPAPER);
                 count.setEffectSurface(EffectText.Surface.WALLPAPER);
                 cover=new ImageView(host);
-                GradientDrawable frame=new GradientDrawable();
-                frame.setColor(color(R.color.pb_placeholder));
-                frame.setCornerRadius(dp(8));
-                cover.setBackground(frame);
-                cover.setClipToOutline(true);
                 cover.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                listThumbnail=new ListRowThumbnail(host,16);
+                listThumbnail.addView(cover,-1,-1);
                 ((LinearLayout)card).setGravity(Gravity.CENTER_VERTICAL);
-                card.addView(cover,new LinearLayout.LayoutParams(0,0));
+                card.addView(listThumbnail,new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.MATCH_PARENT));
                 card.addView(fields,new LinearLayout.LayoutParams(0,-2,1));
             }
             card.setOnLongClickListener(v->{
@@ -371,21 +372,22 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
         void bind(LibraryShelf.Album a) {
             album=a;
-            List<HomeField> order=tiled?cardOrder:listOrder;
+            CaptionFields visible=tiled?cardFields:listFields;
+            List<HomeField> order=visible.order();
             if(!order.equals(appliedOrder)){
                 fields.removeAllViews();
                 for(HomeField field:order)fields.addView(fieldView(field));
                 UiFonts.styleInserted(fields);
                 appliedOrder=order;
             }
-            bindText(title,showName?a.title():null);
+            bindText(title,visible.name()?a.title():null);
             if(title instanceof ThumbnailTitle thumbnailTitle){
                 thumbnailTitle.setTitleLines(titleLines);
             }
-            bindText(location,showLocation?a.location:null);
+            bindText(location,visible.location()?a.location:null);
             mark=progress.get(a.key);
             itemView.setLongClickable(mark!=null || actions.hasAlbumMenu());
-            bindText(count,a.countOrProgressLabel(showCount,showLast,mark));
+            bindText(count,a.countOrProgressLabel(visible.count(),visible.progress(),mark));
             applyDensity();
             applyTextSizes();
             if(!tiled){
@@ -410,8 +412,8 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             expectingCover=a.cover!=null && !a.cover.isVideo();
             if(expectingCover){
                 cover.clearColorFilter();
-                ThumbnailRatio ratio=tiled?shape:ThumbnailRatio.SQUARE;
-                AlbumCover.show(host,cover,a.key,a.cover,a.generation,!tiled||crop,ratio.width,ratio.height);
+                if(tiled)AlbumCover.show(host,cover,a.key,a.cover,a.generation,crop,shape.width,shape.height);
+                else AlbumCover.showList(host,cover,a.key,a.cover,a.generation);
             }
             else{
                 AlbumCover.clear(host,cover);
@@ -460,12 +462,12 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 fields.setPaddingRelative(space(narrow?6:11),space(narrow?3:7),space(narrow?6:11),space(narrow?4:9));
             }else{
                 itemView.setMinimumHeight(dp(density.rowDp));
-                itemView.setPaddingRelative(space(8),space(density.insetDp),space(8),space(density.insetDp));
-                fields.setPaddingRelative(space(density.labelGapDp),0,space(4),0);
-                ViewGroup.LayoutParams size=cover.getLayoutParams();
+                int inset=space(density.insetDp);
+                itemView.setPaddingRelative(0,0,space(8),0);
+                fields.setPaddingRelative(space(density.labelGapDp),inset,space(4),inset);
+                ViewGroup.LayoutParams size=listThumbnail.getLayoutParams();
                 size.width=dp(density.thumbnailDp);
-                size.height=size.width;
-                cover.setLayoutParams(size);
+                listThumbnail.setLayoutParams(size);
             }
         }
 

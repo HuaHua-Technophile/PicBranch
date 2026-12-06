@@ -198,12 +198,9 @@ public final class ShelfPresentationTest {
                 }finally{
                     cover.setImageDrawable(null);photo.recycle();output.recycle();
                 }
-                prefs.setHomeShowLast(false);prefs.setHomeShowName(true);
-                prefs.setHomeShowLocation(true);prefs.setHomeShowCount(true);
-                prefs.setHomeShows(Prefs.HomeField.SOURCE,true);
-                prefs.setHomeShows(Prefs.HomeField.RECENT,true);
-                prefs.setHomeShows(Prefs.HomeField.MODIFIED,true);
-                prefs.setHomeFieldOrder(Prefs.HomeField.orderFrom("SOURCE,COUNT,LOCATION,NAME,MODIFIED,RECENT"));
+                prefs.setHomeShowLast(false,false);
+                for(Prefs.HomeField field:Prefs.HomeField.values())prefs.setHomeShows(field,false,true);
+                prefs.setHomeFieldOrder(false,Prefs.HomeField.orderFrom("SOURCE,COUNT,LOCATION,NAME,MODIFIED,RECENT"));
                 prefs.setHomeDensity(DisplayDensity.COMPACT);
                 ((GridLayoutManager)list[0].getLayoutManager()).setSpanCount(1);
                 edges.configure(list[0],null);
@@ -214,7 +211,10 @@ public final class ShelfPresentationTest {
             lifecycle.onActivity(a->{
                 ShelfAlbums.AlbumHolder row=holder(list[0],0);
                 ThemeDeviceTest.assertPanelLightweight(row.itemView);
-                assertSame(row.cover,((ViewGroup)row.itemView).getChildAt(0));
+                ListRowThumbnail thumbnail=(ListRowThumbnail)((ViewGroup)row.itemView).getChildAt(0);
+                assertSame(row.cover,thumbnail.getChildAt(0));
+                assertEquals(0,thumbnail.getLeft());
+                assertEquals(row.itemView.getHeight(),thumbnail.getHeight());
                 assertEquals(ImageView.ScaleType.CENTER_CROP,row.cover.getScaleType());
                 assertEquals(size(a,DisplayDensity.COMPACT.thumbnailDp),row.cover.getWidth());
                 assertEquals(size(a,DisplayDensity.COMPACT.labelGapDp),row.fields.getPaddingStart());
@@ -227,8 +227,8 @@ public final class ShelfPresentationTest {
                 assertTrue(details.contains("最新影像 "));
                 assertTrue(details.contains("修改 "));
                 prefs.setHomeFonts(false,new DisplayFonts.Size(18,15));
-                prefs.setHomeShowLast(true);
-                prefs.setHomeShowCount(false);
+                prefs.setHomeShowLast(false,true);
+                prefs.setHomeShows(Prefs.HomeField.COUNT,false,false);
                 adapter[0].configure(false);
             });
             waitUi(lifecycle,()->holder(list[0],0)!=null&&styled(holder(list[0],0).title,17));
@@ -252,7 +252,7 @@ public final class ShelfPresentationTest {
             waitUi(lifecycle,()->holder(list[0],0)!=null && holder(list[0],0).itemView.isLongClickable());
             lifecycle.onActivity(a->{
                 assertEquals(List.of(system.location,"Camera"),visibleFields(holder(list[0],0)));
-                prefs.setHomeShowCount(true);
+                prefs.setHomeShows(Prefs.HomeField.COUNT,false,true);
                 adapter[0].configure(false);
             });
             waitUi(lifecycle,()->holder(list[0],0)!=null && "1/17张".contentEquals(holder(list[0],0).count.getText()));
@@ -261,9 +261,9 @@ public final class ShelfPresentationTest {
                 adapter[0].select(false);
                 prefs.setHomeDensity(DisplayDensity.ROOMY);
                 prefs.setHomeFonts(false,new DisplayFonts.Size(15,12));
-                prefs.setHomeShowName(false);
-                prefs.setHomeShowLast(false);
-                prefs.setHomeShowCount(true);
+                prefs.setHomeShows(Prefs.HomeField.NAME,false,false);
+                prefs.setHomeShowLast(false,false);
+                prefs.setHomeShows(Prefs.HomeField.COUNT,false,true);
                 adapter[0].configure(false);
             });
             waitUi(lifecycle,()->holder(list[0],0)!=null && imported.key.equals(holder(list[0],0).itemView.getTag())

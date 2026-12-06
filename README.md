@@ -16,7 +16,7 @@
 <p align="center">
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>下载最新版（测试版）</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">下载稳定版</a><br>
   <a href="#跨文件夹看图">跨文件夹看图</a> · <a href="#android-实机截图">实机截图</a> · <a href="#应用语言">应用语言</a> · <a href="#浏览与设置参考">浏览与设置参考</a> · <a href="#安装与校验">安装与校验</a><br>
-  <a href="https://huahua-technophile.github.io/PicBranch/">项目主页</a> · <a href="docs/release-2.11.md">2.11 更新日志</a>
+  <a href="https://huahua-technophile.github.io/PicBranch/">项目主页</a> · <a href="docs/release-2.12.md">2.12 更新日志</a>
 </p>
 
 **图枝是一款 Android 图片浏览器。** 从手机文件夹或 NAS 的 SMB 共享打开照片，既可按文件夹逐层找图，也可把当前目录及其子目录连起来翻看。浏览系统相册时也可继续上次阅读。
@@ -113,7 +113,7 @@
 
 - 首页画册和画册内图片默认按拍摄时间从新到旧排列。缺少拍摄时间时使用文件修改时间。系统相册和自定义相册分别记住排序。
 - 系统相册和自定义相册的列表把封面放在每行开头。紧凑、标准、宽松调整列表的字号、行高和图文间距。网格间距由单独的选项控制。默认显示相册名称和数量，位置、最新影像时间、最近修改及阅读进度可按需勾选。「来源」仅用于自定义相册列表，可识别本地文件夹、SMB 共享和从系统文件选择器导入的 DAVx⁵ WebDAV 挂载。
-- 在「系统相册 / 自定义相册」拖拽后的字段顺序会应用到列表和缩略图卡片，名称也可移动。
+- 在「系统相册 / 自定义相册」中，列表和缩略图卡片分别记住勾选的字段和拖拽后的顺序，名称也可移动。
 - 首页和资源管理器在显示设置顶部用图标切换「缩略图」和「详细信息」。缩略图示意跟随网格列数、比例与间距，列表示意跟随显示密度。两级各自保存缩略图与列表的名称、详情字号，共四套。[系统相册 / 自定义相册](docs/media/thumbnail-options-home.webp) · [二级资源管理器](docs/media/explorer-settings.webp) · [资源管理器列表设置](docs/media/explorer-font-presets.webp)
 - 在可拖拽的名称字段内直接点「1 行」「2 行」或「3 行」。两级分别保存，默认 1 行。超长名称在最后一行末尾渐隐。[首页字段](docs/media/home-list-fields.webp) · [资源管理器字段](docs/media/explorer-field-order.webp)
 - 首页封面切到「等比完整显示」时，留白默认使用「自动取色」。手动选择的填充方式会保留。「透出背景」可让留白显示应用主题背景或自定义壁纸。[留白选项](docs/media/home-fill-options.webp) · [透明留白实拍](docs/media/home-transparent-fill.webp)
@@ -148,7 +148,7 @@
 
 资源管理器顶栏可按文件名查找。文件夹视图搜当前层，遍历视图搜当前子树中正在展示的媒体。两级显示设置共用「网格列数」「缩略图宽高比」和「网格间距与边距」。间距有无（1 px）、极窄（2 dp）、较窄（4 dp）和标准（8 dp），首页默认标准，资源管理器默认无。手动选择间距后会保留该选择。
 
-两级展示字段共用勾选和排序控件。资源管理器的「文件名」和「扩展名」可以整组拖拽，默认排在详情末尾。扩展名默认关闭，开启后接在文件名后面。视频缩略图右上角有「视频」标签。设置面板固定显示缩略图示意和当前字段顺序，勾选、拖拽或切换叠字位置时即时更新。点「应用」后，列表和网格会采用新设置。[资源管理器字段实机图](docs/media/explorer-field-order.webp)
+两级展示字段共用勾选和排序控件。资源管理器的「文件名」和「扩展名」可以整组拖拽，默认排在详情末尾。扩展名默认关闭，开启后接在文件名后面。视频缩略图右上角有「视频」标签。设置面板固定显示缩略图示意和当前字段顺序，勾选、拖拽或切换叠字位置时即时更新。点「应用」后，列表和网格各自采用对应模式的字段设置。[资源管理器字段实机图](docs/media/explorer-field-order.webp)
 
 间距同时控制缩略图之间的缝和页面两侧留白。「无」让最外列贴住屏幕安全区，图与图之间保留 1 px。资源管理器和看图索引采用悬浮玻璃顶栏，内容滚动时从栏下经过。资源管理器的搜索按钮与其他操作等距，按压有缩放与波纹反馈。[首页无边距](docs/media/home-edge-to-edge.webp) · [资源管理器浮层](docs/media/explorer-floating.webp) · [搜索态](docs/media/floating-search.webp) · [看图索引浮层](docs/media/gallery-floating.webp)
 
@@ -164,13 +164,13 @@
 
 ## 📦 安装与校验
 
-需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.11 的文件名，校验测试版时请换成下载的 APK 文件名。
+需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.12 的文件名，校验测试版时请换成下载的 APK 文件名。
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.11.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.12.apk
 ~~~
 
-稳定版 2.11 沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.11 更新说明](docs/release-2.11.md) · [样片目录与出处](docs/demo-album.md)
+稳定版 2.12 沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.12 更新说明](docs/release-2.12.md) · [样片目录与出处](docs/demo-album.md)
 
 > 「删除这张图片」删除来源中的原文件。系统相册在 Android 11 及以上由系统确认一次。本地文件夹或 SMB 由图枝确认一次。操作前请核对文件名和所在目录。
 

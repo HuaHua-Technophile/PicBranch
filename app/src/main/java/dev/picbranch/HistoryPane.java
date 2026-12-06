@@ -3,7 +3,6 @@ package dev.picbranch;
 import android.content.res.ColorStateList;
 import android.database.Cursor;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.Bundle;
@@ -326,16 +325,17 @@ final class HistoryPane extends FrameLayout {
             inset.setMargins(space(3),0,space(3),space(8));
             line.setLayoutParams(inset);
             line.setGravity(Gravity.CENTER_VERTICAL);
-            line.setPadding(space(9),space(8),space(12),space(8));
+            line.setPaddingRelative(0,0,space(12),0);
+            line.setMinimumHeight(dp(54)+2*space(8));
             line.setFocusable(true);
             line.setBackground(new RippleDrawable(ColorStateList.valueOf(host.ink(R.color.pb_ripple)),
                     GlassPane.panel(line,15),null));
-            GradientDrawable thumbnail=new GradientDrawable();
-            thumbnail.setColor(host.ink(R.color.pb_placeholder));thumbnail.setCornerRadius(dp(10));
-            cover.setBackground(thumbnail);cover.setClipToOutline(true);
-            line.addView(cover,dp(54),dp(54));
+            ListRowThumbnail thumbnail=new ListRowThumbnail(host,15);
+            cover.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            thumbnail.addView(cover,-1,-1);
+            line.addView(thumbnail,dp(54),-1);
             LinearLayout labels=new LinearLayout(host);labels.setOrientation(LinearLayout.VERTICAL);
-            labels.setPaddingRelative(space(11),0,0,0);
+            labels.setPaddingRelative(space(11),space(8),0,space(8));
             title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
             title.setSingleLine(true);title.setEllipsize(TextUtils.TruncateAt.END);
             detail.setSingleLine(true);detail.setEllipsize(TextUtils.TruncateAt.END);
@@ -359,7 +359,7 @@ final class HistoryPane extends FrameLayout {
             String album=albumTitle(visit);
             detail.setText(grouped?time:album+" · "+time);
             itemView.setContentDescription(AppLanguage.text(R.string.pb_history_item_description,visit.picture().name,album,time));
-            AlbumCover.show(host,cover,visit.source(),visit.picture(),visit.generation());
+            AlbumCover.showList(host,cover,visit.source(),visit.picture(),visit.generation());
         }
     }
 }

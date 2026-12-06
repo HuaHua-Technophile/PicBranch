@@ -266,8 +266,8 @@ public class SettingsDeviceTest {
     }
 
     private static void saveExplorerLayout(ExplorerDisplay display,int columns,DisplayDensity density){
-        display.save(display.fields(),display.fonts(),display.includeVideos(),columns,density,display.thumbnailRatio(),
-                display.thumbnailOverlay(),display.savedSpacing(),display.fieldOrder(),display.thumbnailTitleLines());
+        display.save(display.fieldLayout(true),display.fieldLayout(false),display.fonts(),display.includeVideos(),columns,
+                density,display.thumbnailRatio(),display.thumbnailOverlay(),display.savedSpacing(),display.thumbnailTitleLines());
     }
 
     private static void assertIllustration(RadioButton option,Drawable expected){

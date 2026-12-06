@@ -65,7 +65,7 @@ final class DisplaySample<T extends View> extends ViewGroup {
         if(active==count)return;
         while(tiles.size()<count){
             int index=tiles.size();
-            Tile<T> tile=new Tile<>(getContext(),grid,labels.apply(index),ARTWORK[index]);
+            Tile<T> tile=new Tile<>(getContext(),grid,home,labels.apply(index),ARTWORK[index]);
             tiles.add(tile);
             addView(tile,new LayoutParams(-1,-2));
         }
@@ -161,17 +161,24 @@ final class DisplaySample<T extends View> extends ViewGroup {
         private final int placeholder;
         private DisplayDensity listDensity;
 
-        Tile(Context context,boolean grid,T labels,int artworkId){
+        Tile(Context context,boolean grid,boolean home,T labels,int artworkId){
             super(context);
             this.labels=labels;
             setOrientation(grid?VERTICAL:HORIZONTAL);
             setGravity(grid?Gravity.TOP:Gravity.CENTER_VERTICAL);
-            photo=new FrameLayout(context);
-            frame=new GradientDrawable();
             placeholder=Appearance.color(context,R.color.pb_placeholder);
-            frame.setColor(placeholder);
-            photo.setBackground(frame);
-            photo.setClipToOutline(true);
+            if(grid){
+                photo=new FrameLayout(context);
+                frame=new GradientDrawable();
+                frame.setColor(placeholder);
+                photo.setBackground(frame);
+                photo.setClipToOutline(true);
+            }else{
+                int corner=home?16:10;
+                photo=new ListRowThumbnail(context,corner);
+                frame=(GradientDrawable)photo.getBackground();
+                setBackground(GlassPane.panel(this,corner));
+            }
             addView(photo,0,0);
             artwork=new Art(context);
             artwork.setImageResource(artworkId);
@@ -202,17 +209,25 @@ final class DisplaySample<T extends View> extends ViewGroup {
         void layoutList(boolean home,DisplayDensity density){
             if(listDensity==density)return;
             listDensity=density;
-            markCorner(dp(home?10:9));
-            int edge=dp(density.thumbnailDp);
-            if(photo.getLayoutParams().width!=edge)photo.setLayoutParams(new LinearLayout.LayoutParams(edge,edge));
+            int width=dp(density.thumbnailDp);
+            photo.setLayoutParams(new LinearLayout.LayoutParams(width,LayoutParams.MATCH_PARENT));
             setMinimumHeight(dp(density.rowDp));
             int inset=space(density.insetDp);
-            setPaddingRelative(space(home?8:6),inset,space(home?8:2),inset);
+            setPaddingRelative(0,0,space(home?8:2),0);
             if(labels.getParent()==null){
                 addView(labels,new LinearLayout.LayoutParams(0,-2,1));
                 UiFonts.styleInserted(labels);
+                if(!home){
+                    ImageView more=new ImageView(getContext());
+                    more.setImageResource(R.drawable.ic_explorer_more);
+                    more.setColorFilter(Appearance.color(getContext(),R.color.pb_secondary));
+                    more.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                    int insetIcon=dp(13);
+                    more.setPadding(insetIcon,insetIcon,insetIcon,insetIcon);
+                    addView(more,dp(48),dp(48));
+                }
             }
-            labels.setPaddingRelative(space(density.labelGapDp),0,space(home?4:2),0);
+            labels.setPaddingRelative(space(density.labelGapDp),inset,space(home?4:2),inset);
         }
 
         void measureThumbnail(int width,int height,int limit){

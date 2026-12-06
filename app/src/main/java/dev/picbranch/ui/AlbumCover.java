@@ -23,6 +23,13 @@ public final class AlbumCover {
         int height=crop?scale*ratioHeight:scale;
         PhotoRequests.thumbnail(Glide.with(activity),new PhotoRequests.Photo(source,image,generation),crop,width,height).into(target);
     }
+
+    public static void showList(Activity activity,ImageView target,String source,Entry image,long generation){
+        PhotoRequests.install(activity);
+        target.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        // Keep the source proportions in the cache. The view crops to the row's measured shape.
+        PhotoRequests.listThumbnail(Glide.with(activity),new PhotoRequests.Photo(source,image,generation)).into(target);
+    }
     public static void clear(Activity activity, ImageView target) {
         if (!activity.isDestroyed()) Glide.with(activity).clear(target);
     }

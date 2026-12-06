@@ -124,9 +124,11 @@ final class SettingsSearchState {
         if(title==R.string.pb_settings_cover_fit)return value(prefs.homeCrop()?text(R.string.pb_settings_cover_crop):text(R.string.pb_settings_cover_fit_inside));
         if(title==R.string.pb_settings_cover_fill)return prefs.homeCrop()?blocked(text(R.string.pb_settings_requires_cover_fit)):backdrop(prefs.homeBackdrop());
         if(title==R.string.pb_settings_custom_color)return homeColor();
-        if(title==R.string.pb_settings_show_reading_progress)return prefs.homeShowCount()?state(prefs.homeShowLast()):blocked(text(R.string.pb_settings_requires_image_count));
-        if(title==R.string.pb_settings_album_fields)return value(text(R.string.pb_settings_selected_count,HomeFieldOptions.visibleOrder(prefs,grid).stream().filter(prefs::homeShows).count()));
-        return homeField(title);
+        if(title==R.string.pb_settings_show_reading_progress)return prefs.homeShows(Prefs.HomeField.COUNT,grid)
+                ?state(prefs.homeShowLast(grid)):blocked(text(R.string.pb_settings_requires_image_count));
+        if(title==R.string.pb_settings_album_fields)return value(text(R.string.pb_settings_selected_count,
+                HomeFieldOptions.visibleOrder(prefs,grid).stream().filter(field->prefs.homeShows(field,grid)).count()));
+        return homeField(title,grid);
     }
 
     private Detail homeColor(){
@@ -135,10 +137,10 @@ final class SettingsSearchState {
         return color(prefs.homeBackdropColor());
     }
 
-    private Detail homeField(int title){
+    private Detail homeField(int title,boolean grid){
         for(Prefs.HomeField field:Prefs.HomeField.values()){
             if(title!=field.labelId)continue;
-            String visible=prefs.homeShows(field)?text(R.string.pb_settings_shown):text(R.string.pb_settings_hidden);
+            String visible=prefs.homeShows(field,grid)?text(R.string.pb_settings_shown):text(R.string.pb_settings_hidden);
             return value(field==Prefs.HomeField.SOURCE?text(R.string.pb_settings_only_custom_albums,visible):visible);
         }
         return EMPTY;
@@ -154,8 +156,8 @@ final class SettingsSearchState {
         if(title==DisplayFieldOptions.TITLE_LINES_LABEL)return value(lines(explorer.thumbnailTitleLines()));
         if(title==R.string.pb_settings_thumbnail_overlay)return state(explorer.thumbnailOverlay());
         if(title==R.string.pb_settings_include_videos)return state(explorer.includeVideos());
-        if(title==R.string.pb_settings_explorer_fields)return value(text(R.string.pb_settings_selected_count,explorer.fields().size()));
-        return explorerField(title);
+        if(title==R.string.pb_settings_explorer_fields)return value(text(R.string.pb_settings_selected_count,explorer.fields(grid).size()));
+        return explorerField(title,grid);
     }
 
     private Detail textEffect(int title){
@@ -166,10 +168,10 @@ final class SettingsSearchState {
         return EMPTY;
     }
 
-    private Detail explorerField(int title){
+    private Detail explorerField(int title,boolean grid){
         for(ExplorerDisplay.Field field:ExplorerDisplay.Field.values()){
             if(title!=field.labelId())continue;
-            String visible=explorer.fields().contains(field)?text(R.string.pb_settings_shown):text(R.string.pb_settings_hidden);
+            String visible=explorer.fields(grid).contains(field)?text(R.string.pb_settings_shown):text(R.string.pb_settings_hidden);
             return value(field==ExplorerDisplay.Field.LOCATION?text(R.string.pb_settings_only_recursive,visible):visible);
         }
         return EMPTY;

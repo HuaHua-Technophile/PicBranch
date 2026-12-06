@@ -168,18 +168,22 @@ final class HomeDisplayOptions {
                 detail.setEffectSurface(EffectText.Surface.WALLPAPER);
                 label=detail;
             }
-            if(!(label instanceof ThumbnailTitle)){label.setMaxLines(1);label.setEllipsize(TextUtils.TruncateAt.END);}
+            if(!(label instanceof ThumbnailTitle)){
+                label.setMaxLines(1);
+                label.setEllipsize(field==HomeField.LOCATION?TextUtils.TruncateAt.MIDDLE:TextUtils.TruncateAt.END);
+            }
             if(title)label.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
             return label;
         }
     }
 
     private String sampleText(HomeField field,int index){
-        if((field!=HomeField.COUNT && !prefs.homeShows(field)) || (field==HomeField.SOURCE && !customPreview))return null;
+        if((field!=HomeField.COUNT && !prefs.homeShows(field,grid)) || (field==HomeField.SOURCE && !customPreview))return null;
         LibraryShelf.Album album=demoAlbums.get(index);
         return switch(field){
             case NAME -> album.title();
-            case COUNT -> album.countOrProgressLabel(prefs.homeShowCount(),prefs.homeShowLast(),index==0?SAMPLE_PROGRESS:null);
+            case COUNT -> album.countOrProgressLabel(prefs.homeShows(HomeField.COUNT,grid),prefs.homeShowLast(grid),
+                    index==0?SAMPLE_PROGRESS:null);
             case LOCATION -> album.location;
             case SOURCE -> text(R.string.pb_settings_local_folder);
             case RECENT -> text(R.string.pb_settings_sample_latest,DisplayDates.date(host).format(new Date(1796119200000L)));

@@ -54,6 +54,7 @@ import dev.picbranch.Appearance;
 import dev.picbranch.Catalog;
 import dev.picbranch.ChromeIconButton;
 import dev.picbranch.AlbumPresentation;
+import dev.picbranch.ListRowThumbnail;
 import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.R;
 import dev.picbranch.Prefs;
@@ -1357,29 +1358,32 @@ public final class GalleryActivity extends BranchActivity {
     private final class TileHolder extends RecyclerView.ViewHolder {
         final ImageView image;
         final TextView name, meta;
-        TileHolder(FrameLayout cell,boolean list) {
+        TileHolder(ViewGroup cell,boolean list) {
             super(cell);
-            cell.setPadding(space(2),space(2),space(2),space(2));
             image = new ImageView(GalleryActivity.this);
             image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            image.setBackgroundColor(ink(R.color.pb_placeholder));
+            image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             name = label(list?16:12, R.color.pb_text);
-            name.setBackgroundColor(ink(R.color.pb_surface));
-            name.setPadding(space(7),space(3),space(5),space(3));
             if (list) {
-                cell.setBackgroundColor(ink(R.color.pb_surface));
-                cell.setLayoutParams(new RecyclerView.LayoutParams(-1,dp(76)));
-                FrameLayout.LayoutParams thumb=new FrameLayout.LayoutParams(dp(68),dp(68),Gravity.START|Gravity.CENTER_VERTICAL);
-                thumb.setMarginStart(space(5)); cell.addView(image,thumb);
+                LinearLayout row=(LinearLayout)cell;
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setMinimumHeight(dp(76));
+                row.setLayoutParams(new RecyclerView.LayoutParams(-1,-2));
+                row.setBackgroundColor(ink(R.color.pb_surface));
+                ListRowThumbnail thumbnail=new ListRowThumbnail(GalleryActivity.this,0);
+                thumbnail.addView(image,-1,-1);
+                row.addView(thumbnail,dp(68),-1);
                 LinearLayout lines=new LinearLayout(GalleryActivity.this);
                 lines.setOrientation(LinearLayout.VERTICAL);
-                lines.setGravity(Gravity.CENTER_VERTICAL);
-                FrameLayout.LayoutParams body=new FrameLayout.LayoutParams(-1,-1);
-                body.setMarginStart(uiSpacing.px(GalleryActivity.this,68,12));body.setMarginEnd(space(8));
-                cell.addView(lines,body);
+                lines.setPaddingRelative(space(14),space(5),space(10),space(5));
                 lines.addView(name); meta=label(12,R.color.pb_secondary);
-                meta.setPadding(space(7),0,space(5),0);lines.addView(meta);
+                lines.addView(meta);
+                row.addView(lines,new LinearLayout.LayoutParams(0,-2,1));
             } else {
+                cell.setPadding(space(2),space(2),space(2),space(2));
+                image.setBackgroundColor(ink(R.color.pb_placeholder));
+                name.setBackgroundColor(ink(R.color.pb_surface));
+                name.setPadding(space(7),space(3),space(5),space(3));
                 meta=null; cell.addView(image,-1,-1);
                 cell.addView(name, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
             }
@@ -1392,7 +1396,7 @@ public final class GalleryActivity extends BranchActivity {
         @Override public int getItemCount() { return rows.count; }
         @Override public int getItemViewType(int position) { return listMode?1:0; }
         @Override public TileHolder onCreateViewHolder(ViewGroup parent, int type) {
-            return new TileHolder(type==1?new FrameLayout(GalleryActivity.this):new Square(GalleryActivity.this),type==1);
+            return new TileHolder(type==1?new LinearLayout(GalleryActivity.this):new Square(GalleryActivity.this),type==1);
         }
         @Override public void onBindViewHolder(TileHolder h, int position) {
             Entry e = rows.get(position);
@@ -1408,7 +1412,8 @@ public final class GalleryActivity extends BranchActivity {
                             android.text.format.Formatter.formatShortFileSize(GalleryActivity.this,e.size)));
                 }
                 h.itemView.setContentDescription(text(R.string.pb_reader_open_photo,e.name));
-                PhotoRequests.thumbnail(images, new PhotoRequests.Photo(key,e,state.generation)).into(h.image);
+                if(h.meta==null)PhotoRequests.thumbnail(images,new PhotoRequests.Photo(key,e,state.generation)).into(h.image);
+                else AlbumCover.showList(GalleryActivity.this,h.image,key,e,state.generation);
             }
         }
         @Override public void onViewRecycled(TileHolder h) { images.clear(h.image); }

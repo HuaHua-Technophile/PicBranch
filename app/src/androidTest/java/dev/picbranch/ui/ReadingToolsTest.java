@@ -7,10 +7,13 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.RectF;
 import android.os.SystemClock;
+import android.util.TypedValue;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.SeekBar;
+import android.widget.TextView;
 import androidx.lifecycle.Lifecycle;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
@@ -112,7 +115,8 @@ public final class ReadingToolsTest {
                 try {
                     waitFor(screen,a->{
                         RecyclerView list=(RecyclerView)shown(a,AppLanguage.text(R.string.pb_reader_photo_list));
-                        return list!=null && list.findViewHolderForAdapterPosition(selected[0])!=null;
+                        RecyclerView.ViewHolder selectedRow=list==null?null:list.findViewHolderForAdapterPosition(selected[0]);
+                        return selectedRow!=null && thumbnailFillsRow(selectedRow.itemView);
                     });
                 } catch (AssertionError e) {
                     String[] detail={"列表未显示"};
@@ -125,6 +129,16 @@ public final class ReadingToolsTest {
                     });
                     throw new AssertionError("布局切换后的锚点 "+detail[0],e);
                 }
+                int[] initialHeight={0};
+                screen.onActivity(a->{
+                    View row=indexRow(a,selected[0]);
+                    initialHeight[0]=row.getHeight();
+                    ((TextView)find(row,v->v instanceof TextView)).setTextSize(TypedValue.COMPLEX_UNIT_PX,initialHeight[0]);
+                });
+                waitFor(screen,a->{
+                    View row=indexRow(a,selected[0]);
+                    return row!=null && row.getHeight()>initialHeight[0] && thumbnailFillsRow(row);
+                });
                 screen.recreate();
                 waitFor(screen,a->shown(a,AppLanguage.text(R.string.pb_reader_photo_list))!=null && !GalleryDeviceTest.pager(a).isShown());
             }
@@ -133,6 +147,24 @@ public final class ReadingToolsTest {
             try (Index db=new Index(context)) { db.clear(key); }
         }
     }
+    private static View indexRow(GalleryActivity activity,int index){
+        RecyclerView list=(RecyclerView)shown(activity,AppLanguage.text(R.string.pb_reader_photo_list));
+        RecyclerView.ViewHolder row=list==null?null:list.findViewHolderForAdapterPosition(index);
+        return row==null?null:row.itemView;
+    }
+
+    private static boolean thumbnailFillsRow(View row){
+        if(!(find(row,v->v instanceof ImageView) instanceof ImageView photo) || photo.getDrawable()==null)return false;
+        int[] rowPosition=new int[2],photoPosition=new int[2];
+        row.getLocationInWindow(rowPosition);
+        photo.getLocationInWindow(photoPosition);
+        boolean rtl=row.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL;
+        int rowStart=rowPosition[0]+(rtl?row.getWidth():0);
+        int photoStart=photoPosition[0]+(rtl?photo.getWidth():0);
+        return photo.getHeight()>0 && photo.getHeight()==row.getHeight() && photoPosition[1]==rowPosition[1]
+                && photoStart==rowStart && photo.getWidth()==Math.round(68*row.getResources().getDisplayMetrics().density);
+    }
+
     private static void seed(Context c,Index index,String key) throws Exception {
         UiImageFixture.install(c,key,new AtomicReference<>(UiImageFixture.png(0xff226644,480,240)));
         index.scan(key,new Source() {

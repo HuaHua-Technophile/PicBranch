@@ -16,6 +16,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
 import dev.picbranch.ExplorerDisplay.Field;
+import dev.picbranch.ExplorerDisplay.FieldLayout;
 import dev.picbranch.core.Entry;
 import dev.picbranch.ui.AlbumCover;
 import dev.picbranch.ui.PageWindow;
@@ -39,13 +40,19 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     private PageWindow window;
     private long renderedGeneration=Long.MIN_VALUE;
     private boolean listMode,showLocations,thumbnailOverlay=ExplorerDisplay.OVERLAY_DEFAULT;
-    private boolean showFileName=true,showExtension;
-    private List<ExplorerDisplay.Field> fields=List.of();
+    private FieldPresentation thumbnailFields=new FieldPresentation(ExplorerDisplay.DEFAULT_FIELD_LAYOUT);
+    private FieldPresentation detailFields=new FieldPresentation(ExplorerDisplay.DEFAULT_FIELD_LAYOUT);
     private DisplayFonts fonts=DisplayFonts.DEFAULT;
     private int titleLines=ThumbnailTitle.DEFAULT_LINES;
     private DisplayDensity density=DisplayDensity.STANDARD;
     private ThumbnailRatio thumbnailRatio=ThumbnailRatio.SQUARE;
     private ThumbnailSpacing thumbnailSpacing=ThumbnailSpacing.NONE;
+
+    private record FieldPresentation(List<Field> order,boolean showName,boolean showExtension){
+        FieldPresentation(FieldLayout layout){
+            this(layout.visibleOrder(),layout.selected().contains(Field.NAME),layout.selected().contains(Field.EXTENSION));
+        }
+    }
 
     ExplorerRows(Activity host,String source,AlbumPresentation presentation,LongSupplier generation,
                  boolean listMode,boolean pickingCover,Consumer<Entry> open,Consumer<Entry> menu) {
@@ -93,22 +100,20 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     }
 
     void displayOptions(ExplorerDisplay display,DisplayDensity density,ThumbnailRatio ratio,ThumbnailSpacing spacing){
-        var selected=display.fields();
-        var visible=display.visibleFieldOrder(selected);
+        var nextThumbnails=new FieldPresentation(display.fieldLayout(true));
+        var nextDetails=new FieldPresentation(display.fieldLayout(false));
         DisplayFonts nextFonts=display.fonts();
         int lines=display.thumbnailTitleLines();
-        boolean overlay=display.thumbnailOverlay(),fileName=selected.contains(Field.NAME);
-        boolean extension=selected.contains(Field.EXTENSION);
-        boolean styleChanged=!fields.equals(visible) || !fonts.forMode(!listMode).equals(nextFonts.forMode(!listMode))
-                || thumbnailRatio!=ratio || thumbnailSpacing!=spacing || thumbnailOverlay!=overlay
-                || showFileName!=fileName || showExtension!=extension;
+        boolean overlay=display.thumbnailOverlay();
+        boolean fieldsChanged=listMode?!detailFields.equals(nextDetails):!thumbnailFields.equals(nextThumbnails);
+        boolean styleChanged=fieldsChanged || !fonts.forMode(!listMode).equals(nextFonts.forMode(!listMode))
+                || thumbnailRatio!=ratio || thumbnailSpacing!=spacing || thumbnailOverlay!=overlay;
         boolean linesChanged=titleLines!=lines;
         boolean densityChanged=this.density!=density;
         fonts=nextFonts;
+        thumbnailFields=nextThumbnails;detailFields=nextDetails;
         if(!styleChanged && !linesChanged && !densityChanged)return;
-        fields=List.copyOf(visible);
         titleLines=lines;
-        showFileName=fileName;showExtension=extension;
         this.density=density;thumbnailRatio=ratio;thumbnailSpacing=spacing;thumbnailOverlay=overlay;
         if(styleChanged || (listMode?densityChanged:linesChanged))notifyDataSetChanged();
     }
@@ -190,15 +195,15 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             if(line){
                 thumbnail=null;
-                preview=new FrameLayout(host);
-                tile.addView(preview,dp(density.thumbnailDp),dp(density.thumbnailDp));
+                preview=new ListRowThumbnail(host,10);
+                tile.addView(preview,dp(density.thumbnailDp),ViewGroup.LayoutParams.MATCH_PARENT);
             }else{
                 thumbnail=new ThumbnailFrame();
                 preview=thumbnail;
                 tile.addView(thumbnail,-1,-2);
+                preview.setBackground(surface(Appearance.color(host,R.color.pb_placeholder),9));
+                preview.setClipToOutline(true);
             }
-            preview.setBackground(surface(Appearance.color(host,R.color.pb_placeholder),9));
-            preview.setClipToOutline(true);
             preview.addView(icon,-1,-1);
             if(!line)layoutGrid(tile);
             videoBadge=new TextView(host);
@@ -220,9 +225,11 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             appliedTitleSp=textSp(size.title(),line);
             appliedDetailSp=textSp(size.detail(),line);
             labels=new ExplorerCaption(host,line,appliedTitleSp,appliedDetailSp);
-            labels.setPaddingRelative(space(line?density.labelGapDp:2),space(line?0:5),space(2),0);
             labels.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-            if(line)tile.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+            if(line){
+                layoutListLabels();
+                tile.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+            }
             else{
                 ((ThumbnailImage)icon).imageChanged=this::updateCaptionTone;
                 placeLabels(tile,thumbnailOverlay);
@@ -249,8 +256,13 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         }
 
         private void layoutRow(Tile tile,DisplayDensity style){
-            tile.setPaddingRelative(space(6),space(style.insetDp),space(2),space(style.insetDp));
+            tile.setPaddingRelative(0,0,space(2),0);
             tile.setMinimumHeight(dp(style.rowDp));
+        }
+
+        private void layoutListLabels(){
+            int inset=space(density.insetDp);
+            labels.setPaddingRelative(space(density.labelGapDp),inset,space(2),inset);
         }
 
         private void layoutGrid(Tile tile){
@@ -297,9 +309,9 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
                 appliedDensity=density;
                 if(tile.line){
                     layoutRow(tile,density);
-                    labels.setPaddingRelative(space(density.labelGapDp),0,space(2),0);
+                    layoutListLabels();
                     ViewGroup.LayoutParams size=preview.getLayoutParams();
-                    size.width=dp(density.thumbnailDp);size.height=size.width;
+                    size.width=dp(density.thumbnailDp);
                     preview.setLayoutParams(size);
                 }
             }
@@ -334,8 +346,9 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             }
             String baseLabel=entry.directory?presentation.title(source,entry.id,entry.name):entry.name;
             if(baseLabel==null)baseLabel="";
-            String title=entry.directory?baseLabel:fileTitle(baseLabel,extension(entry),showFileName,showExtension);
-            bindMetadata(entry,title,baseLabel);
+            FieldPresentation fields=tile.line?detailFields:thumbnailFields;
+            String title=entry.directory?baseLabel:fileTitle(baseLabel,extension(entry),fields.showName(),fields.showExtension());
+            bindMetadata(entry,title,baseLabel,fields.order());
             if(operations!=null)operations.setContentDescription(AppLanguage.text(R.string.pb_explorer_more_actions,baseLabel));
             String cover=entry.directory?presentation.cover(source,entry.id):null;
             Entry photo=entry.isImage()?entry:cover==null?null:new Entry(cover,"","",false,-1,-1);
@@ -344,7 +357,8 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             if(icon.getPaddingBottom()!=glyphInset)icon.setPadding(0,0,0,glyphInset);
             if(photo!=null){
                 icon.setImageTintList(null);
-                AlbumCover.show(host,icon,source,photo,generation.getAsLong(),true,ratio.width,ratio.height);
+                if(tile.line)AlbumCover.showList(host,icon,source,photo,generation.getAsLong());
+                else AlbumCover.show(host,icon,source,photo,generation.getAsLong(),true,ratio.width,ratio.height);
                 updateCaptionTone();
                 return;
             }
@@ -356,7 +370,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             updateCaptionTone();
         }
 
-        private void bindMetadata(Entry entry,String title,String name){
+        private void bindMetadata(Entry entry,String title,String name,List<Field> fields){
             String relative=showLocations && fields.contains(Field.LOCATION)?entry.relativeFolder:null;
             String visibleLocation=relative==null?"":relative.isEmpty()?AppLanguage.text(R.string.pb_explorer_current_folder):relative;
             StringJoiner details=new StringJoiner(" · ");

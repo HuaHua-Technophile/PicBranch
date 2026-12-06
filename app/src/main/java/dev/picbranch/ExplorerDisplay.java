@@ -2,12 +2,13 @@ package dev.picbranch;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
-/** Preferences shared by file-list and thumbnail views across explorer entry points. */
+/** Explorer view preferences, with independent field choices and ordering for each mode. */
 public final class ExplorerDisplay {
     private static final String STORE="explorer-display";
     private static final String FIELDS="fields",TITLE_SIZE="titleSize",DETAIL_SIZE="detailSize",VIDEOS="videos";
@@ -34,6 +35,23 @@ public final class ExplorerDisplay {
     static final Set<Field> DEFAULT_FIELDS=Collections.unmodifiableSet(EnumSet.of(Field.SIZE,Field.MODIFIED,Field.LOCATION,Field.NAME));
     static final List<Field> DEFAULT_FIELD_ORDER=List.of(Field.SIZE,Field.MODIFIED,Field.TAKEN,
             Field.CREATED,Field.ACCESSED,Field.CHANGED,Field.LOCATION,Field.NAME);
+    static final FieldLayout DEFAULT_FIELD_LAYOUT=new FieldLayout(DEFAULT_FIELDS,DEFAULT_FIELD_ORDER);
+
+    record FieldLayout(Set<Field> selected,List<Field> order){
+        FieldLayout {
+            var copy=EnumSet.noneOf(Field.class);
+            copy.addAll(selected);
+            selected=Collections.unmodifiableSet(copy);
+            order=List.copyOf(order);
+        }
+
+        List<Field> visibleOrder(){
+            var visible=new ArrayList<>(order);
+            visible.removeIf(field->field!=Field.NAME && !selected.contains(field));
+            return visible;
+        }
+    }
+
     private final SharedPreferences settings;
 
     public ExplorerDisplay(Context context){
@@ -43,20 +61,24 @@ public final class ExplorerDisplay {
     void listen(SharedPreferences.OnSharedPreferenceChangeListener listener){settings.registerOnSharedPreferenceChangeListener(listener);}
     void unlisten(SharedPreferences.OnSharedPreferenceChangeListener listener){settings.unregisterOnSharedPreferenceChangeListener(listener);}
 
-    public Set<Field> fields(){
-        int mask=settings.getInt(FIELDS,0);
-        EnumSet<Field> fields=settings.contains(FIELDS)?EnumSet.noneOf(Field.class):EnumSet.copyOf(DEFAULT_FIELDS);
+    FieldLayout fieldLayout(boolean grid){
+        String suffix=fieldSuffix(grid);
+        // Old installations had one shared field profile. Either new profile can start from it.
+        if(!settings.contains(FIELDS+suffix))suffix="";
+        String key=FIELDS+suffix;
+        int mask=settings.getInt(key,0);
+        EnumSet<Field> fields=settings.contains(key)?EnumSet.noneOf(Field.class):EnumSet.copyOf(DEFAULT_FIELDS);
         for(Field field:Field.values())if((mask&field.bit)!=0)fields.add(field);
-        if(settings.getBoolean(FILE_NAME,true))fields.add(Field.NAME);else fields.remove(Field.NAME);
-        return Collections.unmodifiableSet(fields);
+        if(settings.getBoolean(FILE_NAME+suffix,true))fields.add(Field.NAME);else fields.remove(Field.NAME);
+        return new FieldLayout(fields,DisplayFieldOrder.decode(DEFAULT_FIELD_ORDER,settings.getString(FIELD_ORDER+suffix,"")));
     }
 
-    List<Field> fieldOrder(){return DisplayFieldOrder.decode(DEFAULT_FIELD_ORDER,settings.getString(FIELD_ORDER,""));}
+    public Set<Field> fields(boolean grid){return fieldLayout(grid).selected();}
+    List<Field> fieldOrder(boolean grid){return fieldLayout(grid).order();}
+    List<Field> visibleFieldOrder(boolean grid){return fieldLayout(grid).visibleOrder();}
 
-    List<Field> visibleFieldOrder(Set<Field> selected){
-        List<Field> order=fieldOrder();
-        order.removeIf(field->field!=Field.NAME && !selected.contains(field));
-        return order;
+    private static String fieldSuffix(boolean grid){
+        return grid?"Grid":"List";
     }
 
     DisplayFonts fonts(){return DisplayFonts.read(settings,TITLE_SIZE,DETAIL_SIZE);}
@@ -93,7 +115,7 @@ public final class ExplorerDisplay {
     }
     void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos,int columns,DisplayDensity density,ThumbnailRatio ratio,
               boolean overlay,ThumbnailSpacing spacing){
-        save(fields,titleSp,detailSp,includeVideos,columns,density,ratio,overlay,spacing,fieldOrder());
+        save(fields,titleSp,detailSp,includeVideos,columns,density,ratio,overlay,spacing,fieldOrder(true));
     }
     void save(Set<Field> fields,int titleSp,int detailSp,boolean includeVideos,int columns,DisplayDensity density,ThumbnailRatio ratio,
               boolean overlay,ThumbnailSpacing spacing,List<Field> fieldOrder){
@@ -106,14 +128,27 @@ public final class ExplorerDisplay {
     }
     void save(Set<Field> fields,DisplayFonts fonts,boolean includeVideos,int columns,DisplayDensity density,ThumbnailRatio ratio,
               boolean overlay,ThumbnailSpacing spacing,List<Field> fieldOrder,int titleLines){
-        int mask=0;
-        for(Field field:fields)mask|=field.bit;
-        fonts.write(settings.edit(),TITLE_SIZE,DETAIL_SIZE).putInt(FIELDS,mask).putBoolean(VIDEOS,includeVideos)
+        var layout=new FieldLayout(fields,fieldOrder);
+        save(layout,layout,fonts,includeVideos,columns,density,ratio,overlay,spacing,titleLines);
+    }
+
+    void save(FieldLayout thumbnails,FieldLayout details,DisplayFonts fonts,boolean includeVideos,int columns,
+              DisplayDensity density,ThumbnailRatio ratio,boolean overlay,ThumbnailSpacing spacing,int titleLines){
+        SharedPreferences.Editor editor=fonts.write(settings.edit(),TITLE_SIZE,DETAIL_SIZE).putBoolean(VIDEOS,includeVideos)
                 .putInt(COLUMNS,clamp(columns,2,4)).putString(DENSITY,density.name()).putString(RATIO,ratio.label)
                 .putBoolean(OVERLAY,overlay).putString(SPACING,spacing==null?null:spacing.name())
-                .putBoolean(FILE_NAME,fields.contains(Field.NAME))
-                .putInt(THUMBNAIL_TITLE_LINES,ThumbnailTitle.clampLines(titleLines))
-                .putString(FIELD_ORDER,fieldOrder.equals(DEFAULT_FIELD_ORDER)?null:DisplayFieldOrder.encode(fieldOrder)).apply();
+                .putInt(THUMBNAIL_TITLE_LINES,ThumbnailTitle.clampLines(titleLines));
+        writeFieldLayout(editor,true,thumbnails);
+        writeFieldLayout(editor,false,details);
+        editor.apply();
+    }
+
+    private static void writeFieldLayout(SharedPreferences.Editor editor,boolean grid,FieldLayout layout){
+        String suffix=fieldSuffix(grid);
+        int mask=0;
+        for(Field field:layout.selected())mask|=field.bit;
+        editor.putInt(FIELDS+suffix,mask).putBoolean(FILE_NAME+suffix,layout.selected().contains(Field.NAME))
+                .putString(FIELD_ORDER+suffix,layout.order().equals(DEFAULT_FIELD_ORDER)?null:DisplayFieldOrder.encode(layout.order()));
     }
 
     private static int clamp(int value,int min,int max){return Math.max(min,Math.min(max,value));}

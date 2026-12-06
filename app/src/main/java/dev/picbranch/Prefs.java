@@ -23,6 +23,9 @@ public final class Prefs {
     static final String[] ORIENTATION = {"auto","portrait","landscape"};
     static final int DEFAULT_SCAN_THREADS=2;
     private static final String[] HOME_BACKDROPS = {"auto","theme","custom","blur","transparent"};
+    private static final String HOME_ORDER="homeFieldOrder",HOME_PROGRESS="homeShowLast";
+    private static final String HOME_FIELD_MODES_MIGRATED="homeFieldModesMigrated";
+    private static final Object HOME_FIELDS_LOCK=new Object();
 
     enum HomeField {
         COUNT(R.string.pb_home_field_count,"homeShowCount",true),
@@ -77,7 +80,7 @@ public final class Prefs {
         if("original".equals(settings.getString("fit","contain"))) setFit("contain");
         return option("fit",FIT);
     }
-    public boolean homeShowLast(){return settings.getBoolean("homeShowLast",false);}
+    public boolean homeShowLast(){return homeShowLast(homeGrid());}
     public boolean homeShowName(){return homeShows(HomeField.NAME);}
     public boolean homeShowLocation(){return homeShows(HomeField.LOCATION);}
     public boolean homeShowCount(){return homeShows(HomeField.COUNT);}
@@ -93,18 +96,65 @@ public final class Prefs {
         ThumbnailSpacing saved=ThumbnailSpacing.saved(settings.getString("homeThumbnailSpacing",null));
         return saved==null?ThumbnailSpacing.STANDARD:saved;
     }
-    boolean homeListUsesStats(){return homeShows(HomeField.RECENT) || homeShows(HomeField.MODIFIED);}
+    boolean homeListUsesStats(){return homeShows(HomeField.RECENT,false) || homeShows(HomeField.MODIFIED,false);}
     String homeBackdrop(){return option("homeBackdrop",HOME_BACKDROPS);}
     int homeBackdropColor(){return settings.getInt("homeBackdropColor",0xff000000)|0xff000000;}
-    List<HomeField> homeFieldOrder(){
-        return HomeField.orderFrom(settings.getString("homeFieldOrder",""));
+    List<HomeField> homeFieldOrder(){return homeFieldOrder(homeGrid());}
+    List<HomeField> homeFieldOrder(boolean grid){
+        migrateHomeFields();
+        return HomeField.orderFrom(settings.getString(homeModeKey(HOME_ORDER,grid),""));
     }
     void setHomeFieldOrder(List<HomeField> order){
-        settings.edit().putString("homeFieldOrder",DisplayFieldOrder.encode(order)).apply();
+        setHomeFieldOrder(homeGrid(),order);
     }
-    boolean homeShows(HomeField field){return settings.getBoolean(field.key,field.defaultVisible);}
-    void setHomeShows(HomeField field,boolean visible){settings.edit().putBoolean(field.key,visible).apply();}
-    public void setHomeShowLast(boolean v){settings.edit().putBoolean("homeShowLast",v).apply();}
+    void setHomeFieldOrder(boolean grid,List<HomeField> order){
+        synchronized(HOME_FIELDS_LOCK){
+            migrateHomeFields();
+            settings.edit().putString(homeModeKey(HOME_ORDER,grid),DisplayFieldOrder.encode(order)).apply();
+        }
+    }
+    boolean homeShows(HomeField field){return homeShows(field,homeGrid());}
+    boolean homeShows(HomeField field,boolean grid){
+        migrateHomeFields();
+        return settings.getBoolean(homeModeKey(field.key,grid),defaultHomeField(field,grid));
+    }
+    void setHomeShows(HomeField field,boolean visible){setHomeShows(field,homeGrid(),visible);}
+    void setHomeShows(HomeField field,boolean grid,boolean visible){
+        setHomeFieldPreference(field.key,grid,visible);
+    }
+    boolean homeShowLast(boolean grid){
+        migrateHomeFields();
+        return settings.getBoolean(homeModeKey(HOME_PROGRESS,grid),false);
+    }
+    public void setHomeShowLast(boolean value){setHomeShowLast(homeGrid(),value);}
+    void setHomeShowLast(boolean grid,boolean value){setHomeFieldPreference(HOME_PROGRESS,grid,value);}
+
+    private void setHomeFieldPreference(String key,boolean grid,boolean value){
+        synchronized(HOME_FIELDS_LOCK){
+            migrateHomeFields();
+            settings.edit().putBoolean(homeModeKey(key,grid),value).apply();
+        }
+    }
+    private boolean homeGrid(){return HOME[0].equals(home());}
+    private static String homeModeKey(String key,boolean grid){return key+(grid?"Grid":"List");}
+    private static boolean defaultHomeField(HomeField field,boolean grid){return field.defaultVisible || !grid && field==HomeField.LOCATION;}
+
+    private void migrateHomeFields(){
+        if(settings.getBoolean(HOME_FIELD_MODES_MIGRATED,false))return;
+        synchronized(HOME_FIELDS_LOCK){
+            if(settings.getBoolean(HOME_FIELD_MODES_MIGRATED,false))return;
+            SharedPreferences.Editor snapshot=settings.edit();
+            for(HomeField field:HomeField.values()){
+                snapshot.putBoolean(homeModeKey(field.key,true),settings.getBoolean(field.key,defaultHomeField(field,true)));
+                snapshot.putBoolean(homeModeKey(field.key,false),settings.getBoolean(field.key,defaultHomeField(field,false)));
+            }
+            String order=settings.getString(HOME_ORDER,"");
+            boolean progress=settings.getBoolean(HOME_PROGRESS,false);
+            snapshot.putString(homeModeKey(HOME_ORDER,true),order).putString(homeModeKey(HOME_ORDER,false),order);
+            snapshot.putBoolean(homeModeKey(HOME_PROGRESS,true),progress).putBoolean(homeModeKey(HOME_PROGRESS,false),progress);
+            snapshot.putBoolean(HOME_FIELD_MODES_MIGRATED,true).apply();
+        }
+    }
     public void setHomeShowName(boolean v){setHomeShows(HomeField.NAME,v);}
     public void setHomeShowLocation(boolean v){setHomeShows(HomeField.LOCATION,v);}
     public void setHomeShowCount(boolean v){setHomeShows(HomeField.COUNT,v);}
@@ -131,14 +181,23 @@ public final class Prefs {
     public void setFit(String v) { setOption("fit","original".equals(v)?"contain":v,FIT); }
     public void setOrientation(String v) { setOption("orientation",v,ORIENTATION); }
 
-    void resetAll(){settings.edit().clear().apply();}
+    void resetAll(){
+        synchronized(HOME_FIELDS_LOCK){settings.edit().clear().apply();}
+    }
     void resetHomeDisplay(){
-        SharedPreferences.Editor edit=settings.edit().remove("home");
-        for(String key:new String[]{"homeShowLast","homeColumns","homeShape","homeListDensity","homeCrop",
-                "homeBackdrop","homeBackdropColor","homeFieldOrder","homeThumbnailSpacing","homeTitleSp","homeDetailSp",
-                "homeThumbnailTitleLines","homeTitleSpGrid","homeDetailSpGrid","homeTitleSpList","homeDetailSpList"})edit.remove(key);
-        for(HomeField field:HomeField.values())edit.remove(field.key);
-        edit.apply();
+        synchronized(HOME_FIELDS_LOCK){
+            SharedPreferences.Editor edit=settings.edit().remove("home").remove(HOME_FIELD_MODES_MIGRATED);
+            for(String key:new String[]{"homeColumns","homeShape","homeListDensity","homeCrop",
+                    "homeBackdrop","homeBackdropColor","homeThumbnailSpacing","homeTitleSp","homeDetailSp",
+                    "homeThumbnailTitleLines","homeTitleSpGrid","homeDetailSpGrid","homeTitleSpList","homeDetailSpList"})edit.remove(key);
+            for(HomeField field:HomeField.values())removeHomeFieldPreference(edit,field.key);
+            removeHomeFieldPreference(edit,HOME_ORDER);
+            removeHomeFieldPreference(edit,HOME_PROGRESS);
+            edit.apply();
+        }
+    }
+    private static void removeHomeFieldPreference(SharedPreferences.Editor edit,String key){
+        edit.remove(key).remove(homeModeKey(key,true)).remove(homeModeKey(key,false));
     }
     public void resetReadingControls(){settings.edit().remove("viewer").remove("tapTurn").apply();}
     public void resetImageAdjustments(){

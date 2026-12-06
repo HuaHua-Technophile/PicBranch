@@ -11,6 +11,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 import dev.picbranch.ExplorerDisplay.Field;
+import dev.picbranch.ExplorerDisplay.FieldLayout;
 import dev.picbranch.core.Entry;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -38,8 +39,7 @@ final class ExplorerDisplayOptions {
     private final ExplorerDisplay display;
     private final ExplorerMetadata metadata;
     private final boolean showLocations;
-    private final EnumSet<Field> selected=EnumSet.noneOf(Field.class);
-    private List<Field> fieldOrder;
+    private FieldLayout thumbnailFields,detailFields;
     private DisplayModePanel panel;
     private DisplaySample<ExplorerCaption> sample;
     private TextView previewOrder;
@@ -58,8 +58,8 @@ final class ExplorerDisplayOptions {
         display=new ExplorerDisplay(host);
         metadata=new ExplorerMetadata(host);
         grid=initialGrid==null?"grid".equals(prefs.explorerGrid()):initialGrid;
-        selected.addAll(display.fields());
-        fieldOrder=display.fieldOrder();
+        thumbnailFields=display.fieldLayout(true);
+        detailFields=display.fieldLayout(false);
         fonts=display.fonts();
         thumbnailColumns=display.thumbnailColumns();
         titleLines=display.thumbnailTitleLines();
@@ -91,8 +91,8 @@ final class ExplorerDisplayOptions {
     private Bundle save(){
         Bundle state=new Bundle();
         state.putBoolean("grid",grid);state.putBoolean("modeChosen",modeChosen);
-        state.putStringArray("fields",selected.stream().map(Field::name).toArray(String[]::new));
-        state.putString("order",DisplayFieldOrder.encode(fieldOrder));
+        saveFields(state,"grid",thumbnailFields);
+        saveFields(state,"list",detailFields);
         state.putInt("gridTitle",fonts.thumbnails().title());state.putInt("gridDetail",fonts.thumbnails().detail());
         state.putInt("listTitle",fonts.list().title());state.putInt("listDetail",fonts.list().detail());
         state.putInt("columns",thumbnailColumns);state.putInt("titleLines",titleLines);
@@ -106,13 +106,10 @@ final class ExplorerDisplayOptions {
 
     private void restore(Bundle state){
         grid=state.getBoolean("grid",grid);modeChosen=state.getBoolean("modeChosen");
-        String[] fields=state.getStringArray("fields");
-        if(fields!=null){
-            selected.clear();
-            var names=Arrays.asList(fields);
-            for(Field field:Field.values())if(names.contains(field.name()))selected.add(field);
-        }
-        fieldOrder=DisplayFieldOrder.decode(ExplorerDisplay.DEFAULT_FIELD_ORDER,state.getString("order",""));
+        thumbnailFields=restoreFields(state,"gridFields","gridOrder",
+                restoreFields(state,"fields","order",thumbnailFields));
+        detailFields=restoreFields(state,"listFields","listOrder",
+                restoreFields(state,"fields","order",detailFields));
         fonts=new DisplayFonts(new DisplayFonts.Size(state.getInt("gridTitle",fonts.thumbnails().title()),
                 state.getInt("gridDetail",fonts.thumbnails().detail())),
                 new DisplayFonts.Size(state.getInt("listTitle",fonts.list().title()),state.getInt("listDetail",fonts.list().detail())));
@@ -123,6 +120,24 @@ final class ExplorerDisplayOptions {
         includeVideos=state.getBoolean("videos",includeVideos);overlay=state.getBoolean("overlay",overlay);
     }
 
+    private static void saveFields(Bundle state,String mode,FieldLayout layout){
+        state.putStringArray(mode+"Fields",layout.selected().stream().map(Field::name).toArray(String[]::new));
+        state.putString(mode+"Order",DisplayFieldOrder.encode(layout.order()));
+    }
+
+    private static FieldLayout restoreFields(Bundle state,String fieldsKey,String orderKey,FieldLayout fallback){
+        String[] fields=state.getStringArray(fieldsKey);
+        String order=state.getString(orderKey);
+        if(fields==null && order==null)return fallback;
+        var selected=EnumSet.noneOf(Field.class);
+        if(fields==null)selected.addAll(fallback.selected());
+        else{
+            var names=Arrays.asList(fields);
+            for(Field field:Field.values())if(names.contains(field.name()))selected.add(field);
+        }
+        return new FieldLayout(selected,order==null?fallback.order():DisplayFieldOrder.decode(ExplorerDisplay.DEFAULT_FIELD_ORDER,order));
+    }
+
     private AlertDialog dialog(Runnable onChanged,Bundle state){
         panel=new DisplayModePanel(host,grid,next->{grid=next;modeChosen=true;rebuild();});
         rebuild();
@@ -131,21 +146,21 @@ final class ExplorerDisplayOptions {
                 .setNeutralButton(SettingsDefaults.label(),null)
                 .setNegativeButton(AppLanguage.text(R.string.pb_action_cancel),null).setPositiveButton(AppLanguage.text(R.string.pb_action_apply),(d,button)->{
                     String mode=modeChosen?(grid?"grid":"list"):prefs.explorerGrid();
-                    if(mode.equals(prefs.explorerGrid()) && selected.equals(display.fields()) && fieldOrder.equals(display.fieldOrder())
+                    if(mode.equals(prefs.explorerGrid()) && thumbnailFields.equals(display.fieldLayout(true))
+                            && detailFields.equals(display.fieldLayout(false))
                             && fonts.equals(display.fonts()) && includeVideos==display.includeVideos()
                             && thumbnailColumns==display.thumbnailColumns() && titleLines==display.thumbnailTitleLines()
                             && density==display.density() && thumbnailRatio==display.thumbnailRatio()
                             && overlay==display.thumbnailOverlay() && spacing==display.savedSpacing())return;
-                    display.save(selected,fonts,includeVideos,thumbnailColumns,density,thumbnailRatio,overlay,spacing,
-                            fieldOrder,titleLines);
+                    display.save(thumbnailFields,detailFields,fonts,includeVideos,thumbnailColumns,density,
+                            thumbnailRatio,overlay,spacing,titleLines);
                     prefs.setExplorerGrid(mode);
                     if(onChanged!=null)onChanged.run();
                 }).create();
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
             grid=true;modeChosen=true;panel.selectGrid(true);
-            selected.clear();selected.addAll(ExplorerDisplay.DEFAULT_FIELDS);
-            fieldOrder=ExplorerDisplay.DEFAULT_FIELD_ORDER;
+            thumbnailFields=detailFields=ExplorerDisplay.DEFAULT_FIELD_LAYOUT;
             fonts=DisplayFonts.DEFAULT;
             thumbnailColumns=ExplorerDisplay.COLUMNS_DEFAULT;density=DisplayDensity.STANDARD;
             titleLines=ThumbnailTitle.DEFAULT_LINES;
@@ -207,13 +222,14 @@ final class ExplorerDisplayOptions {
         TextView coverage=text(AppLanguage.text(R.string.pb_explorer_fields_help),13,R.color.pb_secondary);
         coverage.setPadding(0,0,0,UiSpacing.pxFor(host,5));
         content.addView(coverage,new LinearLayout.LayoutParams(-1,-2));
-        return new DisplayFieldOptions<>(host,content,fieldOrder,
+        return new DisplayFieldOptions<>(host,content,fields().order(),
                 field->new DisplayFieldOptions.FieldText(field.label()),
                 field->field==Field.NAME?new DisplayFieldOptions.Supplement(Field.EXTENSION.label(),
-                        ()->selected.contains(Field.EXTENSION),on->toggleField(Field.EXTENSION,on)):null,
+                        ()->fields().selected().contains(Field.EXTENSION),on->toggleField(Field.EXTENSION,on)):null,
                 grid?Field.NAME:null,grid?new DisplayFieldOptions.TitleLines(()->titleLines,lines->{titleLines=lines;updatePreview();}):null,
-                selected::contains,this::toggleField,
-                order->{fieldOrder=order;updatePreview();},UiSpacing.pxFor(host,DisplayChoiceRow.HORIZONTAL_INSET_DP));
+                field->fields().selected().contains(field),this::toggleField,
+                order->{editFields(new FieldLayout(fields().selected(),order));updatePreview();},
+                UiSpacing.pxFor(host,DisplayChoiceRow.HORIZONTAL_INSET_DP));
     }
 
     private void thumbnailTextOptions(LinearLayout content){
@@ -249,8 +265,18 @@ final class ExplorerDisplayOptions {
     }
 
     private void toggleField(Field field,boolean enabled){
+        var selected=EnumSet.noneOf(Field.class);
+        selected.addAll(fields().selected());
         if(enabled)selected.add(field);else selected.remove(field);
+        editFields(new FieldLayout(selected,fields().order()));
         updatePreview();
+    }
+
+    private FieldLayout fields(){return grid?thumbnailFields:detailFields;}
+
+    private void editFields(FieldLayout layout){
+        if(grid)thumbnailFields=layout;
+        else detailFields=layout;
     }
 
     private void switchRow(LinearLayout content,String title,int icon,boolean enabled,java.util.function.Consumer<Boolean> change){
@@ -269,6 +295,8 @@ final class ExplorerDisplayOptions {
         if(grid)sample.layoutThumbnail(thumbnailColumns,thumbnailRatio,thumbnailSpacing(),overlay);
         else sample.layoutList(density);
         var size=fonts.forMode(grid);
+        FieldLayout layout=fields();
+        var selected=layout.selected();
         int titleSize=grid?ExplorerDisplay.thumbnailTextSp(size.title()):density.textSp(size.title());
         int detailSize=grid?ExplorerDisplay.thumbnailTextSp(size.detail()):density.textSp(size.detail());
         sample.bind((index,labels)->{
@@ -280,11 +308,11 @@ final class ExplorerDisplayOptions {
             labels.setDetailSize(detailSize);
             labels.setTone(grid&&overlay,grid&&overlay);
             labels.setDetailLimit(grid&&overlay?2:Integer.MAX_VALUE);
-            labels.bind(fieldOrder,title,field->shownInPreview(field)
+            labels.bind(layout.order(),title,field->shownInPreview(field)
                     ?metadata.label(field,entry,entry.relativeFolder,grid):ExplorerMetadata.Label.plain(""));
         });
         StringJoiner orderedLabels=new StringJoiner(" · ");
-        for(Field field:fieldOrder){
+        for(Field field:layout.order()){
             if(field==Field.NAME){
                 if(selected.contains(Field.NAME))orderedLabels.add(selected.contains(Field.EXTENSION)?AppLanguage.text(R.string.pb_explorer_name_and_extension):field.label());
                 else if(selected.contains(Field.EXTENSION))orderedLabels.add(Field.EXTENSION.label());
@@ -293,7 +321,7 @@ final class ExplorerDisplayOptions {
         previewOrder.setText(orderedLabels.length()==0?AppLanguage.text(R.string.pb_explorer_no_fields):orderedLabels.toString());
     }
 
-    private boolean shownInPreview(Field field){return selected.contains(field) && (field!=Field.LOCATION || showLocations);}
+    private boolean shownInPreview(Field field){return fields().selected().contains(field) && (field!=Field.LOCATION || showLocations);}
 
     private ThumbnailSpacing thumbnailSpacing(){return spacing==null?ExplorerDisplay.SPACING_DEFAULT:spacing;}
 

@@ -52,7 +52,7 @@ public final class ExplorerDisplayTest {
             assertEquals("albums",prefs.home());assertEquals("grid",prefs.explorerGrid());
             assertEquals(2,prefs.homeColumns());assertFalse(explorer.includeVideos());
             assertTrue(prefs.homeNavigationLabels());
-            assertEquals(ExplorerDisplay.DEFAULT_FIELDS,explorer.fields());
+            assertEquals(ExplorerDisplay.DEFAULT_FIELDS,explorer.fields(true));
             assertEquals(TextEffect.DEFAULT,TextEffect.current(isolated));
             assertEquals(BrowseOrder.TAKEN,album.shelfOrder(true).field());
             assertEquals(BrowseOrder.TAKEN,album.shelfOrder(false).field());
@@ -110,8 +110,8 @@ public final class ExplorerDisplayTest {
             assertEquals(new DisplayFonts.Size(18,15),home.homeFonts().thumbnails());
             home.setHomeFonts(true,new DisplayFonts.Size(12,10));
             var fonts=new DisplayFonts(new DisplayFonts.Size(18,11),new DisplayFonts.Size(15,12));
-            explorer.save(explorer.fields(),fonts,false,3,DisplayDensity.STANDARD,ThumbnailRatio.SQUARE,true,null,
-                    explorer.fieldOrder(),1);
+            explorer.save(explorer.fields(true),fonts,false,3,DisplayDensity.STANDARD,ThumbnailRatio.SQUARE,true,null,
+                    explorer.fieldOrder(true),1);
             assertEquals(new DisplayFonts(new DisplayFonts.Size(12,10),new DisplayFonts.Size(22,18)),new Prefs(context).homeFonts());
             assertEquals(fonts,new ExplorerDisplay(context).fonts());
             home.resetHomeDisplay();
@@ -154,10 +154,10 @@ public final class ExplorerDisplayTest {
         try{
             var defaults=new ExplorerDisplay(isolated);
             assertEquals(List.of(ExplorerDisplay.Field.SIZE,ExplorerDisplay.Field.MODIFIED,
-                    ExplorerDisplay.Field.LOCATION,ExplorerDisplay.Field.NAME),new ArrayList<>(defaults.fields()));
-            assertEquals(ExplorerDisplay.DEFAULT_FIELD_ORDER,defaults.fieldOrder());
-            assertTrue(defaults.fields().contains(ExplorerDisplay.Field.NAME));
-            assertFalse(defaults.fields().contains(ExplorerDisplay.Field.EXTENSION));
+                    ExplorerDisplay.Field.LOCATION,ExplorerDisplay.Field.NAME),new ArrayList<>(defaults.fields(true)));
+            assertEquals(ExplorerDisplay.DEFAULT_FIELD_ORDER,defaults.fieldOrder(true));
+            assertTrue(defaults.fields(true).contains(ExplorerDisplay.Field.NAME));
+            assertFalse(defaults.fields(true).contains(ExplorerDisplay.Field.EXTENSION));
             assertEquals(15,defaults.titleSp());
             assertEquals(12,defaults.detailSp());
             assertFalse(defaults.includeVideos());
@@ -173,18 +173,18 @@ public final class ExplorerDisplayTest {
             home.setHomeShape(ThumbnailRatio.CLASSIC);
             home.setHomeDensity(DisplayDensity.COMPACT);
             assertEquals(ThumbnailSpacing.STANDARD,home.homeThumbnailSpacing());
-            defaults.save(defaults.fields(),15,12,false,3,DisplayDensity.ROOMY);
+            defaults.save(defaults.fields(true),15,12,false,3,DisplayDensity.ROOMY);
             assertEquals(ThumbnailSpacing.NONE,defaults.thumbnailSpacing());
             List<ExplorerDisplay.Field> reordered=DisplayFieldOrder.decode(ExplorerDisplay.DEFAULT_FIELD_ORDER,"LOCATION,SIZE");
-            defaults.save(defaults.fields(),15,12,false,3,DisplayDensity.STANDARD,ThumbnailRatio.PORTRAIT,true,
+            defaults.save(defaults.fields(true),15,12,false,3,DisplayDensity.STANDARD,ThumbnailRatio.PORTRAIT,true,
                     ThumbnailSpacing.EXTRA_NARROW,reordered,3);
             assertEquals(List.of(ExplorerDisplay.Field.LOCATION,ExplorerDisplay.Field.SIZE,
-                    ExplorerDisplay.Field.MODIFIED,ExplorerDisplay.Field.NAME),defaults.visibleFieldOrder(defaults.fields()));
+                    ExplorerDisplay.Field.MODIFIED,ExplorerDisplay.Field.NAME),defaults.visibleFieldOrder(true));
             defaults.save(Set.of(),19,14,true);
 
             var changed=new ExplorerDisplay(isolated);
-            assertTrue(changed.fields().isEmpty());
-            assertEquals(reordered,changed.fieldOrder());
+            assertTrue(changed.fields(true).isEmpty());
+            assertEquals(reordered,changed.fieldOrder(true));
             assertEquals(19,changed.titleSp());
             assertEquals(14,changed.detailSp());
             assertEquals(ThumbnailRatio.PORTRAIT,changed.thumbnailRatio());
@@ -197,13 +197,13 @@ public final class ExplorerDisplayTest {
             assertEquals(1,home.homeThumbnailTitleLines());
             assertEquals(3,changed.thumbnailTitleLines());
 
-            isolated.getSharedPreferences("explorer-display",Context.MODE_PRIVATE).edit()
+            isolated.getSharedPreferences("explorer-display",Context.MODE_PRIVATE).edit().clear()
                     .putInt("fields",1|2|4|256).putString("fieldOrder","TYPE,LOCATION,EXTENSION,SIZE")
                     .putBoolean("showFileName",false).apply();
-            assertEquals(Set.of(ExplorerDisplay.Field.EXTENSION,ExplorerDisplay.Field.SIZE,ExplorerDisplay.Field.LOCATION),changed.fields());
+            assertEquals(Set.of(ExplorerDisplay.Field.EXTENSION,ExplorerDisplay.Field.SIZE,ExplorerDisplay.Field.LOCATION),changed.fields(true));
             assertEquals(List.of(ExplorerDisplay.Field.LOCATION,ExplorerDisplay.Field.SIZE,ExplorerDisplay.Field.NAME),
-                    changed.visibleFieldOrder(changed.fields()));
-            assertEquals(ExplorerDisplay.Field.NAME,changed.fieldOrder().get(changed.fieldOrder().size()-1));
+                    changed.visibleFieldOrder(true));
+            assertEquals(ExplorerDisplay.Field.NAME,changed.fieldOrder(true).get(changed.fieldOrder(true).size()-1));
         }finally{
             base.deleteSharedPreferences(store);
         }
