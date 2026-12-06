@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>Скачать последнюю тестовую версию</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">Скачать стабильную версию</a><br>
-  <a href="https://huahua-technophile.github.io/PicBranch/ru/">Сайт проекта</a> · <a href="docs/release-2.9.md">Что нового в версии 2.9</a>
+  <a href="https://huahua-technophile.github.io/PicBranch/ru/">Сайт проекта</a> · <a href="docs/release-2.9.1.md">Что нового в версии 2.9.1</a>
   <br><a href="#browse-across-folders">Просмотр вложенных папок</a> · <a href="#device-preview">Снимки экрана</a> · <a href="#app-language">Язык приложения</a> · <a href="#browsing-settings">Справка по просмотру и настройкам</a>
 </p>
 
@@ -102,7 +102,7 @@
 Требуется Android 8.0 или новее. Скачайте APK и соответствующий файл `.sha256`, сравните контрольную сумму SHA‑256 и установите приложение. Стабильная версия обновляется поверх установленной, а у тестовой версии отдельные настройки и история просмотра. При удалении фотографии из PicBranch удаляется исходный файл в месте хранения.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.9.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.9.1.apk
 ```
 
 ## 🧪 Тестовая версия и материалы проекта

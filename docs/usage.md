@@ -63,10 +63,11 @@
 python -B design/reader/export.py
 ```
 
-2.9 的本地构建输出 `dist/PicBranch-2.9-debug.apk`。Windows 脚本将构建中间文件放入 `%TEMP%\PicBranchTools`。网页原型可独立导出为 `dist/PicBranch-2.1-prototype.html`，可离线使用。
+2.9.1 的本地构建输出 `dist/PicBranch-2.9.1-debug.apk`。Windows 脚本将构建中间文件放入 `%TEMP%\PicBranchTools`。网页原型可独立导出为 `dist/PicBranch-2.1-prototype.html`，可离线使用。
 
 ## 工程记录
 
+- [2.9.1 中英双语更新日志](release-2.9.1.md)
 - [2.9 中英双语更新日志](release-2.9.md)
 - [2.8 更新说明](release-2.8.md) · [Earth Atlas 导览与样片出处](demo-album.md)
 - [2.7.1 更新说明](release-2.7.1.md) · [图标与分块审查](ui-icons-2.7.1.md)
