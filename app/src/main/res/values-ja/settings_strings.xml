@@ -332,6 +332,17 @@
     <string name="pb_settings_thumbnail_grid">サムネイルグリッド</string>
     <string name="pb_settings_thumbnail_name_lines">サムネイル名の行数</string>
     <string name="pb_settings_thumbnail_overlay">サムネイルに文字を重ねる</string>
+    <string name="pb_settings_thumbnail_text_effect">サムネイル文字の効果</string>
+    <string name="pb_settings_thumbnail_text_strength">効果の強さ</string>
+    <string name="pb_settings_thumbnail_text_shadow">影</string>
+    <string name="pb_settings_thumbnail_text_outline">縁取り</string>
+    <string name="pb_settings_thumbnail_text_fine">細い</string>
+    <string name="pb_settings_thumbnail_text_standard">標準</string>
+    <string name="pb_settings_thumbnail_text_pronounced">目立つ</string>
+    <string name="pb_settings_thumbnail_text_strong">強い</string>
+    <string name="pb_settings_requires_thumbnail_overlay">先に「サムネイルに文字を重ねる」をオンにしてください</string>
+    <string name="pb_settings_alias_thumbnail_text_effect">サムネイル文字 影 縁取り アウトライン</string>
+    <string name="pb_settings_alias_thumbnail_text_strength">影の強さ 縁取りの太さ 効果</string>
     <string name="pb_settings_thumbnail_ratio">サムネイルの縦横比</string>
     <string name="pb_settings_thumbnails">サムネイル</string>
     <string name="pb_settings_top">トップへ</string>

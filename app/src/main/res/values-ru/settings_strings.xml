@@ -332,6 +332,17 @@
     <string name="pb_settings_thumbnail_grid">Сетка миниатюр</string>
     <string name="pb_settings_thumbnail_name_lines">Строки названия миниатюры</string>
     <string name="pb_settings_thumbnail_overlay">Текст поверх миниатюр</string>
+    <string name="pb_settings_thumbnail_text_effect">Эффект текста на миниатюрах</string>
+    <string name="pb_settings_thumbnail_text_strength">Интенсивность эффекта</string>
+    <string name="pb_settings_thumbnail_text_shadow">Тень</string>
+    <string name="pb_settings_thumbnail_text_outline">Обводка</string>
+    <string name="pb_settings_thumbnail_text_fine">Тонкий</string>
+    <string name="pb_settings_thumbnail_text_standard">Стандартный</string>
+    <string name="pb_settings_thumbnail_text_pronounced">Заметный</string>
+    <string name="pb_settings_thumbnail_text_strong">Сильный</string>
+    <string name="pb_settings_requires_thumbnail_overlay">Сначала включите «Текст поверх миниатюр»</string>
+    <string name="pb_settings_alias_thumbnail_text_effect">тень обводка контур текста на миниатюрах</string>
+    <string name="pb_settings_alias_thumbnail_text_strength">интенсивность тени толщина обводки</string>
     <string name="pb_settings_thumbnail_ratio">Пропорции миниатюр</string>
     <string name="pb_settings_thumbnails">Миниатюры</string>
     <string name="pb_settings_top">Топ</string>

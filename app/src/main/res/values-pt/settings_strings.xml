@@ -332,6 +332,17 @@
     <string name="pb_settings_thumbnail_grid">Grade de miniaturas</string>
     <string name="pb_settings_thumbnail_name_lines">Linhas do nome nas miniaturas</string>
     <string name="pb_settings_thumbnail_overlay">Texto sobre as miniaturas</string>
+    <string name="pb_settings_thumbnail_text_effect">Efeito do texto nas miniaturas</string>
+    <string name="pb_settings_thumbnail_text_strength">Intensidade do efeito</string>
+    <string name="pb_settings_thumbnail_text_shadow">Sombra</string>
+    <string name="pb_settings_thumbnail_text_outline">Contorno</string>
+    <string name="pb_settings_thumbnail_text_fine">Leve</string>
+    <string name="pb_settings_thumbnail_text_standard">Padrão</string>
+    <string name="pb_settings_thumbnail_text_pronounced">Marcante</string>
+    <string name="pb_settings_thumbnail_text_strong">Forte</string>
+    <string name="pb_settings_requires_thumbnail_overlay">Ative primeiro Texto sobre as miniaturas</string>
+    <string name="pb_settings_alias_thumbnail_text_effect">sombra contorno do texto borda das miniaturas</string>
+    <string name="pb_settings_alias_thumbnail_text_strength">intensidade da sombra espessura do contorno</string>
     <string name="pb_settings_thumbnail_ratio">Proporção das miniaturas</string>
     <string name="pb_settings_thumbnails">Miniaturas</string>
     <string name="pb_settings_top">Superior</string>

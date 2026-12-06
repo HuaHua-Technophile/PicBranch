@@ -11,10 +11,9 @@ import android.graphics.Shader;
 import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextDirectionHeuristics;
-import android.widget.TextView;
 
 /** Fades the end of the last visible line when a thumbnail title overflows. */
-final class ThumbnailTitle extends TextView {
+final class ThumbnailTitle extends ExplorerText {
     static final int DEFAULT_LINES=1,MAX_LINES=3;
     private final Paint mask=new Paint();
     private record LastLine(Layout source,int line,int width,StaticLayout unwrapped) {}
@@ -81,9 +80,11 @@ final class ThumbnailTitle extends TextView {
             super.onDraw(canvas);
             canvas.restoreToCount(prefix);
             int tail=canvas.save();
-            canvas.clipRect(inset,lineTop,inset+width,lineBottom);
+            canvas.clipRect(0,lineTop,getWidth(),lineBottom);
             canvas.translate(inset+(rtl?width-unwrapped.getWidth():0),
                     top+layout.getLineBaseline(last)-unwrapped.getLineBaseline(0));
+            drawOutline(canvas,unwrapped);
+            unwrapped.getPaint().setColor(getCurrentTextColor());
             unwrapped.draw(canvas);
             canvas.restoreToCount(tail);
         }

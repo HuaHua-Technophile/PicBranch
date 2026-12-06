@@ -332,6 +332,17 @@
     <string name="pb_settings_thumbnail_grid">Grille de vignettes</string>
     <string name="pb_settings_thumbnail_name_lines">Lignes du nom en miniature</string>
     <string name="pb_settings_thumbnail_overlay">Texte sur les vignettes</string>
+    <string name="pb_settings_thumbnail_text_effect">Effet du texte sur les miniatures</string>
+    <string name="pb_settings_thumbnail_text_strength">Intensité de l’effet</string>
+    <string name="pb_settings_thumbnail_text_shadow">Ombre</string>
+    <string name="pb_settings_thumbnail_text_outline">Contour</string>
+    <string name="pb_settings_thumbnail_text_fine">Fin</string>
+    <string name="pb_settings_thumbnail_text_standard">Standard</string>
+    <string name="pb_settings_thumbnail_text_pronounced">Marqué</string>
+    <string name="pb_settings_thumbnail_text_strong">Fort</string>
+    <string name="pb_settings_requires_thumbnail_overlay">Activez d’abord Texte sur les vignettes</string>
+    <string name="pb_settings_alias_thumbnail_text_effect">ombre contour du texte bordure des miniatures</string>
+    <string name="pb_settings_alias_thumbnail_text_strength">intensité de l’ombre épaisseur du contour</string>
     <string name="pb_settings_thumbnail_ratio">Format des vignettes</string>
     <string name="pb_settings_thumbnails">Miniatures</string>
     <string name="pb_settings_top">Haut</string>

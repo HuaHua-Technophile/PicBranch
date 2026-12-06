@@ -332,6 +332,17 @@
     <string name="pb_settings_thumbnail_grid">Cuadrícula de miniaturas</string>
     <string name="pb_settings_thumbnail_name_lines">Líneas del nombre en miniaturas</string>
     <string name="pb_settings_thumbnail_overlay">Texto sobre las miniaturas</string>
+    <string name="pb_settings_thumbnail_text_effect">Efecto del texto en miniaturas</string>
+    <string name="pb_settings_thumbnail_text_strength">Intensidad del efecto</string>
+    <string name="pb_settings_thumbnail_text_shadow">Sombra</string>
+    <string name="pb_settings_thumbnail_text_outline">Contorno</string>
+    <string name="pb_settings_thumbnail_text_fine">Fino</string>
+    <string name="pb_settings_thumbnail_text_standard">Estándar</string>
+    <string name="pb_settings_thumbnail_text_pronounced">Marcado</string>
+    <string name="pb_settings_thumbnail_text_strong">Fuerte</string>
+    <string name="pb_settings_requires_thumbnail_overlay">Activa primero Texto sobre las miniaturas</string>
+    <string name="pb_settings_alias_thumbnail_text_effect">sombra contorno de texto trazo</string>
+    <string name="pb_settings_alias_thumbnail_text_strength">intensidad de la sombra grosor del contorno</string>
     <string name="pb_settings_thumbnail_ratio">Proporción de las miniaturas</string>
     <string name="pb_settings_thumbnails">Miniaturas</string>
     <string name="pb_settings_top">Arriba</string>

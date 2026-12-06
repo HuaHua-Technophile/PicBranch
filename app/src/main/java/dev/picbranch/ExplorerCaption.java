@@ -18,8 +18,8 @@ import java.util.function.Function;
 /** Keeps the filename in its chosen position and joins adjacent details on the same line. */
 final class ExplorerCaption extends LinearLayout {
     private static final String DETAIL_SEPARATOR=" · ";
-    private final TextView beforeName,name,afterName,location;
-    private final TextView[] details;
+    private final ExplorerText beforeName,name,afterName,location;
+    private final ExplorerText[] details;
     private final boolean list;
     private boolean locationBeforeName,thumbnailOverlay,measuredOverlay;
     private List<Label> beforeLabels=List.of(),afterLabels=List.of();
@@ -38,7 +38,7 @@ final class ExplorerCaption extends LinearLayout {
         location=label(detailSp);
         location.setSingleLine(true);
         location.setEllipsize(TextUtils.TruncateAt.MIDDLE);
-        details=new TextView[]{beforeName,afterName,location};
+        details=new ExplorerText[]{beforeName,afterName,location};
         addView(beforeName,-1,-2);
         addView(name,-1,-2);
         addView(afterName,-1,-2);
@@ -46,8 +46,8 @@ final class ExplorerCaption extends LinearLayout {
         setTone(false,false);
     }
 
-    private TextView label(int sp){
-        TextView view=new TextView(getContext());
+    private ExplorerText label(int sp){
+        ExplorerText view=new ExplorerText(getContext());
         view.setTextSize(sp);
         view.setEllipsize(TextUtils.TruncateAt.END);
         view.setVisibility(GONE);
@@ -74,25 +74,36 @@ final class ExplorerCaption extends LinearLayout {
         Context context=getContext();
         UiSpacing spacing=UiSpacing.get(context);
         int horizontal=spacing.px(context,overlay?4:2);
-        setPaddingRelative(horizontal,spacing.px(context,overlay?3:4),horizontal,overlay?spacing.px(context,4):0);
+        int edge=overlay?Math.min(horizontal,(int)Math.ceil(ThumbnailTextEffect.Level.STRONG.outlineEdgeDp
+                *getResources().getDisplayMetrics().density)):0;
+        for(int i=0;i<getChildCount();i++)getChildAt(i).setPaddingRelative(edge,0,edge,0);
+        // Give glyph strokes room at the edges without changing the label's available text width.
+        setPaddingRelative(horizontal-edge,spacing.px(context,overlay?3:4),horizontal-edge,overlay?spacing.px(context,4):0);
     }
 
     void setTone(boolean photo,boolean overlay){
-        Context context=getContext();
-        int titleColor=Appearance.color(context,R.color.pb_text);
-        int detailColor=Appearance.color(context,R.color.pb_secondary);
-        int shadow=overlay?Appearance.color(context,R.color.pb_placeholder):Color.TRANSPARENT;
-        float radius=overlay?getResources().getDisplayMetrics().density:0;
-        tone(name,photo,titleColor,shadow,radius);
-        for(TextView detail:details)tone(detail,photo,detailColor,shadow,radius);
+        setTone(photo,overlay,ThumbnailTextEffect.DEFAULT);
     }
 
-    private static void tone(TextView view,boolean photo,int color,int shadow,float radius){
-        if(photo)Appearance.thumbnailLabel(view);
-        else{
-            view.setTextColor(color);
-            view.setShadowLayer(radius,0,0,shadow);
-        }
+    void setTone(boolean photo,boolean overlay,ThumbnailTextEffect effect){
+        Context context=getContext();
+        boolean onPhoto=photo && overlay;
+        boolean outline=onPhoto && effect.mode()==ThumbnailTextEffect.Mode.OUTLINE;
+        int titleColor=onPhoto?Color.WHITE:Appearance.color(context,R.color.pb_text);
+        int detailColor=onPhoto?Color.WHITE:Appearance.color(context,R.color.pb_secondary);
+        float density=getResources().getDisplayMetrics().density;
+        var level=effect.level();
+        int shadow=onPhoto?level.shadowAlpha<<24:Appearance.color(context,R.color.pb_placeholder);
+        float radius=outline || !overlay?0:(onPhoto?level.shadowRadiusDp:1f)*density;
+        float edge=outline?level.outlineEdgeDp:0;
+        tone(name,titleColor,shadow,radius,edge);
+        for(ExplorerText detail:details)tone(detail,detailColor,shadow,radius,edge);
+    }
+
+    private static void tone(ExplorerText view,int color,int shadow,float radius,float outlineEdge){
+        view.setTextColor(color);
+        view.setShadowLayer(radius,0,0,radius>0?shadow:Color.TRANSPARENT);
+        view.outline(outlineEdge);
     }
 
     void bind(List<Field> order,String title,Function<Field,Label> valueFor){

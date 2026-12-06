@@ -2,12 +2,17 @@ package dev.picbranch;
 
 import android.content.Context;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
 import android.text.Layout;
 import android.view.View;
 import android.widget.TextView;
 import androidx.test.platform.app.InstrumentationRegistry;
 import dev.picbranch.ExplorerDisplay.Field;
 import dev.picbranch.ExplorerMetadata.Label;
+import dev.picbranch.ThumbnailTextEffect.Level;
+import dev.picbranch.ThumbnailTextEffect.Mode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -111,9 +116,10 @@ public final class ExplorerCaptionDeviceTest {
             bind(caption, List.of(Field.MODIFIED, Field.CREATED, Field.NAME), "",
                     Map.of(Field.MODIFIED, Label.plain(first), Field.CREATED, Label.plain(second)));
 
-            int width = widthFor(context, first) + caption.getPaddingLeft() + caption.getPaddingRight();
-            assertEquals(List.of(first, second), visibleLinesAt(caption, width));
             TextView details = (TextView)caption.getChildAt(0);
+            int width = widthFor(context, first) + caption.getPaddingLeft() + caption.getPaddingRight()
+                    + details.getCompoundPaddingLeft() + details.getCompoundPaddingRight();
+            assertEquals(List.of(first, second), visibleLinesAt(caption, width));
             int firstLine = details.getLayout().getLineBottom(0);
             int bothLines = details.getLayout().getLineBottom(1);
             int inset = caption.getPaddingTop() + caption.getPaddingBottom()
@@ -173,6 +179,92 @@ public final class ExplorerCaptionDeviceTest {
                 assertTrue("Photo text retains a narrow shadow", radius > 0f && radius <= 1.5f);
             }
         });
+    }
+
+    @Test public void photoTitleAndMetadataSwitchEffectsWithoutRebinding() throws Exception {
+        onMain(context -> {
+            float density=context.getResources().getDisplayMetrics().density;
+            ExplorerCaption caption=new ExplorerCaption(context,false,20,18);
+            bind(caption,List.of(Field.SIZE,Field.NAME),FILE,Map.of(Field.SIZE,Label.plain(SIZE)));
+            assertEquals(List.of(SIZE,FILE),visibleLinesAt(caption,Math.round(260*density)));
+            TextView title=findTitle(caption),metadata=(TextView)caption.getChildAt(0);
+            ThumbnailTextEffect fineShadow=ThumbnailTextEffect.DEFAULT.withMode(Mode.SHADOW).withLevel(Level.FINE);
+            ThumbnailTextEffect fineOutline=fineShadow.withMode(Mode.OUTLINE).withLevel(Level.FINE);
+            ThumbnailTextEffect strongOutline=fineOutline.withLevel(Level.STRONG);
+
+            for(TextView label:List.of(title,metadata)){
+                caption.setTone(true,true,ThumbnailTextEffect.DEFAULT);
+                assertEquals(1.25f,label.getShadowRadius()/density,.01f);
+                caption.setTone(true,true,fineShadow);
+                assertEquals(.75f,label.getShadowRadius()/density,.01f);
+
+                caption.setTone(true,true,fineOutline);
+                assertEquals(0f,label.getShadowRadius(),0f);
+                int fineInk=inkPixels(label);
+                caption.setTone(true,true,strongOutline);
+                assertTrue("A stronger outline adds visible pixels",inkPixels(label)>fineInk);
+                caption.setTone(false,false,strongOutline);
+                assertTrue("Text outside the photo has no outline",inkPixels(label)<fineInk);
+
+                caption.setTone(true,true,strongOutline.withMode(Mode.SHADOW));
+                assertEquals("The shadow level was remembered independently",.75f,label.getShadowRadius()/density,.01f);
+            }
+        });
+    }
+
+    @Test public void outlineOnAnOverflowingTitleFadesAtTheSameEdgeAsTheFill() throws Exception {
+        onMain(context -> {
+            float density=context.getResources().getDisplayMetrics().density;
+            ExplorerCaption caption=new ExplorerCaption(context,false,TITLE_SP,DETAIL_SP);
+            caption.setThumbnailInsets(true);
+            String stem="MMMMMMMMM";
+            String file=stem+"\u200B.webp";
+            bind(caption,List.of(Field.NAME),file,Map.of());
+            caption.setTone(true,true,ThumbnailTextEffect.DEFAULT.withMode(Mode.OUTLINE).withLevel(Level.STRONG));
+            TextView title=findTitle(caption);
+            int width=Math.round((Layout.getDesiredWidth(stem,title.getPaint())
+                    +Layout.getDesiredWidth(file,title.getPaint()))/2f);
+            visibleLinesAt(caption,width+caption.getPaddingLeft()+caption.getPaddingRight()
+                    +title.getCompoundPaddingLeft()+title.getCompoundPaddingRight());
+            assertTrue(title.getLayout().getLineEnd(0)<file.length());
+            Bitmap drawn=render(title);
+            try{
+                int fadeWidth=Math.round(18*density);
+                int edgeWidth=Math.max(1,Math.round(density));
+                int edge=drawn.getWidth()-title.getCompoundPaddingRight();
+                int fadeInk=0;
+                int peakEdgeAlpha=0;
+                for(int y=0;y<drawn.getHeight();y++){
+                    for(int x=edge-fadeWidth;x<drawn.getWidth();x++){
+                        int pixel=drawn.getPixel(x,y);
+                        int alpha=Color.alpha(pixel);
+                        if(alpha>=32 && Color.red(pixel)<128 && Color.green(pixel)<128 && Color.blue(pixel)<128)fadeInk++;
+                        if(x>=edge-edgeWidth)peakEdgeAlpha=Math.max(peakEdgeAlpha,alpha);
+                    }
+                }
+                assertTrue("The fade region contains actual outline pixels",fadeInk>0);
+                assertTrue("No stroke or fill remains opaque at the title edge",peakEdgeAlpha<48);
+            }finally{drawn.recycle();}
+        });
+    }
+
+    private static Bitmap render(TextView label){
+        Bitmap image=Bitmap.createBitmap(label.getWidth(),label.getHeight(),Bitmap.Config.ARGB_8888);
+        label.draw(new Canvas(image));
+        return image;
+    }
+
+    private static int inkPixels(TextView label){
+        Bitmap image=render(label);
+        try{
+            int count=0;
+            for(int y=0;y<image.getHeight();y++){
+                for(int x=0;x<image.getWidth();x++){
+                    if(Color.alpha(image.getPixel(x,y))>=128)count++;
+                }
+            }
+            return count;
+        }finally{image.recycle();}
     }
 
     private static void onMain(Consumer<Context> test) throws Exception {

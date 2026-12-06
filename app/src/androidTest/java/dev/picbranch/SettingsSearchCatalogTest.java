@@ -145,6 +145,20 @@ public class SettingsSearchCatalogTest {
         assertTrue(progress.condition().contains("张数"));
     }
 
+    @Test public void thumbnailTextEffectsSearchOnlyTargetsTheExplorerGrid(){
+        String overlay=AppLanguage.text(R.string.pb_settings_thumbnail_overlay);
+        for(int resource:new int[]{R.string.pb_settings_thumbnail_text_effect,R.string.pb_settings_thumbnail_text_strength}){
+            String label=AppLanguage.text(resource);
+            Entry match=only(label);
+            assertEquals(Panel.EXPLORER,match.panel());
+            assertEquals(Mode.GRID,match.mode());
+            assertEquals(label,match.anchor());
+            assertEquals(overlay,match.fallback());
+            assertEquals(AppLanguage.text(R.string.pb_settings_requires_thumbnail_overlay),match.condition());
+            assertTrue(results("二级资源管理器 列表 "+label).stream().noneMatch(entry->entry.titleId()==resource));
+        }
+    }
+
     private static String displayPath(Entry entry){return entry.panel().name()+"/"+entry.title();}
 
     private Entry only(String text){

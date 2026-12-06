@@ -332,6 +332,17 @@
     <string name="pb_settings_thumbnail_grid">Thumbnail grid</string>
     <string name="pb_settings_thumbnail_name_lines">Thumbnail name lines</string>
     <string name="pb_settings_thumbnail_overlay">Overlay text on thumbnails</string>
+    <string name="pb_settings_thumbnail_text_effect">Thumbnail text effect</string>
+    <string name="pb_settings_thumbnail_text_strength">Effect strength</string>
+    <string name="pb_settings_thumbnail_text_shadow">Shadow</string>
+    <string name="pb_settings_thumbnail_text_outline">Outline</string>
+    <string name="pb_settings_thumbnail_text_fine">Subtle</string>
+    <string name="pb_settings_thumbnail_text_standard">Standard</string>
+    <string name="pb_settings_thumbnail_text_pronounced">Pronounced</string>
+    <string name="pb_settings_thumbnail_text_strong">Strong</string>
+    <string name="pb_settings_requires_thumbnail_overlay">Enable Overlay text on thumbnails first</string>
+    <string name="pb_settings_alias_thumbnail_text_effect">thumbnail text shadow outline stroke border</string>
+    <string name="pb_settings_alias_thumbnail_text_strength">thumbnail effect strength shadow strength outline thickness</string>
     <string name="pb_settings_thumbnail_ratio">Thumbnail aspect ratio</string>
     <string name="pb_settings_thumbnails">Thumbnails</string>
     <string name="pb_settings_top">Top</string>

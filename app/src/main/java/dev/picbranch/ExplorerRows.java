@@ -46,6 +46,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     private DisplayDensity density=DisplayDensity.STANDARD;
     private ThumbnailRatio thumbnailRatio=ThumbnailRatio.SQUARE;
     private ThumbnailSpacing thumbnailSpacing=ThumbnailSpacing.NONE;
+    private ThumbnailTextEffect thumbnailTextEffect=ThumbnailTextEffect.DEFAULT;
 
     ExplorerRows(Activity host,String source,AlbumPresentation presentation,LongSupplier generation,
                  boolean listMode,boolean pickingCover,Consumer<Entry> open,Consumer<Entry> menu) {
@@ -96,6 +97,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         var selected=display.fields();
         var visible=display.visibleFieldOrder(selected);
         DisplayFonts nextFonts=display.fonts();
+        ThumbnailTextEffect nextEffect=display.thumbnailTextEffect();
         int lines=display.thumbnailTitleLines();
         boolean overlay=display.thumbnailOverlay(),fileName=selected.contains(Field.NAME);
         boolean extension=selected.contains(Field.EXTENSION);
@@ -104,13 +106,15 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
                 || showFileName!=fileName || showExtension!=extension;
         boolean linesChanged=titleLines!=lines;
         boolean densityChanged=this.density!=density;
+        boolean effectChanged=!thumbnailTextEffect.equals(nextEffect);
         fonts=nextFonts;
-        if(!styleChanged && !linesChanged && !densityChanged)return;
+        thumbnailTextEffect=nextEffect;
+        if(!styleChanged && !linesChanged && !densityChanged && !effectChanged)return;
         fields=List.copyOf(visible);
         titleLines=lines;
         showFileName=fileName;showExtension=extension;
         this.density=density;thumbnailRatio=ratio;thumbnailSpacing=spacing;thumbnailOverlay=overlay;
-        if(styleChanged || (listMode?densityChanged:linesChanged))notifyDataSetChanged();
+        if(styleChanged || (listMode?densityChanged:linesChanged || overlay && effectChanged))notifyDataSetChanged();
     }
 
     @Override public int getItemCount(){return window==null?0:window.size();}
@@ -176,6 +180,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         private boolean appliedOverlay;
         private boolean imageRequested;
         private Boolean photoCaption;
+        private ThumbnailTextEffect appliedEffect;
         private Entry bound;
 
         Holder(Tile tile){
@@ -286,9 +291,10 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         private void updateCaptionTone(){
             if(!appliedOverlay)return;
             boolean overPhoto=imageRequested && icon.getDrawable()!=null && icon.getScaleType()==ImageView.ScaleType.CENTER_CROP;
-            if(photoCaption!=null && photoCaption==overPhoto)return;
+            if(photoCaption!=null && photoCaption==overPhoto && (!overPhoto || thumbnailTextEffect.equals(appliedEffect)))return;
             photoCaption=overPhoto;
-            labels.setTone(overPhoto,true);
+            appliedEffect=thumbnailTextEffect;
+            labels.setTone(overPhoto,true,appliedEffect);
         }
 
         void bind(Entry entry){

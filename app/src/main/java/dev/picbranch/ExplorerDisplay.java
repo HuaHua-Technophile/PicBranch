@@ -15,6 +15,8 @@ public final class ExplorerDisplay {
     private static final String SPACING="thumbnailSpacing";
     private static final String FIELD_ORDER="fieldOrder",FILE_NAME="showFileName";
     private static final String THUMBNAIL_TITLE_LINES="thumbnailTitleLines";
+    private static final String TEXT_EFFECT="thumbnailTextEffect",SHADOW_STRENGTH="thumbnailShadowStrength",
+            OUTLINE_STRENGTH="thumbnailOutlineStrength";
     static final int TITLE_DEFAULT=DisplayTextSize.NAME.defaultSp,DETAIL_DEFAULT=DisplayTextSize.DETAIL.defaultSp,COLUMNS_DEFAULT=3;
     static final boolean VIDEOS_DEFAULT=false,OVERLAY_DEFAULT=true;
     static final ThumbnailSpacing SPACING_DEFAULT=ThumbnailSpacing.NONE;
@@ -64,6 +66,10 @@ public final class ExplorerDisplay {
     public int detailSp(){return fonts().list().detail();}
     public boolean includeVideos(){return settings.getBoolean(VIDEOS,VIDEOS_DEFAULT);}
     boolean thumbnailOverlay(){return settings.getBoolean(OVERLAY,OVERLAY_DEFAULT);}
+    ThumbnailTextEffect thumbnailTextEffect(){
+        return ThumbnailTextEffect.parse(settings.getString(TEXT_EFFECT,null),settings.getString(SHADOW_STRENGTH,null),
+                settings.getString(OUTLINE_STRENGTH,null));
+    }
     int thumbnailTitleLines(){
         return ThumbnailTitle.clampLines(settings.getInt(THUMBNAIL_TITLE_LINES,ThumbnailTitle.DEFAULT_LINES));
     }
@@ -106,6 +112,10 @@ public final class ExplorerDisplay {
     }
     void save(Set<Field> fields,DisplayFonts fonts,boolean includeVideos,int columns,DisplayDensity density,ThumbnailRatio ratio,
               boolean overlay,ThumbnailSpacing spacing,List<Field> fieldOrder,int titleLines){
+        save(fields,fonts,includeVideos,columns,density,ratio,overlay,spacing,fieldOrder,titleLines,thumbnailTextEffect());
+    }
+    void save(Set<Field> fields,DisplayFonts fonts,boolean includeVideos,int columns,DisplayDensity density,ThumbnailRatio ratio,
+              boolean overlay,ThumbnailSpacing spacing,List<Field> fieldOrder,int titleLines,ThumbnailTextEffect effect){
         int mask=0;
         for(Field field:fields)mask|=field.bit;
         fonts.write(settings.edit(),TITLE_SIZE,DETAIL_SIZE).putInt(FIELDS,mask).putBoolean(VIDEOS,includeVideos)
@@ -113,6 +123,8 @@ public final class ExplorerDisplay {
                 .putBoolean(OVERLAY,overlay).putString(SPACING,spacing==null?null:spacing.name())
                 .putBoolean(FILE_NAME,fields.contains(Field.NAME))
                 .putInt(THUMBNAIL_TITLE_LINES,ThumbnailTitle.clampLines(titleLines))
+                .putString(TEXT_EFFECT,effect.mode().name()).putString(SHADOW_STRENGTH,effect.shadow().name())
+                .putString(OUTLINE_STRENGTH,effect.outline().name())
                 .putString(FIELD_ORDER,fieldOrder.equals(DEFAULT_FIELD_ORDER)?null:DisplayFieldOrder.encode(fieldOrder)).apply();
     }
 

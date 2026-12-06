@@ -3,11 +3,17 @@ package dev.picbranch;
 import android.app.AlertDialog;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.view.View;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
+import android.widget.RadioGroup;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.core.view.OneShotPreDrawListener;
 import dev.picbranch.ExplorerDisplay.Field;
+import dev.picbranch.ThumbnailTextEffect.Level;
+import dev.picbranch.ThumbnailTextEffect.Mode;
 import dev.picbranch.core.Entry;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -45,6 +51,7 @@ final class ExplorerDisplayOptions {
     private ThumbnailRatio thumbnailRatio;
     private DisplayDensity density;
     private ThumbnailSpacing spacing;
+    private ThumbnailTextEffect textEffect;
     private boolean grid,modeChosen,includeVideos,overlay;
 
     private ExplorerDisplayOptions(BranchActivity host,boolean showLocations,Boolean initialGrid){
@@ -64,6 +71,7 @@ final class ExplorerDisplayOptions {
         spacing=display.savedSpacing();
         includeVideos=display.includeVideos();
         overlay=display.thumbnailOverlay();
+        textEffect=display.thumbnailTextEffect();
     }
 
     static AlertDialog show(BranchActivity host,Runnable onChanged){
@@ -95,6 +103,9 @@ final class ExplorerDisplayOptions {
         state.putString("ratio",thumbnailRatio.label);state.putString("density",density.name());
         if(spacing!=null)state.putString("spacing",spacing.name());
         state.putBoolean("videos",includeVideos);state.putBoolean("overlay",overlay);
+        state.putString("textEffectMode",textEffect.mode().name());
+        state.putString("textEffectShadow",textEffect.shadow().name());
+        state.putString("textEffectOutline",textEffect.outline().name());
         state.putParcelable("scroll",panel.saveScroll());
         return state;
     }
@@ -116,6 +127,9 @@ final class ExplorerDisplayOptions {
         density=DisplayDensity.fromName(state.getString("density",density.name()));
         spacing=ThumbnailSpacing.saved(state.getString("spacing"));
         includeVideos=state.getBoolean("videos",includeVideos);overlay=state.getBoolean("overlay",overlay);
+        textEffect=ThumbnailTextEffect.parse(state.getString("textEffectMode",textEffect.mode().name()),
+                state.getString("textEffectShadow",textEffect.shadow().name()),
+                state.getString("textEffectOutline",textEffect.outline().name()));
     }
 
     private AlertDialog dialog(Runnable onChanged,Bundle state){
@@ -130,9 +144,10 @@ final class ExplorerDisplayOptions {
                             && fonts.equals(display.fonts()) && includeVideos==display.includeVideos()
                             && thumbnailColumns==display.thumbnailColumns() && titleLines==display.thumbnailTitleLines()
                             && density==display.density() && thumbnailRatio==display.thumbnailRatio()
-                            && overlay==display.thumbnailOverlay() && spacing==display.savedSpacing())return;
+                            && overlay==display.thumbnailOverlay() && spacing==display.savedSpacing()
+                            && textEffect.equals(display.thumbnailTextEffect()))return;
                     display.save(selected,fonts,includeVideos,thumbnailColumns,density,thumbnailRatio,overlay,spacing,
-                            fieldOrder,titleLines);
+                            fieldOrder,titleLines,textEffect);
                     prefs.setExplorerGrid(mode);
                     if(onChanged!=null)onChanged.run();
                 }).create();
@@ -147,6 +162,7 @@ final class ExplorerDisplayOptions {
             thumbnailRatio=ThumbnailRatio.SQUARE;
             spacing=null;
             includeVideos=ExplorerDisplay.VIDEOS_DEFAULT;overlay=ExplorerDisplay.OVERLAY_DEFAULT;
+            textEffect=ThumbnailTextEffect.DEFAULT;
             rebuild();
             Toast.makeText(host,AppLanguage.text(R.string.pb_explorer_reset_draft),Toast.LENGTH_SHORT).show();
         });
@@ -181,7 +197,7 @@ final class ExplorerDisplayOptions {
             DisplayChoiceRow.columns(content,thumbnailColumns,count->{thumbnailColumns=count;updatePreview();});
             DisplayChoiceRow.ratios(content,thumbnailRatio,ratio->{thumbnailRatio=ratio;updatePreview();});
             DisplayChoiceRow.spacing(content,thumbnailSpacing(),value->{spacing=value;updatePreview();});
-            switchRow(content,AppLanguage.text(R.string.pb_settings_thumbnail_overlay),R.drawable.ic_display_caption,overlay,value->{overlay=value;updatePreview();});
+            thumbnailTextOptions(content);
         }else DisplayChoiceRow.density(content,AppLanguage.text(R.string.pb_settings_list_density),density,value->{density=value;updatePreview();});
         DisplayModePanel.typography(content,fonts.forMode(grid),size->{
             fonts=fonts.withMode(grid,new DisplayFonts.Size(size,fonts.forMode(grid).detail()));
@@ -206,6 +222,77 @@ final class ExplorerDisplayOptions {
                 grid?Field.NAME:null,grid?new DisplayFieldOptions.TitleLines(()->titleLines,lines->{titleLines=lines;updatePreview();}):null,
                 selected::contains,this::toggleField,
                 order->{fieldOrder=order;updatePreview();},UiSpacing.pxFor(host,DisplayChoiceRow.HORIZONTAL_INSET_DP));
+    }
+
+    private void thumbnailTextOptions(LinearLayout content){
+        LinearLayout effects=new LinearLayout(host);
+        effects.setOrientation(LinearLayout.VERTICAL);
+        effects.setVisibility(overlay?View.VISIBLE:View.GONE);
+        Mode[] modes=Mode.values();
+        Level[] levels=Level.values();
+        RadioGroup modeOptions=InlineChoice.addHorizontal(effects,AppLanguage.text(R.string.pb_settings_thumbnail_text_effect),
+                Arrays.stream(modes).map(ExplorerDisplayOptions::effectLabel).toArray(String[]::new),
+                textEffect.mode().ordinal(),null,null);
+        RadioGroup levelOptions=InlineChoice.addHorizontal(effects,AppLanguage.text(R.string.pb_settings_thumbnail_text_strength),
+                Arrays.stream(levels).map(ExplorerDisplayOptions::effectLabel).toArray(String[]::new),
+                textEffect.level().ordinal(),null,index->{
+                    Level level=levels[index];
+                    if(level==textEffect.level())return;
+                    textEffect=textEffect.withLevel(level);
+                    updatePreview();
+                });
+        modeOptions.setOnCheckedChangeListener((group,id)->{
+            int index=group.indexOfChild(group.findViewById(id));
+            if(index<0 || modes[index]==textEffect.mode())return;
+            textEffect=textEffect.withMode(modes[index]);
+            levelOptions.check(levelOptions.getChildAt(textEffect.level().ordinal()).getId());
+            revealCaptionLevel(levelOptions);
+            updatePreview();
+        });
+        switchRow(content,AppLanguage.text(R.string.pb_settings_thumbnail_overlay),R.drawable.ic_display_caption,overlay,value->{
+            overlay=value;
+            effects.setVisibility(value?View.VISIBLE:View.GONE);
+            if(value)revealCaptionLevel(levelOptions);
+            updatePreview();
+        });
+        content.addView(effects,-1,-2);
+    }
+
+    private static void revealCaptionLevel(RadioGroup options){
+        OneShotPreDrawListener.add(options,()->{
+            View selected=options.findViewById(options.getCheckedRadioButtonId());
+            if(selected==null || !options.isShown() || !(options.getParent() instanceof LinearLayout strip)
+                    || !(strip.getParent() instanceof HorizontalScrollView scroll))return;
+            int groupLeft=strip.getLeft()+options.getLeft();
+            int left=groupLeft+selected.getLeft(),right=groupLeft+selected.getRight();
+            View heading=strip.getChildAt(0);
+            if(heading instanceof TextView){
+                int withHeadingLeft=Math.min(left,strip.getLeft()+heading.getLeft());
+                int withHeadingRight=Math.max(right,strip.getLeft()+heading.getRight());
+                int available=scroll.getWidth()-scroll.getPaddingLeft()-scroll.getPaddingRight();
+                if(withHeadingRight-withHeadingLeft<=available){
+                    left=withHeadingLeft;
+                    right=withHeadingRight;
+                }
+            }
+            int offset=Math.min(left-scroll.getPaddingLeft(),
+                    Math.max(scroll.getScrollX(),right-scroll.getWidth()+scroll.getPaddingRight()));
+            scroll.scrollTo(offset,scroll.getScrollY());
+        });
+        options.postInvalidateOnAnimation();
+    }
+
+    static String effectLabel(Mode mode){
+        return AppLanguage.text(mode==Mode.SHADOW?R.string.pb_settings_thumbnail_text_shadow:R.string.pb_settings_thumbnail_text_outline);
+    }
+
+    static String effectLabel(Level level){
+        return AppLanguage.text(switch(level){
+            case FINE -> R.string.pb_settings_thumbnail_text_fine;
+            case STANDARD -> R.string.pb_settings_thumbnail_text_standard;
+            case PRONOUNCED -> R.string.pb_settings_thumbnail_text_pronounced;
+            case STRONG -> R.string.pb_settings_thumbnail_text_strong;
+        });
     }
 
     private void toggleField(Field field,boolean enabled){
@@ -238,7 +325,7 @@ final class ExplorerDisplayOptions {
             labels.setTitleSize(titleSize);
             labels.setTitleLines(titleLines);
             labels.setDetailSize(detailSize);
-            labels.setTone(grid&&overlay,grid&&overlay);
+            labels.setTone(grid&&overlay,grid&&overlay,textEffect);
             labels.setDetailLimit(grid&&overlay?2:Integer.MAX_VALUE);
             labels.bind(fieldOrder,title,field->shownInPreview(field)
                     ?metadata.label(field,entry,entry.relativeFolder,grid):ExplorerMetadata.Label.plain(""));

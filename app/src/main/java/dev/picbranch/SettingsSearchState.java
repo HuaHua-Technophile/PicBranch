@@ -149,6 +149,12 @@ final class SettingsSearchState {
         if(title==R.string.pb_settings_list_density)return value(explorer.density().label());
         if(title==DisplayFieldOptions.TITLE_LINES_LABEL)return value(lines(explorer.thumbnailTitleLines()));
         if(title==R.string.pb_settings_thumbnail_overlay)return state(explorer.thumbnailOverlay());
+        if(title==R.string.pb_settings_thumbnail_text_effect || title==R.string.pb_settings_thumbnail_text_strength){
+            if(!explorer.thumbnailOverlay())return blocked(text(R.string.pb_settings_requires_thumbnail_overlay));
+            ThumbnailTextEffect effect=explorer.thumbnailTextEffect();
+            return value(title==R.string.pb_settings_thumbnail_text_effect
+                    ?ExplorerDisplayOptions.effectLabel(effect.mode()):ExplorerDisplayOptions.effectLabel(effect.level()));
+        }
         if(title==R.string.pb_settings_include_videos)return state(explorer.includeVideos());
         if(title==R.string.pb_settings_explorer_fields)return value(text(R.string.pb_settings_selected_count,explorer.fields().size()));
         return explorerField(title);

@@ -203,7 +203,16 @@ final class SettingsSearchCatalog {
 
     private static void addExplorer(Directory d){
         addDisplayOptions(d);
-        d.setting(R.string.pb_settings_thumbnail_overlay,Mode.GRID,text(R.string.pb_settings_alias_thumbnail_overlay));
+        int overlay=R.string.pb_settings_thumbnail_overlay;
+        d.setting(overlay,Mode.GRID,text(R.string.pb_settings_alias_thumbnail_overlay));
+        String effects=text(R.string.pb_settings_alias_thumbnail_text_effect)+" "+Arrays.stream(ThumbnailTextEffect.Mode.values())
+                .map(ExplorerDisplayOptions::effectLabel).collect(Collectors.joining(" "));
+        String strengths=text(R.string.pb_settings_alias_thumbnail_text_strength)+" "+Arrays.stream(ThumbnailTextEffect.Level.values())
+                .map(ExplorerDisplayOptions::effectLabel).collect(Collectors.joining(" "));
+        int effect=R.string.pb_settings_thumbnail_text_effect,strength=R.string.pb_settings_thumbnail_text_strength;
+        String requiresOverlay=text(R.string.pb_settings_requires_thumbnail_overlay);
+        d.item(effect,effect,overlay,Mode.GRID,effects,requiresOverlay);
+        d.item(strength,strength,overlay,Mode.GRID,strengths,requiresOverlay);
         d.setting(R.string.pb_settings_include_videos,text(R.string.pb_settings_alias_include_videos));
         d.section(EXPLORER_FIELDS,text(R.string.pb_settings_alias_fields));
         d.item(DisplayFieldOptions.TITLE_LINES_LABEL,DisplayFieldOptions.TITLE_LINES_LABEL,EXPLORER_FIELDS,Mode.GRID,
