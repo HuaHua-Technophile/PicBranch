@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/fr/"><img src="docs/media/l10n/fr/banner.webp?v=2.12.1" width="1200" alt="Bannière de PicBranch 2.12.1 avec le parcours des dossiers et la visionneuse de photos"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/fr/"><img src="docs/media/l10n/fr/banner.webp?v=2.12.2" width="1200" alt="Bannière de PicBranch 2.12.2 avec le parcours des dossiers et la visionneuse de photos"></a>
 </p>
 
 <p align="center">
@@ -21,28 +21,14 @@
 
 ## 🧭 Parcourir les sous-dossiers
 
-```text
-Earth Atlas/
-├── 01 Lakes/
-│   ├── 01 Great Salt Lake.webp
-│   └── 02 Lake Baikal.webp
-├── 02 Dunes/
-│   ├── 03 Namib Dunes.webp
-│   └── 04 Atacama Coast.webp
-├── 03 Mountains/
-│   ├── 05 Himalayas.webp
-│   └── Glaciers/
-│       ├── 06 Malaspina Glacier.webp
-│       └── 07 Susitna Glacier.webp
-└── 04 From Orbit/
-    ├── 08 Bear Lake and Great Salt Lake.webp
-    └── 09 Dunes by the Atlantic.webp
-```
+<p align="center">
+  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.12.2"><img src="docs/media/earth-atlas-tree.webp?v=2.12.2" width="620" alt="Arborescence d’Earth Atlas avec neuf photos dans Lakes, Dunes, Mountains et From Orbit. Le dossier Glaciers se trouve dans Mountains."></a>
+</p>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/folders.webp?v=2.12.1"><img src="docs/media/l10n/fr/folders.webp?v=2.12.1" width="31%" alt="Vue par dossier à la racine d’Earth Atlas, avec quatre sous-dossiers"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/explorer.webp?v=2.12.1"><img src="docs/media/l10n/fr/explorer.webp?v=2.12.1" width="31%" alt="Parcours depuis la racine d’Earth Atlas, avec neuf photos et leurs dossiers d’origine"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/subtree.webp?v=2.12.1"><img src="docs/media/l10n/fr/subtree.webp?v=2.12.1" width="31%" alt="Parcours de 03 Mountains, avec trois photos dont celles de Glaciers"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/folders.webp?v=2.12.2"><img src="docs/media/l10n/fr/folders.webp?v=2.12.2" width="31%" alt="Vue par dossier à la racine d’Earth Atlas, avec quatre sous-dossiers"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/explorer.webp?v=2.12.2"><img src="docs/media/l10n/fr/explorer.webp?v=2.12.2" width="31%" alt="Parcours depuis la racine d’Earth Atlas, avec neuf photos et leurs dossiers d’origine"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/subtree.webp?v=2.12.2"><img src="docs/media/l10n/fr/subtree.webp?v=2.12.2" width="31%" alt="Parcours de 03 Mountains, avec trois photos dont celles de Glaciers"></a>
 </p>
 
 <p align="center">Dossiers · Racine (9) · Montagnes (3)</p>
@@ -57,14 +43,14 @@ Ajoutez Earth Atlas avec le bouton + des Albums personnalisés, puis triez par n
 ## 📱 Captures d’écran sur téléphone
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/library.webp?v=2.12.1"><img src="docs/media/l10n/fr/library.webp?v=2.12.1" width="30%" alt="Écran des albums personnalisés"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader.webp?v=2.12.1"><img src="docs/media/l10n/fr/reader.webp?v=2.12.1" width="30%" alt="Visionneuse immersive montrant le chemin du fichier et le numéro de page"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/settings.webp?v=2.12.1"><img src="docs/media/l10n/fr/settings.webp?v=2.12.1" width="30%" alt="Réglages de la vue détaillée de l’explorateur, avec densité de liste et aperçu"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/library.webp?v=2.12.2"><img src="docs/media/l10n/fr/library.webp?v=2.12.2" width="30%" alt="Écran des albums personnalisés"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader.webp?v=2.12.2"><img src="docs/media/l10n/fr/reader.webp?v=2.12.2" width="30%" alt="Visionneuse immersive montrant le chemin du fichier et le numéro de page"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/settings.webp?v=2.12.2"><img src="docs/media/l10n/fr/settings.webp?v=2.12.2" width="30%" alt="Réglages de la vue détaillée de l’explorateur, avec densité de liste et aperçu"></a>
 </p>
 
 <p align="center">Albums personnalisés · Visionneuse · Paramètres</p>
 
-PicBranch 2.12.1 sur un Redmi K80 Pro en thème clair. Ouvrez une capture pour la voir à sa résolution d’origine (1440 × 3200). [Dossiers et crédits de l’album de démonstration](docs/demo-album.md)
+PicBranch 2.12.2 sur un Redmi K80 Pro en thème clair. Ouvrez une capture pour la voir à sa résolution d’origine (1440 × 3200). [Dossiers et crédits de l’album de démonstration](docs/demo-album.md)
 
 ## 🗂️ Albums et sources
 
@@ -102,10 +88,10 @@ Les réglages d’image affichent côte à côte la photo d’origine et l’eff
 Android 8.0 ou version ultérieure. Téléchargez l’APK et son fichier `.sha256`, comparez la somme de contrôle SHA‑256, puis installez l’application. La version stable se met à jour sur l’installation existante. La version de test conserve ses propres paramètres et son propre historique. La suppression d’une photo dans PicBranch efface le fichier d’origine à l’emplacement où il est stocké.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.12.1.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.12.2.apk
 ```
 
-[Voir la version stable 2.12.1](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.12.1)
+[Voir la version stable 2.12.2](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.12.2)
 
 ## 🧪 Versions et vérifications du projet
 

@@ -87,15 +87,29 @@ $locale_options
           </article>
         </div>
         <aside class="directory" aria-label="$demo_label">
-          <div class="directory-header">
-            <span>$demo_label</span>
-            <strong lang="en">Earth Atlas /</strong>
-          </div>
-          <ul class="directory-list" lang="en">
-            <li><span>01 Lakes /</span></li>
-            <li><span>02 Dunes /</span></li>
-            <li class="directory-branch"><span>03 Mountains /</span><ul><li>Glaciers /</li></ul></li>
-            <li><span>04 From Orbit /</span></li>
+          <p class="directory-label">$demo_label</p>
+          <a class="directory-art" href="$directory_src">
+            <img src="$directory_src" width="1280" height="608" loading="lazy" decoding="async" alt="$directory_alt">
+            <span>$directory_open</span>
+          </a>
+          <ul class="visually-hidden" lang="en">
+            <li>01 Lakes
+              <ul><li>01 Great Salt Lake</li><li>02 Lake Baikal</li></ul>
+            </li>
+            <li>02 Dunes
+              <ul><li>03 Namib Dunes</li><li>04 Atacama Coast</li></ul>
+            </li>
+            <li>03 Mountains
+              <ul>
+                <li>05 Himalayas</li>
+                <li>Glaciers
+                  <ul><li>06 Malaspina Glacier</li><li>07 Susitna Glacier</li></ul>
+                </li>
+              </ul>
+            </li>
+            <li>04 From Orbit
+              <ul><li>08 Bear Lake and Great Salt Lake</li><li>09 Dunes by the Atlantic</li></ul>
+            </li>
           </ul>
           <p class="directory-result"><strong>$demo_result_title</strong><span>$demo_result</span></p>
         </aside>

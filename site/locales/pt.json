@@ -23,6 +23,8 @@
   "resume_title": "Continue de onde parou",
   "resume_body": "Passe uma foto por vez ou deslize continuamente na horizontal ou na vertical. Pressione e segure um álbum para continuar de onde parou.",
   "demo_label": "Estrutura do álbum de exemplo",
+  "directory_alt": "Árvore de pastas do Earth Atlas com nove fotos em Lakes, Dunes, Mountains e From Orbit. Glaciers fica dentro de Mountains.",
+  "directory_open": "Ampliar o diagrama",
   "demo_result_title": "Explorar o álbum inteiro",
   "demo_result": "4 pastas no mesmo nível, 1 subpasta e 9 fotos",
   "traversal_title": "Um álbum, três formas de navegar",

@@ -35,7 +35,7 @@ public final class ReaderSettings {
     private ReaderSettings(Activity a,ReaderOptions p,Runnable change) {
         host=a; this.p=p; changed=change; body=new LinearLayout(a);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(space(18),space(4),space(18),space(12));
+        body.setPaddingRelative(space(16),space(4),space(16),space(6));
     }
     public static AlertDialog show(Activity host,ReaderOptions prefs,Runnable changed) {
         return new ReaderSettings(host,prefs,changed).open();
@@ -56,7 +56,7 @@ public final class ReaderSettings {
         d.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
             p.reset();populate();scroll.scrollTo(0,0);changed.run();
         });
-        Appearance.styleDialog(host,d);return d;
+        Appearance.styleSettingsDialog(host,d);return d;
     }
 
     private void populate(){
@@ -131,12 +131,13 @@ public final class ReaderSettings {
     }
     private TextView label(String text,int sp) {
         TextView v=new TextView(host);v.setText(text);v.setTextSize(sp);v.setTextColor(Appearance.color(host,R.color.pb_text));
-        v.setPadding(0,space(4),0,space(2));body.addView(v);return v;
+        v.setPadding(0,space(3),0,space(1));body.addView(v);return v;
     }
     private void section(String name,int icon){
+        boolean first=body.getChildCount()==0;
         TextView title=label(name,17);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        title.setPadding(0,space(15),0,space(4));
+        title.setPadding(0,first?0:space(12),0,space(3));
         SettingsIcons.heading(title,icon);
     }
     private void toggle(String name,String key,boolean init) {

@@ -66,7 +66,7 @@ final class HomeDisplayOptions {
             rebuild();
             changed.run();
         });
-        Appearance.styleDialog(host,dialog);
+        Appearance.styleSettingsDialog(host,dialog);
         return dialog;
     }
 
@@ -84,11 +84,11 @@ final class HomeDisplayOptions {
             DisplayChoiceRow.columns(body,prefs.homeColumns(),count->{prefs.setHomeColumns(count);update();});
             DisplayChoiceRow.ratios(body,prefs.homeShape(),ratio->{prefs.setHomeShape(ratio);update();});
             DisplayChoiceRow.spacing(body,prefs.homeThumbnailSpacing(),value->{prefs.setHomeThumbnailSpacing(value);update();});
-            DisplayChoiceRow.heading(body,text(R.string.pb_settings_cover_fit),R.drawable.ic_home_photos);
+            DisplayChoiceRow.panelHeading(body,text(R.string.pb_settings_cover_fit),R.drawable.ic_home_photos);
             BackgroundChoices fill=new BackgroundChoices(host,text(R.string.pb_settings_cover_fill),prefs::homeBackdrop,prefs::setHomeBackdrop,
                     prefs::homeBackdropColor,prefs::setHomeBackdropColor,App.get(host).homeBackground()::show,this::update);
             fill.setVisibility(prefs.homeCrop()?View.GONE:View.VISIBLE);
-            DisplayChoiceRow.add(body,new String[]{text(R.string.pb_settings_cover_crop_long),text(R.string.pb_settings_cover_fit_inside_long)},prefs.homeCrop()?0:1,
+            DisplayChoiceRow.addPanelPreviews(body,new String[]{text(R.string.pb_settings_cover_crop_long),text(R.string.pb_settings_cover_fit_inside_long)},prefs.homeCrop()?0:1,
                     i->DisplayChoiceRow.photoFit(host,i==0),i->{
                         prefs.setHomeCrop(i==0);
                         fill.setVisibility(i==0?View.GONE:View.VISIBLE);
@@ -104,7 +104,7 @@ final class HomeDisplayOptions {
             prefs.setHomeFonts(grid,new DisplayFonts.Size(prefs.homeFonts().forMode(grid).title(),size));
             update();
         });
-        DisplayChoiceRow.heading(body,text(R.string.pb_settings_album_fields),R.drawable.ic_home_list);
+        DisplayChoiceRow.panelHeading(body,text(R.string.pb_settings_album_fields),R.drawable.ic_home_list);
         TextView hint=labelView(text(R.string.pb_settings_reorder_hint),R.color.pb_secondary);
         hint.setTextSize(12);
         body.addView(hint);

@@ -64,7 +64,7 @@ public final class DialogChoice extends Button {
 
     public static void show(Activity host,AlertDialog dialog){
         dialog.show();
-        Appearance.styleDialog(host,dialog);
+        Appearance.styleSettingsDialog(host,dialog);
     }
 
     private static AlertDialog.Builder options(AlertDialog.Builder builder,String[] labels,int selected,

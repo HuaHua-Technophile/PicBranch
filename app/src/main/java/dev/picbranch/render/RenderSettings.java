@@ -34,7 +34,7 @@ public final class RenderSettings {
         ScrollView scroll=new ScrollView(a);
         LinearLayout column=new LinearLayout(a);column.setOrientation(LinearLayout.VERTICAL);
         UiSpacing spacing=UiSpacing.get(a);
-        int gap=spacing.px(a,18);column.setPadding(gap,spacing.px(a,4),gap,spacing.px(a,12));
+        int gap=spacing.px(a,16);column.setPaddingRelative(gap,spacing.px(a,4),gap,spacing.px(a,6));
         scroll.addView(column);
         RenderAdjustmentSample sample=new RenderAdjustmentSample(a,p);
         Runnable refresh=()->{sample.refresh();changed.run();};
@@ -100,7 +100,7 @@ public final class RenderSettings {
             if(tonesOnly)p.resetAdjustments();else p.reset();
             populate.run();scroll.scrollTo(0,0);changed.run();
         });
-        Appearance.styleDialog(a,dialog);
+        Appearance.styleSettingsDialog(a,dialog);
         dialog.getWindow().setGravity(Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
         int width=Math.min(a.getResources().getDisplayMetrics().widthPixels,dp(a,560));
         int windowHeight=a.getWindow().getDecorView().getHeight();
@@ -116,7 +116,7 @@ public final class RenderSettings {
         TextView title=labelView(a,name);
         title.setTypeface(null,Typeface.BOLD);
         UiSpacing spacing=UiSpacing.get(a);
-        title.setPadding(0,spacing.px(a,12),0,spacing.px(a,6));
+        title.setPadding(0,spacing.px(a,12),0,spacing.px(a,3));
         SettingsIcons.heading(title,icon);
         layout.addView(title);
     }
@@ -124,7 +124,7 @@ public final class RenderSettings {
         l.addView(newToggle(a,title,initial,change));
     }
     private static Switch newToggle(Activity a,String title,boolean initial,Consumer<Boolean> change){
-        Switch s=new Switch(a);s.setText(title);s.setTextColor(Appearance.color(a,R.color.pb_text));s.setChecked(initial);s.setMinHeight(dp(a,44));
+        Switch s=new Switch(a);s.setText(title);s.setTextColor(Appearance.color(a,R.color.pb_text));s.setChecked(initial);s.setMinHeight(dp(a,48));
         s.setOnCheckedChangeListener((v,on)->change.accept(on));
         return s;
     }
@@ -161,7 +161,7 @@ public final class RenderSettings {
         LinearLayout r=new LinearLayout(a);r.setGravity(Gravity.CENTER_VERTICAL);
         r.addView(labelView(a,title),new LinearLayout.LayoutParams(0,-2,1));TextView n=labelView(a,value+unit);r.addView(n);l.addView(r);
         SeekBar s=new SeekBar(a);s.setContentDescription(title);s.setMax(hi-lo);s.setProgress(value-lo);
-        l.addView(s,-1,dp(a,42));s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+        l.addView(s,-1,dp(a,48));s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             public void onProgressChanged(SeekBar bar,int pos,boolean user){n.setText((pos+lo)+unit);change.accept(pos+lo);}
             public void onStartTrackingTouch(SeekBar bar){}public void onStopTrackingTouch(SeekBar bar){}
         });

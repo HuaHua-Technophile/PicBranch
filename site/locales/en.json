@@ -23,6 +23,8 @@
   "resume_title": "Pick up where you left off",
   "resume_body": "Turn pages one at a time or scroll continuously, horizontally or vertically. Long-press an album to resume where you stopped.",
   "demo_label": "Sample album layout",
+  "directory_alt": "Earth Atlas folder tree with nine photos under Lakes, Dunes, Mountains, and From Orbit. Glaciers is inside Mountains.",
+  "directory_open": "Open full-size diagram",
   "demo_result_title": "Browse the full album",
   "demo_result": "4 sibling folders, 1 nested folder, 9 photos",
   "traversal_title": "One album, three ways to browse",

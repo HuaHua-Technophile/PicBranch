@@ -35,12 +35,12 @@ final class TextEffectSettings {
         this.host=host;
         body=new LinearLayout(host);
         body.setOrientation(LinearLayout.VERTICAL);
-        int side=space(18);
-        body.setPaddingRelative(side,space(4),side,space(12));
+        int side=space(16);
+        body.setPaddingRelative(side,space(4),side,space(6));
         body.addView(label(text(R.string.pb_settings_global_text_effect_help),14),-1,-2);
 
         LinearLayout preview=new LinearLayout(host);
-        preview.setPadding(0,space(8),0,space(8));
+        preview.setPadding(0,space(6),0,space(4));
         body.addView(preview,-1,-2);
         darkSample=addSample(preview,R.drawable.pb_fill_sample,R.string.pb_settings_text_effect_dark_sample,0x50000000);
         lightSample=addSample(preview,R.drawable.pb_preview_namib,R.string.pb_settings_text_effect_light_sample,Color.TRANSPARENT);
@@ -87,7 +87,7 @@ final class TextEffectSettings {
                 .setNeutralButton(SettingsDefaults.label(),null).setPositiveButton(text(R.string.pb_action_done),null).create();
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->apply(TextEffect.DEFAULT));
-        Appearance.styleDialog(host,dialog);
+        Appearance.styleSettingsDialog(host,dialog);
         return dialog;
     }
 
@@ -167,7 +167,7 @@ final class TextEffectSettings {
         example.setPaddingRelative(inset,inset,inset,inset);
         photo.addView(example,-1,-1);
         LinearLayout.LayoutParams sampleSize=new LinearLayout.LayoutParams(-1,dp(78));
-        sampleSize.topMargin=space(4);
+        sampleSize.topMargin=space(3);
         tile.addView(photo,sampleSize);
 
         LinearLayout.LayoutParams tileSize=new LinearLayout.LayoutParams(0,-2,1);

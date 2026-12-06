@@ -95,7 +95,7 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
         this.onToggle=onToggle;
         this.onReorder=onReorder;
         setLayoutManager(new LinearLayoutManager(host));
-        setPadding(pad,0,pad,pad/2);
+        setPadding(pad,0,pad,UiSpacing.pxFor(host,5));
         setClipToPadding(false);
         setFocusableInTouchMode(true);
         this.header.setLayoutParams(new LayoutParams(-1,-2));
@@ -252,7 +252,7 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
             int from=order.indexOf(field)+1;
             move(from,from+(atTop||next==1?1:-1));
         }).setNegativeButton(text(R.string.pb_action_cancel),null).show();
-        Appearance.styleDialog(host,moveDialog);
+        Appearance.styleSettingsDialog(host,moveDialog);
     }
 
     private static final class FieldRow extends ViewHolder {

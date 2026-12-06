@@ -143,6 +143,11 @@ public final class Appearance {
         UiFonts.watch(w);
     }
 
+    public static void styleSettingsDialog(Activity activity,AlertDialog dialog){
+        SettingsDialogActions.apply(activity,dialog);
+        styleDialog(activity,dialog);
+    }
+
     private static void dialogSurface(Activity activity,Window window,boolean blur){
         window.setBackgroundDrawable(GlassPane.surface(activity,24,GlassPane.Layer.DIALOG,blur));
         window.setDimAmount(blur?.06f:.14f);

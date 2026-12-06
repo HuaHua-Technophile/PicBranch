@@ -1,0 +1,255 @@
+package dev.picbranch;
+
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Rect;
+import android.os.SystemClock;
+import android.text.Layout;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.platform.app.InstrumentationRegistry;
+import java.util.function.Predicate;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public final class SettingsDialogSpacingDeviceTest {
+    private SharedPreferences presentation;
+    private String oldSpacing;
+
+    @Before public void useStandardSpacing(){
+        Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        presentation=context.getSharedPreferences("interface-presentation",Context.MODE_PRIVATE);
+        oldSpacing=presentation.getString("spacing",null);
+        UiSpacing.set(context,UiSpacing.STANDARD);
+    }
+
+    @After public void restoreSpacing(){
+        SharedPreferences.Editor editor=presentation.edit();
+        if(oldSpacing==null)editor.remove("spacing");
+        else editor.putString("spacing",oldSpacing);
+        assertTrue(editor.commit());
+    }
+
+    @Test public void threeActionsReflowAndLeaveTheDialogBodyScrollable()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            DialogFixture[] fixture={null};
+            int[] standardPadding={0};
+            await(screen,host->{
+                View window=host.getWindow().getDecorView();
+                return window.isLaidOut() && window.getWidth()>0 && window.getHeight()>0;
+            });
+            for(UiSpacing spacing:new UiSpacing[]{UiSpacing.STANDARD,UiSpacing.ROOMY}){
+                screen.onActivity(host->{
+                    UiSpacing.set(host,spacing);
+                    fixture[0]=dialog(host,320,"Reset","Cancel","Apply");
+                });
+                try{
+                    await(screen,host->ready(fixture[0]));
+                    screen.onActivity(host->{
+                        DialogFixture shown=fixture[0];
+                        assertActionsUnclipped(shown);
+                        assertTrue(sameRow(shown.reset,shown.cancel));
+                        assertTrue(sameRow(shown.cancel,shown.confirm));
+                        View footer=(View)shown.confirm.getParent();
+                        if(spacing==UiSpacing.STANDARD)standardPadding[0]=footer.getPaddingStart();
+                        else assertTrue("宽松档增大外边距",footer.getPaddingStart()>standardPadding[0]);
+                        assertTrue(shown.reset.performClick());
+                        assertEquals(1,shown.calls[0]);
+                        assertTrue(shown.dialog.isShowing());
+                        assertTrue(shown.cancel.performClick());
+                    });
+                    await(screen,host->fixture[0].calls[2]==1 && !fixture[0].dialog.isShowing());
+                }finally{screen.onActivity(host->fixture[0].dialog.dismiss());}
+            }
+
+            screen.onActivity(host->fixture[0]=dialog(host,215,"Restaurer les paramètres par défaut",
+                    "Annuler les modifications","Appliquer les modifications"));
+            try{
+                await(screen,host->ready(fixture[0]));
+                screen.onActivity(host->{
+                    DialogFixture shown=fixture[0];
+                    assertActionsUnclipped(shown);
+                    assertTrue("窄窗的恢复键先独占一行",bounds(shown.reset).bottom<=bounds(shown.cancel).top);
+                    assertTrue(sameRow(shown.cancel,shown.confirm));
+                    assertTrue(shown.cancel.getLineCount()>1 || shown.confirm.getLineCount()>1);
+                    assertTrue(shown.body.canScrollVertically(1));
+                    shown.body.scrollTo(0,shown.body.getChildAt(0).getHeight());
+                });
+                await(screen,host->entirelyVisible(fixture[0].last));
+                screen.onActivity(host->{
+                    DialogFixture shown=fixture[0];
+                    assertTrue(shown.body.getScrollY()>0);
+                    assertActionsUnclipped(shown);
+                    assertTrue(shown.confirm.performClick());
+                });
+                await(screen,host->fixture[0].calls[1]==1 && !fixture[0].dialog.isShowing());
+            }finally{screen.onActivity(host->fixture[0].dialog.dismiss());}
+        }
+    }
+
+    @Test public void changingSpacingInSearchRestoresTheUnfilteredScrollAnchor()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            ScrollAnchor[] before={null};
+            SettingsActivity[] original={null};
+            String query=AppLanguage.text(R.string.pb_settings_interface_spacing);
+            String choice=AppLanguage.text(R.string.pb_settings_control_desc,query,UiSpacing.ROOMY.label());
+            await(screen,host->panel(host)!=null && panel(host).canScrollVertically(1));
+            screen.onActivity(host->{
+                original[0]=host;
+                SettingsPanel settings=panel(host);
+                settings.scrollTo(0,settings.getChildAt(0).getHeight()/4);
+                assertTrue(settings.getScrollY()>0);
+                before[0]=firstRow(settings);
+                assertNotNull(before[0]);
+                View search=find(host.getWindow().getDecorView(),view->view.isShown()
+                        && AppLanguage.text(R.string.pb_action_search).contentEquals(String.valueOf(view.getContentDescription())));
+                assertNotNull(search);
+                assertTrue(search.performClick());
+                EditText input=host.findViewById(R.id.pb_search_input);
+                input.setText(query);
+                input.onEditorAction(EditorInfo.IME_ACTION_SEARCH);
+            });
+            await(screen,host->spacingChoice(host,choice)!=null);
+            screen.onActivity(host->spacingChoice(host,choice).performClick());
+            await(screen,host->{
+                EditText input=host.findViewById(R.id.pb_search_input);
+                RadioButton checked=spacingChoice(host,choice);
+                return original[0]!=host && input.isShown() && query.contentEquals(input.getText())
+                        && checked!=null && checked.isChecked() && UiSpacing.get(host)==UiSpacing.ROOMY;
+            });
+            screen.onActivity(SettingsActivity::onBackPressed);
+            await(screen,host->{
+                ScrollAnchor after=firstRow(panel(host));
+                return after!=null && before[0].index==after.index && Math.abs(before[0].offset-after.offset)<=1;
+            });
+        }
+    }
+
+    private record DialogFixture(AlertDialog dialog,ScrollView body,TextView last,Button reset,
+                                 Button cancel,Button confirm,int[] calls){}
+
+    private static DialogFixture dialog(SettingsActivity host,int width,String reset,String cancel,String confirm){
+        ScrollView body=new ScrollView(host);
+        LinearLayout rows=new LinearLayout(host);
+        rows.setOrientation(LinearLayout.VERTICAL);
+        body.addView(rows);
+        TextView label=null;
+        for(int i=0;i<24;i++){
+            label=new TextView(host);
+            label.setText("Setting "+i);
+            label.setMinimumHeight(dp(label,36));
+            rows.addView(label,-1,-2);
+        }
+        int[] calls={0,0,0};
+        AlertDialog dialog=Appearance.dialog(host).setTitle("Settings").setView(body)
+                .setNeutralButton(reset,null).setNegativeButton(cancel,(ignored,which)->calls[2]++)
+                .setPositiveButton(confirm,(ignored,which)->calls[1]++).create();
+        dialog.show();
+        Button resetButton=dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
+        Button cancelButton=dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+        Button confirmButton=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        resetButton.setOnClickListener(view->calls[0]++);
+        Appearance.styleSettingsDialog(host,dialog);
+        View available=host.getWindow().getDecorView();
+        dialog.getWindow().setLayout(Math.min(dp(body,width),available.getWidth()),Math.min(dp(body,420),available.getHeight()));
+        return new DialogFixture(dialog,body,label,resetButton,cancelButton,confirmButton,calls);
+    }
+
+    private static boolean ready(DialogFixture fixture){
+        return fixture.dialog.isShowing() && fixture.body.isLaidOut() && fixture.confirm.hasWindowFocus()
+                && fixture.confirm.getLayout()!=null && !fixture.confirm.isLayoutRequested();
+    }
+
+    private static void assertActionsUnclipped(DialogFixture fixture){
+        assertSame(fixture.reset,fixture.dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+        assertSame(fixture.cancel,fixture.dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        assertSame(fixture.confirm,fixture.dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        assertFalse(Rect.intersects(bounds(fixture.reset),bounds(fixture.cancel)));
+        assertFalse(Rect.intersects(bounds(fixture.reset),bounds(fixture.confirm)));
+        assertFalse(Rect.intersects(bounds(fixture.cancel),bounds(fixture.confirm)));
+        for(Button button:new Button[]{fixture.reset,fixture.cancel,fixture.confirm}){
+            assertTrue("动作在窗口内完整可见 "+button.getText(),entirelyVisible(button));
+            assertTrue(button.getWidth()>=dp(button,48) && button.getHeight()>=dp(button,48));
+            Layout text=button.getLayout();
+            assertNotNull(text);
+            int last=text.getLineCount()-1;
+            assertEquals(text.getText().length(),text.getLineEnd(last));
+            assertTrue(text.getHeight()+button.getCompoundPaddingTop()+button.getCompoundPaddingBottom()<=button.getHeight());
+            for(int line=0;line<=last;line++)assertEquals("动作文字没有省略",0,text.getEllipsisCount(line));
+        }
+    }
+
+    private static boolean entirelyVisible(View view){
+        Rect visible=new Rect();
+        return view.getLocalVisibleRect(visible) && visible.width()==view.getWidth() && visible.height()==view.getHeight();
+    }
+
+    private static boolean sameRow(View first,View second){
+        Rect left=bounds(first),right=bounds(second);
+        return Math.min(left.bottom,right.bottom)>Math.max(left.top,right.top);
+    }
+
+    private static Rect bounds(View view){
+        int[] origin=new int[2];
+        view.getLocationInWindow(origin);
+        return new Rect(origin[0],origin[1],origin[0]+view.getWidth(),origin[1]+view.getHeight());
+    }
+
+    private record ScrollAnchor(int index,int offset){}
+
+    private static ScrollAnchor firstRow(SettingsPanel panel){
+        if(panel==null || !(panel.getChildAt(0) instanceof ViewGroup body))return null;
+        int top=bounds(panel).top+panel.getPaddingTop();
+        for(int i=0;i<body.getChildCount();i++){
+            View row=body.getChildAt(i);
+            Rect rowBounds=bounds(row);
+            if(row.isShown() && rowBounds.bottom>top)return new ScrollAnchor(i,top-rowBounds.top);
+        }
+        return null;
+    }
+
+    private static SettingsPanel panel(SettingsActivity host){
+        return (SettingsPanel)find(host.getWindow().getDecorView(),view->view instanceof SettingsPanel);
+    }
+
+    private static RadioButton spacingChoice(SettingsActivity host,String description){
+        return (RadioButton)find(host.getWindow().getDecorView(),view->view instanceof RadioButton && view.isShown()
+                && description.contentEquals(String.valueOf(view.getContentDescription())));
+    }
+
+    private static View find(View view,Predicate<View> predicate){
+        if(predicate.test(view))return view;
+        if(view instanceof ViewGroup group)for(int i=0;i<group.getChildCount();i++){
+            View match=find(group.getChildAt(i),predicate);
+            if(match!=null)return match;
+        }
+        return null;
+    }
+
+    private static void await(ActivityScenario<SettingsActivity> screen,Predicate<SettingsActivity> condition){
+        boolean[] done={false};
+        long end=SystemClock.uptimeMillis()+6500;
+        while(!done[0] && SystemClock.uptimeMillis()<end){
+            screen.onActivity(host->done[0]=condition.test(host));
+            if(!done[0])SystemClock.sleep(35);
+        }
+        assertTrue("等待显示或滚动条件达成",done[0]);
+    }
+
+    private static int dp(View view,int value){
+        return Math.round(value*view.getResources().getDisplayMetrics().density);
+    }
+}

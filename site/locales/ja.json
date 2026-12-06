@@ -23,6 +23,8 @@
   "resume_title": "前回の続きから見る",
   "resume_body": "写真を1枚ずつめくるか、横または縦に連続してスクロールできます。アルバムを長押しすると、前回の続きから再開できます。",
   "demo_label": "サンプルアルバムの構成",
+  "directory_alt": "Earth Atlas のフォルダー構成。Lakes、Dunes、Mountains、From Orbit に写真が合計9枚あり、Glaciers は Mountains の中です。",
+  "directory_open": "構成図を拡大",
   "demo_result_title": "アルバム全体を閲覧",
   "demo_result": "同じ階層に4フォルダー、下の階層に1フォルダー、写真9枚",
   "traversal_title": "1つのアルバムを3つの範囲で見る",

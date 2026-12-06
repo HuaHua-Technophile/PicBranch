@@ -31,6 +31,7 @@ SCREENS = TRAVERSAL_SCREENS + INTERFACE_SCREENS
 COVER = "media/cover.jpg"
 COVER_WIDTH = 1084
 COVER_HEIGHT = 887
+DIRECTORY_ART = "media/earth-atlas-tree.webp"
 
 
 def locale_path(locale):
@@ -71,7 +72,7 @@ def figure(image, labels):
           </figure>"""
 
 
-def render_page(template, locale, copy, version, style_revision, images):
+def render_page(template, locale, copy, version, style_revision, directory_art, images):
     lang, open_graph_locale, _ = LOCALES[locale]
     canonical = SITE_URL + locale_path(locale)
     cover_url = SITE_URL + COVER
@@ -91,6 +92,7 @@ def render_page(template, locale, copy, version, style_revision, images):
         "cover_url": cover_url,
         "cover_width": COVER_WIDTH,
         "cover_height": COVER_HEIGHT,
+        "directory_src": base + directory_art,
         "repository": REPOSITORY,
         "readme_url": f"{REPOSITORY}/blob/main/{readme}",
         "preview_url": PREVIEW_URL,
@@ -138,6 +140,10 @@ def build(output):
             screenshots[locale][screen] = f"{path}?v={revision}"
     if not (PROJECT_DIR / "docs" / COVER).is_file():
         raise SystemExit(f"Missing project cover: docs/{COVER}")
+    directory_file = PROJECT_DIR / "docs" / DIRECTORY_ART
+    if not directory_file.is_file():
+        raise SystemExit(f"Missing album directory illustration: docs/{DIRECTORY_ART}")
+    directory_art = f"{DIRECTORY_ART}?v={sha256(directory_file.read_bytes()).hexdigest()[:10]}"
 
     app_locales = ElementTree.parse(PROJECT_DIR / "app/src/main/res/xml/locales_config.xml")
     app_tags = {locale.attrib["{http://schemas.android.com/apk/res/android}name"] for locale in app_locales.findall("locale")}
@@ -156,7 +162,8 @@ def build(output):
         copy = json.loads((SITE_DIR / "locales" / f"{locale}.json").read_text(encoding="utf-8"))
         page = output / locale_path(locale) / "index.html"
         page.parent.mkdir(parents=True, exist_ok=True)
-        page.write_text(render_page(template, locale, copy, version_match[1], style_revision, screenshots[locale]),
+        page.write_text(render_page(template, locale, copy, version_match[1], style_revision, directory_art,
+                                    screenshots[locale]),
                         encoding="utf-8")
 
     shutil.copy2(stylesheet, output / "style.css")

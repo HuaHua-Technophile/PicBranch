@@ -23,6 +23,8 @@
   "resume_title": "Continúa donde lo dejaste",
   "resume_body": "Pasa de página o desplázate de forma continua, en horizontal o vertical. Mantén pulsado un álbum para retomarlo donde lo dejaste.",
   "demo_label": "Estructura del álbum de ejemplo",
+  "directory_alt": "Árbol de Earth Atlas con nueve fotos en Lakes, Dunes, Mountains y From Orbit. Glaciers está dentro de Mountains.",
+  "directory_open": "Ampliar el diagrama",
   "demo_result_title": "Explorar todo el álbum",
   "demo_result": "4 carpetas al mismo nivel, 1 subcarpeta y 9 fotos",
   "traversal_title": "Un álbum, tres formas de explorarlo",

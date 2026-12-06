@@ -23,6 +23,8 @@
   "resume_title": "接着上次的进度看",
   "resume_body": "切换单张翻页、横向或纵向连续浏览。有记录时，长按画册可继续上次阅读。",
   "demo_label": "演示画册结构",
+  "directory_alt": "Earth Atlas 的九张照片按湖泊、沙丘、山脉和轨道观测分组。冰川目录位于山脉目录下。",
+  "directory_open": "放大目录图",
   "demo_result_title": "遍历整个画册",
   "demo_result": "4 个同层目录，1 个下级目录，9 张样片",
   "traversal_title": "同一画册，三种浏览范围",

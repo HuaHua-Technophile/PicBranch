@@ -170,7 +170,7 @@ final class ExplorerDisplayOptions {
             rebuild();
             Toast.makeText(host,AppLanguage.text(R.string.pb_explorer_reset_draft),Toast.LENGTH_SHORT).show();
         });
-        Appearance.styleDialog(host,dialog);
+        Appearance.styleSettingsDialog(host,dialog);
         if(state!=null && state.getBoolean("globalTextEffectOpen"))panel.post(()->{
             if(dialog.isShowing())openTextEffect();
         });
@@ -218,9 +218,9 @@ final class ExplorerDisplayOptions {
         TextView videoScope=text(AppLanguage.text(R.string.pb_explorer_include_videos_help),13,R.color.pb_secondary);
         content.addView(videoScope,new LinearLayout.LayoutParams(-1,-2));
 
-        DisplayChoiceRow.heading(content,AppLanguage.text(R.string.pb_settings_explorer_fields),R.drawable.ic_home_list);
+        DisplayChoiceRow.panelHeading(content,AppLanguage.text(R.string.pb_settings_explorer_fields),R.drawable.ic_home_list);
         TextView coverage=text(AppLanguage.text(R.string.pb_explorer_fields_help),13,R.color.pb_secondary);
-        coverage.setPadding(0,0,0,UiSpacing.pxFor(host,5));
+        coverage.setPadding(0,0,0,UiSpacing.pxFor(host,3));
         content.addView(coverage,new LinearLayout.LayoutParams(-1,-2));
         return new DisplayFieldOptions<>(host,content,fields().order(),
                 field->new DisplayFieldOptions.FieldText(field.label()),

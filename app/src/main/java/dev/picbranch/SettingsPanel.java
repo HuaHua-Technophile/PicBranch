@@ -52,10 +52,27 @@ import java.util.function.Supplier;
 
 final class SettingsPanel extends ScrollView {
     private static final int MATCH=ViewGroup.LayoutParams.MATCH_PARENT, WRAP=ViewGroup.LayoutParams.WRAP_CONTENT;
-    private static final int INLINE_CARD_VERTICAL_INSET_DP=8;
+    private static final int CARD_GAP_DP=3;
+    private static final int INLINE_CARD_VERTICAL_INSET_DP=4;
     private record Setting(View view,FrameLayout slot,String title,String keywords,CharSequence description,
                            Supplier<String> collapsedValue,boolean resultNeedsTitle) {}
     private record Match(int score,Runnable add) {}
+    // Keep the first visible row aligned when a spacing change remeasures the content.
+    // The pixel offset alone remains usable for saved states without a row anchor.
+    private record ScrollPosition(int pixels,int row,int offset) {
+        static final ScrollPosition TOP=new ScrollPosition(0,-1,0);
+
+        static ScrollPosition read(Bundle state,String key){
+            return state==null?TOP:new ScrollPosition(state.getInt(key),state.getInt(key+"Row",-1),
+                    state.getInt(key+"Offset"));
+        }
+
+        void save(Bundle state,String key){
+            state.putInt(key,pixels);
+            state.putInt(key+"Row",row);
+            state.putInt(key+"Offset",offset);
+        }
+    }
     private static final class Section {
         final TextView heading;
         final List<Setting> rows=new ArrayList<>();
@@ -73,7 +90,7 @@ final class SettingsPanel extends ScrollView {
     private final SettingsDestinations destinations;
     private final String restoredDestination;
     private final Bundle restoredExplorerDraft;
-    private final int restoredScroll;
+    private final ScrollPosition restoredScroll;
     private boolean pendingRestore;
     private boolean restoringScroll;
     private final List<Section> sections=new ArrayList<>();
@@ -84,9 +101,9 @@ final class SettingsPanel extends ScrollView {
     private final TextView noMatches;
     private SearchQuery query=new SearchQuery("");
     private Section currentSection;
-    private int beforeSearch;
-    private Integer restoredSearchScroll;
-    private Integer queryScroll;
+    private ScrollPosition beforeSearch;
+    private ScrollPosition restoredSearchScroll;
+    private ScrollPosition queryScroll;
     private static final String DEFAULT_ZOOM_CHOICE="defaultZoom";
     private static final String SINGLE_TAP_CHOICE="singleTap";
     private String openChoice;
@@ -148,14 +165,14 @@ final class SettingsPanel extends ScrollView {
         destinations=new SettingsDestinations(host,prefs,renderOptions,homeChanged,this::updateSingleTapSummary,this::updateAdjustmentsSummary);
         searchState=new SettingsSearchState(host);
         background=App.get(host).homeBackground();
-        restoredScroll=state==null?0:state.getInt("scroll");
+        restoredScroll=ScrollPosition.read(state,"scroll");
         restoredDestination=state==null?null:state.getString("destination");
         restoredExplorerDraft=state==null?null:state.getBundle("explorerDraft");
-        if(state!=null && state.containsKey("filteredScroll"))restoredSearchScroll=state.getInt("filteredScroll");
+        if(state!=null && state.containsKey("filteredScroll"))restoredSearchScroll=ScrollPosition.read(state,"filteredScroll");
         pendingRestore=state!=null;
         setClipToPadding(false);
         body=column(host);
-        body.setPadding(space(6),0,space(6),space(24));
+        body.setPadding(space(6),0,space(6),space(8));
         addView(body);
         searchResults=column(host);
         searchResults.setVisibility(GONE);
@@ -205,7 +222,7 @@ final class SettingsPanel extends ScrollView {
         TextView resetTitle=label(host,text(RESET_APP),16,R.color.pb_text);
         SettingsIcons.action(resetTitle,R.drawable.ic_explorer_refresh);
         LinearLayout reset=row(resetTitle);
-        ((LinearLayout.LayoutParams)reset.getLayoutParams()).topMargin=space(12);
+        ((LinearLayout.LayoutParams)reset.getLayoutParams()).topMargin=space(8);
         reset.addView(panelChevron());
         searchable(reset,text(RESET_APP),SettingsDefaults.label(),text(R.string.pb_settings_alias_restore_settings),text(R.string.pb_settings_alias_reset_short),text(R.string.pb_settings_alias_global_settings));
         reset.setOnClickListener(v->confirmReset());
@@ -213,7 +230,7 @@ final class SettingsPanel extends ScrollView {
         sections.add(currentSection);
         addAppLanguage();
         noMatches=label(host,text(R.string.pb_settings_no_matches),14,R.color.pb_secondary);
-        noMatches.setPadding(space(12),space(13),space(12),space(13));
+        noMatches.setPadding(space(12),space(8),space(12),space(8));
         noMatches.setBackground(GlassPane.panel(noMatches,12));
         noMatches.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         noMatches.setVisibility(GONE);
@@ -223,7 +240,7 @@ final class SettingsPanel extends ScrollView {
     void search(String text){
         SearchQuery next=new SearchQuery(text);
         if(query.sameAs(next))return;
-        if(query.isEmpty())beforeSearch=pendingRestore?restoredScroll:queryScroll==null?getScrollY():queryScroll;
+        if(query.isEmpty())beforeSearch=pendingRestore?restoredScroll:queryScroll==null?scrollPosition(body):queryScroll;
         query=next;
         boolean found=showSearchResults(next);
         for(Section section:sections){
@@ -232,7 +249,7 @@ final class SettingsPanel extends ScrollView {
         }
         for(FrameLayout panelRow:panelRows)panelRow.setVisibility(next.isEmpty()?VISIBLE:GONE);
         noMatches.setVisibility(found || next.isEmpty()?GONE:VISIBLE);
-        int filteredScroll=pendingRestore && restoredSearchScroll!=null?restoredSearchScroll:0;
+        ScrollPosition filteredScroll=pendingRestore && restoredSearchScroll!=null?restoredSearchScroll:ScrollPosition.TOP;
         queryScroll=query.isEmpty()?beforeSearch:filteredScroll;
         restoredSearchScroll=null;
         requestLayout();
@@ -298,7 +315,7 @@ final class SettingsPanel extends ScrollView {
         LinearLayout block=searchCard(setting.resultNeedsTitle());
         if(setting.resultNeedsTitle()){
             block.setPaddingRelative(space(12),0,space(12),0);
-            DisplayChoiceRow.heading(block,setting.title());
+            compactChoiceHeading(DisplayChoiceRow.heading(block,setting.title()));
         }
         mountPrimaryResult(setting,group,block);
     }
@@ -369,7 +386,7 @@ final class SettingsPanel extends ScrollView {
         LinearLayout block=column(host);
         if(surface)block.setBackground(GlassPane.panel(block,12));
         LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(MATCH,WRAP);
-        layout.bottomMargin=space(4);
+        layout.bottomMargin=space(CARD_GAP_DP);
         searchResults.addView(block,layout);
         return block;
     }
@@ -438,15 +455,34 @@ final class SettingsPanel extends ScrollView {
         if(getPaddingTop()!=top||getPaddingBottom()!=bottom)setPadding(0,top,0,bottom);
     }
 
+    private ScrollPosition scrollPosition(LinearLayout rows){
+        int pixels=getScrollY();
+        int edge=pixels-contentOrigin(rows);
+        for(int i=0;i<rows.getChildCount();i++){
+            View row=rows.getChildAt(i);
+            if(row.getVisibility()==VISIBLE && row.getBottom()>edge)
+                return new ScrollPosition(pixels,i,edge-row.getTop());
+        }
+        return new ScrollPosition(pixels,-1,0);
+    }
+
+    private int contentOrigin(LinearLayout rows){
+        return body.getTop()+(rows==body?0:rows.getTop())-getPaddingTop();
+    }
+
     @Override protected void onLayout(boolean changed,int left,int top,int right,int bottom){
         super.onLayout(changed,left,top,right,bottom);
         boolean firstLayout=pendingRestore;
         if(!firstLayout && queryScroll==null)return;
         pendingRestore=false;
-        int restore=queryScroll==null?restoredScroll:queryScroll;
+        ScrollPosition restore=queryScroll==null?restoredScroll:queryScroll;
         queryScroll=null;
+        LinearLayout rows=query.isEmpty()?body:searchResults;
+        View row=rows.getChildAt(restore.row());
+        int pixels=row!=null && row.getVisibility()==VISIBLE && row.getHeight()>0?
+                contentOrigin(rows)+row.getTop()+Math.min(restore.offset(),row.getHeight()-1):restore.pixels();
         restoringScroll=true;
-        scrollTo(0,restore);
+        scrollTo(0,pixels);
         restoringScroll=false;
         if(firstLayout && restoredDestination!=null){
             Entry entry=searchCatalog.byKey(restoredDestination);
@@ -471,9 +507,10 @@ final class SettingsPanel extends ScrollView {
             Bundle draft=destinations.saveDraft(activeDialog);
             if(draft!=null)out.putBundle("explorerDraft",draft);
         }
-        out.putInt("scroll",!query.isEmpty()?beforeSearch:queryScroll!=null?queryScroll:
-                pendingRestore?restoredScroll:getScrollY());
-        if(!query.isEmpty())out.putInt("filteredScroll",queryScroll==null?getScrollY():queryScroll);
+        ScrollPosition position=!query.isEmpty()?beforeSearch:queryScroll!=null?queryScroll:
+                pendingRestore?restoredScroll:scrollPosition(body);
+        position.save(out,"scroll");
+        if(!query.isEmpty())(queryScroll==null?scrollPosition(searchResults):queryScroll).save(out,"filteredScroll");
     }
     void dispose(){
         fontIo.shutdown();
@@ -534,8 +571,7 @@ final class SettingsPanel extends ScrollView {
     private void addThemeColors(){
         String title=text(R.string.pb_settings_accent_color);
         LinearLayout card=inlineCard(INLINE_CARD_VERTICAL_INSET_DP);
-        TextView heading=DisplayChoiceRow.heading(card,title);
-        heading.setPadding(0,0,0,heading.getPaddingBottom());
+        compactChoiceHeading(DisplayChoiceRow.heading(card,title));
         int selected=Arrays.asList(Appearance.ACCENTS).indexOf(Appearance.accent(host));
         String[] names=Appearance.accentNames();
         RadioGroup options=InlineChoice.addPalette(card,names,selected,
@@ -669,11 +705,13 @@ final class SettingsPanel extends ScrollView {
         labels[0]=text(R.string.pb_language_system);
         LinearLayout card=inlineCard(INLINE_CARD_VERTICAL_INSET_DP);
         card.setPaddingRelative(space(8),card.getPaddingTop(),space(8),card.getPaddingBottom());
-        ((LinearLayout.LayoutParams)card.getLayoutParams()).topMargin=space(12);
+        ((LinearLayout.LayoutParams)card.getLayoutParams()).topMargin=space(8);
         List<String> codes=Arrays.asList(AppLanguage.TAGS);
         Supplier<String> selected=()->AppLanguage.selectedOption(host);
         RadioGroup options=InlineChoice.addCompactGrid(card,title,labels,codes.indexOf(selected.get()));
-        SettingsIcons.action((TextView)card.getChildAt(0),R.drawable.ic_settings_language);
+        TextView heading=(TextView)card.getChildAt(0);
+        compactChoiceHeading(heading);
+        SettingsIcons.action(heading,R.drawable.ic_settings_language);
         bindInlineChoices(options,title,codes,labels,selected,value->{
             if(AppLanguage.set(host,value) && android.os.Build.VERSION.SDK_INT<33)host.recreate();
         });
@@ -753,7 +791,8 @@ final class SettingsPanel extends ScrollView {
         v.setTextColor(ink(R.color.pb_secondary));
         v.setEffectSurface(EffectText.Surface.WALLPAPER);
         v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-        v.setPaddingRelative(space(10),space(20),0,space(6));
+        // The shared header inset already separates the first section from the toolbar.
+        v.setPaddingRelative(space(10),sections.isEmpty()?0:space(12),0,space(3));
         SettingsIcons.heading(v,icon);
         body.addView(v,MATCH,WRAP);
         currentSection=new Section(v);
@@ -873,9 +912,13 @@ final class SettingsPanel extends ScrollView {
         card.setPadding(space(12),space(topInsetDp),space(12),space(INLINE_CARD_VERTICAL_INSET_DP));
         card.setBackground(GlassPane.panel(card,12));
         LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(MATCH,WRAP);
-        layout.bottomMargin=space(4);
+        layout.bottomMargin=space(CARD_GAP_DP);
         body.addView(card,layout);
         return card;
+    }
+
+    private void compactChoiceHeading(TextView heading){
+        heading.setPaddingRelative(heading.getPaddingStart(),0,heading.getPaddingEnd(),space(3));
     }
 
     private Button inlineAction(LinearLayout actions,String title,Runnable run){
@@ -947,8 +990,8 @@ final class SettingsPanel extends ScrollView {
         line.setGravity(Gravity.CENTER_VERTICAL);
         int side=surface?space(12):0;
         line.setPaddingRelative(side,space(4),side,space(4));
-        line.setMinimumHeight(dp(host,48)+space(4));
-        if(surface)rowBackground(host,line);
+        line.setMinimumHeight(dp(host,48));
+        if(surface)rowBackground(line);
         else rowFeedback(host,line);
         line.setFocusable(true);
         line.addView(title,new LinearLayout.LayoutParams(0,WRAP,1f));
@@ -957,7 +1000,7 @@ final class SettingsPanel extends ScrollView {
     }
     private Switch toggle(String title,boolean initial,Consumer<Boolean> change,String... aliases) {
         Switch control=switchView(host,title,initial);
-        rowBackground(host,control);
+        rowBackground(control);
         control.setPadding(space(12),0,space(12),0);
         body.addView(control);
         control.setOnCheckedChangeListener((v,checked) -> change.accept(checked));
@@ -973,11 +1016,11 @@ final class SettingsPanel extends ScrollView {
     private static LinearLayout column(Context c) {
         LinearLayout l=new LinearLayout(c); l.setOrientation(LinearLayout.VERTICAL); return l;
     }
-    private static void rowBackground(Context c,View v) {
+    private void rowBackground(View v) {
         v.setBackground(GlassPane.panel(v,12));
-        rowFeedback(c,v);
+        rowFeedback(host,v);
         LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(MATCH,WRAP);
-        layout.bottomMargin=UiSpacing.pxFor(c,4);
+        layout.bottomMargin=space(CARD_GAP_DP);
         v.setLayoutParams(layout);
     }
     private static void rowFeedback(Context c,View v) {

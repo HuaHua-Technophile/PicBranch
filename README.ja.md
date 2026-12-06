@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/ja/"><img src="docs/media/l10n/ja/banner.webp?v=2.12.1" width="1200" alt="PicBranch 2.12.1 のバナー。フォルダーをまとめて閲覧する画面と写真ビューアー"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/ja/"><img src="docs/media/l10n/ja/banner.webp?v=2.12.2" width="1200" alt="PicBranch 2.12.2 のバナー。フォルダーをまとめて閲覧する画面と写真ビューアー"></a>
 </p>
 
 <p align="center">
@@ -21,28 +21,14 @@
 
 ## 🧭 サブフォルダーもまとめて閲覧
 
-```text
-Earth Atlas/
-├── 01 Lakes/
-│   ├── 01 Great Salt Lake.webp
-│   └── 02 Lake Baikal.webp
-├── 02 Dunes/
-│   ├── 03 Namib Dunes.webp
-│   └── 04 Atacama Coast.webp
-├── 03 Mountains/
-│   ├── 05 Himalayas.webp
-│   └── Glaciers/
-│       ├── 06 Malaspina Glacier.webp
-│       └── 07 Susitna Glacier.webp
-└── 04 From Orbit/
-    ├── 08 Bear Lake and Great Salt Lake.webp
-    └── 09 Dunes by the Atlantic.webp
-```
+<p align="center">
+  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.12.2"><img src="docs/media/earth-atlas-tree.webp?v=2.12.2" width="620" alt="Earth Atlas のフォルダー構成。Lakes、Dunes、Mountains、From Orbit に写真が合計9枚あり、Glaciers は Mountains の中です。"></a>
+</p>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/folders.webp?v=2.12.1"><img src="docs/media/l10n/ja/folders.webp?v=2.12.1" width="31%" alt="Earth Atlas のルートをフォルダー別で表示した画面。4 つのサブフォルダーが並ぶ"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer.webp?v=2.12.1"><img src="docs/media/l10n/ja/explorer.webp?v=2.12.1" width="31%" alt="Earth Atlas のルートから再帰的に表示した 9 枚の写真。元のフォルダー名付き"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/subtree.webp?v=2.12.1"><img src="docs/media/l10n/ja/subtree.webp?v=2.12.1" width="31%" alt="03 Mountains から再帰的に表示した 3 枚の写真。Glaciers を含む"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/folders.webp?v=2.12.2"><img src="docs/media/l10n/ja/folders.webp?v=2.12.2" width="31%" alt="Earth Atlas のルートをフォルダー別で表示した画面。4 つのサブフォルダーが並ぶ"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer.webp?v=2.12.2"><img src="docs/media/l10n/ja/explorer.webp?v=2.12.2" width="31%" alt="Earth Atlas のルートから再帰的に表示した 9 枚の写真。元のフォルダー名付き"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/subtree.webp?v=2.12.2"><img src="docs/media/l10n/ja/subtree.webp?v=2.12.2" width="31%" alt="03 Mountains から再帰的に表示した 3 枚の写真。Glaciers を含む"></a>
 </p>
 
 <p align="center">フォルダー別 · ルート（9枚） · 山脈（3枚）</p>
@@ -57,14 +43,14 @@ Earth Atlas/
 ## 📱 実機スクリーンショット
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/library.webp?v=2.12.1"><img src="docs/media/l10n/ja/library.webp?v=2.12.1" width="30%" alt="カスタムアルバム画面"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader.webp?v=2.12.1"><img src="docs/media/l10n/ja/reader.webp?v=2.12.1" width="30%" alt="元のファイルパスとページ番号を表示した没入ビューアー"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/settings.webp?v=2.12.1"><img src="docs/media/l10n/ja/settings.webp?v=2.12.1" width="30%" alt="ファイルブラウザーの詳細表示設定。リストの間隔とプレビューを表示"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/library.webp?v=2.12.2"><img src="docs/media/l10n/ja/library.webp?v=2.12.2" width="30%" alt="カスタムアルバム画面"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader.webp?v=2.12.2"><img src="docs/media/l10n/ja/reader.webp?v=2.12.2" width="30%" alt="元のファイルパスとページ番号を表示した没入ビューアー"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/settings.webp?v=2.12.2"><img src="docs/media/l10n/ja/settings.webp?v=2.12.2" width="30%" alt="ファイルブラウザーの詳細表示設定。リストの間隔とプレビューを表示"></a>
 </p>
 
 <p align="center">カスタムアルバム · ビューアー · 設定</p>
 
-Redmi K80 Pro で PicBranch 2.12.1 をライトテーマにして撮影。画像を開くと原寸（1440 × 3200）で確認できます。[サンプルアルバムの構成と画像の出典](docs/demo-album.md)
+Redmi K80 Pro で PicBranch 2.12.2 をライトテーマにして撮影。画像を開くと原寸（1440 × 3200）で確認できます。[サンプルアルバムの構成と画像の出典](docs/demo-album.md)
 
 ## 🗂️ アルバムと写真の保存先
 
@@ -104,10 +90,10 @@ Redmi K80 Pro で PicBranch 2.12.1 をライトテーマにして撮影。画像
 Android 8.0 以上に対応しています。APK と対応する `.sha256` ファイルをダウンロードし、SHA‑256 チェックサムを照合してからインストールしてください。安定版は上書き更新でき、テスト版は別の設定と閲覧履歴を持ちます。 写真を削除すると、保存先にある元のファイルが削除されます。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.12.1.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.12.2.apk
 ```
 
-[安定版 2.12.1 を見る](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.12.1)
+[安定版 2.12.2 を見る](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.12.2)
 
 ## 🧪 テスト版と開発資料
 

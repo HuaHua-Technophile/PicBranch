@@ -39,8 +39,8 @@ final class DisplayChoiceRow {
 
     static void columns(LinearLayout body,int selected,IntConsumer save){
         Context context=body.getContext();
-        heading(body,text(GRID_COLUMNS),R.drawable.ic_home_grid);
-        add(body,new String[]{text(R.string.pb_settings_columns_two),text(R.string.pb_settings_columns_three),text(R.string.pb_settings_columns_four)},selected-2,
+        panelHeading(body,text(GRID_COLUMNS),R.drawable.ic_home_grid);
+        addPanelPreviews(body,new String[]{text(R.string.pb_settings_columns_two),text(R.string.pb_settings_columns_three),text(R.string.pb_settings_columns_four)},selected-2,
                 i->columnPreview(context,i+2),i->save.accept(i+2));
     }
 
@@ -50,8 +50,8 @@ final class DisplayChoiceRow {
         ThumbnailRatio[] ratios=ThumbnailRatio.values();
         String[] labels=new String[ratios.length];
         for(int i=0;i<ratios.length;i++)labels[i]=ratios[i].label;
-        heading(body,text(GRID_RATIO),R.drawable.ic_display_ratio);
-        add(body,labels,selected.ordinal(),i->{
+        panelHeading(body,text(GRID_RATIO),R.drawable.ic_display_ratio);
+        addPanelPreviews(body,labels,selected.ordinal(),i->{
             float height=ratios[i].heightFor(26);
             RectF frame=new RectF(17,(44-height)/2,43,(44+height)/2);
             return preview(context,60,44,canvas->drawPhoto(context,canvas,picture,frame,true));
@@ -63,8 +63,8 @@ final class DisplayChoiceRow {
         DisplayDensity[] densities=DisplayDensity.values();
         String[] labels=new String[densities.length];
         for(int i=0;i<densities.length;i++)labels[i]=densities[i].label();
-        heading(body,title,R.drawable.ic_display_density);
-        add(body,labels,selected.ordinal(),i->densityPreview(context,densities[i]),i->save.accept(densities[i]));
+        panelHeading(body,title,R.drawable.ic_display_density);
+        addPanelPreviews(body,labels,selected.ordinal(),i->densityPreview(context,densities[i]),i->save.accept(densities[i]));
     }
 
     static void spacing(LinearLayout body,ThumbnailSpacing selected,Consumer<ThumbnailSpacing> save){
@@ -72,8 +72,8 @@ final class DisplayChoiceRow {
         ThumbnailSpacing[] choices=ThumbnailSpacing.values();
         String[] labels=new String[choices.length];
         for(int i=0;i<choices.length;i++)labels[i]=choices[i].label();
-        heading(body,text(GRID_SPACING),R.drawable.ic_display_spacing);
-        add(body,labels,selected.ordinal(),i->spacingPreview(context,choices[i]),i->save.accept(choices[i]));
+        panelHeading(body,text(GRID_SPACING),R.drawable.ic_display_spacing);
+        addPanelPreviews(body,labels,selected.ordinal(),i->spacingPreview(context,choices[i]),i->save.accept(choices[i]));
     }
 
     private static Drawable spacingPreview(Context context,ThumbnailSpacing spacing){
@@ -118,6 +118,14 @@ final class DisplayChoiceRow {
     }
 
     static TextView heading(LinearLayout body,String title,int icon){
+        return heading(body,title,icon,13,6);
+    }
+
+    static TextView panelHeading(LinearLayout body,String title,int icon){
+        return heading(body,title,icon,9,4);
+    }
+
+    private static TextView heading(LinearLayout body,String title,int icon,int topInset,int bottomInset){
         Context context=body.getContext();
         TextView label=new TextView(context);
         label.setText(title);
@@ -125,7 +133,7 @@ final class DisplayChoiceRow {
         label.setTextColor(Appearance.color(context,R.color.pb_text));
         label.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
         UiSpacing spacing=UiSpacing.get(context);
-        label.setPadding(0,spacing.px(context,13),0,spacing.px(context,6));
+        label.setPadding(0,spacing.px(context,topInset),0,spacing.px(context,bottomInset));
         if(icon==0)ViewCompat.setAccessibilityHeading(label,true);
         else SettingsIcons.heading(label,icon);
         body.addView(label);
@@ -138,6 +146,15 @@ final class DisplayChoiceRow {
 
     static RadioGroup add(LinearLayout body,String[] labels,int selected,IntFunction<Drawable> previews,IntConsumer save,
                           boolean separateFocus){
+        return add(body,labels,selected,previews,save,separateFocus,false);
+    }
+
+    static void addPanelPreviews(LinearLayout body,String[] labels,int selected,IntFunction<Drawable> previews,IntConsumer save){
+        add(body,labels,selected,previews,save,false,true);
+    }
+
+    private static RadioGroup add(LinearLayout body,String[] labels,int selected,IntFunction<Drawable> previews,IntConsumer save,
+                                  boolean separateFocus,boolean displayPanel){
         Context context=body.getContext();
         UiSpacing spacing=UiSpacing.get(context);
         RadioGroup row=new RadioGroup(context);
@@ -151,13 +168,13 @@ final class DisplayChoiceRow {
             button.setText(labels[i].replace('，','\n'));
             button.setContentDescription(labels[i]);
             if(previews!=null){
-                button.setCompoundDrawablePadding(spacing.px(context,4));
+                button.setCompoundDrawablePadding(spacing.px(context,displayPanel?3:4));
                 button.setCompoundDrawablesWithIntrinsicBounds(null,previews.apply(i),null,null);
-                int horizontal=spacing.px(context,4),vertical=spacing.px(context,6);
+                int horizontal=spacing.px(context,4),vertical=spacing.px(context,displayPanel?4:6);
                 button.setPadding(horizontal,vertical,horizontal,vertical);
             }
             RadioGroup.LayoutParams cell=new RadioGroup.LayoutParams(0,compact?dp(context,48):-2,1);
-            if(i>0)cell.setMarginStart(spacing.px(context,compact?3:6));
+            if(i>0)cell.setMarginStart(spacing.px(context,compact?3:displayPanel?4:6));
             row.addView(button,cell);
         }
         if(selected>=0)row.check(ids[selected]);

@@ -33,7 +33,7 @@ enum DisplayTextSize {
             labels[i]=text(R.string.pb_settings_font_base_current_suffix,presets[i]);
             if(presets[i]==current)selected=i;
         }
-        var heading=DisplayChoiceRow.heading(body,selected<0?text(R.string.pb_settings_current_font_size,label(),current):label(),
+        var heading=DisplayChoiceRow.panelHeading(body,selected<0?text(R.string.pb_settings_current_font_size,label(),current):label(),
                 R.drawable.ic_display_text_size);
         if(selected<0)heading.setContentDescription(label());
         DisplayChoiceRow.add(body,labels,selected,null,index->{

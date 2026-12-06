@@ -36,12 +36,12 @@ final class DisplayModePanel extends LinearLayout {
         header.setOrientation(sideBySide?HORIZONTAL:VERTICAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
         int side=spacing.px(context,DisplayChoiceRow.HORIZONTAL_INSET_DP);
-        header.setPadding(0,0,0,spacing.px(context,8));
+        header.setPadding(0,0,0,spacing.px(context,5));
         addView(header,-1,-2);
         LinearLayout choices=new LinearLayout(context);
         choices.setOrientation(VERTICAL);
         header.addView(choices,new LayoutParams(sideBySide?0:-1,-2,sideBySide?1:0));
-        choices.setPaddingRelative(side,0,sideBySide?0:side,spacing.px(context,4));
+        choices.setPaddingRelative(side,0,sideBySide?0:side,spacing.px(context,2));
         modes=DisplayChoiceRow.add(choices,new String[]{text(R.string.pb_settings_thumbnails),text(R.string.pb_settings_details)},grid?0:1,null,
                 i->{if(!editingHeader)onMode.accept(i==0);},true);
         SettingsIcons.centeredAction((TextView)modes.getChildAt(0),R.drawable.ic_home_grid);
@@ -49,7 +49,7 @@ final class DisplayModePanel extends LinearLayout {
         sample=new FrameLayout(context);
         LayoutParams space=new LayoutParams(sideBySide?0:-1,-2,sideBySide?1:0);
         if(sideBySide){
-            space.setMarginStart(spacing.px(context,12));
+            space.setMarginStart(spacing.px(context,8));
             space.setMarginEnd(side);
         }
         header.addView(sample,space);
