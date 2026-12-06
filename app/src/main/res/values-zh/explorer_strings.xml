@@ -161,4 +161,5 @@
     <plurals name="pb_history_cleared_count">
         <item quantity="other">已清除 %1$d 条看图记录</item>
     </plurals>
+    <string name="pb_explorer_path_ancestors">显示上级目录</string>
 </resources>

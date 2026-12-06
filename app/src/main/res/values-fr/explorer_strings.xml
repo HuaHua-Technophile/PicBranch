@@ -167,4 +167,5 @@
         <item quantity="one">%1$d entrée de l’historique effacée</item>
         <item quantity="other">%1$d entrées de l’historique effacées</item>
     </plurals>
+    <string name="pb_explorer_path_ancestors">Afficher les dossiers parents</string>
 </resources>

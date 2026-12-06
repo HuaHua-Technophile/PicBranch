@@ -9,8 +9,6 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -138,7 +136,8 @@ public final class ExplorerNavigationTest {
                         ViewGroup toolbar=(ViewGroup)scope.getParent();
                         assertSame(toolbar,back.getParent());assertSame(toolbar,search.getParent());
                         assertEquals(toolbar.indexOfChild(back)+1,toolbar.indexOfChild(scope));
-                        assertEquals(toolbar.indexOfChild(scope)+1,toolbar.indexOfChild(search));
+                        View grid=a.findViewById(R.id.pb_explorer_grid_mode),details=a.findViewById(R.id.pb_explorer_list_mode);
+                        assertViewPair(chrome,grid,details);
                         assertEquals(back.getTop(),scope.getTop());assertEquals(search.getTop(),scope.getTop());
                         assertNull("范围状态只用顶栏图标呈现",find(chrome,v->v.isShown() && v instanceof TextView text &&
                                 Set.of("按文件夹","遍历图片","遍历媒体").contains(text.getText().toString())));
@@ -181,13 +180,12 @@ public final class ExplorerNavigationTest {
                     await(screen,"从普通看图返回原文件夹",a->a.hasWindowFocus() && action(a,"下级，文件夹")!=null);
                     screen.onActivity(a->assertTrue(action(a,"下级，文件夹").performClick()));
                     await(screen,"路径包含真实层级",a->action(a,"当前位置，下级")!=null &&
-                            action(a,"返回 B层")!=null && action(a,"返回 测试画册")!=null &&
+                            action(a,"返回 B层")!=null && a.findViewById(R.id.pb_explorer_path_ancestors).isShown() &&
                             action(a,"下级.png，图片")!=null);
                     screen.onActivity(a->{
                         View current=action(a,"当前位置，下级");
-                        RippleDrawable feedback=(RippleDrawable)current.getBackground();
-                        GradientDrawable background=(GradientDrawable)feedback.getDrawable(0);
-                        assertEquals("当前路径项只显示文字",Color.TRANSPARENT,background.getColor().getDefaultColor());
+                        assertFalse("当前路径项只显示文字",current.isClickable());
+                        assertTrue(ViewCompat.isAccessibilityHeading(current));
                     });
                     screen.onActivity(a->assertTrue(action(a,"返回 B层").performClick()));
                     await(screen,"面包屑跳回祖先",a->action(a,"当前位置，B层")!=null && action(a,"下级，文件夹")!=null);
@@ -946,12 +944,14 @@ public final class ExplorerNavigationTest {
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
             screen.onActivity(activity->{
                 AtomicInteger cancellations=new AtomicInteger();
-                ExplorerChrome bar=new ExplorerChrome(activity,()->{},()->{},()->{},
+                AtomicReference<Boolean> selected=new AtomicReference<>();
+                ExplorerChrome bar=new ExplorerChrome(activity,()->{},selected::set,()->{},
                         cancellations::incrementAndGet,()->{},()->{},position->{},()->{},()->{},query->{},()->{});
                 ExplorerChrome.Model idle=toolbarModel(false);
                 bar.render(idle);
                 layoutToolbar(bar,560);
                 View more=bar.findViewById(R.id.pb_explorer_toolbar_more);
+                View grid=bar.findViewById(R.id.pb_explorer_grid_mode),list=bar.findViewById(R.id.pb_explorer_list_mode);
                 assertEquals(View.GONE,more.getVisibility());
                 assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_settings_display_action));
                 layoutToolbar(bar,320);
@@ -959,13 +959,34 @@ public final class ExplorerNavigationTest {
                 assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_action_search));
                 assertToolbarControl(bar,bar.findViewById(R.id.pb_explorer_scope));
                 assertNull(visibleToolbarAction(bar,R.string.pb_settings_display_action));
+                assertViewPair(bar,grid,list);
+                assertEquals(more.getTop(),list.getTop());
+                assertTrue(grid.isSelected());
+                assertFalse(list.isSelected());
+                assertTrue(list.performClick());
+                assertEquals(Boolean.TRUE,selected.get());
+                bar.render(new ExplorerChrome.Model(List.of("Atlas"),true,"Name",false,
+                        false,true,false,true,false,"",false));
+                assertFalse(grid.isSelected());
+                assertTrue(list.isSelected());
+                assertTrue(grid.performClick());
+                assertEquals(Boolean.FALSE,selected.get());
 
                 bar.render(toolbarModel(true));
                 layoutToolbar(bar,320);
+                assertViewPair(bar,grid,list);
                 View cancel=visibleToolbarAction(bar,R.string.pb_explorer_cancel_scan);
                 assertToolbarControl(bar,cancel);
                 assertTrue(cancel.performClick());
                 assertEquals(1,cancellations.get());
+
+                bar.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+                layoutToolbar(bar,220);
+                assertViewPair(bar,grid,list);
+                assertEquals(grid.getLeft(),list.getRight());
+                assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_action_search));
+                assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_explorer_cancel_scan));
+                bar.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
 
                 bar.openSearch("Search","海岸",false);
                 layoutToolbar(bar,320);
@@ -992,8 +1013,82 @@ public final class ExplorerNavigationTest {
                 assertEquals(View.GONE,more.getVisibility());
                 assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_action_refresh));
                 assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_action_search));
+                assertViewPair(bar,grid,list);
             });
         }
+    }
+
+    @SdkSuppress(minSdkVersion=29)
+    @Test public void compactPathKeepsTheCurrentFolderAndEveryAncestorReachable()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            ExplorerChrome[] chrome={null};
+            AtomicInteger jumped=new AtomicInteger(-1);
+            List<String> crumbs=List.of("Atlas","Upper branch","Parent",
+                    "A long current folder name with several words");
+            screen.onActivity(activity->{
+                chrome[0]=new ExplorerChrome(activity,()->{},mode->{},()->{},()->{},()->{},()->{},
+                        jumped::set,()->{},()->{},query->{},()->{});
+                activity.setContentView(chrome[0]);
+                chrome[0].render(pathModel(crumbs,false,""));
+            });
+            screen.onActivity(activity->{
+                ExplorerChrome bar=chrome[0];
+                layoutToolbar(bar,220);
+                TextView current=bar.findViewById(R.id.pb_explorer_path_current);
+                assertEquals(crumbs.get(3),current.getText().toString());
+                assertTrue(current.getWidth()>=toDp(current,48));
+                assertEquals(2,current.getLineCount());
+                assertFalse(current.isClickable());
+                assertFalse(current.isFocusable());
+                assertTrue(ViewCompat.isAccessibilityHeading(current));
+                View parent=visibleToolbarActionDescription(bar,AppLanguage.text(R.string.pb_explorer_path_back,crumbs.get(2)));
+                assertTrue(parent.performClick());
+                assertEquals(2,jumped.get());
+                View ancestors=bar.findViewById(R.id.pb_explorer_path_ancestors);
+                assertToolbarControl(bar,ancestors);
+                assertTrue(ancestors.performClick());
+                bar.render(pathModel(crumbs,false,"Updated background status"));
+                assertSame(current,bar.findViewById(R.id.pb_explorer_path_current));
+            });
+            long end=SystemClock.uptimeMillis()+3500;
+            boolean[] popupLaidOut={false};
+            while(!popupLaidOut[0] && SystemClock.uptimeMillis()<end){
+                screen.onActivity(activity->popupLaidOut[0]=dialogText(crumbs.get(1))!=null);
+                if(!popupLaidOut[0])SystemClock.sleep(35);
+            }
+            assertTrue("祖先菜单完成布局",popupLaidOut[0]);
+            screen.onActivity(activity->{
+                ExplorerChrome bar=chrome[0];
+                assertNotNull(dialogText(crumbs.get(0)));
+                View item=dialogText(crumbs.get(1));
+                assertNotNull(item);
+                while(item.getParent() instanceof View group && !(group instanceof ListView))item=group;
+                assertTrue(item.getParent() instanceof ListView);
+                ListView menu=(ListView)item.getParent();
+                int position=menu.getPositionForView(item);
+                assertTrue(menu.performItemClick(item,position,menu.getItemIdAtPosition(position)));
+                assertEquals(1,jumped.get());
+                bar.render(pathModel(crumbs,true,""));
+                View current=bar.findViewById(R.id.pb_explorer_path_current);
+                assertTrue(current.isClickable());
+                assertTrue(current.performClick());
+                assertEquals(3,jumped.get());
+                bar.render(pathModel(List.of("Atlas"),false,""));
+                assertNull(bar.findViewById(R.id.pb_explorer_path_current));
+            });
+        }
+    }
+
+    private static ExplorerChrome.Model pathModel(List<String> crumbs,boolean traversing,String status){
+        return new ExplorerChrome.Model(crumbs,false,"Name",false,false,true,traversing,crumbs.size()==1,false,status,false);
+    }
+
+    private static void assertViewPair(ExplorerChrome bar,View grid,View list){
+        assertToolbarControl(bar,grid);
+        assertToolbarControl(bar,list);
+        assertEquals(grid.getTop(),list.getTop());
+        assertTrue(grid.getRight()==list.getLeft() || list.getRight()==grid.getLeft());
     }
 
     private static ExplorerChrome.Model toolbarModel(boolean scanning){
@@ -1009,7 +1104,10 @@ public final class ExplorerNavigationTest {
     }
 
     private static View visibleToolbarAction(ExplorerChrome bar,int text){
-        String description=AppLanguage.text(text);
+        return visibleToolbarActionDescription(bar,AppLanguage.text(text));
+    }
+
+    private static View visibleToolbarActionDescription(ExplorerChrome bar,String description){
         return find(bar,view->description.equals(view.getContentDescription()) && visibleInBar(bar,view));
     }
 
@@ -1095,7 +1193,10 @@ public final class ExplorerNavigationTest {
                         .putExtra("key",key).putExtra("label","搜索样片").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))){
                     await(screen,"资源管理器基础目录",a->recycler(a).getAdapter().getItemCount()==4 &&
                             action(a,"说明目录，文件夹")!=null && action(a,"搜索")!=null);
-                    screen.onActivity(a->assertTrue(action(a,"排序方式").performClick()));
+                    AlbumPresentation presentation=new AlbumPresentation(ctx);
+                    runExplorerCommand(screen,AppLanguage.text(R.string.pb_explorer_sort_description,
+                            presentation.order(key).label(),AppLanguage.text(presentation.descending(key)
+                                    ?R.string.pb_sort_descending:R.string.pb_sort_ascending)));
                     await(screen,"在资源管理器打开排序弹窗",a->dialogText("恢复默认值")!=null && dialogText("应用")!=null);
                     screen.moveToState(Lifecycle.State.CREATED);
                     screen.moveToState(Lifecycle.State.RESUMED);

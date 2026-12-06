@@ -13,6 +13,7 @@ import dev.picbranch.core.Sink;
 import dev.picbranch.core.Source;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.UUID;
 import org.junit.Test;
@@ -85,6 +86,55 @@ public final class FileExplorerIndexTest {
                         assertEquals(entry.id,index.explorerPage("album",null,flat,true,order,desc,i,1).get(0).id);
                     }
                 }
+        }finally{context.deleteDatabase(db);}
+    }
+
+    @Test public void folderPreviewsFollowOpaqueParentsChooseAnAlternateAndRespectManualSelection()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="explorer-covers-"+UUID.randomUUID()+".db";
+        try(Index index=new Index(context,db)){
+            var tree=new Tree(){
+                @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                    switch(id){
+                        case "root" -> {
+                            sink.accept(new Entry("opaque-slot","递归目录","",true,0,12));
+                            sink.accept(new Entry("direct","直属目录","",true,0,12));
+                            sink.accept(new Entry("empty-photo","无图目录","",true,0,12));
+                        }
+                        case "opaque-slot" -> sink.accept(new Entry("native-nested","子层","",true,0,12));
+                        case "native-nested" -> {
+                            sink.accept(new Entry("descendant-photo","损坏候选.jpg","image/jpeg",false,18,600));
+                            sink.accept(new Entry("alternate-photo","后一张.jpg","image/jpeg",false,23,601));
+                        }
+                        case "direct" -> {
+                            sink.accept(new Entry("native-deeper","另一层","",true,0,12));
+                            sink.accept(new Entry("direct-photo","直属图.jpg","image/jpeg",false,29,540));
+                        }
+                        case "native-deeper" -> sink.accept(new Entry("manual-photo","手选图.jpg","image/jpeg",false,28,800));
+                        case "empty-photo" -> sink.accept(new Entry("video-file","视频.mp4","video/mp4",false,19,940));
+                        default -> { }
+                    }
+                }
+            };
+            index.scanEntries("album",tree,()->{},()->{},1);
+            LinkedHashMap<String,String> choices=new LinkedHashMap<>();
+            choices.put("opaque-slot","no-longer-a-photo");
+            choices.put("direct","manual-photo");
+            choices.put("empty-photo",null);
+            var covers=index.explorerFolderPreviews("album",choices,null);
+            assertNull(covers.get("opaque-slot").selected());
+            assertEquals("descendant-photo",covers.get("opaque-slot").automatic().id);
+            assertEquals(600,covers.get("opaque-slot").automatic().modified);
+            assertEquals("alternate-photo",covers.get("opaque-slot").alternate().id);
+            assertEquals("direct-photo",covers.get("direct").automatic().id);
+            assertEquals("manual-photo",covers.get("direct").selected().id);
+            assertNull(covers.get("empty-photo").automatic());
+            assertNull(index.explorerFolderPreviews("different-album",choices,null).get("direct").selected());
+
+            interrupted(index,new Entry("descendant-photo","已改成文档.txt","text/plain",false,40,700));
+            assertEquals("alternate-photo",index.explorerFolderPreviews("album",choices,null).get("opaque-slot").automatic().id);
+            CancellationSignal canceled=new CancellationSignal();canceled.cancel();
+            assertThrows(OperationCanceledException.class,()->index.explorerFolderPreviews("album",choices,canceled));
         }finally{context.deleteDatabase(db);}
     }
 

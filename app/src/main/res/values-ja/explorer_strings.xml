@@ -161,4 +161,5 @@
     <plurals name="pb_history_cleared_count">
         <item quantity="other">履歴を %1$d 件削除しました</item>
     </plurals>
+    <string name="pb_explorer_path_ancestors">上位フォルダーを表示</string>
 </resources>

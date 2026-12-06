@@ -2,4 +2,8 @@
 <resources>
     <item name="pb_home_view_toggle" type="id" />
     <item name="pb_explorer_toolbar_more" type="id" />
+    <item name="pb_explorer_grid_mode" type="id" />
+    <item name="pb_explorer_list_mode" type="id" />
+    <item name="pb_explorer_path_current" type="id" />
+    <item name="pb_explorer_path_ancestors" type="id" />
 </resources>

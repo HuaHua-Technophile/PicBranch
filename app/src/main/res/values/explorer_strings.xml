@@ -167,4 +167,5 @@
         <item quantity="one">Cleared %1$d history entry</item>
         <item quantity="other">Cleared %1$d history entries</item>
     </plurals>
+    <string name="pb_explorer_path_ancestors">Show ancestor folders</string>
 </resources>

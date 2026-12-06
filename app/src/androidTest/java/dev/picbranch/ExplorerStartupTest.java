@@ -11,6 +11,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ProviderInfo;
 import android.database.Cursor;
 import android.database.MatrixCursor;
+import android.graphics.drawable.BitmapDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.CancellationSignal;
@@ -22,6 +23,7 @@ import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
@@ -29,6 +31,7 @@ import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 import dev.picbranch.index.Index;
 import dev.picbranch.source.Sources;
+import dev.picbranch.ui.UiImageFixture;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -38,6 +41,7 @@ import java.util.Base64;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import org.junit.Rule;
@@ -48,7 +52,8 @@ import static org.junit.Assert.*;
 @SdkSuppress(minSdkVersion=29)
 public final class ExplorerStartupTest {
     private static final String TREE="root-folders", METADATA="root-metadata", SECOND="root-second", MIXED="root-mixed";
-    private static final String[] FIXTURE_ROOTS={TREE,METADATA,SECOND,MIXED};
+    private static final String PREVIEWS="root-previews", PICTURE_FOLDER="有后代照片的目录", EMPTY_FOLDER="空目录";
+    private static final String[] FIXTURE_ROOTS={TREE,METADATA,SECOND,MIXED,PREVIEWS};
     private static final String FIRST_FOLDER="A-首层", SLOW_FOLDER="Z-首层";
     private static final String INSIDE_FOLDER="分支内容.txt", SECOND_FILE="另一画册.txt";
     static final String MEDIA_NAME="系统相册样片.png", MEDIA_ID="content://media/external_primary/images/media/800000077";
@@ -86,6 +91,37 @@ public final class ExplorerStartupTest {
                 });
                 assertEquals("首图可读时无需等扫描结束",1,fixture.catalog.indexedCount(key));
             }finally{fixture.provider.releaseSubtree.countDown();}
+        }
+    }
+
+    @Test public void coldFolderRowsGainTheirDescendantCoverBeforeScanningCompletes()throws Exception{
+        DeviceUi.foreground();
+        try(Fixture fixture=new Fixture()){
+            String key=fixture.key(PREVIEWS);
+            UiImageFixture.install(fixture.appContext,key,
+                    new AtomicReference<>(UiImageFixture.png(0xff307761,64,64)));
+            try(ActivityScenario<ExplorerActivity> screen=fixture.launch(PREVIEWS)){
+                assertTrue(fixture.provider.enteredSubtree.await(5,TimeUnit.SECONDS));
+                await(screen,"首层目录先出现，缩略图暂用占位图标",a->row(a,PICTURE_FOLDER)!=null
+                        && row(a,EMPTY_FOLDER)!=null && !photoPreview(row(a,PICTURE_FOLDER)));
+                fixture.provider.releaseSubtree.countDown();
+                assertTrue(fixture.provider.enteredRemaining.await(5,TimeUnit.SECONDS));
+                await(screen,"扫描未完成时，网格目录行更新为后代照片",a->photoPreview(row(a,PICTURE_FOLDER)));
+                assertTrue(fixture.catalog.state(key).scanning);
+                screen.onActivity(a->{
+                    assertFalse(photoPreview(row(a,EMPTY_FOLDER)));
+                    assertTrue(a.findViewById(R.id.pb_explorer_list_mode).performClick());
+                });
+                await(screen,"切到详情后保留目录预览和空目录占位",a->a.findViewById(R.id.pb_explorer_list_mode).isSelected()
+                        && photoPreview(row(a,PICTURE_FOLDER)) && row(a,EMPTY_FOLDER)!=null && !photoPreview(row(a,EMPTY_FOLDER)));
+                screen.onActivity(a->assertTrue(row(a,PICTURE_FOLDER).performClick()));
+                await(screen,"主图仍然是目录入口",a->row(a,"更深处")!=null && row(a,PICTURE_FOLDER)==null);
+                screen.onActivity(ExplorerActivity::onBackPressed);
+                await(screen,"返回仍显示原目录的已索引照片",a->photoPreview(row(a,PICTURE_FOLDER)));
+            }finally{
+                fixture.provider.releaseSubtree.countDown();
+                fixture.provider.releaseRemaining.countDown();
+            }
         }
     }
 
@@ -199,6 +235,11 @@ public final class ExplorerStartupTest {
                 && String.valueOf(view.getContentDescription()).startsWith(name+"，"));
     }
 
+    private static boolean photoPreview(View row){
+        return row!=null && find(row,view->view.isShown() && view instanceof ImageView image
+                && image.getDrawable() instanceof BitmapDrawable)!=null;
+    }
+
     private static View find(View view,Predicate<View> match){
         if(match.test(view))return view;
         if(view instanceof ViewGroup group){
@@ -294,6 +335,7 @@ public final class ExplorerStartupTest {
             catalog.cancel(mediaKey());
             for(String source:FIXTURE_ROOTS)catalog.cancel(key(source));
             provider.releaseSubtree.countDown();
+            provider.releaseRemaining.countDown();
             provider.releaseMetadata.countDown();
             waitUntil(()->{
                 for(String source:FIXTURE_ROOTS){
@@ -311,6 +353,7 @@ public final class ExplorerStartupTest {
 
     private static final class FixtureProvider extends ContentProvider {
         final CountDownLatch enteredSubtree=new CountDownLatch(1), releaseSubtree=new CountDownLatch(1);
+        final CountDownLatch enteredRemaining=new CountDownLatch(1), releaseRemaining=new CountDownLatch(1);
         final CountDownLatch enteredMetadata=new CountDownLatch(1), releaseMetadata=new CountDownLatch(1);
         volatile boolean mediaGranted=true,mediaUnavailable,mediaLookupUnavailable,mediaLookupMissing;
 
@@ -349,6 +392,17 @@ public final class ExplorerStartupTest {
                     add(result,"first.png","首张照片.png","image/png",1024,2);
                     add(result,"slow",SLOW_FOLDER,MIME_DIR,0,3);
                 }
+                case PREVIEWS -> {
+                    add(result,"preview-opaque",PICTURE_FOLDER,MIME_DIR,0,1);
+                    add(result,"preview-empty",EMPTY_FOLDER,MIME_DIR,0,1);
+                }
+                case "preview-opaque" -> add(result,"depth-native-id","更深处",MIME_DIR,0,2);
+                case "depth-native-id" -> {
+                    hold(enteredSubtree,releaseSubtree);
+                    add(result,"opaque-image-id","封面样片.png","image/png",64,3);
+                    add(result,"scan-tail","等待列表结束",MIME_DIR,0,3);
+                }
+                case "scan-tail" -> hold(enteredRemaining,releaseRemaining);
                 case "slow" -> {
                     hold(enteredSubtree,releaseSubtree);
                     add(result,"branch.txt",INSIDE_FOLDER,MIME_TEXT,10,3);

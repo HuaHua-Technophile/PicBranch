@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/ru/"><img src="docs/media/l10n/ru/banner.webp?v=2.12.4" width="1200" alt="Баннер PicBranch 2.12.4 с просмотром вложенных папок и фотографий"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/ru/"><img src="docs/media/l10n/ru/banner.webp?v=2.13" width="1200" alt="Баннер PicBranch 2.13 с просмотром вложенных папок и фотографий"></a>
 </p>
 
 <p align="center">
@@ -22,16 +22,18 @@
 ## 🧭 Просмотр вложенных папок
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.12.4"><img src="docs/media/earth-atlas-tree.webp?v=2.12.4" width="620" alt="В альбоме Earth Atlas 11 фотографий в четырёх папках верхнего уровня. В 01 Lakes папка Channels находится внутри Wetlands. Папка Glaciers находится в 03 Mountains."></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.13"><img src="docs/media/earth-atlas-tree.webp?v=2.13" width="620" alt="В альбоме Earth Atlas 11 фотографий в четырёх папках верхнего уровня. В 01 Lakes папка Channels находится внутри Wetlands. Папка Glaciers находится в 03 Mountains."></a>
 </p>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/folders.webp?v=2.12.4"><img src="docs/media/l10n/ru/folders.webp?v=2.12.4" width="31%" alt="Просмотр по папкам в корне Earth Atlas, где показаны четыре подпапки"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer.webp?v=2.12.4"><img src="docs/media/l10n/ru/explorer.webp?v=2.12.4" width="31%" alt="Просмотр 11 фотографий из корня Earth Atlas с указанием их исходных папок"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/subtree.webp?v=2.12.4"><img src="docs/media/l10n/ru/subtree.webp?v=2.12.4" width="31%" alt="Просмотр четырёх фотографий из 01 Lakes, включая снимки из Wetlands и вложенной папки Channels"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/folders.webp?v=2.13"><img src="docs/media/l10n/ru/folders.webp?v=2.13" width="31%" alt="Просмотр по папкам в корне Earth Atlas, где показаны четыре подпапки"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer.webp?v=2.13"><img src="docs/media/l10n/ru/explorer.webp?v=2.13" width="31%" alt="Просмотр 11 фотографий из корня Earth Atlas с указанием их исходных папок"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/subtree.webp?v=2.13"><img src="docs/media/l10n/ru/subtree.webp?v=2.13" width="31%" alt="Просмотр четырёх фотографий из 01 Lakes, включая снимки из Wetlands и вложенной папки Channels"></a>
 </p>
 
 <p align="center">Папки · Корень (11) · 01 Lakes и подпапки (4)</p>
+
+В пользовательских альбомах и миниатюры, и подробный список показывают фотографии из подпапок. Переключайтесь между режимами двумя кнопками на панели. Коснитесь родительской папки в пути, чтобы подняться на уровень выше.
 
 Добавьте Earth Atlas через кнопку «+» в пользовательских альбомах и отсортируйте снимки по имени по возрастанию. Нажмите значок с наложенными фотографиями рядом с кнопкой «Назад», чтобы просмотреть текущую папку и все её подпапки. При просмотре `01 Lakes` видны две фотографии из самой папки и по одной из `Wetlands` и её подпапки `Channels`. Нажмите выделенную папку, чтобы вернуться к просмотру по папкам.
 
@@ -44,14 +46,14 @@
 ## 📱 Снимки экрана с телефона
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/library.webp?v=2.12.4"><img src="docs/media/l10n/ru/library.webp?v=2.12.4" width="30%" alt="Экран пользовательских альбомов"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader.webp?v=2.12.4"><img src="docs/media/l10n/ru/reader.webp?v=2.12.4" width="30%" alt="Иммерсивный просмотр 01 Lakes/Wetlands/Channels/11 Sundarbans.webp, снимок 11 из 11"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/settings.webp?v=2.12.4"><img src="docs/media/l10n/ru/settings.webp?v=2.12.4" width="30%" alt="Настройки подробного вида файлового менеджера с плотностью списка и предпросмотром"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/library.webp?v=2.13"><img src="docs/media/l10n/ru/library.webp?v=2.13" width="30%" alt="Экран пользовательских альбомов"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader.webp?v=2.13"><img src="docs/media/l10n/ru/reader.webp?v=2.13" width="30%" alt="Иммерсивный просмотр 01 Lakes/Wetlands/Channels/11 Sundarbans.webp, снимок 11 из 11"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/settings.webp?v=2.13"><img src="docs/media/l10n/ru/settings.webp?v=2.13" width="30%" alt="Настройки подробного вида файлового менеджера с плотностью списка и предпросмотром"></a>
 </p>
 
 <p align="center">Пользовательские альбомы · Просмотр · Настройки</p>
 
-PicBranch 2.12.4 на Redmi K80 Pro со светлой темой. Нажмите на снимок, чтобы открыть оригинал (1440 × 3200). [Структура и источники фотографий демонстрационного альбома](docs/demo-album.md) · [Снимок списка с подробностями](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer-details.webp?v=2.12.4)
+PicBranch 2.13 на Redmi K80 Pro со светлой темой. Нажмите на снимок, чтобы открыть оригинал (1440 × 3200). [Структура и источники фотографий демонстрационного альбома](docs/demo-album.md) · [Снимок списка папок с подробностями](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer-details.webp?v=2.13) · [Снимок вложенного пути](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/deep-path.webp?v=2.13)
 
 ## 🗂️ Альбомы и источники фотографий
 
@@ -70,7 +72,7 @@ PicBranch 2.12.4 на Redmi K80 Pro со светлой темой. Нажмит
 
 - **Альбомы и файловый менеджер.** В настройках на карточках домашнего экрана и файлового менеджера можно переключать режим и открывать его параметры. Сетка и список отдельно запоминают размер имени и подробностей. Для сетки доступны от двух до четырёх столбцов и пропорции 1:1, 3:4 и 2:3. У списка три плотности. Предпросмотр отражает выбранные параметры. Обложка в начале строки по умолчанию квадратная, её ширина фиксирована. Она вытягивается вниз, только если тексту нужно больше места.
 - **Поля и миниатюры.** Выбирайте поля и перетаскивайте их, меняя порядок. Имя файла и расширение перемещаются вместе. Имя можно показывать в одну, две или три строки. Конец слишком длинного имени плавно скрывается. Текст можно расположить поверх миниатюры или под ней. В файловом менеджере по умолчанию три столбца, размер имени 13 sp, подробностей 10 sp. При интервале 1 px крайние столбцы доходят до безопасной границы экрана. Свободное место вокруг обложки заполняется цветом из снимка, выбранным цветом или остаётся прозрачным.
-- **Папки и видео.** В подпапке нажмите на часть пути, чтобы перейти к родительской папке. В режиме папок видны все доступные файлы. Видео можно воспроизводить со скоростью от 0,5× до 2×. Если включить показ видео в альбомах, видео появятся и в общей сетке с подпапками. На миниатюре видео есть отметка в правом верхнем углу.
+- **Папки и видео.** В подпапке коснитесь родительской папки в пути, чтобы подняться на один уровень. Папки более высоких уровней доступны в меню с многоточием. В режиме папок видны все доступные файлы. Видео можно воспроизводить со скоростью от 0,5× до 2×. Если включить показ видео в альбомах, видео появятся и в общей сетке с подпапками. На миниатюре видео есть отметка в правом верхнем углу.
 - **Поиск.** Альбомы ищутся по названиям и местам хранения, история — по фотографиям и альбомам, а в файловом менеджере поиск идёт по именам в текущей папке или общей сетке. В результатах поиска по настройкам можно менять основной фильтр и способ масштабирования. Длительность слайд-шоу, разделители, собственные шаблоны и RGB можно ввести и применить с клавиатуры.
 - **Оформление и сброс.** Доступны системная, светлая, тёмная и чёрная темы, системный или один из семи готовых цветов, свой фон, шрифт, размер текста и интервалы. Можно сбросить настройки одной панели или всего приложения. При общем сбросе сохраняются добавленные альбомы, файлы и история просмотра.
 
@@ -91,10 +93,10 @@ PicBranch 2.12.4 на Redmi K80 Pro со светлой темой. Нажмит
 Требуется Android 8.0 или новее. Скачайте APK и соответствующий файл `.sha256`, сравните контрольную сумму SHA‑256 и установите приложение. Стабильная версия обновляется поверх установленной, а у тестовой версии отдельные настройки и история просмотра. При удалении фотографии из PicBranch удаляется исходный файл в месте хранения.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.12.4.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.13.apk
 ```
 
-[Открыть стабильную версию 2.12.4](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.12.4)
+[Открыть стабильную версию 2.13](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.13)
 
 ## 🧪 Тестовая версия и материалы проекта
 

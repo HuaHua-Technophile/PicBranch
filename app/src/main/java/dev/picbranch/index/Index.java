@@ -516,6 +516,72 @@ public final class Index extends SQLiteOpenHelper {
         return rows;
     }
 
+    public record FolderPreview(Entry selected,Entry automatic,Entry alternate) {}
+
+    /** Resolve only the folders requested by the explorer from its existing photo index. */
+    public Map<String,FolderPreview> explorerFolderPreviews(String key,Map<String,String> choices,CancellationSignal signal){
+        if(choices.isEmpty())return Map.of();
+        HashMap<String,Entry> automatic=new HashMap<>(),alternates=new HashMap<>();
+        String first="(SELECT i.slot FROM images i INDEXED BY image_folder_slots WHERE i.source=?1"
+                +" AND i.parent='d'||f.id"+photoVisibility("i.")+" ORDER BY i.slot LIMIT 1)";
+        // Once a branch has its own photo, a deeper folder cannot replace it.
+        String sql="WITH RECURSIVE branch(root,node,cover) AS ("
+                +"SELECT f.id,'d'||f.id,"+first+" FROM folders f WHERE f.source=?1 AND f.id IN ("
+                +bindSlots(choices.size())+") UNION SELECT b.root,'d'||f.id,"+first
+                +" FROM branch b CROSS JOIN folders f ON f.source=?1 AND f.parent=b.node WHERE b.cover IS NULL), "
+                +"covers AS (SELECT root,MIN(cover) slot FROM branch WHERE cover IS NOT NULL GROUP BY root) "
+                +"SELECT c.root,i.id,i.name,i.mime,i.bytes,i.modified,a.id,a.name,a.mime,a.bytes,a.modified "
+                +"FROM covers c CROSS JOIN images i ON i.source=?1 AND i.slot=c.slot "
+                +"LEFT JOIN images a ON a.source=?1 AND a.slot=(SELECT n.slot FROM images n INDEXED BY image_folder_slots "
+                +"WHERE n.source=?1 AND n.parent=i.parent AND n.slot>i.slot"+photoVisibility("n.")
+                +" ORDER BY n.slot LIMIT 1)";
+        try(Cursor rows=rawBrowseQuery(sql,coverArgs(key,choices.keySet()),signal)){
+            while(rows.moveToNext()){
+                String folder=rows.getString(0);
+                automatic.put(folder,coverEntry(rows,1));
+                if(!rows.isNull(6))alternates.put(folder,coverEntry(rows,6));
+            }
+        }
+        HashSet<String> ids=new HashSet<>(choices.values());
+        ids.remove(null);
+        HashMap<String,Entry> selected=new HashMap<>();
+        if(!ids.isEmpty()){
+            String explicit="SELECT i.id,i.name,i.mime,i.bytes,i.modified FROM images i WHERE i.source=?1"
+                    +" AND i.id IN ("+bindSlots(ids.size())+")"+photoVisibility("i.");
+            try(Cursor rows=rawBrowseQuery(explicit,coverArgs(key,ids),signal)){
+                while(rows.moveToNext()){
+                    Entry photo=coverEntry(rows,0);
+                    selected.put(photo.id,photo);
+                }
+            }
+        }
+        HashMap<String,FolderPreview> previews=new HashMap<>();
+        for(var choice:choices.entrySet()){
+            String folder=choice.getKey();
+            previews.put(folder,new FolderPreview(selected.get(choice.getValue()),automatic.get(folder),alternates.get(folder)));
+        }
+        return previews;
+    }
+
+    private static String bindSlots(int count){
+        StringJoiner slots=new StringJoiner(",");
+        for(int i=0;i<count;i++)slots.add("?"+(i+2));
+        return slots.toString();
+    }
+
+    private static String[] coverArgs(String source,java.util.Set<String> ids){
+        String[] args=new String[ids.size()+1];
+        args[0]=source;
+        int position=1;
+        for(String id:ids)args[position++]=id;
+        return args;
+    }
+
+    private static Entry coverEntry(Cursor row,int first){
+        return new Entry(row.getString(first),row.getString(first+1),row.getString(first+2),false,
+                row.getLong(first+3),row.getLong(first+4));
+    }
+
     public int explorerCount(String key,String parent,boolean flat,boolean includeVideos){
         return explorerCount(key,parent,flat,includeVideos,null);
     }

@@ -305,6 +305,9 @@ public final class Catalog {
         try{return sources.explorerMedia(key,includeVideos).page(offset,limit,order,desc,query,signal);}
         catch(IOException e){throw mediaExplorerFailure(e,signal);}
     }
+    Map<String,Index.FolderPreview> explorerFolderPreviews(String key,Map<String,String> choices,CancellationSignal signal){
+        return index.explorerFolderPreviews(key,choices,signal);
+    }
     int explorerCount(String key,String parent,boolean flat,boolean includeVideos){
         return explorerCount(key,parent,flat,includeVideos,null);
     }

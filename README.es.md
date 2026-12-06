@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/es/"><img src="docs/media/l10n/es/banner.webp?v=2.12.4" width="1200" alt="Banner de PicBranch 2.12.4 con el recorrido de carpetas y el visor de fotos"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/es/"><img src="docs/media/l10n/es/banner.webp?v=2.13" width="1200" alt="Banner de PicBranch 2.13 con el recorrido de carpetas y el visor de fotos"></a>
 </p>
 
 <p align="center">
@@ -25,16 +25,18 @@
 ## 🧭 Recorre el álbum Earth Atlas
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.12.4"><img src="docs/media/earth-atlas-tree.webp?v=2.12.4" width="620" alt="Árbol de Earth Atlas con 11 fotos en cuatro carpetas principales. Channels está dentro de Wetlands, en 01 Lakes. Glaciers está dentro de 03 Mountains."></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.13"><img src="docs/media/earth-atlas-tree.webp?v=2.13" width="620" alt="Árbol de Earth Atlas con 11 fotos en cuatro carpetas principales. Channels está dentro de Wetlands, en 01 Lakes. Glaciers está dentro de 03 Mountains."></a>
 </p>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/folders.webp?v=2.12.4"><img src="docs/media/l10n/es/folders.webp?v=2.12.4" width="31%" alt="Vista por carpetas en la raíz de Earth Atlas con sus cuatro subcarpetas"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/explorer.webp?v=2.12.4"><img src="docs/media/l10n/es/explorer.webp?v=2.12.4" width="31%" alt="Recorrido desde la raíz de Earth Atlas con 11 fotos y sus carpetas de origen"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/subtree.webp?v=2.12.4"><img src="docs/media/l10n/es/subtree.webp?v=2.12.4" width="31%" alt="Recorrido desde 01 Lakes con cuatro fotos, incluidas las de Wetlands y su subcarpeta Channels"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/folders.webp?v=2.13"><img src="docs/media/l10n/es/folders.webp?v=2.13" width="31%" alt="Vista por carpetas en la raíz de Earth Atlas con sus cuatro subcarpetas"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/explorer.webp?v=2.13"><img src="docs/media/l10n/es/explorer.webp?v=2.13" width="31%" alt="Recorrido desde la raíz de Earth Atlas con 11 fotos y sus carpetas de origen"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/subtree.webp?v=2.13"><img src="docs/media/l10n/es/subtree.webp?v=2.13" width="31%" alt="Recorrido desde 01 Lakes con cuatro fotos, incluidas las de Wetlands y su subcarpeta Channels"></a>
 </p>
 
 <p align="center">Carpetas · Raíz (11) · Subárbol de 01 Lakes (4)</p>
+
+En los álbumes personalizados, las vistas Miniaturas y Detalles muestran vistas previas de fotos para las subcarpetas. Cambia de vista con los dos iconos superiores y toca la carpeta superior de la ruta para volver un nivel.
 
 Añade Earth Atlas con el botón + de Álbumes personalizados y ordena por nombre de forma ascendente. Toca el icono de fotos superpuestas junto a Atrás para recorrer la carpeta actual y sus subcarpetas. Desde `01 Lakes` se ven dos fotos de esa carpeta, una de `Wetlands` y otra de su subcarpeta `Channels`. Toca la carpeta resaltada para volver a la vista por carpetas.
 
@@ -47,14 +49,14 @@ Añade Earth Atlas con el botón + de Álbumes personalizados y ordena por nombr
 ## 📱 Capturas de pantalla en español
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/library.webp?v=2.12.4"><img src="docs/media/l10n/es/library.webp?v=2.12.4" width="30%" alt="Pantalla de álbumes personalizados"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/reader.webp?v=2.12.4"><img src="docs/media/l10n/es/reader.webp?v=2.12.4" width="30%" alt="Visor inmersivo con la ruta 01 Lakes/Wetlands/Channels/11 Sundarbans.webp y la posición 11 de 11"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/settings.webp?v=2.12.4"><img src="docs/media/l10n/es/settings.webp?v=2.12.4" width="30%" alt="Ajustes de la vista detallada del explorador, con densidad de lista y vista previa"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/library.webp?v=2.13"><img src="docs/media/l10n/es/library.webp?v=2.13" width="30%" alt="Pantalla de álbumes personalizados"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/reader.webp?v=2.13"><img src="docs/media/l10n/es/reader.webp?v=2.13" width="30%" alt="Visor inmersivo con la ruta 01 Lakes/Wetlands/Channels/11 Sundarbans.webp y la posición 11 de 11"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/settings.webp?v=2.13"><img src="docs/media/l10n/es/settings.webp?v=2.13" width="30%" alt="Ajustes de la vista detallada del explorador, con densidad de lista y vista previa"></a>
 </p>
 
 <p align="center">Álbumes personalizados · Visor · Configuración</p>
 
-PicBranch 2.12.4 en un Redmi K80 Pro con tema claro. Pulsa una captura para abrir el original (1440 × 3200). [Carpetas e imágenes del álbum de ejemplo](docs/demo-album.md) · [Captura de la vista Detalles](https://huahua-technophile.github.io/PicBranch/media/l10n/es/explorer-details.webp?v=2.12.4)
+PicBranch 2.13 en un Redmi K80 Pro con tema claro. Pulsa una captura para abrir el original (1440 × 3200). [Carpetas e imágenes del álbum de ejemplo](docs/demo-album.md) · [Captura de carpetas en Detalles](https://huahua-technophile.github.io/PicBranch/media/l10n/es/explorer-details.webp?v=2.13) · [Captura de una ruta anidada](https://huahua-technophile.github.io/PicBranch/media/l10n/es/deep-path.webp?v=2.13)
 
 <a name="browsing-settings"></a>
 
@@ -62,7 +64,7 @@ PicBranch 2.12.4 en un Redmi K80 Pro con tema claro. Pulsa una captura para abri
 
 ### 🗂️ Explorador de archivos y búsqueda
 
-- **Navegación por carpetas.** Dentro de una subcarpeta, toca cualquier elemento de la ruta para saltar a esa carpeta superior. La vista por carpetas muestra todos los archivos a los que tiene acceso PicBranch. En un álbum personalizado, el icono de fotos apiladas reúne los contenidos multimedia de la carpeta y sus subcarpetas. Toca la carpeta resaltada para volver a ver los archivos del nivel actual. Cada vista conserva su posición.
+- **Navegación por carpetas.** Dentro de una subcarpeta, toca la carpeta superior para volver un nivel. Usa el menú de puntos suspensivos para saltar a un nivel anterior. La vista por carpetas muestra todos los archivos a los que tiene acceso PicBranch. En un álbum personalizado, el icono de fotos apiladas reúne los contenidos multimedia de la carpeta y sus subcarpetas. Toca la carpeta resaltada para volver a ver los archivos del nivel actual. Cada vista conserva su posición.
 - **Fotos y vídeos.** Abre un vídeo desde su carpeta y ajusta la velocidad entre 0,5× y 2×. Activa **Mostrar vídeos en álbumes** si quieres incluirlos al recorrer subcarpetas. Las miniaturas de vídeo llevan una marca arriba a la derecha.
 - **Búsqueda.** Las pestañas de álbumes buscan por nombre y ubicación, el historial por foto o álbum y Configuración por controles, opciones y valores. El explorador busca nombres de archivo en la carpeta actual o en el recorrido de contenidos multimedia activo. Si falla la consulta, puedes reintentar con el mismo texto. Al cerrar la búsqueda, se restablece la posición anterior.
 - **Acciones desde resultados.** Cambia el filtro o el método de muestreo desde la búsqueda de Configuración. Los controles con vista previa, ordenación o edición adicional abren el panel correspondiente y conservan la consulta. Los campos de intervalo de la presentación de diapositivas, separador de rutas, plantilla propia y valores RGB se pueden confirmar con **Aplicar** o con la tecla de confirmación del teclado.
@@ -97,10 +99,10 @@ En **Lectura y navegación**, elige una plantilla con la ruta y oculta las herra
 
 ## 📦 Instalación y verificación
 
-Requiere Android 8.0 o posterior. Descarga el APK y su archivo `.sha256` de la misma página. Comprueba la suma SHA-256 antes de instalar. La versión estable 2.12.4 conserva el certificado de firma para actualizar una instalación estable anterior. La versión de prueba y la estable pueden coexistir y guardan por separado la configuración y el historial. [Novedades 2.12.4 (chino e inglés)](docs/release-2.12.4.md)
+Requiere Android 8.0 o posterior. Descarga el APK y su archivo `.sha256` de la misma página. Comprueba la suma SHA-256 antes de instalar. La versión estable 2.13 conserva el certificado de firma para actualizar una instalación estable anterior. La versión de prueba y la estable pueden coexistir y guardan por separado la configuración y el historial. [Novedades 2.13 (chino e inglés)](docs/release-2.13.md)
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.12.4.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.13.apk
 ```
 
 ### 🛠️ Compilación desde el código fuente

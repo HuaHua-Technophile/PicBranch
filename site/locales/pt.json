@@ -19,7 +19,7 @@
   "albums_title": "Abra um álbum",
   "albums_body": "Após permitir o acesso, navegue pelos álbuns do sistema Android. Em Álbuns personalizados, adicione uma pasta local ou um compartilhamento SMB 2/3.",
   "folders_title": "Explore uma pasta ou inclua as subpastas",
-  "folders_body": "Alterne entre miniaturas e a lista de arquivos com detalhes. A navegação por pastas mostra também outros arquivos. Na visualização de fotos, você pode incluir todas as subpastas.",
+  "folders_body": "Nos álbuns personalizados, as visualizações Miniaturas e Detalhes mostram prévias de fotos das subpastas. Alterne a visualização pelos dois ícones da barra superior e toque na pasta superior do caminho para voltar um nível.",
   "resume_title": "Continue de onde parou",
   "resume_body": "Passe uma foto por vez ou deslize continuamente na horizontal ou na vertical. Pressione e segure um álbum para continuar de onde parou.",
   "demo_label": "Estrutura do álbum de exemplo",
@@ -35,7 +35,7 @@
   "figures": {
     "folders": [
       "Raiz · Por pastas",
-      "Abra uma das quatro pastas para explorar o conteúdo.",
+      "As quatro subpastas mostram prévias das fotos encontradas. Toque em uma pasta para abri-la.",
       "Pasta raiz de Earth Atlas no explorador em português, com pastas de lagos, dunas, montanhas e imagens em órbita."
     ],
     "explorer": [
@@ -64,6 +64,8 @@
       "Configurações do explorador em português com a prévia da lista detalhada e as opções de densidade."
     ]
   },
+  "folder_details_shot": "Captura das pastas em Detalhes",
+  "nested_path_shot": "Captura de um caminho aninhado",
   "demo_credits": "Veja o álbum de exemplo e os créditos das fotos da NASA",
   "reader_title": "Veja suas fotos do seu jeito",
   "reader_intro": "Passe uma foto por vez ou deslize continuamente na horizontal ou na vertical. Abra os ajustes de leitura e navegação para configurar o visualizador.",

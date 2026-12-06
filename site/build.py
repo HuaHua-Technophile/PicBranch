@@ -28,6 +28,7 @@ LOCALES = {
 TRAVERSAL_SCREENS = ("folders", "explorer", "subtree")
 INTERFACE_SCREENS = ("library", "reader", "settings")
 SCREENS = TRAVERSAL_SCREENS + INTERFACE_SCREENS
+SUPPLEMENTAL_SCREENS = ("explorer-details", "deep-path")
 COVER = "media/cover.jpg"
 COVER_WIDTH = 1084
 COVER_HEIGHT = 887
@@ -101,6 +102,8 @@ def render_page(template, locale, copy, version, style_revision, directory_art, 
         "capture_info": escape(copy["capture_info"].format(version=version)),
         "traversal_figures": "\n".join(figure(base + images[screen], labels[screen]) for screen in TRAVERSAL_SCREENS),
         "interface_figures": "\n".join(figure(base + images[screen], labels[screen]) for screen in INTERFACE_SCREENS),
+        "folder_details_src": base + images["explorer-details"],
+        "nested_path_src": base + images["deep-path"],
         "structured_data": json.dumps({
             "@context": "https://schema.org",
             "@type": "SoftwareApplication",
@@ -131,7 +134,7 @@ def build(output):
     screenshots = {}
     for locale in LOCALES:
         screenshots[locale] = {}
-        for screen in SCREENS:
+        for screen in SCREENS + SUPPLEMENTAL_SCREENS:
             path = screenshot_path(locale, screen)
             file = PROJECT_DIR / "docs" / path
             if not file.is_file():

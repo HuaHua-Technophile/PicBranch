@@ -19,7 +19,7 @@
   "albums_title": "Ouvrez un album",
   "albums_body": "Accédez aux albums système d’Android après avoir accordé l’autorisation. Dans Albums personnalisés, ajoutez un dossier local ou un partage SMB 2/3.",
   "folders_title": "Parcourez un dossier ou incluez ses sous-dossiers",
-  "folders_body": "Passez des miniatures à la liste détaillée. Le parcours par dossier affiche aussi les autres fichiers. La vue des photos peut inclure tous les sous-dossiers.",
+  "folders_body": "Dans les albums personnalisés, les modes Miniatures et Détails affichent un aperçu des photos de chaque sous-dossier. Les deux icônes de la barre d’outils changent de mode. Touchez le dossier parent dans le chemin pour remonter d’un niveau.",
   "resume_title": "Reprenez où vous vous étiez arrêté",
   "resume_body": "Faites défiler les photos une à une ou en continu, à l’horizontale ou à la verticale. Maintenez le doigt sur un album pour reprendre la lecture.",
   "demo_label": "Structure de l’album de démonstration",
@@ -35,7 +35,7 @@
   "figures": {
     "folders": [
       "Racine · Par dossier",
-      "Ouvrez l’un des quatre dossiers pour en parcourir le contenu.",
+      "Les quatre sous-dossiers affichent un aperçu des photos trouvées. Touchez un dossier pour l’ouvrir.",
       "Racine d’Earth Atlas dans l’explorateur en français, avec les dossiers des lacs, des dunes, des montagnes et des vues orbitales."
     ],
     "explorer": [
@@ -64,6 +64,8 @@
       "Paramètres de l’explorateur en français avec l’aperçu de la liste détaillée et les options de densité."
     ]
   },
+  "folder_details_shot": "Capture des dossiers en mode Détails",
+  "nested_path_shot": "Capture d’un chemin imbriqué",
   "demo_credits": "Voir l’album de démonstration et les crédits des images de la NASA",
   "reader_title": "Une lecture à votre façon",
   "reader_intro": "Parcourez les photos à l’unité ou en défilement continu, horizontal ou vertical. Ouvrez Lecture et navigation pour régler la visionneuse.",

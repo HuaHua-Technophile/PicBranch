@@ -79,6 +79,7 @@ public final class ExplorerActivity extends BranchActivity {
     private volatile int request;
     private boolean active,listMode,pendingAnchor,loading,readAgain,resolved;
     private long lastRevision=Long.MIN_VALUE;
+    private boolean readingCaptureTimes;
     private long emptyScanRevision=Long.MIN_VALUE;
     private long lastReadStarted;
     private boolean readPosted;
@@ -196,7 +197,7 @@ public final class ExplorerActivity extends BranchActivity {
         });
         GlassPane.Scene scene=new GlassPane.Scene(this);
         root.addView(scene,-1,-1);
-        navigation=new ExplorerChrome(this,this::goBack,this::toggleMode,this::sortMenu,this::refreshScan,
+        navigation=new ExplorerChrome(this,this::goBack,this::selectMode,this::sortMenu,this::refreshScan,
                 ()->setTraversal(!traversing),()->saveCover(null),this::jumpTo,this::showDisplayOptions,
                 this::startSearch,this::searchChanged,this::finishSearch);
         messages=new LinearLayout(this);messages.setOrientation(LinearLayout.VERTICAL);
@@ -241,7 +242,7 @@ public final class ExplorerActivity extends BranchActivity {
         layout=new GridLayoutManager(this,columns());files.setLayoutManager(layout);
         files.addItemDecoration(thumbnailEdges);
         files.addItemDecoration(listSpacing);
-        adapter=new ExplorerRows(this,key,presentation,()->{
+        adapter=new ExplorerRows(this,key,presentation,catalog,()->{
             Catalog.State state=catalog.state(key);
             return state==null?0:state.generation;
         },listMode,pickingCover,this::enter,this::itemMenu);
@@ -395,6 +396,7 @@ public final class ExplorerActivity extends BranchActivity {
     @Override protected void onStart(){
         super.onStart();if(rows==null)return;
         active=true;catalog.listen(changed);
+        adapter.resumeFolderPreviews();
         if(syncDisplay())newWindow();
         rows.resumeReads();
         boolean media=key.startsWith("media.");
@@ -419,6 +421,7 @@ public final class ExplorerActivity extends BranchActivity {
         if(rows!=null){
             remember();pendingAnchor=true;active=false;request++;restoreSequence++;loading=false;readAgain=false;
             cancelDirectoryRead();rows.pauseReads();
+            adapter.pauseFolderPreviews();
             files.setPreserveFocusAfterLayout(true);
             loader.getQueue().clear();catalog.unlisten(changed);files.removeCallbacks(read);readPosted=false;
             if(key.startsWith("media.")){newWindow();chrome();}
@@ -427,6 +430,7 @@ public final class ExplorerActivity extends BranchActivity {
     }
     @Override protected void onDestroy(){
         if(displaySession!=null)displaySession.dialog().dismiss();
+        if(adapter!=null)adapter.closeFolderPreviews();
         cancelDirectoryRead();if(rows!=null)rows.close();loader.shutdownNow();super.onDestroy();
     }
     private void remember(){
@@ -454,6 +458,9 @@ public final class ExplorerActivity extends BranchActivity {
     private void catalogChanged(){
         Catalog.State state=catalog.state(key);if(!active || state==null || state.revision==lastRevision)return;
         lastRevision=state.revision;chrome();
+        // Capture-time enrichment no longer changes the set of indexed folder photos.
+        if(!state.capturePending || !readingCaptureTimes)adapter.refreshFolderPreviews();
+        readingCaptureTimes=state.capturePending;
         boolean updating=state.scanning || state.capturePending;
         boolean firstRows=state.scanning && rows.size()==0 && searchQuery.isEmpty();
         if(!updating || firstRows){
@@ -754,10 +761,11 @@ public final class ExplorerActivity extends BranchActivity {
         if(files.getPaddingLeft()!=side || files.getPaddingTop()!=top || files.getPaddingBottom()!=bottom)
             files.setPadding(side,top,side,bottom);
     }
-    private void toggleMode(){
+    private void selectMode(boolean nextList){
+        if(nextList==listMode)return;
         remember();
-        prefs.setExplorerGrid(listMode?"grid":"list");
-        applyViewMode(!listMode);
+        prefs.setExplorerGrid(nextList?"list":"grid");
+        applyViewMode(nextList);
         chrome();
         if(rows.size()>0)restoreAfterLayout(anchor().position,anchor().offset);
     }

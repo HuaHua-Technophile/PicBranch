@@ -19,7 +19,7 @@
   "albums_title": "Open an album",
   "albums_body": "Browse Android’s system albums once you grant access. Use Custom albums to add a local folder or an SMB 2/3 share.",
   "folders_title": "Browse a folder or include its subfolders",
-  "folders_body": "Switch between thumbnails and a detailed file list. Browse folders to see other files as well, or show photos from the current folder and all folders inside it.",
+  "folders_body": "In custom albums, both Thumbnail and Details views show photo previews for subfolders. Use the two toolbar icons to switch views and tap the parent in the path to go back one level.",
   "resume_title": "Pick up where you left off",
   "resume_body": "Turn pages one at a time or scroll continuously, horizontally or vertically. Long-press an album to resume where you stopped.",
   "demo_label": "Sample album layout",
@@ -35,7 +35,7 @@
   "figures": {
     "folders": [
       "Root · Folder view",
-      "Open any of the four folders to browse its contents.",
+      "The four subfolders display previews from scanned photos. Tap a folder to browse it.",
       "Earth Atlas root in the English file browser, showing the Lakes, Dunes, Mountains, and From Orbit folders."
     ],
     "explorer": [
@@ -64,6 +64,8 @@
       "English file browser settings showing the details list preview and density options."
     ]
   },
+  "folder_details_shot": "Folder details screenshot",
+  "nested_path_shot": "Nested path screenshot",
   "demo_credits": "Explore the demo album and NASA photo credits",
   "reader_title": "Browse the way you like",
   "reader_intro": "Browse one photo at a time or scroll through them horizontally or vertically. Open Reading and navigation to adjust the viewer.",

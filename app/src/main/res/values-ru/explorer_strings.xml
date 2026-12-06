@@ -179,4 +179,5 @@
         <item quantity="many">Удалено %1$d записей из истории</item>
         <item quantity="other">Удалено %1$d записи из истории</item>
     </plurals>
+    <string name="pb_explorer_path_ancestors">Показать родительские папки</string>
 </resources>

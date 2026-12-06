@@ -12,12 +12,12 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.FrameLayout;
-import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.TextView;
-import androidx.core.view.OneShotPreDrawListener;
 import androidx.core.view.ViewCompat;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -36,19 +36,20 @@ final class ExplorerChrome extends LinearLayout {
     private final IntConsumer jump;
     private final GlassPane pane;
     private final TextView status;
-    private final ChromeIconButton backButton,scope,layout,sort,display,refresh,searchButton,more,searchCancel;
-    private final HorizontalScrollView pathScroll;
+    private final ChromeIconButton backButton,scope,grid,list,sort,display,refresh,searchButton,more,searchCancel;
     private final ActionRow toolbar;
     private final LinearLayout path,coverActions;
     private final TopSearch search;
     private final FrameLayout searchFooter;
     private final UiSpacing spacing;
     private Model previous;
-    private PopupMenu overflow;
+    private PopupMenu overflow,ancestors;
+    private TextView parentPath;
+    private ChromeIconButton earlierFolders;
     private int toolbarSlots=Integer.MAX_VALUE;
     private boolean compactSearch;
 
-    ExplorerChrome(BranchActivity host,Runnable back,Runnable toggleLayout,Runnable sortOrder,Runnable refreshScan,
+    ExplorerChrome(BranchActivity host,Runnable back,Consumer<Boolean> selectLayout,Runnable sortOrder,Runnable refreshScan,
                    Runnable toggleScope,Runnable reset,IntConsumer jump,Runnable displayOptions,
                    Runnable openSearch,Consumer<String> onQuery,Runnable closeSearch){
         super(host);
@@ -67,15 +68,18 @@ final class ExplorerChrome extends LinearLayout {
         addView(pane,new LayoutParams(-1,-2));
 
         FrameLayout controls=new FrameLayout(host);
-        controls.setMinimumHeight(dp(56));
+        controls.setMinimumHeight(dp(52));
         toolbar=new ActionRow();
-        toolbar.setPaddingRelative(space(4),0,space(4),0);
+        toolbar.setPaddingRelative(space(2),0,space(2),0);
         backButton=new ChromeIconButton(host,R.drawable.ic_explorer_back,AppLanguage.text(R.string.pb_action_back),back);
         scope=new ChromeIconButton(host,R.drawable.ic_explorer_traversal,AppLanguage.text(R.string.pb_explorer_traverse_images),toggleScope);
         scope.setId(R.id.pb_explorer_scope);
         scope.setVisibility(GONE);
         searchButton=new ChromeIconButton(host,R.drawable.ic_search,AppLanguage.text(R.string.pb_action_search),openSearch);
-        layout=new ChromeIconButton(host,R.drawable.ic_home_list,AppLanguage.text(R.string.pb_explorer_switch_list),toggleLayout);
+        grid=new ChromeIconButton(host,R.drawable.ic_home_grid,AppLanguage.text(R.string.pb_settings_thumbnails),()->selectLayout.accept(false));
+        list=new ChromeIconButton(host,R.drawable.ic_home_list,AppLanguage.text(R.string.pb_settings_details),()->selectLayout.accept(true));
+        grid.setId(R.id.pb_explorer_grid_mode);
+        list.setId(R.id.pb_explorer_list_mode);
         sort=new ChromeIconButton(host,R.drawable.ic_home_sort,AppLanguage.text(R.string.pb_action_sort),sortOrder);
         refresh=new ChromeIconButton(host,R.drawable.ic_explorer_refresh,AppLanguage.text(R.string.pb_action_refresh),refreshScan);
         display=new ChromeIconButton(host,R.drawable.ic_home_display,
@@ -84,7 +88,7 @@ final class ExplorerChrome extends LinearLayout {
         more.setId(R.id.pb_explorer_toolbar_more);
         more.setVisibility(GONE);
         int target=dp(ChromeIconButton.TARGET_DP);
-        for(ChromeIconButton action:new ChromeIconButton[]{backButton,scope,searchButton,layout,sort,display,refresh,more})
+        for(ChromeIconButton action:new ChromeIconButton[]{backButton,scope,grid,list,searchButton,display,sort,refresh,more})
             toolbar.addView(action,new ViewGroup.LayoutParams(target,target));
         controls.addView(toolbar,new FrameLayout.LayoutParams(-1,-2));
         search=new TopSearch(host,onQuery,closeSearch);
@@ -100,16 +104,11 @@ final class ExplorerChrome extends LinearLayout {
         searchFooter.setVisibility(GONE);
         pane.addView(searchFooter,new LayoutParams(-1,-2));
 
-        pathScroll=new HorizontalScrollView(host);
-        pathScroll.setVisibility(GONE);
-        pathScroll.setHorizontalScrollBarEnabled(false);
-        pathScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        pathScroll.setClipToPadding(false);
-        pathScroll.setPaddingRelative(space(12),0,space(12),0);
         path=new LinearLayout(host);
+        path.setVisibility(GONE);
         path.setGravity(Gravity.CENTER_VERTICAL);
-        pathScroll.addView(path,new HorizontalScrollView.LayoutParams(-2,-2));
-        pane.addView(pathScroll,new LayoutParams(-1,-2));
+        path.setPaddingRelative(space(8),0,space(8),0);
+        pane.addView(path,new LayoutParams(-1,-2));
 
         coverActions=new LinearLayout(host);
         coverActions.setGravity(Gravity.CENTER_VERTICAL);
@@ -143,8 +142,8 @@ final class ExplorerChrome extends LinearLayout {
 
     private void updateAuxiliaryVisibility(Model model){
         boolean showPath=!compactSearch && model.crumbs().size()>1;
-        if(showPath && pathScroll.getVisibility()!=VISIBLE)scrollToCurrentPath();
-        pathScroll.setVisibility(showPath?VISIBLE:GONE);
+        if(!showPath && ancestors!=null)ancestors.dismiss();
+        path.setVisibility(showPath?VISIBLE:GONE);
         scope.setVisibility(!compactSearch && model.scopeVisible()?VISIBLE:GONE);
         coverActions.setVisibility(!compactSearch && model.pickingCover()?VISIBLE:GONE);
         status.setVisibility(!compactSearch && !model.status().isEmpty()?VISIBLE:GONE);
@@ -153,7 +152,7 @@ final class ExplorerChrome extends LinearLayout {
     @Override protected void onMeasure(int width,int height){
         if(MeasureSpec.getMode(width)!=MeasureSpec.UNSPECIFIED){
             int available=MeasureSpec.getSize(width);
-            int gutter=space(available>=dp(380)?14:available>=dp(320)?8:4);
+            int gutter=space(available>=dp(360)?10:available>=dp(300)?6:4);
             if(getPaddingStart()!=gutter)setPaddingRelative(gutter,space(4),gutter,0);
             int paneWidth=Math.max(0,Math.min(dp(560),available-2*gutter));
             pane.getLayoutParams().width=paneWidth;
@@ -166,6 +165,12 @@ final class ExplorerChrome extends LinearLayout {
             int searchWidth=paneWidth-pane.getPaddingLeft()-pane.getPaddingRight()
                     -search.getPaddingLeft()-search.getPaddingRight();
             placeSearchCancel(searchWidth);
+            if(parentPath!=null){
+                int pathWidth=paneWidth-pane.getPaddingLeft()-pane.getPaddingRight()-path.getPaddingLeft()-path.getPaddingRight();
+                if(earlierFolders!=null)pathWidth-=dp(ChromeIconButton.TARGET_DP);
+                int parentWidth=Math.max(dp(ChromeIconButton.TARGET_DP),pathWidth/3);
+                if(parentPath.getMaxWidth()!=parentWidth)parentPath.setMaxWidth(parentWidth);
+            }
         }
         super.onMeasure(width,height);
     }
@@ -175,8 +180,8 @@ final class ExplorerChrome extends LinearLayout {
         if(model.equals(before))return;
         previous=model;
         if(before==null || model.listMode()!=before.listMode()){
-            layout.setImageResource(model.listMode()?R.drawable.ic_home_grid:R.drawable.ic_home_list);
-            describe(layout,model.listMode()?AppLanguage.text(R.string.pb_explorer_switch_grid):AppLanguage.text(R.string.pb_explorer_switch_list));
+            selectMode(grid,!model.listMode(),R.string.pb_settings_thumbnails,R.string.pb_explorer_switch_grid);
+            selectMode(list,model.listMode(),R.string.pb_settings_details,R.string.pb_explorer_switch_list);
         }
         if(before==null || model.descending()!=before.descending() || !model.sortLabel().equals(before.sortLabel()))
             describe(sort,AppLanguage.text(R.string.pb_explorer_sort_description,model.sortLabel(),AppLanguage.text(model.descending()?R.string.pb_sort_descending:R.string.pb_sort_ascending)));
@@ -200,10 +205,8 @@ final class ExplorerChrome extends LinearLayout {
             scope.setTooltipText(model.traversing()?AppLanguage.text(R.string.pb_explorer_group_folders):title);
             ViewCompat.setStateDescription(scope,model.traversing()?title:AppLanguage.text(R.string.pb_explorer_group_folders));
         }
-        if(before==null || !model.crumbs().equals(before.crumbs()))
-            renderPath(model, before!=null);
-        if(path.getChildCount()>0)
-            path.getChildAt(path.getChildCount()-1).setClickable(model.traversing());
+        boolean pathChanged=before==null || !model.crumbs().equals(before.crumbs());
+        if(pathChanged || model.traversing()!=before.traversing())renderPath(model,pathChanged && before!=null);
         if(before==null || !model.status().equals(before.status())){
             status.setText(model.status());
         }
@@ -214,13 +217,13 @@ final class ExplorerChrome extends LinearLayout {
     private void updateActions(Model model){
         boolean scoped=model!=null && model.scopeVisible();
         boolean scanning=model!=null && model.scanning();
-        boolean compact=toolbarSlots<(scoped?7:6);
-        // Keep Back, scope, Search and Cancel ahead of any space reserved for secondary actions.
-        int optional=toolbarSlots-3-(scoped?1:0)-(scanning?1:0);
+        int primary=scoped?5:4;
+        boolean compact=toolbarSlots<primary+3;
+        // Back, both views, Search, scope and an active scan's Cancel stay directly available.
+        int optional=toolbarSlots-primary-1-(scanning?1:0);
         View focused=toolbar.findFocus();
-        boolean changed=visible(layout,!compact || optional>=1);
+        boolean changed=visible(display,!compact || optional>=1);
         changed|=visible(sort,!compact || optional>=2);
-        changed|=visible(display,!compact);
         changed|=visible(refresh,!compact || scanning);
         changed|=visible(more,compact);
         if(changed && overflow!=null)overflow.dismiss();
@@ -265,7 +268,7 @@ final class ExplorerChrome extends LinearLayout {
     private void showOverflow(){
         if(overflow!=null)return;
         PopupMenu menu=new PopupMenu(host,more,Gravity.END);
-        for(ChromeIconButton button:new ChromeIconButton[]{layout,sort,display,refresh}){
+        for(ChromeIconButton button:new ChromeIconButton[]{display,sort,refresh}){
             if(button.getVisibility()!=GONE)continue;
             menu.getMenu().add(button.getContentDescription()).setOnMenuItemClickListener(item->button.performClick());
         }
@@ -306,14 +309,16 @@ final class ExplorerChrome extends LinearLayout {
 
     @Override protected void onDetachedFromWindow(){
         if(overflow!=null)overflow.dismiss();
+        if(ancestors!=null)ancestors.dismiss();
         super.onDetachedFromWindow();
     }
 
-    /** Distributes the visible actions evenly, wrapping if an unusually small window needs it. */
+    /** Keeps the view pair in one row whenever two touch targets fit side by side. */
     private final class ActionRow extends ViewGroup {
         private final int target=dp(ChromeIconButton.TARGET_DP);
-        private final int rowHeight=dp(56);
-        private int columns,count,contentWidth;
+        private final int rowHeight=dp(52);
+        private final List<List<View>> rows=new ArrayList<>();
+        private int contentWidth;
 
         ActionRow(){super(host);}
 
@@ -322,82 +327,114 @@ final class ExplorerChrome extends LinearLayout {
         @Override protected void onMeasure(int widthSpec,int heightSpec){
             int width=MeasureSpec.getSize(widthSpec);
             contentWidth=Math.max(target,width-getPaddingLeft()-getPaddingRight());
-            columns=slots(width);
-            count=0;
-            for(int i=0;i<getChildCount();i++)if(getChildAt(i).getVisibility()!=GONE)count++;
-            int position=0;
+            int columns=slots(width);
+            rows.clear();
+            List<View> row=new ArrayList<>();
             for(int i=0;i<getChildCount();i++){
                 View child=getChildAt(i);
                 if(child.getVisibility()==GONE)continue;
-                int size=edge(position,1)-edge(position,0);
-                child.measure(MeasureSpec.makeMeasureSpec(size,MeasureSpec.EXACTLY),
-                        MeasureSpec.makeMeasureSpec(target,MeasureSpec.EXACTLY));
-                position++;
+                if(row.size()==columns || (child==grid && columns>1 && row.size()==columns-1)){
+                    rows.add(row);
+                    row=new ArrayList<>();
+                }
+                row.add(child);
             }
-            int rows=(count+columns-1)/columns;
-            setMeasuredDimension(resolveSize(width,widthSpec),resolveSize(rowHeight*rows,heightSpec));
+            if(!row.isEmpty())rows.add(row);
+            int touchSpec=MeasureSpec.makeMeasureSpec(target,MeasureSpec.EXACTLY);
+            for(List<View> line:rows){
+                for(View child:line)child.measure(touchSpec,touchSpec);
+            }
+            setMeasuredDimension(resolveSize(width,widthSpec),resolveSize(rowHeight*rows.size(),heightSpec));
         }
 
         @Override protected void onLayout(boolean changed,int l,int t,int r,int b){
-            int position=0;
-            for(int i=0;i<getChildCount();i++){
-                View child=getChildAt(i);
-                if(child.getVisibility()==GONE)continue;
-                int start=edge(position,0),end=edge(position,1);
-                int left=getLayoutDirection()==LAYOUT_DIRECTION_RTL?getWidth()-getPaddingRight()-end:getPaddingLeft()+start;
-                int top=position/columns*rowHeight+(rowHeight-target)/2;
-                child.layout(left,top,left+end-start,top+target);
-                position++;
+            boolean rtl=getLayoutDirection()==LAYOUT_DIRECTION_RTL;
+            for(int index=0;index<rows.size();index++){
+                List<View> line=rows.get(index);
+                int spare=contentWidth-line.size()*target;
+                int offset=index==0?spare/2:spare;
+                int top=index*rowHeight+(rowHeight-target)/2;
+                for(int i=0;i<line.size();i++){
+                    int start=offset+i*target;
+                    int left=rtl?getWidth()-getPaddingRight()-start-target:getPaddingLeft()+start;
+                    line.get(i).layout(left,top,left+target,top+target);
+                }
             }
-        }
-
-        private int edge(int position,int after){
-            int inRow=position%columns;
-            int rowSize=Math.min(columns,count-position+inRow);
-            return (inRow+after)*contentWidth/rowSize;
         }
     }
 
     private void renderPath(Model model,boolean transition){
         boolean restoreFocus=path.hasFocus();
+        if(ancestors!=null)ancestors.dismiss();
+        parentPath=null;
+        earlierFolders=null;
         path.removeAllViews();
         int count=model.crumbs().size();
         if(count<=1){
             if(restoreFocus)backButton.requestFocus();
             return;
         }
-        for(int i=0;i<count;i++){
-            if(i>0){
-                TextView divider=label(16,R.color.pb_text);
-                divider.setText("/");
-                divider.setGravity(Gravity.CENTER);
-                divider.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-                path.addView(divider,space(14),-2);
-            }
-            int target=i;
-            String folder=model.crumbs().get(i);
-            boolean current=i==count-1;
-            TextView crumb=action(folder,()->jump.accept(target));
-            crumb.setSingleLine(true);
-            crumb.setMaxWidth(dp(192));
-            crumb.setEllipsize(TextUtils.TruncateAt.MIDDLE);
-            crumb.setTooltipText(folder);
-            crumb.setContentDescription(AppLanguage.text(current?R.string.pb_explorer_path_here:R.string.pb_explorer_path_back,folder));
-            crumb.setTextColor(host.ink(R.color.pb_text));
-            crumb.setTypeface(Typeface.DEFAULT,current?Typeface.BOLD:Typeface.NORMAL);
-            crumb.setBackground(pathRipple());
-            path.addView(crumb,new LayoutParams(-2,-2));
-            if(current){
-                if(restoreFocus)crumb.requestFocus();
-                if(transition)emphasize(crumb);
-            }
+        int currentIndex=count-1,parentIndex=count-2;
+        if(parentIndex>0){
+            earlierFolders=new ChromeIconButton(host,R.drawable.ic_explorer_more,
+                    AppLanguage.text(R.string.pb_explorer_path_ancestors),()->showAncestors(model.crumbs(),parentIndex));
+            earlierFolders.setRotation(90f);
+            earlierFolders.setId(R.id.pb_explorer_path_ancestors);
+            int target=dp(ChromeIconButton.TARGET_DP);
+            path.addView(earlierFolders,target,target);
         }
-        if(pathScroll.getVisibility()==VISIBLE)scrollToCurrentPath();
+        String parent=model.crumbs().get(parentIndex);
+        parentPath=action(parent,()->jump.accept(parentIndex));
+        parentPath.setSingleLine(true);
+        parentPath.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        parentPath.setTooltipText(parent);
+        parentPath.setPaddingRelative(space(6),0,space(4),0);
+        parentPath.setContentDescription(AppLanguage.text(R.string.pb_explorer_path_back,parent));
+        parentPath.setBackground(pathRipple());
+        path.addView(parentPath,-2,-2);
+
+        ImageView divider=new ImageView(host);
+        divider.setImageResource(R.drawable.ic_explorer_path_separator);
+        divider.setImageTintList(ColorStateList.valueOf(host.ink(R.color.pb_secondary)));
+        divider.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        path.addView(divider,dp(16),dp(16));
+
+        String name=model.crumbs().get(currentIndex);
+        TextView current=model.traversing()?action(name,()->jump.accept(currentIndex)):label(15,R.color.pb_text);
+        current.setId(R.id.pb_explorer_path_current);
+        current.setText(name);
+        current.setTextSize(15);
+        current.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        current.setMinHeight(dp(48));
+        current.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+        current.setPaddingRelative(space(4),space(4),space(4),space(4));
+        current.setMaxLines(2);
+        current.setEllipsize(TextUtils.TruncateAt.END);
+        current.setContentDescription(AppLanguage.text(R.string.pb_explorer_path_here,name));
+        current.setTooltipText(name);
+        if(model.traversing())current.setBackground(pathRipple());
+        else{
+            current.setFocusable(false);
+            ViewCompat.setAccessibilityHeading(current,true);
+        }
+        path.addView(current,new LayoutParams(0,-2,1));
+        if(restoreFocus)parentPath.requestFocus();
+        if(transition)emphasize(current);
     }
 
-    private void scrollToCurrentPath(){
-        OneShotPreDrawListener.add(pathScroll,
-                ()->pathScroll.scrollTo(getLayoutDirection()==LAYOUT_DIRECTION_RTL?0:path.getWidth(),0));
+    private void showAncestors(List<String> crumbs,int parentIndex){
+        if(ancestors!=null)return;
+        PopupMenu menu=new PopupMenu(host,earlierFolders,Gravity.START);
+        for(int i=0;i<parentIndex;i++){
+            int target=i;
+            menu.getMenu().add(crumbs.get(i)).setOnMenuItemClickListener(item->{
+                jump.accept(target);
+                return true;
+            });
+        }
+        ancestors=menu;
+        menu.setOnDismissListener(popup->{if(ancestors==popup)ancestors=null;});
+        menu.show();
     }
 
     private static void emphasize(View control){
@@ -409,6 +446,12 @@ final class ExplorerChrome extends LinearLayout {
     private static void describe(View button,String label){
         button.setContentDescription(label);
         button.setTooltipText(label);
+    }
+
+    private static void selectMode(ChromeIconButton button,boolean selected,int label,int action){
+        button.setSelected(selected);
+        button.style(selected,selected?R.color.pb_accent:R.color.pb_text);
+        describe(button,AppLanguage.text(selected?label:action));
     }
 
     private TextView action(String text,Runnable click){
