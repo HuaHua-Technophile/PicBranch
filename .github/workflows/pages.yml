@@ -6,6 +6,8 @@ on:
     paths:
       - 'site/**'
       - 'docs/media/**'
+      - 'app/build.gradle'
+      - 'app/src/main/res/xml/locales_config.xml'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -33,30 +35,12 @@ jobs:
           persist-credentials: false
       - uses: actions/configure-pages@v5
       - name: Prepare website files
-        run: |
-          mkdir -p site/media
-          cp docs/media/{cover.jpg,hero.jpg,icon.png,system.webp,home.webp,gallery.webp,reader.webp,history.webp,history-albums.webp,history-clear.webp,settings.webp,album-menu.webp,hidden.webp,sort.webp,folder-empty.webp,glass-wallpaper.webp,glass-dialog.webp,home-album-sort.webp,home-custom-sort.webp,explorer.webp,explorer-details.webp,explorer-folder.webp,explorer-traversal.webp,explorer-media.webp,explorer-settings.webp,system-media.webp,video.webp,search-explorer.webp,search-settings.webp,thumbnail-options-home.webp,explorer-portrait.webp} site/media/
-          cp docs/media/home-list-{system,custom,fields}.webp site/media/
-          cp docs/media/{settings-reset,settings-appearance,settings-appearance-narrow,settings-interface-profiles,reader-settings,render-settings,render-custom-color,image-adjustments}.webp site/media/
-          cp docs/media/display-density.webp site/media/
-          cp docs/media/{thumbnail-spacing,explorer-text-preview,settings-layout,settings-zoom,settings-reader-flow,reader-tap-zones}.webp site/media/
-          cp docs/media/{home-edge-to-edge,explorer-floating,floating-search,gallery-floating}.webp site/media/
-          cp docs/media/{home-font-presets,explorer-font-presets,explorer-field-order}.webp site/media/
-          cp docs/media/history-date-picker.webp site/media/
-          cp docs/media/{home-fill-options,home-transparent-fill}.webp site/media/
-          cp docs/media/system-album-permission.webp site/media/
-          cp docs/media/{explorer-scope-search,search-settings-render,reader-editors}.webp site/media/
-          cp docs/media/reader-retry.webp site/media/
-          cp docs/media/video-retry.webp site/media/
-          cp docs/media/{settings-short-window,settings-short-scroll}.webp site/media/
-          cp docs/media/atlas-{folders,traverse,subtree,sibling-lake,sibling-dunes,depth-mountains,depth-glacier,viewer-controls}.webp site/media/
-          cp docs/media/language-{zh,en,es,pt,fr,ja,ru}.webp site/media/
-          touch site/.nojekyll
+        run: python3 site/build.py --output "$RUNNER_TEMP/picbranch-site"
       - uses: actions/upload-pages-artifact@v4
         id: upload
         with:
           name: ${{ env.PAGES_ARTIFACT_NAME }}
-          path: site
+          path: ${{ runner.temp }}/picbranch-site
       - name: Wait for the uploaded Pages artifact
         env:
           GH_TOKEN: ${{ github.token }}

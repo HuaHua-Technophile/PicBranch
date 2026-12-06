@@ -1,0 +1,153 @@
+from argparse import ArgumentParser
+from html import escape
+import json
+from pathlib import Path
+import re
+import shutil
+from string import Template
+from xml.etree import ElementTree
+
+
+SITE_DIR = Path(__file__).resolve().parent
+PROJECT_DIR = SITE_DIR.parent
+SITE_URL = "https://huahua-technophile.github.io/PicBranch/"
+REPOSITORY = "https://github.com/HuaHua-Technophile/PicBranch"
+PREVIEW_URL = f"{REPOSITORY}/releases/tag/dev"
+STABLE_URL = f"{REPOSITORY}/releases/latest"
+
+LOCALES = {
+    "zh": ("zh-Hans", "zh_CN", "简体中文"),
+    "en": ("en", "en_US", "English"),
+    "es": ("es", "es_ES", "Español"),
+    "pt": ("pt", "pt_BR", "Português"),
+    "fr": ("fr", "fr_FR", "Français"),
+    "ja": ("ja", "ja_JP", "日本語"),
+    "ru": ("ru", "ru_RU", "Русский"),
+}
+SCREENS = ("library", "explorer", "reader", "settings", "language")
+BANNER = "media/readme-banner.webp"
+
+
+def locale_path(locale):
+    return "" if locale == "zh" else f"{locale}/"
+
+
+def screenshot_path(locale, screen):
+    return f"media/l10n/{locale}/{screen}.webp"
+
+
+def language_nav(locale):
+    base = "./" if locale == "zh" else "../"
+    items = []
+    for other, (lang, _, name) in LOCALES.items():
+        is_current = other == locale
+        path = "./" if is_current else base + locale_path(other)
+        current = ' aria-current="page"' if is_current else ""
+        items.append(f'        <li><a href="{path}" lang="{lang}" hreflang="{lang}"{current}>{name}</a></li>')
+    return "\n".join(items)
+
+
+def alternate_links():
+    lines = [
+        f'  <link rel="alternate" hreflang="{lang}" href="{SITE_URL}{locale_path(locale)}">'
+        for locale, (lang, _, _) in LOCALES.items()
+    ]
+    lines.append(f'  <link rel="alternate" hreflang="x-default" href="{SITE_URL}">')
+    return "\n".join(lines)
+
+
+def figure(locale, base, screen, labels):
+    name, caption, alt = map(escape, labels[screen])
+    image = base + screenshot_path(locale, screen)
+    return f"""          <figure>
+            <a class="phone" href="{image}">
+              <img src="{image}" width="1440" height="3200" loading="lazy" decoding="async" alt="{alt}">
+            </a>
+            <figcaption><strong>{name}</strong><span>{caption}</span></figcaption>
+          </figure>"""
+
+
+def render_page(template, locale, copy, version):
+    lang, open_graph_locale, _ = LOCALES[locale]
+    canonical = SITE_URL + locale_path(locale)
+    readme = "README.md" if locale == "zh" else f"README.{locale}.md"
+    base = "" if locale == "zh" else "../"
+    labels = copy["figures"]
+
+    extra = {
+        "lang": lang,
+        "base": base,
+        "canonical": canonical,
+        "alternates": alternate_links(),
+        "locale_options": language_nav(locale),
+        "open_graph_locale": open_graph_locale,
+        "site_url": SITE_URL,
+        "repository": REPOSITORY,
+        "readme_url": f"{REPOSITORY}/blob/main/{readme}",
+        "preview_url": PREVIEW_URL,
+        "stable_url": STABLE_URL,
+        "brand": ('<span class="title-cn">图枝</span> ' if locale == "zh" else "") + '<span lang="en">PicBranch</span>',
+        "main_figures": "\n".join(figure(locale, base, screen, labels) for screen in SCREENS[:3]),
+        "settings_figures": "\n".join(figure(locale, base, screen, labels) for screen in SCREENS[3:]),
+        "structured_data": json.dumps({
+            "@context": "https://schema.org",
+            "@type": "SoftwareApplication",
+            "name": "PicBranch",
+            "alternateName": "图枝",
+            "description": copy["description"],
+            "applicationCategory": "MultimediaApplication",
+            "operatingSystem": "Android 8.0+",
+            "softwareVersion": version,
+            "inLanguage": [tag for tag, _, _ in LOCALES.values()],
+            "url": canonical,
+            "image": SITE_URL + BANNER,
+            "screenshot": [SITE_URL + screenshot_path(locale, screen) for screen in SCREENS],
+            "downloadUrl": PREVIEW_URL,
+            "offers": {"@type": "Offer", "price": 0, "priceCurrency": "USD"},
+        }, ensure_ascii=False, indent=2).replace("<", "\\u003c"),
+    }
+    return template.substitute({key: escape(value) for key, value in copy.items() if key != "figures"}, **extra)
+
+
+def sitemap():
+    locations = "\n".join(f"  <url><loc>{SITE_URL}{locale_path(locale)}</loc></url>" for locale in LOCALES)
+    return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{locations}\n</urlset>\n'
+
+
+def build(output):
+    media = PROJECT_DIR / "docs/media"
+    for locale in LOCALES:
+        for screen in SCREENS:
+            file = media / "l10n" / locale / f"{screen}.webp"
+            if not file.is_file():
+                raise SystemExit(f"Missing localized screenshot: {file.relative_to(PROJECT_DIR)}")
+    if not (PROJECT_DIR / "docs" / BANNER).is_file():
+        raise SystemExit(f"Missing social banner: docs/{BANNER}")
+
+    app_locales = ElementTree.parse(PROJECT_DIR / "app/src/main/res/xml/locales_config.xml")
+    app_tags = {locale.attrib["{http://schemas.android.com/apk/res/android}name"] for locale in app_locales.findall("locale")}
+    if app_tags != {lang for lang, _, _ in LOCALES.values()}:
+        raise SystemExit("Website language versions must match the Android app.")
+
+    gradle = (PROJECT_DIR / "app/build.gradle").read_text(encoding="utf-8")
+    version_match = re.search(r"^\s*versionName\s+['\"]([^'\"]+)", gradle, re.MULTILINE)
+    if not version_match:
+        raise SystemExit("Could not read the app version from app/build.gradle.")
+
+    template = Template((SITE_DIR / "index.html").read_text(encoding="utf-8"))
+    for locale in LOCALES:
+        copy = json.loads((SITE_DIR / "locales" / f"{locale}.json").read_text(encoding="utf-8"))
+        page = output / locale_path(locale) / "index.html"
+        page.parent.mkdir(parents=True, exist_ok=True)
+        page.write_text(render_page(template, locale, copy, version_match[1]), encoding="utf-8")
+
+    shutil.copy2(SITE_DIR / "style.css", output / "style.css")
+    shutil.copytree(media, output / "media", dirs_exist_ok=True)
+    (output / "sitemap.xml").write_text(sitemap(), encoding="utf-8")
+    (output / ".nojekyll").touch()
+
+
+if __name__ == "__main__":
+    parser = ArgumentParser(description="Build the static PicBranch project site.")
+    parser.add_argument("--output", type=Path, required=True, help="Directory for the generated website.")
+    build(parser.parse_args().output)

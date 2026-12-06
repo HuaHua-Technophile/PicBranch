@@ -1,123 +1,104 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="$lang">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>图枝 PicBranch · 浏览 Android 本地相册与 NAS 图片</title>
-  <meta name="description" content="图枝是支持七种界面语言的 Android 图片浏览器。打开系统相册、本地文件夹或 NAS 的 SMB 2/3 共享，遍历子文件夹，在同层或不同层的目录之间连续翻图。">
+  <title>$title</title>
+  <meta name="description" content="$description">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <meta name="theme-color" content="#10251f">
-  <link rel="canonical" href="https://huahua-technophile.github.io/PicBranch/">
-  <link rel="icon" type="image/png" href="media/icon.png">
-  <link rel="stylesheet" href="style.css">
+  <link rel="canonical" href="$canonical">
+$alternates
+  <link rel="icon" type="image/png" href="${base}media/icon.png">
+  <link rel="stylesheet" href="${base}style.css">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="图枝 PicBranch">
-  <meta property="og:locale" content="zh_CN">
-  <meta property="og:title" content="图枝 PicBranch · 按文件夹找图，跨目录接着看">
-  <meta property="og:description" content="在 Android 手机上浏览相册、本地文件夹和 NAS。逐级找图，或把子目录里的图片铺开，一口气看完。">
-  <meta property="og:url" content="https://huahua-technophile.github.io/PicBranch/">
-  <meta property="og:image" content="https://huahua-technophile.github.io/PicBranch/media/hero.jpg">
-  <meta property="og:image:width" content="1280">
-  <meta property="og:image:height" content="640">
-  <meta property="og:image:alt" content="图枝 PicBranch 与三张层叠的山林摄影印相">
+  <meta property="og:site_name" content="PicBranch">
+  <meta property="og:locale" content="$open_graph_locale">
+  <meta property="og:title" content="$title">
+  <meta property="og:description" content="$description">
+  <meta property="og:url" content="$canonical">
+  <meta property="og:image" content="${site_url}media/readme-banner.webp">
+  <meta property="og:image:width" content="1600">
+  <meta property="og:image:height" content="600">
+  <meta property="og:image:alt" content="$social_alt">
   <meta name="twitter:card" content="summary_large_image">
-  <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      "name": "PicBranch",
-      "alternateName": "图枝",
-      "description": "Android 图片浏览器，支持本地文件夹、系统相册、SMB 2/3 共享和递归平铺。",
-      "applicationCategory": "MultimediaApplication",
-      "operatingSystem": "Android 8.0+",
-      "softwareVersion": "2.9",
-      "inLanguage": ["zh-Hans", "en", "es", "pt", "fr", "ja", "ru"],
-      "url": "https://huahua-technophile.github.io/PicBranch/",
-      "image": "https://huahua-technophile.github.io/PicBranch/media/hero.jpg",
-      "screenshot": [
-        "https://huahua-technophile.github.io/PicBranch/media/atlas-traverse.webp",
-        "https://huahua-technophile.github.io/PicBranch/media/atlas-sibling-dunes.webp",
-        "https://huahua-technophile.github.io/PicBranch/media/atlas-depth-glacier.webp",
-        "https://huahua-technophile.github.io/PicBranch/media/language-ja.webp"
-      ],
-      "downloadUrl": "https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev",
-      "offers": {"@type": "Offer", "price": 0, "priceCurrency": "USD"}
-    }
-  </script>
+  <script type="application/ld+json">$structured_data</script>
 </head>
 <body>
-  <a class="skip-link" href="#main">跳到正文</a>
+  <a class="skip-link" href="#main">$skip</a>
   <header class="masthead">
     <div class="wrap header-content">
       <a class="brand" href="./">
-        <img src="media/icon.png" width="36" height="36" alt="">
-        <span>图枝 <span lang="en">PicBranch</span></span>
+        <img src="${base}media/icon.png" width="36" height="36" alt="">
+        $brand
       </a>
-      <nav aria-label="项目导航">
-        <a href="#workflow">浏览方式</a>
-        <a href="#screenshots">实机截图</a>
-        <a href="#languages">应用语言</a>
-        <a href="#download">下载</a>
+      <nav aria-label="$project_navigation">
+        <a href="#workflow">$browse_nav</a>
+        <a href="#screenshots">$screens_nav</a>
+        <a href="#languages">$language_nav</a>
+        <a href="#download">$download_title</a>
       </nav>
-      <a class="header-source" href="https://github.com/HuaHua-Technophile/PicBranch">GitHub</a>
+      <a class="header-source" href="$repository">GitHub</a>
     </div>
+    <nav class="language-switch" aria-label="$website_language">
+      <ul class="wrap language-options">
+$locale_options
+      </ul>
+    </nav>
   </header>
 
   <main id="main" tabindex="-1">
     <section class="hero" aria-labelledby="title">
       <div class="wrap hero-layout">
         <div class="hero-copy">
-          <p class="platform">Android 图片浏览器</p>
-          <h1 id="title"><span class="title-cn">图枝</span> <span lang="en">PicBranch</span></h1>
-          <p class="headline">按文件夹找图，<br>跨目录接着看。</p>
-          <p class="intro">打开手机相册、本地文件夹或 NAS 的 SMB 共享。可以沿原来的目录找，也可以把子目录里的照片汇成一册，一张张翻下去。</p>
+          <p class="platform">$platform</p>
+          <h1 id="title">$brand</h1>
+          <p class="headline">$headline</p>
+          <p class="intro">$intro</p>
           <div class="actions">
-            <a class="button button-gold" href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev">下载最新版（测试版）</a>
-            <a class="button button-outline" href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">下载稳定版</a>
+            <a class="button button-gold" href="$preview_url">$preview</a>
+            <a class="button button-outline" href="$stable_url">$stable</a>
           </div>
-          <p class="compatibility"><span>Android 8.0+</span> <span><span class="dot" aria-hidden="true">·</span>手机与平板</span> <span><span class="dot" aria-hidden="true">·</span>SMB 2 / 3</span></p>
+          <p class="compatibility"><span>Android 8.0+</span> <span><span class="dot" aria-hidden="true">·</span>$devices</span> <span><span class="dot" aria-hidden="true">·</span>SMB 2 / 3</span></p>
         </div>
         <figure class="hero-art">
-          <img src="media/cover.jpg" width="1084" height="887" fetchpriority="high" alt="三张层叠的山林摄影印相，中央一张是湖面与雪山">
+          <img src="${base}media/cover.jpg" width="1084" height="887" fetchpriority="high" alt="$art_alt">
         </figure>
       </div>
     </section>
 
     <section class="wrap workflow" id="workflow" aria-labelledby="workflow-title">
       <div class="section-heading">
-        <h2 id="workflow-title">照片可以照旧按目录放</h2>
-        <p>比如 NAS 里的旅行照片按年份和地点分了好几层。单找一张时按路径逐层进入，想回看整趟旅程时从画册根目录切换「遍历图片」。</p>
+        <h2 id="workflow-title">$workflow_title</h2>
+        <p>$workflow_intro</p>
       </div>
       <div class="workflow-layout">
         <div class="workflow-steps">
           <article>
-            <h3>打开一个画册</h3>
-            <p>授权后可浏览 Android 系统相册。在「自定义相册」顶栏点「＋」，可添加本地目录或 SMB 2/3 共享。</p>
+            <h3>$albums_title</h3>
+            <p>$albums_body</p>
           </article>
           <article>
-            <h3>逐级找图，或平铺整个画册</h3>
-            <p>列表显示可选的文件详情，缩略图适合找照片。按路径逐层打开时可浏览各类文件，切换「遍历图片」可把当前子树的照片一起看。</p>
+            <h3>$folders_title</h3>
+            <p>$folders_body</p>
           </article>
           <article>
-            <h3>接着上次的进度看</h3>
-            <p>可以单张翻页，也可以横向或纵向连续浏览。有阅读记录后，长按画册，从菜单选择「继续上次阅读」。</p>
+            <h3>$resume_title</h3>
+            <p>$resume_body</p>
           </article>
         </div>
-        <aside class="directory" aria-label="演示画册的文件夹结构">
+        <aside class="directory" aria-label="$demo_label">
           <div class="directory-header">
-            <span>演示画册</span>
+            <span>$demo_label</span>
             <strong lang="en">Earth Atlas /</strong>
           </div>
-          <ul class="directory-list">
-            <li><span lang="en">01 Lakes /</span></li>
-            <li><span lang="en">02 Dunes /</span></li>
-            <li>
-              <span lang="en">03 Mountains /</span>
-              <ul><li lang="en">Glaciers /</li></ul>
-            </li>
-            <li><span lang="en">04 From Orbit /</span></li>
+          <ul class="directory-list" lang="en">
+            <li><span>01 Lakes /</span></li>
+            <li><span>02 Dunes /</span></li>
+            <li><span>03 Mountains /</span><ul><li>Glaciers /</li></ul></li>
+            <li><span>04 From Orbit /</span></li>
           </ul>
-          <p class="directory-result"><strong>遍历图片</strong><span>4 个同层文件夹，1 个下级文件夹，共 9 张图</span></p>
+          <p class="directory-result"><strong>$demo_result_title</strong><span>$demo_result</span></p>
         </aside>
       </div>
     </section>
@@ -125,130 +106,37 @@
     <section class="screens" id="screenshots" aria-labelledby="screens-title">
       <div class="wrap">
         <div class="section-heading">
-          <h2 id="screens-title">跨文件夹看图</h2>
-          <p>用红米 K80 Pro 实拍的 <span lang="en">Earth Atlas</span> 画册有九张不同的 NASA 样片。按「名称」升序排列即可复现下面的翻页顺序。点任一截图可查看原图。</p>
+          <h2 id="screens-title">$screens_title</h2>
+          <p>$screens_intro</p>
         </div>
         <div class="screen-grid">
-          <figure>
-            <a class="phone" href="media/atlas-folders.webp">
-              <img src="media/atlas-folders.webp" width="1440" height="3200" loading="lazy" decoding="async" alt="Earth Atlas 的资源管理器，列出湖泊、沙丘、山脉和轨道观测四个同层文件夹">
-            </a>
-            <figcaption><strong>按文件夹浏览</strong><span>在资源管理器内逐层打开目录。</span></figcaption>
-          </figure>
-          <figure>
-            <a class="phone" href="media/atlas-traverse.webp">
-              <img src="media/atlas-traverse.webp" width="1440" height="3200" loading="lazy" decoding="async" alt="从 Earth Atlas 根目录遍历，九张不同的 NASA 图片按名称排列并显示各自的目录">
-            </a>
-            <figcaption><strong>从根目录遍历</strong><span>点返回按钮旁的叠图图标，汇总所有下级照片。</span></figcaption>
-          </figure>
-          <figure>
-            <a class="phone" href="media/atlas-subtree.webp">
-              <img src="media/atlas-subtree.webp" width="1440" height="3200" loading="lazy" decoding="async" alt="从 Mountains 遍历时，列表同时出现喜马拉雅与 Glaciers 目录里的两张冰川照片">
-            </a>
-            <figcaption><strong>在子文件夹内遍历</strong><span>先打开 <span lang="en">03 Mountains</span>，再点叠图。范围只包含该目录和它的下级。</span></figcaption>
-          </figure>
+$main_figures
         </div>
-        <div class="reading-paths">
-          <article class="reading-path" aria-labelledby="sibling-title">
-            <div>
-              <h3 id="sibling-title">同层的不同文件夹</h3>
-              <p>在根目录遍历中打开贝加尔湖，翻到下一张就会进入同一层的沙丘目录。</p>
-            </div>
-            <div class="screen-pair">
-              <figure>
-                <a class="phone" href="media/atlas-sibling-lake.webp">
-                  <img src="media/atlas-sibling-lake.webp" width="1440" height="3200" loading="lazy" decoding="async" alt="翻页前，查看器显示 01 Lakes 里的贝加尔湖">
-                </a>
-                <figcaption><strong lang="en">01 Lakes</strong><span>贝加尔湖</span></figcaption>
-              </figure>
-              <figure>
-                <a class="phone" href="media/atlas-sibling-dunes.webp">
-                  <img src="media/atlas-sibling-dunes.webp" width="1440" height="3200" loading="lazy" decoding="async" alt="翻页后，查看器显示同层 02 Dunes 里的纳米布沙丘">
-                </a>
-                <figcaption><strong lang="en">02 Dunes</strong><span>纳米布沙丘</span></figcaption>
-              </figure>
-            </div>
-          </article>
-          <article class="reading-path" aria-labelledby="depth-title">
-            <div>
-              <h3 id="depth-title">不同层的文件夹</h3>
-              <p>在山脉目录的遍历中打开喜马拉雅，再翻一张进入下一级冰川目录。底部路径会随之变化。</p>
-            </div>
-            <div class="screen-pair">
-              <figure>
-                <a class="phone" href="media/atlas-depth-mountains.webp">
-                  <img src="media/atlas-depth-mountains.webp" width="1440" height="3200" loading="lazy" decoding="async" alt="翻页前，查看器显示 03 Mountains 里的喜马拉雅">
-                </a>
-                <figcaption><strong lang="en">03 Mountains</strong><span>喜马拉雅</span></figcaption>
-              </figure>
-              <figure>
-                <a class="phone" href="media/atlas-depth-glacier.webp">
-                  <img src="media/atlas-depth-glacier.webp" width="1440" height="3200" loading="lazy" decoding="async" alt="翻页后，查看器显示 03 Mountains 下一级 Glaciers 里的马拉斯皮纳冰川">
-                </a>
-                <figcaption><strong lang="en">03 Mountains / Glaciers</strong><span>马拉斯皮纳冰川</span></figcaption>
-              </figure>
-            </div>
-          </article>
-        </div>
-        <p class="credits"><a href="https://github.com/HuaHua-Technophile/PicBranch/blob/main/docs/demo-album.md">查看完整样片目录与 NASA 原图出处</a></p>
-        <details class="screen-index">
-          <summary>更多界面截图</summary>
-          <p class="credits"><a href="media/home.webp">画册首页</a> · <a href="media/home-list-system.webp">系统相册列表</a> · <a href="media/home-list-custom.webp">自定义相册列表</a> · <a href="media/home-list-fields.webp">字段排序设置</a> · <a href="media/thumbnail-options-home.webp">相册首页显示示例</a> · <a href="media/display-density.webp">三档密度对比</a></p>
-          <p class="credits"><a href="media/explorer-folder.webp">子目录路径</a> · <a href="media/search-explorer.webp">文件搜索</a> · <a href="media/explorer-details.webp">文件详情</a> · <a href="media/thumbnail-spacing.webp">四档间距对比</a> · <a href="media/explorer-settings.webp">缩略图文字预览</a> · <a href="media/explorer-portrait.webp">2:3 缩略图</a> · <a href="media/video.webp">倍速播放</a> · <a href="media/video-retry.webp">视频故障重试</a></p>
-          <p class="credits"><a href="media/settings-appearance.webp">标准间距</a> · <a href="media/settings-appearance-narrow.webp">狭窄间距</a> · <a href="media/settings-interface-profiles.webp">全局间距与字号</a> · <a href="media/settings.webp">相册及二级资源管理器设置</a> · <a href="media/settings-reset.webp">恢复应用默认值</a> · <a href="media/reader-settings.webp">阅读与导航</a> · <a href="media/render-settings.webp">渲染设置</a> · <a href="media/render-custom-color.webp">自定义颜色</a> · <a href="media/image-adjustments.webp">图像调整</a></p>
-          <p class="credits"><a href="media/explorer-font-presets.webp">列表密度预览</a> · <a href="media/settings-zoom.webp">默认缩放图示</a> · <a href="media/settings-reader-flow.webp">阅读排版图示</a> · <a href="media/reader-tap-zones.webp">阅读触控分区</a></p>
-          <p class="credits"><a href="media/home-edge-to-edge.webp">首页无边距</a> · <a href="media/explorer-floating.webp">资源管理器浮层</a> · <a href="media/floating-search.webp">浮层搜索</a> · <a href="media/search-settings.webp">定位设置子项</a> · <a href="media/gallery-floating.webp">看图索引浮层</a></p>
-          <p class="credits"><a href="media/explorer-scope-search.webp">搜索时切换遍历范围</a> · <a href="media/search-settings-render.webp">搜索直选滤镜和采样</a> · <a href="media/reader-editors.webp">阅读设置编辑行</a></p>
-          <p class="credits"><a href="media/home-font-presets.webp">首页列表设置</a> · <a href="media/explorer-field-order.webp">字段排序与实时示意</a> · <a href="media/history-date-picker.webp">两位年份的日期范围</a></p>
-          <p class="credits"><a href="media/settings-short-window.webp">矮窗口的设置预览</a> · <a href="media/settings-short-scroll.webp">向下滚动到编辑项</a></p>
-          <p class="credits"><a href="media/home-fill-options.webp">封面留白默认自动取色</a> · <a href="media/home-transparent-fill.webp">封面留白透出自定义背景</a></p>
-        </details>
+        <p class="credits"><a href="${repository}/blob/main/docs/demo-album.md" hreflang="zh-Hans">$demo_credits</a></p>
       </div>
     </section>
 
     <section class="wrap reader" id="reader" aria-labelledby="reader-title">
       <div class="section-heading">
-        <h2 id="reader-title">翻页、留白与显示选项</h2>
-        <p>点击「工具」唤出浮层，再用顶栏箭头收起。胶片带、进度条可各自打开，图片读取失败时可在画面中央重试。</p>
+        <h2 id="reader-title">$reader_title</h2>
+        <p>$reader_intro</p>
       </div>
       <dl class="reader-details">
-        <div><dt>连续浏览</dt><dd>除了单张分页，还可左右横看或上下纵看。想随手翻翻，也能随机看图或播放幻灯片。</dd></div>
-        <div><dt>画面大小与留白</dt><dd>双指缩放，或调节背景、留白和缩放比例。照片方向可按 EXIF 信息显示。</dd></div>
-        <div><dt>宽色域与 Ultra HDR</dt><dd>实际显示效果取决于图片和设备，夜间看图也可以切换到纯黑主题。</dd></div>
+        <div><dt>$reader_layout_title</dt><dd>$reader_layout_body</dd></div>
+        <div><dt>$reader_controls_title</dt><dd>$reader_controls_body</dd></div>
+        <div><dt>$reader_image_title</dt><dd>$reader_image_body</dd></div>
       </dl>
-      <p class="credits"><a href="media/atlas-viewer-controls.webp">查看器工具实拍</a> · <a href="media/reader-retry.webp">看图失败重试实拍</a></p>
-      <a class="text-link" href="https://github.com/HuaHua-Technophile/PicBranch/blob/main/docs/usage.md">查看当前使用指南 <span aria-hidden="true">↗</span></a>
     </section>
 
-    <section class="languages" id="languages" aria-labelledby="languages-title">
+    <section class="languages" id="languages" aria-labelledby="language-title">
       <div class="wrap languages-layout">
         <div class="section-heading">
-          <h2 id="languages-title">应用语言</h2>
-          <p>打开「设置」，在顶部「应用语言」点选一种语言，或选择「跟随系统」。界面、提示和应用内错误信息会随之更新。点下方的语言名称可查看实拍。</p>
-          <ul class="language-list" aria-label="七种界面语言的实拍截图">
-            <li lang="zh-Hans"><a href="media/language-zh.webp">简体中文</a></li>
-            <li lang="en"><a href="media/language-en.webp">English</a></li>
-            <li lang="es"><a href="media/language-es.webp">Español</a></li>
-            <li lang="pt"><a href="media/language-pt.webp">Português</a></li>
-            <li lang="fr"><a href="media/language-fr.webp">Français</a></li>
-            <li lang="ja"><a href="media/language-ja.webp">日本語</a></li>
-            <li lang="ru"><a href="media/language-ru.webp">Русский</a></li>
-          </ul>
-          <p>在 Android 13 及以上，也可打开系统设置中的图枝应用详情，点「语言」。</p>
+          <h2 id="language-title">$language_title</h2>
+          <p>$language_intro</p>
+          <p><a class="text-link" href="$readme_url" hreflang="$lang">$readme_link</a></p>
         </div>
         <div class="screen-pair">
-          <figure>
-            <a class="phone" href="media/language-en.webp">
-              <img src="media/language-en.webp" width="1440" height="3200" loading="lazy" decoding="async" alt="红米 K80 Pro 实拍，图枝的应用语言设置已切换为英语">
-            </a>
-            <figcaption><strong lang="en">English</strong></figcaption>
-          </figure>
-          <figure>
-            <a class="phone" href="media/language-ja.webp">
-              <img src="media/language-ja.webp" width="1440" height="3200" loading="lazy" decoding="async" alt="红米 K80 Pro 实拍，图枝的应用语言设置已切换为日语">
-            </a>
-            <figcaption><strong lang="ja">日本語</strong></figcaption>
-          </figure>
+$settings_figures
         </div>
       </div>
     </section>
@@ -256,34 +144,30 @@
     <section class="download" id="download" aria-labelledby="download-title">
       <div class="wrap download-layout">
         <div>
-          <p class="platform">Android 8.0 或更高版本</p>
-          <h2 id="download-title">下载 PicBranch</h2>
-          <p>滚动测试版随主分支构建更新，安装后显示为「图枝测试版」，可与稳定版同时使用。安装后可授权系统相册，或在首页添加本地文件夹和 NAS 共享。</p>
+          <h2 id="download-title">$download_title</h2>
+          <p>$download_intro</p>
           <div class="actions">
-            <a class="button button-gold" href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev">下载最新版（测试版）</a>
-            <a class="button button-outline" href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">下载稳定版</a>
+            <a class="button button-gold" href="$preview_url">$preview</a>
+            <a class="button button-outline" href="$stable_url">$stable</a>
           </div>
           <section class="development" id="development" aria-labelledby="development-title">
-            <h3 id="development-title">安装包校验</h3>
-            <p>两个发布页均提供 APK 和对应的 SHA-256 文件。请将下载的 APK 与同名校验文件比对。</p>
-            <div class="actions">
-              <a class="text-link" href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.9">2.9 中英双语更新日志</a>
-              <a class="text-link" href="https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain">查看构建记录</a>
-            </div>
+            <h3 id="development-title">$verify_title</h3>
+            <p>$verify_body</p>
+            <a class="text-link" href="$stable_url">$release_notes</a>
           </section>
         </div>
         <div class="faq">
           <details>
-            <summary>旧版能直接覆盖安装吗？</summary>
-            <p>签名一致时才可覆盖安装。如果 Android 提示签名冲突，请先确认如何保留已有设置和阅读记录，再决定是否安装。</p>
+            <summary>$install_question</summary>
+            <p>$install_answer</p>
           </details>
           <details>
-            <summary>为什么没在首页看到系统相册？</summary>
-            <p>未授权时，点系统相册页中央的「允许读取系统相册」。Android 14 及以上可以只授权选中的照片。也可以从首页添加一个独立的本地文件夹或 SMB 共享。<a href="media/system-album-permission.webp">查看授权入口</a></p>
+            <summary>$permissions_question</summary>
+            <p>$permissions_answer</p>
           </details>
           <details>
-            <summary>删除图片会删除原文件吗？</summary>
-            <p>会。确认操作且来源允许删除时，「删除这张图片」会删除原文件。操作前请核对文件名、来源和对应的权限。</p>
+            <summary>$delete_question</summary>
+            <p>$delete_answer</p>
           </details>
         </div>
       </div>
@@ -293,14 +177,14 @@
   <footer class="footer">
     <div class="wrap footer-content">
       <a class="brand" href="./">
-        <img src="media/icon.png" width="36" height="36" alt="">
-        <span>图枝 <span lang="en">PicBranch</span></span>
+        <img src="${base}media/icon.png" width="36" height="36" alt="">
+        $brand
       </a>
-      <nav aria-label="更多项目链接">
-        <a href="https://github.com/HuaHua-Technophile/PicBranch">源码</a>
-        <a href="https://github.com/HuaHua-Technophile/PicBranch/releases">版本记录</a>
-        <a href="https://github.com/HuaHua-Technophile/PicBranch/issues">反馈问题</a>
-        <a href="https://github.com/HuaHua-Technophile/PicBranch/blob/main/README.en.md" lang="en">English</a>
+      <nav aria-label="$footer_navigation">
+        <a href="$repository">$source</a>
+        <a href="${repository}/releases">$versions</a>
+        <a href="${repository}/issues">$feedback</a>
+        <a href="$readme_url" hreflang="$lang">$readme_link</a>
       </nav>
     </div>
   </footer>
