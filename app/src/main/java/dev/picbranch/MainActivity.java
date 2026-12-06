@@ -236,7 +236,10 @@ public final class MainActivity extends BranchActivity {
     }
 
     @Override protected void onResume() {
-        super.onResume();shelf.resume();navigation.reveal();
+        super.onResume();
+        shelf.resume();
+        navigation.refreshLabels();
+        navigation.reveal();
         if(tab==HomeNavigation.HISTORY)history.reload();
     }
     @Override protected void onPause() { shelf.pause(); super.onPause(); }

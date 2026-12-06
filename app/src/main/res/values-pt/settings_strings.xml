@@ -51,6 +51,7 @@
     <string name="pb_settings_alias_home">início álbum álbuns galeria Exibição da tela inicial Vista da tela inicial</string>
     <string name="pb_settings_alias_home_background">fundo do início</string>
     <string name="pb_settings_alias_home_font_size">início álbum galeria tamanho da fonte lista miniaturas</string>
+    <string name="pb_settings_alias_home_navigation_labels">legendas da navegação texto das abas somente ícones ocultar rótulos</string>
     <string name="pb_settings_alias_hue">Matiz</string>
     <string name="pb_settings_alias_image_count">Mostrar contagem de imagens, contagem de fotos, número de imagens</string>
     <string name="pb_settings_alias_include_videos">Incluir vídeos em arquivos e vídeos de mixagem de navegação recursiva</string>
@@ -194,6 +195,7 @@
     <string name="pb_settings_hidden">Oculto</string>
     <string name="pb_settings_home">Página inicial</string>
     <string name="pb_settings_home_display">Álbuns do sistema / Álbuns personalizados</string>
+    <string name="pb_settings_home_navigation_labels">Mostrar texto na barra inferior</string>
     <string name="pb_settings_home_view">Visualização de álbuns</string>
     <string name="pb_settings_hue">Matiz</string>
     <string name="pb_settings_image_adjustments">Ajustes de imagem</string>

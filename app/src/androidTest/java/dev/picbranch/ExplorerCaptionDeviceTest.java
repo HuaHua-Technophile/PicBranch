@@ -160,6 +160,21 @@ public final class ExplorerCaptionDeviceTest {
         });
     }
 
+    @Test public void photoTitleAndMetadataUseATightTextShadow() throws Exception {
+        onMain(context -> {
+            ExplorerCaption caption = new ExplorerCaption(context, false, TITLE_SP, DETAIL_SP);
+            bind(caption, List.of(Field.SIZE, Field.NAME), FILE, Map.of(Field.SIZE, Label.plain(SIZE)));
+            caption.setTone(true, true);
+            visibleLinesAt(caption, widthFor(context, FILE));
+
+            float density = context.getResources().getDisplayMetrics().density;
+            for(TextView label : List.of((TextView)caption.getChildAt(0), findTitle(caption))){
+                float radius = label.getShadowRadius() / density;
+                assertTrue("Photo text retains a narrow shadow", radius > 0f && radius <= 1.5f);
+            }
+        });
+    }
+
     private static void onMain(Consumer<Context> test) throws Exception {
         var instrumentation = InstrumentationRegistry.getInstrumentation();
         FutureTask<Void> check = new FutureTask<>(() -> {

@@ -33,6 +33,7 @@ public final class ExplorerDisplayTest {
         try{
             Prefs prefs=new Prefs(isolated);
             prefs.setHome("directories");prefs.setExplorerGrid("list");prefs.setHomeColumns(4);
+            prefs.setHomeNavigationLabels(false);
             ExplorerDisplay explorer=new ExplorerDisplay(isolated);
             explorer.save(Set.of(),18,11,true);
             AlbumPresentation album=new AlbumPresentation(isolated);
@@ -49,6 +50,7 @@ public final class ExplorerDisplayTest {
 
             assertEquals("albums",prefs.home());assertEquals("grid",prefs.explorerGrid());
             assertEquals(2,prefs.homeColumns());assertFalse(explorer.includeVideos());
+            assertTrue(prefs.homeNavigationLabels());
             assertEquals(ExplorerDisplay.DEFAULT_FIELDS,explorer.fields());
             assertEquals(BrowseOrder.TAKEN,album.shelfOrder(true).field());
             assertEquals(BrowseOrder.TAKEN,album.shelfOrder(false).field());

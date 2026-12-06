@@ -16,7 +16,7 @@
 <p align="center">
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>Download the latest preview</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">Download the stable release</a><br>
   <a href="#browse-across-folders">Browse across folders</a> · <a href="#device-preview">Device screenshots</a> · <a href="#app-language">App language</a> · <a href="#browsing-settings">Browsing and settings</a> · <a href="#install-or-build">Install or build</a><br>
-  <a href="https://huahua-technophile.github.io/PicBranch/en/">Project site</a> · <a href="docs/release-2.9.2.md">2.9.2 release notes</a>
+  <a href="https://huahua-technophile.github.io/PicBranch/en/">Project site</a> · <a href="docs/release-2.9.3.md">2.9.3 release notes</a>
 </p>
 
 **An Android photo viewer for nested folders, local albums, and SMB shares.** Browse by folder or page through photos from a folder and its descendants in one view. Pick up where you left off in the same album.
@@ -161,7 +161,7 @@ Open the [system albums](docs/media/system.webp), [custom albums](docs/media/hom
 
 ## 📦 Install or build <a name="install-and-verify"></a>
 
-- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. On Windows, use `Get-FileHash -Algorithm SHA256 .\PicBranch-2.9.2.apk`. Stable 2.9.2 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.9.2 release notes](docs/release-2.9.2.md)
+- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. On Windows, use `Get-FileHash -Algorithm SHA256 .\PicBranch-2.9.3.apk`. Stable 2.9.3 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.9.3 release notes](docs/release-2.9.3.md)
 - **Build the current source.** Use JDK 17, Android SDK Platform 35, and Build Tools 35.0.0. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')` on Windows.
 
 <a name="try-the-development-build"></a>

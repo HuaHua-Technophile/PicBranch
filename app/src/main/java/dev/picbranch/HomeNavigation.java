@@ -6,6 +6,7 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Paint;
 import android.graphics.drawable.GradientDrawable;
@@ -33,6 +34,10 @@ final class HomeNavigation extends GlassPane {
     private final DockItem[] items=new DockItem[LABELS.length];
     private final View selection;
     private final LinearLayout row;
+    private final Prefs prefs;
+    private final SharedPreferences.OnSharedPreferenceChangeListener labelsChanged=(store,key)->{
+        if(key==null || Prefs.HOME_NAVIGATION_LABELS.equals(key))refreshLabels();
+    };
     private final UiSpacing spacing;
     private final int selectionInset;
     private int selectedIndex=-1;
@@ -42,6 +47,7 @@ final class HomeNavigation extends GlassPane {
 
     HomeNavigation(MainActivity host){
         super(host,18,Layer.DOCK,false);
+        prefs=new Prefs(host);
         spacing=UiSpacing.get(host);
         selectionInset=space(2);
         setPadding(space(5),space(4),space(5),space(4));
@@ -76,6 +82,16 @@ final class HomeNavigation extends GlassPane {
             items[i]=new DockItem(host,i,actions[i]);
             row.addView(items[i],new LayoutParams(0,-2,1));
         }
+        refreshLabels();
+    }
+    void refreshLabels(){
+        boolean visible=prefs.homeNavigationLabels();
+        for(DockItem item:items)item.showLabel(visible);
+    }
+    @Override protected void onAttachedToWindow(){
+        super.onAttachedToWindow();
+        prefs.listen(labelsChanged);
+        refreshLabels();
     }
     @Override protected void onMeasure(int widthSpec,int heightSpec){
         int mode=MeasureSpec.getMode(widthSpec);
@@ -102,8 +118,10 @@ final class HomeNavigation extends GlassPane {
     @Override protected void onLayout(boolean changed,int l,int t,int r,int b){
         super.onLayout(changed,l,t,r,b);
         if(changed || selection.getVisibility()!=VISIBLE)positionSelection(false);
+        if(changed && !shown && visibilityMotion==null)setTranslationY(hiddenOffset());
     }
     @Override protected void onDetachedFromWindow(){
+        prefs.unlisten(labelsChanged);
         positionSelection(false);
         cancelVisibilityMotion();
         settleVisibility();
@@ -329,6 +347,11 @@ final class HomeNavigation extends GlassPane {
             setEnabled(interactive);
             setClickable(interactive);
             setFocusable(interactive);
+        }
+        void showLabel(boolean visible){
+            label.setVisibility(visible?VISIBLE:GONE);
+            // The underlined text is otherwise the keyboard-focus indicator.
+            setDefaultFocusHighlightEnabled(!visible);
         }
         @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info){
             super.onInitializeAccessibilityNodeInfo(info);

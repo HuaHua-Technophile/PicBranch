@@ -51,6 +51,7 @@
     <string name="pb_settings_alias_home">главная альбом альбомы галерея Отображение главного экрана Вид главного экрана</string>
     <string name="pb_settings_alias_home_background">фон главного экрана</string>
     <string name="pb_settings_alias_home_font_size">главная альбомы галерея размер шрифта список миниатюры</string>
+    <string name="pb_settings_alias_home_navigation_labels">текст вкладок подписи навигации только значки скрыть подписи</string>
     <string name="pb_settings_alias_hue">Оттенок оттенка</string>
     <string name="pb_settings_alias_image_count">Показать количество изображений Количество фотографий Количество изображений</string>
     <string name="pb_settings_alias_include_videos">Включайте видео в рекурсивный просмотр микс-файлов и видео.</string>
@@ -194,6 +195,7 @@
     <string name="pb_settings_hidden">Скрытый</string>
     <string name="pb_settings_home">Главная</string>
     <string name="pb_settings_home_display">Системные альбомы / Пользовательские альбомы</string>
+    <string name="pb_settings_home_navigation_labels">Показывать подписи на нижней панели</string>
     <string name="pb_settings_home_view">Вид альбомов</string>
     <string name="pb_settings_hue">Хюэ</string>
     <string name="pb_settings_image_adjustments">Коррекция изображения</string>

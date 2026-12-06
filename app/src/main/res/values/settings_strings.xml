@@ -51,6 +51,7 @@
     <string name="pb_settings_alias_home">Home albums gallery Home display Home view System albums Custom albums</string>
     <string name="pb_settings_alias_home_background">Home background</string>
     <string name="pb_settings_alias_home_font_size">Home font size album font size gallery font list thumbnails</string>
+    <string name="pb_settings_alias_home_navigation_labels">bottom bar text dock labels tab names icon only hide navigation text</string>
     <string name="pb_settings_alias_hue">Hue tint</string>
     <string name="pb_settings_alias_image_count">Show image count photo count number of images</string>
     <string name="pb_settings_alias_include_videos">Include videos in recursive browsing mix files and videos</string>
@@ -194,6 +195,7 @@
     <string name="pb_settings_hidden">Hidden</string>
     <string name="pb_settings_home">Home</string>
     <string name="pb_settings_home_display">System albums / Custom albums</string>
+    <string name="pb_settings_home_navigation_labels">Show bottom navigation labels</string>
     <string name="pb_settings_home_view">Album view</string>
     <string name="pb_settings_hue">Hue</string>
     <string name="pb_settings_image_adjustments">Image adjustments</string>

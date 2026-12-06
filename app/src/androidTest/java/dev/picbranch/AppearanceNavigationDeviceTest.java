@@ -17,8 +17,12 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.EditText;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.RadioButton;
+import android.widget.Switch;
 import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
@@ -231,6 +235,162 @@ public final class AppearanceNavigationDeviceTest {
         indicator.getLocationInWindow(marker);target.getLocationInWindow(item);
         float markerCenter=marker[0]+indicator.getWidth()*indicator.getScaleX()/2f;
         return Math.abs(markerCenter-item[0]-target.getWidth()/2f)<2;
+    }
+
+    @Test public void dockLabelsUpdateImmediatelyFromSettingsAndSettingsSearch() throws Exception {
+        Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        SharedPreferences store=app.getSharedPreferences("display-preferences",Context.MODE_PRIVATE);
+        Boolean previous=storedDockLabelChoice(store);
+        DeviceUi.foreground();
+        assertTrue(store.edit().remove(Prefs.HOME_NAVIGATION_LABELS).commit());
+        try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(intent(app,MainActivity.class))){
+            String settings=AppLanguage.text(R.string.pb_home_settings);
+            await(screen,"底栏位于默认选中栏目",a->indicatorCentered(dock(a),AppLanguage.text(R.string.pb_home_system)));
+            View[] originalDock={null};
+            Switch[] originalSwitch={null};
+            screen.onActivity(a->{
+                assertTrue(new Prefs(a).homeNavigationLabels());
+                checkDockLabels(a,true,AppLanguage.text(R.string.pb_home_system));
+                originalDock[0]=dock(a);
+                assertTrue(description(dock(a),settings).performClick());
+                Switch toggle=dockLabelsSwitch(a);
+                originalSwitch[0]=toggle;
+                assertTrue(toggle.isChecked());
+                toggle.performClick();
+                assertFalse(toggle.isChecked());
+                assertFalse(new Prefs(a).homeNavigationLabels());
+                assertEquals(View.GONE,dockItemLabel(dock(a),settings).getVisibility());
+            });
+            await(screen,"隐藏文字后保留选中背景",a->dockSelectionSettled(a,settings));
+            screen.onActivity(a->{
+                assertSame(originalDock[0],dock(a));
+                checkDockLabels(a,false,settings);
+                assertTrue(description(frame(a).header,AppLanguage.text(R.string.pb_action_search)).performClick());
+                EditText editor=a.findViewById(R.id.pb_search_input);
+                // A localized alias, rather than the switch title, exercises normal settings search.
+                editor.setText(AppLanguage.text(R.string.pb_settings_alias_home_navigation_labels).split(" ")[0]);
+            });
+            await(screen,"搜索结果直接提供同一个开关",a->{
+                Switch toggle=dockLabelsSwitch(a);
+                return toggle!=null && toggle.isShown() && toggle.getContentDescription()!=null;
+            });
+            screen.onActivity(a->{
+                assertSame(originalDock[0],dock(a));
+                Switch result=dockLabelsSwitch(a);
+                assertSame(originalSwitch[0],result);
+                assertFalse(result.isChecked());
+                result.performClick();
+                assertTrue(result.isChecked());
+                assertTrue(new Prefs(a).homeNavigationLabels());
+                assertEquals(View.VISIBLE,dockItemLabel(dock(a),settings).getVisibility());
+                a.onBackPressed();
+                assertSame(originalSwitch[0],dockLabelsSwitch(a));
+                assertTrue(dockLabelsSwitch(a).isChecked());
+            });
+            await(screen,"恢复文字后保持底栏选择",a->dockSelectionSettled(a,settings));
+            screen.onActivity(a->checkDockLabels(a,true,settings));
+        }finally{
+            restoreDockLabelChoice(store,previous);
+        }
+    }
+
+    @Test public void readerSettingsEntrySharesTheDockLabelChoiceAfterRecreation() throws Exception {
+        Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        SharedPreferences store=app.getSharedPreferences("display-preferences",Context.MODE_PRIVATE);
+        Boolean previous=storedDockLabelChoice(store);
+        DeviceUi.foreground();
+        new Prefs(app).setHomeNavigationLabels(true);
+        try{
+            // This is the full-screen SettingsActivity opened by the reading menu.
+            try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(intent(app,SettingsActivity.class))){
+                screen.onActivity(a->{
+                    Switch toggle=dockLabelsSwitch(a);
+                    assertTrue(toggle.isChecked());
+                    toggle.performClick();
+                    assertFalse(toggle.isChecked());
+                    assertFalse(new Prefs(a).homeNavigationLabels());
+                });
+                screen.recreate();
+                screen.onActivity(a->assertFalse(dockLabelsSwitch(a).isChecked()));
+            }
+            try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(intent(app,MainActivity.class))){
+                String system=AppLanguage.text(R.string.pb_home_system);
+                await(screen,"从看图设置保存的选项在首页生效",a->dockSelectionSettled(a,system)
+                        && dockItemLabel(dock(a),system).getVisibility()==View.GONE);
+                screen.onActivity(a->checkDockLabels(a,false,system));
+            }
+        }finally{
+            restoreDockLabelChoice(store,previous);
+        }
+    }
+
+    private static void checkDockLabels(MainActivity activity,boolean labelsVisible,String current){
+        View dock=dock(activity);
+        int target=Math.round(48*activity.getResources().getDisplayMetrics().density);
+        for(int resource:new int[]{R.string.pb_home_system,R.string.pb_home_custom,
+                R.string.pb_home_history,R.string.pb_home_settings}){
+            String name=AppLanguage.text(resource);
+            ViewGroup item=(ViewGroup)description(dock,name);
+            assertNotNull(name,item);
+            assertTrue(name,item.isShown() && item.isClickable() && item.isFocusable());
+            assertTrue("Minimum touch target for "+name,item.getWidth()>=target && item.getHeight()>=target);
+            boolean selected=name.equals(current);
+            AccessibilityNodeInfo accessibility=item.createAccessibilityNodeInfo();
+            assertEquals(name,accessibility.getContentDescription());
+            assertEquals(name,selected,accessibility.isSelected());
+            assertEquals(name,selected,item.isSelected());
+            ImageView icon=dockIcon(dock,name);
+            assertTrue(name,icon.isShown());
+            assertEquals(name,activity.ink(selected?R.color.pb_accent:R.color.pb_text),
+                    icon.getImageTintList().getDefaultColor());
+            TextView caption=dockItemLabel(dock,name);
+            assertEquals(name,labelsVisible?View.VISIBLE:View.GONE,caption.getVisibility());
+            assertEquals(name,caption.getText().toString());
+            if(!labelsVisible){
+                assertEquals(name,item.getWidth(),icon.getLeft()+icon.getRight(),2);
+                assertEquals(name,item.getHeight(),icon.getTop()+icon.getBottom(),2);
+                assertTrue("Keyboard focus stays visible for "+name,item.getDefaultFocusHighlightEnabled());
+            }
+        }
+    }
+
+    private static boolean dockSelectionSettled(MainActivity activity,String current){
+        View navigation=dock(activity);
+        if(navigation==null || navigation.isLayoutRequested() || !indicatorCentered(navigation,current))return false;
+        for(int resource:new int[]{R.string.pb_home_system,R.string.pb_home_custom,
+                R.string.pb_home_history,R.string.pb_home_settings}){
+            String name=AppLanguage.text(resource);
+            ImageView icon=dockIcon(navigation,name);
+            int tint=activity.ink(name.equals(current)?R.color.pb_accent:R.color.pb_text);
+            if(icon.getTranslationY()!=0 || icon.getScaleX()!=1
+                    || icon.getImageTintList().getDefaultColor()!=tint)return false;
+        }
+        return true;
+    }
+
+    private static Switch dockLabelsSwitch(Activity activity){
+        String title=AppLanguage.text(R.string.pb_settings_home_navigation_labels);
+        return (Switch)find(activity.getWindow().getDecorView(),
+                view->view instanceof Switch toggle && title.contentEquals(toggle.getText()));
+    }
+
+    private static ImageView dockIcon(View dock,String name){
+        return (ImageView)((ViewGroup)description(dock,name)).getChildAt(0);
+    }
+
+    private static TextView dockItemLabel(View dock,String name){
+        return (TextView)((ViewGroup)description(dock,name)).getChildAt(1);
+    }
+
+    private static Boolean storedDockLabelChoice(SharedPreferences store){
+        return store.contains(Prefs.HOME_NAVIGATION_LABELS)?store.getBoolean(Prefs.HOME_NAVIGATION_LABELS,true):null;
+    }
+
+    private static void restoreDockLabelChoice(SharedPreferences store,Boolean previous){
+        SharedPreferences.Editor editor=store.edit();
+        if(previous==null)editor.remove(Prefs.HOME_NAVIGATION_LABELS);
+        else editor.putBoolean(Prefs.HOME_NAVIGATION_LABELS,previous);
+        assertTrue(editor.commit());
     }
     private static void assertEntryAnimation(View page){
         if(ValueAnimator.areAnimatorsEnabled()){

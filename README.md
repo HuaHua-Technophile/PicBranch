@@ -16,7 +16,7 @@
 <p align="center">
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>下载最新版（测试版）</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">下载稳定版</a><br>
   <a href="#跨文件夹看图">跨文件夹看图</a> · <a href="#android-实机截图">实机截图</a> · <a href="#应用语言">应用语言</a> · <a href="#浏览与设置参考">浏览与设置参考</a> · <a href="#安装与校验">安装与校验</a><br>
-  <a href="https://huahua-technophile.github.io/PicBranch/">项目主页</a> · <a href="docs/release-2.9.2.md">2.9.2 更新日志</a>
+  <a href="https://huahua-technophile.github.io/PicBranch/">项目主页</a> · <a href="docs/release-2.9.3.md">2.9.3 更新日志</a>
 </p>
 
 **图枝是一款 Android 图片浏览器。** 从手机文件夹或 NAS 的 SMB 共享打开照片，既可按文件夹逐层找图，也可把当前目录及其子目录连起来翻看。浏览系统相册时也可继续上次阅读。
@@ -164,13 +164,13 @@
 
 ## 📦 安装与校验
 
-需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.9.2 的文件名，校验测试版时请换成下载的 APK 文件名。
+需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.9.3 的文件名，校验测试版时请换成下载的 APK 文件名。
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.9.2.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.9.3.apk
 ~~~
 
-稳定版 2.9.2 沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.9.2 更新说明](docs/release-2.9.2.md) · [样片目录与出处](docs/demo-album.md)
+稳定版 2.9.3 沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.9.3 更新说明](docs/release-2.9.3.md) · [样片目录与出处](docs/demo-album.md)
 
 > 「删除这张图片」删除来源中的原文件。系统相册在 Android 11 及以上由系统确认一次。本地文件夹或 SMB 由图枝确认一次。操作前请核对文件名和所在目录。
 

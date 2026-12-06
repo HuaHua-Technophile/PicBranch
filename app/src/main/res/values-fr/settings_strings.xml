@@ -51,6 +51,7 @@
     <string name="pb_settings_alias_home">accueil album albums galerie Affichage de l’accueil Vue d’accueil</string>
     <string name="pb_settings_alias_home_background">fond de l’accueil</string>
     <string name="pb_settings_alias_home_font_size">accueil album galerie taille de police liste vignettes</string>
+    <string name="pb_settings_alias_home_navigation_labels">libellés de navigation texte des onglets icônes seules masquer le texte</string>
     <string name="pb_settings_alias_hue">Teinte de teinte</string>
     <string name="pb_settings_alias_image_count">Afficher le nombre d\'images Nombre de photos Nombre d\'images</string>
     <string name="pb_settings_alias_include_videos">Inclure des vidéos dans les fichiers et vidéos de mélange de navigation récursive</string>
@@ -194,6 +195,7 @@
     <string name="pb_settings_hidden">Caché</string>
     <string name="pb_settings_home">Accueil</string>
     <string name="pb_settings_home_display">Albums système / Albums personnalisés</string>
+    <string name="pb_settings_home_navigation_labels">Afficher le texte de la barre inférieure</string>
     <string name="pb_settings_home_view">Vue des albums</string>
     <string name="pb_settings_hue">Teinte</string>
     <string name="pb_settings_image_adjustments">Réglages de l’image</string>

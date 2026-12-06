@@ -48,6 +48,7 @@ public final class Prefs {
         }
     }
 
+    static final String HOME_NAVIGATION_LABELS="homeNavigationLabels";
     private final SharedPreferences settings, rotations;
     private int lastHue = Integer.MIN_VALUE, lastBrightness;
     private boolean lastNegative, lastMonochrome;
@@ -63,6 +64,10 @@ public final class Prefs {
     void unlisten(SharedPreferences.OnSharedPreferenceChangeListener listener){settings.unregisterOnSharedPreferenceChangeListener(listener);}
 
     public String home() { return option("home",HOME); }
+    boolean homeNavigationLabels(){return settings.getBoolean(HOME_NAVIGATION_LABELS,true);}
+    void setHomeNavigationLabels(boolean shown){
+        if(homeNavigationLabels()!=shown)settings.edit().putBoolean(HOME_NAVIGATION_LABELS,shown).apply();
+    }
     boolean groupHistoryByAlbum(){return settings.getBoolean("groupHistoryByAlbum",false);}
     void setGroupHistoryByAlbum(boolean grouped){settings.edit().putBoolean("groupHistoryByAlbum",grouped).apply();}
     public String grid() { return option("grid",GRID); }

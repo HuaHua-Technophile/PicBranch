@@ -51,6 +51,7 @@
     <string name="pb_settings_alias_home">ホーム アルバム ギャラリー ホームの表示設定 ホームの表示形式 システムアルバム カスタムアルバム</string>
     <string name="pb_settings_alias_home_background">ホーム背景</string>
     <string name="pb_settings_alias_home_font_size">ホーム アルバム ギャラリー 文字サイズ リスト サムネイル</string>
+    <string name="pb_settings_alias_home_navigation_labels">下部バー 文字 タブ名 アイコンのみ ラベルを非表示</string>
     <string name="pb_settings_alias_hue">色合い</string>
     <string name="pb_settings_alias_image_count">画像数を表示 写真数 画像数</string>
     <string name="pb_settings_alias_include_videos">再帰的ブラウジング ミックス ファイルとビデオにビデオを含める</string>
@@ -194,6 +195,7 @@
     <string name="pb_settings_hidden">隠された</string>
     <string name="pb_settings_home">ホーム</string>
     <string name="pb_settings_home_display">システムアルバム / カスタムアルバム</string>
+    <string name="pb_settings_home_navigation_labels">下部ナビゲーションのラベルを表示</string>
     <string name="pb_settings_home_view">アルバムの表示形式</string>
     <string name="pb_settings_hue">色相</string>
     <string name="pb_settings_image_adjustments">画像調整</string>

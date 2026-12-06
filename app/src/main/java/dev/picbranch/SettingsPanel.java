@@ -197,6 +197,9 @@ final class SettingsPanel extends ScrollView {
                 size->InterfaceFontSize.set(host,size),text(R.string.pb_settings_alias_global_font_size),text(R.string.pb_settings_alias_app_font_size),text(R.string.pb_settings_alias_text_size));
         interfaceChoice(text(R.string.pb_settings_interface_spacing),UiSpacing.values(),UiSpacing::label,()->UiSpacing.get(host),
                 option->UiSpacing.set(host,option),text(R.string.pb_settings_alias_page_margins),text(R.string.pb_settings_alias_global_margins),text(R.string.pb_settings_alias_density),text(R.string.pb_settings_alias_padding),text(R.string.pb_settings_alias_comfortable),text(R.string.pb_settings_alias_wide_spacing));
+        Switch dockLabels=toggle(text(R.string.pb_settings_home_navigation_labels),prefs.homeNavigationLabels(),
+                prefs::setHomeNavigationLabels,text(R.string.pb_settings_alias_home_navigation_labels));
+        inlineUpdates.add(()->dockLabels.setChecked(prefs.homeNavigationLabels()));
         inlineStrip(text(R.string.pb_settings_scan_threads),new String[]{"1","2","3","4"},new String[]{text(R.string.pb_settings_threads_one),text(R.string.pb_settings_threads_two),text(R.string.pb_settings_threads_three),text(R.string.pb_settings_threads_four)},
                 ()->Integer.toString(prefs.scanThreads()),v->prefs.setScanThreads(Integer.parseInt(v)),null,text(R.string.pb_settings_alias_worker_threads));
         TextView resetTitle=label(host,text(RESET_APP),16,R.color.pb_text);
@@ -919,13 +922,13 @@ final class SettingsPanel extends ScrollView {
         target.addView(line);
         return line;
     }
-    private Switch toggle(String title,boolean initial,Consumer<Boolean> change) {
+    private Switch toggle(String title,boolean initial,Consumer<Boolean> change,String... aliases) {
         Switch control=switchView(host,title,initial);
         rowBackground(host,control);
         control.setPadding(space(12),0,space(12),0);
         body.addView(control);
         control.setOnCheckedChangeListener((v,checked) -> change.accept(checked));
-        searchable(control,title);
+        searchable(control,title,aliases);
         return control;
     }
     private static Switch switchView(Context c,String name,boolean checked) {

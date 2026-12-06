@@ -51,7 +51,7 @@ public final class Appearance {
 
     static void thumbnailLabel(TextView text){
         text.setTextColor(Color.WHITE);
-        text.setShadowLayer(3*text.getResources().getDisplayMetrics().density,0,0,Color.BLACK);
+        text.setShadowLayer(1.25f*text.getResources().getDisplayMetrics().density,0,0,0xd0000000);
     }
     private static String option(Context c,String key,String[] valid){
         String stored=prefs(c).getString(key,valid[0]);
