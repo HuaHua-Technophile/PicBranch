@@ -48,6 +48,7 @@ public final class ExplorerActivity extends BranchActivity {
     private final Runnable changed=this::catalogChanged;
     private final Runnable read=this::readDirectory;
     private final GridThumbnailSpacing thumbnailEdges=new GridThumbnailSpacing();
+    private final ExplorerListSpacing listSpacing=new ExplorerListSpacing();
     private Catalog catalog;
     private Prefs prefs;
     private UiSpacing uiSpacing;
@@ -84,7 +85,12 @@ public final class ExplorerActivity extends BranchActivity {
     private AlertDialog sortDialog;
 
     private final class ExplorerViewport extends FrameLayout {
-        ExplorerViewport(){super(ExplorerActivity.this);}
+        ExplorerViewport(){
+            super(ExplorerActivity.this);
+            // Let the glass inside the wrap-content toolbar cast its shadow into the viewport.
+            setClipChildren(false);
+        }
+
         @Override protected void onMeasure(int widthSpec,int heightSpec){
             int available=MeasureSpec.getSize(heightSpec)-getPaddingTop()-getPaddingBottom();
             navigation.compactSearch(searching && MeasureSpec.getMode(heightSpec)!=MeasureSpec.UNSPECIFIED && available<dp(240));
@@ -234,6 +240,7 @@ public final class ExplorerActivity extends BranchActivity {
         files.setClipToPadding(false);files.setItemAnimator(null);
         layout=new GridLayoutManager(this,columns());files.setLayoutManager(layout);
         files.addItemDecoration(thumbnailEdges);
+        files.addItemDecoration(listSpacing);
         adapter=new ExplorerRows(this,key,presentation,()->{
             Catalog.State state=catalog.state(key);
             return state==null?0:state.generation;
@@ -327,9 +334,14 @@ public final class ExplorerActivity extends BranchActivity {
             thumbnailSpacing=spacing;
             if(!listMode)anchor().offset=0;
         }
-        thumbnailEdges.configure(files,listMode?null:spacing);
+        updateItemSpacing();
         adapter.displayOptions(display,density,ratio,spacing);
         return rangeChanged;
+    }
+
+    private void updateItemSpacing(){
+        thumbnailEdges.configure(files,listMode?null:thumbnailSpacing);
+        listSpacing.configure(files,uiSpacing,listMode?displayDensity:null);
     }
     private static String normalizeQuery(String value){
         return value==null || value.codePoints().allMatch(c->Character.isWhitespace(c) || Character.isSpaceChar(c))?"":value;
@@ -755,7 +767,7 @@ public final class ExplorerActivity extends BranchActivity {
         listMode=nextList;
         anchor().offset=0;
         layout.setSpanCount(columns());adapter.listMode(listMode);
-        thumbnailEdges.configure(files,listMode?null:thumbnailSpacing);
+        updateItemSpacing();
         updateFilePadding(files.getPaddingTop());
         return true;
     }

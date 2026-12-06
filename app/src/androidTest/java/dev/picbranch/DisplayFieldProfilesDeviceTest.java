@@ -195,6 +195,66 @@ public final class DisplayFieldProfilesDeviceTest {
         });
     }
 
+    @Test public void explorerPreviewUsesExactlyOneGapBetweenCompleteListRows(){
+        var instrumentation=InstrumentationRegistry.getInstrumentation();
+        instrumentation.runOnMainSync(()->{
+            Context context=normalFont(instrumentation.getTargetContext());
+            SharedPreferences presentation=context.getSharedPreferences("interface-presentation",Context.MODE_PRIVATE);
+            String oldSpacing=presentation.getString("spacing",null);
+            float density=context.getResources().getDisplayMetrics().density;
+            int width=Math.round(320*density);
+            try{
+                UiSpacing.set(context,UiSpacing.STANDARD);
+                var preview=new DisplaySample<TextView>(context,false,false,false,index->new TextView(context));
+                for(DisplayDensity option:new DisplayDensity[]{DisplayDensity.STANDARD,DisplayDensity.COMPACT,
+                        DisplayDensity.ROOMY,DisplayDensity.STANDARD}){
+                    int square=Math.round(option.squareDp*density);
+                    int gap=Math.round((3+option.ordinal()*3)*density);
+                    preview.layoutList(option);
+                    preview.bind((index,labels)->{
+                        labels.setText("");
+                        labels.setMinimumHeight(0);
+                    });
+                    layoutRow(preview,width);
+                    View first=preview.getChildAt(0),second=preview.getChildAt(1);
+                    assertEquals(square,first.getHeight());
+                    assertEquals(square,second.getHeight());
+                    assertListPreviewGap(preview,first,second,gap);
+
+                    preview.bind((index,labels)->{
+                        if(index!=0)return;
+                        labels.setTextSize(20);
+                        labels.setText("Earth Atlas\nPhoto details\n01 Lakes");
+                        labels.setMinimumHeight(Math.round(92*density));
+                    });
+                    layoutRow(preview,width);
+                    assertTrue(first.getHeight()>square);
+                    assertEquals(square,second.getHeight());
+                    assertListPreviewGap(preview,first,second,gap);
+
+                    int limit=first.getHeight()+second.getHeight()+gap-1;
+                    preview.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
+                            View.MeasureSpec.makeMeasureSpec(limit,View.MeasureSpec.AT_MOST));
+                    preview.layout(0,0,width,preview.getMeasuredHeight());
+                    assertTrue(first.getHeight()>square);
+                    assertEquals(0,second.getHeight());
+                    assertEquals(first.getBottom(),preview.getHeight());
+                }
+            }finally{
+                SharedPreferences.Editor restore=presentation.edit();
+                if(oldSpacing==null)restore.remove("spacing");
+                else restore.putString("spacing",oldSpacing);
+                restore.apply();
+            }
+        });
+    }
+
+    private static void assertListPreviewGap(View preview,View first,View second,int gap){
+        assertEquals(0,first.getTop());
+        assertEquals(gap,second.getTop()-first.getBottom());
+        assertEquals(second.getBottom(),preview.getHeight());
+    }
+
     private static Context normalFont(Context base){
         Configuration config=new Configuration(base.getResources().getConfiguration());
         config.fontScale=1f;

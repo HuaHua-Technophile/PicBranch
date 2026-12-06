@@ -4,15 +4,21 @@ import android.app.AlertDialog;
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.PixelCopy;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.EditorInfo;
 import android.view.inspector.WindowInspector;
@@ -21,6 +27,7 @@ import android.widget.ImageButton;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.ListView;
+import android.widget.RadioButton;
 import android.widget.Switch;
 import android.widget.TextView;
 import androidx.core.view.ViewCompat;
@@ -677,6 +684,251 @@ public final class ExplorerNavigationTest {
             expectedStart=lastEnd+gap;
         }
         return list.getWidth()-lastEnd==edge;
+    }
+
+    @Test public void listGapSurvivesDensityEditsTallDetailsAndReturningFromTheGrid()throws Exception{
+        ExplorerDisplay display=new ExplorerDisplay(ctx);
+        var previousGrid=display.fieldLayout(true);
+        var previousDetails=display.fieldLayout(false);
+        var previousFonts=display.fonts();
+        var previousDensity=display.density();
+        int previousColumns=display.thumbnailColumns(),previousLines=display.thumbnailTitleLines();
+        boolean previousVideos=display.includeVideos(),previousOverlay=display.thumbnailOverlay();
+        var previousRatio=display.thumbnailRatio();
+        var previousThumbnailSpacing=display.savedSpacing();
+        SharedPreferences presentation=ctx.getSharedPreferences("interface-presentation",Context.MODE_PRIVATE);
+        String previousSpacing=presentation.getString("spacing",null);
+        var noText=new ExplorerDisplay.FieldLayout(Set.of(),ExplorerDisplay.DEFAULT_FIELD_ORDER);
+        var richText=new ExplorerDisplay.FieldLayout(Set.of(ExplorerDisplay.Field.NAME,
+                ExplorerDisplay.Field.EXTENSION,ExplorerDisplay.Field.SIZE,ExplorerDisplay.Field.MODIFIED,
+                ExplorerDisplay.Field.CREATED,ExplorerDisplay.Field.ACCESSED,ExplorerDisplay.Field.CHANGED),
+                ExplorerDisplay.DEFAULT_FIELD_ORDER);
+        var largeFonts=DisplayFonts.DEFAULT.withMode(false,new DisplayFonts.Size(22,18));
+        byte[] png=UiImageFixture.png(0xff408560,120,80);
+        UiImageFixture.install(ctx,key,new AtomicReference<>(png));
+        new Prefs(ctx).setExplorerGrid("list");
+        UiSpacing.set(ctx,UiSpacing.STANDARD);
+        display.save(previousGrid,noText,DisplayFonts.DEFAULT,false,3,DisplayDensity.STANDARD,
+                ThumbnailRatio.SQUARE,true,ThumbnailSpacing.NONE,1);
+        try(Index db=new Index(ctx)){
+            db.scan(key,new Source(){
+                public String root(){return "seam-fixture";}
+                public void list(String dir,Sink sink,Cancel cancel)throws IOException{
+                    long time=1_740_247_200_000L;
+                    for(int i=0;i<8;i++)sink.accept(new Entry("seam-"+i,"Image "+i+".png","image/png",false,
+                            png.length,time,root(),null,time,time,time));
+                }
+                public InputStream open(String id){throw new UnsupportedOperationException();}
+                public void close(){}
+            },()->{},()->{});
+            try{
+                DeviceUi.foreground();
+                try(ActivityScenario<ExplorerActivity> screen=ActivityScenario.launch(new Intent(ctx,ExplorerActivity.class)
+                        .putExtra("key",key).putExtra("label","List spacing").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))){
+                    await(screen,"标准档无文字照片的实际间距",a->listGap(a,DisplayDensity.STANDARD,false));
+                    for(DisplayDensity density:new DisplayDensity[]{DisplayDensity.COMPACT,DisplayDensity.ROOMY,DisplayDensity.STANDARD}){
+                        runExplorerCommand(screen,AppLanguage.text(R.string.pb_settings_display_action));
+                        await(screen,"打开列表密度设置",a->densityOption(density)!=null);
+                        screen.onActivity(a->{
+                            RadioButton button=densityOption(density);
+                            button.performClick();
+                            assertTrue(button.isChecked());
+                        });
+                        await(screen,"顶部列表预览随选定密度更新",a->previewGap(a,density));
+                        screen.onActivity(a->assertTrue(dialogText(AppLanguage.text(R.string.pb_action_apply)).performClick()));
+                        await(screen,"保存后真实缩略图使用相同间距",a->display.density()==density && listGap(a,density,false));
+                    }
+
+                    screen.moveToState(Lifecycle.State.CREATED);
+                    display.save(previousGrid,richText,largeFonts,false,3,DisplayDensity.STANDARD,
+                            ThumbnailRatio.SQUARE,true,ThumbnailSpacing.NONE,1);
+                    screen.moveToState(Lifecycle.State.RESUMED);
+                    await(screen,"大字号且多字段增高后仍为同一个间隔",a->listGap(a,DisplayDensity.STANDARD,true));
+                    for(int pass=0;pass<2;pass++){
+                        runExplorerCommand(screen,AppLanguage.text(R.string.pb_explorer_switch_grid));
+                        await(screen,"列表留白不进入缩略图网格",a->{
+                            RecyclerView files=recycler(a);
+                            if(files.isLayoutRequested() || ((GridLayoutManager)files.getLayoutManager()).getSpanCount()!=3)return false;
+                            RecyclerView.ViewHolder fourth=files.findViewHolderForAdapterPosition(3);
+                            return fourth!=null && files.getLayoutManager().getDecoratedTop(fourth.itemView)==fourth.itemView.getTop();
+                        });
+                        runExplorerCommand(screen,AppLanguage.text(R.string.pb_explorer_switch_list));
+                        await(screen,"返回列表仍只有原来的一份行距",a->listGap(a,DisplayDensity.STANDARD,true));
+                    }
+                }
+            }finally{db.clear(key);}
+        }finally{
+            display.save(previousGrid,previousDetails,previousFonts,previousVideos,previousColumns,previousDensity,
+                    previousRatio,previousOverlay,previousThumbnailSpacing,previousLines);
+            SharedPreferences.Editor restore=presentation.edit();
+            if(previousSpacing==null)restore.remove("spacing");
+            else restore.putString("spacing",previousSpacing);
+            restore.apply();
+        }
+    }
+
+    private static RadioButton densityOption(DisplayDensity density){
+        return (RadioButton)dialogView(v->v instanceof RadioButton button && density.label().contentEquals(button.getText()));
+    }
+
+    private static boolean previewGap(ExplorerActivity a,DisplayDensity density){
+        DisplaySample<?> preview=(DisplaySample<?>)dialogView(v->v instanceof DisplaySample<?>);
+        if(preview==null || !preview.isLaidOut() || preview.isLayoutRequested())return false;
+        ViewGroup first=(ViewGroup)preview.getChildAt(0);
+        int square=toDp(preview,density.squareDp);
+        if(first.getHeight()!=square || first.getChildAt(0).getWidth()!=square)return false;
+        View second=preview.getChildAt(1);
+        if(second.getHeight()==0)return a.getResources().getConfiguration().screenHeightDp<490;
+        return first.getTop()==0 && second.getTop()-first.getBottom()==toDp(preview,3+density.ordinal()*3)
+                && preview.getHeight()==second.getBottom();
+    }
+
+    private static boolean listGap(ExplorerActivity activity,DisplayDensity density,boolean grown){
+        RecyclerView files=recycler(activity);
+        if(files==null || files.isLayoutRequested() || ((GridLayoutManager)files.getLayoutManager()).getSpanCount()!=1)return false;
+        RecyclerView.ViewHolder before=files.findViewHolderForAdapterPosition(0),after=files.findViewHolderForAdapterPosition(1);
+        if(before==null || after==null)return false;
+        View first=before.itemView,second=after.itemView;
+        View firstCover=decodedListCover(first),secondCover=decodedListCover(second);
+        int square=toDp(files,density.squareDp),gap=toDp(files,3+density.ordinal()*3);
+        return firstCover!=null && secondCover!=null && !first.isLayoutRequested() && !second.isLayoutRequested()
+                && firstCover.getWidth()==square && secondCover.getWidth()==square
+                && firstCover.getHeight()==first.getHeight() && secondCover.getHeight()==second.getHeight()
+                && (grown?first.getHeight()>square && second.getHeight()>square:first.getHeight()==square && second.getHeight()==square)
+                && first.getTop()==files.getPaddingTop()
+                && second.getTop()-first.getBottom()==gap
+                && first.getTop()==files.getLayoutManager().getDecoratedTop(first)
+                && second.getTop()-files.getLayoutManager().getDecoratedTop(second)==gap;
+    }
+
+    private static View decodedListCover(View row){
+        View cover=find(row,v->v instanceof ListRowThumbnail);
+        if(cover==null)return null;
+        return find(cover,v->v instanceof ImageView image && image.getDrawable()!=null)==null?null:cover;
+    }
+
+    @SdkSuppress(minSdkVersion=29)
+    @Test public void toolbarShadowSurvivesBrowseBreadcrumbAndSearch()throws Exception{
+        SharedPreferences presentation=ctx.getSharedPreferences("interface-presentation",Context.MODE_PRIVATE);
+        String previousSpacing=presentation.getString("spacing",null);
+        byte[] png=UiImageFixture.png(0xff408560,120,80);
+        UiImageFixture.install(ctx,key,new AtomicReference<>(png));
+        UiSpacing.set(ctx,UiSpacing.STANDARD);
+        try(Index db=new Index(ctx)){
+            db.scan(key,new Source(){
+                public String root(){return "shadow-root";}
+                public void list(String dir,Sink sink,Cancel cancel)throws IOException{
+                    if(dir.equals(root()))sink.accept(new Entry("shadow-dir","Shadow folder","",true,-1,-1));
+                    else sink.accept(file("shadow-photo","Shadow photo.png",png.length));
+                }
+                public InputStream open(String id){throw new UnsupportedOperationException();}
+                public void close(){}
+            },()->{},()->{});
+            try{
+                DeviceUi.foreground();
+                try(ActivityScenario<ExplorerActivity> screen=ActivityScenario.launch(new Intent(ctx,ExplorerActivity.class)
+                        .putExtra("key",key).putExtra("label","Shadow album").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))){
+                    await(screen,"根目录首行稳定在顶栏下方",a->firstRowBelowChrome(a,true));
+                    assertToolbarShadow(screen);
+                    screen.onActivity(a->{
+                        View folder=recycler(a).findViewHolderForAdapterPosition(0).itemView;
+                        assertTrue(folder.performClick());
+                    });
+                    String crumb=AppLanguage.text(R.string.pb_explorer_path_here,"Shadow folder");
+                    await(screen,"展开目录面包屑后保留首行空间",a->action(a,crumb)!=null && firstRowBelowChrome(a,true));
+                    assertToolbarShadow(screen);
+
+                    runExplorerCommand(screen,AppLanguage.text(R.string.pb_action_search));
+                    await(screen,"搜索和面包屑同时完成布局",a->{
+                        EditText input=a.findViewById(R.id.pb_search_input);
+                        return input!=null && input.isShown() && input.isLaidOut() && action(a,crumb)!=null;
+                    });
+                    screen.onActivity(a->((EditText)a.findViewById(R.id.pb_search_input)).onEditorAction(EditorInfo.IME_ACTION_SEARCH));
+                    await(screen,"搜索状态首行仍可避让顶栏",a->action(a,crumb)!=null && firstRowBelowChrome(a,true));
+                    assertToolbarShadow(screen);
+                }
+            }finally{db.clear(key);}
+        }finally{
+            SharedPreferences.Editor restore=presentation.edit();
+            if(previousSpacing==null)restore.remove("spacing");
+            else restore.putString("spacing",previousSpacing);
+            restore.apply();
+        }
+    }
+
+    private static void assertToolbarShadow(ActivityScenario<ExplorerActivity> screen)throws Exception{
+        ViewGroup[] viewport={null};
+        View[] scene={null};
+        Drawable[] previousBackground={null};
+        int[] previousVisibility={View.VISIBLE};
+        Rect band=new Rect();
+        screen.onActivity(a->{
+            ExplorerChrome chrome=chrome(a);
+            View pane=chrome.getChildAt(0);
+            RecyclerView files=recycler(a);
+            viewport[0]=(ViewGroup)chrome.getParent();
+            assertFalse("顶栏容器允许玻璃阴影溢出",chrome.getClipChildren());
+            assertFalse("窗口内容不会裁去顶栏下方阴影",viewport[0].getClipChildren());
+            assertTrue("系统安全区继续限制内容",viewport[0].getClipToPadding());
+            assertTrue(pane.getElevation()>0 && pane.isHardwareAccelerated());
+
+            int[] glassAt=new int[2],filesAt=new int[2];
+            pane.getLocationInWindow(glassAt);
+            files.getLocationInWindow(filesAt);
+            int bottom=glassAt[1]+pane.getHeight();
+            int groove=filesAt[1]+files.getPaddingTop()-bottom;
+            assertEquals(toDp(chrome,6),groove);
+            int middle=glassAt[0]+pane.getWidth()/2,side=toDp(chrome,16);
+            int top=bottom+Math.max(1,toDp(chrome,1));
+            band.set(middle-side,top,middle+side,Math.min(bottom+groove,top+toDp(chrome,3)));
+            assertTrue(band.height()>0);
+
+            // Hold the sampled backdrop constant without changing the viewer's layout or preferences.
+            previousBackground[0]=viewport[0].getBackground();
+            scene[0]=(View)files.getParent();
+            previousVisibility[0]=scene[0].getVisibility();
+            viewport[0].setBackgroundColor(Color.WHITE);
+            scene[0].setVisibility(View.INVISIBLE);
+        });
+        try{
+            double opened=shadowBandBrightness(screen,viewport[0],band,false);
+            double clipped=shadowBandBrightness(screen,viewport[0],band,true);
+            assertTrue("未裁切的阴影带应更暗。实际 "+opened+"，裁切对照 "+clipped,clipped-opened>=1.0);
+        }finally{
+            screen.onActivity(a->{
+                viewport[0].setClipChildren(false);
+                viewport[0].setBackground(previousBackground[0]);
+                scene[0].setVisibility(previousVisibility[0]);
+            });
+        }
+    }
+
+    private static double shadowBandBrightness(ActivityScenario<ExplorerActivity> screen,ViewGroup viewport,Rect band,
+                                               boolean clip)throws Exception{
+        CountDownLatch frames=new CountDownLatch(1);
+        screen.onActivity(a->{
+            viewport.setClipChildren(clip);
+            viewport.invalidate();
+            viewport.postOnAnimation(()->viewport.postOnAnimation(frames::countDown));
+        });
+        assertTrue("等待硬件合成更新",frames.await(3,TimeUnit.SECONDS));
+        Bitmap pixels=Bitmap.createBitmap(band.width(),band.height(),Bitmap.Config.ARGB_8888);
+        CountDownLatch received=new CountDownLatch(1);
+        AtomicInteger result=new AtomicInteger(PixelCopy.ERROR_UNKNOWN);
+        try{
+            screen.onActivity(a->PixelCopy.request(a.getWindow(),band,pixels,status->{
+                result.set(status);
+                received.countDown();
+            },new Handler(Looper.getMainLooper())));
+            assertTrue(received.await(3,TimeUnit.SECONDS));
+            assertEquals(PixelCopy.SUCCESS,result.get());
+            long channels=0;
+            for(int y=0;y<pixels.getHeight();y++)for(int x=0;x<pixels.getWidth();x++){
+                int pixel=pixels.getPixel(x,y);
+                channels+=Color.red(pixel)+Color.green(pixel)+Color.blue(pixel);
+            }
+            return channels/(3d*pixels.getWidth()*pixels.getHeight());
+        }finally{pixels.recycle();}
     }
 
     private static TextView fileLabel(View tile,String filename){

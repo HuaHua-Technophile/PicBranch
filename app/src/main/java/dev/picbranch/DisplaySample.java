@@ -28,7 +28,7 @@ final class DisplaySample<T extends View> extends ViewGroup {
     private ThumbnailRatio ratio=ThumbnailRatio.SQUARE;
     private ThumbnailSpacing gridSpacing=ThumbnailSpacing.NONE;
     private boolean overlay;
-    private int active,laidOut,edge,gap,gridWidth,listInset;
+    private int active,laidOut,edge,gap,gridWidth,listInset,listGap;
 
     DisplaySample(Context context,boolean grid,boolean compact,boolean home,IntFunction<T> labels){
         super(context);
@@ -50,6 +50,7 @@ final class DisplaySample<T extends View> extends ViewGroup {
     void layoutList(DisplayDensity density){
         showTiles(2);
         listInset=home?spacing.px(getContext(),density.insetDp):0;
+        listGap=home?listInset*2:ExplorerListSpacing.pixels(getContext(),spacing,density);
         for(int i=0;i<active;i++)tiles.get(i).layoutList(home,density);
     }
 
@@ -118,21 +119,22 @@ final class DisplaySample<T extends View> extends ViewGroup {
     }
 
     private int measureList(int width,int limit){
-        int height=0;
+        int height=listInset*2;
         int side=home?spacing.px(getContext(),3):0;
         int rowWidth=Math.max(0,width-side*2);
-        int rowLimit=Math.max(0,limit-listInset*2);
         laidOut=0;
         for(int i=0;i<active;i++){
             Tile<T> tile=tiles.get(i);
+            int between=i==0?0:listGap;
+            int rowLimit=limit-height-between;
             if(rowLimit<tile.getMinimumHeight())break;
             tile.measure(exact(rowWidth),i==0?atMost(rowLimit):MeasureSpec.UNSPECIFIED);
-            int rowHeight=tile.getMeasuredHeight()+listInset*2;
-            if(rowHeight>limit-height)break;
-            height+=rowHeight;
+            int rowHeight=tile.getMeasuredHeight();
+            if(rowHeight>rowLimit)break;
+            height+=between+rowHeight;
             laidOut++;
         }
-        return height;
+        return laidOut==0?0:height;
     }
 
     @Override protected void onLayout(boolean changed,int left,int top,int right,int bottom){
@@ -146,7 +148,7 @@ final class DisplaySample<T extends View> extends ViewGroup {
             int w=tile.getMeasuredWidth(),h=tile.getMeasuredHeight();
             int start=rtl?width-x-w:x;
             tile.layout(start,y,start+w,y+h);
-            if(grid)x+=w+gap;else y+=h+listInset*2;
+            if(grid)x+=w+gap;else y+=h+listGap;
         }
     }
 

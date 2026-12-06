@@ -65,10 +65,11 @@
 python -B design/reader/export.py
 ```
 
-2.12.2 的本地构建输出 `dist/PicBranch-2.12.2-debug.apk`。Windows 脚本将构建中间文件放入 `%TEMP%\PicBranchTools`。网页原型可独立导出为 `dist/PicBranch-2.1-prototype.html`，可离线使用。
+2.12.3 的本地构建输出 `dist/PicBranch-2.12.3-debug.apk`。Windows 脚本将构建中间文件放入 `%TEMP%\PicBranchTools`。网页原型可独立导出为 `dist/PicBranch-2.1-prototype.html`，可离线使用。
 
 ## 工程记录
 
+- [2.12.3 中英双语更新日志](release-2.12.3.md)
 - [2.12.2 中英双语更新日志](release-2.12.2.md)
 - [2.12.1 中英双语更新日志](release-2.12.1.md)
 - [2.12 中英双语更新日志](release-2.12.md)
