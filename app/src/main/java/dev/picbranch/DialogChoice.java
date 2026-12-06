@@ -78,6 +78,8 @@ public final class DialogChoice extends Button {
         ArrayAdapter<String> rows=new ArrayAdapter<>(context,android.R.layout.select_dialog_singlechoice,labels){
             @Override public View getView(int position,View reusable,ViewGroup parent){
                 CheckedTextView row=(CheckedTextView)super.getView(position,reusable,parent);
+                row.setSingleLine(false);
+                row.setEllipsize(null);
                 row.setCompoundDrawablePadding(gap);
                 row.setCompoundDrawablesRelativeWithIntrinsicBounds(icons[position],null,null,null);
                 row.setMinHeight(height);

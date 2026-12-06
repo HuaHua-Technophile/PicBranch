@@ -30,7 +30,7 @@
     <string name="pb_settings_alias_detail_text">详情文字</string>
     <string name="pb_settings_alias_double_tap">双击缩放 双击放大</string>
     <string name="pb_settings_alias_exif">自动旋转 相机方向</string>
-    <string name="pb_settings_alias_explorer">资源管理器 文件管理 文件夹 文件</string>
+    <string name="pb_settings_alias_explorer">资源管理器 文件管理 文件夹 文件 资源管理器显示 资源管理器视图 二级资源管理器 2级资源管理器</string>
     <string name="pb_settings_alias_explorer_font_size">资源管理器字号 文件字号 资源管理器列表字号 资源管理器缩略图字号</string>
     <string name="pb_settings_alias_extension">后缀 后缀名</string>
     <string name="pb_settings_alias_fields">显示字段 拖拽排序</string>
@@ -48,7 +48,7 @@
     <string name="pb_settings_alias_grayscale">灰度 去色</string>
     <string name="pb_settings_alias_grid_columns">缩略图列数 每行列数 2 列 3 列 4 列 两列 三列 四列</string>
     <string name="pb_settings_alias_hdr">高动态范围 HDR</string>
-    <string name="pb_settings_alias_home">首页 画册 相册</string>
+    <string name="pb_settings_alias_home">首页 画册 相册 首页显示 首页视图 系统相册 自定义相册 系统相册/自定义相册</string>
     <string name="pb_settings_alias_home_background">首页背景</string>
     <string name="pb_settings_alias_home_font_size">首页字号 画册字号 相册字号 首页列表字号 首页缩略图字号</string>
     <string name="pb_settings_alias_hue">色相</string>
@@ -154,12 +154,13 @@
     <string name="pb_settings_default_zoom">默认缩放</string>
     <string name="pb_settings_detail_font_size">详情字号</string>
     <string name="pb_settings_details">详细信息</string>
+    <string name="pb_settings_display_action">显示设置</string>
     <string name="pb_settings_display_font_hint">选项为基准字号。实际大小见顶部示意。</string>
     <string name="pb_settings_do_nothing">无操作</string>
     <string name="pb_settings_double_tap">双击操作</string>
     <string name="pb_settings_exif_orientation">按 EXIF 方向显示</string>
     <string name="pb_settings_explorer_fields">展示字段</string>
-    <string name="pb_settings_explorer_view">资源管理器视图</string>
+    <string name="pb_settings_explorer_view">文件视图</string>
     <string name="pb_settings_file_browser">资源管理器</string>
     <string name="pb_settings_file_list">文件列表</string>
     <string name="pb_settings_file_picker_unavailable">此设备无法打开系统文件选择器</string>
@@ -192,8 +193,8 @@
     <string name="pb_settings_grid_terms">缩略图 网格</string>
     <string name="pb_settings_hidden">隐藏</string>
     <string name="pb_settings_home">首页</string>
-    <string name="pb_settings_home_display">首页显示</string>
-    <string name="pb_settings_home_view">首页视图</string>
+    <string name="pb_settings_home_display">系统相册 / 自定义相册</string>
+    <string name="pb_settings_home_view">相册视图</string>
     <string name="pb_settings_hue">色调</string>
     <string name="pb_settings_image_adjustments">图像调整</string>
     <string name="pb_settings_image_picker_unavailable">此设备无法打开系统图片选择器</string>
@@ -351,4 +352,6 @@
     <string name="pb_settings_zoom_sampling">缩放采样</string>
     <string name="pb_settings_zoom_stretch">拉伸全屏</string>
     <string name="pb_settings_zoom_width">宽度占满</string>
+    <string name="pb_settings_sample_original">原图</string>
+    <string name="pb_settings_sample_adjusted">调校效果</string>
 </resources>

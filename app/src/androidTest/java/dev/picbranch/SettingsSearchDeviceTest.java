@@ -37,8 +37,8 @@ public final class SettingsSearchDeviceTest {
                 assertEquals(2,labels(settings,"名称字号").size());
                 assertEquals(2,labels(settings,"详情字号").size());
                 for(String title:List.of("名称字号","详情字号")){
-                    assertNotNull(result(settings,title,"首页显示","缩略图"));
-                    assertNotNull(result(settings,title,"资源管理器显示","缩略图"));
+                    assertNotNull(result(settings,title,"系统相册 / 自定义相册","缩略图"));
+                    assertNotNull(result(settings,title,"二级资源管理器","缩略图"));
                 }
             });
 
@@ -48,18 +48,18 @@ public final class SettingsSearchDeviceTest {
                 SettingsPanel settings=settings(a);
                 assertEquals(1,labels(settings,"名称字号").size());
                 assertTrue(labels(settings,"详情字号").isEmpty());
-                View target=result(settings,"名称字号","首页显示","详细信息");
+                View target=result(settings,"名称字号","系统相册 / 自定义相册","详细信息");
                 assertNotNull("在首页的详细信息模式中命中名称字号",target);
-                assertNull(result(settings,"名称字号","资源管理器显示","详细信息"));
+                assertNull(result(settings,"名称字号","二级资源管理器","详细信息"));
                 assertEquals("albums",new Prefs(a).home());
                 assertTrue(target.performClick());
             });
             await(screen,"打开列表字号所在面板",a->{
-                View dialog=dialog(a,"首页显示");
+                View dialog=dialog(a,"系统相册 / 自定义相册");
                 return dialog!=null && inViewport(label(dialog,"名称字号"));
             });
             screen.onActivity(a->{
-                View dialog=dialog(a,"首页显示");
+                View dialog=dialog(a,"系统相册 / 自定义相册");
                 assertTrue(radio(dialog,"详细信息").isChecked());
                 Prefs prefs=new Prefs(a);
                 assertEquals("albums",prefs.home());
@@ -73,10 +73,10 @@ public final class SettingsSearchDeviceTest {
                 assertEquals("albums",prefs.home());
                 assertTrue(label(dialog,"完成").performClick());
             });
-            await(screen,"关闭面板回到原搜索",a->dialog(a,"首页显示")==null);
+            await(screen,"关闭面板回到原搜索",a->dialog(a,"系统相册 / 自定义相册")==null);
             screen.onActivity(a->{
                 assertEquals(query,editor(a).getText().toString());
-                assertNotNull(result(settings(a),"名称字号","首页显示","详细信息"));
+                assertNotNull(result(settings(a),"名称字号","系统相册 / 自定义相册","详细信息"));
             });
         }
     }
@@ -131,18 +131,30 @@ public final class SettingsSearchDeviceTest {
             await(screen,"分组结果定位实际标题",a->inViewport(label(dialog(a,"渲染设置"),"解码与采样")));
             closeDialog(screen,"渲染设置");
 
+            for(String[] scope:new String[][]{
+                    {"首页显示","系统相册 / 自定义相册"},
+                    {"资源管理器显示","二级资源管理器"},
+                    {"系统相册缩略图","系统相册 / 自定义相册","缩略图"},
+                    {"自定义相册列表","系统相册 / 自定义相册","详细信息"},
+                    {"二级资源管理器缩略图","二级资源管理器","缩略图"},
+                    {"2级资源管理器详细信息","二级资源管理器","详细信息"}}){
+                search(screen,scope[0]);
+                screen.onActivity(a->assertNotNull(scope[0],result(settings(a),scope[1],
+                        scope.length==3?scope[2]:AppLanguage.text(R.string.pb_settings_browsing))));
+            }
+
             screen.onActivity(a->new Prefs(a).setHome("directories"));
             search(screen,"首页 网格");
-            screen.onActivity(a->openResult(settings(a),"首页显示","缩略图"));
-            await(screen,"按搜索限定进入首页缩略图模式",a->dialog(a,"首页显示")!=null);
+            screen.onActivity(a->openResult(settings(a),"系统相册 / 自定义相册","缩略图"));
+            await(screen,"按搜索限定进入首页缩略图模式",a->dialog(a,"系统相册 / 自定义相册")!=null);
             screen.onActivity(a->{
-                assertTrue(radio(dialog(a,"首页显示"),"缩略图").isChecked());
+                assertTrue(radio(dialog(a,"系统相册 / 自定义相册"),"缩略图").isChecked());
                 assertEquals("搜索定位不会修改偏好","directories",new Prefs(a).home());
             });
-            closeDialog(screen,"首页显示");
+            closeDialog(screen,"系统相册 / 自定义相册");
             screen.onActivity(a->{
                 assertEquals("首页 网格",editor(a).getText().toString());
-                assertNotNull(result(settings(a),"首页显示","缩略图"));
+                assertNotNull(result(settings(a),"系统相册 / 自定义相册","缩略图"));
             });
         }
     }
@@ -202,8 +214,8 @@ public final class SettingsSearchDeviceTest {
             screen.onActivity(a->{
                 SettingsPanel panel=settings(a);
                 assertEquals(2,labels(panel,"网格列数").size());
-                assertNotNull(result(panel,"网格列数","首页显示"));
-                assertNotNull(result(panel,"网格列数","资源管理器显示"));
+                assertNotNull(result(panel,"网格列数","系统相册 / 自定义相册"));
+                assertNotNull(result(panel,"网格列数","二级资源管理器"));
             });
         }
     }
@@ -225,18 +237,18 @@ public final class SettingsSearchDeviceTest {
             await(screen,"窄屏结果完成布局",a->{
                 SettingsPanel panel=settings(a);
                 return panel.getWidth()==compactWidth[0]
-                        && inViewport(pathText(result(panel,"自定义颜色","首页显示"),"首页显示"))
+                        && inViewport(pathText(result(panel,"自定义颜色","系统相册 / 自定义相册"),"系统相册 / 自定义相册"))
                         && inViewport(pathText(result(panel,"自定义颜色","画质与背景"),"画质与背景"));
             });
             screen.onActivity(a->{
                 SettingsPanel panel=settings(a);
                 assertEquals("同名的两个实际设置都应返回",2,labels(panel,"自定义颜色").size());
-                View home=result(panel,"自定义颜色","首页显示");
+                View home=result(panel,"自定义颜色","系统相册 / 自定义相册");
                 View render=result(panel,"自定义颜色","画质与背景");
                 assertNotNull(home);
                 assertNotNull(render);
                 assertNotSame(home,render);
-                assertReadablePath(home,"首页显示");
+                assertReadablePath(home,"系统相册 / 自定义相册");
                 assertReadablePath(render,"画质与背景");
                 assertTrue(render.performClick());
             });
@@ -245,14 +257,14 @@ public final class SettingsSearchDeviceTest {
             closeDialog(screen,"渲染设置");
             screen.onActivity(a->{
                 assertEquals("自定义颜色",editor(a).getText().toString());
-                assertNotNull(result(settings(a),"自定义颜色","首页显示"));
+                assertNotNull(result(settings(a),"自定义颜色","系统相册 / 自定义相册"));
                 assertNotNull(result(settings(a),"自定义颜色","画质与背景"));
-                openResult(settings(a),"自定义颜色","首页显示");
+                openResult(settings(a),"自定义颜色","系统相册 / 自定义相册");
             });
             await(screen,"同名的首页结果定位到封面显示方式",a->
-                    inViewport(label(dialog(a,"首页显示"),"封面显示方式")));
+                    inViewport(label(dialog(a,"系统相册 / 自定义相册"),"封面显示方式")));
             screen.onActivity(a->assertTrue(new Prefs(a).homeCrop()));
-            closeDialog(screen,"首页显示");
+            closeDialog(screen,"系统相册 / 自定义相册");
         }
     }
 
@@ -268,7 +280,7 @@ public final class SettingsSearchDeviceTest {
             screen.onActivity(a->assertNotNull(result(settings(a),"显示阅读进度","需先","张数")));
             screen.onActivity(a->new Prefs(a).setHomeShowCount(true));
             await(screen,"开启张数后移除过期条件提示",a->
-                    result(settings(a),"显示阅读进度","首页显示")!=null
+                    result(settings(a),"显示阅读进度","系统相册 / 自定义相册")!=null
                     && result(settings(a),"显示阅读进度","需先")==null);
             screen.onActivity(a->{
                 assertEquals("显示阅读进度",editor(a).getText().toString());
@@ -278,12 +290,12 @@ public final class SettingsSearchDeviceTest {
             await(screen,"关闭张数后重新显示前置条件",a->
                     result(settings(a),"显示阅读进度","需先","张数")!=null);
             screen.onActivity(a->openResult(settings(a),"显示阅读进度","需先","张数"));
-            await(screen,"跳到张数控件",a->inViewport(label(dialog(a,"首页显示"),"张数")));
+            await(screen,"跳到张数控件",a->inViewport(label(dialog(a,"系统相册 / 自定义相册"),"张数")));
             screen.onActivity(a->{
                 assertFalse(new Prefs(a).homeShowCount());
                 assertTrue(new Prefs(a).homeShowLast());
             });
-            closeDialog(screen,"首页显示");
+            closeDialog(screen,"系统相册 / 自定义相册");
         }
     }
 
@@ -340,7 +352,7 @@ public final class SettingsSearchDeviceTest {
                 savedVideos[0]=new ExplorerDisplay(a).includeVideos();
                 openResult(settings(a),title);
             });
-            await(screen,"资源管理器显示的直接入口",a->visibleRadio(dialog(a,title),"详细信息")!=null);
+            await(screen,"二级资源管理器的直接入口",a->visibleRadio(dialog(a,title),"详细信息")!=null);
             for(boolean fromSearch:new boolean[]{false,true}){
                 if(fromSearch){
                     search(screen,"资源管理器 网格");

@@ -166,12 +166,12 @@ jobs:
             exit 0
           fi
           notes="../docs/release-${GITHUB_REF_NAME#v}.md"
-          notes_args=(--generate-notes)
-          if [[ -f "$notes" ]]; then
-            notes_args=(--notes-file "$notes")
+          if [[ ! -s "$notes" ]]; then
+            echo '::error::Provide release notes in Simplified Chinese and English before tagging a stable release'
+            exit 1
           fi
           gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" \
-            --repo "$GITHUB_REPOSITORY" --verify-tag --title "PicBranch ${GITHUB_REF_NAME#v}" "${notes_args[@]}"
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "PicBranch ${GITHUB_REF_NAME#v}" --notes-file "$notes"
 
   publish-preview:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -192,7 +192,7 @@ jobs:
         run: |
           set -euo pipefail
           tag=dev
-          title='PicBranch 滚动测试版'
+          title='PicBranch 滚动测试版 / Rolling Preview'
           apk="PicBranch-preview-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT-${GITHUB_SHA:0:8}.apk"
           sha256sum --check PicBranch-preview.apk.sha256
           mv PicBranch-preview.apk "$apk"
@@ -201,6 +201,8 @@ jobs:
           base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
           cat > notes.md <<EOF
           <!-- picbranch-preview-run: $GITHUB_RUN_NUMBER -->
+          ## 简体中文
+
           每次推送到 main 并通过编译、单元测试和 Lint 后，更新这里的测试包。
 
           测试版安装为「图枝测试版」，可与正式版同时使用。
@@ -208,6 +210,16 @@ jobs:
           [下载 APK]($base/releases/download/$tag/$apk) · [SHA-256 校验文件]($base/releases/download/$tag/$apk.sha256)
 
           [提交 \`${GITHUB_SHA:0:8}\`]($base/commit/$GITHUB_SHA) · [构建记录]($base/actions/runs/$GITHUB_RUN_ID)
+
+          ## English
+
+          This preview is updated after each push to main passes the build, unit tests, and Lint.
+
+          The preview installs as a separate app and can run alongside the stable version.
+
+          [Download APK]($base/releases/download/$tag/$apk) · [SHA-256 checksum]($base/releases/download/$tag/$apk.sha256)
+
+          [Commit \`${GITHUB_SHA:0:8}\`]($base/commit/$GITHUB_SHA) · [Build run]($base/actions/runs/$GITHUB_RUN_ID)
           EOF
 
           if ! current="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json body,isPrerelease,assets)"; then

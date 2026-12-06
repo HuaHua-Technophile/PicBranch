@@ -183,10 +183,8 @@ final class SettingsPanel extends ScrollView {
             prefs.setTapTurn(v);navigation.put("single",v?"sides":"tools");
         });
         toggle(text(R.string.pb_settings_remember_rotation),prefs.rememberRotation(),prefs::setRememberRotation);
-        LinearLayout line=row(panelTitle(Panel.ADJUSTMENTS));
-        adjustmentsValue=label(host,"",14,R.color.pb_secondary);
-        line.addView(adjustmentsValue);
-        line.addView(panelChevron());
+        adjustmentsValue=subtitle("");
+        LinearLayout line=summaryRow(panelTitle(Panel.ADJUSTMENTS),adjustmentsValue);
         inlineUpdates.add(this::updateAdjustmentsSummary);
         updateAdjustmentsSummary();
         line.setOnClickListener(v->openPanel(Panel.ADJUSTMENTS));
@@ -506,7 +504,8 @@ final class SettingsPanel extends ScrollView {
         card.addView(heading,MATCH,WRAP);
         LinearLayout title=column(host);
         heading.addView(title,new LinearLayout.LayoutParams(0,WRAP,1));
-        DisplayChoiceRow.heading(title,text(BACKGROUND_TITLE)).setPaddingRelative(0,0,space(8),0);
+        DisplayChoiceRow.heading(title,text(BACKGROUND_TITLE),R.drawable.ic_home_photos)
+                .setPaddingRelative(0,0,space(8),0);
         backgroundPick=inlineAction(heading,text(R.string.pb_settings_choose_image),this::chooseBackground);
         backgroundPick.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         backgroundPreview=new ImageView(host);
@@ -616,6 +615,16 @@ final class SettingsPanel extends ScrollView {
         arrow.setPaddingRelative(space(8),0,0,0);
         arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         return arrow;
+    }
+
+    private LinearLayout summaryRow(TextView title,TextView summary){
+        LinearLayout labels=column(host);
+        labels.addView(title,MATCH,WRAP);
+        summary.setPaddingRelative(title.getCompoundPaddingStart(),0,0,0);
+        labels.addView(summary,MATCH,WRAP);
+        LinearLayout line=row(body,labels);
+        line.addView(panelChevron());
+        return line;
     }
 
     private void openPanel(Panel panel){
@@ -873,10 +882,11 @@ final class SettingsPanel extends ScrollView {
 
     private void defaultZoom(String restore){
         String name=DefaultZoomChoice.title();
-        LinearLayout line=row(label(host,name,16,R.color.pb_text));
+        TextView title=label(host,name,16,R.color.pb_text);
+        SettingsIcons.action(title,R.drawable.ic_settings_zoom);
+        TextView current=subtitle(DefaultZoomChoice.label(prefs.fit()));
+        LinearLayout line=summaryRow(title,current);
         searchable(line,name,DefaultZoomChoice.labels());
-        TextView current=label(host,DefaultZoomChoice.label(prefs.fit()),14,R.color.pb_secondary);
-        line.addView(current);
         line.setOnClickListener(v->showChoice(DEFAULT_ZOOM_CHOICE,DefaultZoomChoice.create(host,prefs.fit(),value->{
             prefs.setFit(value);
             current.setText(DefaultZoomChoice.label(value));

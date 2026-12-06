@@ -148,7 +148,7 @@ public final class HomeDisplayOptionsTest {
         }
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> settings=ActivityScenario.launch(new Intent(c,SettingsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))){
-            settings.onActivity(a->{View name=named(a.getWindow().getDecorView(),"首页显示");assertNotNull(name);
+            settings.onActivity(a->{View name=named(a.getWindow().getDecorView(),"系统相册 / 自定义相册");assertNotNull(name);
                 assertTrue(((View)name.getParent()).performClick());});
             dialog(settings);
             settings.onActivity(a->{assertTrue(checked("3:4"));
@@ -384,7 +384,7 @@ public final class HomeDisplayOptionsTest {
     }
     private static void openFromToolbar(MainActivity activity){
         View button=find(activity.getWindow().getDecorView(),
-                v->v.isShown() && "首页显示".equals(v.getContentDescription()));
+                v->v.isShown() && "显示设置".equals(v.getContentDescription()));
         assertNotNull(button);
         assertTrue(button.performClick());
     }
@@ -415,7 +415,7 @@ public final class HomeDisplayOptionsTest {
     private static boolean checked(String name){return ((CompoundButton)inDialog(name)).isChecked();}
     private static void toggle(String s){View check=inDialog(s);assertTrue(check instanceof CompoundButton);check.performClick();}
     private static <A extends Activity> void dialog(ActivityScenario<A> s){
-        await(s,"首页显示面板未打开",a->inDialog("等比完整显示，不裁剪")!=null);
+        await(s,"系统相册 / 自定义相册面板未打开",a->inDialog("等比完整显示，不裁剪")!=null);
     }
     private static <A extends Activity> void showFields(ActivityScenario<A> s){
         s.onActivity(a->{

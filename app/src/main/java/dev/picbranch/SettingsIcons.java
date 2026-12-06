@@ -5,10 +5,10 @@ import android.widget.TextView;
 import androidx.core.view.ViewCompat;
 
 /** Adds a decorative icon without splitting a setting label into separate accessibility nodes. */
-final class SettingsIcons {
+public final class SettingsIcons {
     private SettingsIcons() {}
 
-    static void heading(TextView label,int iconResource){
+    public static void heading(TextView label,int iconResource){
         attach(label,iconResource);
         ViewCompat.setAccessibilityHeading(label,true);
     }

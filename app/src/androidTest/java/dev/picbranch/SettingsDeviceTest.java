@@ -40,7 +40,7 @@ public class SettingsDeviceTest {
             screen.onActivity(a->{
                 View root=a.getWindow().getDecorView();
                 for(int i=0;i<2;i++){
-                    String title=i==0?"首页显示":"资源管理器显示";
+                    String title=i==0?"系统相册 / 自定义相册":"二级资源管理器";
                     int cardId=i==0?R.id.pb_home_browsing:R.id.pb_explorer_browsing;
                     View card=a.findViewById(cardId);
                     assertNotNull(card);
@@ -64,17 +64,17 @@ public class SettingsDeviceTest {
                 settings.search("");
                 assertSame(controls[0],option(a.findViewById(R.id.pb_home_browsing),"相册列表"));
                 assertSame(controls[1],option(a.findViewById(R.id.pb_explorer_browsing),"文件列表"));
-                clickRow(a.findViewById(R.id.pb_home_browsing),"首页显示");
+                clickRow(a.findViewById(R.id.pb_home_browsing),"系统相册 / 自定义相册");
             });
             await(screen,"首页高级显示打开",()->dialog(v->v.findViewById(R.id.pb_home_browsing)==null
-                    && text(v,"首页显示")!=null && text(v,"完成")!=null)!=null);
+                    && text(v,"系统相册 / 自定义相册")!=null && text(v,"完成")!=null)!=null);
             screen.onActivity(a->clickRow(dialog(v->v.findViewById(R.id.pb_home_browsing)==null
-                    && text(v,"首页显示")!=null && text(v,"完成")!=null),"完成"));
+                    && text(v,"系统相册 / 自定义相册")!=null && text(v,"完成")!=null),"完成"));
             await(screen,"首页高级显示关闭",()->dialog(v->v.findViewById(R.id.pb_home_browsing)==null
-                    && text(v,"首页显示")!=null && text(v,"完成")!=null)==null);
-            screen.onActivity(a->clickRow(a.findViewById(R.id.pb_explorer_browsing),"资源管理器显示"));
+                    && text(v,"系统相册 / 自定义相册")!=null && text(v,"完成")!=null)==null);
+            screen.onActivity(a->clickRow(a.findViewById(R.id.pb_explorer_browsing),"二级资源管理器"));
             await(screen,"资源管理器高级显示打开",()->dialog(v->v.findViewById(R.id.pb_explorer_browsing)==null
-                    && text(v,"资源管理器显示")!=null && text(v,"应用")!=null)!=null);
+                    && text(v,"二级资源管理器")!=null && text(v,"应用")!=null)!=null);
         }
     }
 

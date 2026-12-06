@@ -29,7 +29,7 @@
     <string name="pb_explorer_delete_image_title">この画像を削除しますか?</string>
     <string name="pb_explorer_delete_video_title">このビデオを削除しますか?</string>
     <string name="pb_explorer_detail_line">%1$s：%2$s</string>
-    <string name="pb_explorer_display_title">ファイル表示設定</string>
+    <string name="pb_explorer_display_title">第2階層のファイルブラウザー</string>
     <string name="pb_explorer_edit_folder_title">フォルダーのタイトルを編集</string>
     <string name="pb_explorer_empty_folder">このフォルダには表示する項目がありません</string>
     <string name="pb_explorer_exit_traversal">フォルダー別表示に戻る</string>

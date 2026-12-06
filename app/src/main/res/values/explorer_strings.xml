@@ -29,7 +29,7 @@
     <string name="pb_explorer_delete_image_title">Delete this image?</string>
     <string name="pb_explorer_delete_video_title">Delete this video?</string>
     <string name="pb_explorer_detail_line">%1$s: %2$s</string>
-    <string name="pb_explorer_display_title">File browser display</string>
+    <string name="pb_explorer_display_title">Second-level file browser</string>
     <string name="pb_explorer_edit_folder_title">Edit folder title</string>
     <string name="pb_explorer_empty_folder">This folder has no items to display</string>
     <string name="pb_explorer_exit_traversal">Return to folder view</string>

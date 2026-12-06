@@ -71,7 +71,7 @@ public final class MainActivity extends BranchActivity {
         ImageButton albumSort=iconButton(R.drawable.ic_home_sort,getString(R.string.pb_home_sort),()->shelf.showSort());
         styleIcon(albumSort,false,R.color.pb_text);
         frame.header.addView(albumSort,iconLayout());
-        ImageButton displayMode=iconButton(R.drawable.ic_home_display,getString(R.string.pb_settings_home_display),this::showShelfOptions);
+        ImageButton displayMode=iconButton(R.drawable.ic_home_display,getString(R.string.pb_settings_display_action),this::showShelfOptions);
         styleIcon(displayMode,false,R.color.pb_text);
         frame.header.addView(displayMode,iconLayout());
         ImageButton addConnection=iconButton(R.drawable.ic_home_add,getString(R.string.pb_home_add_source),this::showAddConnections);

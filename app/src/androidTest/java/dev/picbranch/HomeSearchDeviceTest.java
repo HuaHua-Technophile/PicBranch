@@ -122,7 +122,7 @@ public final class HomeSearchDeviceTest {
                     !shownText(a,"阅读与导航"));
             screen.onActivity(a->input(a,"详情列表密度"));
             await(screen,"设置查找资源管理器子选项",a->shownText(a,"列表显示密度") &&
-                    shownTextStartingWith(a,"资源管理器显示 › 详细信息") && !shownText(a,"软件字体"));
+                    shownTextStartingWith(a,"二级资源管理器 › 详细信息") && !shownText(a,"软件字体"));
             screen.onActivity(a->assertTrue(described(a,"清除搜索").performClick()));
             await(screen,"清空保留输入框并恢复所有设置",a->editor(a).isShown() && shownText(a,"阅读与导航") &&
                     shownText(a,"软件字体"));

@@ -29,7 +29,7 @@
     <string name="pb_explorer_delete_image_title">确认删除图片？</string>
     <string name="pb_explorer_delete_video_title">确认删除视频？</string>
     <string name="pb_explorer_detail_line">%1$s　%2$s</string>
-    <string name="pb_explorer_display_title">资源管理器显示</string>
+    <string name="pb_explorer_display_title">二级资源管理器</string>
     <string name="pb_explorer_edit_folder_title">编辑文件夹标题</string>
     <string name="pb_explorer_empty_folder">此文件夹暂无可显示的项目</string>
     <string name="pb_explorer_exit_traversal">返回文件夹展示</string>

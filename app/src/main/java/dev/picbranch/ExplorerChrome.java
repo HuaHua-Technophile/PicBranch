@@ -74,7 +74,8 @@ final class ExplorerChrome extends LinearLayout {
         layout=new ChromeIconButton(host,R.drawable.ic_home_list,AppLanguage.text(R.string.pb_explorer_switch_list),toggleLayout);
         sort=new ChromeIconButton(host,R.drawable.ic_home_sort,AppLanguage.text(R.string.pb_action_sort),sortOrder);
         refresh=new ChromeIconButton(host,R.drawable.ic_explorer_refresh,AppLanguage.text(R.string.pb_action_refresh),refreshScan);
-        ChromeIconButton display=new ChromeIconButton(host,R.drawable.ic_home_display,ExplorerDisplayOptions.title(),displayOptions);
+        ChromeIconButton display=new ChromeIconButton(host,R.drawable.ic_home_display,
+                AppLanguage.text(R.string.pb_settings_display_action),displayOptions);
         int target=dp(ChromeIconButton.TARGET_DP);
         for(ChromeIconButton action:new ChromeIconButton[]{backButton,scope,searchButton,layout,sort,display,refresh})
             toolbar.addView(action,new LinearLayout.LayoutParams(target,target,1));

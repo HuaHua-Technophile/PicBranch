@@ -302,7 +302,7 @@ public final class AppearanceNavigationDeviceTest {
             });
         }
     }
-    private static final String[] SHELF_ACTIONS={"缩略图画册","相册列表","首页排序","首页显示"};
+    private static final String[] SHELF_ACTIONS={"缩略图画册","相册列表","首页排序","显示设置"};
 
     private static int[] toolbarCenters(View header){
         int[] centers=new int[SHELF_ACTIONS.length];

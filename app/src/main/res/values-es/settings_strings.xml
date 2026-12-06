@@ -30,7 +30,7 @@
     <string name="pb_settings_alias_detail_text">Texto detallado</string>
     <string name="pb_settings_alias_double_tap">Zoom con doble toque para ampliar</string>
     <string name="pb_settings_alias_exif">Orientación automática de la cámara con rotación</string>
-    <string name="pb_settings_alias_explorer">explorador gestor archivos carpetas</string>
+    <string name="pb_settings_alias_explorer">explorador gestor archivos carpetas Vista del explorador de archivos Vista del explorador</string>
     <string name="pb_settings_alias_explorer_font_size">tamaño de letra tamaño de fuente texto archivos lista miniaturas</string>
     <string name="pb_settings_alias_extension">Extensión de nombre de archivo de sufijo</string>
     <string name="pb_settings_alias_fields">Campos visibles arrastrar reordenar</string>
@@ -48,7 +48,7 @@
     <string name="pb_settings_alias_grayscale">Desaturación en escala de grises</string>
     <string name="pb_settings_alias_grid_columns">Columnas de miniaturas columnas de cuadrícula columnas por fila 2 columnas 3 columnas 4 columnas</string>
     <string name="pb_settings_alias_hdr">Alto rango dinámico HDR</string>
-    <string name="pb_settings_alias_home">inicio álbum álbumes galería</string>
+    <string name="pb_settings_alias_home">inicio álbum álbumes galería Apariencia de inicio Vista de inicio</string>
     <string name="pb_settings_alias_home_background">fondo de inicio</string>
     <string name="pb_settings_alias_home_font_size">inicio álbum galería tamaño de fuente letra lista miniaturas</string>
     <string name="pb_settings_alias_hue">tinte matiz</string>
@@ -154,12 +154,13 @@
     <string name="pb_settings_default_zoom">Zoom predeterminado</string>
     <string name="pb_settings_detail_font_size">Tamaño del texto de detalles</string>
     <string name="pb_settings_details">Detalles</string>
+    <string name="pb_settings_display_action">Ajustes de visualización</string>
     <string name="pb_settings_display_font_hint">Estos son tamaños básicos. La vista previa muestra cómo se ven en la vista seleccionada.</string>
     <string name="pb_settings_do_nothing">Sin acción</string>
     <string name="pb_settings_double_tap">Doble toque</string>
     <string name="pb_settings_exif_orientation">Usar orientación EXIF</string>
     <string name="pb_settings_explorer_fields">Campos visibles</string>
-    <string name="pb_settings_explorer_view">Vista del explorador</string>
+    <string name="pb_settings_explorer_view">Vista de archivos</string>
     <string name="pb_settings_file_browser">Explorador de archivos</string>
     <string name="pb_settings_file_list">Lista de archivos</string>
     <string name="pb_settings_file_picker_unavailable">El selector de archivos del sistema no está disponible en este dispositivo</string>
@@ -192,8 +193,8 @@
     <string name="pb_settings_grid_terms">miniatura miniaturas cuadrícula</string>
     <string name="pb_settings_hidden">Oculto</string>
     <string name="pb_settings_home">Inicio</string>
-    <string name="pb_settings_home_display">Apariencia de inicio</string>
-    <string name="pb_settings_home_view">Vista de inicio</string>
+    <string name="pb_settings_home_display">Álbumes del sistema / Álbumes personalizados</string>
+    <string name="pb_settings_home_view">Vista de álbumes</string>
     <string name="pb_settings_hue">tono</string>
     <string name="pb_settings_image_adjustments">Ajustes de imagen</string>
     <string name="pb_settings_image_picker_unavailable">El selector de fotos del sistema no está disponible en este dispositivo</string>
@@ -351,4 +352,6 @@
     <string name="pb_settings_zoom_sampling">Muestreo de zoom</string>
     <string name="pb_settings_zoom_stretch">Estirar para llenar</string>
     <string name="pb_settings_zoom_width">Ajustar al ancho</string>
+    <string name="pb_settings_sample_original">Original</string>
+    <string name="pb_settings_sample_adjusted">Ajustada</string>
 </resources>

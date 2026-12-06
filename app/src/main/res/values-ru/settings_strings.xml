@@ -30,7 +30,7 @@
     <string name="pb_settings_alias_detail_text">Подробный текст</string>
     <string name="pb_settings_alias_double_tap">Дважды коснитесь масштаба, чтобы увеличить</string>
     <string name="pb_settings_alias_exif">Автоматическое вращение камеры</string>
-    <string name="pb_settings_alias_explorer">файлы папки проводник менеджер файлов</string>
+    <string name="pb_settings_alias_explorer">файлы папки проводник менеджер файлов Вид файлового менеджера</string>
     <string name="pb_settings_alias_explorer_font_size">размер шрифта текста файлы список миниатюры</string>
     <string name="pb_settings_alias_extension">Суффикс расширения имени файла</string>
     <string name="pb_settings_alias_fields">Переупорядочение видимых полей</string>
@@ -48,7 +48,7 @@
     <string name="pb_settings_alias_grayscale">Оттенки серого: обесцвечивание</string>
     <string name="pb_settings_alias_grid_columns">Столбцы миниатюр Столбцы сетки Столбцы в строке 2 столбца 3 столбца 4 столбца</string>
     <string name="pb_settings_alias_hdr">Широкий динамический диапазон HDR</string>
-    <string name="pb_settings_alias_home">главная альбом альбомы галерея</string>
+    <string name="pb_settings_alias_home">главная альбом альбомы галерея Отображение главного экрана Вид главного экрана</string>
     <string name="pb_settings_alias_home_background">фон главного экрана</string>
     <string name="pb_settings_alias_home_font_size">главная альбомы галерея размер шрифта список миниатюры</string>
     <string name="pb_settings_alias_hue">Оттенок оттенка</string>
@@ -154,12 +154,13 @@
     <string name="pb_settings_default_zoom">Масштаб по умолчанию</string>
     <string name="pb_settings_detail_font_size">Размер текста сведений</string>
     <string name="pb_settings_details">Подробности</string>
+    <string name="pb_settings_display_action">Настройки отображения</string>
     <string name="pb_settings_display_font_hint">Это базовые размеры. Предварительный просмотр показывает, как они выглядят в выбранном виде.</string>
     <string name="pb_settings_do_nothing">Ничего не делать</string>
     <string name="pb_settings_double_tap">Двойное нажатие</string>
     <string name="pb_settings_exif_orientation">Учитывать ориентацию EXIF</string>
     <string name="pb_settings_explorer_fields">Видимые поля</string>
-    <string name="pb_settings_explorer_view">Вид файлового менеджера</string>
+    <string name="pb_settings_explorer_view">Вид файлов</string>
     <string name="pb_settings_file_browser">Файловый менеджер</string>
     <string name="pb_settings_file_list">Список файлов</string>
     <string name="pb_settings_file_picker_unavailable">Средство выбора системных файлов недоступно на этом устройстве.</string>
@@ -192,8 +193,8 @@
     <string name="pb_settings_grid_terms">миниатюры миниатюр эскизы сетка</string>
     <string name="pb_settings_hidden">Скрытый</string>
     <string name="pb_settings_home">Главная</string>
-    <string name="pb_settings_home_display">Отображение главного экрана</string>
-    <string name="pb_settings_home_view">Вид главного экрана</string>
+    <string name="pb_settings_home_display">Системные альбомы / Пользовательские альбомы</string>
+    <string name="pb_settings_home_view">Вид альбомов</string>
     <string name="pb_settings_hue">Хюэ</string>
     <string name="pb_settings_image_adjustments">Коррекция изображения</string>
     <string name="pb_settings_image_picker_unavailable">Средство выбора системных фотографий недоступно на этом устройстве.</string>
@@ -351,4 +352,6 @@
     <string name="pb_settings_zoom_sampling">Масштабирование выборки</string>
     <string name="pb_settings_zoom_stretch">Растянуть, чтобы заполнить</string>
     <string name="pb_settings_zoom_width">По ширине</string>
+    <string name="pb_settings_sample_original">Оригинал</string>
+    <string name="pb_settings_sample_adjusted">Результат</string>
 </resources>

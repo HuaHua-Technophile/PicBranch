@@ -20,10 +20,14 @@ public final class PictureSurface {
     public PictureSurface(View owner){
         this.owner=owner;legacy=new LegacySampler(owner);
         int size=Math.max(4,Math.round(9*owner.getResources().getDisplayMetrics().density));
+        patterned.setShader(new BitmapShader(checker(size),Shader.TileMode.REPEAT,Shader.TileMode.REPEAT));
+    }
+
+    static Bitmap checker(int size){
         Bitmap checker=Bitmap.createBitmap(size*2,size*2,Bitmap.Config.ARGB_8888);
         Canvas c=new Canvas(checker);c.drawColor(0xffe4e4e4);Paint p=new Paint();p.setColor(0xffacacac);
         c.drawRect(0,0,size,size,p);c.drawRect(size,size,2*size,2*size,p);
-        patterned.setShader(new BitmapShader(checker,Shader.TileMode.REPEAT,Shader.TileMode.REPEAT));
+        return checker;
     }
     public void clear(){legacy.clear();if(gpu!=null)gpu.clear();backdrop.clear();failedGpu=false;}
     public boolean draw(Canvas c,Drawable d,Matrix matrix,RenderOptions p,ColorFilter filter,boolean moving){

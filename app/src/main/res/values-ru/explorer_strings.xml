@@ -29,7 +29,7 @@
     <string name="pb_explorer_delete_image_title">Удалить это изображение?</string>
     <string name="pb_explorer_delete_video_title">Удалить это видео?</string>
     <string name="pb_explorer_detail_line">%1$s: %2$s</string>
-    <string name="pb_explorer_display_title">Вид файлового менеджера</string>
+    <string name="pb_explorer_display_title">Файловый менеджер второго уровня</string>
     <string name="pb_explorer_edit_folder_title">Изменить название папки</string>
     <string name="pb_explorer_empty_folder">В этой папке нет элементов для отображения</string>
     <string name="pb_explorer_exit_traversal">Вернуться к просмотру по папкам</string>

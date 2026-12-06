@@ -373,12 +373,12 @@ public final class ExplorerNavigationTest {
                     screen.onActivity(a->assertTrue(action(a,"查看整册的图片").performClick()));
                     await(screen,"默认遍历仅列图片",a->recycler(a).getAdapter().getItemCount()==1 &&
                             action(a,"风景.png，图片")!=null && action(a,"短片.mp4，视频")==null && action(a,"说明.txt，文本文档")==null);
-                    screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
+                    screen.onActivity(a->assertTrue(action(a,"显示设置").performClick()));
                     moveFieldUp(screen,"所在目录");
                     screen.onActivity(a->assertTrue(dialogText("取消").performClick()));
                     await(screen,"取消字段排序",a->dialogText("应用")==null);
                     assertEquals(initialOrder,display.fieldOrder());
-                    screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
+                    screen.onActivity(a->assertTrue(action(a,"显示设置").performClick()));
                     await(screen,"遍历显示设置可编辑",a->dialogText("画册显示视频") instanceof Switch &&
                             dialogText("应用")!=null && dialogText("紧凑")!=null);
                     moveFieldUp(screen,"所在目录");
@@ -431,7 +431,7 @@ public final class ExplorerNavigationTest {
                                 && icon.getHeight()==icon.getWidth() && name!=null && textSizeIs(name,17)
                                 && ((View)name.getParent()).getPaddingStart()==toDp(tile,DisplayDensity.COMPACT.labelGapDp);
                     });
-                    screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
+                    screen.onActivity(a->assertTrue(action(a,"显示设置").performClick()));
                     await(screen,"从设置切换实际视图",a->dialogText("缩略图") instanceof android.widget.RadioButton);
                     screen.onActivity(a->{displayMode("缩略图");assertTrue(dialogText("应用").performClick());});
                     await(screen,"四列缩略图按 3:4 显示",a->((GridLayoutManager)recycler(a).getLayoutManager()).getSpanCount()==4
@@ -445,7 +445,7 @@ public final class ExplorerNavigationTest {
                         assertEquals(android.view.Gravity.TOP|android.view.Gravity.END,params.gravity);
                         assertNull(fileLabel(photo,"视频"));
                     });
-                    screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
+                    screen.onActivity(a->assertTrue(action(a,"显示设置").performClick()));
                     await(screen,"可调整缩略图比例",a->dialogText("2:3")!=null && dialogText("应用")!=null);
                     screen.onActivity(a->{
                         var ratio=(android.widget.RadioButton)dialogText("2:3");
@@ -466,7 +466,7 @@ public final class ExplorerNavigationTest {
                             && hasThumbnailRatio(a,ThumbnailRatio.PORTRAIT) && gridStyle(a,"风景.png",ThumbnailSpacing.NONE,16));
                     assertEquals(18,display.titleSp());assertEquals(14,display.detailSp());
                     await(screen,"缩略图叠字位于图片框内",a->onThumbnail(a,"风景.png","风景.png"));
-                    screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
+                    screen.onActivity(a->assertTrue(action(a,"显示设置").performClick()));
                     await(screen,"可关闭叠字",a->dialogText("文字叠在缩略图上") instanceof Switch);
                     moveFieldUp(screen,"文件名");
                     showFieldRows(screen);
@@ -517,11 +517,11 @@ public final class ExplorerNavigationTest {
                         assertFalse(metadataBeforeName(photo,title));
                     });
                     assertEquals(ExplorerDisplay.Field.NAME,display.fieldOrder().get(1));
-                    screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
+                    screen.onActivity(a->assertTrue(action(a,"显示设置").performClick()));
                     await(screen,"准备从详细信息模式恢复默认值",a->dialogText("详细信息") instanceof android.widget.RadioButton);
                     screen.onActivity(a->{displayMode("详细信息");assertTrue(dialogText("应用").performClick());});
                     await(screen,"已应用详细信息模式",a->((GridLayoutManager)recycler(a).getLayoutManager()).getSpanCount()==1);
-                    screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
+                    screen.onActivity(a->assertTrue(action(a,"显示设置").performClick()));
                     await(screen,"资源管理器提供当前面板重置",a->dialogText(SettingsDefaults.label())!=null);
                     screen.onActivity(a->assertTrue(dialogText(SettingsDefaults.label()).performClick()));
                     await(screen,"字段和缩略图设置重新布局为默认值",a->dialogText("文字叠在缩略图上") instanceof Switch option
@@ -533,7 +533,7 @@ public final class ExplorerNavigationTest {
                         assertEquals(ThumbnailSpacing.EXTRA_NARROW,display.thumbnailSpacing());
                         assertEquals(3,display.thumbnailTitleLines());
                     });
-                    screen.onActivity(a->assertTrue(action(a,"资源管理器显示").performClick()));
+                    screen.onActivity(a->assertTrue(action(a,"显示设置").performClick()));
                     await(screen,"可以提交默认值",a->dialogText(SettingsDefaults.label())!=null);
                     screen.onActivity(a->{
                         assertTrue(dialogText(SettingsDefaults.label()).performClick());

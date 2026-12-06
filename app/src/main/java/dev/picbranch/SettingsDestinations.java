@@ -49,7 +49,8 @@ final class SettingsDestinations {
 
     static int icon(Panel panel){
         return switch(panel){
-            case HOME, EXPLORER -> R.drawable.ic_home_display;
+            case HOME -> R.drawable.ic_settings_home;
+            case EXPLORER -> R.drawable.ic_settings_file_browser;
             case READER -> R.drawable.ic_settings_reader;
             case RENDER -> R.drawable.ic_settings_quality;
             case ADJUSTMENTS -> R.drawable.ic_settings_image_adjustments;

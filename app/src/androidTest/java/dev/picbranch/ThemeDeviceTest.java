@@ -16,6 +16,7 @@ import android.graphics.Matrix;
 import android.graphics.Rect;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -29,11 +30,13 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inspector.WindowInspector;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
+import android.widget.CheckedTextView;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.Switch;
@@ -123,7 +126,7 @@ public final class ThemeDeviceTest {
                 Drawable tint=GlassPane.surface(a,16,GlassPane.Layer.CHROME,true);
                 tint.setBounds(0,0,100,50);
                 assertEquals("实时模糊模式的栏位底色",dark?77:59,Color.alpha(centerPixel(tint)),1);
-                for(String label:new String[]{"相册列表","首页显示"}){
+                for(String label:new String[]{"相册列表","显示设置"}){
                     ImageButton action=(ImageButton)icon(content(a),label);
                     assertSame(top.getParent(),action.getParent());
                     assertEquals(top.getTop(),action.getTop());
@@ -139,7 +142,7 @@ public final class ThemeDeviceTest {
         DeviceUi.foreground();
         Intent intent=new Intent(ins.getTargetContext(),MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(intent)){
-            screen.onActivity(a->assertTrue(icon(content(a),"首页显示").performClick()));
+            screen.onActivity(a->assertTrue(icon(content(a),"显示设置").performClick()));
             await(screen,"首页显示的透光卡片",5000,a->{
                 for(View root:WindowInspector.getGlobalWindowViews()){
                     View ratio=find(root,v->v.isShown() && "1:1".equals(v.getContentDescription()));
@@ -229,6 +232,8 @@ public final class ThemeDeviceTest {
                 await(screen,"随机后退同排",5000,a->chooseOnSameRow(panel[0],"随机后退",1,
                         "也随机抽取","回看随机历史"));
                 assertEquals("history",reader.text("randomBack","draw"));
+                screen.onActivity(a->assertTrue(action(panel[0].getWindow().getDecorView(),"单击分区").performClick()));
+                await(screen,"分区弹窗显示实际触控区域并可选择",5000,a->chooseIllustratedTap(reader));
                 await(screen,"阅读编辑控件完成布局",5000,a->{
                     EditText editor=settingsEditor(panel[0],"自定义模板");
                     return editor!=null && editor.isAttachedToWindow() && editor.isLaidOut();
@@ -496,7 +501,10 @@ public final class ThemeDeviceTest {
         assertEquals("theme",render.background());
         View root=dialog.getWindow().getDecorView();
         View checker=SettingsDestination.find(root,"透明区域，棋盘格");
-        View customTransparency=SettingsDestination.find(root,"透明区域，同自定义颜色");
+        TextView customTransparency=(TextView)SettingsDestination.find(root,"透明区域，同自定义颜色");
+        GradientDrawable swatch=(GradientDrawable)customTransparency.getCompoundDrawablesRelative()[0];
+        assertEquals(0xff173b5f,swatch.getColor().getDefaultColor());
+        assertNotNull(((TextView)checker).getCompoundDrawablesRelative()[0]);
         checker.performClick();
         assertEquals("checker",render.transparency());
         assertFalse(color.isShown());
@@ -508,6 +516,20 @@ public final class ThemeDeviceTest {
         assertEquals("checker",render.transparency());
         assertSame(color,settingsEditor(dialog,"RGB 颜色"));
         assertTrue(color.isShown());
+    }
+
+    @android.annotation.TargetApi(29)
+    private static boolean chooseIllustratedTap(ReaderOptions reader){
+        for(View root:WindowInspector.getGlobalWindowViews()){
+            View option=find(root,v->v instanceof CheckedTextView choice && choice.isShown() && choice.isLaidOut()
+                    && "左侧后翻，其余前翻".contentEquals(choice.getText()));
+            if(!(option instanceof CheckedTextView row) || !(row.getParent() instanceof ListView list))continue;
+            assertNotNull(row.getCompoundDrawablesRelative()[0]);
+            int position=list.getPositionForView(row);
+            assertTrue(list.performItemClick(row,position,list.getItemIdAtPosition(position)));
+            return "forward".equals(reader.single());
+        }
+        return false;
     }
 
     @Test public void gridAndViewerFollowSystemAcrossRecreation() throws Exception {

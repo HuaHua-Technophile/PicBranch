@@ -30,7 +30,7 @@
     <string name="pb_settings_alias_detail_text">Detail text</string>
     <string name="pb_settings_alias_double_tap">Double-tap zoom enlarge</string>
     <string name="pb_settings_alias_exif">Automatic rotation camera orientation</string>
-    <string name="pb_settings_alias_explorer">File browser explorer file manager folder files</string>
+    <string name="pb_settings_alias_explorer">File browser explorer file manager folder files File browser display File browser view Level 2 file browser Second level file browser</string>
     <string name="pb_settings_alias_explorer_font_size">File browser font size file text size file list font thumbnail font</string>
     <string name="pb_settings_alias_extension">Suffix filename extension</string>
     <string name="pb_settings_alias_fields">Visible fields drag reorder</string>
@@ -48,7 +48,7 @@
     <string name="pb_settings_alias_grayscale">Grayscale desaturate</string>
     <string name="pb_settings_alias_grid_columns">Thumbnail columns grid columns columns per row 2 columns 3 columns 4 columns</string>
     <string name="pb_settings_alias_hdr">High dynamic range HDR</string>
-    <string name="pb_settings_alias_home">Home albums gallery</string>
+    <string name="pb_settings_alias_home">Home albums gallery Home display Home view System albums Custom albums</string>
     <string name="pb_settings_alias_home_background">Home background</string>
     <string name="pb_settings_alias_home_font_size">Home font size album font size gallery font list thumbnails</string>
     <string name="pb_settings_alias_hue">Hue tint</string>
@@ -154,12 +154,13 @@
     <string name="pb_settings_default_zoom">Default zoom</string>
     <string name="pb_settings_detail_font_size">Detail font size</string>
     <string name="pb_settings_details">Details</string>
+    <string name="pb_settings_display_action">Display settings</string>
     <string name="pb_settings_display_font_hint">These are base sizes. The preview shows how they look in the selected view.</string>
     <string name="pb_settings_do_nothing">Do nothing</string>
     <string name="pb_settings_double_tap">Double tap</string>
     <string name="pb_settings_exif_orientation">Respect EXIF orientation</string>
     <string name="pb_settings_explorer_fields">Visible fields</string>
-    <string name="pb_settings_explorer_view">File browser view</string>
+    <string name="pb_settings_explorer_view">File view</string>
     <string name="pb_settings_file_browser">File browser</string>
     <string name="pb_settings_file_list">File list</string>
     <string name="pb_settings_file_picker_unavailable">The system file picker is unavailable on this device</string>
@@ -192,8 +193,8 @@
     <string name="pb_settings_grid_terms">Thumbnail thumbnails grid</string>
     <string name="pb_settings_hidden">Hidden</string>
     <string name="pb_settings_home">Home</string>
-    <string name="pb_settings_home_display">Home display</string>
-    <string name="pb_settings_home_view">Home view</string>
+    <string name="pb_settings_home_display">System albums / Custom albums</string>
+    <string name="pb_settings_home_view">Album view</string>
     <string name="pb_settings_hue">Hue</string>
     <string name="pb_settings_image_adjustments">Image adjustments</string>
     <string name="pb_settings_image_picker_unavailable">The system photo picker is unavailable on this device</string>
@@ -352,4 +353,6 @@
     <string name="pb_settings_zoom_stretch">Stretch to fill</string>
     <string name="pb_settings_zoom_width">Fit width</string>
     <string name="pb_settings_lanczos" translatable="false">Lanczos 3</string>
+    <string name="pb_settings_sample_original">Original</string>
+    <string name="pb_settings_sample_adjusted">Adjusted</string>
 </resources>

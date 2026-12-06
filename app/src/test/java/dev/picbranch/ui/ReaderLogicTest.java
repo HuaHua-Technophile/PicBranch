@@ -7,6 +7,31 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public final class ReaderLogicTest {
+    @Test public void tapDiagramsAndHitAreasUseTheSameBoundaries(){
+        ReaderTapLayout sides=ReaderTapLayout.of("sides");
+        assertEquals(ReaderTapLayout.Action.PREVIOUS,sides.hit(sides.end(0)-.001f,.5f));
+        assertEquals(ReaderTapLayout.Action.TOOLS,sides.hit(sides.end(0),.5f));
+        assertEquals(ReaderTapLayout.Action.TOOLS,sides.hit(sides.end(1),.5f));
+        assertEquals(ReaderTapLayout.Action.NEXT,sides.hit(sides.end(1)+.001f,.5f));
+
+        ReaderTapLayout forward=ReaderTapLayout.of("forward");
+        assertEquals(.28f,forward.end(0),.0001f);
+        assertEquals(ReaderTapLayout.Action.PREVIOUS,forward.hit(.279f,.5f));
+        assertEquals(ReaderTapLayout.Action.NEXT,forward.hit(.28f,.5f));
+
+        ReaderTapLayout reverse=ReaderTapLayout.of("reverse");
+        assertEquals(ReaderTapLayout.Action.NEXT,reverse.hit(.05f,.5f));
+        assertEquals(ReaderTapLayout.Action.PREVIOUS,reverse.hit(.95f,.5f));
+
+        ReaderTapLayout vertical=ReaderTapLayout.of("vertical");
+        assertTrue(vertical.vertical());
+        assertEquals(ReaderTapLayout.Action.PREVIOUS,vertical.hit(.95f,.05f));
+        assertEquals(ReaderTapLayout.Action.TOOLS,vertical.hit(.95f,.5f));
+        assertEquals(ReaderTapLayout.Action.NEXT,vertical.hit(.05f,.95f));
+        assertEquals(ReaderTapLayout.Action.ZOOM,ReaderTapLayout.of("zoom").hit(.05f,.05f));
+        assertEquals(ReaderTapLayout.Action.NONE,ReaderTapLayout.of("unknown").hit(.05f,.05f));
+    }
+
     @Test public void templatesRespectLiteralNamesAndAllVariables() {
         assertEquals(7,ReaderCaption.PATTERNS.length);
         assertEquals("FolderName>FileName.jpg(1024x768,123456)[2/10]",ReaderCaption.example(ReaderCaption.PATTERNS[6],">","FolderName","FileName.jpg"));

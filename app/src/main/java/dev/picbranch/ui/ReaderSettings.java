@@ -17,6 +17,7 @@ import dev.picbranch.R;
 import dev.picbranch.InlineChoice;
 import dev.picbranch.SettingsEditorRow;
 import dev.picbranch.SettingsIllustrations;
+import dev.picbranch.SettingsIcons;
 import dev.picbranch.SettingsToggleRow;
 import android.graphics.drawable.Drawable;
 import dev.picbranch.DialogChoice;
@@ -55,7 +56,7 @@ public final class ReaderSettings {
 
     private void populate(){
         body.removeAllViews();
-        section(text(R.string.pb_settings_page_and_display));
+        section(text(R.string.pb_settings_page_and_display),R.drawable.ic_settings_reader);
         SettingsToggleRow.add(body,newToggle(text(R.string.pb_settings_bottom_filmstrip),"film",p.film()),
                 newToggle(text(R.string.pb_settings_page_progress),"seek",p.seek()));
         String[] flows={"pages","vertical","horizontal"};
@@ -70,12 +71,12 @@ public final class ReaderSettings {
                 new String[]{"draw","history"},p.text("randomBack","draw"));
         label(text(R.string.pb_reader_keep_history_hint),12);
         toggle(text(R.string.pb_settings_allow_sleep),"sleep",p.flag("sleep",true));
-        section(text(R.string.pb_settings_touch));
+        section(text(R.string.pb_settings_touch),R.drawable.ic_settings_touch);
         String[] names={text(R.string.pb_settings_tap_sides),text(R.string.pb_settings_tap_forward),text(R.string.pb_settings_tap_reverse),text(R.string.pb_settings_tap_vertical),text(R.string.pb_settings_tap_toolbar),text(R.string.pb_settings_tap_zoom),text(R.string.pb_settings_next_image),text(R.string.pb_settings_previous_image),text(R.string.pb_settings_do_nothing)};
         String[] codes={"sides","forward","reverse","vertical","tools","zoom","next","prev","none"};
-        pick(text(R.string.pb_settings_single_tap_regions),"single",names,codes,p.single());
+        pick(text(R.string.pb_settings_single_tap_regions),"single",names,codes,p.single(),0);
         pick(text(R.string.pb_settings_double_tap),"double",names,codes,p.twice(),5);
-        section(text(R.string.pb_settings_slideshow));
+        section(text(R.string.pb_settings_slideshow),R.drawable.ic_display_video);
         input(text(R.string.pb_settings_seconds_per_picture),Integer.toString(p.seconds()),true,text(R.string.pb_reader_apply_interval),"300",field->{
             try{
                 int seconds=Integer.parseInt(field.getText().toString().trim());
@@ -90,13 +91,13 @@ public final class ReaderSettings {
         toggle(text(R.string.pb_settings_loop_slideshow),"slideLoop",p.flag("slideLoop",false));
         toggle(text(R.string.pb_settings_slide_progress),"slideProgress",p.flag("slideProgress",true));
         toggle(text(R.string.pb_settings_shuffle_slideshow),"slideRandom",p.flag("slideRandom",true));
-        section(text(R.string.pb_settings_immersive_caption));
+        section(text(R.string.pb_settings_immersive_caption),R.drawable.ic_display_caption);
         toggle(text(R.string.pb_settings_show_immersive_info),"caption",p.caption());
         String[] previews=new String[8];
         updateExamples(previews);
         DialogChoice templates=choices(text(R.string.pb_settings_info_template),previews,templateIndex(),0,i->{
             p.put("template",i); change();
-        });
+        },null);
         EditText separator=input(text(R.string.pb_settings_folder_separator),p.separator(),false,text(R.string.pb_reader_apply_separator)," / ",field->{
             p.put("sep",field.getText().toString());
             updateExamples(previews);templates.select(templateIndex());change();
@@ -129,7 +130,12 @@ public final class ReaderSettings {
         TextView v=new TextView(host);v.setText(text);v.setTextSize(sp);v.setTextColor(Appearance.color(host,R.color.pb_text));
         v.setPadding(0,space(4),0,space(2));body.addView(v);return v;
     }
-    private void section(String name){TextView t=label(name,17);t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);t.setPadding(0,space(15),0,space(4));}
+    private void section(String name,int icon){
+        TextView title=label(name,17);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        title.setPadding(0,space(15),0,space(4));
+        SettingsIcons.heading(title,icon);
+    }
     private void toggle(String name,String key,boolean init) {
         body.addView(newToggle(name,key,init),-1,-2);
     }
@@ -139,12 +145,10 @@ public final class ReaderSettings {
         sw.setOnCheckedChangeListener((b,v)->{p.put(key,v);changed.run();});
         return sw;
     }
-    private void pick(String title,String key,String[] names,String[] codes,String current) {
-        pick(title,key,names,codes,current,0);
-    }
     private void pick(String title,String key,String[] names,String[] codes,String current,int defaultIndex) {
         int idx=Math.max(0,Arrays.asList(codes).indexOf(current));
-        choices(title,names,idx,defaultIndex,i->{p.put(key,codes[i]);changed.run();});
+        choices(title,names,idx,defaultIndex,i->{p.put(key,codes[i]);changed.run();},
+                i->SettingsIllustrations.readerTap(host,ReaderTapLayout.of(codes[i])));
     }
     private void inline(String title,String key,String[] names,String[] codes,String current,IntFunction<Drawable> previews){
         int index=Math.max(0,Arrays.asList(codes).indexOf(current));
@@ -154,9 +158,9 @@ public final class ReaderSettings {
         int index=Math.max(0,Arrays.asList(codes).indexOf(current));
         InlineChoice.addHorizontal(body,title,names,index,null,i->{p.put(key,codes[i]);changed.run();});
     }
-    private DialogChoice choices(String title,String[] names,int index,int defaultIndex,IntConsumer apply) {
+    private DialogChoice choices(String title,String[] names,int index,int defaultIndex,IntConsumer apply,IntFunction<Drawable> previews) {
         label(title,14);
-        DialogChoice choice=new DialogChoice(host,title,names,index,defaultIndex,apply);
+        DialogChoice choice=new DialogChoice(host,title,names,index,defaultIndex,apply,previews);
         body.addView(choice,-1,-2);
         return choice;
     }

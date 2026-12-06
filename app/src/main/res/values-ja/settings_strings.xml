@@ -30,7 +30,7 @@
     <string name="pb_settings_alias_detail_text">詳細テキスト</string>
     <string name="pb_settings_alias_double_tap">ダブルタップでズーム拡大</string>
     <string name="pb_settings_alias_exif">自動回転カメラの向き</string>
-    <string name="pb_settings_alias_explorer">ファイルブラウザ エクスプローラー ファイル管理 フォルダ</string>
+    <string name="pb_settings_alias_explorer">ファイルブラウザ エクスプローラー ファイル管理 フォルダ ファイル表示設定 ファイルブラウザーの表示形式</string>
     <string name="pb_settings_alias_explorer_font_size">ファイルブラウザ 文字サイズ フォント 一覧 サムネイル</string>
     <string name="pb_settings_alias_extension">ファイル名拡張子サフィックス</string>
     <string name="pb_settings_alias_fields">表示フィールドのドラッグによる並べ替え</string>
@@ -48,7 +48,7 @@
     <string name="pb_settings_alias_grayscale">グレースケールの彩度を下げる</string>
     <string name="pb_settings_alias_grid_columns">サムネイル列 グリッド列 行ごとの列 2 列 3 列 4 列</string>
     <string name="pb_settings_alias_hdr">ハイダイナミックレンジ HDR</string>
-    <string name="pb_settings_alias_home">ホーム アルバム ギャラリー</string>
+    <string name="pb_settings_alias_home">ホーム アルバム ギャラリー ホームの表示設定 ホームの表示形式 システムアルバム カスタムアルバム</string>
     <string name="pb_settings_alias_home_background">ホーム背景</string>
     <string name="pb_settings_alias_home_font_size">ホーム アルバム ギャラリー 文字サイズ リスト サムネイル</string>
     <string name="pb_settings_alias_hue">色合い</string>
@@ -154,12 +154,13 @@
     <string name="pb_settings_default_zoom">デフォルトのズーム</string>
     <string name="pb_settings_detail_font_size">詳細の文字サイズ</string>
     <string name="pb_settings_details">詳細</string>
+    <string name="pb_settings_display_action">表示設定</string>
     <string name="pb_settings_display_font_hint">これらは基本サイズです。プレビューには、選択したビューでどのように見えるかが表示されます。</string>
     <string name="pb_settings_do_nothing">何もしない</string>
     <string name="pb_settings_double_tap">ダブルタップ</string>
     <string name="pb_settings_exif_orientation">EXIFの向き情報を使う</string>
     <string name="pb_settings_explorer_fields">表示項目</string>
-    <string name="pb_settings_explorer_view">ファイルブラウザーの表示形式</string>
+    <string name="pb_settings_explorer_view">ファイルの表示形式</string>
     <string name="pb_settings_file_browser">ファイルブラウザー</string>
     <string name="pb_settings_file_list">ファイルリスト</string>
     <string name="pb_settings_file_picker_unavailable">システム ファイル ピッカーはこのデバイスでは使用できません</string>
@@ -192,8 +193,8 @@
     <string name="pb_settings_grid_terms">サムネイル グリッド</string>
     <string name="pb_settings_hidden">隠された</string>
     <string name="pb_settings_home">ホーム</string>
-    <string name="pb_settings_home_display">ホームの表示設定</string>
-    <string name="pb_settings_home_view">ホームの表示形式</string>
+    <string name="pb_settings_home_display">システムアルバム / カスタムアルバム</string>
+    <string name="pb_settings_home_view">アルバムの表示形式</string>
     <string name="pb_settings_hue">色相</string>
     <string name="pb_settings_image_adjustments">画像調整</string>
     <string name="pb_settings_image_picker_unavailable">システム フォト ピッカーはこのデバイスでは使用できません</string>
@@ -351,4 +352,6 @@
     <string name="pb_settings_zoom_sampling">ズームサンプリング</string>
     <string name="pb_settings_zoom_stretch">ストレッチして埋める</string>
     <string name="pb_settings_zoom_width">幅に合わせる</string>
+    <string name="pb_settings_sample_original">元画像</string>
+    <string name="pb_settings_sample_adjusted">調整後</string>
 </resources>

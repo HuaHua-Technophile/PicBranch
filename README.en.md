@@ -74,11 +74,11 @@ Dates use two-digit years. The thumbnail preview stays visible as you change the
 
 The Home tabs, Settings, and Explorer include toolbar search. Album tabs look up names and locations, history looks up photos and albums, and Settings looks up available controls. Explorer search finds filenames in the current folder or recursive media view. The album home and explorer use the same illustrated controls for two, three, or four columns and 1:1, 3:4, or 2:3 thumbnails. Each view remembers its own choices.
 
-[Home display options](docs/media/thumbnail-options-home.webp) · [2:3 explorer thumbnails](docs/media/explorer-portrait.webp) · [Density comparison](docs/media/display-density.webp)
+[Album home display options](docs/media/thumbnail-options-home.webp) · [2:3 explorer thumbnails](docs/media/explorer-portrait.webp) · [Density comparison](docs/media/display-density.webp)
 
 Thumbnail names default to one line. Select one, two, or three lines directly in the draggable name field. Home and Explorer remember their choices independently. Long names fade out at the end of the last visible line. [Home fields](docs/media/home-list-fields.webp) · [Explorer fields](docs/media/explorer-field-order.webp)
 
-Switch between thumbnails and details using the icons at the top of either display settings panel. The live preview reflects the thumbnail columns, aspect ratio, and spacing, or the list density. Home and Explorer each remember separate name and detail sizes for thumbnails and lists. Drag the filename and extension together to reorder them with the other fields. Video thumbnails carry a badge in the upper-right corner. [Home display settings](docs/media/thumbnail-options-home.webp) · [Explorer display settings](docs/media/explorer-settings.webp) · [Explorer list settings](docs/media/explorer-font-presets.webp)
+Switch between thumbnails and details using the icons at the top of either display settings panel. The live preview reflects the thumbnail columns, aspect ratio, and spacing, or the list density. Home and Explorer each remember separate name and detail sizes for thumbnails and lists. Drag the filename and extension together to reorder them with the other fields. Video thumbnails carry a badge in the upper-right corner. [System albums / Custom albums](docs/media/thumbnail-options-home.webp) · [Second-level file browser](docs/media/explorer-settings.webp) · [Explorer list settings](docs/media/explorer-font-presets.webp)
 
 When a home cover shows the whole photo, the empty areas use an automatically sampled color by default. Manual fill choices are remembered. The transparent option reveals the current theme background or custom wallpaper. [Fill choices](docs/media/home-fill-options.webp) · [Transparent cover](docs/media/home-transparent-fill.webp)
 
@@ -88,11 +88,13 @@ Explorer thumbnails default to three columns, with shadowed names and details ov
 
 Settings panels reset their own options, and the application-wide reset keeps imported albums, files, and reading history. [Application reset](docs/media/settings-reset.webp) · [Reading settings](docs/media/reader-settings.webp) · [Rendering settings](docs/media/render-settings.webp)
 
+Reading settings illustrates the active zones for single and double taps. Image adjustments previews your changes next to the original. Rendering settings shows color swatches for transparent areas and a nine-position grid for the initial zoom anchor. [Tap zones](docs/media/reader-tap-zones.webp) · [Image adjustments](docs/media/image-adjustments.webp)
+
 Page transitions, random back, transparency, filters, and sampling each fit on a single row. Swipe horizontally to reach all choices on narrow screens.
 
 Switch between System, Light, Dark, and Black in a single row. Choose a system accent or one of seven fixed colors. Settings also offers four interface spacing presets, three text sizes, and a single row for choosing or importing fonts. Reading layout, page turns, filters, and sampling are available in their respective panels. The color input appears when you select a custom fill. [Theme and background](docs/media/settings-appearance.webp) · [Interface settings](docs/media/settings-interface-profiles.webp) · [Custom color](docs/media/render-custom-color.webp)
 
-The Home and Explorer settings cards each place their view choices under a sliders button for display options. The illustrations reflect the selected column count and list density. System, Landscape, and Portrait remain together in the reading orientation row. [Device screenshot](docs/media/settings.webp)
+In Browsing, the house icon marks System albums / Custom albums, and the folder icon marks Second-level file browser. Tap either heading for its display options, or switch views directly below it. The illustrations reflect the selected column count and list density. System, Landscape, and Portrait remain together in the reading orientation row. [Device screenshot](docs/media/settings.webp)
 
 [Album search](docs/media/search-system.webp) · [History search](docs/media/search-history.webp) · [Settings search](docs/media/search-settings.webp) · [Explorer search](docs/media/search-explorer.webp)
 
@@ -104,7 +106,7 @@ Open the [system albums](docs/media/system.webp), [custom albums](docs/media/hom
 
 - The system and custom album views remember separate sort preferences. Pictures are sorted newest first by capture time by default, with file modification time as a fallback. The reader follows the selected order.
 - Album lists put the cover at the start of each row and offer Compact, Standard, and Spacious layouts. Album name and item count are visible by default. Folder location, latest media date, modification date, and reading progress are optional. Source is available only in the custom album list and identifies local folders, SMB shares, and DAVx⁵ WebDAV mounts selected through Android's file picker. [System album list](docs/media/home-list-system.webp) · [Custom album list](docs/media/home-list-custom.webp) · [Field settings](docs/media/home-list-fields.webp)
-- Drag fields in Home Display to set the order used by album lists and thumbnail cards. The album name can also be moved.
+- Drag fields in System albums / Custom albums to set the order used by album lists and thumbnail cards. The album name can also be moved.
 - The Custom albums tab has the add-source control. Long-press an album to manage its title, cover, or visibility. An empty folder shows a notice after scanning.
 - Viewing history offers photo and album views, and lets you choose a range of dates to clear. The app also supports custom covers, a system accent or custom background, and animated changes in the top and bottom bars.
 
@@ -125,7 +127,7 @@ Open the [system albums](docs/media/system.webp), [custom albums](docs/media/hom
 
 ## 📦 Install or build
 
-- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. Stable 2.8 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.8 release notes](docs/release-2.8.md)
+- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. Stable 2.9 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.9 release notes](docs/release-2.9.md)
 - **Build the current source.** Use JDK 17, Android SDK Platform 35, and Build Tools 35.0.0. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')` on Windows.
 
 <a name="try-the-development-build"></a>

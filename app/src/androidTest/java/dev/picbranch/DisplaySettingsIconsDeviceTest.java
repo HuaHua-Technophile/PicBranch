@@ -14,6 +14,10 @@ import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import dev.picbranch.render.RenderOptions;
+import dev.picbranch.render.RenderSettings;
+import dev.picbranch.ui.ReaderOptions;
+import dev.picbranch.ui.ReaderSettings;
 import java.util.List;
 import java.util.function.Predicate;
 import org.junit.Rule;
@@ -32,33 +36,61 @@ public final class DisplaySettingsIconsDeviceTest {
 
     @Rule public final DisplayPrefsRule displayPrefs=new DisplayPrefsRule();
 
-    @Test public void displayDestinationsUseSlidersAndReadingPanelsHaveDistinctIcons()throws Exception{
+    @Test public void settingsDestinationsUseDistinctIconsInBrowsingAndSearch()throws Exception{
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
             screen.onActivity(host->{
                 View root=host.getWindow().getDecorView();
-                int[] resources={R.drawable.ic_home_display,R.drawable.ic_home_display,R.drawable.ic_settings_reader,
+                SettingsPanel settings=(SettingsPanel)find(root,view->view instanceof SettingsPanel);
+                int[] resources={R.drawable.ic_settings_home,R.drawable.ic_settings_file_browser,R.drawable.ic_settings_reader,
                         R.drawable.ic_settings_quality,R.drawable.ic_settings_image_adjustments};
                 SettingsSearchCatalog.Panel[] destinations={SettingsSearchCatalog.Panel.HOME,SettingsSearchCatalog.Panel.EXPLORER,
                         SettingsSearchCatalog.Panel.READER,SettingsSearchCatalog.Panel.RENDER,SettingsSearchCatalog.Panel.ADJUSTMENTS};
                 for(int i=0;i<destinations.length;i++){
                     String title=destinations[i].title();
-                    View match=find(root,view->view instanceof TextView text && title.contentEquals(text.getText()));
-                    assertNotNull(title,match);
-                    TextView label=(TextView)match;
-                    Drawable actual=startIcon(label,title);
-                    Drawable expected=host.getDrawable(resources[i]).mutate();
-                    expected.setBounds(actual.getBounds());
-                    expected.setLayoutDirection(actual.getLayoutDirection());
-                    expected.setTintList(label.getTextColors());
-                    Bitmap[] baseline=new Bitmap[1];
-                    try{
-                        verifySharedIcon(expected,title,0,null,baseline);
-                        verifySharedIcon(actual,title,0,baseline,null);
-                    }finally{recycle(baseline);}
+                    verifyDestinationIcon(root,title,resources[i]);
+                    settings.search(title);
+                    verifyDestinationIcon(root,title,resources[i]);
+                    settings.search("");
                 }
+                headingIcon(root,AppLanguage.text(R.string.pb_settings_custom_background));
+                startIcon((TextView)SettingsDestination.find(root,DefaultZoomChoice.title()),DefaultZoomChoice.title());
+
+                AlertDialog reading=ReaderSettings.show(host,new ReaderOptions(host),()->{});
+                try{
+                    View settingsRoot=reading.getWindow().getDecorView();
+                    for(int title:new int[]{R.string.pb_settings_page_and_display,R.string.pb_settings_touch,
+                            R.string.pb_settings_slideshow,R.string.pb_settings_immersive_caption}){
+                        headingIcon(settingsRoot,AppLanguage.text(title));
+                    }
+                }finally{reading.dismiss();}
+
+                AlertDialog rendering=RenderSettings.show(host,new RenderOptions(host),()->{});
+                try{
+                    View settingsRoot=rendering.getWindow().getDecorView();
+                    for(int title:new int[]{R.string.pb_settings_decode_sampling,R.string.pb_settings_initial_zoom,
+                            R.string.pb_settings_image_adjustments}){
+                        headingIcon(settingsRoot,AppLanguage.text(title));
+                    }
+                }finally{rendering.dismiss();}
             });
         }
+    }
+
+    private static void verifyDestinationIcon(View root,String title,int resource){
+        View match=find(root,view->view instanceof TextView text && title.contentEquals(text.getText()));
+        assertNotNull(title,match);
+        TextView label=(TextView)match;
+        Drawable actual=startIcon(label,title);
+        Drawable expected=label.getContext().getDrawable(resource).mutate();
+        expected.setBounds(actual.getBounds());
+        expected.setLayoutDirection(actual.getLayoutDirection());
+        expected.setTintList(label.getTextColors());
+        Bitmap[] baseline=new Bitmap[1];
+        try{
+            verifySharedIcon(expected,title,0,null,baseline);
+            verifySharedIcon(actual,title,0,baseline,null);
+        }finally{recycle(baseline);}
     }
 
     @Test public void homeAndExplorerKeepSemanticIconsAndPreviewsInBothModes()throws Exception{

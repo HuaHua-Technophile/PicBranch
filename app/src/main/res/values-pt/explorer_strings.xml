@@ -29,7 +29,7 @@
     <string name="pb_explorer_delete_image_title">Excluir esta imagem?</string>
     <string name="pb_explorer_delete_video_title">Excluir este vídeo?</string>
     <string name="pb_explorer_detail_line">%1$s: %2$s</string>
-    <string name="pb_explorer_display_title">Exibição do explorador de arquivos</string>
+    <string name="pb_explorer_display_title">Explorador de arquivos de segundo nível</string>
     <string name="pb_explorer_edit_folder_title">Editar título da pasta</string>
     <string name="pb_explorer_empty_folder">Esta pasta não tem itens para exibir</string>
     <string name="pb_explorer_exit_traversal">Voltar à visualização por pasta</string>

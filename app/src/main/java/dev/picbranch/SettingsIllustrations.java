@@ -5,6 +5,7 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
+import dev.picbranch.ui.ReaderTapLayout;
 
 /** Small examples of layout, zoom and scrolling modes. */
 public final class SettingsIllustrations {
@@ -39,6 +40,80 @@ public final class SettingsIllustrations {
             }
             canvas.restoreToCount(restore);
         });
+    }
+
+    public static Drawable readerTap(Context context,ReaderTapLayout layout){
+        return DisplayChoiceRow.preview(context,64,39,canvas->{
+            Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+            int accent=Appearance.color(context,R.color.pb_accent);
+            int ink=Appearance.color(context,R.color.pb_text);
+            float left=2,top=2,right=62,bottom=37;
+            paint.setColor(Appearance.color(context,R.color.pb_soft));
+            canvas.drawRoundRect(left,top,right,bottom,4,4,paint);
+            paint.setColor(accent);
+            paint.setStrokeWidth(1);
+            paint.setStyle(Paint.Style.STROKE);
+            canvas.drawRoundRect(left,top,right,bottom,4,4,paint);
+            paint.setStyle(Paint.Style.FILL);
+            boolean vertical=layout.vertical();
+            float extent=vertical?bottom-top:right-left;
+            float origin=vertical?top:left;
+            float start=origin;
+            for(int i=0;i<layout.zones();i++){
+                float end=origin+layout.end(i)*extent;
+                if(i+1<layout.zones()){
+                    paint.setColor(accent);
+                    paint.setStrokeWidth(1);
+                    if(vertical)canvas.drawLine(left,end,right,end,paint);
+                    else canvas.drawLine(end,top,end,bottom,paint);
+                }
+                float center=(start+end)/2;
+                paint.setColor(ink);
+                tapGlyph(canvas,paint,layout.action(i),vertical?32:center,vertical?center:19.5f,vertical);
+                start=end;
+            }
+        });
+    }
+
+    public static Drawable zoomAnchor(Context context,int anchor){
+        return DisplayChoiceRow.preview(context,34,25,canvas->{
+            Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+            paint.setColor(Appearance.color(context,R.color.pb_soft));
+            canvas.drawRoundRect(2,2,32,23,3,3,paint);
+            paint.setColor(Appearance.color(context,R.color.pb_secondary));
+            for(int i=0;i<9;i++)canvas.drawCircle(8+9*(i%3),6.5f+6*(i/3),1,paint);
+            paint.setColor(Appearance.color(context,R.color.pb_accent));
+            canvas.drawCircle(8+9*(anchor%3),6.5f+6*(anchor/3),2.75f,paint);
+        });
+    }
+
+    private static void tapGlyph(Canvas canvas,Paint paint,ReaderTapLayout.Action action,float x,float y,boolean vertical){
+        paint.setStrokeWidth(1.5f);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        switch(action){
+            case PREVIOUS,NEXT -> {
+                int restore=canvas.save();
+                canvas.translate(x,y);
+                canvas.rotate((vertical?90:0)+(action==ReaderTapLayout.Action.PREVIOUS?180:0));
+                canvas.drawLine(-4,0,4,0,paint);
+                canvas.drawLine(1,-3,4,0,paint);
+                canvas.drawLine(1,3,4,0,paint);
+                canvas.restoreToCount(restore);
+            }
+            case TOOLS -> {
+                canvas.drawCircle(x-3.5f,y,1,paint);
+                canvas.drawCircle(x,y,1,paint);
+                canvas.drawCircle(x+3.5f,y,1,paint);
+            }
+            case ZOOM -> {
+                paint.setStyle(Paint.Style.STROKE);
+                canvas.drawCircle(x-1,y-1,3.5f,paint);
+                paint.setStyle(Paint.Style.FILL);
+                canvas.drawLine(x+1.5f,y+1.5f,x+4,y+4,paint);
+            }
+            case NONE -> canvas.drawLine(x-3,y,x+3,y,paint);
+        }
+        paint.setStrokeCap(Paint.Cap.BUTT);
     }
 
     private static void page(Canvas canvas,Paint paint,float left,float top,float right,float bottom){

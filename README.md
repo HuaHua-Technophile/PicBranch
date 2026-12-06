@@ -83,13 +83,14 @@
 
 - 首页画册和画册内图片默认按拍摄时间从新到旧排列。缺少拍摄时间时使用文件修改时间。系统相册和自定义相册分别记住排序。
 - 系统相册和自定义相册的列表把封面放在每行开头。紧凑、标准、宽松调整列表的字号、行高和图文间距。网格间距由单独的选项控制。默认显示相册名称和数量，位置、最新影像时间、最近修改及阅读进度可按需勾选。「来源」仅用于自定义相册列表，可识别本地文件夹、SMB 共享和从系统文件选择器导入的 DAVx⁵ WebDAV 挂载。
-- 在「首页显示」拖拽后的字段顺序会应用到列表和缩略图卡片，名称也可移动。
-- 首页和资源管理器在显示设置顶部用图标切换「缩略图」和「详细信息」。缩略图示意跟随网格列数、比例与间距，列表示意跟随显示密度。两级各自保存缩略图与列表的名称、详情字号，共四套。[首页显示](docs/media/thumbnail-options-home.webp) · [资源管理器显示](docs/media/explorer-settings.webp) · [资源管理器列表设置](docs/media/explorer-font-presets.webp)
+- 在「系统相册 / 自定义相册」拖拽后的字段顺序会应用到列表和缩略图卡片，名称也可移动。
+- 首页和资源管理器在显示设置顶部用图标切换「缩略图」和「详细信息」。缩略图示意跟随网格列数、比例与间距，列表示意跟随显示密度。两级各自保存缩略图与列表的名称、详情字号，共四套。[系统相册 / 自定义相册](docs/media/thumbnail-options-home.webp) · [二级资源管理器](docs/media/explorer-settings.webp) · [资源管理器列表设置](docs/media/explorer-font-presets.webp)
 - 在可拖拽的名称字段内直接点「1 行」「2 行」或「3 行」。两级分别保存，默认 1 行。超长名称在最后一行末尾渐隐。[首页字段](docs/media/home-list-fields.webp) · [资源管理器字段](docs/media/explorer-field-order.webp)
 - 首页封面切到「等比完整显示」时，留白默认使用「自动取色」。手动选择的填充方式会保留。「透出背景」可让留白显示应用主题背景或自定义壁纸。[留白选项](docs/media/home-fill-options.webp) · [透明留白实拍](docs/media/home-transparent-fill.webp)
 - 在自定义相册顶栏点加号可添加本地文件夹或 SMB 共享。长按画册可编辑标题、更换封面或管理显示。
 - 看图历史支持按图查看、按相册分组和按时段清除记录。点按或横滑切换页面时，顶栏和底栏各自过渡，应用内玻璃弹窗共用进退场动效。
-- 设置面板可恢复自己的默认视图。资源管理器显示草稿在旋转后继续编辑，点击「应用」才保存。应用级恢复保留已导入相册、逐册排序、封面和阅读记录。[全局恢复确认](docs/media/settings-reset.webp) · [阅读与导航](docs/media/reader-settings.webp) · [渲染设置](docs/media/render-settings.webp) · [图像调整](docs/media/image-adjustments.webp)
+- 设置面板可恢复自己的默认视图。二级资源管理器的显示草稿在旋转后继续编辑，点击「应用」才保存。应用级恢复保留已导入相册、逐册排序、封面和阅读记录。[全局恢复确认](docs/media/settings-reset.webp) · [阅读与导航](docs/media/reader-settings.webp) · [渲染设置](docs/media/render-settings.webp) · [图像调整](docs/media/image-adjustments.webp)
+- 阅读单击、双击选项显示实际触控范围。图像调整并排预览原图与当前效果，渲染设置提供透明区色样和初始位置九宫格。[触控示意实机图](docs/media/reader-tap-zones.webp)
 - 分页转场、随机后退、透明区域、基础滤镜和缩放采样的标题与选项在同一行。界面较窄时可横向滑动。
 - 主题在同一横排切换「跟随系统」「亮色」「暗色」「黑色」。主题色提供七种固定色及系统动态色，软件字体可在同一行切换和导入。「界面与性能」可选择全局间距及软件字号。阅读排版、翻页行为、滤镜和采样可在各自面板直接点选。选择「自定义」留白后显示颜色输入。[主题与背景](docs/media/settings-appearance.webp) · [全局间距与字号](docs/media/settings-interface-profiles.webp) · [自定义颜色](docs/media/render-custom-color.webp)
 
@@ -97,7 +98,7 @@
 
 应用日期使用两位年份。[历史自定义日期范围实机图](docs/media/history-date-picker.webp)
 
-「浏览」中首页和资源管理器各有一张卡片，点带滑杆图标的标题进入显示细项，下方可直接切换视图。图示随网格列数与列表密度更新。「跟随」「横屏」「竖屏」仍在屏幕方向的一行内。 [浏览设置实机图](docs/media/settings.webp)
+「浏览」中，房子图标对应「系统相册 / 自定义相册」，文件夹图标对应「二级资源管理器」。点标题打开显示设置，下方可直接切换视图。图示随网格列数与列表密度更新。「跟随」「横屏」「竖屏」仍在屏幕方向的一行内。 [浏览设置实机图](docs/media/settings.webp)
 
 [系统相册列表](docs/media/home-list-system.webp) · [自定义相册列表](docs/media/home-list-custom.webp) · [列表字段](docs/media/home-list-fields.webp) · [三档密度实机对比](docs/media/display-density.webp)
 
@@ -113,7 +114,7 @@
 | --- | --- | --- |
 | [<img src="docs/media/explorer.webp" width="250" alt="画册根目录展示文件夹、视频和文档">](docs/media/explorer.webp) | [<img src="docs/media/explorer-details.webp" width="250" alt="根目录的文件详情列表">](docs/media/explorer-details.webp) | [<img src="docs/media/explorer-media.webp" width="250" alt="遍历媒体结果示例，已显示来源目录">](docs/media/explorer-media.webp) |
 
-画册根目录收起路径栏。进入子目录后，可点纯文字路径中的上级目录直接跳转。自定义相册里，点顶栏返回按钮旁的叠图图标可遍历当前文件夹和子目录。再点高亮的文件夹图标即可回切。文件夹页显示已获授权的各类文件，详情和缩略图都可选择显示字段，文件名与详情字号独立可调。资源管理器默认三列，名称 13 sp、详情 10 sp，图内文字只加阴影。在「资源管理器显示」的缩略图模式关闭「文字叠在缩略图上」，文字即显示在图下。普通文件可点开详情，视频可直接播放并切换 0.5× 到 2×。在「资源管理器显示」开启「画册显示视频」后，遍历也会列出视频。
+画册根目录收起路径栏。进入子目录后，可点纯文字路径中的上级目录直接跳转。自定义相册里，点顶栏返回按钮旁的叠图图标可遍历当前文件夹和子目录。再点高亮的文件夹图标即可回切。文件夹页显示已获授权的各类文件，详情和缩略图都可选择显示字段，文件名与详情字号独立可调。资源管理器默认三列，名称 13 sp、详情 10 sp，图内文字只加阴影。在「二级资源管理器」的缩略图模式关闭「文字叠在缩略图上」，文字即显示在图下。普通文件可点开详情，视频可直接播放并切换 0.5× 到 2×。在「二级资源管理器」开启「画册显示视频」后，遍历也会列出视频。
 
 资源管理器顶栏可按文件名查找。文件夹视图搜当前层，遍历视图搜当前子树中正在展示的媒体。两级显示设置共用「网格列数」「缩略图宽高比」和「网格间距与边距」。间距有无（1 px）、极窄（2 dp）、较窄（4 dp）和标准（8 dp），首页默认标准，资源管理器默认无。手动选择间距后会保留该选择。
 
@@ -121,7 +122,7 @@
 
 间距同时控制缩略图之间的缝和页面两侧留白。「无」让最外列贴住屏幕安全区，图与图之间保留 1 px。资源管理器和看图索引采用悬浮玻璃顶栏，内容滚动时从栏下经过。资源管理器的搜索按钮与其他操作等距，按压有缩放与波纹反馈。[首页无边距](docs/media/home-edge-to-edge.webp) · [资源管理器浮层](docs/media/explorer-floating.webp) · [搜索态](docs/media/floating-search.webp) · [看图索引浮层](docs/media/gallery-floating.webp)
 
-[子目录](docs/media/explorer-folder.webp) · [资源管理器搜索](docs/media/search-explorer.webp) · [首页显示图示](docs/media/thumbnail-options-home.webp) · [2:3 缩略图](docs/media/explorer-portrait.webp) · [视频播放](docs/media/video.webp) · [改版说明与验收](docs/explorer-redesign.md)
+[子目录](docs/media/explorer-folder.webp) · [资源管理器搜索](docs/media/search-explorer.webp) · [相册首页显示示例](docs/media/thumbnail-options-home.webp) · [2:3 缩略图](docs/media/explorer-portrait.webp) · [视频播放](docs/media/video.webp) · [改版说明与验收](docs/explorer-redesign.md)
 
 [四档间距实机对比](docs/media/thumbnail-spacing.webp) · [缩略图文字预览](docs/media/explorer-settings.webp) · [网格和列表图示](docs/media/settings.webp) · [默认缩放图示](docs/media/settings-zoom.webp) · [阅读排版图示](docs/media/settings-reader-flow.webp)
 
@@ -133,13 +134,13 @@
 
 ## 📦 安装与校验
 
-需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.8 的文件名，校验测试版时请换成下载的 APK 文件名。
+需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.9 的文件名，校验测试版时请换成下载的 APK 文件名。
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.8.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.9.apk
 ~~~
 
-稳定版 2.8 沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.8 更新说明](docs/release-2.8.md) · [样片目录与出处](docs/demo-album.md)
+稳定版 2.9 沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.9 更新说明](docs/release-2.9.md) · [样片目录与出处](docs/demo-album.md)
 
 > 「删除这张图片」删除来源中的原文件。系统相册在 Android 11 及以上由系统确认一次。本地文件夹或 SMB 由图枝确认一次。操作前请核对文件名和所在目录。
 

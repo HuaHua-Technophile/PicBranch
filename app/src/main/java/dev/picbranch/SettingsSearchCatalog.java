@@ -133,8 +133,11 @@ final class SettingsSearchCatalog {
         String prefix=panel==Panel.HOME?text(R.string.pb_settings_home):text(R.string.pb_settings_file_browser);
         // Chinese also accepts a concatenated panel and mode label.
         if(!"zh".equals(AppLanguage.locale().getLanguage()))return prefix+" "+terms(Mode.CURRENT);
-        return String.join(" ",prefix+text(R.string.pb_settings_grid),prefix+text(R.string.pb_settings_thumbnails),
-                prefix+text(R.string.pb_settings_list),prefix+text(R.string.pb_settings_details));
+        List<String> prefixes=new ArrayList<>(List.of(prefix,panel.title()));
+        prefixes.addAll(Arrays.asList(panel.aliases().split(" +")));
+        List<String> modes=List.of(text(R.string.pb_settings_grid),text(R.string.pb_settings_thumbnails),
+                text(R.string.pb_settings_list),text(R.string.pb_settings_details));
+        return prefixes.stream().flatMap(name->modes.stream().map(mode->name+mode)).collect(Collectors.joining(" "));
     }
 
     private static String terms(Mode mode){

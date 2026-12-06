@@ -1438,15 +1438,14 @@ public final class GalleryActivity extends BranchActivity {
                 if (!viewer || continuous()!=longPage || getBindingAdapterPosition()<0) return;
                 if(longPage)streamIndex=getBindingAdapterPosition();
                 if(getBindingAdapterPosition()!=readerIndex())return;
-                String act=twice?readerOptions.twice():readerOptions.single();
-                act=switch(act){
-                    case "sides" -> x<1f/3f?"prev":x>2f/3f?"next":"tools";
-                    case "vertical" -> y<1f/3f?"prev":y>2f/3f?"next":"tools";
-                    case "reverse" -> x<1f/3f?"next":x>2f/3f?"prev":"tools";
-                    case "forward" -> x<.28f?"prev":"next";
-                    default -> act;
-                };
-                switch(act){case "prev"->move(-1);case "next"->move(1);case "zoom"->image.zoomAt(x,y);case "tools"->toggleTools();default->{}}
+                ReaderTapLayout layout=ReaderTapLayout.of(twice?readerOptions.twice():readerOptions.single());
+                switch(layout.hit(x,y)){
+                    case PREVIOUS -> move(-1);
+                    case NEXT -> move(1);
+                    case ZOOM -> image.zoomAt(x,y);
+                    case TOOLS -> toggleTools();
+                    case NONE -> {}
+                }
             });
             frame.addView(image, -1, -1);
         }
