@@ -92,6 +92,7 @@ final class SettingsPanel extends ScrollView {
     private final SettingsSearchState searchState;
     private final SettingsSearchCatalog searchCatalog=new SettingsSearchCatalog();
     private final LinearLayout body,searchResults;
+    private final View textEffectCard;
     private final SettingsDestinations destinations;
     private final String restoredDestination;
     private final Bundle restoredExplorerDraft;
@@ -225,12 +226,12 @@ final class SettingsPanel extends ScrollView {
                 size->InterfaceFontSize.set(host,size),text(R.string.pb_settings_alias_global_font_size),text(R.string.pb_settings_alias_app_font_size),text(R.string.pb_settings_alias_text_size));
         interfaceChoice(R.string.pb_settings_interface_spacing,UiSpacing.values(),UiSpacing::label,()->UiSpacing.get(host),
                 option->UiSpacing.set(host,option),text(R.string.pb_settings_alias_page_margins),text(R.string.pb_settings_alias_global_margins),text(R.string.pb_settings_alias_density),text(R.string.pb_settings_alias_padding),text(R.string.pb_settings_alias_comfortable),text(R.string.pb_settings_alias_wide_spacing));
-        addTextEffect(restore);
         Switch dockLabels=toggle(text(R.string.pb_settings_home_navigation_labels),prefs.homeNavigationLabels(),
                 prefs::setHomeNavigationLabels,text(R.string.pb_settings_alias_home_navigation_labels));
         inlineUpdates.add(()->dockLabels.setChecked(prefs.homeNavigationLabels()));
         inlineStrip(text(R.string.pb_settings_scan_threads),new String[]{"1","2","3","4"},new String[]{text(R.string.pb_settings_threads_one),text(R.string.pb_settings_threads_two),text(R.string.pb_settings_threads_three),text(R.string.pb_settings_threads_four)},
                 ()->Integer.toString(prefs.scanThreads()),v->prefs.setScanThreads(Integer.parseInt(v)),null,text(R.string.pb_settings_alias_worker_threads));
+        textEffectCard=addTextEffect();
         TextView resetTitle=label(host,text(RESET_APP),16,R.color.pb_text);
         SettingsIcons.action(resetTitle,R.drawable.ic_explorer_refresh);
         LinearLayout reset=row(resetTitle);
@@ -709,16 +710,23 @@ final class SettingsPanel extends ScrollView {
         if(!summary.contentEquals(adjustmentsValue.getText()))adjustmentsValue.setText(summary);
     }
 
-    private void addTextEffect(String restore){
-        TextView value=subtitle(TextEffectSettings.summary(host));
-        LinearLayout line=summaryRow(panelTitle(Panel.TEXT_EFFECT),value);
-        inlineUpdates.add(()->{
-            String summary=TextEffectSettings.summary(host);
-            if(!summary.contentEquals(value.getText()))value.setText(summary);
+    private View addTextEffect(){
+        LinearLayout card=inlineCard(0);
+        TextEffectSettings editor=new TextEffectSettings(card);
+        inlineUpdates.add(editor::refresh);
+        searchable(card,text(R.string.pb_settings_global_text_effect),
+                text(R.string.pb_settings_alias_global_text_effect),text(R.string.pb_settings_global_text_effect_mode),
+                text(R.string.pb_settings_thumbnail_text_effect),text(R.string.pb_settings_alias_thumbnail_text_effect),
+                text(R.string.pb_settings_thumbnail_text_strength),text(R.string.pb_settings_alias_thumbnail_text_strength),
+                String.join(" ",TextEffectSettings.modeLabels()),String.join(" ",TextEffectSettings.levelLabels()));
+        return card;
+    }
+
+    void revealTextEffect(){
+        OneShotPreDrawListener.add(this,()->{
+            if(textEffectCard.getParent() instanceof FrameLayout slot && slot.getParent()==body)
+                scrollTo(0,contentOrigin(body)+slot.getTop());
         });
-        line.setOnClickListener(v->openPanel(Panel.TEXT_EFFECT));
-        panelRows.add(settingSlot(line));
-        if(Panel.TEXT_EFFECT.name().equals(restore))reopen=line;
     }
     private void addAppLanguage(){
         String title=text(R.string.pb_language_title);

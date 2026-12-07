@@ -10,6 +10,7 @@ import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.RadioButton;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -17,6 +18,10 @@ import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.runner.lifecycle.ActivityLifecycleCallback;
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
+import androidx.test.runner.lifecycle.Stage;
 import dev.picbranch.TextEffect.Level;
 import dev.picbranch.TextEffect.Mode;
 import dev.picbranch.render.RenderOptions;
@@ -24,6 +29,7 @@ import dev.picbranch.render.RenderSettings;
 import dev.picbranch.ui.ReaderOptions;
 import dev.picbranch.ui.ReaderSettings;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 import org.junit.Rule;
 import org.junit.Test;
@@ -294,11 +300,50 @@ public final class DisplaySettingsIconsDeviceTest {
         return placed[0];
     }
 
+    @Test public void textEffectIsEditableInSettingsAndInSearch()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(MainActivity.class)){
+            screen.onActivity(host->{
+                host.selectTab(HomeNavigation.SETTINGS);
+                View root=host.getWindow().getDecorView();
+                TextEffect.save(host,TextEffect.DEFAULT);
+                String shadow=effectOption(R.string.pb_settings_global_text_effect_mode,TextEffectSettings.modeLabel(Mode.SHADOW));
+                String outline=effectOption(R.string.pb_settings_global_text_effect_mode,TextEffectSettings.modeLabel(Mode.OUTLINE));
+                String strength=effectOption(R.string.pb_settings_thumbnail_text_strength,TextEffectSettings.levelLabel(Level.STRONG));
+                View source=SettingsDestination.find(root,shadow);
+                assertNotNull(source);
+                assertTrue(((RadioButton)source).isChecked());
+                assertTrue(root.findViewById(R.id.pb_toolbar_search).performClick());
+                EditText search=(EditText)find(root,view->view instanceof EditText && view.isShown());
+                assertNotNull(search);
+                for(String query:List.of(AppLanguage.text(R.string.pb_settings_global_text_effect),
+                        AppLanguage.text(R.string.pb_settings_global_text_effect_mode),
+                        AppLanguage.text(R.string.pb_settings_thumbnail_text_strength),
+                        AppLanguage.text(R.string.pb_settings_thumbnail_text_effect),TextEffectSettings.modeLabel(Mode.OUTLINE))){
+                    search.setText(query);
+                    assertSame(query,source,SettingsDestination.find(root,shadow));
+                    assertTrue(SettingsDestination.find(root,outline).isClickable());
+                    assertTrue(SettingsDestination.find(root,strength).isClickable());
+                }
+                assertTrue(SettingsDestination.find(root,outline).performClick());
+                assertTrue(SettingsDestination.find(root,strength).performClick());
+                assertEquals(new TextEffect(Mode.OUTLINE,Level.STANDARD,Level.STRONG),TextEffect.current(host));
+                host.onBackPressed();
+                assertTrue(((RadioButton)SettingsDestination.find(root,strength)).isChecked());
+                int threads=new Prefs(host).scanThreads();
+                String reset=effectOption(R.string.pb_settings_global_text_effect,SettingsDefaults.label());
+                assertTrue(SettingsDestination.find(root,reset).performClick());
+                assertEquals(TextEffect.DEFAULT,TextEffect.current(host));
+                assertEquals(threads,new Prefs(host).scanThreads());
+            });
+        }
+    }
+
     @Test public void globalTextEffectUpdatesBothThumbnailPreviewsAndPreservesExplorerDraft()throws Exception{
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
             for(boolean home:new boolean[]{true,false}){
-                AlertDialog[] display={null},effect={null};
+                AlertDialog[] display={null};
                 screen.onActivity(host->{
                     TextEffect.save(host,TextEffect.DEFAULT);
                     display[0]=home?HomeDisplayOptions.show(host,new Prefs(host),true,()->{},true)
@@ -308,27 +353,17 @@ public final class DisplaySettingsIconsDeviceTest {
                 try{
                     awaitPreviewShadow(screen,display[0],1.25f);
                     ThumbnailTitle[] attached={null};
-                    screen.onActivity(host->{
-                        attached[0]=previewTitle(display[0].getWindow().getDecorView());
-                        effect[0]=TextEffectSettings.show(host);
-                    });
-                    select(screen,effect[0],effectOption(R.string.pb_settings_thumbnail_text_strength,
-                            TextEffectSettings.levelLabel(Level.FINE)));
+                    screen.onActivity(host->attached[0]=previewTitle(display[0].getWindow().getDecorView()));
+                    selectTextEffect(screen,Level.FINE);
                     awaitPreviewShadow(screen,display[0],.75f);
-                    select(screen,effect[0],effectOption(R.string.pb_settings_global_text_effect_mode,
-                            TextEffectSettings.modeLabel(Mode.OUTLINE)));
-                    assertSelectedTextEffect(screen,effect[0],Mode.OUTLINE,Level.STANDARD);
-                    select(screen,effect[0],effectOption(R.string.pb_settings_thumbnail_text_strength,
-                            TextEffectSettings.levelLabel(Level.STRONG)));
+                    selectTextEffect(screen,Mode.OUTLINE);
+                    assertSelectedTextEffect(screen,Mode.OUTLINE,Level.STANDARD);
+                    selectTextEffect(screen,Level.STRONG);
                     awaitPreviewShadow(screen,display[0],0f);
-                    select(screen,effect[0],effectOption(R.string.pb_settings_global_text_effect_mode,
-                            TextEffectSettings.modeLabel(Mode.SHADOW)));
-                    assertSelectedTextEffect(screen,effect[0],Mode.SHADOW,Level.FINE);
+                    selectTextEffect(screen,Mode.SHADOW);
+                    assertSelectedTextEffect(screen,Mode.SHADOW,Level.FINE);
                     awaitPreviewShadow(screen,display[0],.75f);
-                    screen.onActivity(host->{
-                        assertSame(attached[0],previewTitle(display[0].getWindow().getDecorView()));
-                        effect[0].dismiss();
-                    });
+                    screen.onActivity(host->assertSame(attached[0],previewTitle(display[0].getWindow().getDecorView())));
                     if(!home){
                         String overlay=AppLanguage.text(R.string.pb_settings_thumbnail_overlay);
                         String global=AppLanguage.text(R.string.pb_settings_open_global_text_effect);
@@ -348,6 +383,7 @@ public final class DisplaySettingsIconsDeviceTest {
                             defaultBackground[0]=!App.get(host).homeBackground().hasImage();
                         });
                         if(defaultBackground[0])awaitPreviewShadow(screen,display[0],0f);
+                        verifyTextEffectShortcut(screen,display[0],global,overlay);
                         screen.onActivity(host->display[0].getButton(AlertDialog.BUTTON_NEUTRAL).performClick());
                         awaitPreviewShadow(screen,display[0],.75f);
                         screen.onActivity(host->display[0].getButton(AlertDialog.BUTTON_NEGATIVE).performClick());
@@ -355,28 +391,74 @@ public final class DisplaySettingsIconsDeviceTest {
                     screen.onActivity(host->assertEquals(new TextEffect(Mode.SHADOW,Level.FINE,Level.STRONG),
                             TextEffect.current(host)));
                 }finally{
-                    screen.onActivity(host->{
-                        if(effect[0]!=null)effect[0].dismiss();
-                        display[0].dismiss();
-                    });
+                    screen.onActivity(host->display[0].dismiss());
                 }
             }
         }
     }
 
-    private static void assertSelectedTextEffect(ActivityScenario<SettingsActivity> screen,AlertDialog dialog,
-                                                 Mode mode,Level level){
+    private static void selectTextEffect(ActivityScenario<SettingsActivity> screen,Mode mode){
+        clickTextEffect(screen,effectOption(R.string.pb_settings_global_text_effect_mode,TextEffectSettings.modeLabel(mode)));
+    }
+
+    private static void selectTextEffect(ActivityScenario<SettingsActivity> screen,Level level){
+        clickTextEffect(screen,effectOption(R.string.pb_settings_thumbnail_text_strength,TextEffectSettings.levelLabel(level)));
+    }
+
+    private static void clickTextEffect(ActivityScenario<SettingsActivity> screen,String option){
+        screen.onActivity(host->assertTrue(SettingsDestination.find(host.getWindow().getDecorView(),option).performClick()));
+    }
+
+    private static void assertSelectedTextEffect(ActivityScenario<SettingsActivity> screen,Mode mode,Level level){
         String modeOption=effectOption(R.string.pb_settings_global_text_effect_mode,TextEffectSettings.modeLabel(mode));
         String levelOption=effectOption(R.string.pb_settings_thumbnail_text_strength,TextEffectSettings.levelLabel(level));
-        screen.onActivity(host->SettingsDestination.reveal(dialog,modeOption,null));
-        awaitLayout(screen,dialog,modeOption+"／"+levelOption,root->{
+        screen.onActivity(host->{
+            View root=host.getWindow().getDecorView();
             View choice=SettingsDestination.find(root,modeOption);
             View strength=SettingsDestination.find(root,levelOption);
-            return choice instanceof RadioButton checked && checked.isChecked()
+            assertTrue(choice instanceof RadioButton checked && checked.isChecked()
                     && choice.getParent() instanceof SegmentedChoice modes && modes.getChildCount()==2
                     && strength instanceof RadioButton checkedLevel && checkedLevel.isChecked()
-                    && strength.getParent() instanceof SegmentedChoice levels && levels.getChildCount()==4;
+                    && strength.getParent() instanceof SegmentedChoice levels && levels.getChildCount()==4);
         });
+    }
+
+    private static void verifyTextEffectShortcut(ActivityScenario<SettingsActivity> screen,AlertDialog display,String shortcut,String overlay){
+        var ins=InstrumentationRegistry.getInstrumentation();
+        var opened=new AtomicReference<SettingsActivity>();
+        var original=new AtomicReference<SettingsActivity>();
+        ActivityLifecycleCallback watch=(page,stage)->{
+            if(stage==Stage.RESUMED && page instanceof SettingsActivity settings && settings!=original.get())opened.set(settings);
+        };
+        ins.runOnMainSync(()->ActivityLifecycleMonitorRegistry.getInstance().addLifecycleCallback(watch));
+        try{
+            screen.onActivity(host->{
+                original.set(host);
+                assertTrue(SettingsDestination.find(display.getWindow().getDecorView(),shortcut).performClick());
+            });
+            long deadline=SystemClock.uptimeMillis()+5000;
+            while(opened.get()==null && SystemClock.uptimeMillis()<deadline)SystemClock.sleep(25);
+            SettingsActivity settings=opened.get();
+            assertNotNull("Shortcut opens the main settings screen",settings);
+            ins.waitForIdleSync();
+            ins.runOnMainSync(()->{
+                View root=settings.getWindow().getDecorView();
+                View mode=SettingsDestination.find(root,AppLanguage.text(R.string.pb_settings_global_text_effect_mode));
+                LibraryFrame frame=(LibraryFrame)find(root,view->view instanceof LibraryFrame);
+                Rect bounds=new Rect(),toolbar=new Rect();
+                assertTrue(mode.getGlobalVisibleRect(bounds));
+                assertTrue(frame.header.getGlobalVisibleRect(toolbar));
+                assertTrue("The shortcut scrolls the inline controls below the toolbar",bounds.top>=toolbar.bottom);
+                assertTrue(display.isShowing());
+            });
+        }finally{
+            ins.runOnMainSync(()->{
+                ActivityLifecycleMonitorRegistry.getInstance().removeLifecycleCallback(watch);
+                if(opened.get()!=null)opened.get().finish();
+            });
+        }
+        screen.onActivity(host->assertFalse("The unsaved overlay choice survives the shortcut",
+                ((Switch)SettingsDestination.find(display.getWindow().getDecorView(),overlay)).isChecked()));
     }
 
     private static void awaitPreviewShadow(ActivityScenario<SettingsActivity> screen,AlertDialog dialog,float radiusDp){

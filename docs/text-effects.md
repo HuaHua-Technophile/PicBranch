@@ -1,6 +1,6 @@
 # 图枝文字衬托的范围和取舍
 
-在「设置 → 界面与性能 → 文字衬托」切换阴影或描边。面板用同一句话对照明暗照片，选择即时保存。两种方式分别记住强度。二级资源管理器的「全局文字衬托」打开同一个设置。已有的资源管理器衬托设置会转到全局偏好。 [全局设置实现](../app/src/main/java/dev/picbranch/TextEffectSettings.java) · [偏好与迁移](../app/src/main/java/dev/picbranch/TextEffect.java) · [设置实拍](media/text-effects-settings.webp?v=2.14.1)
+在设置首页的「界面与性能」中，直接切换「文字衬托」的阴影或描边及强度。卡片用同一句话对照明暗照片，选择即时保存，两种方式分别记住强度。资源管理器的「全局文字衬托」会定位到设置首页的同一位置。已有的资源管理器衬托设置会转到全局偏好。 [全局设置实现](../app/src/main/java/dev/picbranch/TextEffectSettings.java) · [偏好与迁移](../app/src/main/java/dev/picbranch/TextEffect.java) · [设置实拍](media/l10n/zh/text-effects.webp?v=2.21.5)
 
 ## 1. 照片上的缩略图文字
 

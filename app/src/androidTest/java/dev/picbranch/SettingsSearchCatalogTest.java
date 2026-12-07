@@ -145,23 +145,6 @@ public class SettingsSearchCatalogTest {
         assertTrue(progress.condition().contains("张数"));
     }
 
-    @Test public void textEffectAndLegacyAliasesSearchTheGlobalPanel(){
-        int effect=R.string.pb_settings_global_text_effect_mode;
-        int strength=R.string.pb_settings_thumbnail_text_strength;
-        List<String> queries=List.of(AppLanguage.text(effect),AppLanguage.text(strength),"叠字效果","描边");
-        for(String query:queries){
-            int expected=query.equals(AppLanguage.text(strength))?strength:effect;
-            List<Entry> matches=results(query);
-            Entry match=matches.stream().filter(entry->entry.titleId()==expected).findFirst()
-                    .orElseThrow(()->new AssertionError(query));
-            assertEquals(Panel.TEXT_EFFECT,match.panel());
-            assertEquals(Mode.CURRENT,match.mode());
-            assertEquals(AppLanguage.text(expected),match.anchor());
-            assertNull(match.fallback());
-            assertTrue(matches.stream().noneMatch(entry->entry.panel()==Panel.EXPLORER));
-        }
-    }
-
     private static String displayPath(Entry entry){return entry.panel().name()+"/"+entry.title();}
 
     private Entry only(String text){

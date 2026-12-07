@@ -14,12 +14,17 @@ import dev.picbranch.render.RenderSettings;
 
 /** Full-screen entry from the reader, using the same chrome and settings content as the library tab. */
 public final class SettingsActivity extends BranchActivity {
+    private static final String TEXT_EFFECT_SECTION="dev.picbranch.settings.textEffect";
     private SettingsPanel settings;
     private LibraryFrame frame;
     private ImageButton back;
     private ImageButton searchButton;
     private TopSearch topSearch;
     private boolean searching;
+
+    static void openTextEffect(Activity host){
+        host.startActivity(new Intent(host,SettingsActivity.class).putExtra(TEXT_EFFECT_SECTION,true));
+    }
 
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
@@ -42,6 +47,7 @@ public final class SettingsActivity extends BranchActivity {
         frame.header.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->settings.insets(frame.topInset(),0));
         setContentView(frame);
         if(state!=null && state.containsKey("search"))openSearch(state.getString("search",""),false);
+        if(state==null && getIntent().getBooleanExtra(TEXT_EFFECT_SECTION,false))settings.revealTextEffect();
     }
 
     private void openSearch(String query,boolean focus){

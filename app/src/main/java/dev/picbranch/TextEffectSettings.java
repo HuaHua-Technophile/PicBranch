@@ -2,8 +2,6 @@ package dev.picbranch;
 
 import static dev.picbranch.AppLanguage.text;
 
-import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.PorterDuff;
@@ -14,35 +12,40 @@ import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import androidx.core.view.OneShotPreDrawListener;
+import androidx.core.view.ViewCompat;
 import dev.picbranch.TextEffect.Level;
 import dev.picbranch.TextEffect.Mode;
 import java.util.Arrays;
 
 /** The shared editor for the app's text shadow and outline. */
 final class TextEffectSettings {
-    private final Activity host;
-    private final LinearLayout body;
+    private final Context host;
     private final Mode[] modes=Mode.values();
     private final Level[] levels=Level.values();
     private final EffectText darkSample,lightSample;
     private final SegmentedChoice modeOptions,levelOptions;
+    private TextEffect shown;
 
-    private TextEffectSettings(Activity host){
-        this.host=host;
-        body=new LinearLayout(host);
-        body.setOrientation(LinearLayout.VERTICAL);
-        int side=space(16);
-        body.setPaddingRelative(side,space(4),side,space(6));
-        body.addView(label(text(R.string.pb_settings_global_text_effect_help),14),-1,-2);
-
-        LinearLayout preview=new LinearLayout(host);
-        preview.setPadding(0,space(6),0,space(4));
-        body.addView(preview,-1,-2);
-        darkSample=addSample(preview,R.drawable.pb_fill_sample,R.string.pb_settings_text_effect_dark_sample,0x50000000);
-        lightSample=addSample(preview,R.drawable.pb_preview_namib,R.string.pb_settings_text_effect_light_sample,Color.TRANSPARENT);
+    TextEffectSettings(LinearLayout body){
+        host=body.getContext();
+        String title=text(R.string.pb_settings_global_text_effect);
+        LinearLayout header=new LinearLayout(host);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        TextView heading=label(title,16);
+        ViewCompat.setAccessibilityHeading(heading,true);
+        SettingsIcons.action(heading,R.drawable.ic_display_caption);
+        header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
+        ChromeIconButton reset=new ChromeIconButton(host,R.drawable.ic_explorer_refresh,
+                text(R.string.pb_settings_control_desc,title,SettingsDefaults.label()),()->{
+            apply(TextEffect.DEFAULT);
+            revealLevel();
+        });
+        reset.setTooltipText(SettingsDefaults.label());
+        int target=dp(ChromeIconButton.TARGET_DP);
+        header.addView(reset,target,target);
+        body.addView(header,-1,-2);
 
         TextEffect current=TextEffect.current(host);
         modeOptions=InlineChoice.addSegmentedStrip(body,text(R.string.pb_settings_global_text_effect_mode),modeLabels(),
@@ -51,14 +54,16 @@ final class TextEffectSettings {
         SettingsIcons.compactAction((TextView)modeOptions.option(Mode.OUTLINE.ordinal()),R.drawable.ic_text_outline);
         levelOptions=InlineChoice.addSegmentedStrip(body,text(R.string.pb_settings_thumbnail_text_strength),levelLabels(),
                 current.level().ordinal(),index->selectLevel(levels[index]));
-        updatePreview(current);
-    }
-
-    static AlertDialog show(Activity host){return new TextEffectSettings(host).open();}
-
-    static String summary(Context context){
-        TextEffect current=TextEffect.current(context);
-        return modeLabel(current.mode())+" · "+levelLabel(current.level());
+        LinearLayout preview=new LinearLayout(host);
+        preview.setPadding(0,space(6),0,space(6));
+        body.addView(preview,-1,-2);
+        darkSample=addSample(preview,R.drawable.pb_fill_sample,R.string.pb_settings_text_effect_dark_sample,0x50000000);
+        lightSample=addSample(preview,R.drawable.pb_preview_namib,R.string.pb_settings_text_effect_light_sample,Color.TRANSPARENT);
+        TextView help=label(text(R.string.pb_settings_global_text_effect_help),13);
+        help.setTextColor(Appearance.color(host,R.color.pb_secondary));
+        help.setPadding(0,0,0,space(4));
+        body.addView(help,-1,-2);
+        render(current);
     }
 
     static String[] modeLabels(){return Arrays.stream(Mode.values()).map(TextEffectSettings::modeLabel).toArray(String[]::new);}
@@ -77,19 +82,7 @@ final class TextEffectSettings {
         });
     }
 
-    private AlertDialog open(){
-        ScrollView scroll=new ScrollView(host);
-        scroll.addView(body);
-        AlertDialog dialog=Appearance.dialog(host).setTitle(text(R.string.pb_settings_global_text_effect)).setView(scroll)
-                .setNeutralButton(SettingsDefaults.label(),null).setPositiveButton(text(R.string.pb_action_done),null).create();
-        dialog.show();
-        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
-            apply(TextEffect.DEFAULT);
-            revealLevel();
-        });
-        Appearance.styleSettingsDialog(host,dialog);
-        return dialog;
-    }
+    void refresh(){render(TextEffect.current(host));}
 
     private void selectMode(Mode mode){
         TextEffect current=TextEffect.current(host);
@@ -104,10 +97,17 @@ final class TextEffectSettings {
     }
 
     private void apply(TextEffect effect){
-        TextEffect.save(host,effect);
+        if(!effect.equals(shown))TextEffect.save(host,effect);
+        render(effect);
+    }
+
+    private void render(TextEffect effect){
+        if(effect.equals(shown))return;
+        shown=effect;
         modeOptions.select(effect.mode().ordinal(),true);
         levelOptions.select(effect.level().ordinal(),true);
-        updatePreview(effect);
+        darkSample.setPreviewEffect(EffectText.Surface.PHOTO,effect);
+        lightSample.setPreviewEffect(EffectText.Surface.PHOTO,effect);
     }
 
     private void revealLevel(){
@@ -132,11 +132,6 @@ final class TextEffectSettings {
             scroll.scrollTo(offset,scroll.getScrollY());
         });
         levelOptions.postInvalidateOnAnimation();
-    }
-
-    private void updatePreview(TextEffect effect){
-        darkSample.setPreviewEffect(EffectText.Surface.PHOTO,effect);
-        lightSample.setPreviewEffect(EffectText.Surface.PHOTO,effect);
     }
 
     private EffectText addSample(LinearLayout preview,int imageId,int labelId,int tint){

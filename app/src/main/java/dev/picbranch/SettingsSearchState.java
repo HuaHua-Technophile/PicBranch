@@ -2,7 +2,6 @@ package dev.picbranch;
 
 import static dev.picbranch.AppLanguage.text;
 
-import android.content.Context;
 import android.content.SharedPreferences;
 import dev.picbranch.SettingsSearchCatalog.Entry;
 import dev.picbranch.SettingsSearchCatalog.Panel;
@@ -22,13 +21,11 @@ final class SettingsSearchState {
     private static final Detail EMPTY=new Detail("",false);
     private static final int[] POSITIONS={R.string.pb_settings_top_left,R.string.pb_settings_top,R.string.pb_settings_top_right,R.string.pb_settings_left,R.string.pb_settings_center,R.string.pb_settings_right,R.string.pb_settings_bottom_left,R.string.pb_settings_bottom,R.string.pb_settings_bottom_right};
     private final Prefs prefs;
-    private final Context context;
     private final ExplorerDisplay explorer;
     private final ReaderOptions reader;
     private final RenderOptions render;
 
     SettingsSearchState(BranchActivity host){
-        context=host;
         prefs=new Prefs(host);
         explorer=new ExplorerDisplay(host);
         reader=new ReaderOptions(host);
@@ -61,7 +58,6 @@ final class SettingsSearchState {
             case READER -> reader(entry.titleId());
             case RENDER -> render(entry.titleId());
             case ADJUSTMENTS -> adjustments(entry.titleId());
-            case TEXT_EFFECT -> textEffect(entry.titleId());
         };
     }
 
@@ -159,14 +155,6 @@ final class SettingsSearchState {
         if(title==R.string.pb_settings_include_videos)return state(explorer.includeVideos());
         if(title==R.string.pb_settings_explorer_fields)return value(text(R.string.pb_settings_selected_count,explorer.fields(grid).size()));
         return explorerField(title,grid);
-    }
-
-    private Detail textEffect(int title){
-        TextEffect effect=TextEffect.current(context);
-        if(title==R.string.pb_settings_global_text_effect)return value(TextEffectSettings.summary(context));
-        if(title==R.string.pb_settings_global_text_effect_mode)return value(TextEffectSettings.modeLabel(effect.mode()));
-        if(title==R.string.pb_settings_thumbnail_text_strength)return value(TextEffectSettings.levelLabel(effect.level()));
-        return EMPTY;
     }
 
     private Detail explorerField(int title,boolean grid){

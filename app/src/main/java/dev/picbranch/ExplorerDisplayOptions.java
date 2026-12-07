@@ -51,7 +51,6 @@ final class ExplorerDisplayOptions {
     private DisplayDensity density;
     private ThumbnailSpacing spacing;
     private FolderMarker folderMarker;
-    private AlertDialog textEffectDialog;
     private boolean grid,modeChosen,includeVideos,overlay;
 
     private ExplorerDisplayOptions(BranchActivity host,boolean showLocations,Boolean initialGrid,Boolean homeSystem){
@@ -111,7 +110,6 @@ final class ExplorerDisplayOptions {
         if(spacing!=null)state.putString("spacing",spacing.name());
         if(homeSystem==null)state.putString("folderMarker",folderMarker.name());
         state.putBoolean("videos",includeVideos);state.putBoolean("overlay",overlay);
-        state.putBoolean("globalTextEffectOpen",textEffectDialog!=null && textEffectDialog.isShowing());
         state.putParcelable("scroll",panel.saveScroll());
         return state;
     }
@@ -191,9 +189,6 @@ final class ExplorerDisplayOptions {
             Toast.makeText(host,AppLanguage.text(R.string.pb_explorer_reset_draft),Toast.LENGTH_SHORT).show();
         });
         Appearance.styleDisplayDialog(host,dialog);
-        if(state!=null && state.getBoolean("globalTextEffectOpen"))panel.post(()->{
-            if(dialog.isShowing())openTextEffect();
-        });
         return dialog;
     }
 
@@ -272,23 +267,8 @@ final class ExplorerDisplayOptions {
         global.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
         global.setMinHeight(dp(48));
         SettingsIcons.action(global,R.drawable.ic_display_caption);
-        global.setOnClickListener(v->openTextEffect());
+        global.setOnClickListener(v->SettingsActivity.openTextEffect(host));
         content.addView(global,-1,-2);
-    }
-
-    private void openTextEffect(){
-        if(textEffectDialog!=null && textEffectDialog.isShowing())return;
-        AlertDialog dialog=TextEffectSettings.show(host);
-        textEffectDialog=dialog;
-        View.OnAttachStateChangeListener owner=new View.OnAttachStateChangeListener(){
-            @Override public void onViewAttachedToWindow(View view){}
-            @Override public void onViewDetachedFromWindow(View view){dialog.dismiss();}
-        };
-        panel.addOnAttachStateChangeListener(owner);
-        dialog.setOnDismissListener(closed->{
-            panel.removeOnAttachStateChangeListener(owner);
-            if(textEffectDialog==dialog)textEffectDialog=null;
-        });
     }
 
     private void toggleField(Field field,boolean enabled){

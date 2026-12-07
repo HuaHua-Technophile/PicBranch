@@ -17,9 +17,7 @@ final class SettingsSearchCatalog {
         EXPLORER(R.string.pb_explorer_display_title,R.string.pb_settings_browsing,R.string.pb_settings_alias_explorer),
         READER(R.string.pb_settings_reader_title,R.string.pb_settings_viewer,R.string.pb_settings_alias_reader),
         RENDER(R.string.pb_settings_quality_and_background,R.string.pb_settings_viewer,R.string.pb_settings_alias_render_quality),
-        ADJUSTMENTS(R.string.pb_settings_image_adjustments,R.string.pb_settings_viewer,R.string.pb_settings_alias_adjustments),
-        TEXT_EFFECT(R.string.pb_settings_global_text_effect,R.string.pb_settings_interface_and_performance,
-                R.string.pb_settings_alias_global_text_effect);
+        ADJUSTMENTS(R.string.pb_settings_image_adjustments,R.string.pb_settings_viewer,R.string.pb_settings_alias_adjustments);
 
         private final int titleId,sectionId,aliasesId;
 
@@ -158,7 +156,6 @@ final class SettingsSearchCatalog {
         addReader(new Directory(rows,Panel.READER));
         addRendering(new Directory(rows,Panel.RENDER));
         addAdjustments(new Directory(rows,Panel.ADJUSTMENTS));
-        addTextEffect(new Directory(rows,Panel.TEXT_EFFECT));
         return List.copyOf(rows);
     }
 
@@ -218,15 +215,6 @@ final class SettingsSearchCatalog {
             d.item(field.labelId(),field.labelId(),EXPLORER_FIELDS,Mode.CURRENT,
                     field==ExplorerDisplay.Field.EXTENSION?text(R.string.pb_settings_alias_extension):"",null);
         }
-        d.reset();
-    }
-
-    private static void addTextEffect(Directory d){
-        String modes=String.join(" ",text(R.string.pb_settings_thumbnail_text_effect),
-                text(R.string.pb_settings_alias_thumbnail_text_effect),String.join(" ",TextEffectSettings.modeLabels()));
-        String levels=text(R.string.pb_settings_alias_thumbnail_text_strength)+" "+String.join(" ",TextEffectSettings.levelLabels());
-        d.setting(R.string.pb_settings_global_text_effect_mode,modes);
-        d.setting(R.string.pb_settings_thumbnail_text_strength,levels);
         d.reset();
     }
 

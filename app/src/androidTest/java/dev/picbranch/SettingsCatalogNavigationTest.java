@@ -68,7 +68,6 @@ public final class SettingsCatalogNavigationTest {
             case READER -> ReaderSettings.show(host,new ReaderOptions(host),()->{});
             case RENDER -> RenderSettings.show(host,new RenderOptions(host),()->{});
             case ADJUSTMENTS -> SettingsActivity.showAdjustments(host,new Prefs(host),()->{},()->{});
-            case TEXT_EFFECT -> TextEffectSettings.show(host);
         };
     }
 
