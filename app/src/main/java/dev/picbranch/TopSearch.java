@@ -11,7 +11,6 @@ import android.view.KeyEvent;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
-import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import java.util.function.Consumer;
 
@@ -19,7 +18,7 @@ import java.util.function.Consumer;
 final class TopSearch extends LinearLayout {
     private static final int QUERY_DELAY_MS=150;
     private final EditText input;
-    private final ImageButton clear;
+    private final ChromeIconButton back,clear;
     private final Consumer<String> onQuery;
     private final Runnable dispatch=this::submit;
     private final Runnable focus=this::showKeyboard;
@@ -32,7 +31,8 @@ final class TopSearch extends LinearLayout {
         int target=dp(ChromeIconButton.TARGET_DP);
         setMinimumHeight(target);
         setVisibility(GONE);
-        addView(button(R.drawable.ic_explorer_back,AppLanguage.text(R.string.pb_search_close),onClose),target,target);
+        back=button(R.drawable.ic_explorer_back,AppLanguage.text(R.string.pb_search_close),onClose);
+        addView(back,target,target);
 
         input=new EditText(context){
             @Override public boolean onKeyPreIme(int keyCode,KeyEvent event){
@@ -132,7 +132,19 @@ final class TopSearch extends LinearLayout {
         super.onDetachedFromWindow();
     }
 
-    private ImageButton button(int resource,String description,Runnable action){
+    @Override protected void onMeasure(int widthSpec,int heightSpec){
+        if(MeasureSpec.getMode(widthSpec)!=MeasureSpec.UNSPECIFIED){
+            int available=Math.max(0,MeasureSpec.getSize(widthSpec)-getPaddingLeft()-getPaddingRight());
+            int slot=Math.min(dp(ChromeIconButton.TARGET_DP),available/3);
+            back.getLayoutParams().width=slot;
+            clear.getLayoutParams().width=slot;
+            back.fitSlot(slot);
+            clear.fitSlot(slot);
+        }
+        super.onMeasure(widthSpec,heightSpec);
+    }
+
+    private ChromeIconButton button(int resource,String description,Runnable action){
         return new ChromeIconButton(getContext(),resource,description,action);
     }
 

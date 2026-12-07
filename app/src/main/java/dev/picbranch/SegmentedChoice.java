@@ -132,6 +132,7 @@ public final class SegmentedChoice extends ViewGroup {
                 View child=getChildAt(start+cell);
                 int cellWidth=remaining>=0?preferredWidths[start+cell]+cellShare(remaining,cell,cells)
                         :cellShare(width,cell,cells);
+                if(child instanceof ChromeIconButton icon)icon.fitSlot(cellWidth);
                 child.measure(exact(cellWidth),0);
                 rowHeight=Math.max(rowHeight,child.getMeasuredHeight());
             }

@@ -63,7 +63,7 @@ public class GlassPane extends LinearLayout {
     private final int[] origin=new int[2], behind=new int[2];
     private Scene scene;
     private Blur blur;
-    private boolean unsupported,flushEdges;
+    private boolean unsupported;
 
     public GlassPane(Context context,int radiusDp) {
         this(context,radiusDp,Layer.CHROME);
@@ -85,7 +85,7 @@ public class GlassPane extends LinearLayout {
         setOutlineProvider(new ViewOutlineProvider(){
             @Override public void getOutline(View view,Outline outline) {
                 if(view.getWidth()>0 && view.getHeight()>0)
-                    outline.setRoundRect(0,0,view.getWidth(),view.getHeight(),shapeRadius());
+                    outline.setRoundRect(0,0,view.getWidth(),view.getHeight(),radius);
                 if(dock)outline.setAlpha(.58f);
             }
         });
@@ -99,24 +99,9 @@ public class GlassPane extends LinearLayout {
         invalidate();
     }
 
-    void flushEdges(boolean flush){
-        if(flushEdges==flush)return;
-        flushEdges=flush;
-        int corner=shapeRadius();
-        translucent.setCornerRadius(corner);
-        fallback.setCornerRadius(corner);
-        updateMask(getWidth(),getHeight());
-        blur=null;
-        invalidateOutline();
-        invalidate();
-    }
-
-    private int shapeRadius(){return flushEdges?0:radius;}
-
     private void updateMask(int width,int height){
-        int corner=shapeRadius();
         mask.rewind();
-        mask.addRoundRect(new RectF(0,0,width,height),corner,corner,Path.Direction.CW);
+        mask.addRoundRect(new RectF(0,0,width,height),radius,radius,Path.Direction.CW);
     }
 
     @Override protected void onDetachedFromWindow(){
@@ -141,7 +126,6 @@ public class GlassPane extends LinearLayout {
         super.onDraw(canvas);
         int w=getWidth(),h=getHeight();
         if(w==0||h==0)return;
-        int corner=shapeRadius();
         int saved=canvas.save();
         try {
             canvas.clipPath(mask);
@@ -151,14 +135,14 @@ public class GlassPane extends LinearLayout {
                 try {
                     if(blur==null)blur=new Blur(blurRadius,refraction,bendWidth);
                     getLocationInWindow(origin);scene.getLocationInWindow(behind);
-                    blur.draw(canvas,scene.frame(false),origin[0]-behind[0],origin[1]-behind[1],w,h,corner);
+                    blur.draw(canvas,scene.frame(false),origin[0]-behind[0],origin[1]-behind[1],w,h,radius);
                     blurred=true;
                 } catch(IllegalStateException|UnsupportedOperationException failure) {
                     unsupported=true;
                 }
             }
             (blurred?translucent:fallback).draw(canvas);
-            if(corner>0)canvas.drawRoundRect(glassEdge,corner,corner,lightRim);
+            if(radius>0)canvas.drawRoundRect(glassEdge,radius,radius,lightRim);
         } finally { canvas.restoreToCount(saved); }
     }
 

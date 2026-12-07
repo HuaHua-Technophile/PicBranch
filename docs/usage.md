@@ -6,7 +6,7 @@
 
 ## 应用语言
 
-打开底栏的「设置」并滚动到底部。在「应用语言」直接选择「系统」、简体中文、English、Español、Português、Français、日本語或 Русский。「系统」会跟随 Android 语言，也可以在 Android 13 及以上的应用详情里设置图枝的语言。 [简体中文界面](media/l10n/zh/language.webp?v=2.17) · [英语界面](media/l10n/en/language.webp?v=2.17) · [日语界面](media/l10n/ja/language.webp?v=2.17)
+打开底栏的「设置」并滚动到底部。在「应用语言」直接选择「系统」、简体中文、English、Español、Português、Français、日本語或 Русский。「系统」会跟随 Android 语言，也可以在 Android 13 及以上的应用详情里设置图枝的语言。 [简体中文界面](media/l10n/zh/language.webp?v=2.20) · [英语界面](media/l10n/en/language.webp?v=2.20) · [日语界面](media/l10n/ja/language.webp?v=2.20)
 
 ## 用 Earth Atlas 试三种浏览路径
 
@@ -14,13 +14,13 @@
 
 | 想看的范围 | 怎么操作 | 实机截图 |
 | --- | --- | --- |
-| 当前文件夹及其子文件夹 | 在画册根目录点顶栏范围组里的叠图图标，查看全部十一张。在 `01 Lakes` 点同一图标，可浏览当前目录的两张，以及 `Wetlands` 和它里面的 `Channels` 各一张。 | [按文件夹](media/l10n/zh/folders.webp?v=2.18) · [遍历整册](media/l10n/zh/explorer.webp?v=2.18) · [遍历湖泊目录](media/l10n/zh/subtree.webp?v=2.18) |
-| 同层不同文件夹 | 在根目录的遍历视图打开 `01 Lakes` 的贝加尔湖，翻到下一张 `02 Dunes` 的纳米布沙丘。 | [遍历结果中的来源目录](media/l10n/zh/explorer.webp?v=2.18) |
+| 当前文件夹及其子文件夹 | 在画册根目录点顶栏范围组里的叠图图标，查看全部十一张。在 `01 Lakes` 点同一图标，可浏览当前目录的两张，以及 `Wetlands` 和它里面的 `Channels` 各一张。 | [按文件夹](media/l10n/zh/folders.webp?v=2.20) · [遍历整册](media/l10n/zh/explorer.webp?v=2.20) · [遍历湖泊目录](media/l10n/zh/subtree.webp?v=2.20) |
+| 同层不同文件夹 | 在根目录的遍历视图打开 `01 Lakes` 的贝加尔湖，翻到下一张 `02 Dunes` 的纳米布沙丘。 | [遍历结果中的来源目录](media/l10n/zh/explorer.webp?v=2.20) |
 | 跨不同层级 | 在 `03 Mountains` 的遍历视图打开喜马拉雅，翻到下一张 `Glaciers` 内的马拉斯皮纳冰川。整册遍历时，也可从 `10 Lena Delta` 翻到 `01 Lakes/Wetlands/Channels/11 Sundarbans.webp`（11/11）。 | [看图页中的来源路径](media/l10n/zh/reader.webp?v=2.17) |
 
 需要在看图时确认所在层级，可在「设置 → 阅读与导航 → 信息模板」选择包含 `${pathname}` 的模板，收起工具后即可在照片底部查看路径。
 
-按文件夹浏览时，两种视图都会显示扫描到的照片作为文件夹预览。窄屏顶栏铺满可用宽度，紧贴系统安全区上沿。首行可切换浏览范围和视图，也可直接打开显示设置、排序或刷新。极窄窗口可左右滑动操作行。扫描时，刷新按钮原位切换为取消。在显示设置的「文件夹标记」中，可选小图标或带半透明背景的「文件夹」文字。 [缩略图图标标记](media/l10n/zh/folders.webp?v=2.18) · [文件夹详细信息](media/l10n/zh/explorer-details.webp?v=2.18)
+按文件夹浏览时，两种视图都会显示扫描到的照片作为文件夹预览。圆角顶栏在安全区内悬浮，手机竖屏时在两侧留边之间展开，横屏和平板上居中收窄。首行可切换浏览范围和视图，也可直接打开显示设置、排序或刷新。空间不足时压缩间距和按钮宽度，所有图标仍完整显示在同一行。扫描时，刷新按钮原位切换为取消。在显示设置的「文件夹标记」中，可选小图标或带半透明背景的「文件夹」文字。 [缩略图图标标记](media/l10n/zh/folders.webp?v=2.20) · [文件夹详细信息](media/l10n/zh/explorer-details.webp?v=2.20)
 
 路径与计数在操作行下方同排显示。长路径可左右滑动，当前目录用强调色标出，点任意上级目录即可跳转。 [深层路径](media/l10n/zh/deep-path.webp?v=2.18)
 
@@ -70,11 +70,11 @@
 python -B design/reader/export.py
 ```
 
-2.19 的本地构建输出 `dist/PicBranch-2.19-debug.apk`。Windows 脚本将构建中间文件放入 `%TEMP%\PicBranchTools`。网页原型可独立导出为 `dist/PicBranch-2.1-prototype.html`，可离线使用。
+2.20 的本地构建输出 `dist/PicBranch-2.20-debug.apk`。Windows 脚本将构建中间文件放入 `%TEMP%\PicBranchTools`。网页原型可独立导出为 `dist/PicBranch-2.1-prototype.html`，可离线使用。
 
 ## 工程记录
 
-- [2.19 中英双语更新日志](release-2.19.md)
+- [2.20 中英双语更新日志](release-2.20.md)
 - [2.18 中英双语更新日志](release-2.18.md)
 - [2.17.1 中英双语更新日志](release-2.17.1.md)
 - [2.17 中英双语更新日志](release-2.17.md)

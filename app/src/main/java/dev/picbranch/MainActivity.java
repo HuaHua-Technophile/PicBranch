@@ -506,16 +506,7 @@ public final class MainActivity extends BranchActivity {
     private void updateHeaderTitle(){
         String title=getString(tab==HomeNavigation.SETTINGS?R.string.pb_home_settings:
                 tab==HomeNavigation.HISTORY?R.string.pb_home_history:R.string.pb_app_name);
-        frame.title(title,headerActionSlots(),tab==HomeNavigation.SYSTEM || tab==HomeNavigation.CUSTOM);
-    }
-
-    private int headerActionSlots(){
-        return switch(tab){
-            case HomeNavigation.SYSTEM -> 7;
-            case HomeNavigation.CUSTOM -> 8;
-            case HomeNavigation.HISTORY -> 4;
-            default -> 1;
-        };
+        frame.title(title,tab==HomeNavigation.SYSTEM || tab==HomeNavigation.CUSTOM);
     }
     void styleIcon(ImageButton button,boolean selected,int ink) {
         ChromeIconButton.applyStyle(button,selected,ink);

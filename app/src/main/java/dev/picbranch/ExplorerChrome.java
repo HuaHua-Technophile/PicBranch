@@ -39,7 +39,6 @@ final class ExplorerChrome extends LinearLayout {
     private final ChromeIconButton backButton,folders,scope,grid,list,sort,refresh,searchButton,searchCancel;
     private final SegmentedChoice scopeModes,viewModes;
     private final ActionRow toolbar;
-    private final HorizontalScrollView toolbarScroll;
     private final LinearLayout path,metadata,coverActions;
     private final PathScroll address;
     private final TopSearch search;
@@ -60,7 +59,7 @@ final class ExplorerChrome extends LinearLayout {
         setGravity(Gravity.CENTER_HORIZONTAL);
         setClipChildren(false);
         setClipToPadding(false);
-        setPaddingRelative(space(8),space(4),space(8),0);
+        setPadding(0,space(4),0,0);
 
         pane=new GlassPane(host,18,GlassPane.Layer.MEDIA_CHROME);
         pane.setOrientation(VERTICAL);
@@ -68,10 +67,8 @@ final class ExplorerChrome extends LinearLayout {
         addView(pane,new LayoutParams(-1,-2));
 
         FrameLayout controls=new FrameLayout(host);
-        toolbarScroll=new HorizontalScrollView(host);
-        toolbarScroll.setId(R.id.pb_explorer_toolbar_scroll);
-        toolbarScroll.setScrollBarStyle(SCROLLBARS_INSIDE_OVERLAY);
         toolbar=new ActionRow();
+        toolbar.setId(R.id.pb_explorer_toolbar);
         toolbar.setPaddingRelative(space(1),0,space(1),0);
         backButton=new ChromeIconButton(host,R.drawable.ic_explorer_back,AppLanguage.text(R.string.pb_action_back),back);
         folders=new ChromeIconButton(host,R.drawable.ic_home_folder,AppLanguage.text(R.string.pb_explorer_group_folders),()->selectScope.accept(false));
@@ -98,8 +95,7 @@ final class ExplorerChrome extends LinearLayout {
         int target=dp(ChromeIconButton.TARGET_DP);
         for(View action:new View[]{backButton,scopeModes,viewModes,searchButton,display,sort,refresh})
             toolbar.addView(action,new ViewGroup.LayoutParams(target,target));
-        toolbarScroll.addView(toolbar,new FrameLayout.LayoutParams(-2,-2));
-        controls.addView(toolbarScroll,new FrameLayout.LayoutParams(-1,-2));
+        controls.addView(toolbar,new FrameLayout.LayoutParams(-1,-2));
         search=new TopSearch(host,onQuery,closeSearch);
         search.setPaddingRelative(space(4),0,space(4),0);
         search.setVisibility(GONE);
@@ -167,17 +163,9 @@ final class ExplorerChrome extends LinearLayout {
     @Override protected void onMeasure(int width,int height){
         if(MeasureSpec.getMode(width)!=MeasureSpec.UNSPECIFIED){
             int available=MeasureSpec.getSize(width);
-            boolean flush=available<dp(600);
-            int gutter=flush?0:space(8);
-            int top=flush?0:space(4);
-            if(getPaddingStart()!=gutter || getPaddingTop()!=top)setPaddingRelative(gutter,top,gutter,0);
-            int actionGutter=flush?0:space(1);
-            if(toolbar.getPaddingStart()!=actionGutter)toolbar.setPaddingRelative(actionGutter,0,actionGutter,0);
-            int paneWidth=flush?available:Math.max(0,Math.min(dp(560),available-2*gutter));
-            pane.flushEdges(flush);
+            int paneWidth=FloatingToolbar.width(this,available,space(8));
             pane.getLayoutParams().width=paneWidth;
             int content=paneWidth-pane.getPaddingLeft()-pane.getPaddingRight();
-            toolbar.viewport(content);
             placeSearchActions(paneWidth);
             int pathWidth=content-metadata.getPaddingLeft()-metadata.getPaddingRight();
             int countWidth=Math.max(0,Math.min(dp(168),pathWidth*53/100));
@@ -243,8 +231,14 @@ final class ExplorerChrome extends LinearLayout {
         // Back, Clear and the query each keep a slot before the browsing controls are added.
         boolean inlineScope=showScope && available>=(scanning?6:5)*target;
         boolean inlineCancel=available>=(inlineScope?6:4)*target;
-        View focus=moveSearchControl(scopeModes,inlineScope,2*target,Gravity.START);
-        View cancelFocus=moveSearchControl(searchCancel,inlineCancel,target,Gravity.END);
+        int footerSlots=(showScope && !inlineScope?2:0)+(scanning && !inlineCancel?1:0);
+        int footerWidth=Math.max(0,paneWidth-pane.getPaddingLeft()-pane.getPaddingRight()
+                -searchFooter.getPaddingLeft()-searchFooter.getPaddingRight());
+        int footerCell=footerSlots==0?target:Math.min(target,footerWidth/footerSlots);
+        View focus=moveSearchControl(scopeModes,inlineScope,2*(inlineScope?target:footerCell),Gravity.START);
+        int cancelWidth=inlineCancel?target:footerCell;
+        searchCancel.fitSlot(cancelWidth);
+        View cancelFocus=moveSearchControl(searchCancel,inlineCancel,cancelWidth,Gravity.END);
         updateSearchFooter();
         if(focus!=null && focus.isShown())focus.requestFocus();
         else if(cancelFocus!=null && cancelFocus.isShown())cancelFocus.requestFocus();
@@ -252,7 +246,10 @@ final class ExplorerChrome extends LinearLayout {
 
     private View moveSearchControl(View control,boolean inline,int width,int footerGravity){
         ViewGroup parent=inline?search:searchFooter;
-        if(control.getParent()==parent)return null;
+        if(control.getParent()==parent){
+            control.getLayoutParams().width=width;
+            return null;
+        }
         View focus=search.isInTouchMode()?null:control.findFocus();
         ((ViewGroup)control.getParent()).removeView(control);
         int target=dp(ChromeIconButton.TARGET_DP);
@@ -280,9 +277,7 @@ final class ExplorerChrome extends LinearLayout {
     }
 
     void openSearch(String hint,String query,boolean focus){
-        toolbarScroll.setVisibility(GONE);
-        folders.fitSlot(0);
-        scope.fitSlot(0);
+        toolbar.setVisibility(GONE);
         search.open(hint,query,focus);
         placeSearchActions(pane.getWidth());
     }
@@ -297,45 +292,43 @@ final class ExplorerChrome extends LinearLayout {
             toolbar.addView(scopeModes,1,new ViewGroup.LayoutParams(2*target,target));
         }
         updateSearchFooter();
-        toolbarScroll.setVisibility(VISIBLE);
+        toolbar.setVisibility(VISIBLE);
         if(scopeFocus!=null && scopeModes.getVisibility()==VISIBLE)scopeFocus.requestFocus();
         else if(restoreCancel)refresh.requestFocus();
         else if(restoreFocus)searchButton.requestFocus();
     }
     String query(){return search.query();}
 
-    /** Equal-width touch slots stay on one row, with horizontal overflow at very small widths. */
+    /** The browsing buttons share the row while each mode group keeps its two adjacent cells. */
     private final class ActionRow extends ViewGroup {
         private final int target=dp(ChromeIconButton.TARGET_DP);
-        private final int minimum=dp(33);
-        private int viewportWidth;
         private int rowWidth;
+        private int gap;
 
         ActionRow(){super(host);}
 
-        void viewport(int width){
-            if(viewportWidth==width)return;
-            viewportWidth=width;
-            forceLayout();
-        }
-
         @Override protected void onMeasure(int widthSpec,int heightSpec){
-            int slots=0;
-            for(int i=0;i<getChildCount();i++)if(getChildAt(i).getVisibility()!=GONE)slots+=span(getChildAt(i));
+            int count=0,slots=0;
+            for(int i=0;i<getChildCount();i++){
+                View child=getChildAt(i);
+                if(child.getVisibility()==GONE)continue;
+                count++;
+                slots+=FloatingToolbar.span(child);
+            }
+            int width=MeasureSpec.getSize(widthSpec);
             int padding=getPaddingLeft()+getPaddingRight();
-            int width=Math.max(viewportWidth,minimum*slots+padding);
-            rowWidth=Math.min(width-padding,target*slots);
+            int available=Math.max(0,width-padding);
+            int gaps=Math.max(0,count-1);
+            gap=FloatingToolbar.gap(available,target,slots,gaps,space(3));
+            int actionsWidth=Math.min(available-gaps*gap,target*slots);
+            rowWidth=actionsWidth+gaps*gap;
             int used=0;
             for(int i=0;i<getChildCount();i++){
                 View child=getChildAt(i);
                 if(child.getVisibility()==GONE)continue;
-                int next=used+span(child);
-                int buttonWidth=rowWidth*next/slots-rowWidth*used/slots;
+                int next=used+FloatingToolbar.span(child);
+                int buttonWidth=actionsWidth*next/slots-actionsWidth*used/slots;
                 if(child instanceof ChromeIconButton icon)icon.fitSlot(buttonWidth);
-                else if(child instanceof SegmentedChoice group){
-                    ((ChromeIconButton)group.option(0)).fitSlot(buttonWidth/2);
-                    ((ChromeIconButton)group.option(1)).fitSlot(buttonWidth-buttonWidth/2);
-                }
                 child.measure(MeasureSpec.makeMeasureSpec(buttonWidth,MeasureSpec.EXACTLY),
                         MeasureSpec.makeMeasureSpec(target,MeasureSpec.EXACTLY));
                 used=next;
@@ -345,19 +338,16 @@ final class ExplorerChrome extends LinearLayout {
 
         @Override protected void onLayout(boolean changed,int l,int t,int r,int b){
             boolean rtl=getLayoutDirection()==LAYOUT_DIRECTION_RTL;
-            int start=(getWidth()-getPaddingLeft()-getPaddingRight()-rowWidth)/2;
+            int start=Math.max(0,(getWidth()-getPaddingLeft()-getPaddingRight()-rowWidth)/2);
             for(int i=0;i<getChildCount();i++){
                 View child=getChildAt(i);
                 if(child.getVisibility()==GONE)continue;
                 int width=child.getMeasuredWidth();
                 int left=rtl?getWidth()-getPaddingRight()-start-width:getPaddingLeft()+start;
                 child.layout(left,0,left+width,target);
-                start+=width;
+                start+=width+gap;
             }
         }
-
-        private int span(View child){return isModeGroup(child)?2:1;}
-        private boolean isModeGroup(View child){return child==scopeModes || child==viewModes;}
     }
 
     private void renderPath(List<String> crumbs,boolean alignCurrent){

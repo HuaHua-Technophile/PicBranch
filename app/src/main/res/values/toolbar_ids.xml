@@ -8,7 +8,7 @@
     <item name="pb_home_display" type="id" />
     <item name="pb_home_system_feed" type="id" />
     <item name="pb_home_custom_feed" type="id" />
-    <item name="pb_explorer_toolbar_scroll" type="id" />
+    <item name="pb_explorer_toolbar" type="id" />
     <item name="pb_explorer_display" type="id" />
     <item name="pb_explorer_sort" type="id" />
     <item name="pb_explorer_refresh" type="id" />

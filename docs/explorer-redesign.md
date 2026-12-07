@@ -23,7 +23,7 @@
 
 ## 顶栏分组与复用
 
-窄屏工具栏从系统安全区上沿开始，铺满可用宽度。首行容纳全部操作，并为可点按的控件保留 48 dp 触控高度。极窄窗口可横向滑动操作行。范围与视图各自保存，路径跳转及两种范围分别恢复滚动位置。 [Android 触控区指南](https://developer.android.com/guide/topics/ui/accessibility/views/apps-views)
+圆角工具栏在系统安全区内悬浮。手机竖屏时在两侧留边之间展开，横屏和平板上居中收窄。所有操作保持在首行，宽度不足时依次压缩间距和按钮宽度，按钮仍保留 48 dp 触控高度。范围与视图各自保存，路径跳转及两种范围分别恢复滚动位置。 [Android 触控区指南](https://developer.android.com/guide/topics/ui/accessibility/views/apps-views)
 
 两级显示设置、历史页的按图片／按相册、文字衬托的模式和强度复用单选组。持续显示的互斥选项适合用共享底板，搜索过滤、独立开关和需要分节说明的表单沿用现有控件。系统关闭动画时，选中底板直接到达目标。 [范围与视图实拍](media/l10n/zh/explorer.webp?v=2.18) · [文字衬托实拍](media/l10n/zh/text-effects.webp?v=2.14)
 

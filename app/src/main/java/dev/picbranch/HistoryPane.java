@@ -100,6 +100,7 @@ final class HistoryPane extends FrameLayout {
         ImageButton byPicture=host.iconButton(R.drawable.ic_history_picture,AppLanguage.text(R.string.pb_history_by_picture),()->{});
         ImageButton byAlbum=host.iconButton(R.drawable.ic_home_folder,AppLanguage.text(R.string.pb_history_by_album),()->{});
         grouping=new SegmentedChoice(host,index->groupByAlbum(index==1),byPicture,byAlbum);
+        grouping.singleRow();
         grouping.setId(R.id.pb_history_grouping);
         grouping.select(grouped?1:0,false);
         clear=host.iconButton(R.drawable.ic_history_clear,AppLanguage.text(R.string.pb_history_clear),clearDialog::show);

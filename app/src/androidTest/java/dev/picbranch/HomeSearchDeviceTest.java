@@ -261,7 +261,7 @@ public final class HomeSearchDeviceTest {
                     actions[i]=a.iconButton(icons[i],"动作 "+i,()->{});
                     frame.header.addView(actions[i],new LinearLayout.LayoutParams(target,target));
                 }
-                frame.title("图枝",actions.length);
+                frame.title("图枝",false);
                 int width=Math.round(320*density),height=Math.round(640*density);
                 int w=View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY);
                 int h=View.MeasureSpec.makeMeasureSpec(height,View.MeasureSpec.EXACTLY);

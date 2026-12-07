@@ -32,7 +32,7 @@ public final class SettingsActivity extends BranchActivity {
         frame.actions.addView(back,0,new LinearLayout.LayoutParams(target,target));
         searchButton=new ChromeIconButton(this,R.drawable.ic_search,text(R.string.pb_action_search),()->openSearch("",true));
         frame.actions.addView(searchButton,new LinearLayout.LayoutParams(target,target));
-        frame.title(text(R.string.pb_home_settings),2);
+        frame.title(text(R.string.pb_home_settings),false);
         settings=new SettingsPanel(this,state,()->{});
         topSearch=new TopSearch(this,settings::search,this::closeSearch);
         frame.actions.addView(topSearch,new LinearLayout.LayoutParams(0,target,1));

@@ -961,7 +961,7 @@ public final class ExplorerNavigationTest {
                 ExplorerChrome.Model idle=toolbarModel(false);
                 bar.render(idle);
                 layoutToolbar(bar,680);
-                HorizontalScrollView toolbar=bar.findViewById(R.id.pb_explorer_toolbar_scroll);
+                View toolbar=bar.findViewById(R.id.pb_explorer_toolbar);
                 View grid=bar.findViewById(R.id.pb_explorer_grid_mode),list=bar.findViewById(R.id.pb_explorer_list_mode);
                 View folders=bar.findViewById(R.id.pb_explorer_folder_mode),scope=bar.findViewById(R.id.pb_explorer_scope);
                 View pane=bar.getChildAt(0);
@@ -973,24 +973,22 @@ public final class ExplorerNavigationTest {
                 View refresh=bar.findViewById(R.id.pb_explorer_refresh);
                 View display=bar.findViewById(R.id.pb_explorer_display),sort=bar.findViewById(R.id.pb_explorer_sort);
                 View back=visibleToolbarAction(bar,R.string.pb_action_back),search=visibleToolbarAction(bar,R.string.pb_action_search);
-                for(int width:new int[]{384,360,320}){
+                for(int width:new int[]{384,360,320,220}){
                     layoutToolbar(bar,width);
-                    assertModeGroupsInRow(bar,folders,scope,grid,list);
-                    int edge=0;
+                    Rect paneBounds=toolbarBounds(bar,pane);
+                    Rect rowBounds=toolbarBounds(bar,toolbar);
+                    int edge=rowBounds.left;
                     for(View button:new View[]{back,folders,scope,grid,list,search,display,sort,refresh}){
-                        assertToolbarControl(bar,button,33);
+                        assertToolbarControl(bar,button,width==220?20:30);
                         Rect bounds=toolbarBounds(bar,button);
-                        assertEquals(edge,bounds.left);
-                        assertEquals(0,bounds.top);
+                        assertTrue(bounds.left>=edge && bounds.right<=rowBounds.right);
+                        assertEquals(rowBounds.top,bounds.top);
+                        assertTrue(Math.abs(button.getWidth()-back.getWidth())<=1);
                         edge=bounds.right;
                     }
-                    assertEquals(bar.getWidth(),edge);
-                    assertEquals(bar.getWidth(),pane.getWidth());
-                    assertEquals(0,pane.getTop());
-                    assertEquals(0,pane.getLeft());
-                    pane.getOutlineProvider().getOutline(pane,outline);
-                    assertEquals(0,outline.getRadius(),0);
+                    assertTrue(paneBounds.left>0 && paneBounds.top>0 && paneBounds.right<bar.getWidth());
                     assertFalse(toolbar.canScrollHorizontally(1));
+                    assertFalse(toolbar.canScrollHorizontally(-1));
                     assertEquals(toolbarBounds(bar,list).bottom,toolbarBounds(bar,bar.findViewById(R.id.pb_explorer_path_scroll)).top);
                     Rect position=toolbarBounds(bar,refresh);
                     bar.render(toolbarModel(true));
@@ -1000,7 +998,7 @@ public final class ExplorerNavigationTest {
                     bar.render(idle);
                 }
                 layoutToolbar(bar,320);
-                assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_action_search),33);
+                assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_action_search),30);
                 assertModeGroupsInRow(bar,folders,scope,grid,list);
                 assertTrue(grid.isSelected());
                 assertFalse(list.isSelected());
@@ -1027,7 +1025,7 @@ public final class ExplorerNavigationTest {
                 for(int width:new int[]{384,360,320}){
                     layoutToolbar(bar,width);
                     assertModeGroupsInRow(bar,folders,scope,grid,list);
-                    assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_explorer_cancel_scan),33);
+                    assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_explorer_cancel_scan),30);
                 }
                 View cancel=visibleToolbarAction(bar,R.string.pb_explorer_cancel_scan);
                 assertTrue(cancel.performClick());
@@ -1041,14 +1039,13 @@ public final class ExplorerNavigationTest {
 
                 bar.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
                 layoutToolbar(bar,220);
-                toolbar.scrollTo(toolbar.getChildAt(0).getWidth(),0);
-                assertTrue(toolbar.canScrollHorizontally(-1));
-                assertToolbarControl(bar,back,33);
-                toolbar.scrollTo(0,0);
-                assertTrue(toolbar.canScrollHorizontally(1));
-                assertToolbarControl(bar,display,33);
-                assertToolbarControl(bar,sort,33);
-                assertToolbarControl(bar,refresh,33);
+                int edge=toolbarBounds(bar,toolbar).right;
+                for(View button:new View[]{back,folders,scope,grid,list,search,display,sort,refresh}){
+                    assertToolbarControl(bar,button,20);
+                    Rect bounds=toolbarBounds(bar,button);
+                    assertTrue(bounds.right<=edge && bounds.left>=pane.getLeft());
+                    edge=bounds.left;
+                }
                 Rect narrowRefresh=toolbarBounds(bar,refresh);
                 bar.render(toolbarModel(false));
                 layoutToolbar(bar,220);
@@ -1058,7 +1055,7 @@ public final class ExplorerNavigationTest {
                 assertEquals(narrowRefresh,toolbarBounds(bar,refresh));
                 assertEquals(grid.getLeft(),list.getRight());
                 assertEquals(folders.getLeft(),scope.getRight());
-                assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_explorer_cancel_scan),33);
+                assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_explorer_cancel_scan),20);
                 bar.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
 
                 bar.openSearch("Search","海岸",false);
@@ -1078,6 +1075,12 @@ public final class ExplorerNavigationTest {
                 View editor=bar.findViewById(R.id.pb_search_input);
                 assertTrue(editor.getWidth()>=toDp(editor,48));
                 assertTrue(toolbarBounds(bar,folders).top>=toolbarBounds(bar,editor).bottom);
+                assertFalse(Rect.intersects(toolbarBounds(bar,scope),toolbarBounds(bar,cancelInSearch)));
+
+                layoutToolbar(bar,160);
+                assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_search_close),36);
+                assertToolbarControl(bar,cancelInSearch,36);
+                assertViewPair(bar,folders,scope);
                 assertFalse(Rect.intersects(toolbarBounds(bar,scope),toolbarBounds(bar,cancelInSearch)));
                 assertEquals("海岸",bar.query());
 
@@ -1172,8 +1175,8 @@ public final class ExplorerNavigationTest {
     }
 
     private static void assertViewPair(ExplorerChrome bar,View grid,View list){
-        assertToolbarControl(bar,grid,33);
-        assertToolbarControl(bar,list,33);
+        assertToolbarControl(bar,grid,30);
+        assertToolbarControl(bar,list,30);
         assertSame(grid.getParent(),list.getParent());
         assertEquals(grid.getTop(),list.getTop());
         assertTrue(grid.getRight()==list.getLeft() || list.getRight()==grid.getLeft());
@@ -1223,6 +1226,8 @@ public final class ExplorerNavigationTest {
         assertNotNull(control);
         assertTrue(visibleInBar(bar,control) && control.isEnabled() && control.isClickable());
         assertTrue(control.getWidth()>=toDp(control,minWidth) && control.getHeight()>=toDp(control,48));
+        if(control instanceof ChromeIconButton)assertTrue("The glyph has room to render",
+                control.getWidth()-control.getPaddingLeft()-control.getPaddingRight()>=toDp(control,Math.min(23,minWidth)));
         Rect bounds=toolbarBounds(bar,control);
         assertTrue("The full touch target is inside the viewport",bounds.left>=0 && bounds.right<=bar.getWidth());
     }
