@@ -98,6 +98,7 @@ public final class MainActivity extends BranchActivity {
         for(View action:historyActions)
             frame.actions.addView(action,iconLayout(action instanceof SegmentedChoice group?group.getChildCount():1));
         searchButton=iconButton(R.drawable.ic_search,getString(R.string.pb_action_search),()->openSearch("",true));
+        searchButton.setId(R.id.pb_toolbar_search);
         styleIcon(searchButton,false,R.color.pb_text);
         frame.actions.addView(searchButton,iconLayout());
         headerMotion=new HeaderActionMotion(frame.actions,new View[]{scopeModes,albumModes,albumSort,displayMode},
@@ -442,7 +443,8 @@ public final class MainActivity extends BranchActivity {
     }
 
     void openAlbum(String key,String label){
-        startActivity(new Intent(this,ExplorerActivity.class).putExtra("key",key).putExtra("label",label));
+        Intent intent=new Intent(this,ExplorerActivity.class).putExtra("key",key).putExtra("label",label);
+        AlbumEntry.launch(this,intent,frame.actions,searchButton);
     }
     void gallery(String key, String label,String imageId) {
         ReadingProgress.Mark mark=new ReadingProgress(this).get(key);

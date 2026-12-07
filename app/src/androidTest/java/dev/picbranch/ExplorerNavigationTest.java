@@ -893,7 +893,7 @@ public final class ExplorerNavigationTest {
 
             // Hold the sampled backdrop constant without changing the viewer's layout or preferences.
             previousBackground[0]=viewport[0].getBackground();
-            scene[0]=(View)files.getParent();
+            scene[0]=(GlassPane.Scene)files.getParent().getParent();
             previousVisibility[0]=scene[0].getVisibility();
             viewport[0].setBackgroundColor(Color.WHITE);
             scene[0].setVisibility(View.INVISIBLE);
@@ -978,7 +978,7 @@ public final class ExplorerNavigationTest {
                     Rect paneBounds=toolbarBounds(bar,pane);
                     Rect rowBounds=toolbarBounds(bar,toolbar);
                     int edge=rowBounds.left;
-                    for(View button:new View[]{back,folders,scope,grid,list,search,display,sort,refresh}){
+                    for(View button:new View[]{back,folders,scope,grid,list,display,sort,refresh,search}){
                         assertToolbarControl(bar,button,width==220?20:30);
                         Rect bounds=toolbarBounds(bar,button);
                         assertTrue(bounds.left>=edge && bounds.right<=rowBounds.right);
@@ -986,6 +986,7 @@ public final class ExplorerNavigationTest {
                         assertTrue(Math.abs(button.getWidth()-back.getWidth())<=1);
                         edge=bounds.right;
                     }
+                    assertEquals(rowBounds.right-toolbar.getPaddingRight(),edge);
                     assertTrue(paneBounds.left>0 && paneBounds.top>0 && paneBounds.right<bar.getWidth());
                     assertFalse(toolbar.canScrollHorizontally(1));
                     assertFalse(toolbar.canScrollHorizontally(-1));
@@ -1040,12 +1041,13 @@ public final class ExplorerNavigationTest {
                 bar.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
                 layoutToolbar(bar,220);
                 int edge=toolbarBounds(bar,toolbar).right;
-                for(View button:new View[]{back,folders,scope,grid,list,search,display,sort,refresh}){
+                for(View button:new View[]{back,folders,scope,grid,list,display,sort,refresh,search}){
                     assertToolbarControl(bar,button,20);
                     Rect bounds=toolbarBounds(bar,button);
                     assertTrue(bounds.right<=edge && bounds.left>=pane.getLeft());
                     edge=bounds.left;
                 }
+                assertEquals(toolbarBounds(bar,toolbar).left+toolbar.getPaddingLeft(),edge);
                 Rect narrowRefresh=toolbarBounds(bar,refresh);
                 bar.render(toolbarModel(false));
                 layoutToolbar(bar,220);

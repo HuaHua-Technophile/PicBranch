@@ -61,7 +61,7 @@ final class LibraryFrame extends FrameLayout {
         chrome.setClipChildren(false);
         viewport.addView(chrome,new LayoutParams(-1,-1,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
 
-        header=new GlassPane(host,16);
+        header=new GlassPane(host,FloatingToolbar.RADIUS_DP);
         header.backdrop(scene);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setMinimumHeight(dp(48));
@@ -135,12 +135,9 @@ final class LibraryFrame extends FrameLayout {
 
     @Override protected void onMeasure(int widthSpec,int heightSpec){
         int available=Math.max(0,MeasureSpec.getSize(widthSpec)-getPaddingLeft()-getPaddingRight());
-        boolean wide=available>=dp(380);
-        int floatingGutter=space(wide?15:8);
-        int start=space(wide?9:7),end=space(wide?6:4);
+        int floatingGutter=FloatingToolbar.gutter(this,available,spacing);
         if(chrome.getPaddingLeft()!=floatingGutter)chrome.setPadding(floatingGutter,0,floatingGutter,0);
-        if(header.getPaddingStart()!=start || header.getPaddingEnd()!=end)
-            header.setPaddingRelative(start,0,end,0);
+        FloatingToolbar.insetActions(header,available,spacing);
         header.getLayoutParams().width=FloatingToolbar.width(this,available,floatingGutter);
         super.onMeasure(widthSpec,heightSpec);
     }
@@ -161,16 +158,18 @@ final class LibraryFrame extends FrameLayout {
         }
 
         private int fitActions(int available){
-            int count=0,slots=0;
+            int count=0,slots=0,searchWidth=0;
             for(int i=0;i<getChildCount();i++){
                 View child=getChildAt(i);
                 if(!isAction(child))continue;
                 count++;
-                slots+=FloatingToolbar.span(child);
+                if(child.getId()==R.id.pb_toolbar_search)searchWidth=FloatingToolbar.searchWidth(available,target);
+                else slots+=FloatingToolbar.span(child);
             }
             int gaps=Math.max(0,count-1);
-            int gap=FloatingToolbar.gap(available,target,slots,gaps,albumPage?space(3):0);
-            int width=Math.min(slots*target,available-gaps*gap);
+            int room=available-searchWidth;
+            int gap=FloatingToolbar.gap(room,target,slots,gaps,albumPage?space(3):0);
+            int width=Math.min(slots*target,room-gaps*gap);
             int used=0;
             for(int i=0;i<getChildCount();i++){
                 View child=getChildAt(i);
@@ -179,12 +178,15 @@ final class LibraryFrame extends FrameLayout {
                 params.setMarginStart(used==0?0:gap);
                 // The strip adjusts these margins during measure, after the child resolved its direction.
                 params.resolveLayoutDirection(getLayoutDirection());
-                int next=used+FloatingToolbar.span(child);
-                params.width=width*next/slots-width*used/slots;
-                used=next;
+                if(child.getId()==R.id.pb_toolbar_search)params.width=searchWidth;
+                else{
+                    int next=used+FloatingToolbar.span(child);
+                    params.width=width*next/slots-width*used/slots;
+                    used=next;
+                }
                 if(child instanceof ChromeIconButton icon)icon.fitSlot(params.width);
             }
-            return available-width-gaps*gap;
+            return room-width-gaps*gap;
         }
 
         private boolean isAction(View view){

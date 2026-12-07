@@ -12,6 +12,7 @@ import android.os.SystemClock;
 import android.text.TextUtils;
 import android.text.format.Formatter;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
@@ -58,6 +59,7 @@ public final class ExplorerActivity extends BranchActivity {
     private AlbumPresentation presentation;
     private BrowseOrder order;
     private boolean descending,pickingCover,traversing,includeVideos,readFailed,searching;
+    private boolean fromShelf,returningHome;
     private String searchQuery="";
     private Anchor searchAnchor=new Anchor();
     private int thumbnailColumns;
@@ -97,6 +99,11 @@ public final class ExplorerActivity extends BranchActivity {
             super(ExplorerActivity.this);
             // Let the glass inside the wrap-content toolbar cast its shadow into the viewport.
             setClipChildren(false);
+        }
+
+        @Override public boolean dispatchTouchEvent(MotionEvent event){
+            if(navigation.blocksAlbumTouches())return true;
+            return super.dispatchTouchEvent(event);
         }
 
         @Override protected void onMeasure(int widthSpec,int heightSpec){
@@ -162,6 +169,8 @@ public final class ExplorerActivity extends BranchActivity {
         if(key==null){finish();return;}
         String label=getIntent().getStringExtra("label");
         pickingCover=getIntent().getBooleanExtra(AlbumPresentation.PICK_COVER,false);
+        fromShelf=!pickingCover && AlbumEntry.fromShelf(getIntent());
+        if(fromShelf)AlbumEntry.windowMotion(this);
         coverFolder=getIntent().getStringExtra(AlbumPresentation.COVER_FOLDER);
         if(saved!=null){
             ArrayList<Bundle> folders=saved.getParcelableArrayList("trail");
@@ -262,8 +271,10 @@ public final class ExplorerActivity extends BranchActivity {
                 if(!pendingAnchor || dx!=0 || dy!=0){motion++;pendingAnchor=false;}
             }
         });
-        scene.addView(files,-1,-1);
-        scene.addView(messages,-1,-1);
+        FrameLayout albumContent=new FrameLayout(this);
+        albumContent.addView(files,-1,-1);
+        albumContent.addView(messages,-1,-1);
+        scene.addView(albumContent,-1,-1);
         // The glass samples the sibling Scene, so neither the toolbar nor its shadow is captured.
         navigation.backdrop(scene);
         root.addView(navigation,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
@@ -271,6 +282,10 @@ public final class ExplorerActivity extends BranchActivity {
         setContentView(root);
         if(searching)navigation.openSearch(searchHint(),searchQuery,false);
         newWindow();chrome();
+        if(fromShelf){
+            navigation.albumContent(albumContent);
+            if(saved==null)navigation.enterAlbum(AlbumEntry.takeActions(getIntent()));
+        }
         Bundle draft=saved==null?null:saved.getBundle(DISPLAY_DRAFT);
         if(draft!=null)root.post(()->showDisplayOptions(draft));
     }
@@ -431,6 +446,7 @@ public final class ExplorerActivity extends BranchActivity {
     @Override public Object onRetainNonConfigurationInstance(){return mutation;}
 
     @Override protected void onStop(){
+        if(fromShelf && navigation!=null && !returningHome)navigation.settleAlbum();
         if(rows!=null){
             remember();pendingAnchor=true;active=false;request++;restoreSequence++;loading=false;readAgain=false;
             cancelDirectoryRead();rows.pauseReads();
@@ -863,10 +879,20 @@ public final class ExplorerActivity extends BranchActivity {
     }
     @Override public void onBackPressed(){goBack();}
     private void goBack(){
+        if(returningHome)return;
         if(searching){finishSearch();return;}
         if(traversing){setTraversal(false);return;}
-        if(trail.size()<=1){finish();return;}
+        if(trail.size()<=1){
+            if(fromShelf){returningHome=true;navigation.leaveAlbum(this::finish);}
+            else finish();
+            return;
+        }
         jumpTo(trail.size()-2);
+    }
+
+    @Override public void finish(){
+        super.finish();
+        if(fromShelf)AlbumEntry.legacyWindowMotion(this);
     }
     private int columns(){return listMode?1:thumbnailColumns;}
     private void updateFilePadding(int top){
@@ -900,7 +926,7 @@ public final class ExplorerActivity extends BranchActivity {
         List<String> crumbs=new ArrayList<>(trail.size());
         for(Folder f:trail)crumbs.add(presentation.title(key,f.id,f.name));
         setWindowBackPriority(searching?BackPriority.OVERLAY:
-                traversing || trail.size()>1?BackPriority.PAGE:BackPriority.NONE);
+                fromShelf || traversing || trail.size()>1?BackPriority.PAGE:BackPriority.NONE);
         int n=rows==null?0:rows.size();Catalog.State s=catalog.state(key);
         boolean scanning=s!=null&&s.scanning;
         String message=s==null?AppLanguage.text(R.string.pb_explorer_reading):s.status();

@@ -13,6 +13,7 @@ import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
@@ -21,7 +22,6 @@ import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
 import android.widget.RadioButton;
-import androidx.core.graphics.ColorUtils;
 import androidx.test.platform.app.InstrumentationRegistry;
 import java.util.ArrayList;
 import java.util.List;
@@ -135,7 +135,7 @@ public final class SegmentedChoiceDeviceTest {
         });
     }
 
-    @Test public void toolbarOuterRimStandsOutWithoutChangingTheSettingsTrackOrFootprint()throws Exception{
+    @Test public void toolbarUsesAThinnerRimAndATopHighlightWithoutChangingItsFootprint()throws Exception{
         onUi(context->{
             var preferences=context.getSharedPreferences("appearance",Context.MODE_PRIVATE);
             String original=preferences.getString("mode",null);
@@ -153,17 +153,19 @@ public final class SegmentedChoiceDeviceTest {
                     int target=dp(themed,48);
                     layout(toolbar,2*target);
                     layout(settings,2*target);
-                    int edge=dp(themed,1),y=target/2;
-                    int background=Appearance.color(themed,R.color.pb_surface);
-                    double toolbarContrast=ColorUtils.calculateContrast(
-                            ColorUtils.compositeColors(pixel(toolbar,edge,y),background),background);
-                    double settingsContrast=ColorUtils.calculateContrast(
-                            ColorUtils.compositeColors(pixel(settings,edge,y),background),background);
-                    assertTrue(mode+" toolbar rim has greater contrast",toolbarContrast>settingsContrast+.5);
+                    float density=themed.getResources().getDisplayMetrics().density;
+                    var rim=field(toolbar,"toolbarRim",Object.class);
+                    assertTrue("Toolbar rim is thinner than 1 dp",field(rim,"border",Paint.class).getStrokeWidth()<density);
+                    assertNull("Text choices retain their own track",field(settings,"toolbarRim",Object.class));
+                    int edge=2*target-dp(themed,1)-1,y=target/2;
+                    assertTrue(mode+" thin edge remains visible",Color.alpha(pixel(toolbar,edge,y))
+                            >Color.alpha(pixel(toolbar,edge-dp(themed,2),y)));
+                    int x=3*target/2,band=dp(themed,4)+Math.round(1.3f*density);
+                    assertTrue(mode+" has a highlight inside the upper edge",Color.alpha(pixel(toolbar,x,band))
+                            >Color.alpha(pixel(settings,x,band))+8);
                     assertEquals(settings.option(0).getWidth(),toolbar.option(0).getWidth());
                     assertEquals(settings.option(0).getHeight(),toolbar.option(0).getHeight());
-                    assertEquals(pixel(settings,edge+dp(themed,2),y),pixel(toolbar,edge+dp(themed,2),y));
-                    assertEquals(0,Color.alpha(pixel(toolbar,edge-1,y)));
+                    assertEquals(0,Color.alpha(pixel(toolbar,edge+1,y)));
                 }
             }finally{
                 var restore=preferences.edit();

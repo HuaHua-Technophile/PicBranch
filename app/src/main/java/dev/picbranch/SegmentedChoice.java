@@ -2,6 +2,11 @@ package dev.picbranch;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 import android.view.ViewGroup;
@@ -18,6 +23,7 @@ public final class SegmentedChoice extends ViewGroup {
     private final int target,trackInset,trackSide;
     private final int[] preferredWidths;
     private final GradientDrawable track;
+    private final ToolbarRim toolbarRim;
     private final SelectionPlate selectionPlate;
     private final boolean touchRipple;
     private int columns=1,selected;
@@ -35,7 +41,9 @@ public final class SegmentedChoice extends ViewGroup {
         target=dp(context,ChromeIconButton.TARGET_DP);
         trackInset=dp(context,4);
         trackSide=dp(context,1);
-        track=track(context,options);
+        track=GlassPane.surface(context,TRACK_RADIUS_DP,GlassPane.Layer.CONTROL);
+        toolbarRim=toolbarOptions(options)?new ToolbarRim(context):null;
+        if(toolbarRim!=null)track.setStroke(0,Color.TRANSPARENT);
         selectionPlate=SelectionPlate.insideTrack(this,trackSide,trackInset,TRACK_RADIUS_DP,TRACK_GAP_DP);
         setWillNotDraw(false);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
@@ -74,15 +82,9 @@ public final class SegmentedChoice extends ViewGroup {
         }
     }
 
-    private static GradientDrawable track(Context context,View[] options){
-        GradientDrawable surface=GlassPane.surface(context,TRACK_RADIUS_DP,GlassPane.Layer.CONTROL);
-        for(View option:options){
-            if(!(option instanceof ChromeIconButton))return surface;
-        }
-        int rim=Appearance.color(context,R.color.pb_secondary);
-        int alpha=Appearance.light(context)?126:156;
-        surface.setStroke(dp(context,1),ColorUtils.setAlphaComponent(rim,alpha));
-        return surface;
+    private static boolean toolbarOptions(View[] options){
+        for(View option:options)if(!(option instanceof ChromeIconButton))return false;
+        return true;
     }
 
     public View option(int index){return getChildAt(index);}
@@ -164,11 +166,17 @@ public final class SegmentedChoice extends ViewGroup {
         selectionPlate.layout(option(selected));
     }
 
+    @Override protected void onSizeChanged(int width,int height,int oldWidth,int oldHeight){
+        super.onSizeChanged(width,height,oldWidth,oldHeight);
+        track.setBounds(trackSide,trackInset,width-trackSide,height-trackInset);
+        if(toolbarRim!=null)toolbarRim.resize(trackSide,trackInset,width-trackSide,height-trackInset,track.getCornerRadius());
+    }
+
     @Override protected void onDraw(Canvas canvas){
         super.onDraw(canvas);
-        if(getHeight()<=2*trackInset)return;
-        track.setBounds(trackSide,trackInset,getWidth()-trackSide,getHeight()-trackInset);
+        if(track.getBounds().isEmpty())return;
         track.draw(canvas);
+        if(toolbarRim!=null)toolbarRim.draw(canvas);
         View active=option(selected);
         selectionPlate.draw(canvas,!touchRipple && isEnabled() && active.isEnabled()
                 && active.getVisibility()==VISIBLE && active.isPressed());
@@ -199,4 +207,44 @@ public final class SegmentedChoice extends ViewGroup {
     private static int cellShare(int width,int cell,int count){return width*(cell+1)/count-width*cell/count;}
     private static int dp(Context context,int value){return Math.round(value*context.getResources().getDisplayMetrics().density);}
     private static int exact(int size){return MeasureSpec.makeMeasureSpec(size,MeasureSpec.EXACTLY);}
+
+    private static final class ToolbarRim {
+        private final Paint border=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint highlight=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF borderBounds=new RectF(),highlightBounds=new RectF();
+        private final float density,highlightInset;
+        private final int highlightTint;
+        private float borderCorner,highlightCorner;
+
+        ToolbarRim(Context context){
+            density=context.getResources().getDisplayMetrics().density;
+            boolean light=Appearance.light(context);
+            int ink=Appearance.color(context,R.color.pb_secondary);
+            border.setStyle(Paint.Style.STROKE);
+            border.setStrokeWidth(.55f*density);
+            border.setColor(ColorUtils.setAlphaComponent(ink,light?104:120));
+            highlight.setStyle(Paint.Style.STROKE);
+            highlight.setStrokeWidth(.65f*density);
+            highlightInset=1.3f*density;
+            highlightTint=ColorUtils.setAlphaComponent(Color.WHITE,light?170:92);
+        }
+
+        void resize(int left,int top,int right,int bottom,float radius){
+            float borderInset=border.getStrokeWidth()/2f;
+            borderBounds.set(left,top,right,bottom);
+            borderBounds.inset(borderInset,borderInset);
+            borderCorner=Math.max(0,radius-borderInset);
+            highlightBounds.set(left,top,right,bottom);
+            highlightBounds.inset(highlightInset,highlightInset);
+            highlightCorner=Math.max(0,radius-highlightInset);
+            // The reflection fades down the sides before it can produce another outline.
+            highlight.setShader(new LinearGradient(0,highlightBounds.top,0,highlightBounds.top+11*density,
+                    highlightTint,0x00ffffff,Shader.TileMode.CLAMP));
+        }
+
+        void draw(Canvas canvas){
+            if(!borderBounds.isEmpty())canvas.drawRoundRect(borderBounds,borderCorner,borderCorner,border);
+            if(!highlightBounds.isEmpty())canvas.drawRoundRect(highlightBounds,highlightCorner,highlightCorner,highlight);
+        }
+    }
 }

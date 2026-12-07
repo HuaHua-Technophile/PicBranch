@@ -64,6 +64,7 @@ public class GlassPane extends LinearLayout {
     private Scene scene;
     private Blur blur;
     private boolean unsupported;
+    private int revealHeight=-1;
 
     public GlassPane(Context context,int radiusDp) {
         this(context,radiusDp,Layer.CHROME);
@@ -84,8 +85,9 @@ public class GlassPane extends LinearLayout {
         setWillNotDraw(false);
         setOutlineProvider(new ViewOutlineProvider(){
             @Override public void getOutline(View view,Outline outline) {
-                if(view.getWidth()>0 && view.getHeight()>0)
-                    outline.setRoundRect(0,0,view.getWidth(),view.getHeight(),radius);
+                int height=visibleHeight();
+                if(view.getWidth()>0 && height>0)
+                    outline.setRoundRect(0,0,view.getWidth(),height,radius);
                 if(dock)outline.setAlpha(.58f);
             }
         });
@@ -99,9 +101,23 @@ public class GlassPane extends LinearLayout {
         invalidate();
     }
 
-    private void updateMask(int width,int height){
+    private int visibleHeight(){return revealHeight<0?getHeight():Math.min(revealHeight,getHeight());}
+
+    void revealHeight(int height){
+        if(revealHeight==height)return;
+        revealHeight=height;
+        updateShape(getWidth(),visibleHeight());
+        invalidateOutline();
+        invalidate();
+    }
+
+    private void updateShape(int width,int height){
         mask.rewind();
-        mask.addRoundRect(new RectF(0,0,width,height),radius,radius,Path.Direction.CW);
+        mask.addRoundRect(0,0,width,height,radius,radius,Path.Direction.CW);
+        translucent.setBounds(0,0,width,height);
+        fallback.setBounds(0,0,width,height);
+        float inset=lightRim.getStrokeWidth()/2f;
+        glassEdge.set(inset,inset,width-inset,height-inset);
     }
 
     @Override protected void onDetachedFromWindow(){
@@ -111,11 +127,8 @@ public class GlassPane extends LinearLayout {
 
     @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
         super.onSizeChanged(w,h,oldW,oldH);
-        updateMask(w,h);
-        translucent.setBounds(0,0,w,h);fallback.setBounds(0,0,w,h);
+        updateShape(w,visibleHeight());
         if(w==0||h==0)return;
-        float inset=lightRim.getStrokeWidth()/2f;
-        glassEdge.set(inset,inset,w-inset,h-inset);
         boolean light=Appearance.light(getContext());
         lightRim.setShader(new LinearGradient(w*.18f,0,w*.72f,h,new int[]{
                 light?0xeaffffff:0x88ffffff,light?0x49ffffff:0x22ffffff,
@@ -144,6 +157,13 @@ public class GlassPane extends LinearLayout {
             (blurred?translucent:fallback).draw(canvas);
             if(radius>0)canvas.drawRoundRect(glassEdge,radius,radius,lightRim);
         } finally { canvas.restoreToCount(saved); }
+    }
+
+    @Override protected void dispatchDraw(Canvas canvas){
+        if(revealHeight<0){super.dispatchDraw(canvas);return;}
+        int saved=canvas.save();
+        try{canvas.clipPath(mask);super.dispatchDraw(canvas);}
+        finally{canvas.restoreToCount(saved);}
     }
 
     public static GradientDrawable surface(Context context,int radiusDp,Layer layer){
