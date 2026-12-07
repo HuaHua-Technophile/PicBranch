@@ -86,7 +86,7 @@ public final class ExplorerActivity extends BranchActivity {
     private volatile int request;
     private boolean active,listMode,pendingAnchor,loading,readAgain,resolved;
     private long lastRevision=Long.MIN_VALUE;
-    private boolean readingCaptureTimes;
+    private boolean readingCaptureTimes,scanWasActive;
     private long emptyScanRevision=Long.MIN_VALUE;
     private long lastReadStarted;
     private boolean readPosted;
@@ -909,13 +909,12 @@ public final class ExplorerActivity extends BranchActivity {
         boolean filtering=!searchQuery.isEmpty();
         int countRes=filtering?R.plurals.pb_explorer_result_count:!mediaOnly?R.plurals.pb_explorer_item_count
                 :!pickingCover && includeVideos?R.plurals.pb_explorer_media_count:R.plurals.pb_explorer_image_count;
-        String count=AppLanguage.quantity(countRes,n,n);
-        String sortLabel=order.label();
-        String sortDirection=AppLanguage.text(descending?R.string.pb_sort_descending:R.string.pb_sort_ascending);
-        String detail=s!=null && s.complete && !s.capturePending?sortLabel+" · "+sortDirection:message;
-        String status=!readFailed && resolved?count+"  ·  "+detail:"";
-        navigation.render(new ExplorerChrome.Model(crumbs,listMode,sortLabel,descending,scanning,showScopes(),traversing,
-                folder().id==null,pickingCover,showNotice?"":status,includeVideos));
+        String count=!readFailed && (resolved || n>0)?AppLanguage.quantity(countRes,n,n):"";
+        navigation.render(new ExplorerChrome.Model(crumbs,listMode,order.label(),descending,scanning,showScopes(),traversing,
+                folder().id==null,pickingCover,count,includeVideos));
+        if(scanWasActive && !scanning && s!=null && !s.complete && n>0)
+            navigation.announceForAccessibility(message);
+        scanWasActive=scanning;
         noticeTitle.setText(includeVideos?AppLanguage.text(R.string.pb_explorer_no_media):AppLanguage.text(R.string.pb_explorer_no_images));
         noPictures.setVisibility(showNotice?View.VISIBLE:View.GONE);
         updateRetry();

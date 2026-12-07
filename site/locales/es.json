@@ -19,7 +19,7 @@
   "albums_title": "Abre un álbum",
   "albums_body": "Consulta los álbumes del sistema de Android después de autorizar el acceso. En Álbumes personalizados puedes añadir una carpeta local o un recurso compartido por SMB 2/3. Los álbumes del sistema y los personalizados abren con el modo «Todas las fotos» seleccionado a la izquierda de la barra superior. Toca el icono de carpeta de la derecha para ver los álbumes.",
   "folders_title": "Explora una carpeta o incluye sus subcarpetas",
-  "folders_body": "En los álbumes personalizados, las vistas Miniaturas y Detalles muestran vistas previas de fotos para las subcarpetas. Usa los grupos Carpetas / Recorrido y Miniaturas / Detalles de la barra superior y toca la carpeta superior de la ruta para volver un nivel.",
+  "folders_body": "Las vistas Miniaturas y Detalles de los álbumes personalizados muestran fotos de las subcarpetas. Elige entre un icono pequeño de carpeta o una etiqueta de texto con fondo translúcido. En pantallas estrechas, la barra ocupa todo el ancho disponible y empieza en el borde superior del área segura. En la primera fila están los ajustes de visualización, la ordenación y la actualización. La ruta y el recuento comparten una fila debajo. Desliza las rutas largas horizontalmente y toca cualquier carpeta superior para abrirla. El color de énfasis señala la carpeta actual.",
   "resume_title": "Continúa donde lo dejaste",
   "resume_body": "Pasa de página o desplázate de forma continua, en horizontal o vertical. Mantén pulsado un álbum para retomarlo donde lo dejaste.",
   "demo_label": "Estructura del álbum de ejemplo",

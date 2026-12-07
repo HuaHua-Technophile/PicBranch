@@ -169,5 +169,4 @@
         <item quantity="one">%1$d entrada removida do histórico</item>
         <item quantity="other">%1$d entradas removidas do histórico</item>
     </plurals>
-    <string name="pb_explorer_path_ancestors">Mostrar pastas superiores</string>
 </resources>

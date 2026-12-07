@@ -107,6 +107,53 @@ public final class DisplaySettingsIconsDeviceTest {
         }
     }
 
+    @Test public void folderMarkerDraftFollowsBothExplorerPreviews()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            ExplorerDisplay.FolderMarker[] saved={null};
+            ExplorerDisplayOptions.Session[] session={null};
+            screen.onActivity(host->{
+                saved[0]=new ExplorerDisplay(host).folderMarker();
+                session[0]=ExplorerDisplayOptions.edit(host,true,null,true,null);
+            });
+            ExplorerDisplay.FolderMarker next=saved[0]==ExplorerDisplay.FolderMarker.ICON
+                    ?ExplorerDisplay.FolderMarker.TEXT:ExplorerDisplay.FolderMarker.ICON;
+            select(screen,session[0].dialog(),effectOption(R.string.pb_explorer_folder_marker,next.label()));
+            assertFolderMarkerPreview(screen,session[0].dialog(),next);
+            screen.onActivity(host->{
+                Bundle draft=session[0].saveIfOpen();
+                session[0].dialog().cancel();
+                assertEquals(saved[0],new ExplorerDisplay(host).folderMarker());
+                session[0]=ExplorerDisplayOptions.edit(host,true,null,true,draft);
+            });
+            select(screen,session[0].dialog(),AppLanguage.text(R.string.pb_settings_details));
+            assertFolderMarkerPreview(screen,session[0].dialog(),next);
+            screen.onActivity(host->{
+                session[0].dialog().getButton(AlertDialog.BUTTON_NEUTRAL).performClick();
+                assertEquals(saved[0],new ExplorerDisplay(host).folderMarker());
+            });
+            assertFolderMarkerPreview(screen,session[0].dialog(),ExplorerDisplay.FolderMarker.ICON);
+            screen.onActivity(host->session[0].dialog().cancel());
+        }
+    }
+
+    private static void assertFolderMarkerPreview(ActivityScenario<SettingsActivity> screen,AlertDialog dialog,
+                                                  ExplorerDisplay.FolderMarker marker){
+        awaitLayout(screen,dialog,"文件夹标记跟随显示选项",root->{
+            DisplaySample<?> preview=sample(root);
+            if(preview==null)return false;
+            ExplorerFolderBadge badge=(ExplorerFolderBadge)find(preview,view->view instanceof ExplorerFolderBadge);
+            if(!laidOut(badge))return false;
+            assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO,badge.getImportantForAccessibility());
+            assertNotNull(badge.getBackground());
+            assertTrue(badge.getLeft()<=dp(badge,6) && badge.getTop()<=dp(badge,6));
+            Drawable icon=badge.getCompoundDrawablesRelative()[0];
+            if(marker==ExplorerDisplay.FolderMarker.TEXT)
+                return icon==null && AppLanguage.text(R.string.pb_file_kind_folder).contentEquals(badge.getText());
+            return icon!=null && icon.getBounds().width()<=dp(badge,13) && badge.getText().length()==0;
+        });
+    }
+
     @Test public void homeAndExplorerPreviewsFollowColumnsAndListDensity()throws Exception{
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){

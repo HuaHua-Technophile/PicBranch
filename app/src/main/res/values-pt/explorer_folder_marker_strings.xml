@@ -1,0 +1,5 @@
+<resources>
+    <string name="pb_explorer_folder_marker">Marcador de pasta</string>
+    <string name="pb_explorer_folder_marker_icon">Ícone</string>
+    <string name="pb_explorer_folder_marker_text">Texto</string>
+</resources>

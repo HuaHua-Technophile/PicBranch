@@ -12,6 +12,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import dev.picbranch.ExplorerDisplay.Field;
 import dev.picbranch.ExplorerDisplay.FieldLayout;
+import dev.picbranch.ExplorerDisplay.FolderMarker;
 import dev.picbranch.core.Entry;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -49,6 +50,7 @@ final class ExplorerDisplayOptions {
     private ThumbnailRatio thumbnailRatio;
     private DisplayDensity density;
     private ThumbnailSpacing spacing;
+    private FolderMarker folderMarker;
     private AlertDialog textEffectDialog;
     private boolean grid,modeChosen,includeVideos,overlay;
 
@@ -68,6 +70,7 @@ final class ExplorerDisplayOptions {
         thumbnailRatio=display.thumbnailRatio();
         density=display.density();
         spacing=display.savedSpacing();
+        folderMarker=display.folderMarker();
         includeVideos=display.includeVideos();
         overlay=display.thumbnailOverlay();
     }
@@ -106,6 +109,7 @@ final class ExplorerDisplayOptions {
         state.putInt("columns",thumbnailColumns);state.putInt("titleLines",titleLines);
         state.putString("ratio",thumbnailRatio.label);state.putString("density",density.name());
         if(spacing!=null)state.putString("spacing",spacing.name());
+        if(homeSystem==null)state.putString("folderMarker",folderMarker.name());
         state.putBoolean("videos",includeVideos);state.putBoolean("overlay",overlay);
         state.putBoolean("globalTextEffectOpen",textEffectDialog!=null && textEffectDialog.isShowing());
         state.putParcelable("scroll",panel.saveScroll());
@@ -125,6 +129,7 @@ final class ExplorerDisplayOptions {
         thumbnailRatio=ThumbnailRatio.fromLabel(state.getString("ratio",thumbnailRatio.label));
         density=DisplayDensity.fromName(state.getString("density",density.name()));
         spacing=ThumbnailSpacing.saved(state.getString("spacing"));
+        if(homeSystem==null)folderMarker=FolderMarker.fromName(state.getString("folderMarker",folderMarker.name()));
         includeVideos=state.getBoolean("videos",includeVideos);overlay=state.getBoolean("overlay",overlay);
     }
 
@@ -160,9 +165,10 @@ final class ExplorerDisplayOptions {
                             && fonts.equals(display.fonts()) && includeVideos==display.includeVideos()
                             && thumbnailColumns==display.thumbnailColumns() && titleLines==display.thumbnailTitleLines()
                             && density==display.density() && thumbnailRatio==display.thumbnailRatio()
-                            && overlay==display.thumbnailOverlay() && spacing==display.savedSpacing())return;
+                            && overlay==display.thumbnailOverlay() && spacing==display.savedSpacing()
+                            && (homeSystem!=null || folderMarker==display.folderMarker()))return;
                     display.save(thumbnailFields,detailFields,fonts,includeVideos,thumbnailColumns,density,
-                            thumbnailRatio,overlay,spacing,titleLines);
+                            thumbnailRatio,overlay,spacing,titleLines,homeSystem==null?folderMarker:null);
                     if(homeSystem==null)prefs.setExplorerGrid(nextGrid?"grid":"list");
                     else prefs.setHomeFeedGrid(homeSystem,nextGrid);
                     if(onChanged!=null)onChanged.run();
@@ -176,7 +182,10 @@ final class ExplorerDisplayOptions {
             titleLines=ThumbnailTitle.DEFAULT_LINES;
             thumbnailRatio=ThumbnailRatio.SQUARE;
             spacing=null;
-            if(homeSystem==null)includeVideos=ExplorerDisplay.VIDEOS_DEFAULT;
+            if(homeSystem==null){
+                includeVideos=ExplorerDisplay.VIDEOS_DEFAULT;
+                folderMarker=FolderMarker.ICON;
+            }
             overlay=ExplorerDisplay.OVERLAY_DEFAULT;
             rebuild();
             Toast.makeText(host,AppLanguage.text(R.string.pb_explorer_reset_draft),Toast.LENGTH_SHORT).show();
@@ -211,6 +220,12 @@ final class ExplorerDisplayOptions {
     private DisplayFieldOptions<Field> options(){
         LinearLayout content=new LinearLayout(host);
         content.setOrientation(LinearLayout.VERTICAL);
+        if(homeSystem==null){
+            FolderMarker[] markers=FolderMarker.values();
+            String[] labels=Arrays.stream(markers).map(FolderMarker::label).toArray(String[]::new);
+            InlineChoice.addSegmentedStrip(content,AppLanguage.text(R.string.pb_explorer_folder_marker),labels,folderMarker.ordinal(),
+                    selected->{folderMarker=markers[selected];updatePreview();});
+        }
         if(grid){
             DisplayChoiceRow.columns(content,thumbnailColumns,count->{thumbnailColumns=count;updatePreview();});
             DisplayChoiceRow.ratios(content,thumbnailRatio,ratio->{thumbnailRatio=ratio;updatePreview();});
@@ -306,13 +321,16 @@ final class ExplorerDisplayOptions {
     private void updatePreview(){
         if(grid)sample.layoutThumbnail(thumbnailColumns,thumbnailRatio,thumbnailSpacing(),overlay);
         else sample.layoutList(density);
+        int folderIndex=grid?1:0;
+        Entry folder=homeSystem==null?folderSample(samples.get(folderIndex)):null;
+        if(folder!=null)sample.markFolder(folderIndex,folderMarker);
         var size=fonts.forMode(grid);
         FieldLayout layout=fields();
         var selected=layout.selected();
         int titleSize=grid?ExplorerDisplay.thumbnailTextSp(size.title()):density.textSp(size.title());
         int detailSize=grid?ExplorerDisplay.thumbnailTextSp(size.detail()):density.textSp(size.detail());
         sample.bind((index,labels)->{
-            Entry entry=samples.get(index);
+            Entry entry=folder!=null && index==folderIndex?folder:samples.get(index);
             String title=ExplorerRows.fileTitle(entry.name,ExplorerRows.extension(entry),
                     selected.contains(Field.NAME),selected.contains(Field.EXTENSION));
             labels.setTitleSize(titleSize);
@@ -336,6 +354,11 @@ final class ExplorerDisplayOptions {
     private boolean shownInPreview(Field field){return fields().selected().contains(field) && (field!=Field.LOCATION || showLocations);}
 
     private ThumbnailSpacing thumbnailSpacing(){return spacing==null?ExplorerDisplay.SPACING_DEFAULT:spacing;}
+
+    private static Entry folderSample(Entry sample){
+        String name=ExplorerRows.fileTitle(sample.name,ExplorerRows.extension(sample),true,false);
+        return new Entry(sample.id,name,"",true,sample.size,sample.modified).withRelativeFolder(sample.relativeFolder);
+    }
 
     private static Entry entry(String id,String name,long size,String folder){
         return new Entry(id,name,"image/webp",false,size,sampleTime(12,2),null,null,

@@ -1,0 +1,5 @@
+<resources>
+    <string name="pb_explorer_folder_marker">Метка папки</string>
+    <string name="pb_explorer_folder_marker_icon">Значок</string>
+    <string name="pb_explorer_folder_marker_text">Текст</string>
+</resources>

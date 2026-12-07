@@ -1,0 +1,5 @@
+<resources>
+    <string name="pb_explorer_folder_marker">文件夹标记</string>
+    <string name="pb_explorer_folder_marker_icon">图标</string>
+    <string name="pb_explorer_folder_marker_text">文字</string>
+</resources>

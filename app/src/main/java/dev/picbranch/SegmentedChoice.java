@@ -19,6 +19,7 @@ public final class SegmentedChoice extends ViewGroup {
     private final GradientDrawable track;
     private final SelectionPlate selectionPlate;
     private int columns=1,selected;
+    private boolean singleRow;
 
     public SegmentedChoice(Context context,IntConsumer onChoice,View... options){
         super(context);
@@ -70,6 +71,8 @@ public final class SegmentedChoice extends ViewGroup {
 
     public int selectedIndex(){return selected;}
 
+    void singleRow(){singleRow=true;requestLayout();}
+
     /** Reflect the owning screen's state without dispatching a user action. */
     public void select(int index,boolean animate){
         if(index<0 || index>=getChildCount())throw new IndexOutOfBoundsException(String.valueOf(index));
@@ -101,7 +104,7 @@ public final class SegmentedChoice extends ViewGroup {
             preferred+=natural;
         }
         int width=resolveSize(preferred,widthSpec);
-        columns=Math.max(1,Math.min(count,width/target));
+        columns=singleRow?count:Math.max(1,Math.min(count,width/target));
         int height=0;
         for(int start=0;start<count;start+=columns){
             int cells=Math.min(columns,count-start),rowHeight=target;

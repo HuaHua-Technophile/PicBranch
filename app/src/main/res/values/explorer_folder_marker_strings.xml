@@ -1,0 +1,5 @@
+<resources>
+    <string name="pb_explorer_folder_marker">Folder marker</string>
+    <string name="pb_explorer_folder_marker_icon">Icon</string>
+    <string name="pb_explorer_folder_marker_text">Text</string>
+</resources>

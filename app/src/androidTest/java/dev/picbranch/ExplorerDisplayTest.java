@@ -36,6 +36,12 @@ public final class ExplorerDisplayTest {
             prefs.setHomeNavigationLabels(false);
             ExplorerDisplay explorer=new ExplorerDisplay(isolated);
             explorer.save(Set.of(),18,11,true);
+            assertEquals(ExplorerDisplay.FolderMarker.ICON,explorer.folderMarker());
+            explorer.save(explorer.fieldLayout(true),explorer.fieldLayout(false),explorer.fonts(),true,
+                    explorer.thumbnailColumns(),explorer.density(),explorer.thumbnailRatio(),explorer.thumbnailOverlay(),
+                    explorer.savedSpacing(),explorer.thumbnailTitleLines(),ExplorerDisplay.FolderMarker.TEXT);
+            explorer.save(Set.of(),18,11,true);
+            assertEquals(ExplorerDisplay.FolderMarker.TEXT,new ExplorerDisplay(isolated).folderMarker());
             TextEffect.save(isolated,TextEffect.DEFAULT.withLevel(TextEffect.Level.STRONG));
             AlbumPresentation album=new AlbumPresentation(isolated);
             album.sortShelf(true,BrowseOrder.NAME,false);
@@ -53,6 +59,7 @@ public final class ExplorerDisplayTest {
             assertEquals(2,prefs.homeColumns());assertFalse(explorer.includeVideos());
             assertTrue(prefs.homeNavigationLabels());
             assertEquals(ExplorerDisplay.DEFAULT_FIELDS,explorer.fields(true));
+            assertEquals(ExplorerDisplay.FolderMarker.ICON,explorer.folderMarker());
             assertEquals(TextEffect.DEFAULT,TextEffect.current(isolated));
             assertEquals(BrowseOrder.TAKEN,album.shelfOrder(true).field());
             assertEquals(BrowseOrder.TAKEN,album.shelfOrder(false).field());

@@ -10,6 +10,7 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import dev.picbranch.ExplorerDisplay.FolderMarker;
 import dev.picbranch.render.ImageBackdrop;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,6 +58,8 @@ final class DisplaySample<T extends View> extends ViewGroup {
     void cover(boolean crop,String fill,int color){
         for(int i=0;i<active;i++)tiles.get(i).cover(crop,fill,color);
     }
+
+    void markFolder(int index,FolderMarker marker){tiles.get(index).markFolder(!grid,marker);}
 
     void bind(BiConsumer<Integer,T> bindLabels){
         for(int i=0;i<active;i++)bindLabels.accept(i,tiles.get(i).labels);
@@ -162,6 +165,7 @@ final class DisplaySample<T extends View> extends ViewGroup {
         private final Art artwork;
         private final T labels;
         private final int placeholder;
+        private ExplorerFolderBadge folderBadge;
         private DisplayDensity listDensity;
 
         Tile(Context context,boolean grid,boolean home,T labels,int artworkId){
@@ -245,6 +249,11 @@ final class DisplaySample<T extends View> extends ViewGroup {
             int frameColor=!crop&&"transparent".equals(fill)?Color.TRANSPARENT:placeholder;
             if(frame.getColor().getDefaultColor()!=frameColor)frame.setColor(frameColor);
             artwork.cover(crop,fill,color);
+        }
+
+        void markFolder(boolean list,FolderMarker marker){
+            if(folderBadge==null)folderBadge=new ExplorerFolderBadge(photo,list);
+            folderBadge.marker(marker);
         }
 
         private void markCorner(int corner){

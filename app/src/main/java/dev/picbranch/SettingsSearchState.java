@@ -152,6 +152,7 @@ final class SettingsSearchState {
         if(title==DisplayChoiceRow.GRID_COLUMNS)return value(text(R.string.pb_settings_column_count,explorer.thumbnailColumns()));
         if(title==DisplayChoiceRow.GRID_RATIO)return value(explorer.thumbnailRatio().label);
         if(title==DisplayChoiceRow.GRID_SPACING)return value(explorer.thumbnailSpacing().label());
+        if(title==R.string.pb_explorer_folder_marker)return value(explorer.folderMarker().label());
         if(title==R.string.pb_settings_list_density)return value(explorer.density().label());
         if(title==DisplayFieldOptions.TITLE_LINES_LABEL)return value(lines(explorer.thumbnailTitleLines()));
         if(title==R.string.pb_settings_thumbnail_overlay)return state(explorer.thumbnailOverlay());

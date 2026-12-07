@@ -7,10 +7,14 @@
     <item name="pb_home_toolbar_more" type="id" />
     <item name="pb_home_system_feed" type="id" />
     <item name="pb_home_custom_feed" type="id" />
-    <item name="pb_explorer_toolbar_more" type="id" />
+    <item name="pb_explorer_toolbar_scroll" type="id" />
+    <item name="pb_explorer_display" type="id" />
+    <item name="pb_explorer_sort" type="id" />
+    <item name="pb_explorer_refresh" type="id" />
+    <item name="pb_explorer_path_scroll" type="id" />
+    <item name="pb_explorer_count" type="id" />
     <item name="pb_explorer_grid_mode" type="id" />
     <item name="pb_explorer_list_mode" type="id" />
     <item name="pb_explorer_folder_mode" type="id" />
     <item name="pb_explorer_path_current" type="id" />
-    <item name="pb_explorer_path_ancestors" type="id" />
 </resources>

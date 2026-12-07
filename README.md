@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/"><img src="docs/media/l10n/zh/banner.webp?v=2.17" width="1200" alt="图枝 PicBranch 2.17 横幅，展示目录遍历和看图界面"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/"><img src="docs/media/l10n/zh/banner.webp?v=2.18" width="1200" alt="图枝 PicBranch 2.18 横幅，展示目录遍历和看图界面"></a>
 </p>
 
 <p align="center">
@@ -29,14 +29,14 @@
 </p>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/folders.webp?v=2.17"><img src="docs/media/l10n/zh/folders.webp?v=2.17" width="31%" alt="按文件夹查看 Earth Atlas 根目录，显示四个子文件夹"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/explorer.webp?v=2.17"><img src="docs/media/l10n/zh/explorer.webp?v=2.17" width="31%" alt="从 Earth Atlas 根目录遍历十一张照片，每张标有来源目录"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/subtree.webp?v=2.17"><img src="docs/media/l10n/zh/subtree.webp?v=2.17" width="31%" alt="从 01 Lakes 遍历四张照片，包含 Wetlands 和更深一层的 Channels"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/folders.webp?v=2.18"><img src="docs/media/l10n/zh/folders.webp?v=2.18" width="31%" alt="按文件夹查看 Earth Atlas 根目录，显示四个子文件夹"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/explorer.webp?v=2.18"><img src="docs/media/l10n/zh/explorer.webp?v=2.18" width="31%" alt="从 Earth Atlas 根目录遍历十一张照片，每张标有来源目录"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/subtree.webp?v=2.18"><img src="docs/media/l10n/zh/subtree.webp?v=2.18" width="31%" alt="从 01 Lakes 遍历四张照片，包含 Wetlands 和更深一层的 Channels"></a>
 </p>
 
 <p align="center">按文件夹 · 整册遍历 11 张 · 01 Lakes 子树 4 张</p>
 
-在自定义画册里，缩略图和详细信息两种视图都会自动显示子文件夹中的照片预览。顶栏分别用「按文件夹／遍历」和「缩略图／详细信息」两组按钮切换，点路径中的上一级可返回。
+自定义画册的缩略图和详细信息都能显示子文件夹的照片预览。文件夹标记可选小图标或带半透明底的文字。窄屏顶栏铺满可用宽度，紧贴系统安全区上沿。首行可直接打开显示设置、排序和刷新，下方一行显示路径与计数。长路径可以左右滑动，当前目录用强调色标出，点任意上级目录即可跳转。
 
 从「自定义相册」添加 Earth Atlas，按名称升序排列。点范围组里的叠图图标，即可遍历当前文件夹和所有子文件夹。在 `01 Lakes` 中遍历可看当前目录的两张，以及 `Wetlands` 与其子目录 `Channels` 中各一张。点同一组的文件夹图标可切回按目录查看。
 
@@ -52,16 +52,16 @@
 <p align="center">
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/library.webp?v=2.17.1"><img src="docs/media/l10n/zh/library.webp?v=2.17.1" width="30%" alt="自定义相册页面"></a>
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader.webp?v=2.17"><img src="docs/media/l10n/zh/reader.webp?v=2.17" width="30%" alt="沉浸看图显示 01 Lakes/Wetlands/Channels/11 Sundarbans.webp，页码 11/11"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/settings.webp?v=2.17"><img src="docs/media/l10n/zh/settings.webp?v=2.17" width="30%" alt="二级资源管理器的详细信息设置，显示列表密度和实时预览"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/settings.webp?v=2.18"><img src="docs/media/l10n/zh/settings.webp?v=2.18" width="30%" alt="二级资源管理器的详细信息设置，显示列表密度和实时预览"></a>
 </p>
 
 <p align="center">自定义相册 · 看图 · 设置</p>
 
-红米 K80 Pro 浅色实拍。点图打开原图（1440 × 3200）。 [样片目录和出处](docs/demo-album.md) · [文件夹详情实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/explorer-details.webp?v=2.17) · [深层路径实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/deep-path.webp?v=2.17) · [看图历史切换](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/history-groups.webp?v=2.17) · [文字衬托模式与强度](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/text-effects.webp?v=2.17) · [删除进度实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/delete-progress.webp?v=2.17)
+红米 K80 Pro 浅色实拍。点图打开原图（1440 × 3200）。 [样片目录和出处](docs/demo-album.md) · [文件夹详情实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/explorer-details.webp?v=2.18) · [深层路径实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/deep-path.webp?v=2.18) · [看图历史切换](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/history-groups.webp?v=2.17) · [文字衬托模式与强度](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/text-effects.webp?v=2.17) · [删除进度实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/delete-progress.webp?v=2.18)
 
 [主题和主题色](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/appearance-choices.webp?v=2.17) · [界面与性能](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/interface-choices.webp?v=2.17) · [语言选项](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/language.webp?v=2.17)
 
-系统相册和自定义相册默认选中顶栏左侧的「全部图片」。点右侧的文件夹图标可按画册浏览。 [自定义相册全部图片](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/home-traversal.webp?v=2.17.1) · [系统相册全部图片](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/system-traversal.webp?v=2.17.1) · [一级显示设置](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/home-settings.webp?v=2.17) · [排序图标](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/sort-choices.webp?v=2.17)
+系统相册和自定义相册默认选中顶栏左侧的「全部图片」。点右侧的文件夹图标可按画册浏览。 [自定义相册全部图片](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/home-traversal.webp?v=2.17.1) · [系统相册全部图片](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/system-traversal.webp?v=2.17.1) · [一级显示设置](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/home-settings.webp?v=2.17) · [排序图标](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/sort-choices.webp?v=2.18)
 
 <a name="从画册到下一张"></a>
 
@@ -107,7 +107,7 @@
 
 ### 资源管理器选项参考
 
-画册根目录收起路径栏。进入子目录后，可点路径里的上一级直接返回，或从省略菜单跳到更早的上级目录。自定义相册里，点顶栏范围组里的叠图图标可遍历当前文件夹和子目录。点同一组的文件夹图标即可回切。文件夹页显示已获授权的各类文件，详情和缩略图都可选择显示字段，文件名与详情字号独立可调。资源管理器默认三列，名称 13 sp、详情 10 sp，图内文字使用在「文字衬托」里选择的阴影或描边。在「二级资源管理器」的缩略图模式关闭「文字叠在缩略图上」，文字即显示在图下。普通文件可点开详情，视频可直接播放并切换 0.5× 到 2×。在「二级资源管理器」开启「画册显示视频」后，遍历也会列出视频。
+路径旁的计数随当前浏览范围更新。自定义相册里，点顶栏范围组里的叠图图标可遍历当前文件夹和子目录。点同一组的文件夹图标即可回切。文件夹页显示已获授权的各类文件，详情和缩略图都可选择显示字段，文件名与详情字号独立可调。资源管理器默认三列，名称 13 sp、详情 10 sp，图内文字使用在「文字衬托」里选择的阴影或描边。在「二级资源管理器」的缩略图模式关闭「文字叠在缩略图上」，文字即显示在图下。普通文件可点开详情，视频可直接播放并切换 0.5× 到 2×。在「二级资源管理器」开启「画册显示视频」后，遍历也会列出视频。
 
 资源管理器顶栏可按文件名查找。文件夹视图搜当前层，遍历视图搜当前子树中正在展示的媒体。两级显示设置共用「网格列数」「缩略图宽高比」和「网格间距与边距」。间距有无（1 px）、极窄（2 dp）、较窄（4 dp）和标准（8 dp），首页默认标准，资源管理器默认无。手动选择间距后会保留该选择。
 
@@ -125,13 +125,13 @@
 
 ## 📦 安装与校验
 
-需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.17.1 的文件名，校验测试版时请换成下载的 APK 文件名。
+需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.18 的文件名，校验测试版时请换成下载的 APK 文件名。
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.17.1.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.18.apk
 ~~~
 
-稳定版 2.17.1 沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.17.1 更新说明](docs/release-2.17.1.md) · [样片目录与出处](docs/demo-album.md)
+稳定版 2.18 沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.18 更新说明](docs/release-2.18.md) · [样片目录与出处](docs/demo-album.md)
 
 > 「删除这张图片」删除来源中的原文件。系统相册在 Android 11 及以上由系统确认一次。本地文件夹或 SMB 由图枝确认一次。操作前请核对文件名和所在目录。
 

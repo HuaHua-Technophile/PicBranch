@@ -17,6 +17,7 @@ import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
 import dev.picbranch.ExplorerDisplay.Field;
 import dev.picbranch.ExplorerDisplay.FieldLayout;
+import dev.picbranch.ExplorerDisplay.FolderMarker;
 import dev.picbranch.core.Entry;
 import dev.picbranch.index.Index.FolderPreview;
 import dev.picbranch.ui.AlbumCover;
@@ -52,6 +53,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     private DisplayDensity density=DisplayDensity.STANDARD;
     private ThumbnailRatio thumbnailRatio=ThumbnailRatio.SQUARE;
     private ThumbnailSpacing thumbnailSpacing=ThumbnailSpacing.NONE;
+    private FolderMarker folderMarker=FolderMarker.ICON;
 
     private record FieldPresentation(List<Field> order,boolean showName,boolean showExtension){
         FieldPresentation(FieldLayout layout){
@@ -111,15 +113,17 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         DisplayFonts nextFonts=display.fonts();
         int lines=display.thumbnailTitleLines();
         boolean overlay=display.thumbnailOverlay();
+        FolderMarker nextMarker=Catalog.homeFeed(source)?FolderMarker.ICON:display.folderMarker();
         boolean fieldsChanged=listMode?!detailFields.equals(nextDetails):!thumbnailFields.equals(nextThumbnails);
         boolean styleChanged=fieldsChanged || !fonts.forMode(!listMode).equals(nextFonts.forMode(!listMode))
-                || thumbnailRatio!=ratio || thumbnailSpacing!=spacing || thumbnailOverlay!=overlay;
+                || thumbnailRatio!=ratio || thumbnailSpacing!=spacing || thumbnailOverlay!=overlay || folderMarker!=nextMarker;
         boolean linesChanged=titleLines!=lines;
         boolean densityChanged=this.density!=density;
         fonts=nextFonts;
         thumbnailFields=nextThumbnails;detailFields=nextDetails;
         if(!styleChanged && !linesChanged && !densityChanged)return;
         titleLines=lines;
+        folderMarker=nextMarker;
         this.density=density;thumbnailRatio=ratio;thumbnailSpacing=spacing;thumbnailOverlay=overlay;
         if(styleChanged || (listMode?densityChanged:linesChanged))notifyDataSetChanged();
     }
@@ -214,7 +218,8 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         private final ExplorerCaption labels;
         private final TextView videoBadge;
         private final ImageButton operations;
-        private ImageView folderGlyph,folderBadge;
+        private ImageView folderGlyph;
+        private ExplorerFolderBadge folderBadge;
         private int appliedTitleSp,appliedDetailSp;
         private DisplayDensity appliedDensity=density;
         private ThumbnailSpacing appliedSpacing;
@@ -430,6 +435,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         private void bindFolderPreview(){
             if(bound==null || !bound.directory)return;
             makeFolderIdentity();
+            folderBadge.marker(folderMarker);
             boolean row=thumbnail==null;
             int glyphInset=!row && appliedOverlay?dp(28):0;
             if(folderGlyph.getPaddingBottom()!=glyphInset)folderGlyph.setPadding(0,0,0,glyphInset);
@@ -465,15 +471,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             folderGlyph.setImageResource(R.drawable.ic_explorer_folder);
             folderGlyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             preview.addView(folderGlyph,0,new FrameLayout.LayoutParams(-1,-1));
-            folderBadge=new ImageView(host);
-            folderBadge.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            folderBadge.setImageResource(R.drawable.ic_explorer_folder);
-            folderBadge.setPadding(dp(4),dp(3),dp(4),dp(3));
-            folderBadge.setBackground(surface(Appearance.color(host,R.color.pb_surface),6));
-            folderBadge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            FrameLayout.LayoutParams badgePosition=new FrameLayout.LayoutParams(dp(28),dp(23),Gravity.TOP|Gravity.START);
-            badgePosition.topMargin=space(4);badgePosition.setMarginStart(space(4));
-            preview.addView(folderBadge,badgePosition);
+            folderBadge=new ExplorerFolderBadge(preview,thumbnail==null);
         }
 
         private void bindMetadata(Entry entry,String title,String name,List<Field> fields){

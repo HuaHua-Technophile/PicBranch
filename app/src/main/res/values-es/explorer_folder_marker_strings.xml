@@ -1,0 +1,5 @@
+<resources>
+    <string name="pb_explorer_folder_marker">Marca de carpeta</string>
+    <string name="pb_explorer_folder_marker_icon">Icono</string>
+    <string name="pb_explorer_folder_marker_text">Texto</string>
+</resources>

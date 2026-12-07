@@ -13,12 +13,21 @@ public final class ExplorerDisplay {
     private static final String STORE="explorer-display";
     private static final String FIELDS="fields",TITLE_SIZE="titleSize",DETAIL_SIZE="detailSize",VIDEOS="videos";
     private static final String COLUMNS="thumbnailColumns",DENSITY="listDensity",RATIO="thumbnailRatio",OVERLAY="thumbnailTextOverlay";
-    private static final String SPACING="thumbnailSpacing";
+    private static final String SPACING="thumbnailSpacing",FOLDER_MARKER="folderMarker";
     private static final String FIELD_ORDER="fieldOrder",FILE_NAME="showFileName";
     private static final String THUMBNAIL_TITLE_LINES="thumbnailTitleLines";
     static final int TITLE_DEFAULT=DisplayTextSize.NAME.defaultSp,DETAIL_DEFAULT=DisplayTextSize.DETAIL.defaultSp,COLUMNS_DEFAULT=3;
     static final boolean VIDEOS_DEFAULT=false,OVERLAY_DEFAULT=true;
     static final ThumbnailSpacing SPACING_DEFAULT=ThumbnailSpacing.NONE;
+
+    enum FolderMarker {
+        ICON(R.string.pb_explorer_folder_marker_icon), TEXT(R.string.pb_explorer_folder_marker_text);
+
+        private final int labelId;
+        FolderMarker(int labelId){this.labelId=labelId;}
+        String label(){return AppLanguage.text(labelId);}
+        static FolderMarker fromName(String name){return TEXT.name().equals(name)?TEXT:ICON;}
+    }
 
     public enum Field {
         EXTENSION(2,R.string.pb_file_extension), SIZE(4,R.string.pb_file_size_full), MODIFIED(8,R.string.pb_file_modified_time),
@@ -86,6 +95,7 @@ public final class ExplorerDisplay {
     public int detailSp(){return fonts().list().detail();}
     public boolean includeVideos(){return settings.getBoolean(VIDEOS,VIDEOS_DEFAULT);}
     boolean thumbnailOverlay(){return settings.getBoolean(OVERLAY,OVERLAY_DEFAULT);}
+    FolderMarker folderMarker(){return FolderMarker.fromName(settings.getString(FOLDER_MARKER,null));}
     int thumbnailTitleLines(){
         return ThumbnailTitle.clampLines(settings.getInt(THUMBNAIL_TITLE_LINES,ThumbnailTitle.DEFAULT_LINES));
     }
@@ -134,10 +144,17 @@ public final class ExplorerDisplay {
 
     void save(FieldLayout thumbnails,FieldLayout details,DisplayFonts fonts,boolean includeVideos,int columns,
               DisplayDensity density,ThumbnailRatio ratio,boolean overlay,ThumbnailSpacing spacing,int titleLines){
+        save(thumbnails,details,fonts,includeVideos,columns,density,ratio,overlay,spacing,titleLines,null);
+    }
+
+    void save(FieldLayout thumbnails,FieldLayout details,DisplayFonts fonts,boolean includeVideos,int columns,
+              DisplayDensity density,ThumbnailRatio ratio,boolean overlay,ThumbnailSpacing spacing,int titleLines,
+              FolderMarker folderMarker){
         SharedPreferences.Editor editor=fonts.write(settings.edit(),TITLE_SIZE,DETAIL_SIZE).putBoolean(VIDEOS,includeVideos)
                 .putInt(COLUMNS,clamp(columns,2,4)).putString(DENSITY,density.name()).putString(RATIO,ratio.label)
                 .putBoolean(OVERLAY,overlay).putString(SPACING,spacing==null?null:spacing.name())
                 .putInt(THUMBNAIL_TITLE_LINES,ThumbnailTitle.clampLines(titleLines));
+        if(folderMarker!=null)editor.putString(FOLDER_MARKER,folderMarker.name());
         writeFieldLayout(editor,true,thumbnails);
         writeFieldLayout(editor,false,details);
         editor.apply();

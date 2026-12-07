@@ -14,6 +14,7 @@ import android.widget.ImageButton;
 public final class ChromeIconButton extends ImageButton {
     static final int TARGET_DP=48;
     private boolean pressed;
+    private int slotWidth;
     private float glyphScale=1f;
     private ValueAnimator motion;
 
@@ -30,13 +31,25 @@ public final class ChromeIconButton extends ImageButton {
 
     void style(boolean selected,int color){applyStyle(this,selected,color);}
 
+    void fitSlot(int width){
+        if(slotWidth==width)return;
+        slotWidth=width;
+        iconPadding();
+    }
+
+    private void iconPadding(){
+        int inset=dp(getContext(),12);
+        int side=slotWidth>0?Math.min(inset,Math.max(0,(slotWidth-dp(getContext(),24))/2)):inset;
+        if(getPaddingLeft()!=side || getPaddingTop()!=inset || getPaddingRight()!=side || getPaddingBottom()!=inset)
+            setPadding(side,inset,side,inset);
+    }
+
     void styleSegment(int color){
         Context context=getContext();
         setImageTintList(ColorStateList.valueOf(Appearance.color(context,color)));
         if(getBackground()!=null)setBackground(null);
         setDefaultFocusHighlightEnabled(false);
-        int inset=dp(context,12);
-        setPadding(inset,inset,inset,inset);
+        iconPadding();
     }
 
     static void applyStyle(ImageButton button,boolean selected,int color){
@@ -48,8 +61,11 @@ public final class ChromeIconButton extends ImageButton {
         GradientDrawable fill=selected?GlassPane.surface(context,10,GlassPane.Layer.SELECTED):null;
         var ripple=new RippleDrawable(ColorStateList.valueOf(Appearance.color(context,R.color.pb_ripple)),fill,mask);
         button.setBackground(new InsetDrawable(ripple,dp(context,7)));
-        int inset=dp(context,12);
-        button.setPadding(inset,inset,inset,inset);
+        if(button instanceof ChromeIconButton chrome)chrome.iconPadding();
+        else{
+            int inset=dp(context,12);
+            button.setPadding(inset,inset,inset,inset);
+        }
     }
 
     @Override protected void drawableStateChanged(){

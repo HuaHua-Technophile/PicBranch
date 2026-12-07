@@ -19,7 +19,7 @@
   "albums_title": "Open an album",
   "albums_body": "Browse Android’s system albums once you grant access. Use Custom albums to add a local folder or an SMB 2/3 share. System and custom albums open with All Photos selected on the left of the top bar. Tap the folder icon on the right to browse by album.",
   "folders_title": "Browse a folder or include its subfolders",
-  "folders_body": "In custom albums, both Thumbnail and Details views show photo previews for subfolders. Use the separate Folders / Recursive and Thumbnails / Details groups in the toolbar and tap the parent in the path to go back one level.",
+  "folders_body": "Thumbnail and Details views show photo previews for subfolders in custom albums. Choose a small folder icon or a text badge on a translucent background. On narrow screens, the toolbar spans the available width from the top edge of the safe area. Its first row includes display settings, sorting, and refresh. The path and count share a row below. Swipe long paths horizontally and tap any ancestor to jump to it. An accent color marks the current folder.",
   "resume_title": "Pick up where you left off",
   "resume_body": "Turn pages one at a time or scroll continuously, horizontally or vertically. Long-press an album to resume where you stopped.",
   "demo_label": "Sample album layout",

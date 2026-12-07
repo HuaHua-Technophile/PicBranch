@@ -1,0 +1,5 @@
+<resources>
+    <string name="pb_explorer_folder_marker">フォルダーの目印</string>
+    <string name="pb_explorer_folder_marker_icon">アイコン</string>
+    <string name="pb_explorer_folder_marker_text">文字</string>
+</resources>

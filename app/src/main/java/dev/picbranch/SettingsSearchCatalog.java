@@ -206,6 +206,9 @@ final class SettingsSearchCatalog {
 
     private static void addExplorer(Directory d){
         addDisplayOptions(d);
+        String markers=Arrays.stream(ExplorerDisplay.FolderMarker.values()).map(ExplorerDisplay.FolderMarker::label)
+                .collect(Collectors.joining(" "));
+        d.setting(R.string.pb_explorer_folder_marker,text(R.string.pb_file_kind_folder)+" "+markers);
         d.setting(R.string.pb_settings_thumbnail_overlay,Mode.GRID,text(R.string.pb_settings_alias_thumbnail_overlay));
         d.setting(R.string.pb_settings_include_videos,text(R.string.pb_settings_alias_include_videos));
         d.section(EXPLORER_FIELDS,text(R.string.pb_settings_alias_fields));

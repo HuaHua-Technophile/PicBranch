@@ -19,7 +19,7 @@
   "albums_title": "Ouvrez un album",
   "albums_body": "Accédez aux albums système d’Android après avoir accordé l’autorisation. Dans Albums personnalisés, ajoutez un dossier local ou un partage SMB 2/3. Dans les albums système et personnalisés, le mode « Toutes les photos » est sélectionné par défaut à gauche de la barre supérieure. Touchez l’icône de dossier à droite pour parcourir les albums.",
   "folders_title": "Parcourez un dossier ou incluez ses sous-dossiers",
-  "folders_body": "Dans les albums personnalisés, les modes Miniatures et Détails affichent un aperçu des photos de chaque sous-dossier. Les deux groupes de la barre d’outils règlent séparément le parcours et l’affichage. Touchez le dossier parent dans le chemin pour remonter d’un niveau.",
+  "folders_body": "Dans les albums personnalisés, les vues Miniatures et Détails affichent des photos provenant des sous-dossiers. Choisissez une petite icône de dossier ou une étiquette sur fond translucide. Sur les écrans étroits, la barre d’outils occupe toute la largeur disponible et s’aligne sur le bord supérieur de la zone d’affichage sûre. Les réglages d’affichage, le tri et l’actualisation sont sur la première rangée. Le chemin et le compteur partagent la rangée du dessous. Faites défiler les chemins longs horizontalement et touchez un dossier d’un niveau supérieur pour l’ouvrir. La couleur d’accentuation indique le dossier actuel.",
   "resume_title": "Reprenez où vous vous étiez arrêté",
   "resume_body": "Faites défiler les photos une à une ou en continu, à l’horizontale ou à la verticale. Maintenez le doigt sur un album pour reprendre la lecture.",
   "demo_label": "Structure de l’album de démonstration",
