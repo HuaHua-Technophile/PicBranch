@@ -202,6 +202,7 @@
     <string name="pb_settings_image_picker_unavailable">The system photo picker is unavailable on this device</string>
     <string name="pb_settings_immersive_caption">Immersive caption</string>
     <string name="pb_settings_import_font">Import font</string>
+    <string name="pb_settings_import_font_action">Import</string>
     <string name="pb_settings_import_font_formats">Import a TTF, OTF or TTC font</string>
     <string name="pb_settings_include_videos">Show videos in albums</string>
     <string name="pb_settings_info_template">Info template</string>

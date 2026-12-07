@@ -71,7 +71,7 @@ public final class MainActivity extends BranchActivity {
         byAlbum.setId(R.id.pb_home_scope_albums);
         scopeModes=new SegmentedChoice(this,mode->shelf.traversal(mode==0),allPhotos,byAlbum);
         scopeModes.singleRow();
-        frame.header.addView(scopeModes,iconLayout(2));
+        frame.actions.addView(scopeModes,iconLayout(2));
 
         ImageButton albumMode=iconButton(R.drawable.ic_home_grid,getString(R.string.pb_home_thumbnails),()->{});
         albumMode.setId(R.id.pb_home_view_toggle);
@@ -79,31 +79,31 @@ public final class MainActivity extends BranchActivity {
         locationMode.setId(R.id.pb_home_view_list);
         albumModes=new SegmentedChoice(this,mode->shelf.mode(mode==0?"albums":"directories"),albumMode,locationMode);
         albumModes.singleRow();
-        frame.header.addView(albumModes,iconLayout(2));
+        frame.actions.addView(albumModes,iconLayout(2));
         ImageButton albumSort=iconButton(R.drawable.ic_home_sort,getString(R.string.pb_home_sort),()->shelf.showSort());
         albumSort.setId(R.id.pb_home_sort);
         styleIcon(albumSort,false,R.color.pb_text);
-        frame.header.addView(albumSort,iconLayout());
+        frame.actions.addView(albumSort,iconLayout());
         ImageButton displayMode=iconButton(R.drawable.ic_home_display,getString(R.string.pb_settings_display_action),this::showShelfOptions);
         displayMode.setId(R.id.pb_home_display);
         styleIcon(displayMode,false,R.color.pb_text);
-        frame.header.addView(displayMode,iconLayout());
+        frame.actions.addView(displayMode,iconLayout());
         ImageButton addConnection=iconButton(R.drawable.ic_home_add,getString(R.string.pb_home_add_source),this::showAddConnections);
         styleIcon(addConnection,false,R.color.pb_accent);
-        frame.header.addView(addConnection,iconLayout());
+        frame.actions.addView(addConnection,iconLayout());
 
         shelf=new LibraryShelf(this,io,state);frame.content.addView(shelf,-1,-1);
         history=new HistoryPane(this,io,state==null?null:state.getBundle("home.history"));frame.content.addView(history,-1,-1);
         View[] historyActions=history.headerActions();
         for(View action:historyActions)
-            frame.header.addView(action,iconLayout(action instanceof SegmentedChoice group?group.getChildCount():1));
-        headerMotion=new HeaderActionMotion(frame.header,new View[]{scopeModes,albumModes,albumSort,displayMode},
+            frame.actions.addView(action,iconLayout(action instanceof SegmentedChoice group?group.getChildCount():1));
+        headerMotion=new HeaderActionMotion(frame.actions,new View[]{scopeModes,albumModes,albumSort,displayMode},
                 addConnection,historyActions);
         searchButton=iconButton(R.drawable.ic_search,getString(R.string.pb_action_search),()->openSearch("",true));
         styleIcon(searchButton,false,R.color.pb_text);
-        frame.header.addView(searchButton,iconLayout());
+        frame.actions.addView(searchButton,iconLayout());
         topSearch=new TopSearch(this,this::filterPage,this::closeSearch);
-        frame.header.addView(topSearch,new LinearLayout.LayoutParams(0,dp(48),1));
+        frame.actions.addView(topSearch,new LinearLayout.LayoutParams(0,dp(48),1));
         topSearch.setVisibility(View.GONE);
         settings=new SettingsPanel(this,state==null?null:state.getBundle("home.settings"),shelf::presentationChanged);
         frame.content.addView(settings,-1,-1);

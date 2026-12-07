@@ -16,6 +16,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.provider.MediaStore;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -751,7 +752,9 @@ final class SettingsPanel extends ScrollView {
     private void addFontChoices(){
         fontOptions=inlineCard(INLINE_CARD_VERTICAL_INSET_DP);
         refreshFontChoices();
-        searchable(fontOptions,text(FONT_TITLE),text(R.string.pb_settings_import_font),text(R.string.pb_settings_font_system),text(R.string.pb_settings_follow_system),text(R.string.pb_settings_font_serif),text(R.string.pb_settings_font_monospace),text(R.string.pb_settings_font_import_success),"TTF","OTF","TTC");
+        searchable(fontOptions,text(FONT_TITLE),text(R.string.pb_settings_import_font),text(R.string.pb_settings_import_font_action),
+                text(R.string.pb_settings_font_system),text(R.string.pb_settings_follow_system),text(R.string.pb_settings_font_serif),
+                text(R.string.pb_settings_font_monospace),text(R.string.pb_settings_font_import_success),"TTF","OTF","TTC");
     }
 
     private void refreshFontChoices(){
@@ -764,13 +767,18 @@ final class SettingsPanel extends ScrollView {
         }
         fontOptions.removeAllViews();
         String[] labels=Arrays.stream(FONT_NAMES,0,count).mapToObj(id->text(id)).toArray(String[]::new);
-        Button importFont=inlineAction(text(R.string.pb_settings_import_font),()->chooseDocument("*/*",FONT_FILE,text(R.string.pb_settings_file_picker_unavailable)));
+        Button importFont=inlineAction(text(R.string.pb_settings_import_font_action),
+                ()->chooseDocument("*/*",FONT_FILE,text(R.string.pb_settings_file_picker_unavailable)));
+        importFont.setId(R.id.pb_settings_import_font_action);
         importFont.setTextSize(13);
         importFont.setSingleLine(true);
+        importFont.setEllipsize(TextUtils.TruncateAt.END);
+        importFont.setMinimumWidth(dp(host,48));
         importFont.setMinWidth(dp(host,48));
         importFont.setPadding(space(6),space(3),space(6),space(3));
+        importFont.setContentDescription(text(R.string.pb_settings_import_font));
         importFont.setTooltipText(text(R.string.pb_settings_import_font_formats));
-        SettingsIcons.action(importFont,R.drawable.ic_settings_font_file);
+        SettingsIcons.compactAction(importFont,R.drawable.ic_settings_font_file);
         fontChoices=InlineChoice.addHorizontal(fontOptions,text(FONT_TITLE),labels,selected,importFont);
         for(int i=0;i<count;i++){
             String code=FONT_CODES[i];

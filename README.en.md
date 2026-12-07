@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/en/"><img src="docs/media/l10n/en/banner.webp?v=2.18" width="1200" alt="PicBranch 2.18 banner with folder traversal and the photo viewer"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/en/"><img src="docs/media/l10n/en/banner.webp?v=2.19" width="1200" alt="PicBranch 2.18 banner with folder traversal and the photo viewer"></a>
 </p>
 
 <p align="center">
@@ -29,9 +29,9 @@
 </p>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/folders.webp?v=2.18"><img src="docs/media/l10n/en/folders.webp?v=2.18" width="31%" alt="Folder view from the Earth Atlas root showing four subfolders"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/explorer.webp?v=2.18"><img src="docs/media/l10n/en/explorer.webp?v=2.18" width="31%" alt="Recursive browsing from the Earth Atlas root showing 11 photos and their source folders"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/subtree.webp?v=2.18"><img src="docs/media/l10n/en/subtree.webp?v=2.18" width="31%" alt="Recursive browsing from 01 Lakes showing four photos, including ones in Wetlands and its nested Channels folder"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/folders.webp?v=2.19"><img src="docs/media/l10n/en/folders.webp?v=2.19" width="31%" alt="Folder view from the Earth Atlas root showing four subfolders"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/explorer.webp?v=2.19"><img src="docs/media/l10n/en/explorer.webp?v=2.19" width="31%" alt="Recursive browsing from the Earth Atlas root showing 11 photos and their source folders"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/subtree.webp?v=2.19"><img src="docs/media/l10n/en/subtree.webp?v=2.19" width="31%" alt="Recursive browsing from 01 Lakes showing four photos, including ones in Wetlands and its nested Channels folder"></a>
 </p>
 
 <p align="center">Folders · Root (11) · 01 Lakes subtree (4)</p>
@@ -51,18 +51,18 @@ Use the plus button in Custom albums to add Earth Atlas and sort by name in asce
 ## 📱 Device preview <a name="device-screenshots"></a>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/library.webp?v=2.18.1"><img src="docs/media/l10n/en/library.webp?v=2.18.1" width="30%" alt="Custom albums screen"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/library.webp?v=2.19"><img src="docs/media/l10n/en/library.webp?v=2.19" width="30%" alt="Custom albums screen"></a>
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader.webp?v=2.17"><img src="docs/media/l10n/en/reader.webp?v=2.17" width="30%" alt="Immersive viewer showing 01 Lakes/Wetlands/Channels/11 Sundarbans.webp, photo 11 of 11"></a>
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/settings.webp?v=2.18.2"><img src="docs/media/l10n/en/settings.webp?v=2.18.2" width="30%" alt="Second-level file browser detail settings with list density and a live preview"></a>
 </p>
 
 <p align="center">Custom albums · Viewer · Settings</p>
 
-Screenshots captured in light mode on a Redmi K80 Pro. Select a screenshot to open the full-size image (1440 × 3200). [Sample folder tree and image credits](docs/demo-album.md) · [Folder details screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/explorer-details.webp?v=2.18) · [Nested path screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/deep-path.webp?v=2.18) · [Viewing history switch](https://huahua-technophile.github.io/PicBranch/media/l10n/en/history-groups.webp?v=2.17) · [Text contrast options](https://huahua-technophile.github.io/PicBranch/media/l10n/en/text-effects.webp?v=2.17) · [Deletion progress on a device](https://huahua-technophile.github.io/PicBranch/media/l10n/en/delete-progress.webp?v=2.18)
+Screenshots captured in light mode on a Redmi K80 Pro. Select a screenshot to open the full-size image (1440 × 3200). [Sample folder tree and image credits](docs/demo-album.md) · [Folder details screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/explorer-details.webp?v=2.19) · [Nested path screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/deep-path.webp?v=2.19) · [Viewing history switch](https://huahua-technophile.github.io/PicBranch/media/l10n/en/history-groups.webp?v=2.19) · [Text contrast options](https://huahua-technophile.github.io/PicBranch/media/l10n/en/text-effects.webp?v=2.19) · [Deletion progress on a device](https://huahua-technophile.github.io/PicBranch/media/l10n/en/delete-progress.webp?v=2.19)
 
-[Theme and accent colors](https://huahua-technophile.github.io/PicBranch/media/l10n/en/appearance-choices.webp?v=2.17) · [Interface and performance](https://huahua-technophile.github.io/PicBranch/media/l10n/en/interface-choices.webp?v=2.17) · [Language choices](https://huahua-technophile.github.io/PicBranch/media/l10n/en/language.webp?v=2.17)
+[Theme and accent colors](https://huahua-technophile.github.io/PicBranch/media/l10n/en/appearance-choices.webp?v=2.19) · [Interface and performance](https://huahua-technophile.github.io/PicBranch/media/l10n/en/interface-choices.webp?v=2.19) · [Language choices](https://huahua-technophile.github.io/PicBranch/media/l10n/en/language.webp?v=2.19)
 
-System and custom albums open with All Photos selected on the left of the top bar. Tap the folder icon on the right to browse by album. Both toolbars provide direct access to Sort albums and Display settings. [All photos in custom albums](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-traversal.webp?v=2.18.1) · [All photos in system albums](https://huahua-technophile.github.io/PicBranch/media/l10n/en/system-traversal.webp?v=2.18.1) · [First-level display options](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-settings.webp?v=2.18.2) · [Sort icons](https://huahua-technophile.github.io/PicBranch/media/l10n/en/sort-choices.webp?v=2.18)
+System and custom albums open with All Photos selected on the left of the top bar. Tap the folder icon on the right to browse by album. Both toolbars provide direct access to Sort albums and Display settings. Albums, Viewing History, and Settings share a full-width top bar. The two album screens use the same switch widths. [All photos in custom albums](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-traversal.webp?v=2.19) · [All photos in system albums](https://huahua-technophile.github.io/PicBranch/media/l10n/en/system-traversal.webp?v=2.19) · [First-level display options](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-settings.webp?v=2.18.2) · [Sort icons](https://huahua-technophile.github.io/PicBranch/media/l10n/en/sort-choices.webp?v=2.19)
 
 ## 🎛️ Browsing and settings reference <a name="browsing-settings"></a>
 
@@ -113,7 +113,7 @@ Change the filter or sampling directly in Settings search. Slideshow timing, pat
 
 ## 📦 Install or build <a name="install-and-verify"></a>
 
-- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. On Windows, use `Get-FileHash -Algorithm SHA256 .\PicBranch-2.18.2.apk`. Stable 2.18.2 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.18.2 release notes](docs/release-2.18.2.md)
+- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. On Windows, use `Get-FileHash -Algorithm SHA256 .\PicBranch-2.19.apk`. Stable 2.19 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.19 release notes](docs/release-2.19.md)
 - **Build the current source.** Use JDK 17, Android SDK Platform 35, and Build Tools 35.0.0. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')` on Windows.
 
 <a name="try-the-development-build"></a>

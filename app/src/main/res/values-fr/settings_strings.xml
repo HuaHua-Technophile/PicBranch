@@ -202,6 +202,7 @@
     <string name="pb_settings_image_picker_unavailable">Le sélecteur de photos système n\'est pas disponible sur cet appareil</string>
     <string name="pb_settings_immersive_caption">Légende en plein écran</string>
     <string name="pb_settings_import_font">Importer la police</string>
+    <string name="pb_settings_import_font_action">Importer</string>
     <string name="pb_settings_import_font_formats">Importer une police TTF, OTF ou TTC</string>
     <string name="pb_settings_include_videos">Afficher les vidéos dans les albums</string>
     <string name="pb_settings_info_template">Modèle d\'informations</string>

@@ -154,11 +154,11 @@ public class SettingsDeviceTest {
                 assertEquals(targetThreads,stored.scanThreads());
                 SettingsPanel panel=(SettingsPanel)find(root,v->v instanceof SettingsPanel);
                 panel.search("导入字体");
-                assertTrue(text(root,"导入字体").isShown());
+                assertTrue(root.findViewById(R.id.pb_settings_import_font_action).isShown());
                 assertFalse(option(root,"3 线程").isShown());
                 panel.search("壁纸");
                 assertTrue(text(root,"自定义背景").isShown());
-                assertFalse(text(root,"导入字体").isShown());
+                assertFalse(root.findViewById(R.id.pb_settings_import_font_action).isShown());
                 panel.search("");
                 // The album toolbar can update the same preference while the settings view is attached.
                 new Prefs(a).setHome("albums");

@@ -29,13 +29,13 @@ public final class SettingsActivity extends BranchActivity {
         returnButton.style(false,R.color.pb_accent);
         back=returnButton;
         int target=Math.round(ChromeIconButton.TARGET_DP*getResources().getDisplayMetrics().density);
-        frame.header.addView(back,0,new LinearLayout.LayoutParams(target,target));
+        frame.actions.addView(back,0,new LinearLayout.LayoutParams(target,target));
         searchButton=new ChromeIconButton(this,R.drawable.ic_search,text(R.string.pb_action_search),()->openSearch("",true));
-        frame.header.addView(searchButton,new LinearLayout.LayoutParams(target,target));
+        frame.actions.addView(searchButton,new LinearLayout.LayoutParams(target,target));
         frame.title(text(R.string.pb_home_settings),2);
         settings=new SettingsPanel(this,state,()->{});
         topSearch=new TopSearch(this,settings::search,this::closeSearch);
-        frame.header.addView(topSearch,new LinearLayout.LayoutParams(0,target,1));
+        frame.actions.addView(topSearch,new LinearLayout.LayoutParams(0,target,1));
         topSearch.setVisibility(View.GONE);
         settings.insets(frame.topInset(),0);
         frame.content.addView(settings,-1,-1);

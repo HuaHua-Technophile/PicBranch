@@ -2,17 +2,15 @@ package dev.picbranch;
 
 import android.app.Activity;
 import android.graphics.Typeface;
-import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import androidx.core.view.ViewCompat;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.function.IntConsumer;
 
 /** Shared library background and glass chrome for the tabs and the reader's settings entry. */
@@ -21,6 +19,9 @@ final class LibraryFrame extends FrameLayout {
     private static final int MARK_DP=25;
     final FrameLayout content,chrome;
     final GlassPane header;
+    final LinearLayout actions;
+    final HorizontalScrollView toolbarScroll;
+    private final FrameLayout headerHost;
     private final GlassPane.Scene scene;
     private final ImageView mark;
     private final EffectText title;
@@ -61,16 +62,27 @@ final class LibraryFrame extends FrameLayout {
         chrome.setClipChildren(false);
         viewport.addView(chrome,new LayoutParams(-1,-1,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
 
-        header=swipePage==null?new GlassPane(host,16):new AlbumHeader(host);
+        headerHost=new FrameLayout(host);
+        headerHost.setClipToPadding(false);
+        headerHost.setClipChildren(false);
+        viewport.addView(headerHost,new LayoutParams(-1,-2,Gravity.TOP));
+
+        header=new GlassPane(host,16);
         header.backdrop(scene);
+        header.flushEdges(true);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setMinimumHeight(dp(48));
         header.setPadding(space(9),0,space(6),0);
         header.setElevation(dp(3));
+        actions=new ActionStrip(host);
+        toolbarScroll=new HorizontalScrollView(host);
+        toolbarScroll.setHorizontalScrollBarEnabled(false);
+        toolbarScroll.addView(actions,-2,-2);
+        header.addView(toolbarScroll,-1,-2);
         mark=new ImageView(host);
         mark.setImageResource(R.drawable.ic_branch);
         mark.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        header.addView(mark,new LinearLayout.LayoutParams(dp(MARK_DP),dp(MARK_DP)));
+        actions.addView(mark,new LinearLayout.LayoutParams(dp(MARK_DP),dp(MARK_DP)));
         title=new EffectText(host);
         title.setText(heading);
         title.setTextColor(Appearance.color(host,R.color.pb_text));
@@ -78,13 +90,12 @@ final class LibraryFrame extends FrameLayout {
         title.setTextSize(20);
         title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
         title.setSingleLine(true);
-        title.setEllipsize(TextUtils.TruncateAt.END);
+        title.setEllipsize(null);
+        title.setFadingEdgeLength(dp(12));
         LinearLayout.LayoutParams brand=new LinearLayout.LayoutParams(0,-2,1);
-        header.addView(title,brand);
+        actions.addView(title,brand);
         ViewCompat.setAccessibilityHeading(title,true);
-        LayoutParams top=new LayoutParams(-1,-2,Gravity.TOP);
-        top.topMargin=space(4);
-        chrome.addView(header,top);
+        headerHost.addView(header,new LayoutParams(-1,-2,Gravity.TOP));
         updateBrand();
     }
     void title(String heading,int slots){
@@ -100,6 +111,7 @@ final class LibraryFrame extends FrameLayout {
 
     void searching(boolean value){
         searching=value;
+        if(value)toolbarScroll.scrollTo(0,0);
         updateBrand();
     }
 
@@ -110,12 +122,15 @@ final class LibraryFrame extends FrameLayout {
         content.setPadding(gutter,0,gutter,0);
     }
     private void updateBrand(){
-        int available=headerContentWidth-dp(ChromeIconButton.TARGET_DP)*actionSlots;
+        int actionGaps=albumPage?space(3)*Math.max(0,actionSlots-3):0;
+        int available=headerContentWidth-dp(ChromeIconButton.TARGET_DP)*actionSlots-actionGaps;
         float captionWidth=title.getPaint().measureText(title.getText().toString())+space(3);
         boolean showMark=!searching && (albumPage?available>=dp(MARK_DP):
                 getResources().getConfiguration().screenWidthDp>=350 && available>=captionWidth+dp(MARK_DP)+space(8));
-        boolean showTitle=!searching && available-(showMark?dp(MARK_DP)+space(8):0)>=captionWidth;
+        int titleSpace=available-(showMark?dp(MARK_DP)+space(8):0);
+        boolean showTitle=!searching && titleSpace>=Math.min(dp(26),captionWidth);
         title.setVisibility(searching?GONE:showTitle?VISIBLE:INVISIBLE);
+        title.setHorizontalFadingEdgeEnabled(showTitle && titleSpace<captionWidth);
         mark.setVisibility(showMark?VISIBLE:GONE);
         LinearLayout.LayoutParams brand=(LinearLayout.LayoutParams)title.getLayoutParams();
         int gap=showMark&&showTitle?space(8):0;
@@ -137,11 +152,17 @@ final class LibraryFrame extends FrameLayout {
     @Override protected void onMeasure(int widthSpec,int heightSpec){
         int available=MeasureSpec.getSize(widthSpec)-getPaddingLeft()-getPaddingRight();
         boolean wide=available>=dp(380);
-        int gutter=space(wide?15:8),start=space(wide?9:7),end=space(wide?6:4);
-        if(chrome.getPaddingLeft()!=gutter)chrome.setPadding(gutter,0,gutter,0);
+        int floatingGutter=space(wide?15:8);
+        int start=space(wide?9:7),end=space(wide?6:4);
+        if(albumPage && !searching){
+            int insetBudget=Math.max(0,available-4*dp(ChromeIconButton.TARGET_DP)-Math.max(0,actionSlots-4)*dp(32));
+            start=Math.min(start,(insetBudget+1)/2);
+            end=Math.min(end,insetBudget-start);
+        }
+        if(chrome.getPaddingLeft()!=floatingGutter)chrome.setPadding(floatingGutter,0,floatingGutter,0);
         if(header.getPaddingStart()!=start || header.getPaddingEnd()!=end)
             header.setPaddingRelative(start,0,end,0);
-        int nextWidth=Math.max(0,Math.min(available,dp(720))-2*gutter-start-end);
+        int nextWidth=Math.max(0,available-start-end);
         if(headerContentWidth!=nextWidth){
             headerContentWidth=nextWidth;
             updateBrand();
@@ -149,109 +170,53 @@ final class LibraryFrame extends FrameLayout {
         super.onMeasure(widthSpec,heightSpec);
     }
 
-    private record ActionRow(List<View> actions,int width,int height){}
-
-    /** Fits native toolbar actions before wrapping complete groups at very narrow widths. */
-    private final class AlbumHeader extends GlassPane {
-        private final List<ActionRow> rows=new ArrayList<>(2);
+    /** Gives both album tabs the same mode cells, and scrolls when the row cannot fit. */
+    private final class ActionStrip extends LinearLayout {
         private final int target=dp(ChromeIconButton.TARGET_DP);
-        private final int minimum=dp(33);
+        private final int minimum=dp(32);
 
-        AlbumHeader(Activity host){super(host,16);}
+        ActionStrip(Activity host){
+            super(host);
+            setGravity(Gravity.CENTER_VERTICAL);
+        }
 
         @Override protected void onMeasure(int widthSpec,int heightSpec){
-            rows.clear();
-            if(searching || MeasureSpec.getMode(widthSpec)==MeasureSpec.UNSPECIFIED){
-                super.onMeasure(widthSpec,heightSpec);
-                return;
-            }
-            int width=MeasureSpec.getSize(widthSpec);
-            int available=Math.max(0,width-getPaddingLeft()-getPaddingRight());
-            if(fitActions(available)<=available){
-                super.onMeasure(widthSpec,heightSpec);
-                return;
-            }
-            List<View> actions=new ArrayList<>();
-            int rowWidth=0,rowHeight=0,height=getPaddingTop()+getPaddingBottom();
-            for(int i=0;i<getChildCount();i++){
-                View child=getChildAt(i);
-                if(!isAction(child))continue;
-                int childWidth=Math.min(available,child.getLayoutParams().width);
-                if(!actions.isEmpty() && rowWidth+childWidth>available){
-                    rows.add(new ActionRow(actions,rowWidth,rowHeight));
-                    height+=rowHeight;
-                    actions=new ArrayList<>();
-                    rowWidth=rowHeight=0;
-                }
-                int childHeight=child instanceof SegmentedChoice?0:MeasureSpec.makeMeasureSpec(child.getLayoutParams().height,MeasureSpec.EXACTLY);
-                child.measure(MeasureSpec.makeMeasureSpec(childWidth,MeasureSpec.EXACTLY),childHeight);
-                actions.add(child);
-                rowWidth+=child.getMeasuredWidth();
-                rowHeight=Math.max(rowHeight,child.getMeasuredHeight());
-            }
-            rows.add(new ActionRow(actions,rowWidth,rowHeight));
-            setMeasuredDimension(width,resolveSize(Math.max(getMinimumHeight(),height+rowHeight),heightSpec));
+            int width=searching?headerContentWidth:fitActions(headerContentWidth);
+            super.onMeasure(MeasureSpec.makeMeasureSpec(width,MeasureSpec.EXACTLY),heightSpec);
         }
 
         private int fitActions(int available){
-            int grouped=0,direct=0;
-            for(int i=0;i<getChildCount();i++){
-                View child=getChildAt(i);
-                if(!isAction(child))continue;
-                if(child instanceof SegmentedChoice group)grouped+=group.getChildCount();
-                else direct++;
-            }
-            int slots=grouped+direct;
-            int natural=slots*target;
-            int packed=albumPage && available<natural?Math.max(available,slots*minimum):natural;
-            // Give the independent actions their regular width until the groups reach their minimum.
-            int groupWidth=Math.max(grouped*minimum,packed-direct*target);
-            int directWidth=packed-groupWidth;
-            int usedGroups=0,usedDirect=0;
+            int groups=0,groupWidth=0,direct=0;
             for(int i=0;i<getChildCount();i++){
                 View child=getChildAt(i);
                 if(!isAction(child))continue;
                 if(child instanceof SegmentedChoice group){
-                    int cells=group.getChildCount();
-                    int width=share(groupWidth,grouped,usedGroups,cells);
-                    child.getLayoutParams().width=width;
-                    for(int cell=0;cell<cells;cell++)
-                        if(group.option(cell) instanceof ChromeIconButton icon)icon.fitSlot(share(width,cells,cell,1));
-                    usedGroups+=cells;
+                    groups++;
+                    groupWidth+=target*group.getChildCount();
+                }else direct++;
+            }
+            int gaps=Math.max(0,groups+direct-1);
+            int minWidth=groupWidth+direct*(albumPage?minimum:target);
+            int width=Math.max(available,minWidth);
+            int gap=albumPage && gaps>0?Math.min(space(3),(width-minWidth)/gaps):0;
+            int directWidth=Math.min(direct*target,width-groupWidth-gaps*gap);
+            int seen=0,usedDirect=0;
+            for(int i=0;i<getChildCount();i++){
+                View child=getChildAt(i);
+                if(!isAction(child))continue;
+                var params=(LinearLayout.LayoutParams)child.getLayoutParams();
+                params.setMarginStart(seen++==0?0:gap);
+                // The strip adjusts these margins during measure, after the child resolved its direction.
+                params.resolveLayoutDirection(getLayoutDirection());
+                if(child instanceof SegmentedChoice group){
+                    params.width=target*group.getChildCount();
                 }else{
-                    int width=share(directWidth,direct,usedDirect++,1);
-                    child.getLayoutParams().width=width;
-                    if(child instanceof ChromeIconButton icon)icon.fitSlot(width);
+                    params.width=directWidth*(usedDirect+1)/direct-directWidth*usedDirect/direct;
+                    usedDirect++;
+                    if(child instanceof ChromeIconButton icon)icon.fitSlot(params.width);
                 }
             }
-            return packed;
-        }
-
-        private int share(int width,int slots,int start,int count){
-            return width*(start+count)/slots-width*start/slots;
-        }
-
-        @Override protected void onLayout(boolean changed,int left,int top,int right,int bottom){
-            if(rows.isEmpty()){
-                super.onLayout(changed,left,top,right,bottom);
-                return;
-            }
-            mark.layout(0,0,0,0);
-            title.layout(0,0,0,0);
-            boolean rtl=getLayoutDirection()==LAYOUT_DIRECTION_RTL;
-            int available=getWidth()-getPaddingLeft()-getPaddingRight();
-            int rowTop=getPaddingTop();
-            for(ActionRow row:rows){
-                int start=available-row.width();
-                for(View child:row.actions()){
-                    int childWidth=child.getMeasuredWidth(),childHeight=child.getMeasuredHeight();
-                    int childLeft=rtl?getWidth()-getPaddingRight()-start-childWidth:getPaddingLeft()+start;
-                    int childTop=rowTop+(row.height()-childHeight)/2;
-                    child.layout(childLeft,childTop,childLeft+childWidth,childTop+childHeight);
-                    start+=childWidth;
-                }
-                rowTop+=row.height();
-            }
+            return width;
         }
 
         private boolean isAction(View view){

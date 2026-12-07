@@ -17,7 +17,7 @@
   "workflow_title": "Keep your photos organized your way",
   "workflow_intro": "Leave your travel photos in their original folders. Open one folder at a time to find a shot, or start from the album root to browse the whole trip.",
   "albums_title": "Open an album",
-  "albums_body": "Browse Android’s system albums once you grant access. Use Custom albums to add a local folder or an SMB 2/3 share. System and custom albums open with All Photos selected on the left of the top bar. Tap the folder icon on the right to browse by album. Both toolbars provide direct access to Sort albums and Display settings.",
+  "albums_body": "Browse Android’s system albums once you grant access. Use Custom albums to add a local folder or an SMB 2/3 share. System and custom albums open with All Photos selected on the left of the top bar. Tap the folder icon on the right to browse by album. Both toolbars provide direct access to Sort albums and Display settings. Albums, Viewing History, and Settings share a full-width top bar. The two album screens use the same switch widths.",
   "folders_title": "Browse a folder or include its subfolders",
   "folders_body": "Thumbnail and Details views show photo previews for subfolders in custom albums. Choose a small folder icon or a text badge on a translucent background. On narrow screens, the toolbar spans the available width from the top edge of the safe area. Its first row includes display settings, sorting, and refresh. The path and count share a row below. Swipe long paths horizontally and tap any ancestor to jump to it. An accent color marks the current folder.",
   "resume_title": "Pick up where you left off",

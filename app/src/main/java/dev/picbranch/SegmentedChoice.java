@@ -9,6 +9,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Checkable;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
+import androidx.core.graphics.ColorUtils;
 import java.util.function.IntConsumer;
 
 /** A single choice with one accent plate shared by its touch targets. */
@@ -34,7 +35,7 @@ public final class SegmentedChoice extends ViewGroup {
         target=dp(context,ChromeIconButton.TARGET_DP);
         trackInset=dp(context,4);
         trackSide=dp(context,1);
-        track=GlassPane.surface(context,TRACK_RADIUS_DP,GlassPane.Layer.CONTROL);
+        track=track(context,options);
         selectionPlate=SelectionPlate.insideTrack(this,trackSide,trackInset,TRACK_RADIUS_DP,TRACK_GAP_DP);
         setWillNotDraw(false);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
@@ -71,6 +72,17 @@ public final class SegmentedChoice extends ViewGroup {
             addView(option,new LayoutParams(LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT));
             updateOption(i,i==selected);
         }
+    }
+
+    private static GradientDrawable track(Context context,View[] options){
+        GradientDrawable surface=GlassPane.surface(context,TRACK_RADIUS_DP,GlassPane.Layer.CONTROL);
+        for(View option:options){
+            if(!(option instanceof ChromeIconButton))return surface;
+        }
+        int rim=Appearance.color(context,R.color.pb_secondary);
+        int alpha=Appearance.light(context)?126:156;
+        surface.setStroke(dp(context,1),ColorUtils.setAlphaComponent(rim,alpha));
+        return surface;
     }
 
     public View option(int index){return getChildAt(index);}

@@ -85,6 +85,8 @@ public final class InlineChoice {
         if(title!=null && !singleRow)DisplayChoiceRow.heading(body,title);
         Context context=body.getContext();
         ChoiceGrid group=new ChoiceGrid(context,layout);
+        int horizontal=UiSpacing.pxFor(context,layout==Layout.COMPACT_GRID?2:action!=null?3:6);
+        int vertical=UiSpacing.pxFor(context,5);
         int[] ids=new int[labels.length];
         for(int i=0;i<labels.length;i++){
             RadioButton option=DisplayChoiceRow.animatedChoice(context,true);
@@ -93,8 +95,6 @@ public final class InlineChoice {
             option.setText(labels[i]);
             if(singleRow)option.setSingleLine(true);
             if(title!=null)option.setContentDescription(AppLanguage.text(R.string.pb_settings_control_desc,title,labels[i]));
-            int horizontal=UiSpacing.pxFor(context,layout==Layout.COMPACT_GRID?2:6);
-            int vertical=UiSpacing.pxFor(context,5);
             option.setPadding(horizontal,vertical,horizontal,vertical);
             if(previews!=null){
                 option.setCompoundDrawablePadding(UiSpacing.pxFor(context,4));
@@ -126,11 +126,6 @@ public final class InlineChoice {
             ((LinearLayout.LayoutParams)heading.getLayoutParams()).setMarginEnd(UiSpacing.pxFor(context,8));
         }
         strip.addView(group,new LinearLayout.LayoutParams(0,-2,1));
-        if(action!=null){
-            LinearLayout.LayoutParams position=new LinearLayout.LayoutParams(-2,-2);
-            position.setMarginStart(UiSpacing.pxFor(context,4));
-            strip.addView(action,position);
-        }
         HorizontalScrollView scroll=new HorizontalScrollView(context);
         scroll.setFillViewport(true);
         scroll.setHorizontalScrollBarEnabled(false);
@@ -148,7 +143,18 @@ public final class InlineChoice {
                 }
             }
         });
-        body.addView(scroll,-1,-2);
+        if(action==null){
+            body.addView(scroll,-1,-2);
+        }else{
+            LinearLayout row=new LinearLayout(context);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.addView(scroll,new LinearLayout.LayoutParams(0,-2,1));
+            LinearLayout.LayoutParams position=new LinearLayout.LayoutParams(-2,-2);
+            position.setMarginStart(UiSpacing.pxFor(context,4));
+            row.addView(action,position);
+            body.addView(row,-1,-2);
+        }
     }
 
     private static final class ChoiceGrid extends AnimatedRadioGroup {

@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/ja/"><img src="docs/media/l10n/ja/banner.webp?v=2.18" width="1200" alt="PicBranch 2.18 のバナー。フォルダーをまとめて閲覧する画面と写真ビューアー"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/ja/"><img src="docs/media/l10n/ja/banner.webp?v=2.19" width="1200" alt="PicBranch 2.18 のバナー。フォルダーをまとめて閲覧する画面と写真ビューアー"></a>
 </p>
 
 <p align="center">
@@ -26,9 +26,9 @@
 </p>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/folders.webp?v=2.18"><img src="docs/media/l10n/ja/folders.webp?v=2.18" width="31%" alt="Earth Atlas のルートをフォルダー別で表示した画面。4 つのサブフォルダーが並ぶ"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer.webp?v=2.18"><img src="docs/media/l10n/ja/explorer.webp?v=2.18" width="31%" alt="Earth Atlas のルートから再帰的に表示した 11 枚の写真。元のフォルダー名付き"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/subtree.webp?v=2.18"><img src="docs/media/l10n/ja/subtree.webp?v=2.18" width="31%" alt="01 Lakes から再帰的に表示した 4 枚の写真。Wetlands と、その中の Channels の写真を含む"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/folders.webp?v=2.19"><img src="docs/media/l10n/ja/folders.webp?v=2.19" width="31%" alt="Earth Atlas のルートをフォルダー別で表示した画面。4 つのサブフォルダーが並ぶ"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer.webp?v=2.19"><img src="docs/media/l10n/ja/explorer.webp?v=2.19" width="31%" alt="Earth Atlas のルートから再帰的に表示した 11 枚の写真。元のフォルダー名付き"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/subtree.webp?v=2.19"><img src="docs/media/l10n/ja/subtree.webp?v=2.19" width="31%" alt="01 Lakes から再帰的に表示した 4 枚の写真。Wetlands と、その中の Channels の写真を含む"></a>
 </p>
 
 <p align="center">フォルダー別 · ルート（11 枚） · 01 Lakes 配下（4 枚）</p>
@@ -46,18 +46,18 @@
 ## 📱 実機スクリーンショット
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/library.webp?v=2.18.1"><img src="docs/media/l10n/ja/library.webp?v=2.18.1" width="30%" alt="カスタムアルバム画面"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/library.webp?v=2.19"><img src="docs/media/l10n/ja/library.webp?v=2.19" width="30%" alt="カスタムアルバム画面"></a>
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader.webp?v=2.17"><img src="docs/media/l10n/ja/reader.webp?v=2.17" width="30%" alt="01 Lakes/Wetlands/Channels/11 Sundarbans.webp のパスと 11/11 を表示した没入ビューアー"></a>
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/settings.webp?v=2.18.2"><img src="docs/media/l10n/ja/settings.webp?v=2.18.2" width="30%" alt="ファイルブラウザーの詳細表示設定。リストの間隔とプレビューを表示"></a>
 </p>
 
 <p align="center">カスタムアルバム · ビューアー · 設定</p>
 
-Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（1440 × 3200）で確認できます。[サンプルアルバムの構成と画像の出典](docs/demo-album.md) · [フォルダーの詳細表示](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer-details.webp?v=2.18) · [階層が深いパスの表示](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/deep-path.webp?v=2.18) · [閲覧履歴の表示切り替え](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/history-groups.webp?v=2.17) · [文字の背景効果と強さ](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/text-effects.webp?v=2.17) · [削除の進捗画面](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/delete-progress.webp?v=2.18)
+Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（1440 × 3200）で確認できます。[サンプルアルバムの構成と画像の出典](docs/demo-album.md) · [フォルダーの詳細表示](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer-details.webp?v=2.19) · [階層が深いパスの表示](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/deep-path.webp?v=2.19) · [閲覧履歴の表示切り替え](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/history-groups.webp?v=2.19) · [文字の背景効果と強さ](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/text-effects.webp?v=2.19) · [削除の進捗画面](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/delete-progress.webp?v=2.19)
 
-[テーマとアクセントカラー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/appearance-choices.webp?v=2.17) · [インターフェースとパフォーマンス](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/interface-choices.webp?v=2.17) · [言語の選択肢](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/language.webp?v=2.17)
+[テーマとアクセントカラー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/appearance-choices.webp?v=2.19) · [インターフェースとパフォーマンス](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/interface-choices.webp?v=2.19) · [言語の選択肢](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/language.webp?v=2.19)
 
-システムアルバムとカスタムアルバムでは、上部バーの左側にある「すべての写真」が最初に選ばれています。右側のフォルダーアイコンでアルバム表示に切り替えられます。どちらの上部バーからも「アルバムを並べ替え」と「表示設定」を直接開けます。 [カスタムアルバムのすべての写真](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-traversal.webp?v=2.18.1) · [システムアルバムのすべての写真](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/system-traversal.webp?v=2.18.1) · [ホームの表示設定](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-settings.webp?v=2.18.2) · [並べ替えのアイコン](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/sort-choices.webp?v=2.18)
+システムアルバムとカスタムアルバムでは、上部バーの左側にある「すべての写真」が最初に選ばれています。右側のフォルダーアイコンでアルバム表示に切り替えられます。どちらの上部バーからも「アルバムを並べ替え」と「表示設定」を直接開けます。 アルバム、閲覧履歴、設定では、画面上端いっぱいのバーを共用します。2 つのアルバム画面で切り替えグループの幅は同じです。 [カスタムアルバムのすべての写真](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-traversal.webp?v=2.19) · [システムアルバムのすべての写真](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/system-traversal.webp?v=2.19) · [ホームの表示設定](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-settings.webp?v=2.18.2) · [並べ替えのアイコン](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/sort-choices.webp?v=2.19)
 
 ## 🗂️ アルバムと写真の保存先
 
@@ -97,10 +97,10 @@ Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（
 Android 8.0 以上に対応しています。APK と対応する `.sha256` ファイルをダウンロードし、SHA‑256 チェックサムを照合してからインストールしてください。安定版は上書き更新でき、テスト版は別の設定と閲覧履歴を持ちます。 写真を削除すると、保存先にある元のファイルが削除されます。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.18.2.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.19.apk
 ```
 
-[安定版 2.18.2 を見る](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.18.2) · [2.18.2 の更新内容](docs/release-2.18.2.md)
+[安定版 2.19 を見る](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.19) · [2.19 の更新内容](docs/release-2.19.md)
 
 ## 🧪 テスト版と開発資料
 

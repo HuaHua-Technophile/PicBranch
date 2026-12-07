@@ -6,6 +6,7 @@
     <item name="pb_font_rows" type="id"/>
     <item name="pb_home_background" type="id"/>
     <item name="pb_wallpaper_preview" type="id"/>
+    <item name="pb_settings_import_font_action" type="id"/>
     <item name="pb_dock_selection" type="id"/>
     <item name="pb_explorer_scope" type="id"/>
     <item name="pb_home_browsing" type="id"/>

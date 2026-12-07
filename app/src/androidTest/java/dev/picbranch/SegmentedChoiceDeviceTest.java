@@ -21,6 +21,7 @@ import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
 import android.widget.RadioButton;
+import androidx.core.graphics.ColorUtils;
 import androidx.test.platform.app.InstrumentationRegistry;
 import java.util.ArrayList;
 import java.util.List;
@@ -131,6 +132,44 @@ public final class SegmentedChoiceDeviceTest {
             list.setPressed(false);
             assertTrue(list.performClick());
             assertEquals(1,group.selectedIndex());
+        });
+    }
+
+    @Test public void toolbarOuterRimStandsOutWithoutChangingTheSettingsTrackOrFootprint()throws Exception{
+        onUi(context->{
+            var preferences=context.getSharedPreferences("appearance",Context.MODE_PRIVATE);
+            String original=preferences.getString("mode",null);
+            try{
+                for(String mode:List.of("light","dark","black")){
+                    Appearance.mode(context,mode);
+                    var config=new Configuration(context.getResources().getConfiguration());
+                    config.uiMode=(config.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
+                            | (mode.equals("light")?Configuration.UI_MODE_NIGHT_NO:Configuration.UI_MODE_NIGHT_YES);
+                    Context themed=context.createConfigurationContext(config);
+                    var toolbar=new SegmentedChoice(themed,index->{},
+                            new ChromeIconButton(themed,R.drawable.ic_home_grid,"Grid",()->{}),
+                            new ChromeIconButton(themed,R.drawable.ic_home_list,"List",()->{}));
+                    var settings=new SegmentedChoice(themed,index->{},new View(themed),new View(themed));
+                    int target=dp(themed,48);
+                    layout(toolbar,2*target);
+                    layout(settings,2*target);
+                    int edge=dp(themed,1),y=target/2;
+                    int background=Appearance.color(themed,R.color.pb_surface);
+                    double toolbarContrast=ColorUtils.calculateContrast(
+                            ColorUtils.compositeColors(pixel(toolbar,edge,y),background),background);
+                    double settingsContrast=ColorUtils.calculateContrast(
+                            ColorUtils.compositeColors(pixel(settings,edge,y),background),background);
+                    assertTrue(mode+" toolbar rim has greater contrast",toolbarContrast>settingsContrast+.5);
+                    assertEquals(settings.option(0).getWidth(),toolbar.option(0).getWidth());
+                    assertEquals(settings.option(0).getHeight(),toolbar.option(0).getHeight());
+                    assertEquals(pixel(settings,edge+dp(themed,2),y),pixel(toolbar,edge+dp(themed,2),y));
+                    assertEquals(0,Color.alpha(pixel(toolbar,edge-1,y)));
+                }
+            }finally{
+                var restore=preferences.edit();
+                if(original==null)restore.remove("mode");else restore.putString("mode",original);
+                restore.apply();
+            }
         });
     }
 

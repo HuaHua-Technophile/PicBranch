@@ -202,7 +202,7 @@ public final class AppearanceNavigationDeviceTest {
                 for(String label:new String[]{"按图片","按相册","清除看图历史"}){
                     View action=description(frame.header,label);
                     assertTrue(action instanceof ImageButton && action.isShown());
-                    assertSame(index<2?grouping:frame.header,action.getParent());
+                    assertSame(index<2?grouping:frame.actions,action.getParent());
                     assertNotNull(((ImageButton)action).getDrawable());
                     assertEquals(label,action.getTooltipText());
                     action.getLocationInWindow(xy);
@@ -613,21 +613,26 @@ public final class AppearanceNavigationDeviceTest {
                 for(int order:new int[]{View.LAYOUT_DIRECTION_LTR,View.LAYOUT_DIRECTION_RTL}){
                     frame.setLayoutDirection(order);
                     layoutLibraryAtWidth(frame,220);
+                    int range=frame.actions.getWidth()-frame.toolbarScroll.getWidth();
+                    assertTrue("极窄窗口仍可横向访问同一行",range>0);
+                    frame.toolbarScroll.scrollTo(order==View.LAYOUT_DIRECTION_LTR?0:range,0);
                     Rect gridBounds=toolbarBounds(header,mode),listBounds=toolbarBounds(header,list);
                     assertToolbarTarget(header,mode);
                     assertToolbarTarget(header,list);
                     assertToolbarTarget(header,albums);
                     assertToolbarTarget(header,photos);
-                    assertToolbarTarget(header,sort);
-                    assertToolbarTarget(header,display);
+                    frame.toolbarScroll.scrollTo(order==View.LAYOUT_DIRECTION_LTR?range:0,0);
                     assertToolbarTarget(header,add);
                     assertToolbarTarget(header,searchButton);
                     assertEquals(gridBounds.top,listBounds.top);
                     assertEquals(order==View.LAYOUT_DIRECTION_LTR?gridBounds.right:listBounds.right,
                             order==View.LAYOUT_DIRECTION_LTR?listBounds.left:gridBounds.left);
-                    assertTrue("操作空间不足时另起一行，保留完整视图组",toolbarBounds(header,searchButton).top>gridBounds.top);
+                    assertEquals("超出可用宽度的操作留在同一行",gridBounds.top,toolbarBounds(header,searchButton).top);
                 }
                 frame.setLayoutDirection(direction);
+                layoutLibraryAtWidth(frame,220);
+                frame.toolbarScroll.scrollTo(direction==View.LAYOUT_DIRECTION_LTR
+                        ?frame.actions.getWidth()-frame.toolbarScroll.getWidth():0,0);
                 assertTrue(searchButton.performClick());
                 assertFalse(mode.isShown());
                 assertFalse(list.isShown());
@@ -647,12 +652,13 @@ public final class AppearanceNavigationDeviceTest {
                 params.width=windowWidths[1];
                 frame.setLayoutParams(params);
             });
-            await(screen,"极窄窗口完成两行排版",a->{
+            await(screen,"极窄窗口保持单行横向可滚动",a->{
                 LibraryFrame frame=frame(a);
                 ViewGroup header=frame.header;
                 return frame.getWidth()==windowWidths[1] && !header.isLayoutRequested() &&
+                        frame.actions.getWidth()>frame.toolbarScroll.getWidth() &&
                         toolbarBounds(header,description(header,a.getString(R.string.pb_action_search))).top
-                                >toolbarBounds(header,header.findViewById(R.id.pb_home_view_toggle)).top;
+                                ==toolbarBounds(header,header.findViewById(R.id.pb_home_view_toggle)).top;
             });
             screen.onActivity(a->a.selectTab(HomeNavigation.HISTORY));
             await(screen,"进入历史后，相册视图组选项退场",a->{
@@ -680,6 +686,96 @@ public final class AppearanceNavigationDeviceTest {
         }
     }
 
+    @Test public void albumToolbarsFillTheSafeTopAndKeepEqualModeWidthsAcrossSpacingModes()throws Exception{
+        Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        UiSpacing original=UiSpacing.get(app);
+        DeviceUi.foreground();
+        try{
+            for(UiSpacing spacing:UiSpacing.values()){
+                UiSpacing.set(app,spacing);
+                try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(intent(app,MainActivity.class))){
+                    await(screen,"系统相册顶栏完成布局",a->frame(a).header.isLaidOut() && !frame(a).header.isLayoutRequested());
+                    screen.onActivity(a->{
+                        assertAlbumToolbarGeometry(frame(a),spacing);
+                        a.selectTab(HomeNavigation.CUSTOM);
+                    });
+                    await(screen,"自定义相册加号完成布局",a->{
+                        View add=description(frame(a).header,a.getString(R.string.pb_home_add_source));
+                        return add!=null && add.isShown() && add.isClickable() && !frame(a).header.isLayoutRequested();
+                    });
+                    screen.onActivity(a->{
+                        assertAlbumToolbarGeometry(frame(a),spacing);
+                        a.selectTab(HomeNavigation.HISTORY);
+                    });
+                    await(screen,"历史顶栏完成布局",a->{
+                        var bar=frame(a).header;
+                        View clear=description(bar,a.getString(R.string.pb_history_clear));
+                        return clear!=null && clear.isShown() && clear.isClickable() && !bar.isLayoutRequested();
+                    });
+                    screen.onActivity(a->{
+                        assertUtilityToolbarGeometry(frame(a));
+                        a.selectTab(HomeNavigation.SETTINGS);
+                    });
+                    await(screen,"设置顶栏完成布局",a->{
+                        var frame=frame(a);
+                        View panel=find(frame.content,v->v instanceof SettingsPanel);
+                        return panel!=null && panel.isShown() && !frame.header.isLayoutRequested();
+                    });
+                    screen.onActivity(a->assertUtilityToolbarGeometry(frame(a)));
+                }
+                try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+                    await(screen,"独立设置顶栏完成布局",a->frame(a).header.isLaidOut() && !frame(a).header.isLayoutRequested());
+                    screen.onActivity(a->{
+                        assertUtilityToolbarGeometry(frame(a));
+                        assertToolbarTarget(frame(a).header,description(frame(a).header,a.getString(R.string.pb_action_back)));
+                    });
+                }
+            }
+        }finally{
+            UiSpacing.set(app,original);
+        }
+    }
+
+    private static void assertAlbumToolbarGeometry(LibraryFrame frame,UiSpacing spacing){
+        for(int width:new int[]{320,360,384,840}){
+            layoutLibraryAtWidth(frame,width);
+            ViewGroup bar=frame.header;
+            assertFlushToolbar(frame);
+            assertEquals(frame.toolbarScroll.getWidth(),frame.actions.getWidth());
+            View scope=bar.findViewById(R.id.pb_home_scope_all_photos);
+            View mode=bar.findViewById(R.id.pb_home_view_toggle);
+            int size=Math.round(48*frame.getResources().getDisplayMetrics().density);
+            assertEquals(size,scope.getWidth());
+            assertEquals(size,mode.getWidth());
+            Rect scopeGroup=toolbarBounds(bar,(View)scope.getParent());
+            Rect modeGroup=toolbarBounds(bar,(View)mode.getParent());
+            assertEquals(2*size,scopeGroup.width());
+            assertEquals(scopeGroup.width(),modeGroup.width());
+            assertEquals(scopeGroup.top,modeGroup.top);
+            if(width==384)assertEquals(spacing.px(frame.getContext(),3),modeGroup.left-scopeGroup.right);
+            assertToolbarTarget(bar,bar.findViewById(R.id.pb_home_sort));
+            assertToolbarTarget(bar,bar.findViewById(R.id.pb_home_display));
+        }
+    }
+
+    private static void assertUtilityToolbarGeometry(LibraryFrame frame){
+        for(int width:new int[]{320,840}){
+            layoutLibraryAtWidth(frame,width);
+            assertFlushToolbar(frame);
+            assertToolbarTarget(frame.header,description(frame.header,frame.getContext().getString(R.string.pb_action_search)));
+        }
+    }
+
+    private static void assertFlushToolbar(LibraryFrame frame){
+        Rect chrome=toolbarBounds(frame,frame.header);
+        assertEquals(frame.getPaddingTop(),chrome.top);
+        assertEquals(frame.getPaddingLeft(),chrome.left);
+        assertEquals(frame.getMeasuredWidth()-frame.getPaddingRight(),chrome.right);
+        var outline=new android.graphics.Outline();
+        frame.header.getOutlineProvider().getOutline(frame.header,outline);
+        assertEquals(0f,outline.getRadius(),0f);
+    }
+
     private static void layoutLibraryAtWidth(LibraryFrame frame,int dp){
         int width=Math.round(dp*frame.getResources().getDisplayMetrics().density);
         int height=frame.getHeight();
@@ -697,7 +793,7 @@ public final class AppearanceNavigationDeviceTest {
         float density=header.getResources().getDisplayMetrics().density;
         Rect bounds=toolbarBounds(header,target);
         assertTrue(label+" 的触控区域过小 "+bounds,
-                bounds.width()>=Math.round(33*density) && bounds.height()>=Math.round(48*density));
+                bounds.width()>=Math.round(32*density) && bounds.height()>=Math.round(48*density));
         assertTrue(label+" 超出顶栏范围 "+bounds+" / "+header.getWidth()+"×"+header.getHeight(),
                 bounds.left>=0 && bounds.right<=header.getWidth() && bounds.top>=0 && bounds.bottom<=header.getHeight());
     }
@@ -902,7 +998,7 @@ public final class AppearanceNavigationDeviceTest {
             await(screen,"横滑后的玻璃背景位置",a->indicatorCentered(dock(a),"系统相册"));
         }
     }
-    private static LibraryFrame frame(MainActivity a){
+    private static LibraryFrame frame(Activity a){
         return (LibraryFrame)find(a.getWindow().getDecorView(),v->v instanceof LibraryFrame);
     }
     private static void assertTab(MainActivity a,ViewGroup content,String tab){

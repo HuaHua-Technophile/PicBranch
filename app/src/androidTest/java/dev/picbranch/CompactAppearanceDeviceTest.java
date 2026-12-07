@@ -53,36 +53,37 @@ public final class CompactAppearanceDeviceTest {
     @Test public void fontStripIsOneRowAndScrollsOnANarrowWidth()throws Exception{
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
-            await(screen,"软件字体完成布局",a->laidOut(label(a,"导入字体")));
+            await(screen,"软件字体完成布局",a->laidOut(a.findViewById(R.id.pb_settings_import_font_action)));
             screen.onActivity(a->{
                 TextView title=label(a,"软件字体");
-                Button importFont=(Button)label(a,"导入字体");
-                View row=(View)title.getParent();
-                HorizontalScrollView scroller=(HorizontalScrollView)row.getParent();
+                Button importFont=a.findViewById(R.id.pb_settings_import_font_action);
+                View row=(View)importFont.getParent();
                 RadioGroup choices=(RadioGroup)described(a,"软件字体，跟随系统").getParent();
                 assertFontRow(title,choices,importFont);
                 SettingsPanel panel=(SettingsPanel)find(a.getWindow().getDecorView(),v->v instanceof SettingsPanel);
                 panel.search("软件字体");
-                ViewGroup.LayoutParams layout=scroller.getLayoutParams();
-                layout.width=dp(scroller,160);
-                scroller.setLayoutParams(layout);
+                ViewGroup.LayoutParams layout=row.getLayoutParams();
+                layout.width=dp(row,220);
+                row.setLayoutParams(layout);
             });
             await(screen,"软件字体在窄视口内完成布局",a->{
                 HorizontalScrollView scroller=fontScroller(a);
-                return scroller.getWidth()==dp(scroller,160) && scroller.getChildAt(0).getWidth()>scroller.getWidth();
+                View row=(View)scroller.getParent();
+                return row.getWidth()==dp(row,220) && scroller.getChildAt(0).getWidth()>scroller.getWidth();
             });
             screen.onActivity(a->{
                 TextView title=label(a,"软件字体");
-                Button importFont=(Button)label(a,"导入字体");
+                Button importFont=a.findViewById(R.id.pb_settings_import_font_action);
                 RadioGroup choices=(RadioGroup)described(a,"软件字体，跟随系统").getParent();
                 assertFontRow(title,choices,importFont);
                 HorizontalScrollView scroller=fontScroller(a);
+                Rect visible=new Rect(),afterScroll=new Rect();
+                assertTrue(importFont.getGlobalVisibleRect(visible));
+                assertEquals(importFont.getWidth(),visible.width());
                 scroller.scrollTo(scroller.getChildAt(0).getWidth()-scroller.getWidth(),0);
-            });
-            await(screen,"横滚后完整露出导入字体",a->{
-                TextView importFont=label(a,"导入字体");
-                Rect visible=new Rect();
-                return importFont.getLocalVisibleRect(visible) && visible.width()==importFont.getWidth();
+                assertTrue(scroller.getScrollX()>0);
+                assertTrue(importFont.getGlobalVisibleRect(afterScroll));
+                assertEquals(visible,afterScroll);
             });
         }
     }
@@ -172,11 +173,16 @@ public final class CompactAppearanceDeviceTest {
     }
 
     private static void assertFontRow(TextView title,RadioGroup choices,Button importFont){
-        ViewGroup row=(ViewGroup)title.getParent();
-        assertSame(row,choices.getParent());
-        assertSame(row,importFont.getParent());
+        ViewGroup options=(ViewGroup)title.getParent();
+        assertSame(options,choices.getParent());
+        ViewGroup row=(ViewGroup)importFont.getParent();
+        assertSame(row,((View)options.getParent()).getParent());
         assertTouchTarget(importFont);
+        assertEquals("导入",importFont.getText().toString());
+        assertEquals("导入字体",importFont.getContentDescription());
         assertTrue(importFont.getTooltipText().toString().contains("TTF"));
+        assertEquals(1,importFont.getLineCount());
+        assertEquals(0,importFont.getLayout().getEllipsisCount(0));
         Rect heading=boundInRow(row,title);
         Rect action=boundInRow(row,importFont);
         assertEquals(heading.centerY(),action.centerY(),1);

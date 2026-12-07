@@ -7,6 +7,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.BitmapDrawable;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.animation.LinearInterpolator;
 import android.view.animation.PathInterpolator;
@@ -46,13 +47,13 @@ final class HeaderActionMotion {
         }
     }
 
-    private final GlassPane header;
+    private final ViewGroup header;
     private final List<Action> actions=new ArrayList<>();
     private ValueAnimator animation;
     private ViewTreeObserver.OnPreDrawListener preDraw;
     private int tab=HomeNavigation.SYSTEM;
     private boolean searching;
-    HeaderActionMotion(GlassPane header,View[] albumActions,View add,View[] historyActions){
+    HeaderActionMotion(ViewGroup header,View[] albumActions,View add,View[] historyActions){
         this.header=header;
         int slot=0;
         for(View action:albumActions)slot=add(action,slot,false);
