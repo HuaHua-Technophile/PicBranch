@@ -66,7 +66,7 @@ final class HomeDisplayOptions {
             rebuild();
             changed.run();
         });
-        Appearance.styleSettingsDialog(host,dialog);
+        Appearance.styleDisplayDialog(host,dialog);
         return dialog;
     }
 

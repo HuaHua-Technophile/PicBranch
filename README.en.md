@@ -53,7 +53,7 @@ Use the plus button in Custom albums to add Earth Atlas and sort by name in asce
 <p align="center">
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/library.webp?v=2.20"><img src="docs/media/l10n/en/library.webp?v=2.20" width="30%" alt="Custom albums screen"></a>
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader.webp?v=2.20"><img src="docs/media/l10n/en/reader.webp?v=2.20" width="30%" alt="Immersive viewer showing 01 Lakes/Wetlands/Channels/11 Sundarbans.webp, photo 11 of 11"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/settings.webp?v=2.20"><img src="docs/media/l10n/en/settings.webp?v=2.20" width="30%" alt="Second-level file browser detail settings with list density and a live preview"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/settings.webp?v=2.20.1"><img src="docs/media/l10n/en/settings.webp?v=2.20.1" width="30%" alt="Second-level file browser detail settings with list density and a live preview"></a>
 </p>
 
 <p align="center">Custom albums · Viewer · Settings</p>
@@ -62,7 +62,7 @@ Screenshots captured in light mode on a Redmi K80 Pro. Select a screenshot to op
 
 [Theme and accent colors](https://huahua-technophile.github.io/PicBranch/media/l10n/en/appearance-choices.webp?v=2.20) · [Interface and performance](https://huahua-technophile.github.io/PicBranch/media/l10n/en/interface-choices.webp?v=2.20) · [Language choices](https://huahua-technophile.github.io/PicBranch/media/l10n/en/language.webp?v=2.20)
 
-System and custom albums open with All Photos selected on the left of the top bar. Tap the folder icon on the right to browse by album. Both toolbars provide direct access to Sort albums and Display settings. Albums, Viewing History, and Settings share a rounded floating toolbar. It fills the area between the side margins in phone portrait and is narrower and centered in landscape and on tablets. The two switch groups on each album screen have matching widths. [All photos in custom albums](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-traversal.webp?v=2.20) · [All photos in system albums](https://huahua-technophile.github.io/PicBranch/media/l10n/en/system-traversal.webp?v=2.20) · [First-level display options](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-settings.webp?v=2.20) · [Sort icons](https://huahua-technophile.github.io/PicBranch/media/l10n/en/sort-choices.webp?v=2.20)
+System and custom albums open with All Photos selected on the left of the top bar. Tap the folder icon on the right to browse by album. Both toolbars provide direct access to Sort albums and Display settings. Albums, Viewing History, and Settings share a rounded floating toolbar. It fills the area between the side margins in phone portrait and is narrower and centered in landscape and on tablets. The two switch groups on each album screen have matching widths. [All photos in custom albums](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-traversal.webp?v=2.20) · [All photos in system albums](https://huahua-technophile.github.io/PicBranch/media/l10n/en/system-traversal.webp?v=2.20) · [First-level display options](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-settings.webp?v=2.20.1) · [Sort icons](https://huahua-technophile.github.io/PicBranch/media/l10n/en/sort-choices.webp?v=2.20)
 
 ## 🎛️ Browsing and settings reference <a name="browsing-settings"></a>
 
@@ -113,7 +113,7 @@ Change the filter or sampling directly in Settings search. Slideshow timing, pat
 
 ## 📦 Install or build <a name="install-and-verify"></a>
 
-- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. On Windows, use `Get-FileHash -Algorithm SHA256 .\PicBranch-2.20.apk`. Stable 2.20 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.20 release notes](docs/release-2.20.md)
+- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. On Windows, use `Get-FileHash -Algorithm SHA256 .\PicBranch-2.20.1.apk`. Stable 2.20.1 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.20.1 release notes](docs/release-2.20.1.md)
 - **Build the current source.** Use JDK 17, Android SDK Platform 35, and Build Tools 35.0.0. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')` on Windows.
 
 <a name="try-the-development-build"></a>

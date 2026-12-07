@@ -48,7 +48,7 @@ Ajoutez Earth Atlas avec le bouton + des Albums personnalisés, puis triez par n
 <p align="center">
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/library.webp?v=2.20"><img src="docs/media/l10n/fr/library.webp?v=2.20" width="30%" alt="Écran des albums personnalisés"></a>
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader.webp?v=2.20"><img src="docs/media/l10n/fr/reader.webp?v=2.20" width="30%" alt="Visionneuse immersive avec le chemin 01 Lakes/Wetlands/Channels/11 Sundarbans.webp et la position 11 sur 11"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/settings.webp?v=2.20"><img src="docs/media/l10n/fr/settings.webp?v=2.20" width="30%" alt="Réglages de la vue détaillée de l’explorateur, avec densité de liste et aperçu"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/settings.webp?v=2.20.1"><img src="docs/media/l10n/fr/settings.webp?v=2.20.1" width="30%" alt="Réglages de la vue détaillée de l’explorateur, avec densité de liste et aperçu"></a>
 </p>
 
 <p align="center">Albums personnalisés · Visionneuse · Paramètres</p>
@@ -57,7 +57,7 @@ Captures sur un Redmi K80 Pro en thème clair. Ouvrez une capture pour la voir �
 
 [Thème et couleurs d’accentuation](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/appearance-choices.webp?v=2.20) · [Interface et performances](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/interface-choices.webp?v=2.20) · [Choix de langue](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/language.webp?v=2.20)
 
-Dans les albums système et personnalisés, le mode « Toutes les photos » est sélectionné par défaut à gauche de la barre supérieure. Touchez l’icône de dossier à droite pour parcourir les albums. Les deux barres supérieures donnent directement accès à « Trier les albums » et « Paramètres d’affichage ». Les albums, l’historique et les réglages partagent une barre flottante aux angles arrondis. Sur un téléphone en mode portrait, elle occupe l’espace entre les marges. En paysage et sur tablette, elle est plus étroite et centrée. Les deux groupes de sélecteurs ont la même largeur sur chaque écran d’albums. [Toutes les photos des albums personnalisés](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/home-traversal.webp?v=2.20) · [Toutes les photos du système](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/system-traversal.webp?v=2.20) · [Affichage de l’accueil](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/home-settings.webp?v=2.20) · [Icônes de tri](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/sort-choices.webp?v=2.20)
+Dans les albums système et personnalisés, le mode « Toutes les photos » est sélectionné par défaut à gauche de la barre supérieure. Touchez l’icône de dossier à droite pour parcourir les albums. Les deux barres supérieures donnent directement accès à « Trier les albums » et « Paramètres d’affichage ». Les albums, l’historique et les réglages partagent une barre flottante aux angles arrondis. Sur un téléphone en mode portrait, elle occupe l’espace entre les marges. En paysage et sur tablette, elle est plus étroite et centrée. Les deux groupes de sélecteurs ont la même largeur sur chaque écran d’albums. [Toutes les photos des albums personnalisés](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/home-traversal.webp?v=2.20) · [Toutes les photos du système](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/system-traversal.webp?v=2.20) · [Affichage de l’accueil](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/home-settings.webp?v=2.20.1) · [Icônes de tri](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/sort-choices.webp?v=2.20)
 
 ## 🗂️ Albums et sources
 
@@ -95,10 +95,10 @@ Les réglages d’image affichent côte à côte la photo d’origine et l’eff
 Android 8.0 ou version ultérieure. Téléchargez l’APK et son fichier `.sha256`, comparez la somme de contrôle SHA‑256, puis installez l’application. La version stable se met à jour sur l’installation existante. La version de test conserve ses propres paramètres et son propre historique. La suppression d’une photo dans PicBranch efface le fichier d’origine à l’emplacement où il est stocké.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.20.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.20.1.apk
 ```
 
-[Voir la version stable 2.20](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.20) · [Notes de la version 2.20](docs/release-2.20.md)
+[Voir la version stable 2.20.1](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.20.1) · [Notes de la version 2.20.1](docs/release-2.20.1.md)
 
 ## 🧪 Versions et vérifications du projet
 

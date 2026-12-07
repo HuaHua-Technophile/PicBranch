@@ -368,6 +368,7 @@ public final class DisplaySettingsIconsDeviceTest {
                 DisplayModePanel panel=(DisplayModePanel)find(root,view->view instanceof DisplayModePanel);
                 View header=panel.getChildAt(0);
                 assertSame(sample,sample(header));
+                assertDisplayInsets(dialog[0],panel,sample);
 
                 int index=0;
                 for(String title:List.of("缩略图","详细信息")){
@@ -417,6 +418,23 @@ public final class DisplaySettingsIconsDeviceTest {
 
     private static DisplaySample<?> sample(View root){
         return (DisplaySample<?>)find(root,view->view instanceof DisplaySample<?>);
+    }
+
+    private static void assertDisplayInsets(AlertDialog dialog,DisplayModePanel panel,View preview){
+        View decor=dialog.getWindow().getDecorView();
+        float density=decor.getResources().getDisplayMetrics().density;
+        assertTrue(decor.getPaddingLeft()>=Math.round(8*density));
+        assertTrue(decor.getPaddingRight()>=Math.round(8*density));
+        assertTrue(decor.getPaddingTop()>=Math.round(16*density));
+        assertTrue(decor.getPaddingBottom()>=Math.round(16*density));
+
+        int[] panelAt=new int[2],previewAt=new int[2];
+        panel.getLocationInWindow(panelAt);
+        preview.getLocationInWindow(previewAt);
+        int left=previewAt[0]-panelAt[0];
+        int right=panel.getWidth()-left-preview.getWidth();
+        int inset=UiSpacing.pxFor(panel.getContext(),DisplayChoiceRow.HORIZONTAL_INSET_DP);
+        assertTrue("预览两侧应保留留白",left>=inset && right>=inset);
     }
 
     private static boolean laidOut(View view){

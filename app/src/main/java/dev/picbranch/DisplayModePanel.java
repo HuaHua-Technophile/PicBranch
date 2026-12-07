@@ -50,10 +50,8 @@ final class DisplayModePanel extends LinearLayout {
         choices.addView(modes,-1,-2);
         sample=new FrameLayout(context);
         LayoutParams space=new LayoutParams(sideBySide?0:-1,-2,sideBySide?1:0);
-        if(sideBySide){
-            space.setMarginStart(spacing.px(context,8));
-            space.setMarginEnd(side);
-        }
+        space.setMarginStart(sideBySide?spacing.px(context,8):side);
+        space.setMarginEnd(side);
         header.addView(sample,space);
         controls=new FrameLayout(context);
         addView(controls,new LayoutParams(-1,0,1));

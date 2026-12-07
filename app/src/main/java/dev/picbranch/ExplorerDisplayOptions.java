@@ -190,7 +190,7 @@ final class ExplorerDisplayOptions {
             rebuild();
             Toast.makeText(host,AppLanguage.text(R.string.pb_explorer_reset_draft),Toast.LENGTH_SHORT).show();
         });
-        Appearance.styleSettingsDialog(host,dialog);
+        Appearance.styleDisplayDialog(host,dialog);
         if(state!=null && state.getBoolean("globalTextEffectOpen"))panel.post(()->{
             if(dialog.isShowing())openTextEffect();
         });

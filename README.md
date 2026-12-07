@@ -52,7 +52,7 @@
 <p align="center">
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/library.webp?v=2.20"><img src="docs/media/l10n/zh/library.webp?v=2.20" width="30%" alt="自定义相册页面"></a>
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader.webp?v=2.20"><img src="docs/media/l10n/zh/reader.webp?v=2.20" width="30%" alt="沉浸看图显示 01 Lakes/Wetlands/Channels/11 Sundarbans.webp，页码 11/11"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/settings.webp?v=2.20"><img src="docs/media/l10n/zh/settings.webp?v=2.20" width="30%" alt="二级资源管理器的详细信息设置，显示列表密度和实时预览"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/settings.webp?v=2.20.1"><img src="docs/media/l10n/zh/settings.webp?v=2.20.1" width="30%" alt="二级资源管理器的详细信息设置，显示列表密度和实时预览"></a>
 </p>
 
 <p align="center">自定义相册 · 看图 · 设置</p>
@@ -61,7 +61,7 @@
 
 [主题和主题色](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/appearance-choices.webp?v=2.20) · [界面与性能](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/interface-choices.webp?v=2.20) · [语言选项](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/language.webp?v=2.20)
 
-系统相册和自定义相册默认选中顶栏左侧的「全部图片」。点右侧的文件夹图标可按画册浏览。两栏顶栏都可直接打开「首页排序」和「显示设置」。相册、看图历史和设置共用圆角悬浮顶栏。手机竖屏时铺满两侧留边之间的区域，横屏和平板上居中收窄。每个相册页的两组切换按钮宽度一致。 [自定义相册全部图片](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/home-traversal.webp?v=2.20) · [系统相册全部图片](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/system-traversal.webp?v=2.20) · [一级显示设置](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/home-settings.webp?v=2.20) · [排序图标](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/sort-choices.webp?v=2.20)
+系统相册和自定义相册默认选中顶栏左侧的「全部图片」。点右侧的文件夹图标可按画册浏览。两栏顶栏都可直接打开「首页排序」和「显示设置」。相册、看图历史和设置共用圆角悬浮顶栏。手机竖屏时铺满两侧留边之间的区域，横屏和平板上居中收窄。每个相册页的两组切换按钮宽度一致。 [自定义相册全部图片](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/home-traversal.webp?v=2.20) · [系统相册全部图片](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/system-traversal.webp?v=2.20) · [一级显示设置](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/home-settings.webp?v=2.20.1) · [排序图标](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/sort-choices.webp?v=2.20)
 
 <a name="从画册到下一张"></a>
 
@@ -125,13 +125,13 @@
 
 ## 📦 安装与校验
 
-需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.20 的文件名，校验测试版时请换成下载的 APK 文件名。
+需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.20.1 的文件名，校验测试版时请换成下载的 APK 文件名。
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.20.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.20.1.apk
 ~~~
 
-稳定版 2.20 沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.20 更新说明](docs/release-2.20.md) · [样片目录与出处](docs/demo-album.md)
+稳定版 2.20.1 沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.20.1 更新说明](docs/release-2.20.1.md) · [样片目录与出处](docs/demo-album.md)
 
 > 「删除这张图片」删除来源中的原文件。系统相册在 Android 11 及以上由系统确认一次。本地文件夹或 SMB 由图枝确认一次。操作前请核对文件名和所在目录。
 
