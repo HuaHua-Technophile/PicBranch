@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/fr/"><img src="docs/media/l10n/fr/banner.webp?v=2.21" width="1200" alt="Bannière de PicBranch 2.21 avec le parcours des dossiers et la visionneuse de photos"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/fr/"><img src="docs/media/l10n/fr/banner.webp?v=2.21.2" width="1200" alt="Bannière de PicBranch 2.21.2 avec le parcours des dossiers et la visionneuse de photos"></a>
 </p>
 
 <p align="center">
@@ -53,7 +53,7 @@ Ajoutez Earth Atlas avec le bouton + des Albums personnalisés, puis triez par n
 
 <p align="center">Albums personnalisés · Visionneuse · Paramètres</p>
 
-Captures sur un Redmi K80 Pro en thème clair. Ouvrez une capture pour la voir à sa résolution d’origine (1440 × 3200). [Dossiers et crédits de l’album de démonstration](docs/demo-album.md) · [Capture des dossiers en mode Détails](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/explorer-details.webp?v=2.21) · [Capture d’un chemin imbriqué](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/deep-path.webp?v=2.21) · [Vues de l’historique](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/history-groups.webp?v=2.21) · [Options de contraste du texte](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/text-effects.webp?v=2.21) · [Capture de la suppression en cours](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/delete-progress.webp?v=2.21)
+Captures sur un Redmi K80 Pro en thème clair. Ouvrez une capture pour la voir à sa résolution d’origine (1440 × 3200). [Dossiers et crédits de l’album de démonstration](docs/demo-album.md) · [Capture des dossiers en mode Détails](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/explorer-details.webp?v=2.21) · [Capture d’un chemin imbriqué](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/deep-path.webp?v=2.21) · [Vues de l’historique](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/history-groups.webp?v=2.21) · [Options de contraste du texte](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/text-effects.webp?v=2.21) · [Capture de la suppression en cours](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/delete-progress.webp?v=2.21) · [Visionneuse avec les outils affichés](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-tools.webp?v=2.21.2)
 
 [Thème et couleurs d’accentuation](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/appearance-choices.webp?v=2.21) · [Interface et performances](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/interface-choices.webp?v=2.21) · [Choix de langue](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/language.webp?v=2.21)
 
@@ -98,7 +98,7 @@ Android 8.0 ou version ultérieure. Téléchargez l’APK et son fichier `.sha25
 Get-FileHash -Algorithm SHA256 .\PicBranch-2.21.apk
 ```
 
-[Voir la version stable 2.21.1](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.21.1) · [Notes de la version 2.21.1](docs/release-2.21.md)
+[Voir la version stable 2.21.2](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.21.2) · [Notes de la version 2.21.2](docs/release-2.21.md)
 
 ## 🧪 Versions et vérifications du projet
 

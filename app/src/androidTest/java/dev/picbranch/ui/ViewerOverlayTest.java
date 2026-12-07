@@ -38,6 +38,7 @@ import dev.picbranch.Catalog;
 import dev.picbranch.DeviceUi;
 import dev.picbranch.DisplayPrefsRule;
 import dev.picbranch.EffectText;
+import dev.picbranch.GlassPane;
 import dev.picbranch.TextEffect;
 import dev.picbranch.core.Cancel;
 import dev.picbranch.core.Entry;
@@ -99,6 +100,85 @@ public final class ViewerOverlayTest {
                 .putExtra("fromExplorer",explorer).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         if(deep)intent.putExtra("openId","f2");
         return ActivityScenario.launch(intent);
+    }
+
+    @Test public void singlePhotoBarsCastVisibleShadowsOntoThePhotoArea()throws Exception{
+        try(ActivityScenario<GalleryActivity> screen=open(true,false)){
+            ready(screen,false);
+            reveal(screen);
+            View[] bars=new View[2];
+            View[] shadow={null};
+            Rect[] bands=new Rect[2];
+            screen.onActivity(activity->{
+                bars[0]=containingGlass(visible(activity,AppLanguage.text(R.string.pb_reader_hide_tools)));
+                bars[1]=containingGlass(visible(activity,AppLanguage.text(R.string.pb_reader_photo_progress)));
+                shadow[0]=activity.findViewById(R.id.pb_reader_bottom_shadow);
+                assertNotNull(shadow[0]);
+                assertTrue(shadow[0].isShown());
+                ViewGroup viewport=(ViewGroup)bars[0].getParent();
+                viewport.setBackgroundColor(Color.WHITE);
+                ((GlassPane.Scene)viewport.getChildAt(0)).setVisibility(View.INVISIBLE);
+                float density=viewport.getResources().getDisplayMetrics().density;
+                int width=Math.round(density*16),near=Math.max(1,Math.round(density)),far=Math.round(4*density);
+                for(int i=0;i<bars.length;i++){
+                    View bar=bars[i];
+                    int[] at=new int[2];
+                    bar.getLocationInWindow(at);
+                    int center=at[0]+bar.getWidth()/2;
+                    int edge=i==0?at[1]+bar.getHeight():at[1];
+                    bands[i]=new Rect(center-width,i==0?edge+near:edge-far,
+                            center+width,i==0?edge+far:edge-near);
+                }
+            });
+            double top=shadowContrast(screen,bars[0],bands[0]);
+            double darker=shadowBrightness(screen,shadow[0],bands[1]);
+            screen.onActivity(activity->shadow[0].setAlpha(0));
+            double bottom=shadowBrightness(screen,shadow[0],bands[1])-darker;
+            screen.onActivity(activity->shadow[0].setAlpha(1));
+            String readings="Top contrast "+top+", bottom contrast "+bottom;
+            var report=new android.os.Bundle();
+            report.putString(android.app.Instrumentation.REPORT_KEY_STREAMRESULT,"\n"+readings+"\n");
+            InstrumentationRegistry.getInstrumentation().sendStatus(0,report);
+            assertTrue(readings,top>=.5 && bottom>=.5);
+            screen.onActivity(activity->assertTrue(visible(activity,AppLanguage.text(R.string.pb_reader_hide_tools)).performClick()));
+            GalleryDeviceTest.waitFor(screen,activity->!shadow[0].isShown());
+        }
+    }
+
+    private static View containingGlass(View child){
+        assertNotNull(child);
+        View view=child;
+        while(!(view instanceof GlassPane) && view.getParent() instanceof View parent)view=parent;
+        assertTrue(view instanceof GlassPane);
+        return view;
+    }
+
+    private static double shadowContrast(ActivityScenario<GalleryActivity> screen,View bar,Rect band)throws Exception{
+        double withShadow=shadowBrightness(screen,bar,band);
+        float[] elevation={0};
+        screen.onActivity(activity->{elevation[0]=bar.getElevation();bar.setElevation(0);});
+        try{return shadowBrightness(screen,bar,band)-withShadow;}
+        finally{screen.onActivity(activity->bar.setElevation(elevation[0]));}
+    }
+
+    private static double shadowBrightness(ActivityScenario<GalleryActivity> screen,View bar,Rect band)throws Exception{
+        CountDownLatch drawn=new CountDownLatch(1);
+        screen.onActivity(activity->bar.postOnAnimation(()->bar.postOnAnimation(drawn::countDown)));
+        assertTrue(drawn.await(3,TimeUnit.SECONDS));
+        Bitmap pixels=Bitmap.createBitmap(band.width(),band.height(),Bitmap.Config.ARGB_8888);
+        int[] result={PixelCopy.ERROR_UNKNOWN};
+        CountDownLatch received=new CountDownLatch(1);
+        try{
+            screen.onActivity(activity->PixelCopy.request(activity.getWindow(),band,pixels,status->{
+                result[0]=status;
+                received.countDown();
+            },new Handler(Looper.getMainLooper())));
+            assertTrue(received.await(3,TimeUnit.SECONDS));
+            assertEquals(PixelCopy.SUCCESS,result[0]);
+            int total=0;
+            for(int y=0;y<pixels.getHeight();y++)for(int x=0;x<pixels.getWidth();x++)total+=Color.red(pixels.getPixel(x,y));
+            return total/(double)(pixels.getWidth()*pixels.getHeight());
+        }finally{pixels.recycle();}
     }
 
     @Test public void directOpenAndRotationLeavePhotoUnderBothOverlays()throws Exception{

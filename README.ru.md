@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/ru/"><img src="docs/media/l10n/ru/banner.webp?v=2.21" width="1200" alt="Баннер PicBranch 2.21 с просмотром вложенных папок и фотографий"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/ru/"><img src="docs/media/l10n/ru/banner.webp?v=2.21.2" width="1200" alt="Баннер PicBranch 2.21.2 с просмотром вложенных папок и фотографий"></a>
 </p>
 
 <p align="center">
@@ -53,7 +53,7 @@
 
 <p align="center">Пользовательские альбомы · Просмотр · Настройки</p>
 
-Снимки с Redmi K80 Pro со светлой темой. Нажмите на снимок, чтобы открыть оригинал (1440 × 3200). [Структура и источники фотографий демонстрационного альбома](docs/demo-album.md) · [Снимок списка папок с подробностями](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer-details.webp?v=2.21) · [Снимок вложенного пути](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/deep-path.webp?v=2.21) · [Режимы истории просмотра](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/history-groups.webp?v=2.21) · [Режим и сила контраста текста](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/text-effects.webp?v=2.21) · [Снимок хода удаления](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/delete-progress.webp?v=2.21)
+Снимки с Redmi K80 Pro со светлой темой. Нажмите на снимок, чтобы открыть оригинал (1440 × 3200). [Структура и источники фотографий демонстрационного альбома](docs/demo-album.md) · [Снимок списка папок с подробностями](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer-details.webp?v=2.21) · [Снимок вложенного пути](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/deep-path.webp?v=2.21) · [Режимы истории просмотра](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/history-groups.webp?v=2.21) · [Режим и сила контраста текста](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/text-effects.webp?v=2.21) · [Снимок хода удаления](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/delete-progress.webp?v=2.21) · [Просмотр с открытой панелью инструментов](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-tools.webp?v=2.21.2)
 
 [Тема и акцентные цвета](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/appearance-choices.webp?v=2.21) · [Интерфейс и производительность](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/interface-choices.webp?v=2.21) · [Выбор языка](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/language.webp?v=2.21)
 
@@ -100,7 +100,7 @@
 Get-FileHash -Algorithm SHA256 .\PicBranch-2.21.apk
 ```
 
-[Открыть стабильную версию 2.21.1](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.21.1) · [Что нового в 2.21.1](docs/release-2.21.md)
+[Открыть стабильную версию 2.21.2](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.21.2) · [Что нового в 2.21.2](docs/release-2.21.md)
 
 ## 🧪 Тестовая версия и материалы проекта
 

@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/"><img src="docs/media/l10n/zh/banner.webp?v=2.21" width="1200" alt="图枝 PicBranch 2.21 横幅，展示目录遍历和看图界面"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/"><img src="docs/media/l10n/zh/banner.webp?v=2.21.2" width="1200" alt="图枝 PicBranch 2.21.2 横幅，展示目录遍历和看图界面"></a>
 </p>
 
 <p align="center">
@@ -57,7 +57,7 @@
 
 <p align="center">自定义相册 · 看图 · 设置</p>
 
-红米 K80 Pro 浅色实拍。点图打开原图（1440 × 3200）。 [样片目录和出处](docs/demo-album.md) · [文件夹详情实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/explorer-details.webp?v=2.21) · [深层路径实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/deep-path.webp?v=2.21) · [看图历史切换](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/history-groups.webp?v=2.21) · [文字衬托模式与强度](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/text-effects.webp?v=2.21) · [删除进度实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/delete-progress.webp?v=2.21)
+红米 K80 Pro 浅色实拍。点图打开原图（1440 × 3200）。 [样片目录和出处](docs/demo-album.md) · [文件夹详情实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/explorer-details.webp?v=2.21) · [深层路径实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/deep-path.webp?v=2.21) · [看图历史切换](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/history-groups.webp?v=2.21) · [文字衬托模式与强度](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/text-effects.webp?v=2.21) · [删除进度实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/delete-progress.webp?v=2.21) · [展开看图工具栏实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader-tools.webp?v=2.21.2)
 
 [主题和主题色](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/appearance-choices.webp?v=2.21) · [界面与性能](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/interface-choices.webp?v=2.21) · [语言选项](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/language.webp?v=2.21)
 
@@ -125,13 +125,13 @@
 
 ## 📦 安装与校验
 
-需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.21.1 的文件名，校验测试版时请换成下载的 APK 文件名。
+需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.21.2 的文件名，校验测试版时请换成下载的 APK 文件名。
 
 ~~~powershell
 Get-FileHash -Algorithm SHA256 .\PicBranch-2.21.apk
 ~~~
 
-稳定版 2.21.1 沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.21.1 更新说明](docs/release-2.21.md) · [样片目录与出处](docs/demo-album.md)
+稳定版 2.21.2 沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.21.2 更新说明](docs/release-2.21.md) · [样片目录与出处](docs/demo-album.md)
 
 > 「删除这张图片」删除来源中的原文件。系统相册在 Android 11 及以上由系统确认一次。本地文件夹或 SMB 由图枝确认一次。操作前请核对文件名和所在目录。
 

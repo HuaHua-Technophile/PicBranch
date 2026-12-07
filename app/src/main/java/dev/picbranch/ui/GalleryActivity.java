@@ -140,6 +140,7 @@ public final class GalleryActivity extends BranchActivity {
     private Button layoutChoice, adjust, toolHandle;
     private ChromeIconButton hideTools;
     private GlassPane navigation;
+    private View navigationShadow;
     private ReaderFilmstrip film;
     private SeekBar seek;
     private boolean listMode, toolsVisible, draggingSeek;
@@ -611,6 +612,13 @@ public final class GalleryActivity extends BranchActivity {
         FrameLayout.LayoutParams handleParams=new FrameLayout.LayoutParams(-2,-2,Gravity.END|Gravity.TOP);
         handleParams.setMargins(space(8),space(8),space(8),0);
         root.addView(toolGlass,handleParams);
+        navigationShadow=new View(this);
+        navigationShadow.setId(R.id.pb_reader_bottom_shadow);
+        navigationShadow.setVisibility(View.GONE);
+        navigationShadow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        navigationShadow.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Color.TRANSPARENT,0x04000000,0x18000000}));
+        root.addView(navigationShadow,new FrameLayout.LayoutParams(-1,dp(8),Gravity.BOTTOM));
         navigation = new GlassPane(this,0);
         navigation.backdrop(scene);
         navigation.setOrientation(LinearLayout.VERTICAL);
@@ -668,9 +676,14 @@ public final class GalleryActivity extends BranchActivity {
     private void positionBottomOverlays() {
         if(navigation==null || slideProgress==null)return;
         Insets i=controlsInsets;
-        int bottom=navigation.getVisibility()==View.VISIBLE?Math.max(i.bottom,navigation.getHeight()):i.bottom;
+        boolean barVisible=navigation.getVisibility()==View.VISIBLE;
+        int bottom=barVisible?Math.max(i.bottom,navigation.getHeight()):i.bottom;
+        int progressHeight=slideProgress.getVisibility()==View.VISIBLE?dp(4):0;
+        // This bar is flush with the bottom of the window. Cast onto the image above it.
+        navigationShadow.setVisibility(barVisible && navigation.getHeight()>0?View.VISIBLE:View.GONE);
+        navigationShadow.setTranslationY(-bottom-progressHeight);
         margins(slideProgress,i.left,0,i.right,bottom);
-        margins(captionGlass,i.left,0,i.right,bottom+(slideProgress.getVisibility()==View.VISIBLE?dp(4):0));
+        margins(captionGlass,i.left,0,i.right,bottom+progressHeight);
         int top=topChrome.getVisibility()==View.VISIBLE?Math.max(i.top,topChrome.getBottom()):i.top;
         if(root.getHeight()-top-bottom<dp(56)){top=i.top;bottom=i.bottom;}
         margins(imageFeedbackArea,i.left,top,i.right,bottom);

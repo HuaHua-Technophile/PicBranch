@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/es/"><img src="docs/media/l10n/es/banner.webp?v=2.21" width="1200" alt="Banner de PicBranch 2.21 con el recorrido de carpetas y el visor de fotos"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/es/"><img src="docs/media/l10n/es/banner.webp?v=2.21.2" width="1200" alt="Banner de PicBranch 2.21.2 con el recorrido de carpetas y el visor de fotos"></a>
 </p>
 
 <p align="center">
@@ -56,7 +56,7 @@ Añade Earth Atlas con el botón + de Álbumes personalizados y ordena por nombr
 
 <p align="center">Álbumes personalizados · Visor · Configuración</p>
 
-Capturas de un Redmi K80 Pro con tema claro. Pulsa una captura para abrir el original (1440 × 3200). [Carpetas e imágenes del álbum de ejemplo](docs/demo-album.md) · [Captura de carpetas en Detalles](https://huahua-technophile.github.io/PicBranch/media/l10n/es/explorer-details.webp?v=2.21) · [Captura de una ruta anidada](https://huahua-technophile.github.io/PicBranch/media/l10n/es/deep-path.webp?v=2.21) · [Vistas del historial](https://huahua-technophile.github.io/PicBranch/media/l10n/es/history-groups.webp?v=2.21) · [Opciones de contraste del texto](https://huahua-technophile.github.io/PicBranch/media/l10n/es/text-effects.webp?v=2.21) · [Captura del progreso de eliminación](https://huahua-technophile.github.io/PicBranch/media/l10n/es/delete-progress.webp?v=2.21)
+Capturas de un Redmi K80 Pro con tema claro. Pulsa una captura para abrir el original (1440 × 3200). [Carpetas e imágenes del álbum de ejemplo](docs/demo-album.md) · [Captura de carpetas en Detalles](https://huahua-technophile.github.io/PicBranch/media/l10n/es/explorer-details.webp?v=2.21) · [Captura de una ruta anidada](https://huahua-technophile.github.io/PicBranch/media/l10n/es/deep-path.webp?v=2.21) · [Vistas del historial](https://huahua-technophile.github.io/PicBranch/media/l10n/es/history-groups.webp?v=2.21) · [Opciones de contraste del texto](https://huahua-technophile.github.io/PicBranch/media/l10n/es/text-effects.webp?v=2.21) · [Captura del progreso de eliminación](https://huahua-technophile.github.io/PicBranch/media/l10n/es/delete-progress.webp?v=2.21) · [Visor con las herramientas abiertas](https://huahua-technophile.github.io/PicBranch/media/l10n/es/reader-tools.webp?v=2.21.2)
 
 [Tema y colores de acento](https://huahua-technophile.github.io/PicBranch/media/l10n/es/appearance-choices.webp?v=2.21) · [Interfaz y rendimiento](https://huahua-technophile.github.io/PicBranch/media/l10n/es/interface-choices.webp?v=2.21) · [Opciones de idioma](https://huahua-technophile.github.io/PicBranch/media/l10n/es/language.webp?v=2.21)
 
@@ -103,7 +103,7 @@ En **Lectura y navegación**, elige una plantilla con la ruta y oculta las herra
 
 ## 📦 Instalación y verificación
 
-Requiere Android 8.0 o posterior. Descarga el APK y su archivo `.sha256` de la misma página. Comprueba la suma SHA-256 antes de instalar. La versión estable 2.21.1 conserva el certificado de firma para actualizar una instalación estable anterior. La versión de prueba y la estable pueden coexistir y guardan por separado la configuración y el historial. [Novedades 2.21.1 (chino e inglés)](docs/release-2.21.md)
+Requiere Android 8.0 o posterior. Descarga el APK y su archivo `.sha256` de la misma página. Comprueba la suma SHA-256 antes de instalar. La versión estable 2.21.2 conserva el certificado de firma para actualizar una instalación estable anterior. La versión de prueba y la estable pueden coexistir y guardan por separado la configuración y el historial. [Novedades 2.21.2 (chino e inglés)](docs/release-2.21.md)
 
 ```powershell
 Get-FileHash -Algorithm SHA256 .\PicBranch-2.21.apk

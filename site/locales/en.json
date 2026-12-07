@@ -79,6 +79,7 @@
   "demo_credits": "Explore the demo album and NASA photo credits",
   "reader_title": "Browse the way you like",
   "reader_intro": "Browse one photo at a time or scroll through them horizontally or vertically. Open Reading and navigation to adjust the viewer.",
+  "reader_tools_shot": "Viewer with tools open",
   "reader_layout_title": "Layout and zoom",
   "reader_layout_body": "Choose the default zoom, the color behind the image, the zoom position, and the reading layout.",
   "reader_controls_title": "Gestures and progress",
