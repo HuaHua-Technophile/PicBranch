@@ -93,6 +93,17 @@ public final class SegmentedChoice extends ViewGroup {
 
     void singleRow(){singleRow=true;requestLayout();}
 
+    float toolbarSelectionPosition(){return selectionPlate.position(option(0),option(1),selected);}
+
+    void drawToolbarSelection(int from,float position,float progress){
+        if(!(option(from) instanceof ChromeIconButton previous) || !(option(selected) instanceof ChromeIconButton current))return;
+        selectionPlate.handoff(option(0),option(1),position,current,progress);
+        if(previous==current)return;
+        int accent=Appearance.color(getContext(),R.color.pb_accent),text=Appearance.color(getContext(),R.color.pb_text);
+        previous.segmentTint(ColorUtils.blendARGB(accent,text,progress));
+        current.segmentTint(ColorUtils.blendARGB(text,accent,progress));
+    }
+
     /** Reflect the owning screen's state without dispatching a user action. */
     public void select(int index,boolean animate){
         if(index<0 || index>=getChildCount())throw new IndexOutOfBoundsException(String.valueOf(index));

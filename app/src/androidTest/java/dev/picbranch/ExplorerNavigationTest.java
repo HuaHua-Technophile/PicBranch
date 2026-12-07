@@ -978,15 +978,18 @@ public final class ExplorerNavigationTest {
                     Rect paneBounds=toolbarBounds(bar,pane);
                     Rect rowBounds=toolbarBounds(bar,toolbar);
                     int edge=rowBounds.left;
-                    for(View button:new View[]{back,folders,scope,grid,list,display,sort,refresh,search}){
+                    for(View button:new View[]{back,scope,folders,grid,list,sort,display,refresh,search}){
                         assertToolbarControl(bar,button,width==220?20:30);
                         Rect bounds=toolbarBounds(bar,button);
                         assertTrue(bounds.left>=edge && bounds.right<=rowBounds.right);
                         assertEquals(rowBounds.top,bounds.top);
-                        assertTrue(Math.abs(button.getWidth()-back.getWidth())<=1);
+                        if(button!=back && button!=search)assertTrue(Math.abs(button.getWidth()-sort.getWidth())<=1);
                         edge=bounds.right;
                     }
                     assertEquals(rowBounds.right-toolbar.getPaddingRight(),edge);
+                    assertTrue("Back uses part of the leading inset",toolbarBounds(bar,back).left<rowBounds.left+toolbar.getPaddingLeft());
+                    int uniformCell=(toolbar.getWidth()-toolbar.getPaddingLeft()-toolbar.getPaddingRight()-search.getWidth())/8;
+                    assertTrue("Both groups gain width in a fitted row",grid.getWidth()>=uniformCell && scope.getWidth()>=uniformCell);
                     assertTrue(paneBounds.left>0 && paneBounds.top>0 && paneBounds.right<bar.getWidth());
                     assertFalse(toolbar.canScrollHorizontally(1));
                     assertFalse(toolbar.canScrollHorizontally(-1));
@@ -1041,7 +1044,7 @@ public final class ExplorerNavigationTest {
                 bar.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
                 layoutToolbar(bar,220);
                 int edge=toolbarBounds(bar,toolbar).right;
-                for(View button:new View[]{back,folders,scope,grid,list,display,sort,refresh,search}){
+                for(View button:new View[]{back,scope,folders,grid,list,sort,display,refresh,search}){
                     assertToolbarControl(bar,button,20);
                     Rect bounds=toolbarBounds(bar,button);
                     assertTrue(bounds.right<=edge && bounds.left>=pane.getLeft());
@@ -1056,7 +1059,7 @@ public final class ExplorerNavigationTest {
                 layoutToolbar(bar,220);
                 assertEquals(narrowRefresh,toolbarBounds(bar,refresh));
                 assertEquals(grid.getLeft(),list.getRight());
-                assertEquals(folders.getLeft(),scope.getRight());
+                assertEquals(scope.getLeft(),folders.getRight());
                 assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_explorer_cancel_scan),20);
                 bar.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
 

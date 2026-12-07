@@ -4,10 +4,9 @@ import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.ActivityOptions;
 import android.content.Intent;
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
 import android.os.Build;
 import android.view.View;
+import java.util.List;
 
 /** Hands off the visible shelf actions between two windows in the same task. */
 final class AlbumEntry {
@@ -15,41 +14,34 @@ final class AlbumEntry {
     private static final String ACTIONS="dev.picbranch.shelfActions";
     private static long sequence;
     private static long waitingId;
-    private static Bitmap waitingActions;
+    private static AlbumToolbarMotion.Snapshot waitingActions;
 
     private AlbumEntry(){}
 
-    static void launch(Activity host,Intent intent,View row,View search){
+    static void launch(Activity host,Intent intent,View row,View search,AlbumToolbarMotion.Actions actions,List<View> branding,
+                       boolean scopeContinues){
         intent.putExtra(FROM_SHELF,true);
         if(ValueAnimator.areAnimatorsEnabled() && search.isShown() && row.getWidth()>0 && row.getHeight()>0){
-            actions(row,search,intent);
+            remember(row,intent,AlbumToolbarMotion.capture(row,actions,branding,scopeContinues));
         }
         host.startActivity(intent,ActivityOptions.makeCustomAnimation(host,0,0).toBundle());
         legacyWindowMotion(host);
     }
 
-    private static void actions(View row,View search,Intent intent){
-        // Cap the software snapshot independently of the display's density.
-        int width=row.getWidth(),height=row.getHeight();
-        float scale=Math.min(1f,1600f/width);
-        Bitmap image=Bitmap.createBitmap(Math.round(width*scale),Math.max(1,Math.round(height*scale)),Bitmap.Config.ARGB_8888);
-        Canvas canvas=new Canvas(image);
-        canvas.scale(scale,scale);
-        // The destination draws the live magnifier at the same slot throughout the handoff.
-        canvas.clipOutRect(search.getX(),0,search.getX()+search.getWidth(),height);
-        row.draw(canvas);
+    private static void remember(View row,Intent intent,AlbumToolbarMotion.Snapshot snapshot){
+        if(snapshot==null)return;
         long id=++sequence;
         waitingId=id;
-        waitingActions=image;
+        waitingActions=snapshot;
         intent.putExtra(ACTIONS,id);
         row.postDelayed(()->{if(waitingId==id){waitingId=0;waitingActions=null;}},2500);
     }
 
     static boolean fromShelf(Intent intent){return intent.getBooleanExtra(FROM_SHELF,false);}
 
-    static Bitmap takeActions(Intent intent){
+    static AlbumToolbarMotion.Snapshot takeActions(Intent intent){
         if(waitingId==0 || waitingId!=intent.getLongExtra(ACTIONS,0))return null;
-        Bitmap actions=waitingActions;
+        AlbumToolbarMotion.Snapshot actions=waitingActions;
         waitingId=0;
         waitingActions=null;
         return actions;

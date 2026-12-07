@@ -4,7 +4,6 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.content.res.ColorStateList;
-import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -14,6 +13,7 @@ import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.LinearInterpolator;
 import android.view.animation.PathInterpolator;
 import android.widget.Button;
 import android.widget.FrameLayout;
@@ -30,7 +30,7 @@ import java.util.function.IntConsumer;
 
 /** Navigation and presentation controls for the current album directory. */
 final class ExplorerChrome extends LinearLayout {
-    private static final int OPEN_MS=240,CLOSE_MS=195;
+    private static final int OPEN_MS=300,CLOSE_MS=225;
     private static final PathInterpolator HANDOFF_EASE=new PathInterpolator(.24f,.65f,.25f,1f);
     record Model(List<String> crumbs,boolean listMode,String sortLabel,boolean descending,
                  boolean scanning,boolean scopeVisible,boolean traversing,boolean atAlbumRoot,
@@ -47,6 +47,7 @@ final class ExplorerChrome extends LinearLayout {
     private final ChromeIconButton backButton,folders,scope,grid,list,sort,refresh,searchButton,searchCancel;
     private final SegmentedChoice scopeModes,viewModes;
     private final ActionRow toolbar;
+    private final AlbumToolbarMotion albumToolbar;
     private final FrameLayout controls;
     private final LinearLayout path,metadata,coverActions;
     private final PathScroll address;
@@ -57,7 +58,6 @@ final class ExplorerChrome extends LinearLayout {
     private TextView currentPath;
     private boolean compactSearch;
     private View albumContent;
-    private ImageView shelfActions;
     private ValueAnimator handoff;
     private float albumProgress=1;
     private boolean returning,interactionBlocked;
@@ -88,7 +88,7 @@ final class ExplorerChrome extends LinearLayout {
         folders.setId(R.id.pb_explorer_folder_mode);
         scope=new ChromeIconButton(host,R.drawable.ic_explorer_traversal,AppLanguage.text(R.string.pb_explorer_traverse_images),()->selectScope.accept(true));
         scope.setId(R.id.pb_explorer_scope);
-        scopeModes=new SegmentedChoice(host,index->selectScope.accept(index==1),folders,scope);
+        scopeModes=new SegmentedChoice(host,index->selectScope.accept(index==0),scope,folders);
         scopeModes.singleRow();
         scopeModes.setVisibility(GONE);
         searchButton=new ChromeIconButton(host,R.drawable.ic_search,AppLanguage.text(R.string.pb_action_search),openSearch);
@@ -107,8 +107,9 @@ final class ExplorerChrome extends LinearLayout {
                 AppLanguage.text(R.string.pb_settings_display_action),displayOptions);
         display.setId(R.id.pb_explorer_display);
         int target=dp(ChromeIconButton.TARGET_DP);
-        for(View action:new View[]{backButton,scopeModes,viewModes,display,sort,refresh,searchButton})
+        for(View action:new View[]{backButton,scopeModes,viewModes,sort,display,refresh,searchButton})
             toolbar.addView(action,new ViewGroup.LayoutParams(target,target));
+        albumToolbar=new AlbumToolbarMotion(toolbar,new AlbumToolbarMotion.Actions(scopeModes,viewModes,sort,display,refresh),backButton);
         controls.addView(toolbar,new FrameLayout.LayoutParams(-1,-2));
         search=new TopSearch(host,onQuery,closeSearch);
         search.setPaddingRelative(space(4),0,space(4),0);
@@ -163,15 +164,9 @@ final class ExplorerChrome extends LinearLayout {
 
     void albumContent(View content){albumContent=content;}
 
-    void enterAlbum(Bitmap actions){
+    void enterAlbum(AlbumToolbarMotion.Snapshot actions){
         if(!ValueAnimator.areAnimatorsEnabled())return;
-        if(actions!=null){
-            shelfActions=new ImageView(host);
-            shelfActions.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-            shelfActions.setScaleType(ImageView.ScaleType.FIT_XY);
-            shelfActions.setImageBitmap(actions);
-            controls.addView(shelfActions,new FrameLayout.LayoutParams(-1,dp(ChromeIconButton.TARGET_DP),Gravity.TOP));
-        }
+        albumToolbar.begin(actions);
         drawAlbumProgress(0);
         OneShotPreDrawListener.add(this,()->{
             if(!returning && albumProgress==0 && handoff==null)animateAlbumTo(1,null);
@@ -185,7 +180,7 @@ final class ExplorerChrome extends LinearLayout {
         animateAlbumTo(0,done);
     }
 
-    boolean blocksAlbumTouches(){return returning || albumProgress<.45f;}
+    boolean blocksAlbumTouches(){return returning || albumProgress<1;}
 
     void settleAlbum(){
         cancelHandoff();
@@ -202,7 +197,7 @@ final class ExplorerChrome extends LinearLayout {
         cancelHandoff();
         ValueAnimator animation=ValueAnimator.ofFloat(albumProgress,target);
         animation.setDuration(Math.round(Math.abs(albumProgress-target)*(target==1?OPEN_MS:CLOSE_MS)));
-        animation.setInterpolator(HANDOFF_EASE);
+        animation.setInterpolator(new LinearInterpolator());
         animation.addUpdateListener(frame->drawAlbumProgress((float)frame.getAnimatedValue()));
         animation.addListener(new AnimatorListenerAdapter(){
             @Override public void onAnimationEnd(Animator finished){
@@ -217,22 +212,13 @@ final class ExplorerChrome extends LinearLayout {
 
     private void drawAlbumProgress(float progress){
         albumProgress=progress;
-        float actions=Math.min(1,progress*1.13f);
-        for(int i=0;i<toolbar.getChildCount();i++){
-            View child=toolbar.getChildAt(i);
-            if(child!=searchButton)child.setAlpha(returning && shelfActions==null && child!=backButton?1:actions);
-        }
-        if(shelfActions!=null){
-            visible(shelfActions,actions<1);
-            shelfActions.setAlpha(1-actions);
-        }
-        int direction=getLayoutDirection()==LAYOUT_DIRECTION_RTL?1:-1;
-        backButton.setTranslationX(direction*dp(12)*(1-progress));
-        metadata.setAlpha(progress);
-        metadata.setTranslationY(-dp(8)*(1-progress));
+        albumToolbar.draw(progress);
+        float reveal=HANDOFF_EASE.getInterpolation(progress);
+        metadata.setAlpha(reveal);
+        metadata.setTranslationY(-dp(8)*(1-reveal));
         if(albumContent!=null){
-            albumContent.setAlpha(progress);
-            albumContent.setTranslationY(dp(8)*(1-progress));
+            albumContent.setAlpha(reveal);
+            albumContent.setTranslationY(dp(8)*(1-reveal));
         }
         boolean blocked=blocksAlbumTouches();
         if(blocked!=interactionBlocked){
@@ -242,21 +228,24 @@ final class ExplorerChrome extends LinearLayout {
             metadata.setImportantForAccessibility(importance);
             if(albumContent!=null)albumContent.setImportantForAccessibility(importance);
         }
-        revealAlbumPath();
+        revealAlbumPath(reveal);
     }
 
-    private void revealAlbumPath(){
+    private void revealAlbumPath(float reveal){
         int row=controls.getHeight();
-        pane.revealHeight(albumProgress>=1 || row==0?-1:row+Math.round((pane.getHeight()-row)*albumProgress));
+        pane.revealHeight(reveal>=1 || row==0?-1:row+Math.round((pane.getHeight()-row)*reveal));
     }
 
     @Override protected void onLayout(boolean changed,int left,int top,int right,int bottom){
         super.onLayout(changed,left,top,right,bottom);
-        revealAlbumPath();
+        albumToolbar.layout();
+        if(albumProgress<1)albumToolbar.draw(albumProgress);
+        revealAlbumPath(HANDOFF_EASE.getInterpolation(albumProgress));
     }
 
     @Override protected void onDetachedFromWindow(){
         cancelHandoff();
+        albumToolbar.detach();
         super.onDetachedFromWindow();
     }
 
@@ -279,12 +268,6 @@ final class ExplorerChrome extends LinearLayout {
             int paneWidth=FloatingToolbar.width(this,available,FloatingToolbar.gutter(this,available,spacing));
             pane.getLayoutParams().width=paneWidth;
             FloatingToolbar.insetActions(toolbar,available,spacing);
-            if(shelfActions!=null){
-                var margin=(FrameLayout.LayoutParams)shelfActions.getLayoutParams();
-                margin.setMarginStart(toolbar.getPaddingStart());
-                margin.setMarginEnd(toolbar.getPaddingEnd());
-                margin.resolveLayoutDirection(getLayoutDirection());
-            }
             int content=paneWidth-pane.getPaddingLeft()-pane.getPaddingRight();
             placeSearchActions(paneWidth);
             int pathWidth=content-metadata.getPaddingLeft()-metadata.getPaddingRight();
@@ -312,7 +295,7 @@ final class ExplorerChrome extends LinearLayout {
             updateSearchCancel(model.scanning());
         }
         if(before==null || model.traversing()!=before.traversing()){
-            scopeModes.select(model.traversing()?1:0,before!=null);
+            scopeModes.select(model.traversing()?0:1,before!=null);
             describe(folders,AppLanguage.text(model.traversing()?R.string.pb_explorer_exit_traversal:R.string.pb_explorer_group_folders));
         }
         if(before==null || model.atAlbumRoot()!=before.atAlbumRoot() || model.traversing()!=before.traversing()
@@ -423,11 +406,12 @@ final class ExplorerChrome extends LinearLayout {
 
     /** The browsing buttons share the row while each mode group keeps its two adjacent cells. */
     private final class ActionRow extends ViewGroup {
+        private static final int FULL_SLOT=5,BACK_SLOT=4;
         private final int target=dp(ChromeIconButton.TARGET_DP);
         private int rowWidth;
-        private int gap;
+        private int gap,backInset;
 
-        ActionRow(){super(host);}
+        ActionRow(){super(host);setClipToPadding(false);}
 
         @Override protected void onMeasure(int widthSpec,int heightSpec){
             int count=0,slots=0;
@@ -435,26 +419,29 @@ final class ExplorerChrome extends LinearLayout {
                 View child=getChildAt(i);
                 if(child.getVisibility()==GONE)continue;
                 count++;
-                if(child!=searchButton)slots+=FloatingToolbar.span(child);
+                if(child!=searchButton)slots+=slotWeight(child);
             }
             int width=MeasureSpec.getSize(widthSpec);
             int padding=getPaddingLeft()+getPaddingRight();
             int available=Math.max(0,width-padding);
             int searchWidth=searchButton.getVisibility()==GONE?0:FloatingToolbar.searchWidth(available,target);
             int room=available-searchWidth,gaps=Math.max(0,count-1);
-            gap=FloatingToolbar.gap(room,target,slots,gaps,space(3));
-            int actionsWidth=Math.min(room-gaps*gap,target*slots);
+            int preferred=target*slots/FULL_SLOT;
+            gap=FloatingToolbar.gap(room,preferred,gaps,space(3));
+            int actionsWidth=Math.min(room-gaps*gap,preferred);
             rowWidth=actionsWidth+searchWidth+gaps*gap;
+            backInset=Math.min(space(4),getPaddingStart());
             int used=0;
             for(int i=0;i<getChildCount();i++){
                 View child=getChildAt(i);
                 if(child.getVisibility()==GONE)continue;
                 int buttonWidth=searchWidth;
                 if(child!=searchButton){
-                    int next=used+FloatingToolbar.span(child);
+                    int next=used+slotWeight(child);
                     buttonWidth=actionsWidth*next/slots-actionsWidth*used/slots;
                     used=next;
                 }
+                if(child==backButton)buttonWidth+=backInset;
                 if(child instanceof ChromeIconButton icon)icon.fitSlot(buttonWidth);
                 child.measure(MeasureSpec.makeMeasureSpec(buttonWidth,MeasureSpec.EXACTLY),
                         MeasureSpec.makeMeasureSpec(target,MeasureSpec.EXACTLY));
@@ -469,12 +456,14 @@ final class ExplorerChrome extends LinearLayout {
                 View child=getChildAt(i);
                 if(child.getVisibility()==GONE)continue;
                 int width=child.getMeasuredWidth();
-                int slot=child==backButton?0:start;
+                int slot=child==backButton?-backInset:start;
                 int left=rtl?getWidth()-getPaddingRight()-slot-width:getPaddingLeft()+slot;
                 child.layout(left,0,left+width,target);
-                start+=width+gap;
+                start+=width+gap-(child==backButton?backInset:0);
             }
         }
+
+        private int slotWeight(View child){return child==backButton?BACK_SLOT:FULL_SLOT*FloatingToolbar.span(child);}
     }
 
     private void renderPath(List<String> crumbs,boolean alignCurrent){

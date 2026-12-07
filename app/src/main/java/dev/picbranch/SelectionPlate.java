@@ -38,6 +38,7 @@ public final class SelectionPlate {
     private final Path border=new Path(),outside=new Path();
     private final RectF bounds=new RectF(),destination=new RectF(),painted=new RectF();
     private final RectF layerBounds=new RectF(),inner=new RectF(),optionBounds=new RectF();
+    private final RectF handoffEnd=new RectF();
     private ValueAnimator animation;
 
     public SelectionPlate(ViewGroup host,int insetDp,int radiusDp){this(host,insetDp,insetDp,radiusDp);}
@@ -73,6 +74,26 @@ public final class SelectionPlate {
     }
 
     public void layout(View selected){select(selected,animation!=null);}
+
+    float position(View first,View last,int selected){
+        if(bounds.isEmpty())return selected;
+        outline(first,optionBounds);
+        outline(last,handoffEnd);
+        float start=optionBounds.centerX(),end=handoffEnd.centerX();
+        return start==end?selected:Math.max(0,Math.min(1,(bounds.centerX()-start)/(end-start)));
+    }
+
+    void handoff(View first,View last,float position,View selected,float progress){
+        cancelMotion();
+        outline(first,optionBounds);
+        outline(last,handoffEnd);
+        optionBounds.set(mix(optionBounds.left,handoffEnd.left,position),mix(optionBounds.top,handoffEnd.top,position),
+                mix(optionBounds.right,handoffEnd.right,position),mix(optionBounds.bottom,handoffEnd.bottom,position));
+        outline(selected,destination);
+        bounds.set(mix(optionBounds.left,destination.left,progress),mix(optionBounds.top,destination.top,progress),
+                mix(optionBounds.right,destination.right,progress),mix(optionBounds.bottom,destination.bottom,progress));
+        host.invalidate();
+    }
 
     public void select(View selected,boolean animate){
         if(selected==null || selected.getParent()!=host || selected.getVisibility()!=View.VISIBLE){

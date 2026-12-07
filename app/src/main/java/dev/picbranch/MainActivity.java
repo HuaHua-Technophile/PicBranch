@@ -25,6 +25,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import dev.picbranch.source.Sources;
 import dev.picbranch.ui.GalleryActivity;
 import java.io.IOException;
+import dev.picbranch.source.MediaAlbumSource;
 import java.util.Arrays;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -49,6 +50,7 @@ public final class MainActivity extends BranchActivity {
     private boolean searching;
     private boolean homeGrid;
     private HeaderActionMotion headerMotion;
+    private AlbumToolbarMotion.Actions albumActions;
     private LibraryFrame frame;
     private HomeNavigation navigation;
     private HistoryPane history;
@@ -91,6 +93,7 @@ public final class MainActivity extends BranchActivity {
         ImageButton addConnection=iconButton(R.drawable.ic_home_add,getString(R.string.pb_home_add_source),this::showAddConnections);
         styleIcon(addConnection,false,R.color.pb_accent);
         frame.actions.addView(addConnection,iconLayout());
+        albumActions=new AlbumToolbarMotion.Actions(scopeModes,albumModes,albumSort,displayMode,addConnection);
 
         shelf=new LibraryShelf(this,io,state);frame.content.addView(shelf,-1,-1);
         history=new HistoryPane(this,io,state==null?null:state.getBundle("home.history"));frame.content.addView(history,-1,-1);
@@ -444,7 +447,7 @@ public final class MainActivity extends BranchActivity {
 
     void openAlbum(String key,String label){
         Intent intent=new Intent(this,ExplorerActivity.class).putExtra("key",key).putExtra("label",label);
-        AlbumEntry.launch(this,intent,frame.actions,searchButton);
+        AlbumEntry.launch(this,intent,frame.actions,searchButton,albumActions,frame.branding(),!MediaAlbumSource.isMedia(key));
     }
     void gallery(String key, String label,String imageId) {
         ReadingProgress.Mark mark=new ReadingProgress(this).get(key);

@@ -35,8 +35,8 @@ final class FloatingToolbar {
         return width;
     }
 
-    static int gap(int available,int target,int slots,int gaps,int preferred){
-        return gaps==0?0:Math.min(preferred,Math.max(0,available-target*slots)/gaps);
+    static int gap(int available,int actionsWidth,int gaps,int preferred){
+        return gaps==0?0:Math.min(preferred,Math.max(0,available-actionsWidth)/gaps);
     }
 
     static int span(View action){return action instanceof SegmentedChoice group?group.getChildCount():1;}

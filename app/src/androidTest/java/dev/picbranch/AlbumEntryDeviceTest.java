@@ -38,13 +38,18 @@ public final class AlbumEntryDeviceTest {
             };
             ins.runOnMainSync(()->ActivityLifecycleMonitorRegistry.getInstance().addLifecycleCallback(watcher));
             try{
-                Rect[] shelf={null,null};
+                Rect[] shelf=new Rect[4];
                 await(()->{
                     screen.onActivity(home->{
                         View search=home.findViewById(R.id.pb_toolbar_search);
-                        if(search.isLaidOut() && !search.isLayoutRequested() && search.getTranslationX()==0){
+                        View scope=(View)home.findViewById(R.id.pb_home_scope_all_photos).getParent();
+                        View layout=(View)home.findViewById(R.id.pb_home_view_toggle).getParent();
+                        if(search.isLaidOut() && !search.isLayoutRequested() && search.getTranslationX()==0
+                                && scope.isShown() && scope.getWidth()>0 && scope.getScaleX()==1 && scope.getTranslationX()==0){
                             shelf[0]=bounds(search);
                             shelf[1]=bounds((View)search.getParent().getParent());
+                            shelf[2]=bounds(scope);
+                            shelf[3]=bounds(layout);
                         }
                     });
                     return shelf[0]!=null;
@@ -56,9 +61,27 @@ public final class AlbumEntryDeviceTest {
                     Drawn first=frames.get(0),last=frames.get(frames.size()-1);
                     assertEquals("Search keeps the exact location and slot",shelf[0],first.search());
                     assertEquals("First frame still shows one row of glass",shelf[1],first.glass());
+                    assertEquals("Scope starts at its already drawn position",shelf[2],first.scope());
+                    assertEquals("Grid/list starts at its already drawn position",shelf[3],first.layout());
+                    assertEquals(1f,first.scopeAlpha(),.01f);
+                    assertEquals(1f,first.layoutAlpha(),.01f);
                     assertTrue(last.glass().height()>first.glass().height());
                     assertEquals(0f,first.backAlpha(),.01f);
                     assertEquals(1f,last.backAlpha(),.01f);
+                    assertEquals(0f,first.scanAlpha(),.01f);
+                    assertEquals(1f,last.scanAlpha(),.01f);
+                    assertTrue("Back slides before the scan action enters",frames.stream().anyMatch(frame->
+                            frame.backAlpha()>0 && frame.backAlpha()<1 && frame.backShift()!=0 && frame.scanAlpha()==0));
+                    assertTrue("Scan action slides in after its delay",frames.stream().anyMatch(frame->
+                            frame.scanAlpha()>0 && frame.scanAlpha()<1 && frame.scanShift()>0));
+                    if(first.scope().centerX()!=last.scope().centerX())assertTrue("Scope moves from its old slot",frames.stream().anyMatch(frame->
+                            between(frame.scope().centerX(),first.scope().centerX(),last.scope().centerX())));
+                    if(first.layout().centerX()!=last.layout().centerX())assertTrue("The layout selector moves from its old slot",frames.stream().anyMatch(frame->
+                            between(frame.layout().centerX(),first.layout().centerX(),last.layout().centerX())));
+                    if(first.scope().width()!=last.scope().width())assertTrue("Scope resizes on the rendered frames",frames.stream().anyMatch(frame->
+                            between(frame.scope().width(),first.scope().width(),last.scope().width())));
+                    if(first.layout().width()!=last.layout().width())assertTrue("Grid/list resizes on the rendered frames",frames.stream().anyMatch(frame->
+                            between(frame.layout().width(),first.layout().width(),last.layout().width())));
                     assertTrue("The breadcrumb row unfolds across rendered frames",frames.stream().anyMatch(frame->
                             frame.glass().height()>first.glass().height() && frame.glass().height()<last.glass().height()));
                     for(Drawn frame:frames){
@@ -66,6 +89,10 @@ public final class AlbumEntryDeviceTest {
                         assertEquals(shelf[1].top,frame.glass().top);
                         assertEquals(shelf[1].left,frame.glass().left);
                         assertEquals(shelf[1].right,frame.glass().right);
+                        assertEquals(1f,frame.scopeAlpha(),.01f);
+                        assertEquals(1f,frame.layoutAlpha(),.01f);
+                        assertTrue("Adjacent selectors never overlap",frame.scope().right<=frame.layout().left+1
+                                || frame.layout().right<=frame.scope().left+1);
                     }
                     trace.frames.clear();
                     trace.explorer.onBackPressed();
@@ -86,7 +113,10 @@ public final class AlbumEntryDeviceTest {
         }
     }
 
-    private record Drawn(Rect search,Rect glass,float backAlpha) {}
+    private static boolean between(int value,int start,int end){return value>Math.min(start,end) && value<Math.max(start,end);}
+
+    private record Drawn(Rect search,Rect glass,Rect scope,Rect layout,float scopeAlpha,float layoutAlpha,
+                         float backAlpha,float backShift,float scanAlpha,float scanShift) {}
 
     private static final class TestTrace {
         final List<Drawn> frames=new ArrayList<>();
@@ -102,6 +132,9 @@ public final class AlbumEntryDeviceTest {
             View search=page.findViewById(R.id.pb_toolbar_search);
             View row=(View)search.getParent();
             View back=((ViewGroup)row).getChildAt(0);
+            View scope=(View)page.findViewById(R.id.pb_explorer_scope).getParent();
+            View layout=(View)page.findViewById(R.id.pb_explorer_grid_mode).getParent();
+            View scan=page.findViewById(R.id.pb_explorer_refresh);
             View pane=(View)row.getParent().getParent();
             listener=()->{
                 Outline outline=new Outline();
@@ -110,7 +143,8 @@ public final class AlbumEntryDeviceTest {
                 if(!outline.getRect(shape) || frames.size()>120)return;
                 Rect glass=bounds(pane);
                 glass.bottom=glass.top+shape.height();
-                frames.add(new Drawn(bounds(search),glass,back.getAlpha()));
+                frames.add(new Drawn(bounds(search),glass,bounds(scope),bounds(layout),scope.getAlpha(),layout.getAlpha(),
+                        back.getAlpha(),back.getTranslationX(),scan.getAlpha(),scan.getTranslationY()));
                 if(shape.height()==pane.getHeight() && back.getAlpha()==1)fullWidthDrawn=true;
             };
             decor.getViewTreeObserver().addOnDrawListener(listener);
@@ -125,7 +159,8 @@ public final class AlbumEntryDeviceTest {
     private static Rect bounds(View view){
         int[] location=new int[2];
         view.getLocationInWindow(location);
-        return new Rect(location[0],location[1],location[0]+view.getWidth(),location[1]+view.getHeight());
+        return new Rect(location[0],location[1],location[0]+Math.round(view.getWidth()*view.getScaleX()),
+                location[1]+Math.round(view.getHeight()*view.getScaleY()));
     }
 
     private static void await(BooleanSupplier ready){

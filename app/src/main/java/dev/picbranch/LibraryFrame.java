@@ -13,6 +13,7 @@ import android.widget.LinearLayout;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import java.util.List;
 import java.util.function.IntConsumer;
 
 /** Shared library background and glass chrome for the tabs and the reader's settings entry. */
@@ -121,6 +122,8 @@ final class LibraryFrame extends FrameLayout {
             title.setLayoutParams(brand);
         }
     }
+
+    List<View> branding(){return List.of(mark,title);}
     void addDock(HomeNavigation dock){
         LayoutParams bottom=new LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
         bottom.setMargins(space(4),0,space(4),space(8));
@@ -168,7 +171,7 @@ final class LibraryFrame extends FrameLayout {
             }
             int gaps=Math.max(0,count-1);
             int room=available-searchWidth;
-            int gap=FloatingToolbar.gap(room,target,slots,gaps,albumPage?space(3):0);
+            int gap=FloatingToolbar.gap(room,target*slots,gaps,albumPage?space(3):0);
             int width=Math.min(slots*target,room-gaps*gap);
             int used=0;
             for(int i=0;i<getChildCount();i++){

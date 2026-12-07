@@ -26,7 +26,46 @@ final class HeaderActionMotion {
     private static final int HISTORY=1<<HomeNavigation.HISTORY;
     private static final int ALL_PAGES=SYSTEM|CUSTOM|HISTORY|(1<<HomeNavigation.SETTINGS);
 
-    private record Pose(float x,float y,float width,float height,float alpha) {}
+    record Pose(float x,float y,float width,float height,float alpha) {
+        static Pose slot(View view){
+            return new Pose(view.getLeft()+view.getWidth()/2f,view.getTop()+view.getHeight()/2f,
+                    view.getWidth(),view.getHeight(),1);
+        }
+
+        static Pose visible(View view){
+            if(view.getVisibility()!=View.VISIBLE || view.getWidth()==0 || view.getHeight()==0)return null;
+            Pose slot=slot(view);
+            return new Pose(slot.x+view.getTranslationX(),slot.y+view.getTranslationY(),
+                    slot.width*view.getScaleX(),slot.height*view.getScaleY(),view.getAlpha());
+        }
+
+        Pose offset(float dx,float dy){return new Pose(x+dx,y+dy,width,height,alpha);}
+
+        Pose hidden(float dx,float dy){return new Pose(x+dx,y+dy,width*RESTING_SCALE,height*RESTING_SCALE,0);}
+
+        void apply(View view){
+            // Reproduce the visual rectangle without relaying out the action row.
+            int viewWidth=view.getWidth(),viewHeight=view.getHeight();
+            view.setTranslationX(x-view.getLeft()-viewWidth/2f);
+            view.setTranslationY(y-view.getTop()-viewHeight/2f);
+            float scaleX=viewWidth>0?width/viewWidth:1;
+            float scaleY=viewHeight>0?height/viewHeight:1;
+            view.setScaleX(scaleX);
+            view.setScaleY(scaleY);
+            view.setAlpha(alpha);
+            compensateGlyphs(view,scaleY>0?scaleX/scaleY:1);
+        }
+
+        void apply(BitmapDrawable ghost){
+            ghost.setBounds(Math.round(x-width/2),Math.round(y-height/2),Math.round(x+width/2),Math.round(y+height/2));
+            ghost.setAlpha(Math.round(alpha*255));
+        }
+
+        Pose interpolate(Pose end,float eased){
+            return new Pose(mix(x,end.x,eased),mix(y,end.y,eased),mix(width,end.width,eased),
+                    mix(height,end.height,eased),mix(alpha,end.alpha,eased));
+        }
+    }
     private record Track(Action action,Pose from,Pose to,int delay,int duration,boolean enter) {}
 
     private static final class Action {
@@ -142,14 +181,13 @@ final class HeaderActionMotion {
             int stagger=action.slot*STAGGER_MS;
             if(action.target){
                 boolean enter=before==null;
-                Pose end=new Pose(view.getLeft()+view.getWidth()/2f,view.getTop()+view.getHeight()/2f,
-                        view.getWidth(),view.getHeight(),1);
-                Pose begin=enter?offsetAndFade(end,shift):before;
+                Pose end=Pose.slot(view);
+                Pose begin=enter?end.hidden(shift,0):before;
                 int delay=stagger+(enter?(replacing?88:14):0);
                 if(!begin.equals(end))tracks.add(new Track(action,begin,end,delay,TRANSITION_MS-delay,enter));
-                draw(action,begin.x(),begin.y(),begin.width(),begin.height(),begin.alpha());
+                begin.apply(view);
             }else if(action.ghost!=null){
-                Pose end=offsetAndFade(before,-shift);
+                Pose end=before.hidden(-shift,0);
                 tracks.add(new Track(action,before,end,stagger,EXIT_MS,false));
             }
         }
@@ -167,9 +205,10 @@ final class HeaderActionMotion {
                 float eased=EASE.getInterpolation(step);
                 Pose from=track.from(),to=track.to();
                 float bounce=track.enter()?(float)Math.sin(Math.PI*step)*step*.12f:0;
-                draw(track.action(),mix(from.x(),to.x(),eased),mix(from.y(),to.y(),eased),
-                        mix(from.width(),to.width(),eased)+to.width()*bounce,
-                        mix(from.height(),to.height(),eased)+to.height()*bounce,mix(from.alpha(),to.alpha(),eased));
+                Pose position=from.interpolate(to,eased);
+                if(track.action().ghost!=null)position.apply(track.action().ghost);
+                else new Pose(position.x(),position.y(),position.width()+to.width()*bounce,
+                        position.height()+to.height()*bounce,position.alpha()).apply(track.action().view);
             }
         });
         next.addListener(new AnimatorListenerAdapter(){
@@ -206,36 +245,10 @@ final class HeaderActionMotion {
             return new Pose(bounds.exactCenterX(),bounds.exactCenterY(),bounds.width(),bounds.height(),
                     action.ghost.getAlpha()/255f);
         }
-        View view=action.view;
-        if(view.getVisibility()!=View.VISIBLE || view.getWidth()==0 || view.getHeight()==0)return null;
-        float halfWidth=view.getWidth()/2f,halfHeight=view.getHeight()/2f;
-        return new Pose(view.getX()+halfWidth,view.getY()+halfHeight,
-                view.getWidth()*view.getScaleX(),view.getHeight()*view.getScaleY(),view.getAlpha());
+        return Pose.visible(action.view);
     }
 
-    private static Pose offsetAndFade(Pose pose,int shift){
-        return new Pose(pose.x()+shift,pose.y(),pose.width()*RESTING_SCALE,pose.height()*RESTING_SCALE,0);
-    }
-
-    private static void draw(Action action,float x,float y,float width,float height,float alpha){
-        if(action.ghost!=null){
-            BitmapDrawable ghost=action.ghost;
-            ghost.setBounds(Math.round(x-width/2),Math.round(y-height/2),Math.round(x+width/2),Math.round(y+height/2));
-            ghost.setAlpha(Math.round(alpha*255));
-        }else{
-            View view=action.view;
-            // Reproduce the old visual rectangle in the new slot before the first draw.
-            view.setTranslationX(x-view.getLeft()-view.getWidth()/2f);
-            view.setTranslationY(y-view.getTop()-view.getHeight()/2f);
-            float scaleX=view.getWidth()>0?width/view.getWidth():1;
-            float scaleY=view.getHeight()>0?height/view.getHeight():1;
-            view.setScaleX(scaleX);
-            view.setScaleY(scaleY);
-            view.setAlpha(alpha);
-            // The track stretches to match its slot. Its icons keep their optical proportions.
-            compensateGlyphs(view,scaleY>0?scaleX/scaleY:1);
-        }
-    }
+    static float ease(float progress){return EASE.getInterpolation(Math.max(0,Math.min(1,progress)));}
 
     private static void compensateGlyphs(View view,float scale){
         if(view instanceof ChromeIconButton icon){
@@ -255,7 +268,7 @@ final class HeaderActionMotion {
         view.draw(new Canvas(bitmap));
         action.ghost=new BitmapDrawable(header.getResources(),bitmap);
         header.getOverlay().add(action.ghost);
-        draw(action,pose.x(),pose.y(),pose.width(),pose.height(),pose.alpha());
+        pose.apply(action.ghost);
     }
 
     private void removeGhost(Action action){
