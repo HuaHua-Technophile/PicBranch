@@ -504,10 +504,12 @@ public final class AppearanceNavigationDeviceTest {
                 .remove("homeTraverseSystem").remove("homeTraverseCustom").commit());
         DeviceUi.foreground();
         try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(intent(app,MainActivity.class))){
-            await(screen,"系统相册默认选择全部图片",a->a.findViewById(R.id.pb_home_scope_all_photos).isSelected());
+            await(screen,"系统相册默认选择全部图片",a->a.findViewById(R.id.pb_home_scope_all_photos).isSelected()
+                    && a.findViewById(R.id.pb_home_scope_albums).isLaidOut());
             screen.onActivity(a->{
                 View folders=a.findViewById(R.id.pb_home_scope_albums), all=a.findViewById(R.id.pb_home_scope_all_photos);
                 assertSame(folders.getParent(),all.getParent());
+                assertTrue("默认的全部图片在按画册左侧",all.getLeft()<folders.getLeft());
                 assertTrue(folders.performClick());
                 assertFalse(new Prefs(a).homeTraversal(true));
                 a.selectTab(HomeNavigation.CUSTOM);
@@ -515,6 +517,8 @@ public final class AppearanceNavigationDeviceTest {
             await(screen,"自定义仍是全部图片",a->a.findViewById(R.id.pb_home_scope_all_photos).isSelected()
                     && a.findViewById(R.id.pb_home_view_list).isClickable());
             screen.onActivity(a->{
+                View folders=a.findViewById(R.id.pb_home_scope_albums), all=a.findViewById(R.id.pb_home_scope_all_photos);
+                assertTrue(all.getLeft()<folders.getLeft());
                 View details=a.findViewById(R.id.pb_home_view_list);
                 assertEquals(AppLanguage.text(R.string.pb_settings_details),details.getContentDescription());
                 assertTrue(details.performClick());
@@ -524,6 +528,12 @@ public final class AppearanceNavigationDeviceTest {
             });
             await(screen,"返回系统相册仍为分画册",a->a.findViewById(R.id.pb_home_scope_albums).isSelected()
                     && a.findViewById(R.id.pb_home_view_toggle).isSelected());
+            screen.onActivity(a->{
+                View all=a.findViewById(R.id.pb_home_scope_all_photos);
+                assertTrue(all.performClick());
+                assertTrue(all.isSelected());
+                assertTrue(new Prefs(a).homeTraversal(true));
+            });
         }
     }
 
@@ -560,6 +570,7 @@ public final class AppearanceNavigationDeviceTest {
                 assertToolbarTarget(header,list);
                 assertToolbarTarget(header,albums);
                 assertToolbarTarget(header,photos);
+                assertTrue(toolbarBounds(header,photos).left<toolbarBounds(header,albums).left);
                 assertToolbarTarget(header,searchButton);
                 assertEquals(folders,list.getContentDescription());
                 if(UiSpacing.get(a)==UiSpacing.STANDARD)

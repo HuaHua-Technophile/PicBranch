@@ -49,18 +49,18 @@ Adicione Earth Atlas pelo botão + em Álbuns personalizados e ordene por nome e
 ## 📱 Capturas de tela em português
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/library.webp?v=2.17"><img src="docs/media/l10n/pt/library.webp?v=2.17" width="30%" alt="Tela de álbuns personalizados"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/library.webp?v=2.17.1"><img src="docs/media/l10n/pt/library.webp?v=2.17.1" width="30%" alt="Tela de álbuns personalizados"></a>
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader.webp?v=2.17"><img src="docs/media/l10n/pt/reader.webp?v=2.17" width="30%" alt="Visualizador imersivo com o caminho 01 Lakes/Wetlands/Channels/11 Sundarbans.webp e a posição 11 de 11"></a>
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/settings.webp?v=2.17"><img src="docs/media/l10n/pt/settings.webp?v=2.17" width="30%" alt="Ajustes da vista detalhada do explorador, com densidade da lista e prévia"></a>
 </p>
 
 <p align="center">Álbuns personalizados · Visualizador · Configurações</p>
 
-PicBranch 2.17 em um Redmi K80 Pro com tema claro. Toque em uma captura para abrir o original (1440 × 3200). [Pastas e créditos do álbum de exemplo](docs/demo-album.md) · [Captura das pastas em Detalhes](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/explorer-details.webp?v=2.17) · [Captura de um caminho aninhado](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/deep-path.webp?v=2.17) · [Modos do histórico](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/history-groups.webp?v=2.17) · [Opções de contraste do texto](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/text-effects.webp?v=2.17) · [Captura do progresso da exclusão](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/delete-progress.webp?v=2.17)
+Capturas de um Redmi K80 Pro com tema claro. Toque em uma captura para abrir o original (1440 × 3200). [Pastas e créditos do álbum de exemplo](docs/demo-album.md) · [Captura das pastas em Detalhes](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/explorer-details.webp?v=2.17) · [Captura de um caminho aninhado](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/deep-path.webp?v=2.17) · [Modos do histórico](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/history-groups.webp?v=2.17) · [Opções de contraste do texto](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/text-effects.webp?v=2.17) · [Captura do progresso da exclusão](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/delete-progress.webp?v=2.17)
 
 [Tema e cores de destaque](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/appearance-choices.webp?v=2.17) · [Interface e desempenho](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/interface-choices.webp?v=2.17) · [Opções de idioma](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/language.webp?v=2.17)
 
-Os álbuns do sistema e personalizados abrem em Todas as fotos. Toque na pasta na barra para voltar aos álbuns. [Todas as fotos dos álbuns personalizados](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-traversal.webp?v=2.17) · [Todas as fotos do sistema](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/system-traversal.webp?v=2.17) · [Opções de visualização inicial](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-settings.webp?v=2.17) · [Ícones de ordenação](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/sort-choices.webp?v=2.17)
+Os álbuns do sistema e os personalizados abrem com o modo «Todas as fotos» selecionado à esquerda da barra superior. Toque no ícone de pasta à direita para navegar por álbum. [Todas as fotos dos álbuns personalizados](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-traversal.webp?v=2.17.1) · [Todas as fotos do sistema](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/system-traversal.webp?v=2.17.1) · [Opções de visualização inicial](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-settings.webp?v=2.17) · [Ícones de ordenação](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/sort-choices.webp?v=2.17)
 
 <a name="browsing-settings"></a>
 
@@ -103,10 +103,10 @@ Em **Leitura e navegação**, escolha um modelo com o caminho e feche as ferrame
 
 ## 📦 Instalação e verificação
 
-Requer Android 8.0 ou posterior. Baixe o APK e o arquivo `.sha256` correspondente na mesma página. Confira a soma SHA-256 antes de instalar. A versão estável 2.17 mantém o certificado de assinatura para atualizar uma versão estável anterior. As versões de teste e estável podem coexistir e guardam configurações e histórico próprios. [Novidades 2.17 (chinês e inglês)](docs/release-2.17.md)
+Requer Android 8.0 ou posterior. Baixe o APK e o arquivo `.sha256` correspondente na mesma página. Confira a soma SHA-256 antes de instalar. A versão estável 2.17.1 mantém o certificado de assinatura para atualizar uma versão estável anterior. As versões de teste e estável podem coexistir e guardam configurações e histórico próprios. [Novidades 2.17.1 (chinês e inglês)](docs/release-2.17.1.md)
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.17.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.17.1.apk
 ```
 
 ### 🛠️ Compilação a partir do código-fonte

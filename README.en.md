@@ -51,18 +51,18 @@ Use the plus button in Custom albums to add Earth Atlas and sort by name in asce
 ## 📱 Device preview <a name="device-screenshots"></a>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/library.webp?v=2.17"><img src="docs/media/l10n/en/library.webp?v=2.17" width="30%" alt="Custom albums screen"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/library.webp?v=2.17.1"><img src="docs/media/l10n/en/library.webp?v=2.17.1" width="30%" alt="Custom albums screen"></a>
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader.webp?v=2.17"><img src="docs/media/l10n/en/reader.webp?v=2.17" width="30%" alt="Immersive viewer showing 01 Lakes/Wetlands/Channels/11 Sundarbans.webp, photo 11 of 11"></a>
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/settings.webp?v=2.17"><img src="docs/media/l10n/en/settings.webp?v=2.17" width="30%" alt="Second-level file browser detail settings with list density and a live preview"></a>
 </p>
 
 <p align="center">Custom albums · Viewer · Settings</p>
 
-PicBranch 2.17 in light mode on a Redmi K80 Pro. Select a screenshot to open the full-size image (1440 × 3200). [Sample folder tree and image credits](docs/demo-album.md) · [Folder details screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/explorer-details.webp?v=2.17) · [Nested path screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/deep-path.webp?v=2.17) · [Viewing history switch](https://huahua-technophile.github.io/PicBranch/media/l10n/en/history-groups.webp?v=2.17) · [Text contrast options](https://huahua-technophile.github.io/PicBranch/media/l10n/en/text-effects.webp?v=2.17) · [Deletion progress on a device](https://huahua-technophile.github.io/PicBranch/media/l10n/en/delete-progress.webp?v=2.17)
+Screenshots captured in light mode on a Redmi K80 Pro. Select a screenshot to open the full-size image (1440 × 3200). [Sample folder tree and image credits](docs/demo-album.md) · [Folder details screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/explorer-details.webp?v=2.17) · [Nested path screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/deep-path.webp?v=2.17) · [Viewing history switch](https://huahua-technophile.github.io/PicBranch/media/l10n/en/history-groups.webp?v=2.17) · [Text contrast options](https://huahua-technophile.github.io/PicBranch/media/l10n/en/text-effects.webp?v=2.17) · [Deletion progress on a device](https://huahua-technophile.github.io/PicBranch/media/l10n/en/delete-progress.webp?v=2.17)
 
 [Theme and accent colors](https://huahua-technophile.github.io/PicBranch/media/l10n/en/appearance-choices.webp?v=2.17) · [Interface and performance](https://huahua-technophile.github.io/PicBranch/media/l10n/en/interface-choices.webp?v=2.17) · [Language choices](https://huahua-technophile.github.io/PicBranch/media/l10n/en/language.webp?v=2.17)
 
-System and custom albums open in All Photos. Use the folder icon in the toolbar to return to Albums. [All photos in custom albums](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-traversal.webp?v=2.17) · [All photos in system albums](https://huahua-technophile.github.io/PicBranch/media/l10n/en/system-traversal.webp?v=2.17) · [First-level display options](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-settings.webp?v=2.17) · [Sort icons](https://huahua-technophile.github.io/PicBranch/media/l10n/en/sort-choices.webp?v=2.17)
+System and custom albums open with All Photos selected on the left of the top bar. Tap the folder icon on the right to browse by album. [All photos in custom albums](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-traversal.webp?v=2.17.1) · [All photos in system albums](https://huahua-technophile.github.io/PicBranch/media/l10n/en/system-traversal.webp?v=2.17.1) · [First-level display options](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-settings.webp?v=2.17) · [Sort icons](https://huahua-technophile.github.io/PicBranch/media/l10n/en/sort-choices.webp?v=2.17)
 
 ## 🎛️ Browsing and settings reference <a name="browsing-settings"></a>
 
@@ -113,7 +113,7 @@ Change the filter or sampling directly in Settings search. Slideshow timing, pat
 
 ## 📦 Install or build <a name="install-and-verify"></a>
 
-- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. On Windows, use `Get-FileHash -Algorithm SHA256 .\PicBranch-2.17.apk`. Stable 2.17 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.17 release notes](docs/release-2.17.md)
+- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. On Windows, use `Get-FileHash -Algorithm SHA256 .\PicBranch-2.17.1.apk`. Stable 2.17.1 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.17.1 release notes](docs/release-2.17.1.md)
 - **Build the current source.** Use JDK 17, Android SDK Platform 35, and Build Tools 35.0.0. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')` on Windows.
 
 <a name="try-the-development-build"></a>

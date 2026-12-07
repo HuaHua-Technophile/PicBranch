@@ -68,11 +68,11 @@ public final class MainActivity extends BranchActivity {
         sources = app.sources();
         frame=new LibraryFrame(this,getString(R.string.pb_app_name),this::swipeTab);
 
-        ImageButton byAlbum=iconButton(R.drawable.ic_home_folder,getString(R.string.pb_home_by_album),()->{});
-        byAlbum.setId(R.id.pb_home_scope_albums);
         ImageButton allPhotos=iconButton(R.drawable.ic_explorer_traversal,getString(R.string.pb_home_all_photos),()->{});
         allPhotos.setId(R.id.pb_home_scope_all_photos);
-        scopeModes=new SegmentedChoice(this,mode->shelf.traversal(mode==1),byAlbum,allPhotos);
+        ImageButton byAlbum=iconButton(R.drawable.ic_home_folder,getString(R.string.pb_home_by_album),()->{});
+        byAlbum.setId(R.id.pb_home_scope_albums);
+        scopeModes=new SegmentedChoice(this,mode->shelf.traversal(mode==0),allPhotos,byAlbum);
         frame.header.addView(scopeModes,iconLayout(2));
 
         ImageButton albumMode=iconButton(R.drawable.ic_home_grid,getString(R.string.pb_home_thumbnails),()->{});
@@ -503,7 +503,7 @@ public final class MainActivity extends BranchActivity {
     }
 
     void showHomeScope(boolean traversal){
-        scopeModes.select(traversal?1:0,scopeModes.isShown());
+        scopeModes.select(traversal?0:1,scopeModes.isShown());
         String label=getString(traversal?R.string.pb_settings_details:R.string.pb_home_album_list);
         albumModes.option(1).setContentDescription(label);
         albumModes.option(1).setTooltipText(label);

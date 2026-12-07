@@ -17,7 +17,7 @@
   "workflow_title": "Keep your photos organized your way",
   "workflow_intro": "Leave your travel photos in their original folders. Open one folder at a time to find a shot, or start from the album root to browse the whole trip.",
   "albums_title": "Open an album",
-  "albums_body": "Browse Android’s system albums once you grant access. Use Custom albums to add a local folder or an SMB 2/3 share. System and custom albums open in All Photos. Use the folder icon in the toolbar to return to Albums.",
+  "albums_body": "Browse Android’s system albums once you grant access. Use Custom albums to add a local folder or an SMB 2/3 share. System and custom albums open with All Photos selected on the left of the top bar. Tap the folder icon on the right to browse by album.",
   "folders_title": "Browse a folder or include its subfolders",
   "folders_body": "In custom albums, both Thumbnail and Details views show photo previews for subfolders. Use the separate Folders / Recursive and Thumbnails / Details groups in the toolbar and tap the parent in the path to go back one level.",
   "resume_title": "Pick up where you left off",
@@ -29,7 +29,7 @@
   "demo_result": "4 top-level folders, 3 nested folders, 11 photos",
   "traversal_title": "One album, three ways to browse",
   "traversal_intro": "Tap the stacked-photo icon at the Earth Atlas root to see the entire album. To browse the lakes branch, open 01 Lakes and tap the same icon.",
-  "capture_info": "Captured on Redmi K80 Pro · PicBranch {version} · Open any screenshot at full size",
+  "capture_info": "Captured on Redmi K80 Pro · Open any screenshot at full size",
   "screens_title": "Albums, viewer, and settings",
   "screens_intro": "Open a photo from a custom album. Choose which fields to show and how to order them separately for thumbnails and the details list.",
   "figures": {

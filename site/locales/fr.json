@@ -17,7 +17,7 @@
   "workflow_title": "Gardez vos photos dans leurs dossiers",
   "workflow_intro": "Laissez vos photos de voyage dans leurs dossiers d’origine. Ouvrez-les un à un pour retrouver une photo ou partez du dossier principal pour revoir tout le voyage.",
   "albums_title": "Ouvrez un album",
-  "albums_body": "Accédez aux albums système d’Android après avoir accordé l’autorisation. Dans Albums personnalisés, ajoutez un dossier local ou un partage SMB 2/3. Les albums système et personnalisés ouvrent Toutes les photos. Touchez le dossier dans la barre pour revenir aux albums.",
+  "albums_body": "Accédez aux albums système d’Android après avoir accordé l’autorisation. Dans Albums personnalisés, ajoutez un dossier local ou un partage SMB 2/3. Dans les albums système et personnalisés, le mode « Toutes les photos » est sélectionné par défaut à gauche de la barre supérieure. Touchez l’icône de dossier à droite pour parcourir les albums.",
   "folders_title": "Parcourez un dossier ou incluez ses sous-dossiers",
   "folders_body": "Dans les albums personnalisés, les modes Miniatures et Détails affichent un aperçu des photos de chaque sous-dossier. Les deux groupes de la barre d’outils règlent séparément le parcours et l’affichage. Touchez le dossier parent dans le chemin pour remonter d’un niveau.",
   "resume_title": "Reprenez où vous vous étiez arrêté",
@@ -29,7 +29,7 @@
   "demo_result": "4 dossiers à la racine, 3 sous-dossiers et 11 photos",
   "traversal_title": "Un album, trois façons de le parcourir",
   "traversal_intro": "Touchez l’icône des photos superposées à la racine d’Earth Atlas pour voir tout l’album. Pour parcourir les lacs, ouvrez 01 Lakes et touchez la même icône.",
-  "capture_info": "Captures sur Redmi K80 Pro · PicBranch {version} · Ouvrez une capture pour l’afficher en taille réelle",
+  "capture_info": "Captures sur Redmi K80 Pro · Ouvrez une capture pour l’afficher en taille réelle",
   "screens_title": "Albums, visionneuse et paramètres",
   "screens_intro": "Ouvrez une photo depuis un album personnalisé. Choisissez séparément les champs et leur ordre pour les vignettes et la liste détaillée.",
   "figures": {

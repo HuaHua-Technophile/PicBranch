@@ -17,7 +17,7 @@
   "workflow_title": "Tus fotos, en sus carpetas de siempre",
   "workflow_intro": "Deja las fotos de un viaje en sus carpetas originales. Abre cada carpeta por separado para buscar una foto o explora el álbum completo desde su carpeta principal.",
   "albums_title": "Abre un álbum",
-  "albums_body": "Consulta los álbumes del sistema de Android después de autorizar el acceso. En Álbumes personalizados puedes añadir una carpeta local o un recurso compartido por SMB 2/3. Los álbumes del sistema y los personalizados abren en Todas las fotos. Toca la carpeta de la barra para volver a Álbumes.",
+  "albums_body": "Consulta los álbumes del sistema de Android después de autorizar el acceso. En Álbumes personalizados puedes añadir una carpeta local o un recurso compartido por SMB 2/3. Los álbumes del sistema y los personalizados abren con el modo «Todas las fotos» seleccionado a la izquierda de la barra superior. Toca el icono de carpeta de la derecha para ver los álbumes.",
   "folders_title": "Explora una carpeta o incluye sus subcarpetas",
   "folders_body": "En los álbumes personalizados, las vistas Miniaturas y Detalles muestran vistas previas de fotos para las subcarpetas. Usa los grupos Carpetas / Recorrido y Miniaturas / Detalles de la barra superior y toca la carpeta superior de la ruta para volver un nivel.",
   "resume_title": "Continúa donde lo dejaste",
@@ -29,7 +29,7 @@
   "demo_result": "4 carpetas principales, 3 subcarpetas y 11 fotos",
   "traversal_title": "Un álbum, tres formas de explorarlo",
   "traversal_intro": "Pulsa el icono de fotos superpuestas en la raíz de Earth Atlas para ver todo el álbum. Para explorar la rama de los lagos, abre 01 Lakes y pulsa el mismo icono.",
-  "capture_info": "Capturas de un Redmi K80 Pro · PicBranch {version} · Pulsa una captura para verla a tamaño original",
+  "capture_info": "Capturas de un Redmi K80 Pro · Pulsa una captura para verla a tamaño original",
   "screens_title": "Álbumes, visor y ajustes",
   "screens_intro": "Abre una foto desde un álbum personalizado. Elige por separado los campos y su orden en la vista de miniaturas y en la lista detallada.",
   "figures": {

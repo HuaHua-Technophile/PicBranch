@@ -17,7 +17,7 @@
   "workflow_title": "Mantenha suas fotos nas pastas de sempre",
   "workflow_intro": "Deixe as fotos de uma viagem nas pastas originais. Abra uma pasta de cada vez para encontrar uma foto ou navegue pelo álbum inteiro a partir da pasta principal.",
   "albums_title": "Abra um álbum",
-  "albums_body": "Após permitir o acesso, navegue pelos álbuns do sistema Android. Em Álbuns personalizados, adicione uma pasta local ou um compartilhamento SMB 2/3. Os álbuns do sistema e personalizados abrem em Todas as fotos. Toque na pasta na barra para voltar aos álbuns.",
+  "albums_body": "Após permitir o acesso, navegue pelos álbuns do sistema Android. Em Álbuns personalizados, adicione uma pasta local ou um compartilhamento SMB 2/3. Os álbuns do sistema e os personalizados abrem com o modo «Todas as fotos» selecionado à esquerda da barra superior. Toque no ícone de pasta à direita para navegar por álbum.",
   "folders_title": "Explore uma pasta ou inclua as subpastas",
   "folders_body": "Nos álbuns personalizados, as visualizações Miniaturas e Detalhes mostram prévias de fotos das subpastas. Use os grupos Pastas / Percorrer e Miniaturas / Detalhes na barra superior e toque na pasta superior do caminho para voltar um nível.",
   "resume_title": "Continue de onde parou",
@@ -29,7 +29,7 @@
   "demo_result": "4 pastas principais, 3 subpastas e 11 fotos",
   "traversal_title": "Um álbum, três formas de navegar",
   "traversal_intro": "Toque no ícone de fotos sobrepostas na raiz do Earth Atlas para ver o álbum inteiro. Para navegar pelo ramo dos lagos, abra 01 Lakes e toque no mesmo ícone.",
-  "capture_info": "Capturas de um Redmi K80 Pro · PicBranch {version} · Abra qualquer captura em tamanho original",
+  "capture_info": "Capturas de um Redmi K80 Pro · Abra qualquer captura em tamanho original",
   "screens_title": "Álbuns, visualizador e configurações",
   "screens_intro": "Abra uma foto em um álbum personalizado. Escolha separadamente os campos e a ordem deles na visualização de miniaturas e na lista detalhada.",
   "figures": {
