@@ -27,10 +27,9 @@ final class LibraryFrame extends FrameLayout {
     private final UiSpacing spacing;
     private boolean searching;
     private boolean fullWidthContent;
-    private boolean preferMark;
+    private boolean albumPage;
     private int actionSlots;
     private int headerContentWidth;
-    private IntConsumer headerSlots;
 
     LibraryFrame(Activity host,String heading) {
         this(host,heading,null);
@@ -92,8 +91,8 @@ final class LibraryFrame extends FrameLayout {
         title(heading,slots,false);
     }
 
-    void title(String heading,int slots,boolean preferMark){
-        this.preferMark=preferMark;
+    void title(String heading,int slots,boolean albumPage){
+        this.albumPage=albumPage;
         title.setText(heading);
         actionSlots=slots;
         updateBrand();
@@ -104,7 +103,6 @@ final class LibraryFrame extends FrameLayout {
         updateBrand();
     }
 
-    void onHeaderSlots(IntConsumer listener){headerSlots=listener;}
     void contentFullWidth(boolean fullWidth){
         if(fullWidthContent==fullWidth)return;
         fullWidthContent=fullWidth;
@@ -114,7 +112,7 @@ final class LibraryFrame extends FrameLayout {
     private void updateBrand(){
         int available=headerContentWidth-dp(ChromeIconButton.TARGET_DP)*actionSlots;
         float captionWidth=title.getPaint().measureText(title.getText().toString())+space(3);
-        boolean showMark=!searching && (preferMark?available>=dp(MARK_DP):
+        boolean showMark=!searching && (albumPage?available>=dp(MARK_DP):
                 getResources().getConfiguration().screenWidthDp>=350 && available>=captionWidth+dp(MARK_DP)+space(8));
         boolean showTitle=!searching && available-(showMark?dp(MARK_DP)+space(8):0)>=captionWidth;
         title.setVisibility(searching?GONE:showTitle?VISIBLE:INVISIBLE);
@@ -146,7 +144,6 @@ final class LibraryFrame extends FrameLayout {
         int nextWidth=Math.max(0,Math.min(available,dp(720))-2*gutter-start-end);
         if(headerContentWidth!=nextWidth){
             headerContentWidth=nextWidth;
-            if(headerSlots!=null)headerSlots.accept(nextWidth/dp(ChromeIconButton.TARGET_DP));
             updateBrand();
         }
         super.onMeasure(widthSpec,heightSpec);
@@ -154,22 +151,23 @@ final class LibraryFrame extends FrameLayout {
 
     private record ActionRow(List<View> actions,int width,int height){}
 
-    /** A narrow window wraps complete actions. They stay in the same glass pane for tab motion. */
+    /** Fits native toolbar actions before wrapping complete groups at very narrow widths. */
     private final class AlbumHeader extends GlassPane {
         private final List<ActionRow> rows=new ArrayList<>(2);
+        private final int target=dp(ChromeIconButton.TARGET_DP);
+        private final int minimum=dp(33);
 
         AlbumHeader(Activity host){super(host,16);}
 
         @Override protected void onMeasure(int widthSpec,int heightSpec){
             rows.clear();
+            if(searching || MeasureSpec.getMode(widthSpec)==MeasureSpec.UNSPECIFIED){
+                super.onMeasure(widthSpec,heightSpec);
+                return;
+            }
             int width=MeasureSpec.getSize(widthSpec);
             int available=Math.max(0,width-getPaddingLeft()-getPaddingRight());
-            int required=0;
-            for(int i=0;i<getChildCount();i++){
-                View child=getChildAt(i);
-                if(isAction(child))required+=child.getLayoutParams().width;
-            }
-            if(searching || MeasureSpec.getMode(widthSpec)==MeasureSpec.UNSPECIFIED || required<=available){
+            if(fitActions(available)<=available){
                 super.onMeasure(widthSpec,heightSpec);
                 return;
             }
@@ -193,6 +191,44 @@ final class LibraryFrame extends FrameLayout {
             }
             rows.add(new ActionRow(actions,rowWidth,rowHeight));
             setMeasuredDimension(width,resolveSize(Math.max(getMinimumHeight(),height+rowHeight),heightSpec));
+        }
+
+        private int fitActions(int available){
+            int grouped=0,direct=0;
+            for(int i=0;i<getChildCount();i++){
+                View child=getChildAt(i);
+                if(!isAction(child))continue;
+                if(child instanceof SegmentedChoice group)grouped+=group.getChildCount();
+                else direct++;
+            }
+            int slots=grouped+direct;
+            int natural=slots*target;
+            int packed=albumPage && available<natural?Math.max(available,slots*minimum):natural;
+            // Give the independent actions their regular width until the groups reach their minimum.
+            int groupWidth=Math.max(grouped*minimum,packed-direct*target);
+            int directWidth=packed-groupWidth;
+            int usedGroups=0,usedDirect=0;
+            for(int i=0;i<getChildCount();i++){
+                View child=getChildAt(i);
+                if(!isAction(child))continue;
+                if(child instanceof SegmentedChoice group){
+                    int cells=group.getChildCount();
+                    int width=share(groupWidth,grouped,usedGroups,cells);
+                    child.getLayoutParams().width=width;
+                    for(int cell=0;cell<cells;cell++)
+                        if(group.option(cell) instanceof ChromeIconButton icon)icon.fitSlot(share(width,cells,cell,1));
+                    usedGroups+=cells;
+                }else{
+                    int width=share(directWidth,direct,usedDirect++,1);
+                    child.getLayoutParams().width=width;
+                    if(child instanceof ChromeIconButton icon)icon.fitSlot(width);
+                }
+            }
+            return packed;
+        }
+
+        private int share(int width,int slots,int start,int count){
+            return width*(start+count)/slots-width*start/slots;
         }
 
         @Override protected void onLayout(boolean changed,int left,int top,int right,int bottom){

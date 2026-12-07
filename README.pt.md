@@ -49,7 +49,7 @@ Adicione Earth Atlas pelo botão + em Álbuns personalizados e ordene por nome e
 ## 📱 Capturas de tela em português
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/library.webp?v=2.17.1"><img src="docs/media/l10n/pt/library.webp?v=2.17.1" width="30%" alt="Tela de álbuns personalizados"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/library.webp?v=2.18.1"><img src="docs/media/l10n/pt/library.webp?v=2.18.1" width="30%" alt="Tela de álbuns personalizados"></a>
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader.webp?v=2.17"><img src="docs/media/l10n/pt/reader.webp?v=2.17" width="30%" alt="Visualizador imersivo com o caminho 01 Lakes/Wetlands/Channels/11 Sundarbans.webp e a posição 11 de 11"></a>
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/settings.webp?v=2.18"><img src="docs/media/l10n/pt/settings.webp?v=2.18" width="30%" alt="Ajustes da vista detalhada do explorador, com densidade da lista e prévia"></a>
 </p>
@@ -60,7 +60,7 @@ Capturas de um Redmi K80 Pro com tema claro. Toque em uma captura para abrir o o
 
 [Tema e cores de destaque](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/appearance-choices.webp?v=2.17) · [Interface e desempenho](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/interface-choices.webp?v=2.17) · [Opções de idioma](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/language.webp?v=2.17)
 
-Os álbuns do sistema e os personalizados abrem com o modo «Todas as fotos» selecionado à esquerda da barra superior. Toque no ícone de pasta à direita para navegar por álbum. [Todas as fotos dos álbuns personalizados](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-traversal.webp?v=2.17.1) · [Todas as fotos do sistema](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/system-traversal.webp?v=2.17.1) · [Opções de visualização inicial](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-settings.webp?v=2.17) · [Ícones de ordenação](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/sort-choices.webp?v=2.18)
+Os álbuns do sistema e os personalizados abrem com o modo «Todas as fotos» selecionado à esquerda da barra superior. Toque no ícone de pasta à direita para navegar por álbum. As duas barras superiores dão acesso direto a «Ordenar álbuns» e «Configurações de exibição». [Todas as fotos dos álbuns personalizados](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-traversal.webp?v=2.18.1) · [Todas as fotos do sistema](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/system-traversal.webp?v=2.18.1) · [Opções de visualização inicial](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-settings.webp?v=2.17) · [Ícones de ordenação](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/sort-choices.webp?v=2.18)
 
 <a name="browsing-settings"></a>
 
@@ -103,10 +103,10 @@ Em **Leitura e navegação**, escolha um modelo com o caminho e feche as ferrame
 
 ## 📦 Instalação e verificação
 
-Requer Android 8.0 ou posterior. Baixe o APK e o arquivo `.sha256` correspondente na mesma página. Confira a soma SHA-256 antes de instalar. A versão estável 2.18 mantém o certificado de assinatura para atualizar uma versão estável anterior. As versões de teste e estável podem coexistir e guardam configurações e histórico próprios. [Novidades 2.18 (chinês e inglês)](docs/release-2.18.md)
+Requer Android 8.0 ou posterior. Baixe o APK e o arquivo `.sha256` correspondente na mesma página. Confira a soma SHA-256 antes de instalar. A versão estável 2.18.1 mantém o certificado de assinatura para atualizar uma versão estável anterior. As versões de teste e estável podem coexistir e guardam configurações e histórico próprios. [Novidades 2.18.1 (chinês e inglês)](docs/release-2.18.1.md)
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.18.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.18.1.apk
 ```
 
 ### 🛠️ Compilação a partir do código-fonte

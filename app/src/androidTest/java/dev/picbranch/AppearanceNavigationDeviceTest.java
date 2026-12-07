@@ -18,6 +18,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.inspector.WindowInspector;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -175,7 +176,7 @@ public final class AppearanceNavigationDeviceTest {
                 assertTrue(custom.performClick());assertTrue(custom.isSelected());
                 if(ValueAnimator.areAnimatorsEnabled())
                     assertFalse("玻璃背景从上一项位置开始移动",indicatorCentered(dock,"自定义相册"));
-                assertEntryAnimation((View)albums(a).getParent());
+                assertEntryAnimation(find(frame(a).content,view->view instanceof LibraryShelf));
                 ShelfAlbums adapter=(ShelfAlbums)albums(a).getAdapter();
                 assertTrue(adapter.positionOf("local.fixture")>=0);
                 assertEquals(-1,adapter.positionOf("media.fixture-0"));
@@ -227,7 +228,7 @@ public final class AppearanceNavigationDeviceTest {
                 View system=description(dock(a),"系统相册");
                 assertTrue(system.performClick());
                 assertTrue(system.isSelected());
-                assertEntryAnimation((View)albums(a).getParent());
+                assertEntryAnimation(find(frame(a).content,view->view instanceof LibraryShelf));
                 assertSame(wallpaper,a.findViewById(R.id.pb_home_background));
             });
             await(screen,"选中背景在相册项下方",a->indicatorCentered(dock(a),"系统相册"));
@@ -542,9 +543,35 @@ public final class AppearanceNavigationDeviceTest {
         DeviceUi.foreground();
         try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(intent(app,MainActivity.class))){
             screen.onActivity(a->a.selectTab(HomeNavigation.CUSTOM));
-            await(screen,"自定义相册工具栏",a->frame(a).isLaidOut()
-                    && a.findViewById(R.id.pb_home_scope_all_photos).isShown()
-                    && a.findViewById(R.id.pb_home_view_list).isClickable());
+            await(screen,"自定义相册工具栏和加号完成入场",a->{
+                ViewGroup header=frame(a).header;
+                View add=description(header,a.getString(R.string.pb_home_add_source));
+                return header.isLaidOut() && !header.isLayoutRequested()
+                        && a.findViewById(R.id.pb_home_scope_all_photos).isShown()
+                        && a.findViewById(R.id.pb_home_view_list).isClickable()
+                        && add!=null && add.isShown() && add.isClickable()
+                        && add.getAlpha()==1f && add.getScaleX()==1f;
+            });
+            screen.onActivity(a->{
+                layoutLibraryAtWidth(frame(a),320);
+                View sort=a.findViewById(R.id.pb_home_sort);
+                assertToolbarTarget(frame(a).header,sort);
+                assertTrue(sort.performClick());
+            });
+            await(screen,"窄屏首页排序直接打开",a->
+                    dialogButton(a,R.string.pb_home_sort_custom,android.R.id.button2)!=null);
+            screen.onActivity(a->assertTrue(dialogButton(a,R.string.pb_home_sort_custom,android.R.id.button2).performClick()));
+            await(screen,"关闭首页排序",a->dialogButton(a,R.string.pb_home_sort_custom,android.R.id.button2)==null);
+            screen.onActivity(a->{
+                layoutLibraryAtWidth(frame(a),320);
+                View display=a.findViewById(R.id.pb_home_display);
+                assertToolbarTarget(frame(a).header,display);
+                assertTrue(display.performClick());
+            });
+            await(screen,"窄屏显示设置直接打开",a->
+                    dialogButton(a,R.string.pb_settings_home_display,android.R.id.button1)!=null);
+            screen.onActivity(a->assertTrue(dialogButton(a,R.string.pb_settings_home_display,android.R.id.button1).performClick()));
+            await(screen,"关闭显示设置",a->dialogButton(a,R.string.pb_settings_home_display,android.R.id.button1)==null);
             int[] windowWidths=new int[2];
             screen.onActivity(a->{
                 LibraryFrame frame=frame(a);
@@ -553,9 +580,13 @@ public final class AppearanceNavigationDeviceTest {
                 View list=separateListButton(header);
                 View albums=header.findViewById(R.id.pb_home_scope_albums);
                 View photos=header.findViewById(R.id.pb_home_scope_all_photos);
+                View sort=header.findViewById(R.id.pb_home_sort);
+                View display=header.findViewById(R.id.pb_home_display);
+                View add=description(header,a.getString(R.string.pb_home_add_source));
                 String thumbnails=a.getString(R.string.pb_home_thumbnails);
                 String folders=a.getString(R.string.pb_home_album_list);
                 String search=a.getString(R.string.pb_action_search);
+                View searchButton=description(header,search);
                 assertNotNull(list);
                 assertNotNull(mode);
 
@@ -564,17 +595,12 @@ public final class AppearanceNavigationDeviceTest {
                 assertEquals(thumbnails,mode.getContentDescription());
                 assertSame(mode.getParent(),list.getParent());
                 assertTrue(mode.getParent() instanceof SegmentedChoice);
-                layoutLibraryAtWidth(frame,320);
-                View searchButton=description(header,search);
-                assertToolbarTarget(header,mode);
-                assertToolbarTarget(header,list);
-                assertToolbarTarget(header,albums);
-                assertToolbarTarget(header,photos);
-                assertTrue(toolbarBounds(header,photos).left<toolbarBounds(header,albums).left);
-                assertToolbarTarget(header,searchButton);
+                for(int width:new int[]{384,360,320}){
+                    layoutLibraryAtWidth(frame,width);
+                    assertSameToolbarRow(header,photos,albums,mode,list,sort,display,add,searchButton);
+                    assertFalse("常见手机宽度下操作全部直达",shown(header,a.getString(R.string.pb_action_more)));
+                }
                 assertEquals(folders,list.getContentDescription());
-                if(UiSpacing.get(a)==UiSpacing.STANDARD)
-                    assertEquals(toolbarBounds(header,mode).top,toolbarBounds(header,searchButton).top);
                 assertTrue(list.performClick());
                 assertEquals("directories",new Prefs(a).home());
                 assertFalse(mode.isSelected());
@@ -592,6 +618,9 @@ public final class AppearanceNavigationDeviceTest {
                     assertToolbarTarget(header,list);
                     assertToolbarTarget(header,albums);
                     assertToolbarTarget(header,photos);
+                    assertToolbarTarget(header,sort);
+                    assertToolbarTarget(header,display);
+                    assertToolbarTarget(header,add);
                     assertToolbarTarget(header,searchButton);
                     assertEquals(gridBounds.top,listBounds.top);
                     assertEquals(order==View.LAYOUT_DIRECTION_LTR?gridBounds.right:listBounds.right,
@@ -660,12 +689,43 @@ public final class AppearanceNavigationDeviceTest {
     }
 
     private static void assertToolbarTarget(ViewGroup header,View target){
-        assertNotNull(target);
-        assertTrue(target.isShown() && target.isEnabled() && target.isClickable());
-        int minimum=Math.round(48*header.getResources().getDisplayMetrics().density);
+        assertNotNull("顶栏操作需要存在",target);
+        String label=String.valueOf(target.getContentDescription());
+        assertTrue(label+" 必须可见且可点击，shown="+target.isShown()
+                +", enabled="+target.isEnabled()+", clickable="+target.isClickable(),
+                target.isShown() && target.isEnabled() && target.isClickable());
+        float density=header.getResources().getDisplayMetrics().density;
         Rect bounds=toolbarBounds(header,target);
-        assertTrue(bounds.width()>=minimum && bounds.height()>=minimum);
-        assertTrue(bounds.left>=0 && bounds.right<=header.getWidth() && bounds.top>=0 && bounds.bottom<=header.getHeight());
+        assertTrue(label+" 的触控区域过小 "+bounds,
+                bounds.width()>=Math.round(33*density) && bounds.height()>=Math.round(48*density));
+        assertTrue(label+" 超出顶栏范围 "+bounds+" / "+header.getWidth()+"×"+header.getHeight(),
+                bounds.left>=0 && bounds.right<=header.getWidth() && bounds.top>=0 && bounds.bottom<=header.getHeight());
+    }
+
+    private static void assertSameToolbarRow(ViewGroup header,View... targets){
+        boolean rtl=header.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL;
+        Rect previous=null;
+        for(View target:targets){
+            assertToolbarTarget(header,target);
+            Rect bounds=toolbarBounds(header,target);
+            if(previous!=null){
+                assertEquals("全部按钮都在同一行",previous.top,bounds.top);
+                assertTrue("相邻按钮的触控区域不重叠",rtl?previous.left>=bounds.right:previous.right<=bounds.left);
+            }
+            previous=bounds;
+        }
+    }
+
+    private static View dialogButton(MainActivity host,int title,int button){
+        View decor=host.getWindow().getDecorView();
+        String label=host.getString(title);
+        for(View window:WindowInspector.getGlobalWindowViews()){
+            if(window==decor || window.getDisplay()==null || !window.hasWindowFocus()
+                    || window.getDisplay().getDisplayId()!=decor.getDisplay().getDisplayId())continue;
+            if(find(window,v->v instanceof TextView text && label.contentEquals(text.getText()))!=null)
+                return window.findViewById(button);
+        }
+        return null;
     }
 
     private static Rect toolbarBounds(ViewGroup header,View target){

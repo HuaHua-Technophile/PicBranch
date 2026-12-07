@@ -18,7 +18,6 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -45,9 +44,7 @@ public final class MainActivity extends BranchActivity {
     private ExplorerDisplayOptions.Session appearanceFeedSession;
     private AlertDialog addDialog;
     private SegmentedChoice scopeModes,albumModes;
-    private ImageButton searchButton,albumSort,displayMode,addConnection,albumMore;
-    private PopupMenu albumOverflow;
-    private int availableHeaderSlots=Integer.MAX_VALUE;
+    private ImageButton searchButton;
     private TopSearch topSearch;
     private boolean searching;
     private boolean homeGrid;
@@ -73,6 +70,7 @@ public final class MainActivity extends BranchActivity {
         ImageButton byAlbum=iconButton(R.drawable.ic_home_folder,getString(R.string.pb_home_by_album),()->{});
         byAlbum.setId(R.id.pb_home_scope_albums);
         scopeModes=new SegmentedChoice(this,mode->shelf.traversal(mode==0),allPhotos,byAlbum);
+        scopeModes.singleRow();
         frame.header.addView(scopeModes,iconLayout(2));
 
         ImageButton albumMode=iconButton(R.drawable.ic_home_grid,getString(R.string.pb_home_thumbnails),()->{});
@@ -80,34 +78,33 @@ public final class MainActivity extends BranchActivity {
         ImageButton locationMode=iconButton(R.drawable.ic_home_list,getString(R.string.pb_home_album_list),()->{});
         locationMode.setId(R.id.pb_home_view_list);
         albumModes=new SegmentedChoice(this,mode->shelf.mode(mode==0?"albums":"directories"),albumMode,locationMode);
+        albumModes.singleRow();
         frame.header.addView(albumModes,iconLayout(2));
-        albumSort=iconButton(R.drawable.ic_home_sort,getString(R.string.pb_home_sort),()->shelf.showSort());
+        ImageButton albumSort=iconButton(R.drawable.ic_home_sort,getString(R.string.pb_home_sort),()->shelf.showSort());
+        albumSort.setId(R.id.pb_home_sort);
         styleIcon(albumSort,false,R.color.pb_text);
         frame.header.addView(albumSort,iconLayout());
-        displayMode=iconButton(R.drawable.ic_home_display,getString(R.string.pb_settings_display_action),this::showShelfOptions);
+        ImageButton displayMode=iconButton(R.drawable.ic_home_display,getString(R.string.pb_settings_display_action),this::showShelfOptions);
+        displayMode.setId(R.id.pb_home_display);
         styleIcon(displayMode,false,R.color.pb_text);
         frame.header.addView(displayMode,iconLayout());
-        addConnection=iconButton(R.drawable.ic_home_add,getString(R.string.pb_home_add_source),this::showAddConnections);
+        ImageButton addConnection=iconButton(R.drawable.ic_home_add,getString(R.string.pb_home_add_source),this::showAddConnections);
         styleIcon(addConnection,false,R.color.pb_accent);
         frame.header.addView(addConnection,iconLayout());
-        albumMore=iconButton(R.drawable.ic_explorer_more,getString(R.string.pb_action_more),this::showAlbumOverflow);
-        albumMore.setId(R.id.pb_home_toolbar_more);
-        frame.header.addView(albumMore,iconLayout());
 
         shelf=new LibraryShelf(this,io,state);frame.content.addView(shelf,-1,-1);
         history=new HistoryPane(this,io,state==null?null:state.getBundle("home.history"));frame.content.addView(history,-1,-1);
         View[] historyActions=history.headerActions();
         for(View action:historyActions)
             frame.header.addView(action,iconLayout(action instanceof SegmentedChoice group?group.getChildCount():1));
-        headerMotion=new HeaderActionMotion(frame.header,new View[]{scopeModes,albumModes,albumSort,displayMode,albumMore},
-                addConnection,historyActions,this::availableAlbumAction);
+        headerMotion=new HeaderActionMotion(frame.header,new View[]{scopeModes,albumModes,albumSort,displayMode},
+                addConnection,historyActions);
         searchButton=iconButton(R.drawable.ic_search,getString(R.string.pb_action_search),()->openSearch("",true));
         styleIcon(searchButton,false,R.color.pb_text);
         frame.header.addView(searchButton,iconLayout());
         topSearch=new TopSearch(this,this::filterPage,this::closeSearch);
         frame.header.addView(topSearch,new LinearLayout.LayoutParams(0,dp(48),1));
         topSearch.setVisibility(View.GONE);
-        frame.onHeaderSlots(this::headerSlotsChanged);
         settings=new SettingsPanel(this,state==null?null:state.getBundle("home.settings"),shelf::presentationChanged);
         frame.content.addView(settings,-1,-1);
         navigation=new HomeNavigation(this);frame.addDock(navigation);
@@ -146,7 +143,6 @@ public final class MainActivity extends BranchActivity {
     void selectTab(int value){
         if(activePage!=null && tab==value){navigation.reveal();return;}
         if(searching)closeSearch();
-        if(albumOverflow!=null)albumOverflow.dismiss();
         int previous=tab;
         boolean animate=activePage!=null && frame.isAttachedToWindow() && ValueAnimator.areAnimatorsEnabled();
         int direction=value>previous?1:-1;
@@ -181,7 +177,6 @@ public final class MainActivity extends BranchActivity {
         else super.onBackPressed();
     }
     private void openSearch(String input,boolean focus){
-        if(albumOverflow!=null)albumOverflow.dismiss();
         searching=true;
         headerMotion.searching(true);
         frame.searching(true);
@@ -297,7 +292,6 @@ public final class MainActivity extends BranchActivity {
     }
     @Override protected void onDestroy() {
         if(headerMotion!=null)headerMotion.cancel();
-        if(albumOverflow!=null)albumOverflow.dismiss();
         if(appearanceDialog!=null)appearanceDialog.dismiss();
         if (connectionDialog != null) connectionDialog.dismiss();
         if (addDialog != null) addDialog.dismiss();
@@ -509,34 +503,6 @@ public final class MainActivity extends BranchActivity {
         albumModes.option(1).setTooltipText(label);
     }
 
-    private void showAlbumOverflow(){
-        if(albumOverflow!=null)return;
-        var menu=new PopupMenu(this,albumMore,Gravity.END);
-        menu.getMenu().add(R.string.pb_home_sort).setOnMenuItemClickListener(item->{shelf.showSort();return true;});
-        menu.getMenu().add(R.string.pb_settings_display_action).setOnMenuItemClickListener(item->{showShelfOptions();return true;});
-        if(tab==HomeNavigation.CUSTOM && !availableAlbumAction(addConnection))
-            menu.getMenu().add(R.string.pb_home_add_source).setOnMenuItemClickListener(item->{showAddConnections();return true;});
-        albumOverflow=menu;
-        menu.setOnDismissListener(closed->albumOverflow=null);
-        menu.show();
-    }
-
-    private boolean availableAlbumAction(View action){
-        boolean compact=availableHeaderSlots<(tab==HomeNavigation.CUSTOM?8:7);
-        if(action==albumMore)return compact;
-        if(action==albumSort || action==displayMode)return !compact;
-        if(action==addConnection)return availableHeaderSlots>=7;
-        return true;
-    }
-
-    private void headerSlotsChanged(int slots){
-        if(availableHeaderSlots==slots)return;
-        availableHeaderSlots=slots;
-        if(albumOverflow!=null)albumOverflow.dismiss();
-        headerMotion.select(tab,1,false);
-        updateHeaderTitle();
-    }
-
     private void updateHeaderTitle(){
         String title=getString(tab==HomeNavigation.SETTINGS?R.string.pb_home_settings:
                 tab==HomeNavigation.HISTORY?R.string.pb_home_history:R.string.pb_app_name);
@@ -545,8 +511,8 @@ public final class MainActivity extends BranchActivity {
 
     private int headerActionSlots(){
         return switch(tab){
-            case HomeNavigation.SYSTEM -> availableAlbumAction(albumMore)?6:7;
-            case HomeNavigation.CUSTOM -> availableAlbumAction(albumMore)?6+(availableAlbumAction(addConnection)?1:0):8;
+            case HomeNavigation.SYSTEM -> 7;
+            case HomeNavigation.CUSTOM -> 8;
             case HomeNavigation.HISTORY -> 4;
             default -> 1;
         };

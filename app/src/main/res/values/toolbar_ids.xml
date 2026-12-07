@@ -4,7 +4,8 @@
     <item name="pb_home_scope_albums" type="id" />
     <item name="pb_home_scope_all_photos" type="id" />
     <item name="pb_home_view_list" type="id" />
-    <item name="pb_home_toolbar_more" type="id" />
+    <item name="pb_home_sort" type="id" />
+    <item name="pb_home_display" type="id" />
     <item name="pb_home_system_feed" type="id" />
     <item name="pb_home_custom_feed" type="id" />
     <item name="pb_explorer_toolbar_scroll" type="id" />

@@ -17,7 +17,7 @@
   "workflow_title": "Mantenha suas fotos nas pastas de sempre",
   "workflow_intro": "Deixe as fotos de uma viagem nas pastas originais. Abra uma pasta de cada vez para encontrar uma foto ou navegue pelo álbum inteiro a partir da pasta principal.",
   "albums_title": "Abra um álbum",
-  "albums_body": "Após permitir o acesso, navegue pelos álbuns do sistema Android. Em Álbuns personalizados, adicione uma pasta local ou um compartilhamento SMB 2/3. Os álbuns do sistema e os personalizados abrem com o modo «Todas as fotos» selecionado à esquerda da barra superior. Toque no ícone de pasta à direita para navegar por álbum.",
+  "albums_body": "Após permitir o acesso, navegue pelos álbuns do sistema Android. Em Álbuns personalizados, adicione uma pasta local ou um compartilhamento SMB 2/3. Os álbuns do sistema e os personalizados abrem com o modo «Todas as fotos» selecionado à esquerda da barra superior. Toque no ícone de pasta à direita para navegar por álbum. As duas barras superiores dão acesso direto a «Ordenar álbuns» e «Configurações de exibição».",
   "folders_title": "Explore uma pasta ou inclua as subpastas",
   "folders_body": "Nos álbuns personalizados, as visualizações Miniaturas e Detalhes mostram fotos das subpastas. Escolha entre um ícone pequeno de pasta ou um rótulo de texto com fundo translúcido. Em telas estreitas, a barra ocupa toda a largura disponível e começa na borda superior da área segura. As opções de visualização, a ordenação e a atualização ficam na primeira linha. O caminho e a contagem ocupam uma linha abaixo. Deslize caminhos longos na horizontal e toque em qualquer pasta acima para abri-la. A cor de destaque indica a pasta atual.",
   "resume_title": "Continue de onde parou",
