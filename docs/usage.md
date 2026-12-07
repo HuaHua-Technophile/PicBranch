@@ -70,11 +70,11 @@
 python -B design/reader/export.py
 ```
 
-2.18.1 的本地构建输出 `dist/PicBranch-2.18.1-debug.apk`。Windows 脚本将构建中间文件放入 `%TEMP%\PicBranchTools`。网页原型可独立导出为 `dist/PicBranch-2.1-prototype.html`，可离线使用。
+2.18.2 的本地构建输出 `dist/PicBranch-2.18.2-debug.apk`。Windows 脚本将构建中间文件放入 `%TEMP%\PicBranchTools`。网页原型可独立导出为 `dist/PicBranch-2.1-prototype.html`，可离线使用。
 
 ## 工程记录
 
-- [2.18.1 中英双语更新日志](release-2.18.1.md)
+- [2.18.2 中英双语更新日志](release-2.18.2.md)
 - [2.18 中英双语更新日志](release-2.18.md)
 - [2.17.1 中英双语更新日志](release-2.17.1.md)
 - [2.17 中英双语更新日志](release-2.17.md)

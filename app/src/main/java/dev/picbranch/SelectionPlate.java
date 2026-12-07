@@ -13,6 +13,8 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.InsetDrawable;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.PathInterpolator;
@@ -116,6 +118,11 @@ public final class SelectionPlate {
     }
 
     public void draw(Canvas canvas){draw(canvas,false);}
+
+    Drawable rippleBackground(){
+        return new InsetDrawable(Appearance.optionRipple(host.getContext(),radius,null),
+                horizontalInset,verticalInset,horizontalInset,verticalInset);
+    }
 
     void drawFocus(Canvas canvas,View option){
         outline(option,optionBounds);

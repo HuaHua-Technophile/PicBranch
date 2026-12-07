@@ -8,9 +8,12 @@ import android.app.Dialog;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.view.ContextThemeWrapper;
 import android.view.View;
@@ -118,6 +121,13 @@ public final class Appearance {
             return ColorUtils.blendARGB(paper,accent,p.light()?.14f:.19f);
         }
         return c.getColor(resource);
+    }
+
+    static RippleDrawable optionRipple(Context context,int cornerRadius,Drawable content){
+        GradientDrawable mask=new GradientDrawable();
+        mask.setColor(Color.WHITE);
+        mask.setCornerRadius(cornerRadius);
+        return new RippleDrawable(ColorStateList.valueOf(color(context,R.color.pb_ripple)),content,mask);
     }
 
     public static GradientDrawable wash(Context c) {

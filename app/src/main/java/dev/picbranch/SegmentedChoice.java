@@ -18,11 +18,17 @@ public final class SegmentedChoice extends ViewGroup {
     private final int[] preferredWidths;
     private final GradientDrawable track;
     private final SelectionPlate selectionPlate;
+    private final boolean touchRipple;
     private int columns=1,selected;
     private boolean singleRow;
 
     public SegmentedChoice(Context context,IntConsumer onChoice,View... options){
+        this(context,false,onChoice,options);
+    }
+
+    SegmentedChoice(Context context,boolean touchRipple,IntConsumer onChoice,View... options){
         super(context);
+        this.touchRipple=touchRipple;
         if(options.length<2)throw new IllegalArgumentException("A segmented choice needs at least two options");
         preferredWidths=new int[options.length];
         target=dp(context,ChromeIconButton.TARGET_DP);
@@ -37,7 +43,7 @@ public final class SegmentedChoice extends ViewGroup {
             int index=i;
             int start=option.getPaddingStart(),top=option.getPaddingTop();
             int end=option.getPaddingEnd(),bottom=option.getPaddingBottom();
-            option.setBackground(null);
+            option.setBackground(touchRipple?selectionPlate.rippleBackground():null);
             option.setPaddingRelative(start,top,end,bottom);
             option.setDefaultFocusHighlightEnabled(false);
             option.setFocusable(true);
@@ -151,7 +157,8 @@ public final class SegmentedChoice extends ViewGroup {
         track.setBounds(trackSide,trackInset,getWidth()-trackSide,getHeight()-trackInset);
         track.draw(canvas);
         View active=option(selected);
-        selectionPlate.draw(canvas,isEnabled() && active.isEnabled() && active.getVisibility()==VISIBLE && active.isPressed());
+        selectionPlate.draw(canvas,!touchRipple && isEnabled() && active.isEnabled()
+                && active.getVisibility()==VISIBLE && active.isPressed());
         for(int i=0;i<getChildCount();i++){
             View child=option(i);
             if(isEnabled() && child.isEnabled() && child.isFocused() && !isInTouchMode())

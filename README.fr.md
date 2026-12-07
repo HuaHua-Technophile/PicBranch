@@ -48,7 +48,7 @@ Ajoutez Earth Atlas avec le bouton + des Albums personnalisés, puis triez par n
 <p align="center">
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/library.webp?v=2.18.1"><img src="docs/media/l10n/fr/library.webp?v=2.18.1" width="30%" alt="Écran des albums personnalisés"></a>
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader.webp?v=2.17"><img src="docs/media/l10n/fr/reader.webp?v=2.17" width="30%" alt="Visionneuse immersive avec le chemin 01 Lakes/Wetlands/Channels/11 Sundarbans.webp et la position 11 sur 11"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/settings.webp?v=2.18"><img src="docs/media/l10n/fr/settings.webp?v=2.18" width="30%" alt="Réglages de la vue détaillée de l’explorateur, avec densité de liste et aperçu"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/settings.webp?v=2.18.2"><img src="docs/media/l10n/fr/settings.webp?v=2.18.2" width="30%" alt="Réglages de la vue détaillée de l’explorateur, avec densité de liste et aperçu"></a>
 </p>
 
 <p align="center">Albums personnalisés · Visionneuse · Paramètres</p>
@@ -57,7 +57,7 @@ Captures sur un Redmi K80 Pro en thème clair. Ouvrez une capture pour la voir �
 
 [Thème et couleurs d’accentuation](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/appearance-choices.webp?v=2.17) · [Interface et performances](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/interface-choices.webp?v=2.17) · [Choix de langue](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/language.webp?v=2.17)
 
-Dans les albums système et personnalisés, le mode « Toutes les photos » est sélectionné par défaut à gauche de la barre supérieure. Touchez l’icône de dossier à droite pour parcourir les albums. Les deux barres supérieures donnent directement accès à « Trier les albums » et « Paramètres d’affichage ». [Toutes les photos des albums personnalisés](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/home-traversal.webp?v=2.18.1) · [Toutes les photos du système](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/system-traversal.webp?v=2.18.1) · [Affichage de l’accueil](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/home-settings.webp?v=2.17) · [Icônes de tri](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/sort-choices.webp?v=2.18)
+Dans les albums système et personnalisés, le mode « Toutes les photos » est sélectionné par défaut à gauche de la barre supérieure. Touchez l’icône de dossier à droite pour parcourir les albums. Les deux barres supérieures donnent directement accès à « Trier les albums » et « Paramètres d’affichage ». [Toutes les photos des albums personnalisés](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/home-traversal.webp?v=2.18.1) · [Toutes les photos du système](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/system-traversal.webp?v=2.18.1) · [Affichage de l’accueil](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/home-settings.webp?v=2.18.2) · [Icônes de tri](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/sort-choices.webp?v=2.18)
 
 ## 🗂️ Albums et sources
 
@@ -95,10 +95,10 @@ Les réglages d’image affichent côte à côte la photo d’origine et l’eff
 Android 8.0 ou version ultérieure. Téléchargez l’APK et son fichier `.sha256`, comparez la somme de contrôle SHA‑256, puis installez l’application. La version stable se met à jour sur l’installation existante. La version de test conserve ses propres paramètres et son propre historique. La suppression d’une photo dans PicBranch efface le fichier d’origine à l’emplacement où il est stocké.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.18.1.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.18.2.apk
 ```
 
-[Voir la version stable 2.18.1](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.18.1) · [Notes de la version 2.18.1](docs/release-2.18.1.md)
+[Voir la version stable 2.18.2](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.18.2) · [Notes de la version 2.18.2](docs/release-2.18.2.md)
 
 ## 🧪 Versions et vérifications du projet
 

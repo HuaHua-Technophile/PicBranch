@@ -3,7 +3,6 @@ package dev.picbranch;
 import static dev.picbranch.AppLanguage.text;
 
 import android.content.Context;
-import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -14,7 +13,6 @@ import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
-import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.text.TextUtils;
 import android.util.TypedValue;
@@ -187,16 +185,14 @@ final class DisplayChoiceRow {
     }
 
     static RadioButton animatedChoice(Context context,boolean separateFocus){
-        GradientDrawable mask=new GradientDrawable();
-        mask.setColor(android.graphics.Color.WHITE);
-        mask.setCornerRadius(dp(context,10));
+        int corner=dp(context,10);
         StateListDrawable focus=new StateListDrawable();
         GradientDrawable ring=new GradientDrawable();
         ring.setColor(android.graphics.Color.TRANSPARENT);
-        ring.setCornerRadius(dp(context,10));
+        ring.setCornerRadius(corner);
         ring.setStroke(dp(context,separateFocus?2:1),Appearance.color(context,R.color.pb_secondary));
         focus.addState(new int[]{android.R.attr.state_focused},ring);
-        return choice(context,new RippleDrawable(ColorStateList.valueOf(Appearance.color(context,R.color.pb_ripple)),focus,mask));
+        return choice(context,Appearance.optionRipple(context,corner,focus));
     }
 
     private static RadioButton choice(Context context,Drawable background){

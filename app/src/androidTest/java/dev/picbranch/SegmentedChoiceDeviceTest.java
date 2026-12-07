@@ -14,6 +14,9 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.RectF;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
@@ -156,35 +159,40 @@ public final class SegmentedChoiceDeviceTest {
         });
     }
 
-    @Test public void displayModePlateFollowsTheTrackCornerAndClipsPressFeedback()throws Exception{
+    @Test public void displayModeUsesTheSettingsRippleWithinEachOptionContour()throws Exception{
         onUi(context->{
-            RadioButton grid=InlineChoice.segment(context,"Thumbnails"),details=InlineChoice.segment(context,"Details");
-            SegmentedChoice group=new SegmentedChoice(context,index->{},grid,details);
+            List<Boolean> choices=new ArrayList<>();
+            DisplayModePanel panel=new DisplayModePanel(context,true,choices::add);
+            var group=field(panel,"modes",SegmentedChoice.class);
             layout(group,dp(context,236));
             pixel(group,group.getWidth()/2,group.getHeight()/2);
 
-            var track=field(group,"track",android.graphics.drawable.GradientDrawable.class);
+            var track=field(group,"track",GradientDrawable.class);
             var plate=field(group,"selectionPlate",SelectionPlate.class);
             var bounds=field(plate,"bounds",RectF.class);
-            float gap=track.getCornerRadius()-field(plate,"radius",Integer.class);
+            int radius=field(plate,"radius",Integer.class);
+            float gap=track.getCornerRadius()-radius;
             assertEquals(gap,bounds.left-track.getBounds().left,0f);
             assertEquals(gap,bounds.top-track.getBounds().top,0f);
             assertEquals(gap,track.getBounds().bottom-bounds.bottom,0f);
-            assertNull(grid.getBackground());
-            assertNull(details.getBackground());
-
-            int middle=Math.round(bounds.centerY());
-            int outside=(int)bounds.left-1,inside=(int)bounds.left+dp(context,2);
-            int other=details.getLeft()+(int)bounds.left+dp(context,2);
-            int edgeBefore=pixel(group,outside,middle);
-            int fillBefore=pixel(group,inside,middle);
-            int unselectedBefore=pixel(group,other,middle);
-            grid.setPressed(true);
-            assertEquals(edgeBefore,pixel(group,outside,middle));
-            assertNotEquals(fillBefore,pixel(group,inside,middle));
-            grid.setPressed(false);
-            details.setPressed(true);
-            assertEquals(unselectedBefore,pixel(group,other,middle));
+            for(int i=0;i<group.getChildCount();i++){
+                View option=group.option(i);
+                var ripple=(RippleDrawable)((InsetDrawable)option.getBackground()).getDrawable();
+                assertEquals(radius,((GradientDrawable)ripple.findDrawableByLayerId(android.R.id.mask)).getCornerRadius(),0f);
+                assertEquals(bounds.left,ripple.getBounds().left,0f);
+                assertEquals(bounds.top,ripple.getBounds().top,0f);
+                assertEquals(option.getWidth()-bounds.left,ripple.getBounds().right,0f);
+                assertEquals(option.getHeight()-bounds.top,ripple.getBounds().bottom,0f);
+                option.setPressed(true);
+                assertTrue(java.util.Arrays.stream(ripple.getState()).anyMatch(state->state==android.R.attr.state_pressed));
+                assertEquals(0,group.selectedIndex());
+                assertTrue(choices.isEmpty());
+                option.setPressed(false);
+                assertFalse(java.util.Arrays.stream(ripple.getState()).anyMatch(state->state==android.R.attr.state_pressed));
+            }
+            assertTrue(group.option(1).performClick());
+            assertEquals(1,group.selectedIndex());
+            assertEquals(List.of(false),choices);
         });
     }
 

@@ -45,7 +45,7 @@ final class DisplayModePanel extends LinearLayout {
         var details=InlineChoice.segment(context,text(R.string.pb_settings_details));
         SettingsIcons.centeredAction(thumbnails,R.drawable.ic_home_grid);
         SettingsIcons.centeredAction(details,R.drawable.ic_home_list);
-        modes=new SegmentedChoice(context,i->onMode.accept(i==0),thumbnails,details);
+        modes=new SegmentedChoice(context,true,i->onMode.accept(i==0),thumbnails,details);
         modes.select(grid?0:1,false);
         choices.addView(modes,-1,-2);
         sample=new FrameLayout(context);
