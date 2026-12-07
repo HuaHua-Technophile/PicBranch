@@ -289,6 +289,7 @@ final class HistoryPane extends FrameLayout {
                 ViewCompat.setAccessibilityHeading(label,true);
             }else{
                 label.setBackground(GlassPane.panel(label,15));
+                CompactShadow.lift(label,15);
             }
             return new RecyclerView.ViewHolder(label){};
         }
@@ -322,6 +323,7 @@ final class HistoryPane extends FrameLayout {
             line.setFocusable(true);
             line.setBackground(new RippleDrawable(ColorStateList.valueOf(host.ink(R.color.pb_ripple)),
                     GlassPane.panel(line,15),null));
+            CompactShadow.lift(line,15);
             ListRowThumbnail thumbnail=new ListRowThumbnail(host,15);
             cover.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             thumbnail.addView(cover,-1,-1);

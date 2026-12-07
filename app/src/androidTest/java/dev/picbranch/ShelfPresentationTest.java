@@ -115,7 +115,7 @@ public final class ShelfPresentationTest {
                 assertSame(card.location,card.fields.getChildAt(2));
                 assertNull(card.fields.getBackground());
                 assertGridStyle(card,ThumbnailSpacing.STANDARD,16,12);
-                assertTrue(card.title.getShadowRadius()>0);
+                assertEquals("无封面的相册名称采用普通文字",0f,card.title.getShadowRadius(),0f);
                 assertEquals(card.itemView.getWidth(),card.itemView.getHeight());
                 assertTrue(card.itemView.performClick());
                 prefs.setHomeFieldOrder(List.of(Prefs.HomeField.LOCATION,Prefs.HomeField.NAME,Prefs.HomeField.COUNT));
@@ -211,6 +211,7 @@ public final class ShelfPresentationTest {
             lifecycle.onActivity(a->{
                 ShelfAlbums.AlbumHolder row=holder(list[0],0);
                 ThemeDeviceTest.assertPanelLightweight(row.itemView);
+                assertEquals(row.itemView.getResources().getDisplayMetrics().density,row.itemView.getElevation(),0f);
                 ListRowThumbnail thumbnail=(ListRowThumbnail)((ViewGroup)row.itemView).getChildAt(0);
                 assertSame(row.cover,thumbnail.getChildAt(0));
                 assertEquals(0,thumbnail.getLeft());
@@ -310,6 +311,7 @@ public final class ShelfPresentationTest {
         var layout=(RecyclerView.LayoutParams)card.itemView.getLayoutParams();
         View tile=card.itemView;
         float density=tile.getResources().getDisplayMetrics().density;
+        assertEquals(spacing==ThumbnailSpacing.NONE?0f:density,tile.getElevation(),0f);
         assertEquals(0,layout.getMarginStart()+layout.getMarginEnd());
         assertEquals(spacing.pixels(density),layout.topMargin+layout.bottomMargin);
         RecyclerView parent=(RecyclerView)tile.getParent();

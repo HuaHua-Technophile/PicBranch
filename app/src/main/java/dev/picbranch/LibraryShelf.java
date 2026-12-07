@@ -203,7 +203,7 @@ final class LibraryShelf extends LinearLayout {
         card.setMinimumWidth(dp(264));
         card.setPadding(space(24),space(22),space(24),space(22));
         card.setBackground(GlassPane.panel(card,24));
-        card.setElevation(dp(3));
+        CompactShadow.lift(card,24);
         ImageView icon=new ImageView(host);
         icon.setImageResource(R.drawable.ic_home_photos);
         icon.setImageTintList(ColorStateList.valueOf(Appearance.color(host,R.color.pb_accent)));

@@ -80,6 +80,8 @@
   "reader_title": "Une lecture à votre façon",
   "reader_intro": "Parcourez les photos à l’unité ou en défilement continu, horizontal ou vertical. Ouvrez Lecture et navigation pour régler la visionneuse.",
   "reader_tools_shot": "Visionneuse avec les outils affichés",
+  "empty_album_shot": "Capture d’un dossier vide",
+  "video_shadow_shot": "Capture de la lecture vidéo",
   "reader_layout_title": "Affichage et zoom",
   "reader_layout_body": "Choisissez le zoom par défaut, son point de départ, la couleur de fond et le mode de lecture.",
   "reader_controls_title": "Gestes et progression",

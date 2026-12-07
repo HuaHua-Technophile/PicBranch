@@ -80,6 +80,8 @@
   "reader_title": "Veja suas fotos do seu jeito",
   "reader_intro": "Passe uma foto por vez ou deslize continuamente na horizontal ou na vertical. Abra os ajustes de leitura e navegação para configurar o visualizador.",
   "reader_tools_shot": "Visualizador com as ferramentas abertas",
+  "empty_album_shot": "Captura de uma pasta vazia",
+  "video_shadow_shot": "Captura da reprodução de vídeo",
   "reader_layout_title": "Layout e zoom",
   "reader_layout_body": "Escolha o zoom inicial e sua posição, a cor de fundo e o layout de leitura.",
   "reader_controls_title": "Gestos e progresso",

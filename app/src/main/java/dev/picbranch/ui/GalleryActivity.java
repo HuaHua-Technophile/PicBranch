@@ -53,6 +53,7 @@ import dev.picbranch.App;
 import dev.picbranch.Appearance;
 import dev.picbranch.Catalog;
 import dev.picbranch.ChromeIconButton;
+import dev.picbranch.CompactShadow;
 import dev.picbranch.AlbumPresentation;
 import dev.picbranch.ListRowThumbnail;
 import dev.picbranch.core.BrowseOrder;
@@ -476,7 +477,7 @@ public final class GalleryActivity extends BranchActivity {
         topChrome.backdrop(scene);
         topChrome.setOrientation(LinearLayout.VERTICAL);
         topChrome.setClickable(true);
-        topChrome.setElevation(dp(3));
+        topChrome.setElevation(dp(2));
         header = new LinearLayout(this);
         header.setPadding(space(4),space(3),space(6),space(3));
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -590,6 +591,7 @@ public final class GalleryActivity extends BranchActivity {
         retryPhoto.setBackground(feedback(R.color.pb_on_accent,retryFill));
         imageFeedback=new ReaderImageFeedback(this,retryPhoto);
         imageFeedbackArea=new FrameLayout(this);
+        imageFeedbackArea.setClipChildren(false);
         imageFeedbackArea.setElevation(dp(4));
         imageFeedbackArea.addView(imageFeedback,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
         caption=glassLabel(12,R.color.pb_text);
@@ -597,6 +599,7 @@ public final class GalleryActivity extends BranchActivity {
         caption.setPadding(space(8),space(4),space(8),space(4));
         captionGlass=new GlassPane(this,9,GlassPane.Layer.FLOATING);
         captionGlass.backdrop(scene);
+        captionGlass.setElevation(dp(1));
         captionGlass.addView(caption,-2,-2);
         root.addView(captionGlass,new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.START));
         slideProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
@@ -608,6 +611,7 @@ public final class GalleryActivity extends BranchActivity {
         toolHandle.setContentDescription(text(R.string.pb_reader_show_tools));
         toolGlass=new GlassPane(this,13,GlassPane.Layer.FLOATING);
         toolGlass.backdrop(scene);
+        toolGlass.setElevation(dp(1));
         toolGlass.addView(toolHandle,-2,dp(48));
         FrameLayout.LayoutParams handleParams=new FrameLayout.LayoutParams(-2,-2,Gravity.END|Gravity.TOP);
         handleParams.setMargins(space(8),space(8),space(8),0);
@@ -616,9 +620,8 @@ public final class GalleryActivity extends BranchActivity {
         navigationShadow.setId(R.id.pb_reader_bottom_shadow);
         navigationShadow.setVisibility(View.GONE);
         navigationShadow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        navigationShadow.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{Color.TRANSPARENT,0x04000000,0x18000000}));
-        root.addView(navigationShadow,new FrameLayout.LayoutParams(-1,dp(8),Gravity.BOTTOM));
+        navigationShadow.setBackground(CompactShadow.edge(true));
+        root.addView(navigationShadow,new FrameLayout.LayoutParams(-1,dp(CompactShadow.EDGE_DP),Gravity.BOTTOM));
         navigation = new GlassPane(this,0);
         navigation.backdrop(scene);
         navigation.setOrientation(LinearLayout.VERTICAL);

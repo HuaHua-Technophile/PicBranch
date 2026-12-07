@@ -52,7 +52,7 @@ final class HomeNavigation extends GlassPane {
         prefs=new Prefs(host);
         spacing=UiSpacing.get(host);
         selectionInset=space(2);
-        setElevation(dp(6));
+        setElevation(dp(3));
         setGravity(Gravity.CENTER_VERTICAL);
         FrameLayout controls=new FrameLayout(host);
         addView(controls,-1,-2);

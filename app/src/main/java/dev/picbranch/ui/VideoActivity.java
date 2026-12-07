@@ -30,6 +30,7 @@ import dev.picbranch.App;
 import dev.picbranch.Appearance;
 import dev.picbranch.BranchActivity;
 import dev.picbranch.ChromeIconButton;
+import dev.picbranch.CompactShadow;
 import dev.picbranch.DialogChoice;
 import dev.picbranch.R;
 import dev.picbranch.UiSpacing;
@@ -109,6 +110,8 @@ public final class VideoActivity extends BranchActivity {
                 if(video!=null)video.player.setDisplay(null);
             }
         });
+        addBarShadow(stage,Gravity.TOP,false);
+        addBarShadow(stage,Gravity.BOTTOM,true);
         addFeedback(stage);
         root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
 
@@ -142,6 +145,13 @@ public final class VideoActivity extends BranchActivity {
         root.addView(controls,-1,-2);
         setContentView(root);
         showTime(position.resume());
+    }
+
+    private void addBarShadow(FrameLayout stage,int gravity,boolean above){
+        View shadow=new View(this);
+        shadow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        shadow.setBackground(CompactShadow.edge(above));
+        stage.addView(shadow,new FrameLayout.LayoutParams(-1,dp(CompactShadow.EDGE_DP),gravity));
     }
 
     private void addFeedback(FrameLayout stage){

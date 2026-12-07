@@ -63,7 +63,11 @@ public final class ReaderLoadDeviceTest {
             seed(index,1,data.length);
             try(ActivityScenario<GalleryActivity> screen=ActivityScenario.launch(intent())){
                 GalleryDeviceTest.waitFor(screen,a->control(a,AppLanguage.text(R.string.pb_reader_photo_loading))!=null);
-                screen.onActivity(a->assertTrue(control(a,AppLanguage.text(R.string.pb_reader_show_tools)).performClick()));
+                screen.onActivity(a->{
+                    View loading=control(a,AppLanguage.text(R.string.pb_reader_photo_loading));
+                    assertEquals(loading.getResources().getDisplayMetrics().density,loading.getElevation(),.01f);
+                    assertTrue(control(a,AppLanguage.text(R.string.pb_reader_show_tools)).performClick());
+                });
                 unblock.countDown();
                 GalleryDeviceTest.waitFor(screen,a->control(a,AppLanguage.text(R.string.pb_reader_retry_photo))!=null
                         && control(a,AppLanguage.text(R.string.pb_reader_hide_tools))!=null);
@@ -90,6 +94,7 @@ public final class ReaderLoadDeviceTest {
                 GalleryDeviceTest.waitFor(screen,a->control(a,AppLanguage.text(R.string.pb_reader_retry_photo))!=null);
                 screen.onActivity(a->{
                     View retry=control(a,AppLanguage.text(R.string.pb_reader_retry_photo));
+                    assertEquals(retry.getResources().getDisplayMetrics().density,retry.getElevation(),.01f);
                     android.graphics.Rect retryBounds=new android.graphics.Rect();
                     assertTrue(retry.getGlobalVisibleRect(retryBounds));
                     int height=a.getWindow().getDecorView().getHeight();

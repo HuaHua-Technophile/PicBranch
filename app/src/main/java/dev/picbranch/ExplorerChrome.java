@@ -77,7 +77,7 @@ final class ExplorerChrome extends LinearLayout {
 
         pane=new GlassPane(host,FloatingToolbar.RADIUS_DP);
         pane.setOrientation(VERTICAL);
-        pane.setElevation(dp(3));
+        pane.setElevation(dp(2));
         addView(pane,new LayoutParams(-1,-2));
 
         controls=new FrameLayout(host);

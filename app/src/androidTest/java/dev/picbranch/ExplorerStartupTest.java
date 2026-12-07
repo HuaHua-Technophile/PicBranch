@@ -99,6 +99,31 @@ public final class ExplorerStartupTest {
         }
     }
 
+    @Test public void emptyFolderKeepsItsShadowOnTheCenteredNote()throws Exception{
+        DeviceUi.foreground();
+        try(Fixture fixture=new Fixture()){
+            fixture.provider.releaseSubtree.countDown();
+            fixture.provider.releaseRemaining.countDown();
+            try(ActivityScenario<ExplorerActivity> screen=fixture.launch(PREVIEWS)){
+                await(screen,"空目录可以打开",a->row(a,EMPTY_FOLDER)!=null);
+                screen.onActivity(a->assertTrue(row(a,EMPTY_FOLDER).performClick()));
+                String message=AppLanguage.text(R.string.pb_explorer_empty_folder);
+                Predicate<View> isNote=view->view.isShown() && view instanceof TextView text
+                        && message.contentEquals(text.getText());
+                await(screen,"空目录提示已完成布局",a->{
+                    View note=find(a.getWindow().getDecorView(),isNote);
+                    return note!=null && note.getHeight()>0;
+                });
+                screen.onActivity(a->{
+                    View note=find(a.getWindow().getDecorView(),isNote);
+                    assertNotNull(note.getBackground());
+                    assertEquals(note.getResources().getDisplayMetrics().density,note.getElevation(),0f);
+                    assertTrue(note.getHeight()<((View)note.getParent()).getHeight());
+                });
+            }
+        }
+    }
+
     @Test public void coldFolderRowsGainTheirDescendantCoverBeforeScanningCompletes()throws Exception{
         DeviceUi.foreground();
         try(Fixture fixture=new Fixture()){

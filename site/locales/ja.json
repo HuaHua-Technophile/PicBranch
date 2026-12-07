@@ -80,6 +80,8 @@
   "reader_title": "自分に合った表示と操作",
   "reader_intro": "1枚ずつめくることも、横または縦に連続表示することもできます。閲覧とナビゲーションの設定でビューアーを調整できます。",
   "reader_tools_shot": "ツールバーを表示したビューアー",
+  "empty_album_shot": "空のフォルダーの実機画像",
+  "video_shadow_shot": "動画再生の実機画像",
   "reader_layout_title": "レイアウトとズーム",
   "reader_layout_body": "既定のズーム、背景色、ズームの開始位置、表示レイアウトを設定できます。",
   "reader_controls_title": "ジェスチャーと進捗",

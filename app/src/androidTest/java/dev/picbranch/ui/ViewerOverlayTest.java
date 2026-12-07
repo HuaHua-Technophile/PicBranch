@@ -35,6 +35,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.viewpager2.widget.ViewPager2;
 import dev.picbranch.App;
 import dev.picbranch.Catalog;
+import dev.picbranch.CompactShadow;
 import dev.picbranch.DeviceUi;
 import dev.picbranch.DisplayPrefsRule;
 import dev.picbranch.EffectText;
@@ -105,10 +106,16 @@ public final class ViewerOverlayTest {
     @Test public void singlePhotoBarsCastVisibleShadowsOntoThePhotoArea()throws Exception{
         try(ActivityScenario<GalleryActivity> screen=open(true,false)){
             ready(screen,false);
+            screen.onActivity(activity->{
+                View tool=containingGlass(visible(activity,AppLanguage.text(R.string.pb_reader_show_tools)));
+                float density=tool.getResources().getDisplayMetrics().density;
+                assertEquals(Math.round(density),tool.getElevation(),.01f);
+            });
             reveal(screen);
             View[] bars=new View[2];
             View[] shadow={null};
             Rect[] bands=new Rect[2];
+            Rect[] distantBand={null};
             screen.onActivity(activity->{
                 bars[0]=containingGlass(visible(activity,AppLanguage.text(R.string.pb_reader_hide_tools)));
                 bars[1]=containingGlass(visible(activity,AppLanguage.text(R.string.pb_reader_photo_progress)));
@@ -119,6 +126,7 @@ public final class ViewerOverlayTest {
                 viewport.setBackgroundColor(Color.WHITE);
                 ((GlassPane.Scene)viewport.getChildAt(0)).setVisibility(View.INVISIBLE);
                 float density=viewport.getResources().getDisplayMetrics().density;
+                assertEquals(Math.round(CompactShadow.EDGE_DP*density),shadow[0].getHeight());
                 int width=Math.round(density*16),near=Math.max(1,Math.round(density)),far=Math.round(4*density);
                 for(int i=0;i<bars.length;i++){
                     View bar=bars[i];
@@ -128,18 +136,26 @@ public final class ViewerOverlayTest {
                     int edge=i==0?at[1]+bar.getHeight():at[1];
                     bands[i]=new Rect(center-width,i==0?edge+near:edge-far,
                             center+width,i==0?edge+far:edge-near);
+                    if(i==1){
+                        int distance=shadow[0].getHeight();
+                        distantBand[0]=new Rect(center-width,edge-distance-far,
+                                center+width,edge-distance-near);
+                    }
                 }
             });
             double top=shadowContrast(screen,bars[0],bands[0]);
             double darker=shadowBrightness(screen,shadow[0],bands[1]);
+            double distant=shadowBrightness(screen,shadow[0],distantBand[0]);
             screen.onActivity(activity->shadow[0].setAlpha(0));
             double bottom=shadowBrightness(screen,shadow[0],bands[1])-darker;
+            double outside=shadowBrightness(screen,shadow[0],distantBand[0]);
             screen.onActivity(activity->shadow[0].setAlpha(1));
             String readings="Top contrast "+top+", bottom contrast "+bottom;
             var report=new android.os.Bundle();
             report.putString(android.app.Instrumentation.REPORT_KEY_STREAMRESULT,"\n"+readings+"\n");
             InstrumentationRegistry.getInstrumentation().sendStatus(0,report);
             assertTrue(readings,top>=.5 && bottom>=.5);
+            assertEquals("The bottom shadow stops before the distant part of the photo",distant,outside,.1);
             screen.onActivity(activity->assertTrue(visible(activity,AppLanguage.text(R.string.pb_reader_hide_tools)).performClick()));
             GalleryDeviceTest.waitFor(screen,activity->!shadow[0].isShown());
         }

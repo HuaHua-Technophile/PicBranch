@@ -184,7 +184,6 @@ public final class Appearance {
             }
         });
         window.setClipToOutline(true);
-        window.setElevation(5*density);
     }
 
     private static Rect displayDialogArea(Activity activity){

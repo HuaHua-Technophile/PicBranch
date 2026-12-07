@@ -14,6 +14,7 @@ import android.text.format.Formatter;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewOutlineProvider;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -221,6 +222,7 @@ public final class ExplorerActivity extends BranchActivity {
         notice.setOrientation(LinearLayout.VERTICAL);
         notice.setPadding(space(13),space(11),space(13),space(11));
         notice.setBackground(GlassPane.panel(notice,14));
+        CompactShadow.lift(notice,14);
         notice.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         noticeTitle=text(16,R.color.pb_text);
         noticeTitle.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
@@ -240,6 +242,7 @@ public final class ExplorerActivity extends BranchActivity {
         retry.setTextColor(ink(R.color.pb_accent));
         retry.setMinHeight(dp(48));
         retry.setBackground(new RippleDrawable(ColorStateList.valueOf(ink(R.color.pb_ripple)),GlassPane.panel(retry,14),null));
+        CompactShadow.lift(retry,14);
         retry.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         retry.setOnClickListener(v->{
             if(!readFailed || !active || loading)return;
@@ -251,8 +254,10 @@ public final class ExplorerActivity extends BranchActivity {
         retrySpace.setMargins(space(12),space(2),space(12),space(8));
         messages.addView(retry,retrySpace);
         empty=text(15,R.color.pb_secondary);empty.setGravity(Gravity.CENTER);empty.setSingleLine(false);
-        empty.setPadding(space(24),0,space(24),0);
-        messages.addView(empty,new LinearLayout.LayoutParams(-1,0,1));
+        empty.setPadding(space(24),space(8),space(24),space(8));
+        FrameLayout emptyArea=new FrameLayout(this);
+        emptyArea.addView(empty,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
+        messages.addView(emptyArea,new LinearLayout.LayoutParams(-1,0,1));
         files=new RecyclerView(this);
         files.setClipToPadding(false);files.setItemAnimator(null);
         layout=new GridLayoutManager(this,columns());files.setLayoutManager(layout);
@@ -770,7 +775,7 @@ public final class ExplorerActivity extends BranchActivity {
         deleteFeedback.setOrientation(LinearLayout.HORIZONTAL);
         deleteFeedback.setGravity(Gravity.CENTER_VERTICAL);
         deleteFeedback.setPaddingRelative(space(14),space(8),space(14),space(8));
-        deleteFeedback.setElevation(dp(4));
+        deleteFeedback.setElevation(dp(2));
         deleteFeedback.backdrop(scene);
         deleteFeedback.setVisibility(View.GONE);
         deleteProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleSmall);
@@ -945,12 +950,24 @@ public final class ExplorerActivity extends BranchActivity {
         noPictures.setVisibility(showNotice?View.VISIBLE:View.GONE);
         updateRetry();
         boolean incomplete=s!=null && !s.scanning && !s.complete;
+        emptyFolderSurface(n==0 && !showNotice && !readFailed && !filtering && !incomplete && !scanning && resolved);
         empty.setText(filtering?(resolved?AppLanguage.text(R.string.pb_explorer_no_results):AppLanguage.text(R.string.pb_explorer_searching))
                 :incomplete?message:scanning||!resolved?AppLanguage.text(R.string.pb_explorer_loading):AppLanguage.text(R.string.pb_explorer_empty_folder));
         empty.setVisibility(n==0 && !showNotice && !readFailed?View.VISIBLE:View.GONE);
         messages.setVisibility(n==0 || showNotice || readFailed?View.VISIBLE:View.GONE);
         files.setVisibility(n==0?View.GONE:View.VISIBLE);
         files.setContentDescription(listMode?AppLanguage.text(R.string.pb_explorer_list_description):AppLanguage.text(R.string.pb_explorer_grid_description));
+    }
+    private void emptyFolderSurface(boolean show){
+        if(show==(empty.getBackground()!=null))return;
+        if(show){
+            empty.setBackground(GlassPane.panel(empty,12));
+            CompactShadow.lift(empty,12);
+        }else{
+            empty.setBackground(null);
+            empty.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
+            empty.setElevation(0);
+        }
     }
     private void updateRetry(){
         retry.setVisibility(readFailed?View.VISIBLE:View.GONE);

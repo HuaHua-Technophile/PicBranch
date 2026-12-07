@@ -9,6 +9,7 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import dev.picbranch.Appearance;
+import dev.picbranch.CompactShadow;
 import dev.picbranch.GlassPane;
 import dev.picbranch.R;
 import dev.picbranch.UiSpacing;
@@ -29,6 +30,7 @@ final class ReaderImageFeedback extends FrameLayout {
     ReaderImageFeedback(Context context,Button retry){
         super(context);
         this.retry=retry;
+        setClipChildren(false);
         loading=new TextView(context);
         loading.setText(text(R.string.pb_reader_photo_loading));
         loading.setTextSize(14);
@@ -37,9 +39,11 @@ final class ReaderImageFeedback extends FrameLayout {
         int horizontal=UiSpacing.pxFor(context,16),vertical=UiSpacing.pxFor(context,8);
         loading.setPadding(horizontal,vertical,horizontal,vertical);
         loading.setBackground(GlassPane.surface(context,12,GlassPane.Layer.CONTROL));
+        CompactShadow.lift(loading,12);
         loading.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         revealLoading=()->{if(state==State.LOADING)show(loading);};
         retry.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        CompactShadow.lift(retry,10);
         addView(loading,new LayoutParams(-2,-2,Gravity.CENTER));
         addView(retry,new LayoutParams(-2,-2,Gravity.CENTER));
         show(null);

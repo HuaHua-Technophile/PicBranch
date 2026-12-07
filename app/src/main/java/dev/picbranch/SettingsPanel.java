@@ -244,6 +244,7 @@ final class SettingsPanel extends ScrollView {
         noMatches=label(host,text(R.string.pb_settings_no_matches),14,R.color.pb_secondary);
         noMatches.setPadding(space(12),space(8),space(12),space(8));
         noMatches.setBackground(GlassPane.panel(noMatches,12));
+        CompactShadow.lift(noMatches,12);
         noMatches.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         noMatches.setVisibility(GONE);
         body.addView(noMatches,MATCH,WRAP);
@@ -403,7 +404,7 @@ final class SettingsPanel extends ScrollView {
 
     private LinearLayout searchCard(boolean surface){
         LinearLayout block=column(host);
-        if(surface)block.setBackground(GlassPane.panel(block,12));
+        if(surface)cardSurface(block);
         LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(MATCH,WRAP);
         layout.bottomMargin=space(CARD_GAP_DP);
         searchResults.addView(block,layout);
@@ -972,7 +973,7 @@ final class SettingsPanel extends ScrollView {
     private LinearLayout inlineCard(int topInsetDp){
         LinearLayout card=column(host);
         card.setPadding(space(12),space(topInsetDp),space(12),space(INLINE_CARD_VERTICAL_INSET_DP));
-        card.setBackground(GlassPane.panel(card,12));
+        cardSurface(card);
         LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(MATCH,WRAP);
         layout.bottomMargin=space(CARD_GAP_DP);
         body.addView(card,layout);
@@ -1079,11 +1080,15 @@ final class SettingsPanel extends ScrollView {
         LinearLayout l=new LinearLayout(c); l.setOrientation(LinearLayout.VERTICAL); return l;
     }
     private void rowBackground(View v) {
-        v.setBackground(GlassPane.panel(v,12));
+        cardSurface(v);
         rowFeedback(host,v);
         LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(MATCH,WRAP);
         layout.bottomMargin=space(CARD_GAP_DP);
         v.setLayoutParams(layout);
+    }
+    private void cardSurface(View view){
+        view.setBackground(GlassPane.panel(view,12));
+        CompactShadow.lift(view,12);
     }
     private static void rowFeedback(Context c,View v) {
         TypedValue value=new TypedValue();

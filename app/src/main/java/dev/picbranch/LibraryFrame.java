@@ -66,7 +66,7 @@ final class LibraryFrame extends FrameLayout {
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setMinimumHeight(dp(48));
         header.setPadding(space(9),0,space(6),0);
-        header.setElevation(dp(3));
+        header.setElevation(dp(2));
         actions=new ActionStrip(host);
         header.addView(actions,-1,-2);
         mark=new ImageView(host);

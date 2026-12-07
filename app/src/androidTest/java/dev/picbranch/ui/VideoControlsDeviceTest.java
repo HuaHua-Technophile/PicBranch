@@ -4,8 +4,13 @@ import dev.picbranch.AppLanguage;
 import dev.picbranch.R;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Rect;
+import android.graphics.drawable.GradientDrawable;
 import android.os.SystemClock;
+import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ScrollView;
@@ -15,6 +20,7 @@ import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import dev.picbranch.ChromeIconButton;
+import dev.picbranch.CompactShadow;
 import dev.picbranch.DeviceUi;
 import dev.picbranch.core.Entry;
 import java.util.ArrayList;
@@ -40,6 +46,7 @@ public final class VideoControlsDeviceTest {
                 View back=matching(root,v->AppLanguage.text(R.string.pb_action_back).equals(v.getContentDescription())).get(0);
                 assertTrue(back instanceof ChromeIconButton);
                 assertTrue(((ChromeIconButton)back).getDrawable().isAutoMirrored());
+                assertBarShadows(root);
 
                 View status=matching(root,v->hasText(v,AppLanguage.text(R.string.pb_reader_video_failed))).get(0);
                 List<View> retries=matching(root,v->hasText(v,AppLanguage.text(R.string.pb_action_retry)));
@@ -60,6 +67,36 @@ public final class VideoControlsDeviceTest {
             });
             awaitError(screen);
         }
+    }
+
+    private static void assertBarShadows(View root){
+        ViewGroup stage=(ViewGroup)matching(root,SurfaceView.class::isInstance).get(0).getParent();
+        List<View> shadows=matching(stage,v->v.getParent()==stage && v.getBackground() instanceof GradientDrawable);
+        assertEquals(2,shadows.size());
+        int height=Math.round(CompactShadow.EDGE_DP*stage.getResources().getDisplayMetrics().density);
+        View top=shadows.get(0),bottom=shadows.get(1);
+        assertEquals(0,top.getTop());
+        assertEquals(stage.getHeight(),bottom.getBottom());
+        assertEquals(height,top.getHeight());
+        assertEquals(height,bottom.getHeight());
+        assertShadowFacesVideo(top,false);
+        assertShadowFacesVideo(bottom,true);
+        for(View shadow:shadows){
+            assertFalse(shadow.isClickable());
+            assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO,shadow.getImportantForAccessibility());
+        }
+    }
+
+    private static void assertShadowFacesVideo(View shadow,boolean above){
+        Bitmap probe=Bitmap.createBitmap(2,12,Bitmap.Config.ARGB_8888);
+        try{
+            var shade=shadow.getBackground().getConstantState().newDrawable().mutate();
+            shade.setBounds(0,0,2,12);
+            shade.draw(new Canvas(probe));
+            int outer=Color.alpha(probe.getPixel(0,above?0:11));
+            int inner=Color.alpha(probe.getPixel(0,above?11:0));
+            assertTrue("The edge next to the bar carries the shadow",inner>outer);
+        }finally{probe.recycle();}
     }
 
     private static void awaitError(ActivityScenario<VideoActivity> screen){

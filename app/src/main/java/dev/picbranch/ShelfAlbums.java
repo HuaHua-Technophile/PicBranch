@@ -12,6 +12,7 @@ import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -238,12 +239,27 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         LabelHolder(View row,TextView label){super(row);this.label=label;}
     }
     private final class Tile extends FrameLayout {
+        private final Drawable contactShade=CompactShadow.edge(true);
         private ThumbnailRatio ratio=ThumbnailRatio.SQUARE;
+        private boolean contactShadow;
         Tile(){super(host);}
         void ratio(ThumbnailRatio value){
             if(ratio==value)return;
             ratio=value;
             requestLayout();
+        }
+        void contactShadow(boolean enabled){
+            if(contactShadow==enabled)return;
+            contactShadow=enabled;
+            invalidate();
+        }
+        @Override protected void dispatchDraw(Canvas canvas){
+            super.dispatchDraw(canvas);
+            if(contactShadow && getHeight()>0){
+                // A one-pixel edge keeps the no-spacing grid from casting onto its neighbours.
+                contactShade.setBounds(0,getHeight()-1,getWidth(),getHeight());
+                contactShade.draw(canvas);
+            }
         }
         @Override protected void onMeasure(int width,int height){
             int tileHeight=MeasureSpec.getMode(height)==MeasureSpec.EXACTLY
@@ -324,6 +340,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             card.setBackground(new RippleDrawable(ColorStateList.valueOf(color(R.color.pb_ripple)),
                     tiled?surface:GlassPane.panel(card,16),coverMask));
             card.setClipToOutline(true);
+            if(!tiled)CompactShadow.lift(card,16);
 
             int ink=tiled?Color.WHITE:color(R.color.pb_text);
             int secondary=tiled?Color.WHITE:color(R.color.pb_secondary);
@@ -455,10 +472,17 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             itemView.setLayoutParams(cell);
             boolean narrow=tiled && columns>=3;
             if(tiled){
-                int radius=dp(spacing==ThumbnailSpacing.STANDARD?16:spacing.cornerDp);
+                int radiusDp=spacing==ThumbnailSpacing.STANDARD?16:spacing.cornerDp;
+                int radius=dp(radiusDp);
                 surface.setCornerRadius(radius);
                 coverMask.setCornerRadius(radius);
-                itemView.invalidateOutline();
+                boolean flush=spacing==ThumbnailSpacing.NONE;
+                ((Tile)itemView).contactShadow(flush);
+                if(flush){
+                    itemView.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
+                    itemView.setElevation(0);
+                    itemView.invalidateOutline();
+                }else CompactShadow.lift(itemView,radiusDp);
                 fields.setPaddingRelative(space(narrow?6:11),space(narrow?3:7),space(narrow?6:11),space(narrow?4:9));
             }else{
                 int inset=space(density.insetDp);
@@ -526,6 +550,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             label.setPadding(space(12),space(11),space(12),space(11));
             label.setBackground(new RippleDrawable(ColorStateList.valueOf(color(R.color.pb_ripple)),
                     GlassPane.panel(label,13),null));
+            CompactShadow.lift(label,13);
             RecyclerView.LayoutParams params=new RecyclerView.LayoutParams(-1,-2);
             params.setMargins(space(3),0,space(3),space(5));
             label.setLayoutParams(params);
