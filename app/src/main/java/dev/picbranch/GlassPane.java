@@ -233,7 +233,7 @@ public class GlassPane extends LinearLayout {
         }
         private void scrolled(){
             sceneRevision++;
-            invalidatePanels();
+            if(artwork.getDrawable()!=null)invalidatePanels();
             invalidateChrome();
         }
         private void invalidateChrome(){

@@ -495,20 +495,25 @@ public final class Index extends SQLiteOpenHelper {
     private static String homeFeed(List<HomeImport> imports,String pattern){
         // Quoted values keep even very large source sets within SQLite's bind variable limit.
         var grants=new StringJoiner(",","WITH grants(source,area,prefix,label) AS (VALUES ","), ");
-        for(HomeImport grant:imports)grants.add("("+DatabaseUtils.sqlEscapeString(grant.key())+","+
-                DatabaseUtils.sqlEscapeString(grant.area())+","+DatabaseUtils.sqlEscapeString(grant.prefix())+","+
-                DatabaseUtils.sqlEscapeString(grant.label())+")");
+        Set<String> areas=new HashSet<>();
+        boolean canOverlap=false;
+        for(HomeImport grant:imports){
+            canOverlap|=!areas.add(grant.area());
+            grants.add("("+DatabaseUtils.sqlEscapeString(grant.key())+","+DatabaseUtils.sqlEscapeString(grant.area())+","+
+                    DatabaseUtils.sqlEscapeString(grant.prefix())+","+DatabaseUtils.sqlEscapeString(grant.label())+")");
+        }
         int search=pattern==null?0:1;
         // A SAF provider's document ID is scoped by its authority. For SMB, compare the exact
         // share-relative path (including case), since two case variants can be distinct files.
         String path="(g.prefix||i.id)";
+        String excludeAliases=canOverlap?" AND NOT EXISTS (SELECT 1 FROM grants h CROSS JOIN images j "
+                +"ON j.source=h.source AND j.id=substr("+path+",length(h.prefix)+1) "
+                +"WHERE h.area=g.area AND h.source<g.source AND substr("+path+",1,length(h.prefix))=h.prefix"
+                +photoVisibility("j.")+nameFilter("j.name",search)+")":"";
         return grants+"feed AS (SELECT i.source,g.label,g.area,"+path+" path,i.id,i.name,i.mime,i.bytes,i.modified,"
                 +" i.created,i.accessed,i.changed,i.slot,0 dir,"+photoTime("i.")+" taken,i.taken capture "
                 +"FROM grants g CROSS JOIN images i ON i.source=g.source WHERE 1"+photoVisibility("i.")
-                +nameFilter("i.name",search)+" AND NOT EXISTS (SELECT 1 FROM grants h CROSS JOIN images j "
-                +"ON j.source=h.source AND j.id=substr("+path+",length(h.prefix)+1) "
-                +"WHERE h.area=g.area AND h.source<g.source AND substr("+path+",1,length(h.prefix))=h.prefix"
-                +photoVisibility("j.")+nameFilter("j.name",search)+")) ";
+                +nameFilter("i.name",search)+excludeAliases+") ";
     }
     private List<Entry> browse(String key,String parent,Scope scope,BrowseOrder order,boolean desc,int offset,int limit){
         return browse(key,parent,scope,order,desc,offset,limit,ExtraFiles.NONE,null,null);

@@ -509,18 +509,24 @@ public final class MediaAlbumSource implements Source {
     }
 
     private int libraryPosition(String id,BrowseOrder sort,boolean desc,String pattern,CancellationSignal signal)throws IOException{
-        if(HomePhotoId.unpack(id)==null)return -1;
+        HomePhotoId photo=HomePhotoId.unpack(id);
+        if(photo==null)return -1;
+        long wanted;
+        try{wanted=ContentUris.parseId(Uri.parse(photo.id()));}
+        catch(NumberFormatException | UnsupportedOperationException malformed){return -1;}
+        if(wanted<0)return -1;
+        // Row IDs can recur on other volumes. Build and compare the full identity only on a match.
         try(Cursor c=query(photoColumns(),null,null,0,-1,order(sort,desc),pattern,signal)){
             while(c.moveToNext()){
                 if((c.getPosition()&63)==0)check(signal);
-                if(id.equals(entry(c).id))return c.getPosition();
+                if(c.getLong(0)==wanted && id.equals(entry(c).id))return c.getPosition();
             }
             return -1;
         }catch(IOException unsupported){
             if(sort!=BrowseOrder.TAKEN)throw unsupported;
             int[] found={-1};
             visitInCaptureOrder(desc,pattern,signal,(row,index)->{
-                if(!id.equals(entry(row).id))return true;
+                if(row.getLong(0)!=wanted || !id.equals(entry(row).id))return true;
                 found[0]=index;
                 return false;
             });

@@ -273,7 +273,7 @@ final class LibraryShelf extends LinearLayout {
             adapter.select(system);
             updateAccess();
             updateListVisibility();
-            presentationChanged();
+            syncToolbar();
             if(anchorKey[section]==null)layout.scrollToPositionWithOffset(0,0);
             else restoreAnchor();
         }
@@ -285,8 +285,7 @@ final class LibraryShelf extends LinearLayout {
         boolean showListStats=!grid && prefs.homeListUsesStats();
         boolean requestStats=showListStats && !listStats;
         listStats=showListStats;
-        host.showHomeScope(traversal());
-        host.showHomeMode(traversal()?prefs.homeFeedGrid(section==0):grid);
+        syncToolbar();
         photos.presentationChanged();
         adapter.configure(grid);
         int spans=grid?prefs.homeColumns():1;
@@ -295,6 +294,11 @@ final class LibraryShelf extends LinearLayout {
         updateInsets();
         restoreAnchor();
         if(requestStats && adapter.loaded())reload();
+    }
+    private void syncToolbar(){
+        boolean traverse=traversal();
+        host.showHomeScope(traverse);
+        host.showHomeMode(traverse?prefs.homeFeedGrid(section==0):"albums".equals(prefs.home()));
     }
     void showSort(){
         if(traversal()){photos.showSort();return;}

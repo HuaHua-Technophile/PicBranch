@@ -145,7 +145,7 @@ final class HomePhotoFeed extends FrameLayout {
         private PageWindow window;
         private CancellationSignal loading;
         private boolean active,again,posted,grid;
-        private int topInset,bottomInset;
+        private int topInset,bottomInset,scrollRevision;
         private String query="",anchoredQuery="";
         private Anchor browseAnchor=Anchor.START,searchAnchor=Anchor.START;
         private long revision=Long.MIN_VALUE;
@@ -173,6 +173,15 @@ final class HomePhotoFeed extends FrameLayout {
                 return stateNow==null?0:stateNow.generation;
             },!grid,false,this::open,null);
             list.setAdapter(adapter);
+            list.addOnScrollListener(new RecyclerView.OnScrollListener(){
+                @Override public void onScrollStateChanged(RecyclerView view,int state){
+                    if(state==RecyclerView.SCROLL_STATE_DRAGGING)scrollRevision++;
+                }
+                @Override public void onScrolled(RecyclerView view,int dx,int dy){
+                    // Layout can report (0,0) when a new window changes the visible range.
+                    if(dx!=0 || dy!=0)scrollRevision++;
+                }
+            });
             addView(list,-1,-1);
             message=new Button(host,null,android.R.attr.borderlessButtonStyle);
             message.setAllCaps(false);
@@ -280,6 +289,7 @@ final class HomePhotoFeed extends FrameLayout {
             loading=signal;
             String filter=query;
             Anchor anchor=currentAnchor();
+            int scroll=scrollRevision;
             boolean idle=list.getScrollState()==RecyclerView.SCROLL_STATE_IDLE;
             BrowseOrder order=presentation.order(key);
             boolean descending=presentation.descending(key);
@@ -298,7 +308,8 @@ final class HomePhotoFeed extends FrameLayout {
                     host.runOnUiThread(()->{
                         if(!active || loading!=signal)return;
                         boolean same=adapter.replace(total,first,page);
-                        if(total>0 && !same && idle && list.getScrollState()==RecyclerView.SCROLL_STATE_IDLE)
+                        if(total>0 && !same && idle && scroll==scrollRevision
+                                && list.getScrollState()==RecyclerView.SCROLL_STATE_IDLE)
                             layout.scrollToPositionWithOffset(restore,anchor.offset());
                         showMessage(false);
                         finishRead();

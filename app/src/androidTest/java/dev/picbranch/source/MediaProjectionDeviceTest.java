@@ -19,6 +19,7 @@ import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SdkSuppress;
 import dev.picbranch.core.BrowseOrder;
+import dev.picbranch.core.HomePhotoId;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.Test;
@@ -111,13 +112,43 @@ public class MediaProjectionDeviceTest {
         assertEquals(2,source.position(ordered.get(0).id,BrowseOrder.TAKEN,false));
     }
     @Test @SdkSuppress(minSdkVersion=29)
+    public void libraryAnchorUsesTheFullIdentityAcrossVolumesAndCaptureFallback() throws Exception {
+        Object[] other={7,"A.jpg","image/jpeg",3,1,9000,"7","Pictures/","abcd-1234"};
+        Object[] earlier={8,"B.jpg","image/jpeg",3,1,8000,"7","Pictures/","external_primary"};
+        Object[] target={7,"C.jpg","image/jpeg",3,1,7000,"7","Pictures/","external_primary"};
+        ContentResolver resolver=wrap(new Provider(){
+            @Override public Cursor query(Uri u,String[] fields,Bundle args,CancellationSignal cancel){
+                String order=args.getString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER);
+                if(order.contains("CASE"))throw new IllegalArgumentException("Only column orders allowed");
+                String selection=args.getString(ContentResolver.QUERY_ARG_SQL_SELECTION);
+                MatrixCursor rows=new MatrixCursor(fields);
+                if(!selection.contains("datetaken IS NULL")){
+                    rows.addRow(other);
+                    rows.addRow(earlier);
+                    rows.addRow(target);
+                }
+                return rows;
+            }
+        });
+        MediaAlbumSource source=MediaAlbumSource.library(resolver,List.of());
+        String uri="content://media/external_primary/images/media/7";
+        String album=MediaAlbumSource.key("external_primary","7","Pictures/");
+        String id=new HomePhotoId(album,uri).packed();
+        assertEquals(2,source.position(id,BrowseOrder.NAME,false));
+        assertEquals(2,source.position(id,BrowseOrder.TAKEN,true));
+        String moved=MediaAlbumSource.key("external_primary","7","DCIM/");
+        assertEquals(-1,source.position(new HomePhotoId(moved,uri).packed(),BrowseOrder.NAME,false));
+        assertEquals(-1,source.position(new HomePhotoId(album,"invalid:7").packed(),BrowseOrder.NAME,false));
+    }
+
+    @Test @SdkSuppress(minSdkVersion=29)
     public void lookupReadsOneIdUnderTheAlbumFilter() throws Exception {
         AtomicInteger calls=new AtomicInteger();
         ContentResolver resolver=wrap(new Provider(){
             @Override public Cursor query(Uri u,String[] fields,Bundle args,CancellationSignal cancel){
                 calls.incrementAndGet();
                 assertEquals("external_primary",u.getPathSegments().get(0));
-                assertTrue(args.getString(ContentResolver.QUERY_ARG_SQL_SELECTION).contains("relative_path=? AND _id=?"));
+                assertTrue(args.getString(ContentResolver.QUERY_ARG_SQL_SELECTION).contains("COALESCE(relative_path,'')=? AND _id=?"));
                 assertArrayEquals(new String[]{"7","Pictures/","42"},args.getStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS));
                 MatrixCursor c=new MatrixCursor(fields);
                 c.addRow(new Object[]{42,"cover.jpg","image/jpeg",3,70});
@@ -168,7 +199,7 @@ public class MediaProjectionDeviceTest {
                 boolean mixed=u.getLastPathSegment().equals("file");
                 String filter=args.getString(ContentResolver.QUERY_ARG_SQL_SELECTION);
                 String[] selection=args.getStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS);
-                assertTrue(filter.contains("bucket_id=? AND relative_path=?"));
+                assertTrue(filter.contains("COALESCE(bucket_id,'')=? AND COALESCE(relative_path,'')=?"));
                 assertEquals("42",selection[0]);
                 assertEquals("DCIM/Camera/",selection[1]);
                 assertEquals(mixed,filter.contains("video/%"));
@@ -235,7 +266,7 @@ public class MediaProjectionDeviceTest {
                     String sort=args.getString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER);
                     if(sort.contains("CASE"))throw new IllegalArgumentException("Only column orders allowed");
                     String filter=args.getString(ContentResolver.QUERY_ARG_SQL_SELECTION);
-                    assertTrue(filter.contains("bucket_id=? AND relative_path=?"));
+                    assertTrue(filter.contains("COALESCE(bucket_id,'')=? AND COALESCE(relative_path,'')=?"));
                     assertTrue(filter.contains("_display_name LIKE ? ESCAPE '\\'"));
                     String[] values=args.getStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS);
                     assertEquals("%plan\\_50\\%%",values[values.length-1]);

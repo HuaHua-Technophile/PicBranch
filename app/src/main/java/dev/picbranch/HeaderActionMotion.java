@@ -21,29 +21,30 @@ final class HeaderActionMotion {
     private static final int EXIT_MS=105;
     private static final float RESTING_SCALE=.84f;
     private static final PathInterpolator EASE=new PathInterpolator(.22f,.72f,.24f,1f);
+    private static final int SYSTEM=1<<HomeNavigation.SYSTEM;
+    private static final int CUSTOM=1<<HomeNavigation.CUSTOM;
+    private static final int HISTORY=1<<HomeNavigation.HISTORY;
+    private static final int ALL_PAGES=SYSTEM|CUSTOM|HISTORY|(1<<HomeNavigation.SETTINGS);
 
-    private record Pose(float left,float top,float alpha,float scale) {}
+    private record Pose(float x,float y,float width,float height,float alpha) {}
     private record Track(Action action,Pose from,Pose to,int delay,int duration,boolean enter) {}
 
     private static final class Action {
         final View view;
         final int slot;
-        final boolean history,customOnly;
+        final int pages;
         Pose pose;
         BitmapDrawable ghost;
         boolean target;
 
-        Action(View view,int slot,boolean history,boolean customOnly){
+        Action(View view,int slot,int pages){
             this.view=view;
             this.slot=slot;
-            this.history=history;
-            this.customOnly=customOnly;
+            this.pages=pages;
         }
 
         boolean visibleOn(int tab){
-            if(history)return tab==HomeNavigation.HISTORY;
-            if(customOnly)return tab==HomeNavigation.CUSTOM;
-            return tab==HomeNavigation.SYSTEM || tab==HomeNavigation.CUSTOM;
+            return (pages&(1<<tab))!=0;
         }
     }
 
@@ -53,18 +54,19 @@ final class HeaderActionMotion {
     private ViewTreeObserver.OnPreDrawListener preDraw;
     private int tab=HomeNavigation.SYSTEM;
     private boolean searching;
-    HeaderActionMotion(ViewGroup header,View[] albumActions,View add,View[] historyActions){
+    HeaderActionMotion(ViewGroup header,View[] albumActions,View add,View[] historyActions,View search){
         this.header=header;
         int slot=0;
-        for(View action:albumActions)slot=add(action,slot,false);
-        actions.add(new Action(add,slot,false,true));
+        for(View action:albumActions)slot=add(action,slot,SYSTEM|CUSTOM);
+        int searchSlot=add(add,slot,CUSTOM);
         slot=0;
-        for(View action:historyActions)slot=add(action,slot,true);
+        for(View action:historyActions)slot=add(action,slot,HISTORY);
+        add(search,Math.max(searchSlot,slot),ALL_PAGES);
     }
 
-    private int add(View action,int slot,boolean history){
-        actions.add(new Action(action,slot,history,false));
-        return slot+(action instanceof SegmentedChoice group?group.getChildCount():1);
+    private int add(View action,int slot,int pages){
+        actions.add(new Action(action,slot,pages));
+        return slot+FloatingToolbar.span(action);
     }
 
     void select(int next,int direction,boolean animate){
@@ -79,13 +81,10 @@ final class HeaderActionMotion {
         boolean movingShared=false,leaving=false;
         for(Action action:actions){
             View view=action.view;
-            if(!waitingForLayout && action.ghost==null){
-                action.pose=view.getVisibility()==View.VISIBLE && view.getAlpha()>.001f && view.getWidth()>0
-                        ?new Pose(view.getX(),view.getY(),view.getAlpha(),view.getScaleX()):null;
-            }
+            if(!waitingForLayout)action.pose=capture(action);
             action.target=action.visibleOn(tab);
             if(action.target){
-                movingShared|=action.pose!=null;
+                movingShared|=action.pose!=null && action.pose.alpha()>.001f && action.pages!=ALL_PAGES;
                 View interactive=view instanceof SegmentedChoice group?group.option(0):view;
                 boolean retained=view.getVisibility()==View.VISIBLE && interactive.isClickable();
                 removeGhost(action);
@@ -136,19 +135,21 @@ final class HeaderActionMotion {
 
     private void start(int direction,boolean replacing){
         List<Track> tracks=new ArrayList<>();
+        int shift=direction*dp(9);
         for(Action action:actions){
             Pose before=action.pose;
             View view=action.view;
             int stagger=action.slot*STAGGER_MS;
             if(action.target){
                 boolean enter=before==null;
-                Pose end=new Pose(view.getLeft(),view.getTop(),1,1);
-                Pose begin=enter?new Pose(end.left()+direction*dp(9),end.top(),0,RESTING_SCALE):before;
+                Pose end=new Pose(view.getLeft()+view.getWidth()/2f,view.getTop()+view.getHeight()/2f,
+                        view.getWidth(),view.getHeight(),1);
+                Pose begin=enter?offsetAndFade(end,shift):before;
                 int delay=stagger+(enter?(replacing?88:14):0);
-                tracks.add(new Track(action,begin,end,delay,TRANSITION_MS-delay,enter));
-                draw(action,begin);
+                if(!begin.equals(end))tracks.add(new Track(action,begin,end,delay,TRANSITION_MS-delay,enter));
+                draw(action,begin.x(),begin.y(),begin.width(),begin.height(),begin.alpha());
             }else if(action.ghost!=null){
-                Pose end=new Pose(before.left()-direction*dp(9),before.top(),0,RESTING_SCALE);
+                Pose end=offsetAndFade(before,-shift);
                 tracks.add(new Track(action,before,end,stagger,EXIT_MS,false));
             }
         }
@@ -165,10 +166,10 @@ final class HeaderActionMotion {
                 float step=Math.max(0,Math.min(1,(elapsed-track.delay())/track.duration()));
                 float eased=EASE.getInterpolation(step);
                 Pose from=track.from(),to=track.to();
-                float scale=mix(from.scale(),to.scale(),eased);
-                if(track.enter())scale+=(float)Math.sin(Math.PI*step)*step*.12f;
-                draw(track.action(),new Pose(mix(from.left(),to.left(),eased),mix(from.top(),to.top(),eased),
-                        mix(from.alpha(),to.alpha(),eased),scale));
+                float bounce=track.enter()?(float)Math.sin(Math.PI*step)*step*.12f:0;
+                draw(track.action(),mix(from.x(),to.x(),eased),mix(from.y(),to.y(),eased),
+                        mix(from.width(),to.width(),eased)+to.width()*bounce,
+                        mix(from.height(),to.height(),eased)+to.height()*bounce,mix(from.alpha(),to.alpha(),eased));
             }
         });
         next.addListener(new AnimatorListenerAdapter(){
@@ -194,36 +195,67 @@ final class HeaderActionMotion {
             view.setScaleY(1);
             view.setTranslationX(0);
             view.setTranslationY(0);
+            compensateGlyphs(view,1);
             setInteractive(view,visible);
         }
     }
 
-    private void draw(Action action,Pose pose){
-        action.pose=pose;
+    private static Pose capture(Action action){
+        if(action.ghost!=null){
+            var bounds=action.ghost.getBounds();
+            return new Pose(bounds.exactCenterX(),bounds.exactCenterY(),bounds.width(),bounds.height(),
+                    action.ghost.getAlpha()/255f);
+        }
+        View view=action.view;
+        if(view.getVisibility()!=View.VISIBLE || view.getWidth()==0 || view.getHeight()==0)return null;
+        float halfWidth=view.getWidth()/2f,halfHeight=view.getHeight()/2f;
+        return new Pose(view.getX()+halfWidth,view.getY()+halfHeight,
+                view.getWidth()*view.getScaleX(),view.getHeight()*view.getScaleY(),view.getAlpha());
+    }
+
+    private static Pose offsetAndFade(Pose pose,int shift){
+        return new Pose(pose.x()+shift,pose.y(),pose.width()*RESTING_SCALE,pose.height()*RESTING_SCALE,0);
+    }
+
+    private static void draw(Action action,float x,float y,float width,float height,float alpha){
         if(action.ghost!=null){
             BitmapDrawable ghost=action.ghost;
-            int width=ghost.getBitmap().getWidth(),height=ghost.getBitmap().getHeight();
-            float x=pose.left()+width*(1-pose.scale())/2,y=pose.top()+height*(1-pose.scale())/2;
-            ghost.setBounds(Math.round(x),Math.round(y),Math.round(x+width*pose.scale()),Math.round(y+height*pose.scale()));
-            ghost.setAlpha(Math.round(pose.alpha()*255));
+            ghost.setBounds(Math.round(x-width/2),Math.round(y-height/2),Math.round(x+width/2),Math.round(y+height/2));
+            ghost.setAlpha(Math.round(alpha*255));
         }else{
             View view=action.view;
-            view.setTranslationX(pose.left()-view.getLeft());
-            view.setTranslationY(pose.top()-view.getTop());
-            view.setScaleX(pose.scale());
-            view.setScaleY(pose.scale());
-            view.setAlpha(pose.alpha());
+            // Reproduce the old visual rectangle in the new slot before the first draw.
+            view.setTranslationX(x-view.getLeft()-view.getWidth()/2f);
+            view.setTranslationY(y-view.getTop()-view.getHeight()/2f);
+            float scaleX=view.getWidth()>0?width/view.getWidth():1;
+            float scaleY=view.getHeight()>0?height/view.getHeight():1;
+            view.setScaleX(scaleX);
+            view.setScaleY(scaleY);
+            view.setAlpha(alpha);
+            // The track stretches to match its slot. Its icons keep their optical proportions.
+            compensateGlyphs(view,scaleY>0?scaleX/scaleY:1);
+        }
+    }
+
+    private static void compensateGlyphs(View view,float scale){
+        if(view instanceof ChromeIconButton icon){
+            icon.compensateSlotScale(scale);
+        }else if(view instanceof SegmentedChoice group){
+            for(int i=0;i<group.getChildCount();i++){
+                if(group.option(i) instanceof ChromeIconButton icon)icon.compensateSlotScale(scale);
+            }
         }
     }
 
     private void saveGhost(Action action){
         View view=action.view;
-        if(view.getWidth()==0 || view.getHeight()==0)return;
+        Pose pose=action.pose;
+        if(pose.alpha()<=.001f || view.getWidth()==0 || view.getHeight()==0)return;
         Bitmap bitmap=Bitmap.createBitmap(view.getWidth(),view.getHeight(),Bitmap.Config.ARGB_8888);
         view.draw(new Canvas(bitmap));
         action.ghost=new BitmapDrawable(header.getResources(),bitmap);
         header.getOverlay().add(action.ghost);
-        draw(action,action.pose);
+        draw(action,pose.x(),pose.y(),pose.width(),pose.height(),pose.alpha());
     }
 
     private void removeGhost(Action action){

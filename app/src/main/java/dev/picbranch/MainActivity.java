@@ -97,11 +97,11 @@ public final class MainActivity extends BranchActivity {
         View[] historyActions=history.headerActions();
         for(View action:historyActions)
             frame.actions.addView(action,iconLayout(action instanceof SegmentedChoice group?group.getChildCount():1));
-        headerMotion=new HeaderActionMotion(frame.actions,new View[]{scopeModes,albumModes,albumSort,displayMode},
-                addConnection,historyActions);
         searchButton=iconButton(R.drawable.ic_search,getString(R.string.pb_action_search),()->openSearch("",true));
         styleIcon(searchButton,false,R.color.pb_text);
         frame.actions.addView(searchButton,iconLayout());
+        headerMotion=new HeaderActionMotion(frame.actions,new View[]{scopeModes,albumModes,albumSort,displayMode},
+                addConnection,historyActions,searchButton);
         topSearch=new TopSearch(this,this::filterPage,this::closeSearch);
         frame.actions.addView(topSearch,new LinearLayout.LayoutParams(0,dp(48),1));
         topSearch.setVisibility(View.GONE);
@@ -180,7 +180,6 @@ public final class MainActivity extends BranchActivity {
         searching=true;
         headerMotion.searching(true);
         frame.searching(true);
-        searchButton.setVisibility(View.GONE);
         navigation.reveal();
         updateBack();
         String hint=switch(tab){
@@ -200,7 +199,6 @@ public final class MainActivity extends BranchActivity {
         searching=false;
         frame.searching(false);
         headerMotion.searching(false);
-        searchButton.setVisibility(View.VISIBLE);
         if(restoreFocus)searchButton.requestFocus();
         updateBack();
     }

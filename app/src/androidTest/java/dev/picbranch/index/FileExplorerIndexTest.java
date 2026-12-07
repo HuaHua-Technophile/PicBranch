@@ -72,7 +72,14 @@ public final class FileExplorerIndexTest {
                     new HomePhotoId("local.a","opaque-shared").packed()),ids(page));
             assertEquals("相册一 / 旅行",page.get(1).relativeFolder);
             assertEquals(2,index.homePhotoPosition(all,BrowseOrder.NAME,false,"",new HomePhotoId("local.b","opaque-shared"),null));
-            assertEquals(-1,index.homePhotoPosition(List.of(a,c),BrowseOrder.NAME,false,"",new HomePhotoId("local.b","opaque-shared"),null));
+            var separate=List.of(a,c);
+            assertEquals(3,index.homePhotoCount(separate,"",null));
+            assertEquals(2,index.homePhotoCount(separate,"湖",null));
+            var otherVolume=new HomePhotoId("local.c","opaque-shared");
+            assertEquals(List.of(new HomePhotoId("local.a","opaque-shared").packed(),otherVolume.packed()),
+                    ids(index.homePhotos(separate,BrowseOrder.NAME,false,"湖",0,2,null)));
+            assertEquals(1,index.homePhotoPosition(separate,BrowseOrder.NAME,false,"湖",otherVolume,null));
+            assertEquals(-1,index.homePhotoPosition(separate,BrowseOrder.NAME,false,"",new HomePhotoId("local.b","opaque-shared"),null));
             assertEquals(1,index.homePhotoCount(List.of(a),"",null));
             var removed=index.removeAfterDelete("local.a","opaque-shared",false,List.of(new SafRoot("local.b","root",false)));
             assertEquals(Set.of("local.a","local.b"),removed.keySet());

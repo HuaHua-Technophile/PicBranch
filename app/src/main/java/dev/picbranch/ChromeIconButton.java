@@ -16,6 +16,7 @@ public final class ChromeIconButton extends ImageButton {
     private boolean pressed;
     private int slotWidth;
     private float glyphScale=1f;
+    private float glyphWidthScale=1f;
     private ValueAnimator motion;
 
     public ChromeIconButton(Context context,int icon,String label,Runnable action){
@@ -35,6 +36,18 @@ public final class ChromeIconButton extends ImageButton {
         if(slotWidth==width)return;
         slotWidth=width;
         iconPadding();
+    }
+
+    void compensateSlotScale(float scale){
+        int width=getWidth();
+        float next=1;
+        if(scale>0 && scale!=1 && width>0){
+            int opticalWidth=dp(getContext(),24);
+            next=Math.min(opticalWidth,width*scale)/(Math.min(opticalWidth,width)*scale);
+        }
+        if(glyphWidthScale==next)return;
+        glyphWidthScale=next;
+        invalidate();
     }
 
     private void iconPadding(){
@@ -86,9 +99,9 @@ public final class ChromeIconButton extends ImageButton {
     }
 
     @Override protected void onDraw(Canvas canvas){
-        if(glyphScale==1f){super.onDraw(canvas);return;}
+        if(glyphScale==1f && glyphWidthScale==1f){super.onDraw(canvas);return;}
         int saved=canvas.save();
-        canvas.scale(glyphScale,glyphScale,getWidth()*.5f,getHeight()*.5f);
+        canvas.scale(glyphScale*glyphWidthScale,glyphScale,getWidth()*.5f,getHeight()*.5f);
         super.onDraw(canvas);
         canvas.restoreToCount(saved);
     }

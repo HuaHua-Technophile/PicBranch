@@ -499,6 +499,108 @@ public final class AppearanceNavigationDeviceTest {
         }
     }
 
+    @Test public void fittedToolbarStartsAtTheCurrentlyDrawnIconCenters()throws Exception{
+        Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        DeviceUi.foreground();
+        try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(intent(app,MainActivity.class))){
+            screen.onActivity(a->{
+                LibraryFrame frame=frame(a);
+                ViewGroup.LayoutParams size=frame.getLayoutParams();
+                size.width=Math.round(360*frame.getResources().getDisplayMetrics().density);
+                frame.setLayoutParams(size);
+            });
+            await(screen,"System toolbar laid out",a->toolbarReady(a,HomeNavigation.SYSTEM));
+            int[] widths=new int[2];
+            screen.onActivity(a->widths[0]=a.findViewById(R.id.pb_home_sort).getWidth());
+            float[][] toCustom=firstToolbarFrame(screen,HomeNavigation.CUSTOM,false);
+            await(screen,"Custom toolbar laid out",a->toolbarReady(a,HomeNavigation.CUSTOM));
+            screen.onActivity(a->widths[1]=a.findViewById(R.id.pb_home_sort).getWidth());
+            float[][] toSystem=firstToolbarFrame(screen,HomeNavigation.SYSTEM,false);
+            await(screen,"System toolbar restored",a->toolbarReady(a,HomeNavigation.SYSTEM));
+            assertTrue("Test must exercise a slot resize",widths[0]>widths[1]);
+            if(ValueAnimator.areAnimatorsEnabled()){
+                assertToolbarCentersUnchanged("System to custom",toCustom);
+                assertToolbarCentersUnchanged("Custom to system",toSystem);
+                float[][] reversing=firstToolbarFrame(screen,HomeNavigation.CUSTOM,true);
+                assertToolbarCentersUnchanged("Mid-animation return to system",reversing);
+                await(screen,"System toolbar settled after reversal",a->toolbarReady(a,HomeNavigation.SYSTEM));
+                float[][] settled=new float[1][];
+                screen.onActivity(a->settled[0]=fittedToolbarCenters(frame(a).header));
+                assertArrayEquals(toCustom[0],settled[0],1f);
+            }
+        }
+    }
+
+    private static boolean toolbarReady(MainActivity activity,int tab){
+        View header=frame(activity).header;
+        View add=description(header,activity.getString(R.string.pb_home_add_source));
+        View sort=header.findViewById(R.id.pb_home_sort);
+        return sort.isLaidOut() && !header.isLayoutRequested() && sort.getTranslationX()==0f
+                && sort.getScaleX()==1f && add.isShown()==(tab==HomeNavigation.CUSTOM)
+                && (!add.isShown() || add.isClickable());
+    }
+
+    private static float[][] firstToolbarFrame(ActivityScenario<MainActivity> screen,int next,boolean reverse)throws Exception{
+        float[][] centers=new float[2][];
+        var drawn=new java.util.concurrent.CountDownLatch(1);
+        ViewTreeObserver.OnDrawListener[] listener={null};
+        screen.onActivity(a->{
+            View header=frame(a).header;
+            centers[0]=fittedToolbarCenters(header);
+            boolean[] reversal={false,!reverse};
+            listener[0]=()->{
+                if(centers[1]!=null)return;
+                float[] current=fittedToolbarCenters(header);
+                if(reversal[1]){
+                    centers[1]=current;
+                    drawn.countDown();
+                }else if(!reversal[0] && Math.abs(current[4]-centers[0][4])>1
+                        && header.findViewById(R.id.pb_home_sort).getTranslationX()!=0){
+                    reversal[0]=true;
+                    header.post(()->{
+                        centers[0]=fittedToolbarCenters(header);
+                        a.selectTab(HomeNavigation.SYSTEM);
+                        reversal[1]=true;
+                    });
+                }
+            };
+            header.getViewTreeObserver().addOnDrawListener(listener[0]);
+            a.selectTab(next);
+        });
+        try{
+            assertTrue("Toolbar drew its first frame",drawn.await(3,java.util.concurrent.TimeUnit.SECONDS));
+            return centers;
+        }finally{
+            screen.onActivity(a->frame(a).header.getViewTreeObserver().removeOnDrawListener(listener[0]));
+        }
+    }
+
+    private static float[] fittedToolbarCenters(View header){
+        View[] icons={header.findViewById(R.id.pb_home_scope_all_photos),header.findViewById(R.id.pb_home_scope_albums),
+                header.findViewById(R.id.pb_home_view_toggle),header.findViewById(R.id.pb_home_view_list),
+                header.findViewById(R.id.pb_home_sort),header.findViewById(R.id.pb_home_display),
+                description(header,header.getContext().getString(R.string.pb_action_search))};
+        float[] centers=new float[icons.length];
+        for(int i=0;i<icons.length;i++){
+            float[] point={icons[i].getWidth()/2f,icons[i].getHeight()/2f};
+            for(View view=icons[i];view!=header;view=(View)view.getParent()){
+                view.getMatrix().mapPoints(point);
+                point[0]+=view.getLeft();
+                point[1]+=view.getTop();
+            }
+            centers[i]=point[0];
+        }
+        return centers;
+    }
+
+    private static void assertToolbarCentersUnchanged(String direction,float[][] centers){
+        float maxDelta=0;
+        for(int i=0;i<centers[0].length;i++)maxDelta=Math.max(maxDelta,Math.abs(centers[0][i]-centers[1][i]));
+        android.util.Log.i("PicBranchToolbar",direction+" first-frame max delta: "+maxDelta+" px");
+        for(int i=0;i<centers[0].length;i++)
+            assertEquals(direction+" icon "+i+" first frame",centers[0][i],centers[1][i],1f);
+    }
+
     @Test public void homeTraversalDefaultsAndKeepsBothTabsIndependent()throws Exception{
         Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
         assertTrue(app.getSharedPreferences("display-preferences",Context.MODE_PRIVATE).edit()
