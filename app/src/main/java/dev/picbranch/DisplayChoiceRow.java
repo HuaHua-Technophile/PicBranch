@@ -31,7 +31,7 @@ import java.util.function.IntFunction;
 
 /** Shared illustrated choices for display settings. Callers decide when to persist a selection. */
 final class DisplayChoiceRow {
-    static final int HORIZONTAL_INSET_DP=16;
+    static final int HORIZONTAL_INSET_DP=12;
     static final int GRID_COLUMNS=R.string.pb_settings_grid_columns,GRID_RATIO=R.string.pb_settings_thumbnail_ratio,GRID_SPACING=R.string.pb_settings_grid_spacing;
 
     private DisplayChoiceRow(){}

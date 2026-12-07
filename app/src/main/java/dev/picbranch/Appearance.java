@@ -11,14 +11,18 @@ import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Color;
+import android.graphics.Outline;
+import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.view.ContextThemeWrapper;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewOutlineProvider;
 import android.view.Window;
+import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import androidx.annotation.RequiresApi;
@@ -28,6 +32,7 @@ import java.util.function.Consumer;
 
 /** Activities draw their themed surface behind both system bars. */
 public final class Appearance {
+    private static final int DIALOG_RADIUS_DP=24;
     private Appearance() {}
 
     static final String[] MODES={"system","light","dark","black"};
@@ -147,18 +152,10 @@ public final class Appearance {
         if(window!=null)window.setWindowAnimations(R.style.BranchDialogMotion);
     }
     public static void styleDialog(Activity activity,AlertDialog dialog){
-        styleDialog(activity,dialog,false);
-    }
-
-    private static void styleDialog(Activity activity,AlertDialog dialog,boolean floating){
         Window w=dialog.getWindow();
         if(w==null)return;
-        if(floating){
-            w.setClipToOutline(false);
-            w.getDecorView().setForeground(new DisplayDialogShadow(activity));
-        }
-        if(Build.VERSION.SDK_INT>=31)bindWindowBlur(activity,w,floating);
-        else dialogSurface(activity,w,false,floating);
+        if(Build.VERSION.SDK_INT>=31)bindWindowBlur(activity,w);
+        else dialogSurface(activity,w,false);
         UiFonts.watch(w);
     }
 
@@ -168,29 +165,72 @@ public final class Appearance {
     }
 
     static void styleDisplayDialog(Activity activity,AlertDialog dialog){
-        SettingsDialogActions.apply(activity,dialog);
-        styleDialog(activity,dialog,true);
+        styleSettingsDialog(activity,dialog);
+        Window window=dialog.getWindow();
+        if(window==null)return;
+        Rect area=displayDialogArea(activity);
+        float density=activity.getResources().getDisplayMetrics().density;
+        int side=Math.round(8*density);
+        int vertical=Math.min(Math.round(20*density),area.height()/12);
+        int width=Math.min(Math.round(560*density),Math.max(1,area.width()-2*side));
+        // Size the real window so its blur, sheet and native shadow share one outline.
+        if(Build.VERSION.SDK_INT>=30)fitDialogToSafeArea(window);
+        window.setGravity(Gravity.CENTER);
+        window.setLayout(width,Math.max(1,area.height()-2*vertical));
+        int radius=Math.round(DIALOG_RADIUS_DP*density);
+        window.getDecorView().setOutlineProvider(new ViewOutlineProvider(){
+            @Override public void getOutline(View view,Outline outline){
+                outline.setRoundRect(0,0,view.getWidth(),view.getHeight(),radius);
+            }
+        });
+        window.setClipToOutline(true);
+        window.setElevation(5*density);
     }
 
-    private static void dialogSurface(Activity activity,Window window,boolean blur,boolean floating){
-        Drawable surface=GlassPane.surface(activity,24,GlassPane.Layer.DIALOG,blur);
-        if(floating){
-            float density=activity.getResources().getDisplayMetrics().density;
-            int side=Math.round(DisplayDialogShadow.SIDE_DP*density);
-            int vertical=Math.round(DisplayDialogShadow.VERTICAL_DP*density);
-            surface=new InsetDrawable(surface,side,vertical,side,vertical);
+    private static Rect displayDialogArea(Activity activity){
+        if(Build.VERSION.SDK_INT>=30)return safeWindowArea(activity);
+        Rect area=new Rect();
+        activity.getWindow().getDecorView().getWindowVisibleDisplayFrame(area);
+        if(area.isEmpty()){
+            var resources=activity.getResources();
+            var config=resources.getConfiguration();
+            float density=resources.getDisplayMetrics().density;
+            area.set(0,0,Math.round(config.screenWidthDp*density),Math.round(config.screenHeightDp*density));
         }
-        window.setBackgroundDrawable(surface);
+        return area;
+    }
+
+    @RequiresApi(30)
+    private static int dialogInsets(){return WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout();}
+
+    @RequiresApi(30)
+    private static void fitDialogToSafeArea(Window window){
+        var attributes=window.getAttributes();
+        attributes.setFitInsetsTypes(dialogInsets());
+        attributes.setFitInsetsIgnoringVisibility(true);
+        window.setAttributes(attributes);
+    }
+
+    @RequiresApi(30)
+    private static Rect safeWindowArea(Activity activity){
+        var metrics=activity.getWindowManager().getCurrentWindowMetrics();
+        Rect bounds=metrics.getBounds();
+        var safe=metrics.getWindowInsets().getInsetsIgnoringVisibility(dialogInsets());
+        return new Rect(bounds.left+safe.left,bounds.top+safe.top,bounds.right-safe.right,bounds.bottom-safe.bottom);
+    }
+
+    private static void dialogSurface(Activity activity,Window window,boolean blur){
+        window.setBackgroundDrawable(GlassPane.surface(activity,DIALOG_RADIUS_DP,GlassPane.Layer.DIALOG,blur));
         window.setDimAmount(blur?.06f:.14f);
     }
 
     @RequiresApi(31)
-    private static void bindWindowBlur(Activity activity,Window window,boolean floating){
+    private static void bindWindowBlur(Activity activity,Window window){
         WindowManager manager=window.getWindowManager();
         View decor=window.getDecorView();
         if(decor.getTag(R.id.pb_window_blur)!=null)return;
         Consumer<Boolean> update=enabled->{
-            dialogSurface(activity,window,enabled,floating);
+            dialogSurface(activity,window,enabled);
             window.setBackgroundBlurRadius(enabled?Math.round(20*activity.getResources().getDisplayMetrics().density):0);
         };
         decor.setTag(R.id.pb_window_blur,update);

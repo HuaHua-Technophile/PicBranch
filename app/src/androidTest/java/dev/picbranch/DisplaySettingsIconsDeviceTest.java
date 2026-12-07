@@ -3,6 +3,8 @@ package dev.picbranch;
 import android.app.AlertDialog;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Outline;
+import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -423,7 +425,7 @@ public final class DisplaySettingsIconsDeviceTest {
                 DisplayModePanel panel=(DisplayModePanel)find(root,view->view instanceof DisplayModePanel);
                 View header=panel.getChildAt(0);
                 assertSame(sample,sample(header));
-                assertDisplayInsets(dialog[0],panel,sample);
+                assertDisplayInsets(host,dialog[0],panel,sample);
 
                 int index=0;
                 for(String title:List.of("缩略图","详细信息")){
@@ -475,13 +477,25 @@ public final class DisplaySettingsIconsDeviceTest {
         return (DisplaySample<?>)find(root,view->view instanceof DisplaySample<?>);
     }
 
-    private static void assertDisplayInsets(AlertDialog dialog,DisplayModePanel panel,View preview){
+    private static void assertDisplayInsets(SettingsActivity host,AlertDialog dialog,DisplayModePanel panel,View preview){
         View decor=dialog.getWindow().getDecorView();
-        float density=decor.getResources().getDisplayMetrics().density;
-        assertTrue(decor.getPaddingLeft()>=Math.round(8*density));
-        assertTrue(decor.getPaddingRight()>=Math.round(8*density));
-        assertTrue(decor.getPaddingTop()>=Math.round(16*density));
-        assertTrue(decor.getPaddingBottom()>=Math.round(16*density));
+        Rect safe=new Rect();
+        host.getWindow().getDecorView().getWindowVisibleDisplayFrame(safe);
+        int[] screen=new int[2];
+        decor.getLocationOnScreen(screen);
+        Rect window=new Rect(screen[0],screen[1],screen[0]+decor.getWidth(),screen[1]+decor.getHeight());
+        int minimumVertical=Math.min(dp(decor,16),safe.height()/14);
+        assertTrue("The actual window leaves a blank margin above and below: "+window+" in "+safe,
+                window.top-safe.top>=minimumVertical && safe.bottom-window.bottom>=minimumVertical);
+        int width=Math.min(dp(decor,560),safe.width()-2*dp(decor,8));
+        assertEquals("The panel uses the available width inside the side gutters",width,decor.getWidth(),2);
+        assertTrue(window.left-safe.left>=dp(decor,7) && safe.right-window.right>=dp(decor,7));
+        Outline outline=new Outline();
+        decor.getOutlineProvider().getOutline(decor,outline);
+        Rect shape=new Rect();
+        assertTrue("One rounded outline covers the whole dialog window",outline.getRadius()>0 && outline.getRect(shape));
+        assertEquals(new Rect(0,0,decor.getWidth(),decor.getHeight()),shape);
+        assertEquals("The settings panel uses the dialog width",decor.getWidth(),panel.getWidth());
 
         int[] panelAt=new int[2],previewAt=new int[2];
         panel.getLocationInWindow(panelAt);
