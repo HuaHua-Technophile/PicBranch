@@ -101,13 +101,14 @@ final class LibraryShelf extends LinearLayout {
     private final ShelfAlbums adapter;
     private final Button manageAccess,requestAccess;
     private final FrameLayout permissionArea;
+    private final HomePhotoFeed photos;
     private AlertDialog resumeDialog,sortDialog;
-    private final Runnable mediaChanges=this::reload;
+    private final Runnable mediaChanges=this::mediaChanged;
     private final Runnable scanChanges=this::queueScanUpdate;
     private final Runnable updateCounts=this::readScanChanges;
     private boolean scanUpdatePending, scanUpdateRunning, scanUpdateAgain;
     private volatile int version;
-    private boolean active,showingHidden,askingDelete,loadedWithVideos,listStats,rebuildingAccess;
+    private boolean active,pageVisible,showingHidden,askingDelete,loadedWithVideos,listStats,rebuildingAccess;
     private final String[] anchorKey=new String[2];
     private final int[] anchorTop=new int[2],fallbackPosition=new int[2];
     private int section,topInset,bottomInset;
@@ -158,6 +159,8 @@ final class LibraryShelf extends LinearLayout {
         list.setAdapter(adapter);
         FrameLayout body=new FrameLayout(host);
         body.addView(list,-1,-1);
+        photos=new HomePhotoFeed(host,state);
+        body.addView(photos,-1,-1);
         permissionArea=new FrameLayout(host);
         requestAccess=permissionButton(GlassPane.Layer.SELECTED);
         FrameLayout.LayoutParams cardLayout=new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER);
@@ -190,7 +193,7 @@ final class LibraryShelf extends LinearLayout {
         button.setPadding(space(16),space(6),space(16),space(6));
         button.setBackground(new RippleDrawable(ColorStateList.valueOf(Appearance.color(host,R.color.pb_ripple)),
                 GlassPane.surface(host,14,layer),null));
-        button.setOnClickListener(v->host.requestLibraryAccess());
+        button.setOnClickListener(v->host.requestLibraryAccess(!traversal() && sources.showSystemVideos()));
         return button;
     }
     private LinearLayout permissionCard(){
@@ -224,17 +227,39 @@ final class LibraryShelf extends LinearLayout {
         return card;
     }
     void mode(String mode) {
+        if(traversal()){
+            prefs.setHomeFeedGrid(section==0,"albums".equals(mode));
+            presentationChanged();
+            return;
+        }
         if(mode.equals(prefs.home()))return;
         prefs.setHome(mode);
         presentationChanged();
+    }
+
+    boolean traversal(){return prefs.homeTraversal(section==0);}
+
+    void traversal(boolean value){
+        if(traversal()==value)return;
+        rememberAnchor();
+        prefs.setHomeTraversal(section==0,value);
+        version++;
+        presentationChanged();
+        loadForAccess(false);
+    }
+
+    void pageVisible(boolean visible){
+        pageVisible=visible;
+        updateListVisibility();
     }
     void insets(int top,int bottom){
         if(topInset==top && bottomInset==bottom)return;
         topInset=top;bottomInset=bottom;
         updateInsets();
     }
-    void listen(RecyclerView.OnScrollListener listener){list.addOnScrollListener(listener);}
+    void listen(RecyclerView.OnScrollListener listener){list.addOnScrollListener(listener);photos.listen(listener);}
     void search(String query){
+        if(traversal()){photos.search(query);return;}
         rememberAnchor();
         if(!adapter.search(query))return;
         if(adapter.filtering() || anchorKey[section]==null)layout.scrollToPositionWithOffset(0,0);
@@ -248,10 +273,11 @@ final class LibraryShelf extends LinearLayout {
             adapter.select(system);
             updateAccess();
             updateListVisibility();
+            presentationChanged();
             if(anchorKey[section]==null)layout.scrollToPositionWithOffset(0,0);
             else restoreAnchor();
         }
-        if(sources.showSystemVideos()!=loadedWithVideos)loadForAccess(false);
+        if(!traversal() && (!adapter.loaded() || sources.showSystemVideos()!=loadedWithVideos))loadForAccess(false);
     }
     void presentationChanged() {
         rememberAnchor();
@@ -259,7 +285,9 @@ final class LibraryShelf extends LinearLayout {
         boolean showListStats=!grid && prefs.homeListUsesStats();
         boolean requestStats=showListStats && !listStats;
         listStats=showListStats;
-        host.showHomeMode(grid);
+        host.showHomeScope(traversal());
+        host.showHomeMode(traversal()?prefs.homeFeedGrid(section==0):grid);
+        photos.presentationChanged();
         adapter.configure(grid);
         int spans=grid?prefs.homeColumns():1;
         if(layout.getSpanCount()!=spans)layout.setSpanCount(spans);
@@ -269,6 +297,7 @@ final class LibraryShelf extends LinearLayout {
         if(requestStats && adapter.loaded())reload();
     }
     void showSort(){
+        if(traversal()){photos.showSort();return;}
         if(sortDialog!=null && sortDialog.isShowing())return;
         boolean system=section==0;
         AlbumPresentation.Order current=presentation.shelfOrder(system);
@@ -311,7 +340,11 @@ final class LibraryShelf extends LinearLayout {
                     .putExtra("key",album.key).putExtra("label",album.title()).putExtra(AlbumPresentation.PICK_COVER,true)));
         }
         labels.add(system?(hidden?text(R.string.pb_home_unhide):text(R.string.pb_home_hide)):text(R.string.pb_home_remove_album));
-        actions.add(system?()->{presentation.hide(album.key,!hidden);reload();}:()->removeImport(album));
+        actions.add(system?()->{
+            presentation.hide(album.key,!hidden);
+            photos.systemPhotosChanged();
+            reload();
+        }:()->removeImport(album));
         labels.add(text(R.string.pb_home_rename_folder));actions.add(()->parentRequired(album,false));
         if(!system || album.count>0){
             labels.add(system?text(R.string.pb_home_delete_album_photos):text(R.string.pb_action_delete));actions.add(system?()->deleteSystem(album):()->parentRequired(album,true));
@@ -360,6 +393,7 @@ final class LibraryShelf extends LinearLayout {
         active=true;
         catalog.listenLibrary(mediaChanges);
         catalog.listen(scanChanges);
+        photos.permissionsChanged();
         presentationChanged();
         loadForAccess(false);
     }
@@ -368,18 +402,29 @@ final class LibraryShelf extends LinearLayout {
         if(sortDialog!=null){sortDialog.dismiss();sortDialog=null;}
         rememberAnchor();
         active=false;version++;
+        photos.pause();
         catalog.unlistenLibrary(mediaChanges);
         catalog.unlisten(scanChanges);
         removeCallbacks(updateCounts);scanUpdatePending=false;scanUpdateAgain=false;
     }
     void permissionsChanged() {
+        photos.permissionsChanged();
         loadForAccess(true);
+    }
+    void close(){photos.close();}
+
+    private void mediaChanged(){
+        photos.systemPhotosChanged();
+        if(traversal()){
+            updateAccess();
+            updateListVisibility();
+        }else reload();
     }
     private void loadForAccess(boolean permissionResult) {
         if(!active)return;
         // Returning from the permission picker can revoke previously visible thumbnails.
         rememberAnchor();
-        rebuildingAccess=true;
+        rebuildingAccess=!traversal();
         updateAccess();
         updateListVisibility();
         if(permissionResult)sources.invalidateSystemAlbums();
@@ -387,14 +432,20 @@ final class LibraryShelf extends LinearLayout {
     }
     private void updateListVisibility(){
         // System permission can invalidate old media. Imported albums use their own grants.
-        list.setVisibility(rebuildingAccess && (section==0 || !adapter.loaded())?INVISIBLE:VISIBLE);
+        boolean traverse=traversal();
+        list.setVisibility(traverse?GONE:rebuildingAccess && (section==0 || !adapter.loaded())?INVISIBLE:VISIBLE);
+        photos.show(section==0,traverse,active && pageVisible,
+                section!=0 || mediaAccess()!=Sources.LibraryAccess.NONE);
     }
+
+    private Sources.LibraryAccess mediaAccess(){return traversal()?sources.libraryAccess():sources.explorerLibraryAccess();}
+
     private void updateAccess(){
-        Sources.LibraryAccess permission=sources.explorerLibraryAccess();
+        Sources.LibraryAccess permission=mediaAccess();
         boolean missing=permission==Sources.LibraryAccess.NONE;
         permissionArea.setVisibility(section==0 && missing?VISIBLE:GONE);
         manageAccess.setVisibility(section==0 && permission==Sources.LibraryAccess.PARTIAL?VISIBLE:GONE);
-        boolean videos=sources.showSystemVideos();
+        boolean videos=!traversal() && sources.showSystemVideos();
         requestAccess.setText(videos?text(R.string.pb_home_grant_media):text(R.string.pb_home_grant_photos));
         manageAccess.setText(videos?text(R.string.pb_home_manage_media):text(R.string.pb_home_manage_photos));
         adapter.systemAccessRequired(missing);
@@ -404,7 +455,8 @@ final class LibraryShelf extends LinearLayout {
         boolean prompt=manageAccess.getVisibility()==VISIBLE;
         LayoutParams params=(LayoutParams)manageAccess.getLayoutParams();
         int margin=prompt?topInset:0;
-        int horizontal=space(3+("albums".equals(prefs.home())?LibraryFrame.CONTENT_GUTTER_DP:0));
+        boolean grid=traversal()?prefs.homeFeedGrid(section==0):"albums".equals(prefs.home());
+        int horizontal=space(3+(grid?LibraryFrame.CONTENT_GUTTER_DP:0));
         if(params.topMargin!=margin || params.getMarginStart()!=horizontal){
             params.topMargin=margin;
             params.setMarginStart(horizontal);
@@ -413,9 +465,11 @@ final class LibraryShelf extends LinearLayout {
         if(permissionArea.getPaddingTop()!=topInset || permissionArea.getPaddingBottom()!=bottomInset)
             permissionArea.setPadding(0,topInset,0,bottomInset);
         list.setPadding(0,prompt?0:topInset,0,bottomInset);
+        photos.insets(prompt?0:topInset,bottomInset);
     }
     void save(Bundle state) {
         rememberAnchor();
+        photos.save(state);
         state.putBoolean("shelf.showHidden",showingHidden);
         for(int i=0;i<2;i++){
             state.putString("shelf.anchor."+i,anchorKey[i]);
@@ -482,7 +536,7 @@ final class LibraryShelf extends LinearLayout {
         });
     }
     private void reload() {
-        if(!active)return;
+        if(!active || traversal())return;
         int request=++version;
         boolean showHidden=showingHidden;
         boolean collectStats=listStats || presentation.shelfOrder(false).usesStats();

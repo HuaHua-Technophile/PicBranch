@@ -9,6 +9,8 @@ import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.view.View;
@@ -21,30 +23,51 @@ public final class SelectionPlate {
     static final int DURATION_MS=220;
     private static final PathInterpolator MOTION=new PathInterpolator(.22f,.72f,.24f,1f);
     private final ViewGroup host;
-    private final int horizontalInset,verticalInset,radius,stroke;
+    private final int horizontalInset,verticalInset,radius;
+    private final float stroke;
     private final Paint fill=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint rim=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint feedback=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint focus=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint outsideMask=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final LinearGradient gradient;
     private final Matrix gradientTransform=new Matrix();
     private final float[] gradientValues={1,0,0,0,1,0,0,0,1};
-    private final Path border=new Path();
-    private final RectF bounds=new RectF(),destination=new RectF(),painted=new RectF(),inner=new RectF();
-    private float corner;
+    private final Path border=new Path(),outside=new Path();
+    private final RectF bounds=new RectF(),destination=new RectF(),painted=new RectF();
+    private final RectF layerBounds=new RectF(),inner=new RectF(),optionBounds=new RectF();
     private ValueAnimator animation;
 
     public SelectionPlate(ViewGroup host,int insetDp,int radiusDp){this(host,insetDp,insetDp,radiusDp);}
 
     SelectionPlate(ViewGroup host,int horizontalInsetDp,int verticalInsetDp,int radiusDp){
+        this(host,dp(host.getContext(),horizontalInsetDp),dp(host.getContext(),verticalInsetDp),
+                dp(host.getContext(),radiusDp),2*host.getResources().getDisplayMetrics().density);
+    }
+
+    static SelectionPlate insideTrack(ViewGroup host,int trackSide,int trackTop,int radiusDp,int gapDp){
+        Context context=host.getContext();
+        int gap=dp(context,gapDp);
+        return new SelectionPlate(host,trackSide+gap,trackTop+gap,dp(context,radiusDp)-gap,
+                context.getResources().getDisplayMetrics().density);
+    }
+
+    private SelectionPlate(ViewGroup host,int horizontalInset,int verticalInset,int radius,float stroke){
         this.host=host;
         Context context=host.getContext();
-        horizontalInset=dp(context,horizontalInsetDp);
-        verticalInset=dp(context,verticalInsetDp);
-        radius=dp(context,radiusDp);
-        stroke=dp(context,2);
-        int[] colors=GlassPane.surface(context,radiusDp,GlassPane.Layer.SELECTED).getColors();
+        this.horizontalInset=horizontalInset;
+        this.verticalInset=verticalInset;
+        this.radius=radius;
+        this.stroke=stroke;
+        int[] colors=GlassPane.surface(context,0,GlassPane.Layer.SELECTED).getColors();
         gradient=new LinearGradient(0,0,1,0,colors,null,Shader.TileMode.CLAMP);
         fill.setShader(gradient);
         rim.setColor(ColorUtils.setAlphaComponent(Appearance.color(context,R.color.pb_accent),216));
+        feedback.setColor(Appearance.color(context,R.color.pb_ripple));
+        focus.setColor(Appearance.color(context,R.color.pb_secondary));
+        focus.setStyle(Paint.Style.STROKE);
+        focus.setStrokeWidth(stroke);
+        outsideMask.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
     }
 
     public void layout(View selected){select(selected,animation!=null);}
@@ -59,10 +82,8 @@ public final class SelectionPlate {
             return;
         }
         if(selected.getWidth()==0 || selected.getHeight()==0)return;
-        float insetX=Math.min(horizontalInset,selected.getWidth()*.25f);
-        float insetY=Math.min(verticalInset,selected.getHeight()*.25f);
-        var next=new RectF(selected.getLeft()+insetX,selected.getTop()+insetY,
-                selected.getRight()-insetX,selected.getBottom()-insetY);
+        var next=new RectF();
+        outline(selected,next);
         if(next.equals(destination))return;
         destination.set(next);
         cancelMotion();
@@ -94,11 +115,25 @@ public final class SelectionPlate {
         motion.start();
     }
 
-    public void draw(Canvas canvas){
+    public void draw(Canvas canvas){draw(canvas,false);}
+
+    void drawFocus(Canvas canvas,View option){
+        outline(option,optionBounds);
+        float corner=Math.max(0,corner(optionBounds)-stroke*.5f);
+        optionBounds.inset(stroke*.5f,stroke*.5f);
+        if(!optionBounds.isEmpty())canvas.drawRoundRect(optionBounds,corner,corner,focus);
+    }
+
+    void draw(Canvas canvas,boolean pressedOrFocused){
         if(bounds.isEmpty())return;
         if(!bounds.equals(painted))updatePaintedShape();
-        canvas.drawRoundRect(painted,corner,corner,fill);
-        canvas.drawPath(border,rim);
+        int saved=canvas.saveLayer(layerBounds,null);
+        try{
+            canvas.drawRect(layerBounds,fill);
+            if(pressedOrFocused)canvas.drawRect(layerBounds,feedback);
+            canvas.drawPath(border,rim);
+            canvas.drawPath(outside,outsideMask);
+        }finally{canvas.restoreToCount(saved);}
     }
 
     private void updatePaintedShape(){
@@ -113,19 +148,33 @@ public final class SelectionPlate {
         gradientValues[5]=bounds.top;
         gradientTransform.setValues(gradientValues);
         gradient.setLocalMatrix(gradientTransform);
-        corner=Math.min(radius,Math.min(width,height)*.5f);
-        // Fill to the outer contour and draw the rim inside it. A GradientDrawable stroke
-        // insets its fill by half the stroke width and exposes unfilled pixels around it.
+        float corner=corner(bounds);
+        // Rasterize the outer contour once, after blending the fill, feedback and rim.
+        // Extending the paints past that contour avoids independent AA coverage on its edge.
+        layerBounds.set(bounds);
+        layerBounds.inset(-1,-1);
         border.rewind();
         border.setFillType(Path.FillType.EVEN_ODD);
-        border.addRoundRect(bounds,corner,corner,Path.Direction.CW);
+        border.addRect(layerBounds,Path.Direction.CW);
         inner.set(bounds);
         inner.inset(stroke,stroke);
         if(!inner.isEmpty()){
             float innerCorner=Math.max(0,corner-stroke);
             border.addRoundRect(inner,innerCorner,innerCorner,Path.Direction.CW);
         }
+        outside.rewind();
+        outside.setFillType(Path.FillType.INVERSE_WINDING);
+        outside.addRoundRect(bounds,corner,corner,Path.Direction.CW);
     }
+
+    private void outline(View option,RectF out){
+        float insetX=Math.min(horizontalInset,option.getWidth()*.25f);
+        float insetY=Math.min(verticalInset,option.getHeight()*.25f);
+        out.set(option.getLeft()+insetX,option.getTop()+insetY,
+                option.getRight()-insetX,option.getBottom()-insetY);
+    }
+
+    private float corner(RectF rect){return Math.min(radius,Math.min(rect.width(),rect.height())*.5f);}
 
     public void detach(){
         cancelMotion();

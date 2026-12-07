@@ -191,11 +191,11 @@ public final class SettingsDialogSpacingDeviceTest {
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
             AlertDialog[] shown={null};
             int[] applied={-1,0};
-            List<BrowseOrder> orders=List.of(BrowseOrder.NAME,BrowseOrder.TAKEN);
+            List<BrowseOrder> orders=List.of(BrowseOrder.values());
             await(screen,host->host.getWindow().getDecorView().isLaidOut());
             screen.onActivity(host->{
-                shown[0]=SortDialog.showInline(host,"Sort",List.of(BrowseOrder.NAME.label(),BrowseOrder.TAKEN.label()),
-                        orders,0,false,(index,descending)->{
+                shown[0]=SortDialog.showInline(host,"Sort",orders.stream().map(BrowseOrder::label).toList(),
+                        orders,orders.indexOf(BrowseOrder.NAME),false,(index,descending)->{
                             applied[0]=index;
                             applied[1]=descending?1:0;
                         });
@@ -210,15 +210,28 @@ public final class SettingsDialogSpacingDeviceTest {
                     Button apply=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
                     assertTrue(reset.getParent() instanceof SettingsDialogActions);
                     assertButtonGeometry(new Button[]{reset,cancel,apply},true,reset.getLayoutDirection());
+                    View root=dialog.getWindow().getDecorView();
+                    for(BrowseOrder order:orders)assertIllustratedSortOption(root,order.label());
+                    assertIllustratedSortOption(root,AppLanguage.text(R.string.pb_sort_ascending));
+                    assertIllustratedSortOption(root,AppLanguage.text(R.string.pb_sort_descending));
                     assertTrue(reset.performClick());
                     assertTrue(dialog.isShowing());
                     assertEquals(-1,applied[0]);
+                    assertIllustratedSortOption(root,AppLanguage.text(R.string.pb_sort_oldest_first));
+                    assertIllustratedSortOption(root,AppLanguage.text(R.string.pb_sort_newest_first));
                     assertTrue(apply.performClick());
                 });
                 await(screen,host->!shown[0].isShowing());
-                assertArrayEquals(new int[]{1,1},applied);
+                assertArrayEquals(new int[]{orders.indexOf(BrowseOrder.TAKEN),1},applied);
             }finally{screen.onActivity(host->shown[0].dismiss());}
         }
+    }
+
+    private static void assertIllustratedSortOption(View root,String label){
+        RadioButton option=(RadioButton)find(root,view->view instanceof RadioButton radio && label.contentEquals(radio.getText()));
+        assertNotNull(label,option);
+        assertNotNull(label,option.getCompoundDrawablesRelative()[0]);
+        assertTrue(label,option.getHeight()>=dp(option,48));
     }
 
     @Test public void changingSpacingInSearchRestoresTheUnfilteredScrollAnchor()throws Exception{

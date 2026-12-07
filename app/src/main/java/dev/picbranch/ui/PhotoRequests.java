@@ -25,6 +25,7 @@ import com.bumptech.glide.load.Key;
 import dev.picbranch.App;
 import dev.picbranch.Catalog;
 import dev.picbranch.core.Entry;
+import dev.picbranch.core.HomePhotoId;
 import java.io.IOException;
 import java.io.InputStream;
 import java.security.MessageDigest;
@@ -69,7 +70,12 @@ final class PhotoRequests {
             this(key, entry.id, entry.size, entry.modified, generation);
         }
         Photo(String key, String id, long size, long modified, long generation) {
-            this(key,id,size,modified,generation,epochs==null?0:epochs.get(key,id));
+            this(key,id,size,modified,generation,fileEpoch(key,id));
+        }
+        private static long fileEpoch(String key,String id){
+            if(epochs==null)return 0;
+            HomePhotoId photo=Catalog.homeFeed(key)?HomePhotoId.unpack(id):null;
+            return photo==null?epochs.get(key,id):epochs.get(photo.source(),photo.id());
         }
         private Photo(String key,String id,long size,long modified,long generation,long epoch) {
             this.key = key;

@@ -22,6 +22,7 @@ import dev.picbranch.core.Cancel;
 import dev.picbranch.core.AlbumStats;
 import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.core.Entry;
+import dev.picbranch.core.HomePhotoId;
 import dev.picbranch.core.NameSearch;
 import dev.picbranch.core.Sink;
 import dev.picbranch.core.Source;
@@ -54,6 +55,8 @@ public final class MediaAlbumSource implements Source {
     private final String volume, bucket, directory;
     private final Uri collection;
     private final boolean includeVideos;
+    private final boolean library;
+    private final List<MediaAlbumSource> hiddenAlbums;
 
     MediaAlbumSource(ContentResolver resolver, String key) throws IOException {
         this(resolver,key,false);
@@ -62,6 +65,8 @@ public final class MediaAlbumSource implements Source {
     MediaAlbumSource(ContentResolver resolver,String key,boolean includeVideos) throws IOException {
         this.resolver=resolver;
         this.includeVideos=includeVideos;
+        library=false;
+        hiddenAlbums=List.of();
         try {
             String decoded=new String(Base64.getUrlDecoder().decode(key.substring(6)),StandardCharsets.UTF_8);
             String[] parts=decoded.split("\u0000",-1);
@@ -69,6 +74,24 @@ public final class MediaAlbumSource implements Source {
             volume=parts[0];bucket=parts[1];directory=parts[2];
         } catch (RuntimeException invalid) { throw new LocalizedIOException(R.string.pb_source_album_id_invalid); }
         collection=includeVideos?MediaStore.Files.getContentUri(collectionVolume(volume)):imageCollection(volume);
+    }
+
+    static MediaAlbumSource library(ContentResolver resolver,List<String> hidden)throws IOException{
+        return new MediaAlbumSource(resolver,hidden);
+    }
+
+    private MediaAlbumSource(ContentResolver resolver,List<String> hidden)throws IOException{
+        this.resolver=resolver;
+        includeVideos=false;
+        library=true;
+        volume="external";
+        bucket=directory="";
+        collection=MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+        hiddenAlbums=new ArrayList<>(hidden.size());
+        for(String key:hidden){
+            try{hiddenAlbums.add(new MediaAlbumSource(resolver,key));}
+            catch(LocalizedIOException invalid){/* Ignore old invalid presentation preferences. */}
+        }
     }
 
     public static boolean isMedia(String key) {return key!=null && key.startsWith("media.");}
@@ -96,7 +119,31 @@ public final class MediaAlbumSource implements Source {
     private static Uri videoCollection(String volume){return MediaStore.Video.Media.getContentUri(collectionVolume(volume));}
     private static boolean videoMime(String mime){return mime.startsWith("video/");}
     private Entry entry(Cursor c){
+        if(library){
+            boolean volumes=Build.VERSION.SDK_INT>=29;
+            String dir=str(c,7),vol=volumes?str(c,8):"external",relative=dir;
+            if(!volumes){
+                int slash=dir.lastIndexOf('/');
+                dir=slash<0?"":dir.substring(0,slash);
+                String[] location=legacyLocation(dir,android.os.Environment.getExternalStorageDirectory().getAbsolutePath());
+                vol=location[0];relative=location[1];
+            }
+            if(vol.isEmpty())vol="external";
+            String album=key(vol,str(c,6),dir);
+            Entry photo=entry(c,vol,false);
+            String label=name(relative);
+            return photo.withIdentity(new HomePhotoId(album,photo.id).packed())
+                    .inDirectory(null,label.isEmpty()?null:label)
+                    .withRelativeFolder(relative.endsWith("/")?relative.substring(0,relative.length()-1):relative);
+        }
         return entry(c,volume,includeVideos);
+    }
+
+    private String[] photoColumns(){
+        if(!library)return CAPTURE_ITEMS;
+        return Build.VERSION.SDK_INT>=29
+                ?new String[]{ID,NAME,MIME,SIZE,MODIFIED,"datetaken",BUCKET,REL,VOLUME}
+                :new String[]{ID,NAME,MIME,SIZE,MODIFIED,"datetaken",BUCKET,DATA};
     }
     private static Entry entry(Cursor c,String volume,boolean includeVideos) {
         String mime=str(c,2);
@@ -202,18 +249,31 @@ public final class MediaAlbumSource implements Source {
 
     private String albumSelection(List<String> args) {
         StringBuilder sql=new StringBuilder(visibleSelection(includeVideos));
+        if(library){
+            for(MediaAlbumSource hidden:hiddenAlbums){
+                sql.append(" AND NOT (1");
+                if(Build.VERSION.SDK_INT>=29){sql.append(" AND COALESCE(volume_name,'')=?");args.add(hidden.volume);}
+                hidden.appendAlbumScope(sql,args);
+                sql.append(')');
+            }
+        }else appendAlbumScope(sql,args);
+        return sql.toString();
+    }
+
+    private void appendAlbumScope(StringBuilder sql,List<String> args){
         if(bucket.isEmpty())sql.append(" AND (bucket_id IS NULL OR bucket_id='')");
-        else {sql.append(" AND bucket_id=?");args.add(bucket);}
+        else {sql.append(" AND COALESCE(bucket_id,'')=?");args.add(bucket);}
         if(Build.VERSION.SDK_INT>=29){
             if(directory.isEmpty())sql.append(" AND (relative_path IS NULL OR relative_path='')");
-            else {sql.append(" AND relative_path=?");args.add(directory);}
+            else {sql.append(" AND COALESCE(relative_path,'')=?");args.add(directory);}
         } else if(!directory.isEmpty()){
             String escaped=directory.replace("\\","\\\\").replace("%","\\%").replace("_","\\_")+"/";
             sql.append(" AND _data LIKE ? ESCAPE '\\' AND _data NOT LIKE ? ESCAPE '\\'");
             args.add(escaped+"%"); args.add(escaped+"%/%");
         }
-        return sql.toString();
     }
+
+    private String volumeTie(){return library && Build.VERSION.SDK_INT>=29?",volume_name ASC":"";}
 
     private Cursor query(String[] projection,String condition,String arg,int offset,int limit) throws IOException {
         return query(projection,condition,arg,offset,limit,ID+" DESC");
@@ -308,10 +368,10 @@ public final class MediaAlbumSource implements Source {
             case SIZE: column=SIZE;break;
             case MODIFIED: column=MODIFIED;break;
             case ADDED: column="date_added";break;
-            case TAKEN: return "("+PHOTO_TIME+"<=0),"+PHOTO_TIME+(desc?" DESC":" ASC")+","+ID+" DESC";
-            default: return ID+(desc?" DESC":" ASC");
+            case TAKEN: return "("+PHOTO_TIME+"<=0),"+PHOTO_TIME+(desc?" DESC":" ASC")+","+ID+" DESC"+volumeTie();
+            default: return ID+(desc?" DESC":" ASC")+volumeTie();
         }
-        return column+(desc?" DESC":" ASC")+","+ID+" DESC";
+        return column+(desc?" DESC":" ASC")+","+ID+" DESC"+volumeTie();
     }
     public List<Entry> page(int offset,int limit,BrowseOrder sort,boolean desc) throws IOException {
         return page(offset,limit,sort,desc,null);
@@ -338,7 +398,7 @@ public final class MediaAlbumSource implements Source {
         if(offset<0||limit<0)throw new IllegalArgumentException("无效分页");
         if(limit==0)return Collections.emptyList();
         List<Entry> list=new ArrayList<>(Math.min(96,limit));
-        try(Cursor c=query(CAPTURE_ITEMS,null,null,offset,limit,order,pattern,signal)){
+        try(Cursor c=query(photoColumns(),null,null,offset,limit,order,pattern,signal)){
             while(list.size()<limit&&c.moveToNext())list.add(entry(c));
             check(signal);
         }catch(RuntimeException changed){throw queryFailure(changed,R.string.pb_source_album_changed,signal);}
@@ -350,8 +410,8 @@ public final class MediaAlbumSource implements Source {
         String direction=desc?" DESC":" ASC";
         String missing="(datetaken IS NULL OR datetaken<=0)";
         int index=0;
-        try(Cursor captured=query(CAPTURE_ITEMS,"datetaken>0",null,0,-1,"datetaken"+direction+","+ID+" DESC",pattern,signal);
-            Cursor fallback=query(CAPTURE_ITEMS,missing+" AND date_modified>0",null,0,-1,MODIFIED+direction+","+ID+" DESC",pattern,signal)){
+        try(Cursor captured=query(photoColumns(),"datetaken>0",null,0,-1,"datetaken"+direction+","+ID+" DESC"+volumeTie(),pattern,signal);
+            Cursor fallback=query(photoColumns(),missing+" AND date_modified>0",null,0,-1,MODIFIED+direction+","+ID+" DESC"+volumeTie(),pattern,signal)){
             boolean haveCaptured=captured.moveToNext(),haveFallback=fallback.moveToNext();
             while(haveCaptured || haveFallback){
                 if((index&63)==0)check(signal);
@@ -365,17 +425,20 @@ public final class MediaAlbumSource implements Source {
                 }
             }
         }
-        try(Cursor unknown=query(CAPTURE_ITEMS,missing+" AND (date_modified IS NULL OR date_modified<=0)",
-                null,0,-1,ID+" DESC",pattern,signal)){
+        try(Cursor unknown=query(photoColumns(),missing+" AND (date_modified IS NULL OR date_modified<=0)",
+                null,0,-1,ID+" DESC"+volumeTie(),pattern,signal)){
             while(unknown.moveToNext()){
                 if((index&63)==0)check(signal);
                 if(!visitor.visit(unknown,index++))return;
             }
         }
     }
-    private static boolean first(Cursor a,Cursor b,boolean desc){
+    private boolean first(Cursor a,Cursor b,boolean desc){
         long left=captureTime(a,5),right=captureTime(b,5);
-        if(left==right)return a.getLong(0)>b.getLong(0);
+        if(left==right){
+            int id=Long.compare(a.getLong(0),b.getLong(0));
+            return id==0 && library && Build.VERSION.SDK_INT>=29?str(a,8).compareTo(str(b,8))<0:id>0;
+        }
         return desc?left>right:left<right;
     }
     private long rowId(String id) throws IOException {
@@ -417,6 +480,7 @@ public final class MediaAlbumSource implements Source {
     public int position(String id,BrowseOrder sort,boolean desc,String search,CancellationSignal signal) throws IOException {
         String pattern=NameSearch.likePattern(search);
         CancellationSignal cancellation=signal;
+        if(library)return libraryPosition(id,sort,desc,pattern,cancellation);
         if(sort==BrowseOrder.DEFAULT && desc){
             if(lookup(id,pattern,cancellation)==null)return -1;
             try(Cursor c=query(new String[]{ID},ID+">?",Long.toString(rowId(id)),0,-1,ID+" DESC",pattern,cancellation)){
@@ -442,6 +506,26 @@ public final class MediaAlbumSource implements Source {
             });
             return found[0];
         }catch(RuntimeException changed){throw queryFailure(changed,R.string.pb_source_album_changed,cancellation);}
+    }
+
+    private int libraryPosition(String id,BrowseOrder sort,boolean desc,String pattern,CancellationSignal signal)throws IOException{
+        if(HomePhotoId.unpack(id)==null)return -1;
+        try(Cursor c=query(photoColumns(),null,null,0,-1,order(sort,desc),pattern,signal)){
+            while(c.moveToNext()){
+                if((c.getPosition()&63)==0)check(signal);
+                if(id.equals(entry(c).id))return c.getPosition();
+            }
+            return -1;
+        }catch(IOException unsupported){
+            if(sort!=BrowseOrder.TAKEN)throw unsupported;
+            int[] found={-1};
+            visitInCaptureOrder(desc,pattern,signal,(row,index)->{
+                if(!id.equals(entry(row).id))return true;
+                found[0]=index;
+                return false;
+            });
+            return found[0];
+        }catch(RuntimeException changed){throw queryFailure(changed,R.string.pb_source_album_changed,signal);}
     }
     public String displayPath(String id) throws IOException {
         Entry item=lookup(id);

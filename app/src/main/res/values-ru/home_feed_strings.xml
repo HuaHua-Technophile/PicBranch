@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_home_by_album">По альбомам</string>
+    <string name="pb_home_all_photos">Все фотографии</string>
+    <string name="pb_home_search_photos">Поиск фотографий</string>
+    <string name="pb_home_feed_empty">Нет фотографий для показа.</string>
+</resources>

@@ -1,12 +1,12 @@
 # 图枝 PicBranch 使用指南
 
-图枝是一款适用于 Android 手机和平板的图片浏览器。首页底栏可切换「系统相册」「自定义相册」和「看图历史」，也可进入设置。添加本地文件夹或 SMB 共享的入口在「自定义相册」标题右侧。每个相册页都可切换缩略图和相册列表，点画册可进入资源管理器。滤镜和旋转仅改变显示。「删除这张图片」会删除来源中的原文件。
+图枝是一款适用于 Android 手机和平板的图片浏览器。首页底栏可切换「系统相册」「自定义相册」和「看图历史」，也可进入设置。添加本地文件夹或 SMB 共享的入口在「自定义相册」标题右侧。系统相册和自定义相册默认浏览全部图片，顶栏可切换按画册浏览，并可各自选用缩略图或详细信息。点画册可进入二级资源管理器。滤镜和旋转仅改变显示。「删除这张图片」会删除来源中的原文件。
 
 [下载最新版（测试版）](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev) · [下载稳定版](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [交互原型](../design/reader/index.html)
 
 ## 应用语言
 
-打开底栏的「设置」并滚动到底部。在「应用语言」直接选择「系统」、简体中文、English、Español、Português、Français、日本語或 Русский。「系统」会跟随 Android 语言，也可以在 Android 13 及以上的应用详情里设置图枝的语言。 [简体中文界面](media/l10n/zh/language.webp?v=2.16) · [英语界面](media/l10n/en/language.webp?v=2.16) · [日语界面](media/l10n/ja/language.webp?v=2.16)
+打开底栏的「设置」并滚动到底部。在「应用语言」直接选择「系统」、简体中文、English、Español、Português、Français、日本語或 Русский。「系统」会跟随 Android 语言，也可以在 Android 13 及以上的应用详情里设置图枝的语言。 [简体中文界面](media/l10n/zh/language.webp?v=2.17) · [英语界面](media/l10n/en/language.webp?v=2.17) · [日语界面](media/l10n/ja/language.webp?v=2.17)
 
 ## 用 Earth Atlas 试三种浏览路径
 
@@ -14,9 +14,9 @@
 
 | 想看的范围 | 怎么操作 | 实机截图 |
 | --- | --- | --- |
-| 当前文件夹及其子文件夹 | 在画册根目录点顶栏范围组里的叠图图标，查看全部十一张。在 `01 Lakes` 点同一图标，可浏览当前目录的两张，以及 `Wetlands` 和它里面的 `Channels` 各一张。 | [按文件夹](media/l10n/zh/folders.webp?v=2.16) · [遍历整册](media/l10n/zh/explorer.webp?v=2.16) · [遍历湖泊目录](media/l10n/zh/subtree.webp?v=2.16) |
-| 同层不同文件夹 | 在根目录的遍历视图打开 `01 Lakes` 的贝加尔湖，翻到下一张 `02 Dunes` 的纳米布沙丘。 | [遍历结果中的来源目录](media/l10n/zh/explorer.webp?v=2.16) |
-| 跨不同层级 | 在 `03 Mountains` 的遍历视图打开喜马拉雅，翻到下一张 `Glaciers` 内的马拉斯皮纳冰川。整册遍历时，也可从 `10 Lena Delta` 翻到 `01 Lakes/Wetlands/Channels/11 Sundarbans.webp`（11/11）。 | [看图页中的来源路径](media/l10n/zh/reader.webp?v=2.16) |
+| 当前文件夹及其子文件夹 | 在画册根目录点顶栏范围组里的叠图图标，查看全部十一张。在 `01 Lakes` 点同一图标，可浏览当前目录的两张，以及 `Wetlands` 和它里面的 `Channels` 各一张。 | [按文件夹](media/l10n/zh/folders.webp?v=2.17) · [遍历整册](media/l10n/zh/explorer.webp?v=2.17) · [遍历湖泊目录](media/l10n/zh/subtree.webp?v=2.17) |
+| 同层不同文件夹 | 在根目录的遍历视图打开 `01 Lakes` 的贝加尔湖，翻到下一张 `02 Dunes` 的纳米布沙丘。 | [遍历结果中的来源目录](media/l10n/zh/explorer.webp?v=2.17) |
+| 跨不同层级 | 在 `03 Mountains` 的遍历视图打开喜马拉雅，翻到下一张 `Glaciers` 内的马拉斯皮纳冰川。整册遍历时，也可从 `10 Lena Delta` 翻到 `01 Lakes/Wetlands/Channels/11 Sundarbans.webp`（11/11）。 | [看图页中的来源路径](media/l10n/zh/reader.webp?v=2.17) |
 
 需要在看图时确认所在层级，可在「设置 → 阅读与导航 → 信息模板」选择包含 `${pathname}` 的模板，收起工具后即可在照片底部查看路径。
 
@@ -68,10 +68,11 @@
 python -B design/reader/export.py
 ```
 
-2.16 的本地构建输出 `dist/PicBranch-2.16-debug.apk`。Windows 脚本将构建中间文件放入 `%TEMP%\PicBranchTools`。网页原型可独立导出为 `dist/PicBranch-2.1-prototype.html`，可离线使用。
+2.17 的本地构建输出 `dist/PicBranch-2.17-debug.apk`。Windows 脚本将构建中间文件放入 `%TEMP%\PicBranchTools`。网页原型可独立导出为 `dist/PicBranch-2.1-prototype.html`，可离线使用。
 
 ## 工程记录
 
+- [2.17 中英双语更新日志](release-2.17.md)
 - [2.16 中英双语更新日志](release-2.16.md)
 - [2.15 中英双语更新日志](release-2.15.md)
 - [2.14.1 中英双语更新日志](release-2.14.1.md)

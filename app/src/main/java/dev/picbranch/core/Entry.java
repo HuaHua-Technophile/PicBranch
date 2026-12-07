@@ -52,6 +52,10 @@ public final class Entry {
         return new Entry(id,name,mime,directory,size,modified,parentId,parentName,created,accessed,changed,taken,folder,kind);
     }
 
+    public Entry withIdentity(String itemId) {
+        return new Entry(itemId,name,mime,directory,size,modified,parentId,parentName,created,accessed,changed,taken,relativeFolder,kind);
+    }
+
     public Entry inDirectory(String id,String name) {
         return new Entry(this.id,this.name,mime,directory,size,modified,id,name,created,accessed,changed,taken,relativeFolder,kind);
     }

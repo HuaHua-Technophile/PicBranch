@@ -30,6 +30,15 @@ public final class ChromeIconButton extends ImageButton {
 
     void style(boolean selected,int color){applyStyle(this,selected,color);}
 
+    void styleSegment(int color){
+        Context context=getContext();
+        setImageTintList(ColorStateList.valueOf(Appearance.color(context,color)));
+        if(getBackground()!=null)setBackground(null);
+        setDefaultFocusHighlightEnabled(false);
+        int inset=dp(context,12);
+        setPadding(inset,inset,inset,inset);
+    }
+
     static void applyStyle(ImageButton button,boolean selected,int color){
         Context context=button.getContext();
         button.setImageTintList(ColorStateList.valueOf(Appearance.color(context,color)));

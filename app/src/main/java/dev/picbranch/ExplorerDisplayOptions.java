@@ -39,6 +39,7 @@ final class ExplorerDisplayOptions {
     private final ExplorerDisplay display;
     private final ExplorerMetadata metadata;
     private final boolean showLocations;
+    private final Boolean homeSystem;
     private FieldLayout thumbnailFields,detailFields;
     private DisplayModePanel panel;
     private DisplaySample<ExplorerCaption> sample;
@@ -51,9 +52,10 @@ final class ExplorerDisplayOptions {
     private AlertDialog textEffectDialog;
     private boolean grid,modeChosen,includeVideos,overlay;
 
-    private ExplorerDisplayOptions(BranchActivity host,boolean showLocations,Boolean initialGrid){
+    private ExplorerDisplayOptions(BranchActivity host,boolean showLocations,Boolean initialGrid,Boolean homeSystem){
         this.host=host;
         this.showLocations=showLocations;
+        this.homeSystem=homeSystem;
         prefs=new Prefs(host);
         display=new ExplorerDisplay(host);
         metadata=new ExplorerMetadata(host);
@@ -82,8 +84,14 @@ final class ExplorerDisplayOptions {
         return edit(host,showLocations,onChanged,initialGrid,null).dialog();
     }
 
+    static Session editHomeFeed(BranchActivity host,boolean system,Runnable onChanged,Bundle state){
+        ExplorerDisplayOptions options=new ExplorerDisplayOptions(host,true,new Prefs(host).homeFeedGrid(system),system);
+        if(state!=null)options.restore(state);
+        return new Session(options.dialog(onChanged,state),options::save);
+    }
+
     static Session edit(BranchActivity host,boolean showLocations,Runnable onChanged,Boolean initialGrid,Bundle state){
-        ExplorerDisplayOptions options=new ExplorerDisplayOptions(host,showLocations,initialGrid);
+        ExplorerDisplayOptions options=new ExplorerDisplayOptions(host,showLocations,initialGrid,null);
         if(state!=null)options.restore(state);
         return new Session(options.dialog(onChanged,state),options::save);
     }
@@ -142,11 +150,12 @@ final class ExplorerDisplayOptions {
         panel=new DisplayModePanel(host,grid,next->{grid=next;modeChosen=true;rebuild();});
         rebuild();
         if(state!=null)panel.restoreScroll(state.getParcelable("scroll"));
-        AlertDialog dialog=Appearance.dialog(host).setTitle(title()).setView(panel)
+        AlertDialog dialog=Appearance.dialog(host).setTitle(homeSystem==null?title():AppLanguage.text(R.string.pb_home_all_photos)).setView(panel)
                 .setNeutralButton(SettingsDefaults.label(),null)
                 .setNegativeButton(AppLanguage.text(R.string.pb_action_cancel),null).setPositiveButton(AppLanguage.text(R.string.pb_action_apply),(d,button)->{
-                    String mode=modeChosen?(grid?"grid":"list"):prefs.explorerGrid();
-                    if(mode.equals(prefs.explorerGrid()) && thumbnailFields.equals(display.fieldLayout(true))
+                    boolean previousGrid=homeSystem==null?"grid".equals(prefs.explorerGrid()):prefs.homeFeedGrid(homeSystem);
+                    boolean nextGrid=modeChosen?grid:previousGrid;
+                    if(nextGrid==previousGrid && thumbnailFields.equals(display.fieldLayout(true))
                             && detailFields.equals(display.fieldLayout(false))
                             && fonts.equals(display.fonts()) && includeVideos==display.includeVideos()
                             && thumbnailColumns==display.thumbnailColumns() && titleLines==display.thumbnailTitleLines()
@@ -154,7 +163,8 @@ final class ExplorerDisplayOptions {
                             && overlay==display.thumbnailOverlay() && spacing==display.savedSpacing())return;
                     display.save(thumbnailFields,detailFields,fonts,includeVideos,thumbnailColumns,density,
                             thumbnailRatio,overlay,spacing,titleLines);
-                    prefs.setExplorerGrid(mode);
+                    if(homeSystem==null)prefs.setExplorerGrid(nextGrid?"grid":"list");
+                    else prefs.setHomeFeedGrid(homeSystem,nextGrid);
                     if(onChanged!=null)onChanged.run();
                 }).create();
         dialog.show();
@@ -166,7 +176,8 @@ final class ExplorerDisplayOptions {
             titleLines=ThumbnailTitle.DEFAULT_LINES;
             thumbnailRatio=ThumbnailRatio.SQUARE;
             spacing=null;
-            includeVideos=ExplorerDisplay.VIDEOS_DEFAULT;overlay=ExplorerDisplay.OVERLAY_DEFAULT;
+            if(homeSystem==null)includeVideos=ExplorerDisplay.VIDEOS_DEFAULT;
+            overlay=ExplorerDisplay.OVERLAY_DEFAULT;
             rebuild();
             Toast.makeText(host,AppLanguage.text(R.string.pb_explorer_reset_draft),Toast.LENGTH_SHORT).show();
         });
@@ -214,7 +225,8 @@ final class ExplorerDisplayOptions {
             updatePreview();
         });
 
-        switchRow(content,AppLanguage.text(R.string.pb_settings_include_videos),R.drawable.ic_display_video,includeVideos,value->includeVideos=value);
+        if(homeSystem==null)
+            switchRow(content,AppLanguage.text(R.string.pb_settings_include_videos),R.drawable.ic_display_video,includeVideos,value->includeVideos=value);
         TextView videoScope=text(AppLanguage.text(R.string.pb_explorer_include_videos_help),13,R.color.pb_secondary);
         content.addView(videoScope,new LinearLayout.LayoutParams(-1,-2));
 

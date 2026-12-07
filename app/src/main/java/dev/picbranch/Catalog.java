@@ -11,6 +11,7 @@ import android.util.Log;
 import dev.picbranch.core.Entry;
 import dev.picbranch.core.AlbumStats;
 import dev.picbranch.core.BrowseOrder;
+import dev.picbranch.core.HomePhotoId;
 import dev.picbranch.core.Source;
 import dev.picbranch.core.SourceUnavailableException;
 import dev.picbranch.index.Index;
@@ -34,12 +35,18 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.ExecutionException;
+import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 /** Owns directory scans and separate capture-time enrichment across Activity recreation. */
 public final class Catalog {
+    public static final String SYSTEM_FEED="homefeed.system", CUSTOM_FEED="homefeed.custom";
+    public static final String HOME_SEARCH="homeFeedSearch";
+
+    public static boolean homeFeed(String key){return SYSTEM_FEED.equals(key) || CUSTOM_FEED.equals(key);}
+
     public static final class State {
         public final int count;
         public final int statusId;
@@ -100,7 +107,10 @@ public final class Catalog {
     private final ViewingHistory history;
     private String currentKey;
     private final Runnable updateMedia=()->{
-        synchronized(this){if(MediaAlbumSource.isMedia(currentKey))refresh(currentKey);}
+        synchronized(this){
+            if(MediaAlbumSource.isMedia(currentKey) || SYSTEM_FEED.equals(currentKey))refresh(currentKey);
+            else updateFeedRevision(SYSTEM_FEED);
+        }
         for(Runnable listener:libraryListeners) listener.run();
     };
 
@@ -161,6 +171,7 @@ public final class Catalog {
     }
 
     private void scan(Run run) {
+        if(homeFeed(run.key)){scanHome(run);return;}
         int status = R.string.pb_scan_complete;
         int count = 0;
         boolean media=MediaAlbumSource.isMedia(run.key);
@@ -184,7 +195,7 @@ public final class Catalog {
             run.check();
             threads=scanThreads.getAsInt();
             boolean[] awaitingFirstPhoto={count==0};
-            token=index.scanEntries(run.key,source,run::check,committed-> {
+            token=scanCurrentEntries(run,run.key,source,committed-> {
                 boolean firstPhoto=awaitingFirstPhoto[0] && committed>0;
                 if(firstPhoto)awaitingFirstPhoto[0]=false;
                 if(timeForUpdate(run,firstPhoto))publish(run,committed,R.string.pb_scan_running,true,false);
@@ -196,6 +207,113 @@ public final class Catalog {
             try { if(!media)count = index.count(run.key); }
             catch (RuntimeException ignored) { status = R.string.pb_scan_index_error;complete=false; }
             if(!finishEnumeration(run,count,status,complete,source,token,threads))closeRunSource(run);
+        }
+    }
+
+    private void scanHome(Run run){
+        int count=0;
+        boolean complete=false;
+        Map<String,String> deferred=new java.util.LinkedHashMap<>();
+        try{
+            run.check();
+            if(SYSTEM_FEED.equals(run.key)){
+                count=sources.homeSystemPhotos().count();
+                complete=true;
+                return;
+            }
+            List<Sources.HomeImport> imports=sources.homeImports();
+            count=index.homePhotoCount(imports,null,null);
+            final int cachedCount=count;
+            publish(run,cachedCount,R.string.pb_scan_running,true,false);
+            boolean allRead=true;
+            for(Sources.HomeImport entry:imports){
+                run.check();
+                if(!scanHomeImport(run,entry.key(),cachedCount,deferred))allRead=false;
+            }
+            run.check();
+            count=index.homePhotoCount(sources.homeImports(),null,null);
+            complete=allRead;
+        }catch(IOException | RuntimeException unavailable){/* Keep committed, authorized pages usable. */}
+        finally{
+            finishHomeScan(run,count,complete,deferred);
+        }
+    }
+
+    private boolean scanHomeImport(Run run,String key,int cachedCount,Map<String,String> deferred){
+        try{
+            synchronized(this){
+                run.check();
+                if(indexedDeletes.containsKey(key))return false;
+            }
+            Source source=sources.connect(key);
+            run.source.set(source);
+            run.check();
+            String token=scanCurrentEntries(run,key,source,committed->{
+                if(timeForUpdate(run,false))publish(run,cachedCount,R.string.pb_scan_running,true,false);
+            },scanThreads.getAsInt());
+            if(source.supportsPhotoMetadata())deferred.put(key,token);
+            publish(run,cachedCount,R.string.pb_scan_running,true,false);
+            return true;
+        }catch(IOException | RuntimeException unavailable){
+            return false;
+        }finally{
+            closeRunSource(run);
+        }
+    }
+
+    private String scanCurrentEntries(Run run,String key,Source source,IntConsumer committed,int threads)throws IOException{
+        try{return index.scanEntries(key,source,run::check,committed,threads);}
+        catch(Index.ScanSupersededException superseded){
+            // A confirmed deletion can invalidate a SAF listing. Requery once if this run still owns the screen.
+            run.check();
+            return index.scanEntries(key,source,run::check,committed,threads);
+        }
+    }
+
+    private synchronized void finishHomeScan(Run run,int count,boolean complete,Map<String,String> deferred){
+        if(active==run)active=null;
+        if(runs.get(run.key)!=run)return;
+        if(!run.cancelled && !deferred.isEmpty()){
+            enriching=run;
+            publish(run,count,R.string.pb_scan_reading_capture,false,complete,true);
+            captureReader.execute(()->enrichHome(run,count,complete,deferred));
+            return;
+        }
+        publish(run,count,run.cancelled?R.string.pb_scan_cancelled:complete?R.string.pb_scan_complete:R.string.pb_scan_incomplete,false,complete);
+        runs.remove(run.key,run);
+        startCaptureReview(currentKey);
+    }
+
+    private void enrichHome(Run run,int count,boolean complete,Map<String,String> deferred){
+        int status=complete?R.string.pb_scan_complete:R.string.pb_scan_incomplete;
+        try{
+            for(var entry:deferred.entrySet()){
+                run.check();
+                String key=entry.getKey();
+                synchronized(this){
+                    run.check();
+                    if(indexedDeletes.containsKey(key))continue;
+                }
+                try{
+                    Source source=sources.connect(key);
+                    run.source.set(source);
+                    run.check();
+                    index.enrichCaptureTimes(key,entry.getValue(),source,run::check,()->{
+                        if(timeForUpdate(run,false))publish(run,count,R.string.pb_scan_reading_capture,false,complete,true);
+                    },scanThreads.getAsInt());
+                }catch(IOException | RuntimeException unavailable){if(complete)status=R.string.pb_scan_capture_partial;}
+                finally{
+                    closeRunSource(run);
+                }
+            }
+        }catch(IOException cancelled){/* Replacement or manual stop owns the state. */}
+        finally{
+            synchronized(this){
+                if(enriching==run)enriching=null;
+                if(!run.cancelled)publish(run,count,status,false,complete);
+                runs.remove(run.key,run);
+                startCaptureReview(currentKey);
+            }
         }
     }
 
@@ -339,6 +457,7 @@ public final class Catalog {
     }
     List<Entry> explorerPage(String key,String parent,boolean flat,boolean includeVideos,BrowseOrder order,boolean desc,
                              int offset,int limit,String query,CancellationSignal signal){
+        if(homeFeed(key))return homePage(key,order,desc,offset,limit,query,signal);
         if(!MediaAlbumSource.isMedia(key))return index.explorerPage(key,parent,flat,includeVideos,order,desc,offset,limit,query,signal);
         try{return sources.explorerMedia(key,includeVideos).page(offset,limit,order,desc,query,signal);}
         catch(IOException e){throw mediaExplorerFailure(e,signal);}
@@ -353,6 +472,7 @@ public final class Catalog {
         return explorerCount(key,parent,flat,includeVideos,query,null);
     }
     int explorerCount(String key,String parent,boolean flat,boolean includeVideos,String query,CancellationSignal signal){
+        if(homeFeed(key))return homeCount(key,query,signal);
         if(!MediaAlbumSource.isMedia(key))return index.explorerCount(key,parent,flat,includeVideos,query,signal);
         try{return sources.explorerMedia(key,includeVideos).count(query,signal);}
         catch(IOException e){throw mediaExplorerFailure(e,signal);}
@@ -368,6 +488,7 @@ public final class Catalog {
     int explorerPosition(String key,String parent,boolean flat,boolean includeVideos,BrowseOrder order,boolean desc,
                          String id,boolean directory,String query,CancellationSignal signal){
         if(id==null)return -1;
+        if(homeFeed(key))return directory?-1:homePosition(key,order,desc,id,query,signal);
         if(!MediaAlbumSource.isMedia(key))return index.explorerPosition(key,parent,flat,includeVideos,order,desc,id,directory,query,signal);
         if(directory)return -1;
         try{return sources.explorerMedia(key,includeVideos).position(id,order,desc,query,signal);}
@@ -376,6 +497,44 @@ public final class Catalog {
     private static java.io.UncheckedIOException mediaExplorerFailure(IOException failure,CancellationSignal signal){
         if(signal!=null)signal.throwIfCanceled();
         return new java.io.UncheckedIOException(failure);
+    }
+
+    public List<Entry> homePage(String key,BrowseOrder order,boolean desc,int offset,int limit,String query,CancellationSignal signal){
+        if(CUSTOM_FEED.equals(key))return index.homePhotos(sources.homeImports(),order,desc,query,offset,limit,signal);
+        if(!SYSTEM_FEED.equals(key) || sources.libraryAccess()==Sources.LibraryAccess.NONE)return List.of();
+        try{return sources.homeSystemPhotos().page(offset,limit,order,desc,query,signal);}
+        catch(IOException unavailable){throw mediaExplorerFailure(unavailable,signal);}
+    }
+
+    public int homeCount(String key,String query,CancellationSignal signal){
+        if(CUSTOM_FEED.equals(key))return index.homePhotoCount(sources.homeImports(),query,signal);
+        if(!SYSTEM_FEED.equals(key) || sources.libraryAccess()==Sources.LibraryAccess.NONE)return 0;
+        try{return sources.homeSystemPhotos().count(query,signal);}
+        catch(IOException unavailable){throw mediaExplorerFailure(unavailable,signal);}
+    }
+
+    public int homePosition(String key,BrowseOrder order,boolean desc,String id,String query,CancellationSignal signal){
+        HomePhotoId photo=HomePhotoId.unpack(id);
+        if(photo==null)return -1;
+        if(CUSTOM_FEED.equals(key))return index.homePhotoPosition(sources.homeImports(),order,desc,query,photo,signal);
+        if(!SYSTEM_FEED.equals(key) || sources.libraryAccess()==Sources.LibraryAccess.NONE)return -1;
+        try{return sources.homeSystemPhotos().position(id,order,desc,query,signal);}
+        catch(IOException unavailable){throw mediaExplorerFailure(unavailable,signal);}
+    }
+
+    /** An overlapping imported root may win after the next scan batch. */
+    public boolean sameHomePhoto(String key,String before,String now){
+        if(Objects.equals(before,now))return true;
+        if(!CUSTOM_FEED.equals(key))return false;
+        HomePhotoId old=HomePhotoId.unpack(before),current=HomePhotoId.unpack(now);
+        if(old==null || current==null)return false;
+        Sources.HomeImport oldRoot=null,currentRoot=null;
+        for(Sources.HomeImport root:sources.homeImports()){
+            if(root.key().equals(old.source()))oldRoot=root;
+            if(root.key().equals(current.source()))currentRoot=root;
+        }
+        return oldRoot!=null && currentRoot!=null && oldRoot.area().equals(currentRoot.area())
+                && (oldRoot.prefix()+old.id()).equals(currentRoot.prefix()+current.id());
     }
     public List<Entry> browsePhotos(String key,String parent,boolean direct,BrowseOrder order,boolean desc,int offset,int limit){
         return browsePhotos(key,parent,direct,order,desc,offset,limit,null);
@@ -464,6 +623,11 @@ public final class Catalog {
     }
     public String displayPath(String key,String fileId) {
         if(fileId==null)return "";
+        if(homeFeed(key)){
+            HomePhotoId photo=HomePhotoId.unpack(fileId);
+            if(photo==null)return "";
+            return displayPath(photo.source(),photo.id());
+        }
         if(MediaAlbumSource.isMedia(key))try{return media(key).displayPath(fileId);}catch(IOException e){return "";}
         return index.displayPath(key,fileId);
     }
@@ -528,45 +692,51 @@ public final class Catalog {
     }
 
     private void deleteIndexed(String key,String id,boolean directory) throws IOException {
+        List<Sources.SafRoot> otherSafRoots=sources.otherSafRoots(key,id,directory);
         beginIndexedDelete(key);
         boolean updated=false;
         try{
             if(directory)sources.deleteFolder(key,id);
             else sources.deleteConfirmed(key,id);
-            Index.RemovedDirectory removed;
+            Map<String,Index.RemovedDirectory> removed;
             try{
                 // SQLite serializes writes. A stopped scan may still be waiting on its source,
                 // so do not put this transaction behind the enumeration executor.
-                removed=directory?index.removeDirectory(key,id):null;
-                if(!directory)index.removeImage(key,id);
+                removed=index.removeAfterDelete(key,id,directory,otherSafRoots);
             }catch(RuntimeException failure){
                 throw new LocalizedIOException(R.string.pb_source_delete_index_pending,failure);
             }
-            try{
-                if(removed!=null){
-                    epochs.removed(key,removed.photos());
-                    Set<String> photos=new HashSet<>(removed.photos());
-                    reading.forgetIfRemoved(key,photos,removed.folders());
-                    history.remove(key,photos);
-                }else{
-                    epochs.removed(key,id);
-                    reading.forgetIfCurrent(key,id);
-                    history.remove(key,id);
-                }
-            }catch(RuntimeException unavailable){
-                Log.w("PicBranch","Could not clear the saved state associated with deleted files");
-            }
-            try{publishIndexedDeletion(key,true);}
+            forgetDeletedEntries(id,directory,removed);
+            try{publishIndexedDeletion(removed.keySet(),true);}
             catch(RuntimeException failure){throw new LocalizedIOException(R.string.pb_source_delete_index_pending,failure);}
             updated=true;
         }finally{
             if(!updated){
                 try{
                     index.requireRefresh(key);
-                    publishIndexedDeletion(key,false);
+                    publishIndexedDeletion(Set.of(key),false);
                 }catch(RuntimeException ignored){/* Allow a later scan to repair an unavailable index. */}
             }
             finishIndexedDelete(key,!updated);
+        }
+    }
+
+    private void forgetDeletedEntries(String id,boolean directory,Map<String,Index.RemovedDirectory> removed){
+        for(var source:removed.entrySet())try{
+            String affected=source.getKey();
+            if(!directory){
+                epochs.removed(affected,id);
+                reading.forgetIfCurrent(affected,id);
+                history.remove(affected,id);
+                continue;
+            }
+            Index.RemovedDirectory entries=source.getValue();
+            epochs.removed(affected,entries.photos());
+            Set<String> photos=new HashSet<>(entries.photos());
+            reading.forgetIfRemoved(affected,photos,entries.folders());
+            history.remove(affected,photos);
+        }catch(RuntimeException unavailable){
+            Log.w("PicBranch","Could not clear the saved state associated with deleted files");
         }
     }
 
@@ -591,13 +761,24 @@ public final class Catalog {
         }
     }
 
-    private void publishIndexedDeletion(String key,boolean updated){
+    private void publishIndexedDeletion(Set<String> affected,boolean updated){
         synchronized(this){
-            boolean complete=updated && index.isComplete(key);
-            int status=complete?R.string.pb_scan_complete:R.string.pb_scan_incomplete;
-            states.put(key,new State(index.count(key),status,false,complete,++revision,++generation));
-            if(Objects.equals(currentKey,key))retireReader();
+            for(String key:affected){
+                boolean complete=updated && index.isComplete(key);
+                int status=complete?R.string.pb_scan_complete:R.string.pb_scan_incomplete;
+                states.put(key,new State(index.count(key),status,false,complete,++revision,++generation));
+            }
+            if(currentKey!=null && affected.contains(currentKey))retireReader();
             sources.invalidateSystemAlbums();
+            updateFeedRevision(CUSTOM_FEED);
+            notifyListeners();
+        }
+    }
+
+    private void updateFeedRevision(String key){
+        State state=states.get(key);
+        if(state!=null){
+            states.put(key,new State(state.count,state.statusId,state.scanning,state.complete,state.capturePending,++revision,++generation));
             notifyListeners();
         }
     }
@@ -626,6 +807,7 @@ public final class Catalog {
             if(run!=null){stop(run);runs.remove(key);if(active==run)active=null;}
             retireReader();
             sources.invalidateSystemAlbums();
+            updateFeedRevision(SYSTEM_FEED);
             task=writer.submit(()->{
                 int count=indexedCount(key);
                 synchronized(this){
@@ -668,6 +850,14 @@ public final class Catalog {
     private void retireReader() { readers.retire(); }
 
     public InputStream open(String key, String id) throws IOException {
+        if(homeFeed(key)){
+            HomePhotoId photo=HomePhotoId.unpack(id);
+            if(photo==null || (SYSTEM_FEED.equals(key)
+                    ?!MediaAlbumSource.isMedia(photo.source()) || sources.libraryAccess()==Sources.LibraryAccess.NONE
+                    :!sources.canReadHomeImport(photo.source())))
+                throw new LocalizedIOException(R.string.pb_source_photo_no_access);
+            return readers.open(photo.source(),photo.id());
+        }
         return readers.open(key,id);
     }
 

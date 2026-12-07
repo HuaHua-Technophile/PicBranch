@@ -278,7 +278,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
                 placeLabels(tile,thumbnailOverlay);
             }
             ((ThumbnailImage)icon).imageChanged=this::updatePreviewTone;
-            operations=line && !pickingCover?new ImageButton(host):null;
+            operations=line && !pickingCover && menu!=null?new ImageButton(host):null;
             if(operations!=null){
                 operations.setBackground(ripple(Color.TRANSPARENT,14));
                 operations.setPadding(dp(13),dp(13),dp(13),dp(13));
@@ -295,7 +295,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         }
 
         private boolean openMenu(){
-            if(bound==null || pickingCover || getBindingAdapterPosition()==RecyclerView.NO_POSITION)return false;
+            if(bound==null || pickingCover || menu==null || getBindingAdapterPosition()==RecyclerView.NO_POSITION)return false;
             menu.accept(bound);return true;
         }
 
@@ -414,7 +414,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             itemView.setEnabled(!gone && !pending);
             itemView.setClickable(available);
             itemView.setFocusable(bound!=null && !gone);
-            itemView.setLongClickable(available && !pickingCover);
+            itemView.setLongClickable(available && !pickingCover && menu!=null);
             itemView.setImportantForAccessibility(bound==null || gone?View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                     :View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
             if(operations!=null)operations.setEnabled(available);

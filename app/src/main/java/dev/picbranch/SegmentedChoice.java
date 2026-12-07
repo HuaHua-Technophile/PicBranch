@@ -13,6 +13,7 @@ import java.util.function.IntConsumer;
 
 /** A single choice with one accent plate shared by its touch targets. */
 public final class SegmentedChoice extends ViewGroup {
+    private static final int TRACK_RADIUS_DP=14,TRACK_GAP_DP=2;
     private final int target,trackInset,trackSide;
     private final int[] preferredWidths;
     private final GradientDrawable track;
@@ -26,13 +27,18 @@ public final class SegmentedChoice extends ViewGroup {
         target=dp(context,ChromeIconButton.TARGET_DP);
         trackInset=dp(context,4);
         trackSide=dp(context,1);
-        track=GlassPane.surface(context,14,GlassPane.Layer.CONTROL);
-        selectionPlate=new SelectionPlate(this,3,6,10);
+        track=GlassPane.surface(context,TRACK_RADIUS_DP,GlassPane.Layer.CONTROL);
+        selectionPlate=SelectionPlate.insideTrack(this,trackSide,trackInset,TRACK_RADIUS_DP,TRACK_GAP_DP);
         setWillNotDraw(false);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         for(int i=0;i<options.length;i++){
             View option=options[i];
             int index=i;
+            int start=option.getPaddingStart(),top=option.getPaddingTop();
+            int end=option.getPaddingEnd(),bottom=option.getPaddingBottom();
+            option.setBackground(null);
+            option.setPaddingRelative(start,top,end,bottom);
+            option.setDefaultFocusHighlightEnabled(false);
             option.setFocusable(true);
             option.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
             option.setOnClickListener(view->{
@@ -78,7 +84,7 @@ public final class SegmentedChoice extends ViewGroup {
         View view=option(index);
         view.setSelected(chosen);
         if(view instanceof Checkable checkable)checkable.setChecked(chosen);
-        if(view instanceof ChromeIconButton icon)icon.style(false,chosen?R.color.pb_accent:R.color.pb_text);
+        if(view instanceof ChromeIconButton icon)icon.styleSegment(chosen?R.color.pb_accent:R.color.pb_text);
     }
 
     @Override protected void onMeasure(int widthSpec,int heightSpec){
@@ -141,7 +147,18 @@ public final class SegmentedChoice extends ViewGroup {
         if(getHeight()<=2*trackInset)return;
         track.setBounds(trackSide,trackInset,getWidth()-trackSide,getHeight()-trackInset);
         track.draw(canvas);
-        selectionPlate.draw(canvas);
+        View active=option(selected);
+        selectionPlate.draw(canvas,isEnabled() && active.isEnabled() && active.getVisibility()==VISIBLE && active.isPressed());
+        for(int i=0;i<getChildCount();i++){
+            View child=option(i);
+            if(isEnabled() && child.isEnabled() && child.isFocused() && !isInTouchMode())
+                selectionPlate.drawFocus(canvas,child);
+        }
+    }
+
+    @Override public void childDrawableStateChanged(View child){
+        super.childDrawableStateChanged(child);
+        invalidate();
     }
 
     @Override protected void onDetachedFromWindow(){

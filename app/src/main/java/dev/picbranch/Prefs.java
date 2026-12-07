@@ -67,6 +67,15 @@ public final class Prefs {
     void unlisten(SharedPreferences.OnSharedPreferenceChangeListener listener){settings.unregisterOnSharedPreferenceChangeListener(listener);}
 
     public String home() { return option("home",HOME); }
+
+    boolean homeTraversal(boolean system){return settings.getBoolean(system?"homeTraverseSystem":"homeTraverseCustom",true);}
+    void setHomeTraversal(boolean system,boolean traversal){
+        settings.edit().putBoolean(system?"homeTraverseSystem":"homeTraverseCustom",traversal).apply();
+    }
+    boolean homeFeedGrid(boolean system){return settings.getBoolean(system?"homeFeedGridSystem":"homeFeedGridCustom",true);}
+    void setHomeFeedGrid(boolean system,boolean grid){
+        settings.edit().putBoolean(system?"homeFeedGridSystem":"homeFeedGridCustom",grid).apply();
+    }
     boolean homeNavigationLabels(){return settings.getBoolean(HOME_NAVIGATION_LABELS,true);}
     void setHomeNavigationLabels(boolean shown){
         if(homeNavigationLabels()!=shown)settings.edit().putBoolean(HOME_NAVIGATION_LABELS,shown).apply();

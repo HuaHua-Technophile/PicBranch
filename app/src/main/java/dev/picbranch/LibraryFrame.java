@@ -30,6 +30,7 @@ final class LibraryFrame extends FrameLayout {
     private boolean preferMark;
     private int actionSlots;
     private int headerContentWidth;
+    private IntConsumer headerSlots;
 
     LibraryFrame(Activity host,String heading) {
         this(host,heading,null);
@@ -102,6 +103,8 @@ final class LibraryFrame extends FrameLayout {
         searching=value;
         updateBrand();
     }
+
+    void onHeaderSlots(IntConsumer listener){headerSlots=listener;}
     void contentFullWidth(boolean fullWidth){
         if(fullWidthContent==fullWidth)return;
         fullWidthContent=fullWidth;
@@ -143,6 +146,7 @@ final class LibraryFrame extends FrameLayout {
         int nextWidth=Math.max(0,Math.min(available,dp(720))-2*gutter-start-end);
         if(headerContentWidth!=nextWidth){
             headerContentWidth=nextWidth;
+            if(headerSlots!=null)headerSlots.accept(nextWidth/dp(ChromeIconButton.TARGET_DP));
             updateBrand();
         }
         super.onMeasure(widthSpec,heightSpec);

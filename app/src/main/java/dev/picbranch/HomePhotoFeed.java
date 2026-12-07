@@ -1,0 +1,372 @@
+package dev.picbranch;
+
+import static dev.picbranch.AppLanguage.text;
+
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.os.Bundle;
+import android.os.CancellationSignal;
+import android.os.OperationCanceledException;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import dev.picbranch.core.BrowseOrder;
+import dev.picbranch.core.Entry;
+import dev.picbranch.source.Sources;
+import dev.picbranch.ui.GalleryActivity;
+import dev.picbranch.ui.PageWindow;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.stream.Collectors;
+
+/** Reuses the explorer's paged media rows in the two source tabs. */
+final class HomePhotoFeed extends FrameLayout {
+    private final MainActivity host;
+    private final Catalog catalog;
+    private final Sources sources;
+    private final Prefs prefs;
+    private final AlbumPresentation presentation;
+    private final ExplorerDisplay display;
+    private final UiSpacing spacing;
+    private final ExecutorService reader=Executors.newSingleThreadExecutor();
+    private final Pane system,custom;
+    private Pane selected;
+    private AlertDialog sortDialog;
+    private Sources.LibraryAccess previousAccess=Sources.LibraryAccess.NONE;
+    private List<String> previousImports=List.of();
+
+    HomePhotoFeed(MainActivity host,Bundle state){
+        super(host);
+        this.host=host;
+        catalog=App.get(host).catalog();
+        sources=App.get(host).sources();
+        prefs=new Prefs(host);
+        presentation=new AlbumPresentation(host);
+        display=new ExplorerDisplay(host);
+        spacing=UiSpacing.get(host);
+        system=new Pane(true,state);
+        custom=new Pane(false,state);
+        selected=system;
+        addView(system,-1,-1);
+        addView(custom,-1,-1);
+        setVisibility(GONE);
+    }
+
+    void show(boolean systemTab,boolean visible,boolean active,boolean permission){
+        Pane next=systemTab?system:custom;
+        if(selected!=next || !visible)selected.stop(false);
+        selected=next;
+        system.setVisibility(systemTab?VISIBLE:GONE);
+        custom.setVisibility(systemTab?GONE:VISIBLE);
+        setVisibility(visible && permission?VISIBLE:GONE);
+        if(visible && permission && active){
+            if(!systemTab && !selected.active)customSourcesChanged();
+            selected.start();
+        }else selected.stop(systemTab && !permission);
+    }
+
+    void permissionsChanged(){
+        var access=sources.libraryAccess();
+        // A partial grant can change even when Android still reports PARTIAL on resume.
+        if(access!=Sources.LibraryAccess.FULL || previousAccess!=access)systemPhotosChanged();
+        previousAccess=access;
+        customSourcesChanged();
+    }
+
+    void customSourcesChanged(){
+        var imports=sources.homeReadableKeys();
+        if(!previousImports.equals(imports))custom.stop(true);
+        previousImports=imports;
+    }
+
+    void systemPhotosChanged(){system.stop(true);}
+
+    void presentationChanged(){system.configure();custom.configure();}
+
+    void search(String value){selected.search(value.trim());}
+
+    void insets(int top,int bottom){system.insets(top,bottom);custom.insets(top,bottom);}
+
+    void listen(RecyclerView.OnScrollListener listener){
+        system.list.addOnScrollListener(listener);
+        custom.list.addOnScrollListener(listener);
+    }
+
+    void save(Bundle state){system.save(state);custom.save(state);}
+
+    void pause(){
+        selected.stop(false);
+        if(sortDialog!=null){sortDialog.dismiss();sortDialog=null;}
+    }
+
+    void close(){pause();system.close();custom.close();reader.shutdownNow();}
+
+    void showSort(){
+        if(sortDialog!=null && sortDialog.isShowing())return;
+        Pane pane=selected;
+        var order=presentation.order(pane.key);
+        List<BrowseOrder> fields=List.of(BrowseOrder.TAKEN,BrowseOrder.NAME,BrowseOrder.MODIFIED,BrowseOrder.SIZE);
+        sortDialog=SortDialog.showInline(host,text(R.string.pb_sort_title),fields.stream().map(BrowseOrder::label).collect(Collectors.toList()),
+                fields,fields.indexOf(order),presentation.descending(pane.key),(index,descending)->{
+                    presentation.sort(pane.key,fields.get(index),descending);
+                    pane.orderChanged();
+                });
+    }
+
+    private record Anchor(String id,int position,int offset){
+        private static final Anchor START=new Anchor(null,0,0);
+
+        static Anchor restore(Bundle state,String key){
+            return new Anchor(state.getString(key+".anchor"),state.getInt(key+".position"),state.getInt(key+".offset"));
+        }
+
+        void save(Bundle state,String key){
+            state.putString(key+".anchor",id);
+            state.putInt(key+".position",position);
+            state.putInt(key+".offset",offset);
+        }
+    }
+
+    private final class Pane extends FrameLayout {
+        private final boolean systemTab;
+        private final String key;
+        private final RecyclerView list;
+        private final GridLayoutManager layout;
+        private final ExplorerRows adapter;
+        private final Button message;
+        private final GridThumbnailSpacing edges=new GridThumbnailSpacing();
+        private final ExplorerListSpacing gaps=new ExplorerListSpacing();
+        private final Runnable changed=this::schedule;
+        private final Runnable read=this::read;
+        private PageWindow window;
+        private CancellationSignal loading;
+        private boolean active,again,posted,grid;
+        private int topInset,bottomInset;
+        private String query="",anchoredQuery="";
+        private Anchor browseAnchor=Anchor.START,searchAnchor=Anchor.START;
+        private long revision=Long.MIN_VALUE;
+
+        Pane(boolean systemTab,Bundle state){
+            super(host);
+            this.systemTab=systemTab;
+            key=systemTab?Catalog.SYSTEM_FEED:Catalog.CUSTOM_FEED;
+            grid=prefs.homeFeedGrid(systemTab);
+            if(state!=null){
+                browseAnchor=Anchor.restore(state,key);
+                anchoredQuery=state.getString(key+".query","");
+                if(!anchoredQuery.isEmpty())searchAnchor=Anchor.restore(state,key+".search");
+            }
+            list=new RecyclerView(host);
+            list.setId(systemTab?R.id.pb_home_system_feed:R.id.pb_home_custom_feed);
+            list.setClipToPadding(false);
+            list.setItemAnimator(null);
+            layout=new GridLayoutManager(host,1);
+            list.setLayoutManager(layout);
+            list.addItemDecoration(edges);
+            list.addItemDecoration(gaps);
+            adapter=new ExplorerRows(host,key,presentation,catalog,()->{
+                Catalog.State stateNow=catalog.state(key);
+                return stateNow==null?0:stateNow.generation;
+            },!grid,false,this::open,null);
+            list.setAdapter(adapter);
+            addView(list,-1,-1);
+            message=new Button(host,null,android.R.attr.borderlessButtonStyle);
+            message.setAllCaps(false);
+            message.setTextColor(host.ink(R.color.pb_secondary));
+            message.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
+            var placement=new LayoutParams(-2,-2,Gravity.CENTER);
+            addView(message,placement);
+            configure();
+            newWindow();
+        }
+
+        void configure(){
+            boolean nextGrid=prefs.homeFeedGrid(systemTab);
+            if(nextGrid!=grid){
+                remember();
+                grid=nextGrid;
+                adapter.listMode(!grid);
+                if(window!=null && window.size()>0){
+                    Anchor anchor=currentAnchor();
+                    layout.scrollToPositionWithOffset(Math.min(anchor.position(),window.size()-1),anchor.offset());
+                }
+            }
+            list.setContentDescription(text(grid?R.string.pb_explorer_grid_description:R.string.pb_explorer_list_description));
+            layout.setSpanCount(grid?display.thumbnailColumns():1);
+            adapter.displayOptions(display,display.density(),display.thumbnailRatio(),display.thumbnailSpacing());
+            edges.configure(list,grid?display.thumbnailSpacing():null);
+            gaps.configure(list,spacing,grid?null:display.density());
+        }
+
+        void start(){
+            if(active)return;
+            active=true;
+            revision=Long.MIN_VALUE;
+            catalog.listen(changed);
+            window.resumeReads();
+            showMessage(false);
+            read();
+            catalog.enter(key);
+        }
+
+        void stop(boolean clear){
+            if(active){
+                remember();
+                list.stopScroll();
+                active=false;
+                catalog.unlisten(changed);
+                removeCallbacks(read);
+                posted=again=false;
+                cancelRead();
+                window.pauseReads();
+            }
+            if(clear && window.size()>0)newWindow();
+        }
+
+        private void cancelRead(){if(loading!=null){loading.cancel();loading=null;}}
+
+        void close(){window.close();adapter.closeFolderPreviews();}
+
+        private void newWindow(){
+            cancelRead();
+            if(window!=null)window.close();
+            String filter=query;
+            BrowseOrder order=presentation.order(key);
+            boolean descending=presentation.descending(key);
+            window=new PageWindow((first,limit,signal)->catalog.explorerPage(key,null,true,false,order,descending,first,limit,filter,signal),
+                    (first,size)->adapter.notifyItemRangeChanged(first,size));
+            adapter.window(window,true);
+        }
+
+        void search(String value){
+            if(query.equals(value))return;
+            remember();
+            list.stopScroll();
+            query=value;
+            if(!query.equals(anchoredQuery)){
+                anchoredQuery=query;
+                searchAnchor=Anchor.START;
+            }
+            newWindow();
+            if(active)read();
+        }
+
+        void orderChanged(){
+            list.stopScroll();
+            setCurrentAnchor(Anchor.START);
+            newWindow();
+            if(active)read();
+        }
+
+        private void schedule(){
+            if(!active)return;
+            Catalog.State state=catalog.state(key);
+            if(state==null || state.revision==revision)return;
+            revision=state.revision;
+            if(loading!=null){again=true;return;}
+            if(!posted){posted=true;postDelayed(read,120);}
+        }
+
+        private void read(){
+            posted=false;
+            if(!active)return;
+            if(loading!=null){again=true;return;}
+            remember();
+            CancellationSignal signal=new CancellationSignal();
+            loading=signal;
+            String filter=query;
+            Anchor anchor=currentAnchor();
+            boolean idle=list.getScrollState()==RecyclerView.SCROLL_STATE_IDLE;
+            BrowseOrder order=presentation.order(key);
+            boolean descending=presentation.descending(key);
+            reader.execute(()->{
+                try{
+                    int total=catalog.explorerCount(key,null,true,false,filter,signal);
+                    int next=total==0?0:Math.min(anchor.position(),total-1);
+                    if(total>0 && anchor.id()!=null){
+                        int located=catalog.explorerPosition(key,null,true,false,order,descending,anchor.id(),false,filter,signal);
+                        if(located>=0)next=Math.min(located,total-1);
+                    }
+                    int first=next/PageWindow.BLOCK*PageWindow.BLOCK;
+                    List<Entry> page=total==0?List.of():catalog.explorerPage(key,null,true,false,order,descending,
+                            first,PageWindow.BLOCK,filter,signal);
+                    int restore=next;
+                    host.runOnUiThread(()->{
+                        if(!active || loading!=signal)return;
+                        boolean same=adapter.replace(total,first,page);
+                        if(total>0 && !same && idle && list.getScrollState()==RecyclerView.SCROLL_STATE_IDLE)
+                            layout.scrollToPositionWithOffset(restore,anchor.offset());
+                        showMessage(false);
+                        finishRead();
+                    });
+                }catch(OperationCanceledException cancelled){
+                    host.runOnUiThread(()->{if(active && loading==signal)finishRead();});
+                }catch(RuntimeException failure){
+                    host.runOnUiThread(()->{if(active && loading==signal){showMessage(true);finishRead();}});
+                }
+            });
+        }
+
+        private void finishRead(){
+            loading=null;
+            if(again){again=false;posted=true;postOnAnimation(read);}
+        }
+
+        private void showMessage(boolean failed){
+            if(window.size()>0 && !failed){message.setVisibility(GONE);return;}
+            Catalog.State state=catalog.state(key);
+            boolean add=!failed && !systemTab && App.get(host).sources().keys().isEmpty();
+            int label=failed?R.string.pb_explorer_retry:add?R.string.pb_home_add_source:
+                    state==null || state.scanning?R.string.pb_explorer_loading:
+                    query.isEmpty()?R.string.pb_home_feed_empty:R.string.pb_explorer_no_results;
+            message.setText(text(label));
+            message.setOnClickListener(failed?v->read():add?v->host.showAddConnections():null);
+            message.setClickable(failed || add);
+            message.setFocusable(failed || add);
+            message.setVisibility(VISIBLE);
+        }
+
+        private void remember(){
+            if(!isShown() || window.size()==0 || list.hasPendingAdapterUpdates())return;
+            int position=layout.findFirstVisibleItemPosition();
+            View first=layout.findViewByPosition(position);
+            if(first==null)return;
+            Entry entry=window.peek(position);
+            setCurrentAnchor(new Anchor(entry==null?null:entry.id,position,layout.getDecoratedTop(first)-list.getPaddingTop()));
+        }
+
+        private Anchor currentAnchor(){return query.isEmpty()?browseAnchor:searchAnchor;}
+
+        private void setCurrentAnchor(Anchor anchor){
+            if(query.isEmpty())browseAnchor=anchor;
+            else searchAnchor=anchor;
+        }
+
+        void insets(int top,int bottom){
+            if(topInset==top && bottomInset==bottom)return;
+            topInset=top;bottomInset=bottom;
+            list.setPadding(0,top,0,bottom);
+        }
+
+        void save(Bundle state){
+            remember();
+            browseAnchor.save(state,key);
+            if(!anchoredQuery.isEmpty()){
+                state.putString(key+".query",anchoredQuery);
+                searchAnchor.save(state,key+".search");
+            }
+        }
+
+        private void open(Entry entry){
+            if(!active || !entry.isImage())return;
+            host.startActivity(new Intent(host,GalleryActivity.class).putExtra("key",key)
+                    .putExtra("label",text(R.string.pb_home_all_photos)).putExtra("openId",entry.id)
+                    .putExtra("fromExplorer",true).putExtra(AlbumPresentation.SORT,presentation.order(key).name())
+                    .putExtra(AlbumPresentation.DESC,presentation.descending(key)).putExtra(Catalog.HOME_SEARCH,query));
+        }
+    }
+}

@@ -3,6 +3,7 @@ package dev.picbranch;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
@@ -91,6 +92,45 @@ public final class SegmentedChoiceDeviceTest {
         });
     }
 
+    @Test public void toolbarPressUsesTheWholeSelectionAndKeepsItsRimThin()throws Exception{
+        onUi(context->{
+            var grid=new ChromeIconButton(context,R.drawable.ic_home_grid,"Grid",()->{});
+            var list=new ChromeIconButton(context,R.drawable.ic_home_list,"List",()->{});
+            var group=new SegmentedChoice(context,index->{},grid,list);
+            int touch=dp(context,48),middle=touch/2;
+            layout(group,2*touch);
+            assertNull("Toolbar rendering owns the press highlight",grid.getBackground());
+            assertNull(list.getBackground());
+
+            var plate=field(group,"selectionPlate",SelectionPlate.class);
+            int edge=(int)field(plate,"bounds",RectF.class).left;
+            int inside=edge+dp(context,2);
+            assertCoveredRim(plate,2*touch,touch,edge,middle);
+            // Just over 1 dp in, the pixel already contains only the translucent fill.
+            int inner=Color.alpha(platePixel(plate,2*touch,touch,edge+(int)Math.ceil(context.getResources().getDisplayMetrics().density),middle));
+            assertTrue("Toolbar rim is limited to 1 dp",inner>0 && inner<100);
+
+            int selectedBand=pixel(group,inside,middle);
+            int outside=pixel(group,edge-1,middle);
+            int unselectedBand=pixel(group,touch+inside,middle);
+            grid.setPressed(true);
+            assertNotEquals("A press reaches the side of the plate, beyond the old ripple's bounds",
+                    selectedBand,pixel(group,inside,middle));
+            assertEquals("Press colors stay inside the selected contour",outside,pixel(group,edge-1,middle));
+            grid.setPressed(false);
+            assertEquals(selectedBand,pixel(group,inside,middle));
+
+            list.setPressed(true);
+            assertEquals("An unselected segment doesn't add a second fill outside the selected contour",
+                    unselectedBand,pixel(group,touch+inside,middle));
+            assertEquals(selectedBand,pixel(group,inside,middle));
+            assertEquals(0,group.selectedIndex());
+            list.setPressed(false);
+            assertTrue(list.performClick());
+            assertEquals(1,group.selectedIndex());
+        });
+    }
+
     @Test public void narrowLabelsWrapAndKeepSingleSelectionSemantics()throws Exception{
         onUi(context->{
             RadioButton first=label(context,"縮略図と詳細情報"),second=label(context,"Long translated choice"),third=label(context,"Auto");
@@ -113,6 +153,38 @@ public final class SegmentedChoiceDeviceTest {
             assertEquals(1,cell.getRowIndex());
             assertEquals(0,cell.getColumnIndex());
             assertTrue(cell.isSelected());
+        });
+    }
+
+    @Test public void displayModePlateFollowsTheTrackCornerAndClipsPressFeedback()throws Exception{
+        onUi(context->{
+            RadioButton grid=InlineChoice.segment(context,"Thumbnails"),details=InlineChoice.segment(context,"Details");
+            SegmentedChoice group=new SegmentedChoice(context,index->{},grid,details);
+            layout(group,dp(context,236));
+            pixel(group,group.getWidth()/2,group.getHeight()/2);
+
+            var track=field(group,"track",android.graphics.drawable.GradientDrawable.class);
+            var plate=field(group,"selectionPlate",SelectionPlate.class);
+            var bounds=field(plate,"bounds",RectF.class);
+            float gap=track.getCornerRadius()-field(plate,"radius",Integer.class);
+            assertEquals(gap,bounds.left-track.getBounds().left,0f);
+            assertEquals(gap,bounds.top-track.getBounds().top,0f);
+            assertEquals(gap,track.getBounds().bottom-bounds.bottom,0f);
+            assertNull(grid.getBackground());
+            assertNull(details.getBackground());
+
+            int middle=Math.round(bounds.centerY());
+            int outside=(int)bounds.left-1,inside=(int)bounds.left+dp(context,2);
+            int other=details.getLeft()+(int)bounds.left+dp(context,2);
+            int edgeBefore=pixel(group,outside,middle);
+            int fillBefore=pixel(group,inside,middle);
+            int unselectedBefore=pixel(group,other,middle);
+            grid.setPressed(true);
+            assertEquals(edgeBefore,pixel(group,outside,middle));
+            assertNotEquals(fillBefore,pixel(group,inside,middle));
+            grid.setPressed(false);
+            details.setPressed(true);
+            assertEquals(unselectedBefore,pixel(group,other,middle));
         });
     }
 
@@ -240,11 +312,11 @@ public final class SegmentedChoiceDeviceTest {
         return color;
     }
 
-    private static <T> T field(SelectionPlate plate,String name,Class<T> type){
+    private static <T> T field(Object owner,String name,Class<T> type){
         try{
-            var field=SelectionPlate.class.getDeclaredField(name);
+            var field=owner.getClass().getDeclaredField(name);
             field.setAccessible(true);
-            return type.cast(field.get(plate));
+            return type.cast(field.get(owner));
         }catch(ReflectiveOperationException failure){throw new AssertionError(failure);}
     }
 

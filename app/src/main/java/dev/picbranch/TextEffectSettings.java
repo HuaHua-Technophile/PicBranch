@@ -47,6 +47,8 @@ final class TextEffectSettings {
         TextEffect current=TextEffect.current(host);
         modeOptions=InlineChoice.addSegmentedStrip(body,text(R.string.pb_settings_global_text_effect_mode),modeLabels(),
                 current.mode().ordinal(),index->selectMode(modes[index]));
+        SettingsIcons.compactAction((TextView)modeOptions.option(Mode.SHADOW.ordinal()),R.drawable.ic_text_shadow);
+        SettingsIcons.compactAction((TextView)modeOptions.option(Mode.OUTLINE.ordinal()),R.drawable.ic_text_outline);
         levelOptions=InlineChoice.addSegmentedStrip(body,text(R.string.pb_settings_thumbnail_text_strength),levelLabels(),
                 current.level().ordinal(),index->selectLevel(levels[index]));
         updatePreview(current);

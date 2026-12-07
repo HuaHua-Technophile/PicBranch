@@ -9,8 +9,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.core.Cancel;
 import dev.picbranch.core.Entry;
+import dev.picbranch.core.HomePhotoId;
 import dev.picbranch.core.Sink;
 import dev.picbranch.core.Source;
+import dev.picbranch.source.Sources.HomeImport;
+import dev.picbranch.source.Sources.SafRoot;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.LinkedHashMap;
@@ -31,6 +34,117 @@ public final class FileExplorerIndexTest {
         @Override public String root(){return "root";}
         @Override public InputStream open(String id){throw new AssertionError("枚举文件时不应读取文件内容");}
         @Override public void close(){}
+    }
+
+    @Test public void homeFeedPagesFollowOneOrderAndCollapseOnlyProvenAliases()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="home-photo-feed-"+UUID.randomUUID()+".db";
+        try(Index index=new Index(context,db)){
+            Tree first=new Tree(){
+                @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                    if(id.equals("root")){
+                        sink.accept(new Entry("opaque-folder","旅行","",true,0,12));
+                        sink.accept(new Entry("clip","0 视频.mp4","video/mp4",false,3,100));
+                    }else if(id.equals("opaque-folder")){
+                        sink.accept(new Entry("opaque-shared","B 湖.jpg","image/jpeg",false,30,200));
+                    }
+                }
+            };
+            Tree second=new Tree(){
+                @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                    if(id.equals("root")){
+                        sink.accept(new Entry("opaque-shared","B 湖.jpg","image/jpeg",false,30,200));
+                        sink.accept(new Entry("unique-second","A 山.jpg","image/jpeg",false,20,600));
+                    }
+                }
+            };
+            index.scan("local.a",first,()->{},()->{});
+            index.scan("local.b",second,()->{},()->{});
+            index.scan("local.c",second,()->{},()->{});
+            var a=new HomeImport("local.a","saf/provider-one","","相册一");
+            var b=new HomeImport("local.b","saf/provider-one","","相册二");
+            var c=new HomeImport("local.c","saf/provider-two","","相册三");
+            var all=List.of(a,b,c);
+            assertEquals(4,index.homePhotoCount(all,"",null));
+            assertEquals(2,index.homePhotoCount(all,"湖",null));
+            List<Entry> page=index.homePhotos(all,BrowseOrder.NAME,false,"",1,2,null);
+            assertEquals(List.of(new HomePhotoId("local.c","unique-second").packed(),
+                    new HomePhotoId("local.a","opaque-shared").packed()),ids(page));
+            assertEquals("相册一 / 旅行",page.get(1).relativeFolder);
+            assertEquals(2,index.homePhotoPosition(all,BrowseOrder.NAME,false,"",new HomePhotoId("local.b","opaque-shared"),null));
+            assertEquals(-1,index.homePhotoPosition(List.of(a,c),BrowseOrder.NAME,false,"",new HomePhotoId("local.b","opaque-shared"),null));
+            assertEquals(1,index.homePhotoCount(List.of(a),"",null));
+            var removed=index.removeAfterDelete("local.a","opaque-shared",false,List.of(new SafRoot("local.b","root",false)));
+            assertEquals(Set.of("local.a","local.b"),removed.keySet());
+            assertEquals(List.of("opaque-shared"),removed.get("local.b").photos());
+            assertFalse(index.contains("local.b","opaque-shared",false));
+            assertEquals(0,index.position("local.b","unique-second"));
+            assertTrue(index.contains("local.c","opaque-shared",false));
+            assertEquals(3,index.homePhotoCount(all,"",null));
+            assertEquals(1,index.homePhotoCount(all,"湖",null));
+        }finally{context.deleteDatabase(db);}
+    }
+
+    @Test public void folderDeletionUsesEachSafRootsOwnParentEdges()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="saf-folder-delete-"+UUID.randomUUID()+".db";
+        try(Index index=new Index(context,db)){
+            Tree enclosing=new Tree(){
+                @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                    if(id.equals(root())){
+                        sink.accept(new Entry("opaque-folder","目录","",true,0,12));
+                        sink.accept(new Entry("unrelated","保留.jpg","image/jpeg",false,20,600));
+                    }else sink.accept(new Entry("opaque-photo","删除.jpg","image/jpeg",false,30,200));
+                }
+            };
+            Tree direct=new Tree(){
+                @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                    sink.accept(new Entry("opaque-photo","删除.jpg","image/jpeg",false,30,200));
+                }
+            };
+            index.scan("local.a",enclosing,()->{},()->{});
+            index.scan("local.b",enclosing,()->{},()->{});
+            index.scan("local.c",direct,()->{},()->{});
+            index.scan("local.d",direct,()->{},()->{});
+            index.scan("local.e",direct,()->{},()->{});
+            var roots=List.of(new SafRoot("local.b","enclosing",false),new SafRoot("local.c","opaque-folder",true),
+                    new SafRoot("local.d","other-folder",false),new SafRoot("local.e","opaque-folder/deep",true));
+            var removed=index.removeAfterDelete("local.a","opaque-folder",true,roots);
+            assertEquals(Set.of("local.a","local.b","local.c","local.e"),removed.keySet());
+            assertEquals(List.of("opaque-photo"),removed.get("local.c").photos());
+            assertFalse(index.contains("local.b","opaque-folder",true));
+            assertEquals(0,index.count("local.c"));
+            assertEquals(0,index.count("local.e"));
+            assertEquals(0,index.position("local.b","unrelated"));
+            // A provider can link the same document under a different surviving parent.
+            assertTrue(index.contains("local.d","opaque-photo",false));
+        }finally{context.deleteDatabase(db);}
+    }
+
+    @Test public void safAliasDeletionFencesAnUncommittedProviderListing()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="saf-alias-delete-race-"+UUID.randomUUID()+".db";
+        CountDownLatch entered=new CountDownLatch(1),release=new CountDownLatch(1);
+        var worker=Executors.newSingleThreadExecutor();
+        try(Index index=new Index(context,db)){
+            Tree stalled=new Tree(){
+                @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                    entered.countDown();
+                    try{if(!release.await(5,TimeUnit.SECONDS))throw new IOException("测试枚举超时");}
+                    catch(InterruptedException e){Thread.currentThread().interrupt();throw new IOException(e);}
+                    sink.accept(new Entry("opaque-photo","已删除.jpg","image/jpeg",false,30,200));
+                }
+            };
+            try{
+                var old=worker.submit(()->index.scanEntries("local.alias",stalled,()->{},()->{},1));
+                assertTrue(entered.await(5,TimeUnit.SECONDS));
+                index.removeAfterDelete("local.actual","opaque-photo",false,List.of(new SafRoot("local.alias","different-root",false)));
+                release.countDown();
+                try{old.get(5,TimeUnit.SECONDS);fail("过期的别名枚举不应恢复照片");}
+                catch(ExecutionException stale){assertTrue(stale.getCause() instanceof Index.ScanSupersededException);}
+                assertFalse(index.contains("local.alias","opaque-photo",false));
+            }finally{release.countDown();}
+        }finally{worker.shutdownNow();context.deleteDatabase(db);}
     }
 
     @Test public void confirmedLocalDeletionPrunesOnlyItsOpaqueSubtreeAndCompactsSurvivors()throws Exception{

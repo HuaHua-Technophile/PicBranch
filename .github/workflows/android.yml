@@ -103,6 +103,10 @@ jobs:
           apk="PicBranch-$version.apk"
           if [[ "$variant" == preview ]]; then
             apk=PicBranch-preview.apk
+            notes="docs/release-${version%-test.*}.md"
+            if [[ -s "$notes" ]]; then
+              cp "$notes" "$output/update-notes.md"
+            fi
           fi
           "$tools/apksigner" sign --ks "$keystore" --ks-key-alias AndroidDebugKey \
             --ks-pass pass:android --key-pass pass:android --out "$output/$apk" "$unsigned"
@@ -199,6 +203,14 @@ jobs:
           sha256sum "$apk" > "$apk.sha256"
 
           base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          changes() {
+            [[ -f update-notes.md ]] || return 0
+            awk -v heading="## $1" '
+              $0 == heading { inside = 1; next }
+              /^## / { inside = 0 }
+              inside { print }
+            ' update-notes.md
+          }
           cat > notes.md <<EOF
           <!-- picbranch-preview-run: $GITHUB_RUN_NUMBER -->
           ## 简体中文
@@ -206,6 +218,8 @@ jobs:
           每次推送到 main 并通过编译、单元测试和 Lint 后，更新这里的测试包。
 
           测试版安装为「图枝测试版」，可与正式版同时使用。
+
+          $(changes 简体中文)
 
           [下载 APK]($base/releases/download/$tag/$apk) · [SHA-256 校验文件]($base/releases/download/$tag/$apk.sha256)
 
@@ -216,6 +230,8 @@ jobs:
           This preview is updated after each push to main passes the build, unit tests, and Lint.
 
           The preview installs as a separate app and can run alongside the stable version.
+
+          $(changes English)
 
           [Download APK]($base/releases/download/$tag/$apk) · [SHA-256 checksum]($base/releases/download/$tag/$apk.sha256)
 

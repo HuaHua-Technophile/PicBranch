@@ -29,8 +29,12 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 /** Source records belong to this app's private storage. SMB records include an authenticated envelope. */
 public final class Sources {
@@ -44,6 +48,11 @@ public final class Sources {
     private long libraryEpoch;
     private List<SystemAlbum> cachedAlbums;
     private boolean cachedIncludesVideos;
+    private final Map<String,HomeNetworkImport> cachedHomeImports=new HashMap<>();
+    private record HomeNetworkImport(String record,String area,String prefix,String label) {}
+
+    /** Keep the native identity domain separate from the user-visible label. */
+    public record HomeImport(String key,String area,String prefix,String label) {}
 
     public Sources(Context context) {
         this.context = context.getApplicationContext();
@@ -113,6 +122,139 @@ public final class Sources {
         List<String> keys = new ArrayList<>(records.getAll().keySet());
         Collections.sort(keys);
         return keys;
+    }
+
+    /** Only currently granted/imported sources may contribute their cached index rows. */
+    public List<HomeImport> homeImports(){
+        Set<Uri> permissions=homeReadGrants();
+        List<String> keys=keys();
+        List<HomeImport> result=new ArrayList<>(keys.size());
+        var titles=context.getSharedPreferences("album-presentation",Context.MODE_PRIVATE);
+        for(String key:keys){
+            String record=records.getString(key,null);
+            if(record==null)continue;
+            if(key.startsWith("local.")){
+                Uri tree=Uri.parse(record);
+                String authority=tree.getAuthority();
+                if(!canReadHomeTree(tree,permissions))continue;
+                String fallback;
+                if("com.android.externalstorage.documents".equals(authority)){
+                    String document=DocumentsContract.getTreeDocumentId(tree);
+                    int last=Math.max(document.lastIndexOf('/'),document.lastIndexOf(':'));
+                    fallback=last+1<document.length()?document.substring(last+1):document;
+                }else fallback=providerLabel(tree);
+                result.add(new HomeImport(key,"saf/"+authority,"",titles.getString("title."+key,fallback)));
+            }else if(key.startsWith("smb.")){
+                HomeNetworkImport network=homeNetworkImport(key,record);
+                if(network!=null)result.add(new HomeImport(key,network.area(),network.prefix(),
+                        titles.getString("title."+key,network.label())));
+            }
+        }
+        return result;
+    }
+
+    private synchronized HomeNetworkImport homeNetworkImport(String key,String record){
+        HomeNetworkImport cached=cachedHomeImports.get(key);
+        if(cached!=null && cached.record().equals(record))return cached;
+        try(SmbEndpoint endpoint=CredentialVault.unseal(key,record)){
+            String location=endpoint.host+(endpoint.port==445?"":":"+endpoint.port)+"/"+endpoint.share;
+            // Conservatively preserve SMB path casing. Two different spellings need not be aliases.
+            String prefix=endpoint.base.isEmpty()?"":endpoint.base+"/";
+            HomeNetworkImport value=new HomeNetworkImport(record,
+                    "smb/"+endpoint.host+"/"+endpoint.port+"/"+endpoint.share,prefix,
+                    location+(prefix.isEmpty()?"":"/"+endpoint.base));
+            cachedHomeImports.put(key,value);
+            return value;
+        }catch(IOException unavailable){return null;}
+    }
+
+    public boolean canReadHomeImport(String key){
+        String record=records.getString(key,null);
+        if(record==null)return false;
+        if(key.startsWith("local."))return canReadHomeTree(Uri.parse(record),homeReadGrants());
+        return key.startsWith("smb.") && homeNetworkImport(key,record)!=null;
+    }
+
+    public record SafRoot(String key,String rootId,boolean insideDeletedDirectory) {}
+
+    /** Document IDs identify the same object across tree grants of one provider. */
+    public List<SafRoot> otherSafRoots(String key,String document,boolean directory){
+        String record=key.startsWith("local.")?records.getString(key,null):null;
+        if(record==null)return List.of();
+        String authority=Uri.parse(record).getAuthority();
+        if(authority==null)return List.of();
+        boolean fileSystem="com.android.externalstorage.documents".equals(authority);
+        Set<Uri> permissions=homeReadGrants();
+        var result=new ArrayList<SafRoot>();
+        for(String other:keys()){
+            if(other.equals(key) || !other.startsWith("local."))continue;
+            String saved=records.getString(other,null);
+            if(saved==null)continue;
+            Uri tree=Uri.parse(saved);
+            if(!authority.equals(tree.getAuthority()) || !canReadHomeTree(tree,permissions))continue;
+            String root=DocumentsContract.getTreeDocumentId(tree);
+            if(fileSystem && !externalStorageContains(root,document,true)
+                    && !(directory && externalStorageContains(document,root,true)))continue;
+            boolean inside=directory && (root.equals(document) || fileSystem && externalStorageContains(document,root,false));
+            result.add(new SafRoot(other,root,inside));
+        }
+        return result;
+    }
+
+    // Only Android's ExternalStorageProvider defines its IDs as volume:path/to/item.
+    static boolean externalStorageContains(String root,String document,boolean includePossible){
+        int volumeEnd=root.indexOf(':'),documentVolumeEnd=document.indexOf(':');
+        if(volumeEnd<=0 || documentVolumeEnd<=0)return includePossible;
+        if(volumeEnd!=documentVolumeEnd || !root.regionMatches(includePossible,0,document,0,volumeEnd))return false;
+        String path=root.substring(volumeEnd+1),target=document.substring(documentVolumeEnd+1);
+        if(!canonicalStoragePath(path) || !canonicalStoragePath(target))return includePossible;
+        return path.isEmpty() || target.length()>=path.length()
+                && (target.length()==path.length() || target.charAt(path.length())=='/')
+                && path.regionMatches(includePossible,0,target,0,path.length());
+    }
+
+    private static boolean canonicalStoragePath(String path){
+        if(path.isEmpty())return true;
+        for(String segment:path.split("/",-1))
+            if(segment.isEmpty() || segment.equals(".") || segment.equals(".."))return false;
+        return true;
+    }
+
+    /** Snapshot only the access grants, suitable for invalidating foreground photo windows. */
+    public List<String> homeReadableKeys(){
+        Set<Uri> permissions=homeReadGrants();
+        List<String> readable=new ArrayList<>();
+        for(String key:keys()){
+            String record=records.getString(key,null);
+            if(record!=null && (key.startsWith("smb.") || key.startsWith("local.") && canReadHomeTree(Uri.parse(record),permissions)))
+                readable.add(key);
+        }
+        return readable;
+    }
+
+    private Set<Uri> homeReadGrants(){
+        var permissions=new HashSet<Uri>();
+        for(UriPermission grant:context.getContentResolver().getPersistedUriPermissions())
+            if(grant.isReadPermission())permissions.add(grant.getUri());
+        return permissions;
+    }
+
+    private boolean canReadHomeTree(Uri tree,Set<Uri> permissions){
+        String authority=tree.getAuthority();
+        if(authority==null || !DocumentsContract.isTreeUri(tree))return false;
+        if(permissions.contains(tree))return true;
+        var provider=context.getPackageManager().resolveContentProvider(authority,0);
+        return provider!=null && provider.applicationInfo.uid==context.getApplicationInfo().uid;
+    }
+
+    public MediaAlbumSource homeSystemPhotos()throws IOException{
+        if(libraryAccess()==LibraryAccess.NONE)throw new LocalizedIOException(R.string.pb_source_album_access);
+        observeMedia();
+        List<String> hidden=new ArrayList<>();
+        for(var option:context.getSharedPreferences("album-presentation",Context.MODE_PRIVATE).getAll().entrySet())
+            if(option.getKey().startsWith("hide.media.") && Boolean.TRUE.equals(option.getValue()))
+                hidden.add(option.getKey().substring(5));
+        return MediaAlbumSource.library(context.getContentResolver(),hidden);
     }
 
     /** Type for the custom album list. A document provider may hide the actual storage protocol. */
@@ -186,6 +328,7 @@ public final class Sources {
         String record = records.getString(key, null);
         if (record == null) return;
         records.edit().remove(key).apply();
+        synchronized(this){cachedHomeImports.remove(key);}
         if (key.startsWith("local.")) {
             try {
                 Uri tree=Uri.parse(record);

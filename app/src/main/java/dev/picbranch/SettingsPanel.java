@@ -132,6 +132,7 @@ final class SettingsPanel extends ScrollView {
     private static final int FONT_TITLE=R.string.pb_settings_app_font;
     private static final String[] FONT_CODES={"system","serif","monospace","custom"};
     private static final int[] FONT_NAMES={R.string.pb_settings_font_system,R.string.pb_settings_font_serif,R.string.pb_settings_font_monospace,R.string.pb_settings_font_imported};
+    private static final int[] FONT_ICONS={R.drawable.ic_font_system,R.drawable.ic_font_serif,R.drawable.ic_font_monospace,R.drawable.ic_settings_font_file};
     private static final int RESET_APP=R.string.pb_settings_reset_app;
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener fontChanged=(p,k)->refreshFont();
     private void refreshFont(){
@@ -773,7 +774,8 @@ final class SettingsPanel extends ScrollView {
         fontChoices=InlineChoice.addHorizontal(fontOptions,text(FONT_TITLE),labels,selected,importFont);
         for(int i=0;i<count;i++){
             String code=FONT_CODES[i];
-            View option=fontChoices.getChildAt(i);
+            TextView option=(TextView)fontChoices.getChildAt(i);
+            SettingsIcons.compactAction(option,FONT_ICONS[i]);
             String description=i==0?text(R.string.pb_settings_follow_system):i==3?text(R.string.pb_settings_font_import_success):labels[i];
             option.setContentDescription(text(R.string.pb_settings_control_desc,text(FONT_TITLE),description));
             option.setOnClickListener(v->{

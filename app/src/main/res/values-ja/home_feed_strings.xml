@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_home_by_album">アルバム別</string>
+    <string name="pb_home_all_photos">すべての写真</string>
+    <string name="pb_home_search_photos">写真を検索</string>
+    <string name="pb_home_feed_empty">表示できる写真がありません。</string>
+</resources>

@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <item name="pb_home_view_toggle" type="id" />
+    <item name="pb_home_scope_albums" type="id" />
+    <item name="pb_home_scope_all_photos" type="id" />
+    <item name="pb_home_view_list" type="id" />
+    <item name="pb_home_toolbar_more" type="id" />
+    <item name="pb_home_system_feed" type="id" />
+    <item name="pb_home_custom_feed" type="id" />
     <item name="pb_explorer_toolbar_more" type="id" />
     <item name="pb_explorer_grid_mode" type="id" />
     <item name="pb_explorer_list_mode" type="id" />

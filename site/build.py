@@ -29,7 +29,8 @@ TRAVERSAL_SCREENS = ("folders", "explorer", "subtree")
 INTERFACE_SCREENS = ("library", "reader", "settings")
 SCREENS = TRAVERSAL_SCREENS + INTERFACE_SCREENS
 SUPPLEMENTAL_SCREENS = ("explorer-details", "deep-path", "history-groups", "text-effects", "delete-progress",
-                        "appearance-choices", "interface-choices", "language")
+                        "appearance-choices", "interface-choices", "language", "home-traversal", "system-traversal",
+                        "home-settings", "sort-choices")
 COVER = "media/cover.jpg"
 COVER_WIDTH = 1084
 COVER_HEIGHT = 887
@@ -111,6 +112,10 @@ def render_page(template, locale, copy, version, style_revision, directory_art, 
         "appearance_choices_src": base + images["appearance-choices"],
         "interface_choices_src": base + images["interface-choices"],
         "language_choices_src": base + images["language"],
+        "home_traversal_src": base + images["home-traversal"],
+        "system_traversal_src": base + images["system-traversal"],
+        "home_settings_src": base + images["home-settings"],
+        "sort_choices_src": base + images["sort-choices"],
         "structured_data": json.dumps({
             "@context": "https://schema.org",
             "@type": "SoftwareApplication",

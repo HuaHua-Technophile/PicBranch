@@ -3,6 +3,7 @@ package dev.picbranch;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
@@ -25,12 +26,13 @@ final class SortDialog {
         content.setPadding(inset,spacing.px(host,8),inset,0);
         RadioGroup fields=new RadioGroup(builder.getContext());
         fields.setOrientation(RadioGroup.VERTICAL);
-        for(String label:labels){
+        for(int i=0;i<labels.size();i++){
             RadioButton row=new RadioButton(builder.getContext());
             row.setId(View.generateViewId());
-            row.setText(label);
+            row.setText(labels.get(i));
             row.setMinHeight(dp(host,48));
-            row.setPadding(spacing.px(host,8),0,0,0);
+            row.setPaddingRelative(spacing.px(host,8),0,0,0);
+            SettingsIcons.action(row,icon(orders.get(i)));
             fields.addView(row,-1,-2);
         }
         fields.check(fields.getChildAt(Math.max(0,selected)).getId());
@@ -47,6 +49,13 @@ final class SortDialog {
         direction.setOrientation(RadioGroup.HORIZONTAL);
         RadioButton asc=DisplayChoiceRow.animatedChoice(builder.getContext(),true);
         RadioButton desc=DisplayChoiceRow.animatedChoice(builder.getContext(),true);
+        for(RadioButton option:new RadioButton[]{asc,desc}){
+            option.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+            int padding=spacing.px(host,6);
+            option.setPaddingRelative(padding,0,padding,0);
+        }
+        SettingsIcons.action(asc,R.drawable.ic_sort_ascending);
+        SettingsIcons.action(desc,R.drawable.ic_home_sort);
         asc.setId(View.generateViewId());
         desc.setId(View.generateViewId());
         direction.addView(asc,new RadioGroup.LayoutParams(0,-2,1));
@@ -77,6 +86,20 @@ final class SortDialog {
         });
         Appearance.styleSettingsDialog(host,dialog);
         return dialog;
+    }
+
+    private static int icon(BrowseOrder order){
+        return switch(order){
+            case DEFAULT -> R.drawable.ic_home_list;
+            case NAME -> R.drawable.ic_explorer_file;
+            case MODIFIED -> R.drawable.ic_sort_modified;
+            case CREATED -> R.drawable.ic_sort_created;
+            case ACCESSED -> R.drawable.ic_home_recent;
+            case CHANGED -> R.drawable.ic_home_display;
+            case ADDED -> R.drawable.ic_home_add;
+            case TAKEN -> R.drawable.ic_sort_taken;
+            case SIZE -> R.drawable.ic_sort_size;
+        };
     }
 
     private static int dp(Context context,int size){

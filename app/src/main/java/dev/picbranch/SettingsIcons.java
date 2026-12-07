@@ -17,6 +17,10 @@ public final class SettingsIcons {
         attach(label,iconResource);
     }
 
+    static void compactAction(TextView label,int iconResource){
+        attach(label,iconResource,14,3);
+    }
+
     static void centeredAction(TextView label,int iconResource){
         attach(label,iconResource);
         int minimum=Math.max(label.getPaddingStart(),label.getPaddingEnd());
@@ -31,11 +35,15 @@ public final class SettingsIcons {
     }
 
     private static void attach(TextView label,int iconResource){
+        attach(label,iconResource,16,6);
+    }
+
+    private static void attach(TextView label,int iconResource,int sizeDp,int gapDp){
         Drawable icon=label.getContext().getDrawable(iconResource).mutate();
-        int size=dp(label,16);
+        int size=dp(label,sizeDp);
         icon.setBounds(0,0,size,size);
         icon.setTintList(label.getTextColors());
-        label.setCompoundDrawablePadding(UiSpacing.pxFor(label.getContext(),6));
+        label.setCompoundDrawablePadding(UiSpacing.pxFor(label.getContext(),gapDp));
         label.setCompoundDrawablesRelative(icon,null,null,null);
     }
 

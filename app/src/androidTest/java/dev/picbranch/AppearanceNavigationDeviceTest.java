@@ -428,8 +428,15 @@ public final class AppearanceNavigationDeviceTest {
         Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
         DeviceUi.foreground();
         try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(intent(app,MainActivity.class))){
+            // A wider window keeps all commands visible while Add joins the shared actions.
+            screen.onActivity(a->{
+                LibraryFrame frame=frame(a);
+                ViewGroup.LayoutParams size=frame.getLayoutParams();
+                size.width=Math.round(560*frame.getResources().getDisplayMetrics().density);
+                frame.setLayoutParams(size);
+            });
             await(screen,"系统相册顶栏完成布局",a->frame(a).header.isLaidOut() &&
-                    !frame(a).header.isLayoutRequested() && !shown(frame(a).header,"添加连接"));
+                    !frame(a).header.isLayoutRequested() && shown(frame(a).header,"显示设置") && !shown(frame(a).header,"添加连接"));
             ToolbarFrames trace=new ToolbarFrames();
             int[][] positions=new int[2][];
             boolean[] animated={false};
@@ -491,19 +498,51 @@ public final class AppearanceNavigationDeviceTest {
         }
     }
 
+    @Test public void homeTraversalDefaultsAndKeepsBothTabsIndependent()throws Exception{
+        Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        assertTrue(app.getSharedPreferences("display-preferences",Context.MODE_PRIVATE).edit()
+                .remove("homeTraverseSystem").remove("homeTraverseCustom").commit());
+        DeviceUi.foreground();
+        try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(intent(app,MainActivity.class))){
+            await(screen,"系统相册默认选择全部图片",a->a.findViewById(R.id.pb_home_scope_all_photos).isSelected());
+            screen.onActivity(a->{
+                View folders=a.findViewById(R.id.pb_home_scope_albums), all=a.findViewById(R.id.pb_home_scope_all_photos);
+                assertSame(folders.getParent(),all.getParent());
+                assertTrue(folders.performClick());
+                assertFalse(new Prefs(a).homeTraversal(true));
+                a.selectTab(HomeNavigation.CUSTOM);
+            });
+            await(screen,"自定义仍是全部图片",a->a.findViewById(R.id.pb_home_scope_all_photos).isSelected()
+                    && a.findViewById(R.id.pb_home_view_list).isClickable());
+            screen.onActivity(a->{
+                View details=a.findViewById(R.id.pb_home_view_list);
+                assertEquals(AppLanguage.text(R.string.pb_settings_details),details.getContentDescription());
+                assertTrue(details.performClick());
+                assertFalse(new Prefs(a).homeFeedGrid(false));
+                assertTrue(new Prefs(a).homeFeedGrid(true));
+                a.selectTab(HomeNavigation.SYSTEM);
+            });
+            await(screen,"返回系统相册仍为分画册",a->a.findViewById(R.id.pb_home_scope_albums).isSelected()
+                    && a.findViewById(R.id.pb_home_view_toggle).isSelected());
+        }
+    }
+
     @Test public void narrowHomeToolbarKeepsTheViewPairAndSearchReachable() throws Exception{
         Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
         DeviceUi.foreground();
         try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(intent(app,MainActivity.class))){
             screen.onActivity(a->a.selectTab(HomeNavigation.CUSTOM));
             await(screen,"自定义相册工具栏",a->frame(a).isLaidOut()
-                    && shown(frame(a).header,a.getString(R.string.pb_home_add_source)));
+                    && a.findViewById(R.id.pb_home_scope_all_photos).isShown()
+                    && a.findViewById(R.id.pb_home_view_list).isClickable());
             int[] windowWidths=new int[2];
             screen.onActivity(a->{
                 LibraryFrame frame=frame(a);
                 ViewGroup header=frame.header;
                 View mode=header.findViewById(R.id.pb_home_view_toggle);
                 View list=separateListButton(header);
+                View albums=header.findViewById(R.id.pb_home_scope_albums);
+                View photos=header.findViewById(R.id.pb_home_scope_all_photos);
                 String thumbnails=a.getString(R.string.pb_home_thumbnails);
                 String folders=a.getString(R.string.pb_home_album_list);
                 String search=a.getString(R.string.pb_action_search);
@@ -519,6 +558,8 @@ public final class AppearanceNavigationDeviceTest {
                 View searchButton=description(header,search);
                 assertToolbarTarget(header,mode);
                 assertToolbarTarget(header,list);
+                assertToolbarTarget(header,albums);
+                assertToolbarTarget(header,photos);
                 assertToolbarTarget(header,searchButton);
                 assertEquals(folders,list.getContentDescription());
                 if(UiSpacing.get(a)==UiSpacing.STANDARD)
@@ -538,6 +579,8 @@ public final class AppearanceNavigationDeviceTest {
                     Rect gridBounds=toolbarBounds(header,mode),listBounds=toolbarBounds(header,list);
                     assertToolbarTarget(header,mode);
                     assertToolbarTarget(header,list);
+                    assertToolbarTarget(header,albums);
+                    assertToolbarTarget(header,photos);
                     assertToolbarTarget(header,searchButton);
                     assertEquals(gridBounds.top,listBounds.top);
                     assertEquals(order==View.LAYOUT_DIRECTION_LTR?gridBounds.right:listBounds.right,
@@ -622,6 +665,8 @@ public final class AppearanceNavigationDeviceTest {
 
     private static int[] toolbarCenters(View header){
         List<View> buttons=new ArrayList<>();
+        buttons.add(header.findViewById(R.id.pb_home_scope_albums));
+        buttons.add(header.findViewById(R.id.pb_home_scope_all_photos));
         buttons.add(header.findViewById(R.id.pb_home_view_toggle));
         View list=separateListButton(header);
         if(list!=null && list.isShown())buttons.add(list);
@@ -695,8 +740,8 @@ public final class AppearanceNavigationDeviceTest {
             return false;
         }
         boolean together(int[] resting){
-            int distance=resting[1]-resting[0];
-            for(int[] sample:frames)if(Math.abs(sample[1]-sample[0]-distance)>1)return false;
+            int scope=resting[1]-resting[0],view=resting[3]-resting[2];
+            for(int[] sample:frames)if(Math.abs(sample[1]-sample[0]-scope)>1 || Math.abs(sample[3]-sample[2]-view)>1)return false;
             return !frames.isEmpty();
         }
     }

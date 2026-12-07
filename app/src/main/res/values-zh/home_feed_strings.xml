@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_home_by_album">按画册</string>
+    <string name="pb_home_all_photos">全部图片</string>
+    <string name="pb_home_search_photos">搜索图片</string>
+    <string name="pb_home_feed_empty">暂无可显示的图片。</string>
+</resources>

@@ -2,10 +2,7 @@ package dev.picbranch;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -54,17 +51,15 @@ public final class InlineChoice {
         RadioButton option=new RadioButton(context);
         option.setButtonDrawable((Drawable)null);
         option.setText(label);
-        option.setTextColor(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[0]},
-                new int[]{Appearance.color(context,R.color.pb_accent),Appearance.color(context,R.color.pb_text)}));
+        int accent=Appearance.color(context,R.color.pb_accent);
+        option.setTextColor(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},
+                new int[]{android.R.attr.state_pressed},new int[0]},
+                new int[]{accent,accent,Appearance.color(context,R.color.pb_text)}));
         option.setTextSize(13);
         option.setGravity(Gravity.CENTER);
         option.setMinWidth(0);
         option.setMinimumWidth(0);
         int side=UiSpacing.pxFor(context,6),vertical=UiSpacing.pxFor(context,4);
-        GradientDrawable mask=new GradientDrawable();
-        mask.setColor(Color.WHITE);
-        mask.setCornerRadius(dp(context,10));
-        option.setBackground(new RippleDrawable(ColorStateList.valueOf(Appearance.color(context,R.color.pb_ripple)),null,mask));
         option.setPaddingRelative(side,vertical,side,vertical);
         return option;
     }

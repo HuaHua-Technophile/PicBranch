@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_home_by_album">Browse by album</string>
+    <string name="pb_home_all_photos">All photos</string>
+    <string name="pb_home_search_photos">Search photos</string>
+    <string name="pb_home_feed_empty">No photos to display.</string>
+</resources>
