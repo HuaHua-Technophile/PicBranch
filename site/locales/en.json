@@ -60,8 +60,8 @@
     ],
     "settings": [
       "File browser display settings",
-      "Change the density of the details list and see the result in the preview.",
-      "English file browser settings showing the details list preview and density options."
+      "Adjust grid spacing and preview the change in the same panel.",
+      "Second-level file browser grid spacing controls and thumbnail preview"
     ]
   },
   "folder_details_shot": "Folder details screenshot",

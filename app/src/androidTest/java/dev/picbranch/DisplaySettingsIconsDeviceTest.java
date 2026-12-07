@@ -237,6 +237,61 @@ public final class DisplaySettingsIconsDeviceTest {
         }
     }
 
+    @Test public void gridSpacingKeepsThePreviewAndControlsInPlace()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            for(boolean home:new boolean[]{true,false}){
+                AlertDialog[] dialog={null};
+                screen.onActivity(host->dialog[0]=home?HomeDisplayOptions.show(host,new Prefs(host),true,()->{},true)
+                        :ExplorerDisplayOptions.show(host,true,null,true));
+                try{
+                    for(ThumbnailRatio ratio:new ThumbnailRatio[]{ThumbnailRatio.SQUARE,ThumbnailRatio.PORTRAIT}){
+                        int columns=ratio==ThumbnailRatio.SQUARE?4:2;
+                        select(screen,dialog[0],ratio.label);
+                        select(screen,dialog[0],AppLanguage.text(columns==4?R.string.pb_settings_columns_four:R.string.pb_settings_columns_two));
+                        GridPlacement reference=spacingPlacement(screen,dialog[0],ThumbnailSpacing.NONE,ratio,columns);
+                        for(ThumbnailSpacing spacing:new ThumbnailSpacing[]{ThumbnailSpacing.STANDARD,
+                                ThumbnailSpacing.NARROW,ThumbnailSpacing.EXTRA_NARROW,ThumbnailSpacing.NONE}){
+                            String label=(home?"Home":"Explorer")+" "+ratio.label+" "+spacing;
+                            assertEquals(label,reference,spacingPlacement(screen,dialog[0],spacing,ratio,columns));
+                        }
+                    }
+                }finally{screen.onActivity(host->dialog[0].dismiss());}
+            }
+        }
+    }
+
+    private record GridPlacement(int width,int height,int left,int top,int controlsTop) {}
+
+    private static GridPlacement spacingPlacement(ActivityScenario<SettingsActivity> screen,AlertDialog dialog,
+                                                   ThumbnailSpacing preset,ThumbnailRatio ratio,int columns){
+        select(screen,dialog,preset.label());
+        GridPlacement[] placed={null};
+        awaitLayout(screen,dialog,"Grid spacing measured "+preset,root->{
+            DisplaySample<?> preview=sample(root);
+            View controls=fieldList(root);
+            if(!laidOut(preview) || visibleTiles(preview)!=columns || !laidOut(controls))return false;
+            View first=preview.getChildAt(0),second=preview.getChildAt(1);
+            boolean rtl=preview.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL;
+            int gap=rtl?first.getLeft()-second.getRight():second.getLeft()-first.getRight();
+            UiSpacing ui=UiSpacing.get(preview.getContext());
+            if(gap!=preset.pixels(preview.getContext(),ui))return false;
+            View photo=photoInFirstTile(preview);
+            assertEquals(ratio.heightFor(photo.getWidth()),photo.getHeight());
+            assertGridTiles(preview);
+            for(int i=0;i<columns;i++){
+                View tile=preview.getChildAt(i);
+                assertTrue(tile.getTop()>=0 && tile.getBottom()<=preview.getHeight());
+            }
+            int[] at=new int[2],below=new int[2];
+            preview.getLocationInWindow(at);
+            controls.getLocationInWindow(below);
+            placed[0]=new GridPlacement(preview.getWidth(),preview.getHeight(),at[0],at[1],below[1]);
+            return true;
+        });
+        return placed[0];
+    }
+
     @Test public void globalTextEffectUpdatesBothThumbnailPreviewsAndPreservesExplorerDraft()throws Exception{
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){

@@ -29,7 +29,7 @@ final class DisplaySample<T extends View> extends ViewGroup {
     private ThumbnailRatio ratio=ThumbnailRatio.SQUARE;
     private ThumbnailSpacing gridSpacing=ThumbnailSpacing.NONE;
     private boolean overlay;
-    private int active,laidOut,edge,gap,gridWidth,listInset,listGap;
+    private int active,laidOut,edge,gap,gridWidth,gridHeight,listInset,listGap;
 
     DisplaySample(Context context,boolean grid,boolean compact,boolean home,IntFunction<T> labels){
         super(context);
@@ -81,13 +81,22 @@ final class DisplaySample<T extends View> extends ViewGroup {
         int width=MeasureSpec.getSize(widthSpec);
         int limit=dp(compact?106:186);
         if(MeasureSpec.getMode(heightSpec)!=MeasureSpec.UNSPECIFIED)limit=Math.min(limit,MeasureSpec.getSize(heightSpec));
-        int height=active==0?0:grid?measureGrid(width,limit):measureList(width,limit);
-        setMeasuredDimension(resolveSize(grid?gridWidth:width,widthSpec),resolveSize(height,heightSpec));
+        int height=0;
+        if(active>0){
+            if(grid){
+                // Use the unspaced grid to size the preview, then fit the chosen gaps inside it.
+                measureGrid(width,limit,ThumbnailSpacing.NONE);
+                width=gridWidth;
+                height=gridHeight;
+                if(gridSpacing!=ThumbnailSpacing.NONE)measureGrid(width,height,gridSpacing);
+            }else height=measureList(width,limit);
+        }
+        setMeasuredDimension(resolveSize(width,widthSpec),resolveSize(height,heightSpec));
     }
 
-    private int measureGrid(int width,int limit){
-        gap=Math.min(gridSpacing.pixels(getContext(),spacing),width/(active+1));
-        edge=Math.min(gridSpacing.edgePixels(getContext(),spacing),width/(active+1));
+    private void measureGrid(int width,int limit,ThumbnailSpacing preset){
+        gap=Math.min(preset.pixels(getContext(),spacing),width/(active+1));
+        edge=Math.min(preset.edgePixels(getContext(),spacing),Math.min(width/(active+1),limit/2));
         int spacingWidth=edge*2+(active-1)*gap;
         int availableHeight=Math.max(0,limit-edge*2);
         int availableWidth=width-spacingWidth;
@@ -118,7 +127,7 @@ final class DisplaySample<T extends View> extends ViewGroup {
             height=Math.max(height,tile.getMeasuredHeight());
         }
         laidOut=active;
-        return height+edge*2;
+        gridHeight=height+edge*2;
     }
 
     private int measureList(int width,int limit){
@@ -143,7 +152,7 @@ final class DisplaySample<T extends View> extends ViewGroup {
     @Override protected void onLayout(boolean changed,int left,int top,int right,int bottom){
         int width=right-left;
         int x=grid?(width-gridWidth)/2+edge:home?spacing.px(getContext(),3):0;
-        int y=grid?edge:listInset;
+        int y=grid?(bottom-top-gridHeight)/2+edge:listInset;
         boolean rtl=grid&&getLayoutDirection()==LAYOUT_DIRECTION_RTL;
         for(int i=0;i<active;i++){
             Tile<T> tile=tiles.get(i);

@@ -60,8 +60,8 @@
     ],
     "settings": [
       "Ajustes de vista del explorador",
-      "Ajusta la densidad de la lista detallada y comprueba el resultado en la vista previa.",
-      "Ajustes del explorador en español con la vista previa de la lista detallada y las opciones de densidad."
+      "Ajusta el espaciado de la cuadrícula y comprueba el resultado en la vista previa.",
+      "Ajustes del explorador con vista previa de miniaturas y opciones de espaciado de la cuadrícula"
     ]
   },
   "folder_details_shot": "Captura de carpetas en Detalles",
