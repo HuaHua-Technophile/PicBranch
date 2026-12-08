@@ -27,7 +27,7 @@ public final class SegmentedChoice extends ViewGroup {
     private final SelectionPlate selectionPlate;
     private final boolean touchRipple;
     private int columns=1,selected;
-    private boolean singleRow;
+    private boolean singleRow,naturalWidth;
 
     public SegmentedChoice(Context context,IntConsumer onChoice,View... options){
         this(context,false,onChoice,options);
@@ -93,6 +93,12 @@ public final class SegmentedChoice extends ViewGroup {
 
     void singleRow(){singleRow=true;requestLayout();}
 
+    /**
+     * Report the natural width of a single row so the wrapping strip scrolls sideways instead of
+     * squeezing every segment below its label.
+     */
+    void naturalWidth(){naturalWidth=true;requestLayout();}
+
     float toolbarSelectionPosition(){return selectionPlate.position(option(0),option(1),selected);}
 
     void drawToolbarSelection(int from,float position,float progress){
@@ -135,6 +141,7 @@ public final class SegmentedChoice extends ViewGroup {
             preferred+=natural;
         }
         int width=resolveSize(preferred,widthSpec);
+        if(singleRow && naturalWidth)width=Math.max(width,preferred);
         columns=singleRow?count:Math.max(1,Math.min(count,width/target));
         int height=0;
         for(int start=0;start<count;start+=columns){

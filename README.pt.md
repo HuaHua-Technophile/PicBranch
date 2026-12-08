@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/pt/"><img src="docs/media/l10n/pt/banner.webp?v=2.21.4" width="1200" alt="Banner do PicBranch 2.21.4 com o percurso por subpastas e o visualizador de fotos"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/pt/"><img src="docs/media/l10n/pt/banner.webp?v=2.21.7" width="1200" alt="Banner do PicBranch 2.21.7 com o percurso por subpastas e o visualizador de fotos"></a>
 </p>
 
 <p align="center">
@@ -29,14 +29,14 @@
 </p>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/folders.webp?v=2.21.4"><img src="docs/media/l10n/pt/folders.webp?v=2.21.4" width="31%" alt="Visualização por pastas na raiz de Earth Atlas com quatro subpastas"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/explorer.webp?v=2.21.4"><img src="docs/media/l10n/pt/explorer.webp?v=2.21.4" width="31%" alt="Percurso pela raiz de Earth Atlas com 11 fotos e suas pastas de origem"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/subtree.webp?v=2.21.4"><img src="docs/media/l10n/pt/subtree.webp?v=2.21.4" width="31%" alt="Percurso por 01 Lakes com quatro fotos, incluindo as de Wetlands e da subpasta Channels"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/folders.webp?v=2.21.7"><img src="docs/media/l10n/pt/folders.webp?v=2.21.7" width="31%" alt="Visualização por pastas na raiz de Earth Atlas com quatro subpastas"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/explorer.webp?v=2.21.7"><img src="docs/media/l10n/pt/explorer.webp?v=2.21.7" width="31%" alt="Percurso pela raiz de Earth Atlas com 11 fotos e suas pastas de origem"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/subtree.webp?v=2.21.7"><img src="docs/media/l10n/pt/subtree.webp?v=2.21.7" width="31%" alt="Percurso por 01 Lakes com quatro fotos, incluindo as de Wetlands e da subpasta Channels"></a>
 </p>
 
 <p align="center">Pastas · Raiz (11) · 01 Lakes e subpastas (4)</p>
 
-Nos álbuns personalizados, as visualizações Miniaturas e Detalhes mostram fotos das subpastas. Escolha entre um ícone pequeno de pasta ou um rótulo de texto com fundo translúcido. O explorador usa uma barra flutuante com cantos arredondados. Quando falta espaço, o intervalo entre os botões diminui para que todos os ícones caibam em uma só linha. As opções de visualização, a ordenação e a atualização ficam na primeira linha. O caminho e a contagem ocupam uma linha abaixo. Deslize caminhos longos na horizontal e toque em qualquer pasta acima para abri-la. A cor de destaque indica a pasta atual.
+Nos álbuns personalizados, as visualizações Miniaturas e Detalhes mostram fotos das subpastas. Os rótulos das miniaturas compartilham a mesma linguagem visual e ficam no canto superior esquerdo: ícone pequeno de pasta ou a palavra «Pasta» sobre um fundo translúcido, e a marca de vídeo usa a mesma placa mais clara. O explorador usa uma barra flutuante com cantos arredondados. Quando falta espaço, o intervalo entre os botões diminui para que todos os ícones caibam em uma só linha. As opções de visualização, a ordenação e a atualização ficam na primeira linha. O caminho e a contagem ocupam uma linha abaixo. Deslize caminhos longos na horizontal e toque em qualquer pasta acima para abri-la. A cor de destaque indica a pasta atual.
 
 Adicione Earth Atlas pelo botão + em Álbuns personalizados e ordene por nome em ordem crescente. Toque no ícone de fotos sobrepostas no grupo de alcance para percorrer a pasta atual e suas subpastas. Em `01 Lakes`, aparecem duas fotos da própria pasta, uma de `Wetlands` e outra da subpasta `Channels`. Toque na pasta destacada para voltar à visualização por pastas.
 
@@ -49,18 +49,18 @@ Adicione Earth Atlas pelo botão + em Álbuns personalizados e ordene por nome e
 ## 📱 Capturas de tela em português
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/library.webp?v=2.21.3"><img src="docs/media/l10n/pt/library.webp?v=2.21.3" width="30%" alt="Tela de álbuns personalizados"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader.webp?v=2.21.3"><img src="docs/media/l10n/pt/reader.webp?v=2.21.3" width="30%" alt="Visualizador imersivo com o caminho 01 Lakes/Wetlands/Channels/11 Sundarbans.webp e a posição 11 de 11"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/settings.webp?v=2.21.4"><img src="docs/media/l10n/pt/settings.webp?v=2.21.4" width="30%" alt="Configurações do explorador com prévia de miniaturas e opções de espaçamento da grade"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/library.webp?v=2.21.7"><img src="docs/media/l10n/pt/library.webp?v=2.21.7" width="30%" alt="Tela de álbuns personalizados"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader.webp?v=2.21.7"><img src="docs/media/l10n/pt/reader.webp?v=2.21.7" width="30%" alt="Visualizador imersivo com o caminho 01 Lakes/Wetlands/Channels/11 Sundarbans.webp e a posição 11 de 11"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/settings.webp?v=2.21.7"><img src="docs/media/l10n/pt/settings.webp?v=2.21.7" width="30%" alt="Configurações do explorador com prévia de miniaturas e opções de espaçamento da grade"></a>
 </p>
 
 <p align="center">Álbuns personalizados · Visualizador · Configurações</p>
 
-Capturas de um Redmi K80 Pro com tema claro. Toque em uma captura para abrir o original (1440 × 3200). [Pastas e créditos do álbum de exemplo](docs/demo-album.md) · [Captura das pastas em Detalhes](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/explorer-details.webp?v=2.21.4) · [Captura de um caminho aninhado](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/deep-path.webp?v=2.21.4) · [Modos do histórico](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/history-groups.webp?v=2.21.3) · [Opções de contraste do texto](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/text-effects.webp?v=2.21.5) · [Captura do progresso da exclusão](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/delete-progress.webp?v=2.21.4) · [Visualizador com as ferramentas abertas](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader-tools.webp?v=2.21.3) · [Captura de uma pasta vazia](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/empty-album.webp?v=2.21.4) · [Captura da reprodução de vídeo](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/video-shadow.webp?v=2.21.3)
+Capturas de um Redmi K80 Pro com tema claro. Toque em uma captura para abrir o original (1440 × 3200). [Pastas e créditos do álbum de exemplo](docs/demo-album.md) · [Captura das pastas em Detalhes](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/explorer-details.webp?v=2.21.7) · [Captura de um caminho aninhado](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/deep-path.webp?v=2.21.7) · [Modos do histórico](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/history-groups.webp?v=2.21.7) · [Opções de contraste do texto](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/text-effects.webp?v=2.21.7) · [Captura do progresso da exclusão](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/delete-progress.webp?v=2.21.7) · [Visualizador com as ferramentas abertas](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader-tools.webp?v=2.21.7) · [Captura de uma pasta vazia](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/empty-album.webp?v=2.21.7) · [Captura da reprodução de vídeo](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/video-shadow.webp?v=2.21.7)
 
-[Tema e cores de destaque](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/appearance-choices.webp?v=2.21.3) · [Interface e desempenho](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/interface-choices.webp?v=2.21.5) · [Opções de idioma](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/language.webp?v=2.21.5)
+[Tema e cores de destaque](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/appearance-choices.webp?v=2.21.7) · [Interface e desempenho](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/interface-choices.webp?v=2.21.7) · [Opções de idioma](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/language.webp?v=2.21.7)
 
-Os álbuns do sistema e os personalizados abrem com o modo «Todas as fotos» selecionado à esquerda da barra superior. Toque no ícone de pasta à direita para navegar por álbum. As duas barras superiores dão acesso direto a «Ordenar álbuns» e «Configurações de exibição». Álbuns, histórico e configurações compartilham uma barra flutuante com cantos arredondados. No celular em modo retrato, ela ocupa o espaço entre as margens. Em paisagem e em tablets, fica mais estreita e centralizada. Os dois grupos de controles têm a mesma largura em cada tela de álbuns. [Todas as fotos dos álbuns personalizados](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-traversal.webp?v=2.21.3) · [Todas as fotos do sistema](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/system-traversal.webp?v=2.21.3) · [Opções de visualização inicial](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-settings.webp?v=2.21.3) · [Ícones de ordenação](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/sort-choices.webp?v=2.21.4)
+Os álbuns do sistema e os personalizados abrem com o modo «Todas as fotos» selecionado à esquerda da barra superior. Toque no ícone de pasta à direita para navegar por álbum. As duas barras superiores dão acesso direto a «Ordenar álbuns» e «Configurações de exibição». Álbuns, histórico e configurações compartilham uma barra flutuante com cantos arredondados. No celular em modo retrato, ela ocupa o espaço entre as margens. Em paisagem e em tablets, fica mais estreita e centralizada. Os dois grupos de controles têm a mesma largura em cada tela de álbuns. [Todas as fotos dos álbuns personalizados](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-traversal.webp?v=2.21.7) · [Todas as fotos do sistema](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/system-traversal.webp?v=2.21.7) · [Opções de visualização inicial](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-settings.webp?v=2.21.7) · [Ícones de ordenação](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/sort-choices.webp?v=2.21.7)
 
 <a name="browsing-settings"></a>
 
@@ -77,10 +77,10 @@ Os álbuns do sistema e os personalizados abrem com o modo «Todas as fotos» se
 
 - **Formatos separados.** Em **Configurações → Navegação**, o ícone de casa leva a **Álbuns do sistema / Álbuns personalizados**, e o ícone de pasta leva a **Explorador de arquivos de segundo nível**. Alterne a visualização na própria linha ou abra os detalhes de cada painel. Cada área guarda os próprios tamanhos de texto para o nome e para os detalhes, na grade e na lista.
 - **Grade e densidade.** Escolha 2, 3 ou 4 colunas, proporções de 1:1, 3:4 ou 2:3 e várias opções de espaçamento. O espaçamento também ajusta as margens externas. O ajuste de 1 px deixa um pixel entre miniaturas e encosta as colunas externas nos limites da área segura. Na tela de álbuns, o espaçamento inicial é **Padrão**. No explorador, o padrão é três colunas com separação de 1 px. A densidade da lista tem um ajuste próprio.
-- **Prévia.** A grade de exemplo acompanha as colunas, a proporção e o espaçamento. A prévia em lista acompanha a densidade. Por padrão, as miniaturas do explorador têm nomes em 13 sp e detalhes em 10 sp, com sombra sobre a imagem. Experimente colocar o texto abaixo da miniatura e veja o resultado na hora.
+- **Prévia.** A grade de exemplo acompanha as colunas, a proporção e o espaçamento. A prévia em lista acompanha a densidade. Por padrão, as miniaturas do explorador têm nomes em 13 sp e detalhes em 10 sp sobre a imagem. O contraste do texto usa a sombra ou o contorno escolhidos em Contraste do texto, com intensidade ajustável e ícones de exemplo em cada modo. Experimente colocar o texto abaixo da miniatura e veja o resultado na hora.
 - **Ordem e linhas.** Selecione os campos que aparecem e arraste-os para mudar a ordem. O nome do arquivo e a extensão se movem juntos. Você também pode arrastar o nome do álbum. Na linha arrastável do nome, escolha uma, duas ou três linhas. Uma linha é o padrão. Nomes mais longos desaparecem gradualmente no fim da última linha visível.
 - **Capas completas.** Ao mostrar a foto inteira, o espaço livre assume por padrão uma cor extraída da imagem. A opção de preenchimento escolhida fica salva. O preenchimento transparente deixa à mostra o fundo do tema ou uma imagem de fundo personalizada. Nas listas, a capa aparece no início de cada linha. Ela parte de um quadrado de largura fixa e só cresce para baixo quando o texto precisa de mais espaço.
-- **Redefinição.** Restaure um painel para voltar aos valores padrão dele. Ao redefinir todo o aplicativo, os álbuns importados, os arquivos originais e o histórico de leitura são preservados.
+- **Redefinição.** Restaure um painel para voltar aos valores padrão dele. Ao redefinir todo o aplicativo, os álbuns importados, os arquivos originais e o histórico de leitura são preservados. Linhas de interruptor, setas e escolhas segmentadas compartilham o mesmo estilo de controle. «Threads de verificação» é um deslizador de 1 a 4 com quatro marcas e sem leitura separada; o valor é confirmado ao soltar.
 
 ### 📖 Leitura, imagem e aparência
 
@@ -103,10 +103,10 @@ Em **Leitura e navegação**, escolha um modelo com o caminho e feche as ferrame
 
 ## 📦 Instalação e verificação
 
-Requer Android 8.0 ou posterior. Baixe o APK e o arquivo `.sha256` correspondente na mesma página. Confira a soma SHA-256 antes de instalar. A versão estável 2.21.5 mantém o certificado de assinatura para atualizar uma versão estável anterior. As versões de teste e estável podem coexistir e guardam configurações e histórico próprios. [Novidades 2.21.5 (chinês e inglês)](docs/release-2.21.4.md)
+Requer Android 8.0 ou posterior. Baixe o APK e o arquivo `.sha256` correspondente na mesma página. Confira a soma SHA-256 antes de instalar. A versão estável 2.21.7 mantém o certificado de assinatura para atualizar uma versão estável anterior. As versões de teste e estável podem coexistir e guardam configurações e histórico próprios. [Novidades 2.21.7 (chinês e inglês)](docs/release-2.21.7.md)
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.21.4.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.21.7.apk
 ```
 
 ### 🛠️ Compilação a partir do código-fonte

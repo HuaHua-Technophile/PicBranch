@@ -6,17 +6,20 @@ import android.content.Intent;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inspector.WindowInspector;
 import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
+import androidx.core.view.ViewCompat;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -48,7 +51,7 @@ public class SettingsDeviceTest {
                 assertAnimatedChoice(root,R.string.pb_settings_app_font,AppLanguage.text(R.string.pb_settings_font_serif));
                 assertAnimatedChoice(root,R.string.pb_settings_app_font_size,InterfaceFontSize.values()[0].label());
                 assertAnimatedChoice(root,R.string.pb_settings_interface_spacing,UiSpacing.values()[0].label());
-                assertAnimatedChoice(root,R.string.pb_settings_scan_threads,AppLanguage.text(R.string.pb_settings_threads_three));
+                assertScanThreadSlider(root,new Prefs(activity).scanThreads());
                 assertAnimatedChoice(root,R.string.pb_language_title,"English");
             });
         }
@@ -137,25 +140,36 @@ public class SettingsDeviceTest {
                 assertTrue(landscape.isChecked());
                 assertEquals(settingsOrientation,a.getRequestedOrientation());
                 panel.search("工作线程");
-                assertTrue(option(root,"3 线程").isShown());
                 assertFalse(landscape.isShown());
-                TextView heading=text(root,"扫描并发数");
-                assertNotNull(heading);
+                TextView heading=text(root,AppLanguage.text(R.string.pb_settings_scan_threads));
+                assertNotNull("旧别名仍应搜到扫描线程数",heading);
                 threadRow[0]=(View)heading.getParent();
+                SeekBar found=slider(threadRow[0]);
+                assertNotNull(found);
+                assertTrue(found.isShown());
             });
-            await(screen,"扫描并发数完成布局",()->threadRow[0].isLaidOut() && !threadRow[0].isLayoutRequested());
+            await(screen,"扫描线程数完成布局",()->threadRow[0].isLaidOut() && !threadRow[0].isLayoutRequested());
             screen.onActivity(a->{
                 View root=a.getWindow().getDecorView();
-                RadioButton threadChoice=option(root,targetThreads+" 线程");
-                RadioGroup group=(RadioGroup)threadChoice.getParent();
-                assertOneRow(text(root,"扫描并发数"),group,"1 线程","2 线程","3 线程","4 线程");
-                assertTrue(threadChoice.performClick());
-                assertTrue(threadChoice.isChecked());
+                LinearLayout row=(LinearLayout)threadRow[0];
+                SeekBar threads=slider(row);
+                assertEquals("滑轨用真实线程数作为区间",4,threads.getMax());
+                assertEquals(1,threads.getMin());
+                assertEquals(originalThreads,threads.getProgress());
+                assertEquals("标题与滑轨在同一横排",LinearLayout.HORIZONTAL,row.getOrientation());
+                assertNull("滑轨不再显示独立读数",text(row,threadLabel(originalThreads)));
+                assertEquals("滑轨用标题作无障碍名称",AppLanguage.text(R.string.pb_settings_scan_threads),
+                        threads.getContentDescription());
+                assertEquals("当前值只由无障碍状态描述播报",threadLabel(originalThreads),
+                        String.valueOf(ViewCompat.getStateDescription(threads)));
+                seekTo(threads,targetThreads);
                 assertEquals(targetThreads,stored.scanThreads());
+                assertEquals("拖动结束后状态描述同步",threadLabel(targetThreads),
+                        String.valueOf(ViewCompat.getStateDescription(threads)));
                 SettingsPanel panel=(SettingsPanel)find(root,v->v instanceof SettingsPanel);
                 panel.search("导入字体");
                 assertTrue(root.findViewById(R.id.pb_settings_import_font_action).isShown());
-                assertFalse(option(root,"3 线程").isShown());
+                assertFalse(threads.isShown());
                 panel.search("壁纸");
                 assertTrue(text(root,"自定义背景").isShown());
                 assertFalse(root.findViewById(R.id.pb_settings_import_font_action).isShown());
@@ -170,7 +184,8 @@ public class SettingsDeviceTest {
                 View root=a.getWindow().getDecorView();
                 assertTrue(option(root,"文件列表").isChecked());
                 assertTrue(option(root,"横屏").isChecked());
-                assertTrue(option(root,targetThreads+" 线程").isChecked());
+                SeekBar threads=slider((View)text(root,AppLanguage.text(R.string.pb_settings_scan_threads)).getParent());
+                assertEquals(targetThreads,threads.getProgress());
                 assertEquals(targetThreads,stored.scanThreads());
             });
         }finally{stored.setScanThreads(originalThreads);}
@@ -309,12 +324,19 @@ public class SettingsDeviceTest {
         int hue=p.hue(), brightness=p.brightness();
         DeviceUi.foreground();
         try (ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)) {
-            screen.onActivity(a->assertTrue(option(a.getWindow().getDecorView(),"3 线程").performClick()));
+            SeekBar[] threadBars={null};
+            screen.onActivity(a->threadBars[0]=threadSlider(a.getWindow().getDecorView()));
+            await(screen,"扫描线程滑轨完成布局",()->threadBars[0]!=null && threadBars[0].isLaidOut()
+                    && threadBars[0].getWidth()>0);
+            screen.onActivity(a->{
+                seekTo(threadBars[0],3);
+                assertEquals(3,new Prefs(a).scanThreads());
+            });
             choose(screen,"默认缩放","填满并裁切");
             screen.recreate();
             screen.onActivity(a -> {
                 View root=a.getWindow().getDecorView();
-                assertTrue(option(root,"3 线程").isChecked()); assertNotNull(text(root,"填满并裁切"));
+                assertEquals(3,threadSlider(root).getProgress()); assertNotNull(text(root,"填满并裁切"));
                 assertEquals(3,new Prefs(a).scanThreads()); assertEquals("cover",new Prefs(a).fit());
                 clickRow(root,"图像调整");
             });
@@ -494,6 +516,39 @@ public class SettingsDeviceTest {
     private static TextView text(View v,String value) {
         return (TextView)find(v, child -> child instanceof TextView
                 && value.contentEquals(((TextView)child).getText()));
+    }
+    private static SeekBar slider(View row) {
+        return (SeekBar)find(row, child -> child instanceof SeekBar);
+    }
+    private static SeekBar threadSlider(View root) {
+        String title=AppLanguage.text(R.string.pb_settings_scan_threads);
+        return (SeekBar)find(root,child->child instanceof SeekBar bar
+                && title.contentEquals(bar.getContentDescription()));
+    }
+    private static void assertScanThreadSlider(View root,int threads) {
+        SeekBar slider=threadSlider(root);
+        assertNotNull("扫描线程数使用滑轨",slider);
+        assertEquals(1,slider.getMin());
+        assertEquals(4,slider.getMax());
+        assertEquals(threads,slider.getProgress());
+        assertNotNull("滑轨带刻度",slider.getTickMark());
+    }
+    /** Taps the centre of a discrete slot; a bare ACTION_UP commits it exactly like a finger does. */
+    private static void seekTo(SeekBar bar,int value) {
+        int min=bar.getMin(),max=bar.getMax();
+        int slots=Math.max(2,max-min+1);
+        int slot=Math.max(0,Math.min(slots-1,value-min));
+        int available=Math.max(1,bar.getWidth()-bar.getPaddingLeft()-bar.getPaddingRight());
+        float x=bar.getPaddingLeft()+available*(2f*slot+1)/(2f*slots);
+        long now=SystemClock.uptimeMillis();
+        MotionEvent up=MotionEvent.obtain(now,now,MotionEvent.ACTION_UP,x,bar.getHeight()/2f,0);
+        bar.dispatchTouchEvent(up);
+        up.recycle();
+    }
+    private static String threadLabel(int threads) {
+        int id=threads<=1?R.string.pb_settings_threads_one:threads==2?R.string.pb_settings_threads_two
+                :threads==3?R.string.pb_settings_threads_three:R.string.pb_settings_threads_four;
+        return AppLanguage.text(id);
     }
     private static View find(View v,Predicate<View> match) {
         if (v==null || match.test(v)) return v;

@@ -81,6 +81,7 @@
     <string name="pb_settings_alias_restore_settings">Restaurar configurações</string>
     <string name="pb_settings_alias_rgb_channel">Canal de cores RGB</string>
     <string name="pb_settings_alias_rgb_code">Código de cor hexadecimal RGB</string>
+    <string name="pb_settings_alias_scan_concurrency">Simultaneidade de varredura varreduras simultâneas</string>
     <string name="pb_settings_alias_separator">Separador de caminho usar separador de pasta</string>
     <string name="pb_settings_alias_sepia">Marrom quente vintage</string>
     <string name="pb_settings_alias_shuffle">Randomizar a ordem das páginas de reprodução aleatória</string>
@@ -282,7 +283,7 @@
     <string name="pb_settings_sample_malaspina">Geleira Malaspina</string>
     <string name="pb_settings_sample_orbit_coast">Costa vista da órbita</string>
     <string name="pb_settings_saturation">Saturação</string>
-    <string name="pb_settings_scan_threads">Tarefas de varredura</string>
+    <string name="pb_settings_scan_threads">Threads de varredura</string>
     <string name="pb_settings_seconds_per_picture">Segundos por imagem</string>
     <string name="pb_settings_seconds_value">%1$ds</string>
     <string name="pb_settings_selected_count">Seleção: %1$d</string>

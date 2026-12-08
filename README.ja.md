@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/ja/"><img src="docs/media/l10n/ja/banner.webp?v=2.21.4" width="1200" alt="PicBranch 2.21.4 のバナー。フォルダーをまとめて閲覧する画面と写真ビューアー"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/ja/"><img src="docs/media/l10n/ja/banner.webp?v=2.21.7" width="1200" alt="PicBranch 2.21.7 のバナー。フォルダーをまとめて閲覧する画面と写真ビューアー"></a>
 </p>
 
 <p align="center">
@@ -26,14 +26,14 @@
 </p>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/folders.webp?v=2.21.4"><img src="docs/media/l10n/ja/folders.webp?v=2.21.4" width="31%" alt="Earth Atlas のルートをフォルダー別で表示した画面。4 つのサブフォルダーが並ぶ"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer.webp?v=2.21.4"><img src="docs/media/l10n/ja/explorer.webp?v=2.21.4" width="31%" alt="Earth Atlas のルートから再帰的に表示した 11 枚の写真。元のフォルダー名付き"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/subtree.webp?v=2.21.4"><img src="docs/media/l10n/ja/subtree.webp?v=2.21.4" width="31%" alt="01 Lakes から再帰的に表示した 4 枚の写真。Wetlands と、その中の Channels の写真を含む"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/folders.webp?v=2.21.7"><img src="docs/media/l10n/ja/folders.webp?v=2.21.7" width="31%" alt="Earth Atlas のルートをフォルダー別で表示した画面。4 つのサブフォルダーが並ぶ"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer.webp?v=2.21.7"><img src="docs/media/l10n/ja/explorer.webp?v=2.21.7" width="31%" alt="Earth Atlas のルートから再帰的に表示した 11 枚の写真。元のフォルダー名付き"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/subtree.webp?v=2.21.7"><img src="docs/media/l10n/ja/subtree.webp?v=2.21.7" width="31%" alt="01 Lakes から再帰的に表示した 4 枚の写真。Wetlands と、その中の Channels の写真を含む"></a>
 </p>
 
 <p align="center">フォルダー別 · ルート（11 枚） · 01 Lakes 配下（4 枚）</p>
 
-カスタムアルバムでは、サムネイル表示でも詳細表示でもサブフォルダー内の写真をプレビューできます。フォルダーの目印は、小さなアイコンと半透明の背景付きテキストから選べます。エクスプローラーには角の丸いフローティングバーがあります。表示幅が狭いときはボタンの間隔が縮まり、すべてのアイコンが1行に収まります。表示設定、並べ替え、更新は1行目に並び、その下の1行にパスと件数が表示されます。長いパスは左右にスクロールし、任意の上位フォルダーをタップして移動できます。現在のフォルダーはアクセントカラーで表示されます。
+カスタムアルバムでは、サムネイル表示でも詳細表示でもサブフォルダー内の写真をプレビューできます。サムネイル角標は同じデザイン言語で左上に付き、小さなフォルダーアイコンか半透明の背景に載せた「フォルダー」文字を選べます。動画バッジも同じより薄い土台を使います。エクスプローラーには角の丸いフローティングバーがあります。表示幅が狭いときはボタンの間隔が縮まり、すべてのアイコンが1行に収まります。表示設定、並べ替え、更新は1行目に並び、その下の1行にパスと件数が表示されます。長いパスは左右にスクロールし、任意の上位フォルダーをタップして移動できます。現在のフォルダーはアクセントカラーで表示されます。
 
 カスタムアルバムの「＋」から Earth Atlas を追加し、名前の昇順で並べます。閲覧範囲の切り替えにある画像が重なったアイコンをタップすると、現在のフォルダーとその配下の写真をまとめて閲覧できます。`01 Lakes` から閲覧すると、その直下の 2 枚と、`Wetlands` とその中の `Channels` にある各 1 枚が表示されます。同じグループのフォルダーアイコンをタップすると、フォルダー別表示に戻ります。
 
@@ -46,18 +46,18 @@
 ## 📱 実機スクリーンショット
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/library.webp?v=2.21.3"><img src="docs/media/l10n/ja/library.webp?v=2.21.3" width="30%" alt="カスタムアルバム画面"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader.webp?v=2.21.3"><img src="docs/media/l10n/ja/reader.webp?v=2.21.3" width="30%" alt="01 Lakes/Wetlands/Channels/11 Sundarbans.webp のパスと 11/11 を表示した没入ビューアー"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/settings.webp?v=2.21.4"><img src="docs/media/l10n/ja/settings.webp?v=2.21.4" width="30%" alt="ファイルブラウザーのグリッド間隔設定とサムネイルのプレビュー"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/library.webp?v=2.21.7"><img src="docs/media/l10n/ja/library.webp?v=2.21.7" width="30%" alt="カスタムアルバム画面"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader.webp?v=2.21.7"><img src="docs/media/l10n/ja/reader.webp?v=2.21.7" width="30%" alt="01 Lakes/Wetlands/Channels/11 Sundarbans.webp のパスと 11/11 を表示した没入ビューアー"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/settings.webp?v=2.21.7"><img src="docs/media/l10n/ja/settings.webp?v=2.21.7" width="30%" alt="ファイルブラウザーのグリッド間隔設定とサムネイルのプレビュー"></a>
 </p>
 
 <p align="center">カスタムアルバム · ビューアー · 設定</p>
 
-Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（1440 × 3200）で確認できます。[サンプルアルバムの構成と画像の出典](docs/demo-album.md) · [フォルダーの詳細表示](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer-details.webp?v=2.21.4) · [階層が深いパスの表示](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/deep-path.webp?v=2.21.4) · [閲覧履歴の表示切り替え](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/history-groups.webp?v=2.21.3) · [文字の背景効果と強さ](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/text-effects.webp?v=2.21.5) · [削除の進捗画面](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/delete-progress.webp?v=2.21.4) · [ツールバーを表示したビューアー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-tools.webp?v=2.21.3) · [空のフォルダーの実機画像](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/empty-album.webp?v=2.21.4) · [動画再生の実機画像](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/video-shadow.webp?v=2.21.3)
+Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（1440 × 3200）で確認できます。[サンプルアルバムの構成と画像の出典](docs/demo-album.md) · [フォルダーの詳細表示](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer-details.webp?v=2.21.7) · [階層が深いパスの表示](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/deep-path.webp?v=2.21.7) · [閲覧履歴の表示切り替え](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/history-groups.webp?v=2.21.7) · [文字の背景効果と強さ](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/text-effects.webp?v=2.21.7) · [削除の進捗画面](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/delete-progress.webp?v=2.21.7) · [ツールバーを表示したビューアー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-tools.webp?v=2.21.7) · [空のフォルダーの実機画像](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/empty-album.webp?v=2.21.7) · [動画再生の実機画像](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/video-shadow.webp?v=2.21.7)
 
-[テーマとアクセントカラー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/appearance-choices.webp?v=2.21.3) · [インターフェースとパフォーマンス](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/interface-choices.webp?v=2.21.5) · [言語の選択肢](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/language.webp?v=2.21.5)
+[テーマとアクセントカラー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/appearance-choices.webp?v=2.21.7) · [インターフェースとパフォーマンス](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/interface-choices.webp?v=2.21.7) · [言語の選択肢](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/language.webp?v=2.21.7)
 
-システムアルバムとカスタムアルバムでは、上部バーの左側にある「すべての写真」が最初に選ばれています。右側のフォルダーアイコンでアルバム表示に切り替えられます。どちらの上部バーからも「アルバムを並べ替え」と「表示設定」を直接開けます。アルバム、閲覧履歴、設定では、角の丸いフローティングバーを共用します。スマートフォンの縦画面では左右の余白の間いっぱいに広がり、横画面やタブレットでは幅を抑えて中央に配置されます。どちらのアルバム画面でも、2つの切り替えグループは同じ幅です。 [カスタムアルバムのすべての写真](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-traversal.webp?v=2.21.3) · [システムアルバムのすべての写真](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/system-traversal.webp?v=2.21.3) · [ホームの表示設定](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-settings.webp?v=2.21.3) · [並べ替えのアイコン](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/sort-choices.webp?v=2.21.4)
+システムアルバムとカスタムアルバムでは、上部バーの左側にある「すべての写真」が最初に選ばれています。右側のフォルダーアイコンでアルバム表示に切り替えられます。どちらの上部バーからも「アルバムを並べ替え」と「表示設定」を直接開けます。アルバム、閲覧履歴、設定では、角の丸いフローティングバーを共用します。スマートフォンの縦画面では左右の余白の間いっぱいに広がり、横画面やタブレットでは幅を抑えて中央に配置されます。どちらのアルバム画面でも、2つの切り替えグループは同じ幅です。 [カスタムアルバムのすべての写真](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-traversal.webp?v=2.21.7) · [システムアルバムのすべての写真](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/system-traversal.webp?v=2.21.7) · [ホームの表示設定](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-settings.webp?v=2.21.7) · [並べ替えのアイコン](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/sort-choices.webp?v=2.21.7)
 
 ## 🗂️ アルバムと写真の保存先
 
@@ -75,10 +75,10 @@ Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（
 <summary>表示項目、検索、動画の設定</summary>
 
 - **アルバム一覧とファイルブラウザー。** 設定のホームと第 2 階層のカードでは表示形式を切り替えたり、表示の詳細設定を開いたりできます。グリッドとリストそれぞれで、名前と詳細の文字サイズを記憶します。グリッドは 2〜4 列と 1:1・3:4・2:3 の比率を選べます。リストの表示密度は 3 段階で、設定は見本に反映されます。各行の先頭にある表紙は正方形が基準で、幅は固定です。文字に高さが必要な場合だけ、下に伸びます。
-- **表示する項目とサムネイル。** 項目の表示と順序を選びます。ファイル名と拡張子はまとめてドラッグできます。名前の行数は 1〜3 行で、収まらない文字は最終行の端で薄くなります。サムネイルの文字は写真に重ねるか、写真の下に表示できます。ファイルブラウザーの初期値は 3 列、名前 13 sp、詳細 10 sp です。1 px の間隔を選ぶと外側の列が画面のセーフエリアに接します。表紙の余白には自動抽出色、指定色、透過を使えます。
+- **表示する項目とサムネイル。** 項目の表示と順序を選びます。ファイル名と拡張子はまとめてドラッグできます。名前の行数は 1〜3 行で、収まらない文字は最終行の端で薄くなります。サムネイルの文字は写真に重ねるか、写真の下に表示できます。ファイルブラウザーの初期値は 3 列、名前 13 sp、詳細 10 sp です。文字の見え方は「文字のコントラスト」で選んだ影か輪郭を使い、強度を調整できます。各モードにはアイコンの見本もあります。1 px の間隔を選ぶと外側の列が画面のセーフエリアに接します。表紙の余白には自動抽出色、指定色、透過を使えます。
 - **フォルダーと動画。** パスの横には現在の表示範囲の件数が表示されます。フォルダー別の表示にはアクセス可能なファイルが並びます。動画は 0.5〜2 倍速で再生でき、アルバムの動画表示を有効にするとまとめて表示する一覧に含まれます。動画のサムネイルには右上に印が付きます。
 - **検索。** アルバムは名前や場所、履歴は写真やアルバム、ファイルブラウザーは現在の範囲内のファイル名を検索できます。設定の検索結果から基本フィルターや拡大時のサンプリングを変更できます。スライドショーの秒数、区切り文字、カスタムテンプレート、RGB 値はキーボードからも確定できます。
-- **外観と初期化。** システム設定、ライト、ダーク、黒のテーマを選べます。テーマ色、背景画像、フォント、文字サイズ、間隔を調整できます。パネルごとの初期化に加えて、追加したアルバム、ファイル、閲覧履歴を保ったままアプリ全体の設定を初期化できます。
+- **外観と初期化。** システム設定、ライト、ダーク、黒のテーマを選べます。テーマ色、背景画像、フォント、文字サイズ、間隔を調整できます。パネルごとの初期化に加えて、追加したアルバム、ファイル、閲覧履歴を保ったままアプリ全体の設定を初期化できます。スイッチ行、矢印、セグメント選択は同じコントロール調です。「スキャンの並列スレッド数」は 1〜4 の 4 目盛りスライダーで、独立した読み値はなく、ドラッグを離した時点で確定します。
 
 </details>
 
@@ -97,10 +97,10 @@ Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（
 Android 8.0 以上に対応しています。APK と対応する `.sha256` ファイルをダウンロードし、SHA‑256 チェックサムを照合してからインストールしてください。安定版は上書き更新でき、テスト版は別の設定と閲覧履歴を持ちます。 写真を削除すると、保存先にある元のファイルが削除されます。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.21.4.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.21.7.apk
 ```
 
-[安定版 2.21.5 を見る](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.21.5) · [2.21.5 の更新内容](docs/release-2.21.4.md)
+[安定版 2.21.7 を見る](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.21.7) · [2.21.7 の更新内容](docs/release-2.21.7.md)
 
 ## 🧪 テスト版と開発資料
 

@@ -481,9 +481,11 @@ public final class GalleryActivity extends BranchActivity {
         header = new LinearLayout(this);
         header.setPadding(space(4),space(3),space(6),space(3));
         header.setGravity(Gravity.CENTER_VERTICAL);
-        Button back = button("‹", this::onBackPressed);
-        back.setTextSize(32); back.setContentDescription(text(R.string.pb_action_back));
-        header.addView(back, dp(48), dp(52));
+        // Same back affordance as the explorer, settings and viewer chrome: a tinted vector, not a
+        // font glyph, so the optical size and the ripple match every other 48dp toolbar control.
+        ChromeIconButton back = new ChromeIconButton(this,R.drawable.ic_explorer_back,
+                text(R.string.pb_action_back),this::onBackPressed);
+        header.addView(back, dp(48), dp(48));
         LinearLayout heading = new LinearLayout(this);
         heading.setOrientation(LinearLayout.VERTICAL);
         heading.setGravity(Gravity.CENTER_VERTICAL);

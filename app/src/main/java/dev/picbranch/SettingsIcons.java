@@ -17,12 +17,30 @@ public final class SettingsIcons {
         attach(label,iconResource);
     }
 
-    static void compactAction(TextView label,int iconResource){
+    /**
+     * A compact icon that stays glued to its label inside a stretched control.
+     *
+     * <p>A compound drawable is not part of the centred text run: in a segment that is stretched
+     * wider than its content, the glyph pins to the left edge while the word centres in what is
+     * left, leaving a visible gap. Equalising the side padding re-centres the pair instead.
+     */
+    static void compactCenteredAction(TextView label,int iconResource){
         attach(label,iconResource,14,3);
+        centerPair(label);
+    }
+
+    /** A trailing affordance such as the chevron of a row that opens another panel. */
+    static void trailing(TextView label,int iconResource){
+        attach(label,iconResource,16,6,true);
     }
 
     static void centeredAction(TextView label,int iconResource){
         attach(label,iconResource);
+        centerPair(label);
+    }
+
+    /** Keeps the glyph next to its word by splitting the leftover width into equal padding. */
+    private static void centerPair(TextView label){
         int minimum=Math.max(label.getPaddingStart(),label.getPaddingEnd());
         label.addOnLayoutChangeListener((view,left,top,right,bottom,oldLeft,oldTop,oldRight,oldBottom)->{
             if(right-left==oldRight-oldLeft)return;
@@ -35,16 +53,21 @@ public final class SettingsIcons {
     }
 
     private static void attach(TextView label,int iconResource){
-        attach(label,iconResource,16,6);
+        attach(label,iconResource,16,6,false);
     }
 
     private static void attach(TextView label,int iconResource,int sizeDp,int gapDp){
+        attach(label,iconResource,sizeDp,gapDp,false);
+    }
+
+    private static void attach(TextView label,int iconResource,int sizeDp,int gapDp,boolean trailing){
         Drawable icon=label.getContext().getDrawable(iconResource).mutate();
         int size=dp(label,sizeDp);
         icon.setBounds(0,0,size,size);
         icon.setTintList(label.getTextColors());
         label.setCompoundDrawablePadding(UiSpacing.pxFor(label.getContext(),gapDp));
-        label.setCompoundDrawablesRelative(icon,null,null,null);
+        if(trailing)label.setCompoundDrawablesRelative(null,null,icon,null);
+        else label.setCompoundDrawablesRelative(icon,null,null,null);
     }
 
     private static int dp(TextView view,int value){

@@ -81,6 +81,7 @@
     <string name="pb_settings_alias_restore_settings">設定を復元する</string>
     <string name="pb_settings_alias_rgb_channel">RGB カラー チャネル</string>
     <string name="pb_settings_alias_rgb_code">RGB 16 進カラーコード</string>
+    <string name="pb_settings_alias_scan_concurrency">同時実行数 並列スキャン スキャン並列度</string>
     <string name="pb_settings_alias_separator">パス区切り文字はフォルダー区切り文字を使用します</string>
     <string name="pb_settings_alias_sepia">ヴィンテージウォームブラウン</string>
     <string name="pb_settings_alias_shuffle">シャッフル再生ページの順序をランダム化する</string>
@@ -282,7 +283,7 @@
     <string name="pb_settings_sample_malaspina">マラスピナ氷河</string>
     <string name="pb_settings_sample_orbit_coast">軌道から見た海岸</string>
     <string name="pb_settings_saturation">彩度</string>
-    <string name="pb_settings_scan_threads">同時スキャン数</string>
+    <string name="pb_settings_scan_threads">スキャンスレッド数</string>
     <string name="pb_settings_seconds_per_picture">画像あたりの秒数</string>
     <string name="pb_settings_seconds_value">%1$d</string>
     <string name="pb_settings_selected_count">%1$d 件選択済み</string>

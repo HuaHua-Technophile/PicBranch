@@ -65,15 +65,25 @@ public final class InlineChoice {
     }
 
     static SegmentedChoice addSegmentedStrip(LinearLayout body,String title,String[] labels,int selected,IntConsumer change){
+        return addSegmentedStrip(body,title,labels,selected,null,change);
+    }
+
+    /** A single row of segments; {@code icons} holds one resource per label, 0 for none. */
+    static SegmentedChoice addSegmentedStrip(LinearLayout body,String title,String[] labels,int selected,
+                                             int[] icons,IntConsumer change){
         Context context=body.getContext();
         RadioButton[] options=new RadioButton[labels.length];
         for(int i=0;i<labels.length;i++){
             RadioButton option=segment(context,labels[i]);
             option.setSingleLine(true);
+            // The icon is decoration only: the label keeps the semantics and the spoken name.
+            if(icons!=null && i<icons.length && icons[i]!=0)SettingsIcons.compactCenteredAction(option,icons[i]);
             option.setContentDescription(AppLanguage.text(R.string.pb_settings_control_desc,title,labels[i]));
             options[i]=option;
         }
         SegmentedChoice group=new SegmentedChoice(context,change,options);
+        group.singleRow();
+        group.naturalWidth();
         group.select(selected,false);
         addStrip(body,title,group,null,()->group.option(group.selectedIndex()));
         return group;

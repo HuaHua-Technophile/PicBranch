@@ -81,6 +81,7 @@
     <string name="pb_settings_alias_restore_settings">Restore settings</string>
     <string name="pb_settings_alias_rgb_channel">RGB color channel</string>
     <string name="pb_settings_alias_rgb_code">RGB hex color code</string>
+    <string name="pb_settings_alias_scan_concurrency">Scan concurrency concurrent scans parallel scans</string>
     <string name="pb_settings_alias_separator">Path separator use folder separator</string>
     <string name="pb_settings_alias_sepia">Vintage warm brown</string>
     <string name="pb_settings_alias_shuffle">Randomize shuffle playback page order</string>
@@ -282,7 +283,7 @@
     <string name="pb_settings_sample_malaspina">Malaspina Glacier</string>
     <string name="pb_settings_sample_orbit_coast">Coast from orbit</string>
     <string name="pb_settings_saturation">Saturation</string>
-    <string name="pb_settings_scan_threads">Concurrent scan threads</string>
+    <string name="pb_settings_scan_threads">Scan threads</string>
     <string name="pb_settings_seconds_per_picture">Seconds per image</string>
     <string name="pb_settings_seconds_value">%1$d s</string>
     <string name="pb_settings_selected_count">%1$d selected</string>

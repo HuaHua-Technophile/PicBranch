@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A slider tick: a 4dp dot. Four of them mark the stops; colour comes from the tick tint. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="#FFFFFFFF" />
+    <size
+        android:width="4dp"
+        android:height="4dp" />
+</shape>

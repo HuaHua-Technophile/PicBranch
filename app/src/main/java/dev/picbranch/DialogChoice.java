@@ -37,12 +37,8 @@ public final class DialogChoice extends Button {
         setMaxLines(2);
         setEllipsize(TextUtils.TruncateAt.END);
         setContentDescription(title);
-        Drawable arrow=host.getDrawable(R.drawable.ic_chevron_down).mutate();
-        int icon=dp(host,18);
-        arrow.setBounds(0,0,icon,icon);
-        arrow.setTint(Appearance.color(host,R.color.pb_accent));
-        setCompoundDrawablesRelative(null,null,arrow,null);
-        setCompoundDrawablePadding(dp(host,5));
+        // One shared icon rule: same size, tint and spacing as every other setting affordance.
+        SettingsIcons.trailing(this,R.drawable.ic_chevron_down);
         select(index);
         IntConsumer choose=next->{if(next!=selected){select(next);changed.accept(next);}};
         setOnClickListener(v->{

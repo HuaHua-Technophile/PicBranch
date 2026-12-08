@@ -3,7 +3,6 @@ package dev.picbranch;
 import android.app.Activity;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
@@ -255,21 +254,10 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             }
             preview.addView(icon,-1,-1);
             if(!line)layoutGrid(tile);
-            videoBadge=new TextView(host);
+            // Same cover label as the folder marker, only the corner and the content differ.
+            videoBadge=new ThumbnailBadge(preview,line,true);
             videoBadge.setText(AppLanguage.text(R.string.pb_file_kind_video));
-            videoBadge.setTextSize(line?8:10);
-            videoBadge.setTextColor(Color.WHITE);
-            videoBadge.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-            videoBadge.setIncludeFontPadding(false);
-            videoBadge.setSingleLine(true);
-            videoBadge.setPadding(space(line?3:4),space(2),space(line?3:4),space(2));
-            videoBadge.setBackground(surface(0xdd233037,5));
             videoBadge.setVisibility(View.GONE);
-            videoBadge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            FrameLayout.LayoutParams badgePosition=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END);
-            badgePosition.setMarginEnd(space(line?2:5));
-            badgePosition.topMargin=space(line?2:5);
-            preview.addView(videoBadge,badgePosition);
             DisplayFonts.Size size=fonts.forMode(!line);
             appliedTitleSp=textSp(size.title(),line);
             appliedDetailSp=textSp(size.detail(),line);

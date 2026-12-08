@@ -134,7 +134,8 @@ public final class HomeSearchDeviceTest {
             await(screen,"设置搜索状态重建",a->editor(a).isShown() && "胶片带".contentEquals(editor(a).getText()) &&
                     shownText(a,"底部胶片带") && shownText(a,"阅读与导航 › 翻页与显示") && !shownText(a,"软件字体"));
             screen.onActivity(a->input(a,"界面与性能"));
-            await(screen,"设置按分组查询",a->shownText(a,"软件字体") && shownText(a,"扫描并发数") &&
+            await(screen,"设置按分组查询",a->shownText(a,"软件字体") &&
+                    shownText(a,AppLanguage.text(R.string.pb_settings_scan_threads)) &&
                     !shownText(a,"阅读与导航"));
             screen.onActivity(a->input(a,"详情列表密度"));
             await(screen,"设置查找资源管理器子选项",a->shownText(a,"列表显示密度") &&

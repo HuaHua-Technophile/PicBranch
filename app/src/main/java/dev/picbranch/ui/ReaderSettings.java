@@ -18,6 +18,7 @@ import dev.picbranch.InlineChoice;
 import dev.picbranch.SettingsEditorRow;
 import dev.picbranch.SettingsIllustrations;
 import dev.picbranch.SettingsIcons;
+import dev.picbranch.SettingsSwitch;
 import dev.picbranch.SettingsToggleRow;
 import android.graphics.drawable.Drawable;
 import dev.picbranch.DialogChoice;
@@ -45,7 +46,6 @@ public final class ReaderSettings {
         return DialogChoice.create(host,choice.title(),ReaderTapLayout.labels(),choice.selected(),choice.defaultIndex(),
                 choice::apply,choice::preview);
     }
-    private int dp(int n) {return Math.round(n*host.getResources().getDisplayMetrics().density);}
     private int space(int n){return UiSpacing.pxFor(host,n);}
     private AlertDialog open() {
         populate();
@@ -144,8 +144,8 @@ public final class ReaderSettings {
         body.addView(newToggle(name,key,init),-1,-2);
     }
     private Switch newToggle(String name,String key,boolean init) {
-        Switch sw=new Switch(host);sw.setText(name);sw.setMinHeight(dp(48));sw.setChecked(init);
-        sw.setTextColor(Appearance.color(host,R.color.pb_text));
+        Switch sw=SettingsSwitch.row(host,name,0);
+        sw.setChecked(init);
         sw.setOnCheckedChangeListener((b,v)->{p.put(key,v);changed.run();});
         return sw;
     }

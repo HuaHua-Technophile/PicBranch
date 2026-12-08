@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/en/"><img src="docs/media/l10n/en/banner.webp?v=2.21.4" width="1200" alt="PicBranch 2.21.4 banner with folder traversal and the photo viewer"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/en/"><img src="docs/media/l10n/en/banner.webp?v=2.21.7" width="1200" alt="PicBranch 2.21.7 banner with folder traversal and the photo viewer"></a>
 </p>
 
 <p align="center">
@@ -29,14 +29,14 @@
 </p>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/folders.webp?v=2.21.4"><img src="docs/media/l10n/en/folders.webp?v=2.21.4" width="31%" alt="Folder view from the Earth Atlas root showing four subfolders"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/explorer.webp?v=2.21.4"><img src="docs/media/l10n/en/explorer.webp?v=2.21.4" width="31%" alt="Recursive browsing from the Earth Atlas root showing 11 photos and their source folders"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/subtree.webp?v=2.21.4"><img src="docs/media/l10n/en/subtree.webp?v=2.21.4" width="31%" alt="Recursive browsing from 01 Lakes showing four photos, including ones in Wetlands and its nested Channels folder"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/folders.webp?v=2.21.7"><img src="docs/media/l10n/en/folders.webp?v=2.21.7" width="31%" alt="Folder view from the Earth Atlas root showing four subfolders"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/explorer.webp?v=2.21.7"><img src="docs/media/l10n/en/explorer.webp?v=2.21.7" width="31%" alt="Recursive browsing from the Earth Atlas root showing 11 photos and their source folders"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/subtree.webp?v=2.21.7"><img src="docs/media/l10n/en/subtree.webp?v=2.21.7" width="31%" alt="Recursive browsing from 01 Lakes showing four photos, including ones in Wetlands and its nested Channels folder"></a>
 </p>
 
 <p align="center">Folders · Root (11) · 01 Lakes subtree (4)</p>
 
-Thumbnail and Details views show photo previews for subfolders in custom albums. Choose a small folder icon or a text badge on a translucent background. The explorer uses a rounded floating toolbar. The gaps between buttons shrink so every icon fits on one row. Its first row includes display settings, sorting, and refresh. The path and count share a row below. Swipe long paths horizontally and tap any ancestor to jump to it. An accent color marks the current folder.
+Thumbnail and Details views show photo previews for subfolders in custom albums. Thumbnail badges share one design language and sit in the top-start corner: pick a small folder icon or the word "Folder" on a translucent backdrop, and the video badge uses the same lighter plate. The explorer uses a rounded floating toolbar. The gaps between buttons shrink so every icon fits on one row. Its first row includes display settings, sorting, and refresh. The path and count share a row below. Swipe long paths horizontally and tap any ancestor to jump to it. An accent color marks the current folder.
 
 Use the plus button in Custom albums to add Earth Atlas and sort by name in ascending order. Tap the stacked images in the scope group to browse the current folder and all its subfolders. Browsing from `01 Lakes` shows two photos from that folder and one each from `Wetlands` and its subfolder `Channels`. Tap the folder icon in the same group to return to folder view.
 
@@ -51,18 +51,18 @@ Use the plus button in Custom albums to add Earth Atlas and sort by name in asce
 ## 📱 Device preview <a name="device-screenshots"></a>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/library.webp?v=2.21.3"><img src="docs/media/l10n/en/library.webp?v=2.21.3" width="30%" alt="Custom albums screen"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader.webp?v=2.21.3"><img src="docs/media/l10n/en/reader.webp?v=2.21.3" width="30%" alt="Immersive viewer showing 01 Lakes/Wetlands/Channels/11 Sundarbans.webp, photo 11 of 11"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/settings.webp?v=2.21.4"><img src="docs/media/l10n/en/settings.webp?v=2.21.4" width="30%" alt="Second-level file browser grid spacing controls and thumbnail preview"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/library.webp?v=2.21.7"><img src="docs/media/l10n/en/library.webp?v=2.21.7" width="30%" alt="Custom albums screen"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader.webp?v=2.21.7"><img src="docs/media/l10n/en/reader.webp?v=2.21.7" width="30%" alt="Immersive viewer showing 01 Lakes/Wetlands/Channels/11 Sundarbans.webp, photo 11 of 11"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/settings.webp?v=2.21.7"><img src="docs/media/l10n/en/settings.webp?v=2.21.7" width="30%" alt="Second-level file browser grid spacing controls and thumbnail preview"></a>
 </p>
 
 <p align="center">Custom albums · Viewer · Settings</p>
 
-Screenshots captured in light mode on a Redmi K80 Pro. Select a screenshot to open the full-size image (1440 × 3200). [Sample folder tree and image credits](docs/demo-album.md) · [Folder details screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/explorer-details.webp?v=2.21.4) · [Nested path screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/deep-path.webp?v=2.21.4) · [Viewing history switch](https://huahua-technophile.github.io/PicBranch/media/l10n/en/history-groups.webp?v=2.21.3) · [Text contrast options](https://huahua-technophile.github.io/PicBranch/media/l10n/en/text-effects.webp?v=2.21.5) · [Deletion progress on a device](https://huahua-technophile.github.io/PicBranch/media/l10n/en/delete-progress.webp?v=2.21.4) · [Viewer with tools open](https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader-tools.webp?v=2.21.3) · [Empty folder screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/empty-album.webp?v=2.21.4) · [Video playback screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/video-shadow.webp?v=2.21.3)
+Screenshots captured in light mode on a Redmi K80 Pro. Select a screenshot to open the full-size image (1440 × 3200). [Sample folder tree and image credits](docs/demo-album.md) · [Folder details screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/explorer-details.webp?v=2.21.7) · [Nested path screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/deep-path.webp?v=2.21.7) · [Viewing history switch](https://huahua-technophile.github.io/PicBranch/media/l10n/en/history-groups.webp?v=2.21.7) · [Text contrast options](https://huahua-technophile.github.io/PicBranch/media/l10n/en/text-effects.webp?v=2.21.7) · [Deletion progress on a device](https://huahua-technophile.github.io/PicBranch/media/l10n/en/delete-progress.webp?v=2.21.7) · [Viewer with tools open](https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader-tools.webp?v=2.21.7) · [Empty folder screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/empty-album.webp?v=2.21.7) · [Video playback screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/video-shadow.webp?v=2.21.7)
 
-[Theme and accent colors](https://huahua-technophile.github.io/PicBranch/media/l10n/en/appearance-choices.webp?v=2.21.3) · [Interface and performance](https://huahua-technophile.github.io/PicBranch/media/l10n/en/interface-choices.webp?v=2.21.5) · [Language choices](https://huahua-technophile.github.io/PicBranch/media/l10n/en/language.webp?v=2.21.5)
+[Theme and accent colors](https://huahua-technophile.github.io/PicBranch/media/l10n/en/appearance-choices.webp?v=2.21.7) · [Interface and performance](https://huahua-technophile.github.io/PicBranch/media/l10n/en/interface-choices.webp?v=2.21.7) · [Language choices](https://huahua-technophile.github.io/PicBranch/media/l10n/en/language.webp?v=2.21.7)
 
-System and custom albums open with All Photos selected on the left of the top bar. Tap the folder icon on the right to browse by album. Both toolbars provide direct access to Sort albums and Display settings. Albums, Viewing History, and Settings share a rounded floating toolbar. It fills the area between the side margins in phone portrait and is narrower and centered in landscape and on tablets. The two switch groups on each album screen have matching widths. [All photos in custom albums](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-traversal.webp?v=2.21.3) · [All photos in system albums](https://huahua-technophile.github.io/PicBranch/media/l10n/en/system-traversal.webp?v=2.21.3) · [First-level display options](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-settings.webp?v=2.21.3) · [Sort icons](https://huahua-technophile.github.io/PicBranch/media/l10n/en/sort-choices.webp?v=2.21.4)
+System and custom albums open with All Photos selected on the left of the top bar. Tap the folder icon on the right to browse by album. Both toolbars provide direct access to Sort albums and Display settings. Albums, Viewing History, and Settings share a rounded floating toolbar. It fills the area between the side margins in phone portrait and is narrower and centered in landscape and on tablets. The two switch groups on each album screen have matching widths. [All photos in custom albums](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-traversal.webp?v=2.21.7) · [All photos in system albums](https://huahua-technophile.github.io/PicBranch/media/l10n/en/system-traversal.webp?v=2.21.7) · [First-level display options](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-settings.webp?v=2.21.7) · [Sort icons](https://huahua-technophile.github.io/PicBranch/media/l10n/en/sort-choices.webp?v=2.21.7)
 
 ## 🎛️ Browsing and settings reference <a name="browsing-settings"></a>
 
@@ -85,9 +85,9 @@ When a home cover shows the whole photo, the empty areas use an automatically sa
 
 When photo access is off, the System Albums tab shows a centered access button.
 
-Explorer thumbnails default to three columns, with shadowed names and details over the image at 13 sp and 10 sp. A live preview shows the text over or below the image. Thumbnail spacing also controls the page edges. The 1 px option leaves a pixel between tiles and extends the outer columns to the safe screen edges. Standard is the home default. File and photo indexes scroll beneath their floating glass toolbars.
+Explorer thumbnails default to three columns, with names and details over the image at 13 sp and 10 sp. Text contrast uses the shadow or outline chosen in Text contrast, with an adjustable strength and icon samples for each mode. A live preview shows the text over or below the image. Thumbnail spacing also controls the page edges. The 1 px option leaves a pixel between tiles and extends the outer columns to the safe screen edges. Standard is the home default. File and photo indexes scroll beneath their floating glass toolbars.
 
-Settings panels reset their own options, and the application-wide reset keeps imported albums, files, and reading history.
+Settings panels reset their own options, and the application-wide reset keeps imported albums, files, and reading history. Switch rows, chevrons, and segmented choices share one control style. Scan threads is a 1-4 slider with four ticks and no separate readout; the value commits when the drag ends.
 
 Reading settings illustrates the active zones for single and double taps. Image adjustments previews your changes next to the original. Rendering settings shows color swatches for transparent areas and a nine-position grid for the initial zoom anchor. In **Reading and navigation**, select an info template with the path and hide the tools to see the source folder below the photo. Long-press an album to resume reading.
 
@@ -113,7 +113,7 @@ Change the filter or sampling directly in Settings search. Slideshow timing, pat
 
 ## 📦 Install or build <a name="install-and-verify"></a>
 
-- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. On Windows, use `Get-FileHash -Algorithm SHA256 .\PicBranch-2.21.4.apk`. Stable 2.21.5 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.21.5 release notes](docs/release-2.21.4.md)
+- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. On Windows, use `Get-FileHash -Algorithm SHA256 .\PicBranch-2.21.7.apk`. Stable 2.21.7 uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.21.7 release notes](docs/release-2.21.7.md)
 - **Build the current source.** Use JDK 17, Android SDK Platform 35, and Build Tools 35.0.0. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')` on Windows.
 
 <a name="try-the-development-build"></a>

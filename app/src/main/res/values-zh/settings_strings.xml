@@ -81,6 +81,7 @@
     <string name="pb_settings_alias_restore_settings">还原设置</string>
     <string name="pb_settings_alias_rgb_channel">RGB 颜色通道</string>
     <string name="pb_settings_alias_rgb_code">RGB 颜色 十六进制颜色 颜色值</string>
+    <string name="pb_settings_alias_scan_concurrency">扫描并发 并发数 同时扫描</string>
     <string name="pb_settings_alias_separator">路径分隔符 应用分隔符</string>
     <string name="pb_settings_alias_sepia">复古 暖棕</string>
     <string name="pb_settings_alias_shuffle">打乱 随机播放 顺序翻页</string>
@@ -282,7 +283,7 @@
     <string name="pb_settings_sample_malaspina">马拉斯皮纳冰川</string>
     <string name="pb_settings_sample_orbit_coast">轨道上的海岸</string>
     <string name="pb_settings_saturation">饱和度</string>
-    <string name="pb_settings_scan_threads">扫描并发数</string>
+    <string name="pb_settings_scan_threads">扫描并发线程数</string>
     <string name="pb_settings_seconds_per_picture">每张停留秒数</string>
     <string name="pb_settings_seconds_value">%1$d 秒</string>
     <string name="pb_settings_selected_count">已选 %1$d 项</string>

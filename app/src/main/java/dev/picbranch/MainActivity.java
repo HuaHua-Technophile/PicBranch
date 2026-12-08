@@ -339,7 +339,7 @@ public final class MainActivity extends BranchActivity {
         row.setBackground(new RippleDrawable(ColorStateList.valueOf(ink(R.color.pb_ripple)),
                 GlassPane.surface(this,14,GlassPane.Layer.CONTROL),null));
         row.setFocusable(true);
-        row.setContentDescription(name + "，" + hint);
+        row.setContentDescription(name + AppLanguage.text(R.string.pb_explorer_accessibility_separator) + hint);
         row.setOnClickListener(v -> { dialog.dismiss(); action.run(); });
         ImageView glyph = new ImageView(this);
         glyph.setImageResource(icon);

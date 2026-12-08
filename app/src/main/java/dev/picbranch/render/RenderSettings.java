@@ -19,6 +19,7 @@ import dev.picbranch.InlineChoice;
 import dev.picbranch.SettingsDefaults;
 import dev.picbranch.SettingsIllustrations;
 import dev.picbranch.SettingsIcons;
+import dev.picbranch.SettingsSwitch;
 import dev.picbranch.SettingsToggleRow;
 import dev.picbranch.UiSpacing;
 import java.util.function.Consumer;
@@ -124,7 +125,8 @@ public final class RenderSettings {
         l.addView(newToggle(a,title,initial,change));
     }
     private static Switch newToggle(Activity a,String title,boolean initial,Consumer<Boolean> change){
-        Switch s=new Switch(a);s.setText(title);s.setTextColor(Appearance.color(a,R.color.pb_text));s.setChecked(initial);s.setMinHeight(dp(a,48));
+        Switch s=SettingsSwitch.row(a,title,0);
+        s.setChecked(initial);
         s.setOnCheckedChangeListener((v,on)->change.accept(on));
         return s;
     }

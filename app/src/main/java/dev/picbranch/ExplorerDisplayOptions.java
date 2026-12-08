@@ -219,7 +219,7 @@ final class ExplorerDisplayOptions {
             FolderMarker[] markers=FolderMarker.values();
             String[] labels=Arrays.stream(markers).map(FolderMarker::label).toArray(String[]::new);
             InlineChoice.addSegmentedStrip(content,AppLanguage.text(R.string.pb_explorer_folder_marker),labels,folderMarker.ordinal(),
-                    selected->{folderMarker=markers[selected];updatePreview();});
+                    markerIcons(),selected->{folderMarker=markers[selected];updatePreview();});
         }
         if(grid){
             DisplayChoiceRow.columns(content,thumbnailColumns,count->{thumbnailColumns=count;updatePreview();});
@@ -287,12 +287,7 @@ final class ExplorerDisplayOptions {
     }
 
     private void switchRow(LinearLayout content,String title,int icon,boolean enabled,java.util.function.Consumer<Boolean> change){
-        Switch option=new Switch(host);
-        option.setText(title);
-        option.setTextColor(host.ink(R.color.pb_text));
-        option.setTextSize(15);
-        option.setMinHeight(dp(48));
-        SettingsIcons.action(option,icon);
+        Switch option=SettingsSwitch.row(host,title,icon);
         option.setChecked(enabled);
         option.setOnCheckedChangeListener((view,on)->change.accept(on));
         content.addView(option,new LinearLayout.LayoutParams(-1,-2));
@@ -356,6 +351,14 @@ final class ExplorerDisplayOptions {
         text.setTextSize(sp);
         text.setTextColor(host.ink(color));
         return text;
+    }
+
+    /** One vector per marker, in {@link FolderMarker} order: the folder glyph and the letter A. */
+    private static int[] markerIcons(){
+        int[] icons=new int[FolderMarker.values().length];
+        icons[FolderMarker.ICON.ordinal()]=R.drawable.ic_explorer_folder;
+        icons[FolderMarker.TEXT.ordinal()]=R.drawable.ic_text_outline;
+        return icons;
     }
 
     private int dp(int size){return Math.round(size*host.getResources().getDisplayMetrics().density);}

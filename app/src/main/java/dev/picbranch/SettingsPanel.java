@@ -57,6 +57,8 @@ final class SettingsPanel extends ScrollView {
     private static final int MATCH=ViewGroup.LayoutParams.MATCH_PARENT, WRAP=ViewGroup.LayoutParams.WRAP_CONTENT;
     private static final int CARD_GAP_DP=3;
     private static final int INLINE_CARD_VERTICAL_INSET_DP=4;
+    /** Side gutter of a standalone settings card row; switches and their captions share it. */
+    private static final float ROW_SIDE_INSET_DP=12f;
     private static final long CHOICE_MOTION_TIMEOUT_MS=1800;
     private record Setting(View view,FrameLayout slot,String title,String keywords,CharSequence description,
                            Supplier<String> collapsedValue,boolean resultNeedsTitle) {}
@@ -229,8 +231,12 @@ final class SettingsPanel extends ScrollView {
         Switch dockLabels=toggle(text(R.string.pb_settings_home_navigation_labels),prefs.homeNavigationLabels(),
                 prefs::setHomeNavigationLabels,text(R.string.pb_settings_alias_home_navigation_labels));
         inlineUpdates.add(()->dockLabels.setChecked(prefs.homeNavigationLabels()));
-        inlineStrip(text(R.string.pb_settings_scan_threads),new String[]{"1","2","3","4"},new String[]{text(R.string.pb_settings_threads_one),text(R.string.pb_settings_threads_two),text(R.string.pb_settings_threads_three),text(R.string.pb_settings_threads_four)},
-                ()->Integer.toString(prefs.scanThreads()),v->prefs.setScanThreads(Integer.parseInt(v)),null,text(R.string.pb_settings_alias_worker_threads));
+        LinearLayout threads=SettingsSlider.row(host,text(R.string.pb_settings_scan_threads),1,4,prefs.scanThreads(),prefs::setScanThreads);
+        rowBackground(threads);
+        body.addView(threads);
+        inlineUpdates.add(()->SettingsSlider.sync(threads,prefs.scanThreads()));
+        searchable(threads,text(R.string.pb_settings_scan_threads),
+                text(R.string.pb_settings_alias_worker_threads),text(R.string.pb_settings_alias_scan_concurrency));
         textEffectCard=addTextEffect();
         TextView resetTitle=label(host,text(RESET_APP),16,R.color.pb_text);
         SettingsIcons.action(resetTitle,R.drawable.ic_explorer_refresh);
@@ -315,7 +321,7 @@ final class SettingsPanel extends ScrollView {
             title.addView(label(host,setting.title(),16,R.color.pb_text),MATCH,WRAP);
             title.addView(subtitle(detail),MATCH,WRAP);
             LinearLayout line=row(searchResults,title);
-            line.addView(label(host,"›",20,R.color.pb_secondary));
+            line.addView(panelChevron());
             line.setContentDescription(text(R.string.pb_settings_control_desc,setting.title(),detail));
             LinearLayout controls=searchCard(false);
             controls.setVisibility(GONE);
@@ -365,7 +371,6 @@ final class SettingsPanel extends ScrollView {
         if(binding!=null){
             LinearLayout block=searchCard(true);
             Switch toggle=switchView(host,entry.title(),binding.read().getAsBoolean());
-            toggle.setPadding(space(12),0,space(12),0);
             toggle.setOnClickListener(view->binding.write().accept(toggle.isChecked()));
             block.addView(toggle,MATCH,WRAP);
             path.setPadding(space(12),0,space(12),space(7));
@@ -673,7 +678,9 @@ final class SettingsPanel extends ScrollView {
     }
 
     private TextView panelChevron(){
-        TextView arrow=label(host,"›",20,R.color.pb_secondary);
+        // Same affordance as DialogChoice: one vector, one size, one tint rule.
+        TextView arrow=label(host,"",20,R.color.pb_secondary);
+        SettingsIcons.trailing(arrow,R.drawable.ic_chevron_right);
         arrow.setPaddingRelative(space(8),0,0,0);
         arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         return arrow;
@@ -787,12 +794,12 @@ final class SettingsPanel extends ScrollView {
         importFont.setPadding(space(6),space(3),space(6),space(3));
         importFont.setContentDescription(text(R.string.pb_settings_import_font));
         importFont.setTooltipText(text(R.string.pb_settings_import_font_formats));
-        SettingsIcons.compactAction(importFont,R.drawable.ic_settings_font_file);
+        SettingsIcons.compactCenteredAction(importFont,R.drawable.ic_settings_font_file);
         fontChoices=InlineChoice.addHorizontal(fontOptions,text(FONT_TITLE),labels,selected,importFont);
         for(int i=0;i<count;i++){
             String code=FONT_CODES[i];
             TextView option=(TextView)fontChoices.getChildAt(i);
-            SettingsIcons.compactAction(option,FONT_ICONS[i]);
+            SettingsIcons.compactCenteredAction(option,FONT_ICONS[i]);
             String description=i==0?text(R.string.pb_settings_follow_system):i==3?text(R.string.pb_settings_font_import_success):labels[i];
             option.setContentDescription(text(R.string.pb_settings_control_desc,text(FONT_TITLE),description));
             option.setOnClickListener(v->{
@@ -1072,16 +1079,14 @@ final class SettingsPanel extends ScrollView {
     private Switch toggle(String title,boolean initial,Consumer<Boolean> change,String... aliases) {
         Switch control=switchView(host,title,initial);
         rowBackground(control);
-        control.setPadding(space(12),0,space(12),0);
         body.addView(control);
         control.setOnCheckedChangeListener((v,checked) -> change.accept(checked));
         searchable(control,title,aliases);
         return control;
     }
     private static Switch switchView(Context c,String name,boolean checked) {
-        Switch control=new Switch(c);
-        control.setText(name); control.setTextSize(16); control.setTextColor(Appearance.color(c,R.color.pb_text));
-        control.setMinHeight(dp(c,48)); control.setChecked(checked);
+        Switch control=SettingsSwitch.row(c,name,0,ROW_SIDE_INSET_DP);
+        control.setChecked(checked);
         return control;
     }
     private static LinearLayout column(Context c) {
