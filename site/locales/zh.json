@@ -68,7 +68,7 @@
   "nested_path_shot": "深层路径实拍",
   "history_groups_shot": "看图历史切换",
   "text_effects_shot": "文字衬托模式与强度",
-  "delete_progress_shot": "删除进度实拍",
+  "delete_progress_shot": "删除进度演示（隔离测试）",
   "appearance_choices_shot": "主题和主题色",
   "interface_choices_shot": "界面与性能",
   "language_choices_shot": "语言选项",

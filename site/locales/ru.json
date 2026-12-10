@@ -68,7 +68,7 @@
   "nested_path_shot": "Снимок вложенного пути",
   "history_groups_shot": "Режимы истории просмотра",
   "text_effects_shot": "Режим и сила контраста текста",
-  "delete_progress_shot": "Снимок хода удаления",
+  "delete_progress_shot": "Демонстрация хода удаления (изолированное тестовое приложение)",
   "appearance_choices_shot": "Тема и акцентные цвета",
   "interface_choices_shot": "Интерфейс и производительность",
   "language_choices_shot": "Выбор языка",

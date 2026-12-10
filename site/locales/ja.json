@@ -68,7 +68,7 @@
   "nested_path_shot": "階層が深いパスの表示",
   "history_groups_shot": "閲覧履歴の表示切り替え",
   "text_effects_shot": "文字の背景効果と強さ",
-  "delete_progress_shot": "削除の進捗画面",
+  "delete_progress_shot": "削除進捗のデモ（分離したテストアプリ）",
   "appearance_choices_shot": "テーマとアクセントカラー",
   "interface_choices_shot": "インターフェースとパフォーマンス",
   "language_choices_shot": "言語の選択肢",
