@@ -81,7 +81,7 @@
     <string name="pb_settings_alias_restore_settings">Восстановить настройки</string>
     <string name="pb_settings_alias_rgb_channel">Цветовой канал RGB</string>
     <string name="pb_settings_alias_rgb_code">RGB шестнадцатеричный цветовой код</string>
-    <string name="pb_settings_alias_scan_concurrency">одновременное сканирование параллельные потоки</string>
+    <string name="pb_settings_alias_scan_concurrency">одновременное сканирование параллельные потоки Потоки сканирования</string>
     <string name="pb_settings_alias_separator">В качестве разделителя пути используйте разделитель папок.</string>
     <string name="pb_settings_alias_sepia">Винтажный теплый коричневый</string>
     <string name="pb_settings_alias_shuffle">Случайный порядок страниц воспроизведения в случайном порядке</string>
@@ -283,7 +283,7 @@
     <string name="pb_settings_sample_malaspina">Ледник Маласпина</string>
     <string name="pb_settings_sample_orbit_coast">Побережье с орбиты</string>
     <string name="pb_settings_saturation">Насыщенность</string>
-    <string name="pb_settings_scan_threads">Потоки</string>
+    <string name="pb_settings_scan_threads">Потоки сканирования</string>
     <string name="pb_settings_seconds_per_picture">Секунд на изображение</string>
     <string name="pb_settings_seconds_value">%1$d с</string>
     <string name="pb_settings_selected_count">Выбрано: %1$d</string>

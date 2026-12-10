@@ -1,6 +1,7 @@
 package dev.picbranch;
 
 import android.graphics.drawable.Drawable;
+import android.view.View;
 import android.widget.TextView;
 import androidx.core.view.ViewCompat;
 
@@ -42,6 +43,7 @@ public final class SettingsIcons {
     /** Keeps the glyph next to its word by splitting the leftover width into equal padding. */
     private static void centerPair(TextView label){
         int minimum=Math.max(label.getPaddingStart(),label.getPaddingEnd());
+        label.setTag(R.id.pb_centered_label_padding,minimum);
         label.addOnLayoutChangeListener((view,left,top,right,bottom,oldLeft,oldTop,oldRight,oldBottom)->{
             if(right-left==oldRight-oldLeft)return;
             int iconSpace=label.getCompoundPaddingStart()-label.getPaddingStart();
@@ -50,6 +52,18 @@ public final class SettingsIcons {
             if(padding!=label.getPaddingStart() || padding!=label.getPaddingEnd())
                 label.setPaddingRelative(padding,label.getPaddingTop(),padding,label.getPaddingBottom());
         });
+    }
+
+    static int horizontalPadding(View label){
+        Object base=label.getTag(R.id.pb_centered_label_padding);
+        return base instanceof Integer inset?2*inset:label.getPaddingStart()+label.getPaddingEnd();
+    }
+
+    // Leave visual centering padding out of the next intrinsic measurement.
+    static int naturalWidth(TextView label){
+        int text=(int)Math.ceil(label.getPaint().measureText(label.getText().toString()));
+        int icon=label.getCompoundPaddingStart()-label.getPaddingStart();
+        return text+icon+horizontalPadding(label);
     }
 
     private static void attach(TextView label,int iconResource){

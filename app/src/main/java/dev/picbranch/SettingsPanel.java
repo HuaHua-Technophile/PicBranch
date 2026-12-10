@@ -371,7 +371,9 @@ final class SettingsPanel extends ScrollView {
         if(binding!=null){
             LinearLayout block=searchCard(true);
             Switch toggle=switchView(host,entry.title(),binding.read().getAsBoolean());
-            toggle.setOnClickListener(view->binding.write().accept(toggle.isChecked()));
+            toggle.setOnCheckedChangeListener((view,checked)->{
+                if(checked!=binding.read().getAsBoolean())binding.write().accept(checked);
+            });
             block.addView(toggle,MATCH,WRAP);
             path.setPadding(space(12),0,space(12),space(7));
             path.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);

@@ -206,10 +206,10 @@ public final class InlineChoice {
             for(int i=0;i<count;i++){
                 RadioButton option=(RadioButton)getChildAt(i);
                 int content=(int)Math.ceil(option.getPaint().measureText(option.getText().toString()));
-                int padding=option.getPaddingLeft()+option.getPaddingRight();
+                int padding=SettingsIcons.horizontalPadding(option);
                 if(singleRow){
                     Drawable icon=option.getCompoundDrawablesRelative()[0];
-                    if(icon!=null)content+=icon.getIntrinsicWidth()+option.getCompoundDrawablePadding();
+                    if(icon!=null)content+=icon.getBounds().width()+option.getCompoundDrawablePadding();
                     stripWidths[i]=Math.max(target,content+padding);
                     stripMinimum+=stripWidths[i];
                 }else{

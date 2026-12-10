@@ -15,4 +15,5 @@
     <item name="pb_explorer_browsing" type="id"/>
     <item name="pb_explorer_delete_feedback" type="id"/>
     <item name="pb_explorer_delete_progress" type="id"/>
+    <item name="pb_centered_label_padding" type="id" />
 </resources>

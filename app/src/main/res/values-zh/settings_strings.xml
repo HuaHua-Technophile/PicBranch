@@ -81,7 +81,7 @@
     <string name="pb_settings_alias_restore_settings">还原设置</string>
     <string name="pb_settings_alias_rgb_channel">RGB 颜色通道</string>
     <string name="pb_settings_alias_rgb_code">RGB 颜色 十六进制颜色 颜色值</string>
-    <string name="pb_settings_alias_scan_concurrency">扫描并发 并发数 同时扫描</string>
+    <string name="pb_settings_alias_scan_concurrency">扫描并发 并发数 同时扫描 扫描并发数</string>
     <string name="pb_settings_alias_separator">路径分隔符 应用分隔符</string>
     <string name="pb_settings_alias_sepia">复古 暖棕</string>
     <string name="pb_settings_alias_shuffle">打乱 随机播放 顺序翻页</string>

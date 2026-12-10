@@ -65,6 +65,9 @@ class ThumbnailBadge extends TextView {
      */
     private static int arcInset(FrameLayout cover, float density) {
         var background = cover.getBackground();
+        if (background instanceof GradientDrawable gradient) {
+            return Math.round(gradient.getCornerRadius() * ARC_CLEARANCE);
+        }
         if (background != null) {
             var outline = new android.graphics.Outline();
             background.getOutline(outline);

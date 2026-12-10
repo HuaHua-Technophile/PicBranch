@@ -14,7 +14,7 @@ import static org.junit.Assert.assertTrue;
 /** Serializes instrumented UI cases that depend on or change global display preferences. */
 public final class DisplayPrefsRule implements TestRule {
     private static final Object GATE=new Object();
-    private static final String[] KEYS={"home","grid","explorerGrid","viewer","fit","orientation","tapTurn",
+    private static final String[] KEYS={"home","grid","explorerGrid","viewer","fit","orientation","tapTurn","scanThreads",
             "homeTraverseSystem","homeTraverseCustom","homeFeedGridSystem","homeFeedGridCustom",
             "rememberRotation","negative","monochrome","hue","brightness","homeShowLast","homeShowName",
             "homeShowLocation","homeShowCount","homeCrop","homeColumns","homeShape","homeBackdrop","homeBackdropColor",

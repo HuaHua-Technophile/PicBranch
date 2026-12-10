@@ -134,8 +134,12 @@ public final class SegmentedChoice extends ViewGroup {
             View child=getChildAt(i);
             int natural=target;
             if(!(child instanceof ChromeIconButton)){
-                child.measure(0,0);
-                natural=Math.max(target,child.getMeasuredWidth());
+                if(child instanceof android.widget.TextView label && label.getTag(R.id.pb_centered_label_padding)!=null)
+                    natural=Math.max(target,SettingsIcons.naturalWidth(label));
+                else{
+                    child.measure(0,0);
+                    natural=Math.max(target,child.getMeasuredWidth());
+                }
             }
             preferredWidths[i]=natural;
             preferred+=natural;

@@ -81,7 +81,7 @@
     <string name="pb_settings_alias_restore_settings">Restaurar configurações</string>
     <string name="pb_settings_alias_rgb_channel">Canal de cores RGB</string>
     <string name="pb_settings_alias_rgb_code">Código de cor hexadecimal RGB</string>
-    <string name="pb_settings_alias_scan_concurrency">Simultaneidade de varredura varreduras simultâneas</string>
+    <string name="pb_settings_alias_scan_concurrency">Simultaneidade de varredura varreduras simultâneas Tarefas de varredura</string>
     <string name="pb_settings_alias_separator">Separador de caminho usar separador de pasta</string>
     <string name="pb_settings_alias_sepia">Marrom quente vintage</string>
     <string name="pb_settings_alias_shuffle">Randomizar a ordem das páginas de reprodução aleatória</string>

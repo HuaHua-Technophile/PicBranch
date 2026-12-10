@@ -81,7 +81,7 @@
     <string name="pb_settings_alias_restore_settings">Restaurar configuración</string>
     <string name="pb_settings_alias_rgb_channel">Canal de color RGB</string>
     <string name="pb_settings_alias_rgb_code">RGB código de color hexadecimal</string>
-    <string name="pb_settings_alias_scan_concurrency">Simultaneidad de análisis análisis simultáneos</string>
+    <string name="pb_settings_alias_scan_concurrency">Simultaneidad de análisis análisis simultáneos Hilos de escaneo</string>
     <string name="pb_settings_alias_separator">Separador de ruta utilizar separador de carpetas</string>
     <string name="pb_settings_alias_sepia">Marrón cálido vintage</string>
     <string name="pb_settings_alias_shuffle">Aleatorizar el orden de las páginas de reproducción aleatoria</string>

@@ -81,7 +81,7 @@
     <string name="pb_settings_alias_restore_settings">Restore settings</string>
     <string name="pb_settings_alias_rgb_channel">RGB color channel</string>
     <string name="pb_settings_alias_rgb_code">RGB hex color code</string>
-    <string name="pb_settings_alias_scan_concurrency">Scan concurrency concurrent scans parallel scans</string>
+    <string name="pb_settings_alias_scan_concurrency">Scan concurrency concurrent scans parallel scans Concurrent scan threads</string>
     <string name="pb_settings_alias_separator">Path separator use folder separator</string>
     <string name="pb_settings_alias_sepia">Vintage warm brown</string>
     <string name="pb_settings_alias_shuffle">Randomize shuffle playback page order</string>

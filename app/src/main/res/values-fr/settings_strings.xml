@@ -81,7 +81,7 @@
     <string name="pb_settings_alias_restore_settings">Restaurer les paramètres</string>
     <string name="pb_settings_alias_rgb_channel">Canal de couleur RGB</string>
     <string name="pb_settings_alias_rgb_code">Code couleur hexadécimal RGB</string>
-    <string name="pb_settings_alias_scan_concurrency">Analyses simultanées simultanéité</string>
+    <string name="pb_settings_alias_scan_concurrency">Analyses simultanées simultanéité Tâches d’analyse</string>
     <string name="pb_settings_alias_separator">Le séparateur de chemin utilise le séparateur de dossier</string>
     <string name="pb_settings_alias_sepia">Brun chaud vintage</string>
     <string name="pb_settings_alias_shuffle">Randomiser l\'ordre des pages de lecture aléatoire</string>

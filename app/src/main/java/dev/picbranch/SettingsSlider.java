@@ -18,8 +18,7 @@ import java.util.function.IntConsumer;
  * ACTION_SET_PROGRESS range and the committed value are the same numbers the user sees. The row
  * shows no separate readout — the thumb sitting on one of four dots is the value; TalkBack still
  * hears it through the state description. Dragging only updates that description; the value is
- * committed once the gesture ends, so a scan that is already reading the setting does not see it
- * change on every pixel of travel.
+ * committed once the gesture ends. Keyboard and accessibility changes commit immediately.
  */
 public final class SettingsSlider {
     /** Side gutter that matches a standalone settings card. Scaled by {@link UiSpacing}. */
@@ -49,6 +48,7 @@ public final class SettingsSlider {
         TickedSeekBar slider = new TickedSeekBar(host, current, onCommit);
         slider.setMin(low);
         slider.setMax(high);
+        slider.setKeyProgressIncrement(1);
         slider.setProgress(current);
         slider.setContentDescription(title);
         slider.setTickMark(host.getDrawable(R.drawable.pb_seek_tick));
@@ -62,13 +62,17 @@ public final class SettingsSlider {
         slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
                 ViewCompat.setStateDescription(slider, threadLabel(progress));
+                if (fromUser && !slider.trackingTouch) slider.commitProgress();
             }
 
-            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStartTrackingTouch(SeekBar bar) {
+                slider.trackingTouch = true;
+            }
 
             @Override public void onStopTrackingTouch(SeekBar bar) {
-                slider.committed(bar.getProgress());
-                onCommit.accept(bar.getProgress());
+                slider.trackingTouch = false;
+                if (slider.cancelledTouch) slider.setProgress(slider.committed);
+                else slider.commitProgress();
             }
         });
         return row;
@@ -79,11 +83,8 @@ public final class SettingsSlider {
         if (!(row instanceof Row sliderRow) || sliderRow.slider == null) return;
         TickedSeekBar slider = sliderRow.slider;
         int clamped = Math.max(slider.getMin(), Math.min(slider.getMax(), value));
-        if (slider.getProgress() != clamped) {
-            slider.setProgress(clamped);
-            slider.committed(clamped);
-        }
-        ViewCompat.setStateDescription(slider, threadLabel(clamped));
+        slider.committed = clamped;
+        if (!slider.trackingTouch && slider.getProgress() != clamped) slider.setProgress(clamped);
     }
 
     /** Locale-aware "N threads" wording; the slider only ever spans one to four. */
@@ -111,17 +112,11 @@ public final class SettingsSlider {
         return Math.round(value * host.getResources().getDisplayMetrics().density);
     }
 
-    /**
-     * A slider that also commits a cancelled drag.
-     *
-     * <p>A parent that steals the gesture (a vertical scroll, for example) sends ACTION_CANCEL and
-     * the thumb would then show one value while the preference kept another. The value on screen
-     * wins instead of the thumb jumping back. The platform already reports a cancel mid-drag
-     * through {@code onStopTrackingTouch}, so nothing is committed twice.
-     */
+    /** Tracks touch separately from discrete keyboard and accessibility adjustments. */
     private static final class TickedSeekBar extends SeekBar {
         private final IntConsumer commit;
         private int committed;
+        private boolean trackingTouch, cancelledTouch;
 
         TickedSeekBar(Context context, int value, IntConsumer commit) {
             super(context);
@@ -129,17 +124,16 @@ public final class SettingsSlider {
             committed = value;
         }
 
-        void committed(int value) {
+        void commitProgress() {
+            int value = getProgress();
+            if (value == committed) return;
             committed = value;
+            commit.accept(value);
         }
 
         @Override public boolean onTouchEvent(MotionEvent event) {
-            boolean handled = super.onTouchEvent(event);
-            if (event.getActionMasked() == MotionEvent.ACTION_CANCEL && getProgress() != committed) {
-                committed = getProgress();
-                commit.accept(committed);
-            }
-            return handled;
+            cancelledTouch = event.getActionMasked() == MotionEvent.ACTION_CANCEL;
+            return super.onTouchEvent(event);
         }
     }
 
