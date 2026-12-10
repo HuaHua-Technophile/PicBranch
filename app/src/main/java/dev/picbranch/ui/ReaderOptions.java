@@ -6,6 +6,8 @@ import dev.picbranch.Prefs;
 
 /** Reading controls shared by the gallery and the Settings entry point. */
 public final class ReaderOptions {
+    private static final String ALLOW_SCREEN_TIMEOUT = "sleep";
+
     private final SharedPreferences store;
     private final Prefs legacy;
     public ReaderOptions(Context context) {
@@ -29,6 +31,8 @@ public final class ReaderOptions {
     public String boundary() { return text("boundary","none"); }
     public String transition() { return text("transition","slide"); }
     public boolean random() { return flag("random",false); }
+    public boolean keepScreenOn() { return !flag(ALLOW_SCREEN_TIMEOUT,false); }
+    public void setKeepScreenOn(boolean enabled) { put(ALLOW_SCREEN_TIMEOUT,!enabled); }
     public boolean caption() { return flag("caption",true); }
     public int seconds() { return Math.max(1,Math.min(300,number("seconds",5))); }
     public String single() { return text("single",legacy.tapTurn()?"sides":"tools"); }

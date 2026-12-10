@@ -16,7 +16,7 @@
     <string name="pb_settings_alias_album_name">nom d’album titre</string>
     <string name="pb_settings_alias_album_title_lines">Lignes de nom Lignes de titre 1 ligne 2 lignes 3 lignes</string>
     <string name="pb_settings_alias_album_title_size">Taille de la police du nom Taille de la police du titre de l’album</string>
-    <string name="pb_settings_alias_allow_sleep">Le délai d\'expiration de l\'écran garde l\'écran éveillé</string>
+    <string name="pb_settings_alias_keep_screen_on">Délai de mise en veille extinction automatique écran</string>
     <string name="pb_settings_alias_app_font_size">Taille de la police de l\'application</string>
     <string name="pb_settings_alias_autoplay">Lecture automatique</string>
     <string name="pb_settings_alias_boundary">ne rien faire confirmer boucle reboucler répétition dossier voisin album système</string>
@@ -105,7 +105,7 @@
     <string name="pb_settings_alias_wide_gamut">Large gamme de couleurs P3</string>
     <string name="pb_settings_alias_wide_spacing">Large</string>
     <string name="pb_settings_alias_worker_threads">Fils de travail</string>
-    <string name="pb_settings_allow_sleep">Autoriser l\'écran à s\'éteindre pendant la lecture</string>
+    <string name="pb_settings_keep_screen_on">Garder l\'écran allumé pendant la consultation des photos</string>
     <string name="pb_settings_app_font">Police de l’app</string>
     <string name="pb_settings_app_font_size">Taille du texte</string>
     <string name="pb_settings_apply_custom_color">Appliquer une couleur personnalisée</string>

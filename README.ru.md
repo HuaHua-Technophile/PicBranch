@@ -53,7 +53,7 @@
 
 <p align="center">Пользовательские альбомы · Просмотр · Настройки</p>
 
-Снимки с Redmi K80 Pro со светлой темой. Нажмите на снимок, чтобы открыть оригинал (1440 × 3200). [Структура и источники фотографий демонстрационного альбома](docs/demo-album.md) · [Снимок списка папок с подробностями](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer-details.webp?v=2.21.7) · [Снимок вложенного пути](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/deep-path.webp?v=2.21.7) · [Режимы истории просмотра](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/history-groups.webp?v=2.21.7) · [Режим и сила контраста текста](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/text-effects.webp?v=2.21.7) · [Снимок хода удаления](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/delete-progress.webp?v=2.21.7) · [Просмотр с открытой панелью инструментов](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-tools.webp?v=2.21.7) · [Снимок пустой папки](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/empty-album.webp?v=2.21.7) · [Снимок воспроизведения видео](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/video-shadow.webp?v=2.21.7)
+Снимки с Redmi K80 Pro со светлой темой. Нажмите на снимок, чтобы открыть оригинал (1440 × 3200). [Структура и источники фотографий демонстрационного альбома](docs/demo-album.md) · [Снимок списка папок с подробностями](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer-details.webp?v=2.21.7) · [Снимок вложенного пути](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/deep-path.webp?v=2.21.7) · [Режимы истории просмотра](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/history-groups.webp?v=2.21.7) · [Режим и сила контраста текста](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/text-effects.webp?v=2.21.7) · [Снимок хода удаления](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/delete-progress.webp?v=2.21.7) · [Просмотр с открытой панелью инструментов](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-tools.webp?v=2.21.7) · [Настройка сохранения экрана включённым](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-settings.webp?v=2.21.8) · [Снимок пустой папки](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/empty-album.webp?v=2.21.7) · [Снимок воспроизведения видео](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/video-shadow.webp?v=2.21.7)
 
 [Тема и акцентные цвета](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/appearance-choices.webp?v=2.21.7) · [Интерфейс и производительность](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/interface-choices.webp?v=2.21.7) · [Выбор языка](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/language.webp?v=2.21.7)
 
@@ -97,10 +97,10 @@
 Требуется Android 8.0 или новее. Скачайте APK и соответствующий файл `.sha256`, сравните контрольную сумму SHA‑256 и установите приложение. Стабильная версия обновляется поверх установленной, а у тестовой версии отдельные настройки и история просмотра. При удалении фотографии из PicBranch удаляется исходный файл в месте хранения.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.21.7.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.21.8.apk
 ```
 
-[Открыть стабильную версию 2.21.7](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.21.7) · [Что нового в 2.21.7](docs/release-2.21.7.md)
+[Открыть стабильную версию 2.21.8](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.21.8) · [Что нового в 2.21.8](docs/release-2.21.8.md)
 
 ## 🧪 Тестовая версия и материалы проекта
 

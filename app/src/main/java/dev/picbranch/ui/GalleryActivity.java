@@ -1124,7 +1124,7 @@ public final class GalleryActivity extends BranchActivity {
         int pageVisibility=waitingForPhoto?View.INVISIBLE:View.VISIBLE;
         pager.setVisibility(displayPage&&!continuous()?pageVisibility:View.GONE);
         stream.setVisibility(displayPage&&continuous()?pageVisibility:View.GONE);
-        boolean keep=displayPage && !readerOptions.flag("sleep",true);
+        boolean keep=displayPage && readerOptions.keepScreenOn();
         if(keptAwake==null || keptAwake!=keep){
             keptAwake=keep;
             if(keep)getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);

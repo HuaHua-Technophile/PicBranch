@@ -80,10 +80,10 @@ final class SettingsSearchState {
     }
 
     private Toggle readerToggle(int title){
+        if(title==R.string.pb_settings_keep_screen_on)return new Toggle(reader::keepScreenOn,reader::setKeepScreenOn);
         if(title==R.string.pb_settings_bottom_filmstrip)return readerToggle("film",reader::film);
         if(title==R.string.pb_settings_page_progress)return readerToggle("seek",reader::seek);
         if(title==R.string.pb_settings_shuffle_pages)return readerToggle("random",reader::random);
-        if(title==R.string.pb_settings_allow_sleep)return readerToggle("sleep",true);
         if(title==R.string.pb_settings_loop_slideshow)return readerToggle("slideLoop",false);
         if(title==R.string.pb_settings_slide_progress)return readerToggle("slideProgress",true);
         if(title==R.string.pb_settings_show_immersive_info)return readerToggle("caption",reader::caption);

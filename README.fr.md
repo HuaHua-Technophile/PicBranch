@@ -53,7 +53,7 @@ Ajoutez Earth Atlas avec le bouton + des Albums personnalisés, puis triez par n
 
 <p align="center">Albums personnalisés · Visionneuse · Paramètres</p>
 
-Captures sur un Redmi K80 Pro en thème clair. Ouvrez une capture pour la voir à sa résolution d’origine (1440 × 3200). [Dossiers et crédits de l’album de démonstration](docs/demo-album.md) · [Capture des dossiers en mode Détails](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/explorer-details.webp?v=2.21.7) · [Capture d’un chemin imbriqué](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/deep-path.webp?v=2.21.7) · [Vues de l’historique](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/history-groups.webp?v=2.21.7) · [Options de contraste du texte](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/text-effects.webp?v=2.21.7) · [Capture de la suppression en cours](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/delete-progress.webp?v=2.21.7) · [Visionneuse avec les outils affichés](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-tools.webp?v=2.21.7) · [Capture d’un dossier vide](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/empty-album.webp?v=2.21.7) · [Capture de la lecture vidéo](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/video-shadow.webp?v=2.21.7)
+Captures sur un Redmi K80 Pro en thème clair. Ouvrez une capture pour la voir à sa résolution d’origine (1440 × 3200). [Dossiers et crédits de l’album de démonstration](docs/demo-album.md) · [Capture des dossiers en mode Détails](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/explorer-details.webp?v=2.21.7) · [Capture d’un chemin imbriqué](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/deep-path.webp?v=2.21.7) · [Vues de l’historique](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/history-groups.webp?v=2.21.7) · [Options de contraste du texte](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/text-effects.webp?v=2.21.7) · [Capture de la suppression en cours](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/delete-progress.webp?v=2.21.7) · [Visionneuse avec les outils affichés](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-tools.webp?v=2.21.7) · [Réglage pour garder l’écran allumé](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-settings.webp?v=2.21.8) · [Capture d’un dossier vide](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/empty-album.webp?v=2.21.7) · [Capture de la lecture vidéo](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/video-shadow.webp?v=2.21.7)
 
 [Thème et couleurs d’accentuation](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/appearance-choices.webp?v=2.21.7) · [Interface et performances](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/interface-choices.webp?v=2.21.7) · [Choix de langue](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/language.webp?v=2.21.7)
 
@@ -95,10 +95,10 @@ Les réglages d’image affichent côte à côte la photo d’origine et l’eff
 Android 8.0 ou version ultérieure. Téléchargez l’APK et son fichier `.sha256`, comparez la somme de contrôle SHA‑256, puis installez l’application. La version stable se met à jour sur l’installation existante. La version de test conserve ses propres paramètres et son propre historique. La suppression d’une photo dans PicBranch efface le fichier d’origine à l’emplacement où il est stocké.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.21.7.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.21.8.apk
 ```
 
-[Voir la version stable 2.21.7](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.21.7) · [Notes de la version 2.21.7](docs/release-2.21.7.md)
+[Voir la version stable 2.21.8](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.21.8) · [Notes de la version 2.21.8](docs/release-2.21.8.md)
 
 ## 🧪 Versions et vérifications du projet
 

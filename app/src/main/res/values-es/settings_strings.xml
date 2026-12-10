@@ -16,7 +16,7 @@
     <string name="pb_settings_alias_album_name">nombre del álbum título de álbum</string>
     <string name="pb_settings_alias_album_title_lines">Líneas de nombre líneas de título 1 línea 2 líneas 3 líneas</string>
     <string name="pb_settings_alias_album_title_size">Tamaño de fuente del nombre Tamaño de fuente del título del álbum</string>
-    <string name="pb_settings_alias_allow_sleep">El tiempo de espera de la pantalla mantiene la pantalla activa</string>
+    <string name="pb_settings_alias_keep_screen_on">Tiempo de espera de la pantalla apagado automático</string>
     <string name="pb_settings_alias_app_font_size">Tamaño de fuente de la aplicación</string>
     <string name="pb_settings_alias_autoplay">Reproducción automática</string>
     <string name="pb_settings_alias_boundary">sin acción confirmar bucle repetir otro extremo carpeta contigua álbum del sistema</string>
@@ -105,7 +105,7 @@
     <string name="pb_settings_alias_wide_gamut">Amplia gama de colores P3</string>
     <string name="pb_settings_alias_wide_spacing">ancho</string>
     <string name="pb_settings_alias_worker_threads">Hilos de trabajo</string>
-    <string name="pb_settings_allow_sleep">Permitir que la pantalla se apague mientras lee</string>
+    <string name="pb_settings_keep_screen_on">Mantener la pantalla encendida al ver fotos</string>
     <string name="pb_settings_app_font">Fuente de la app</string>
     <string name="pb_settings_app_font_size">Tamaño de letra</string>
     <string name="pb_settings_apply_custom_color">Aplicar color personalizado</string>

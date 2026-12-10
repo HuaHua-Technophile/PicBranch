@@ -16,7 +16,7 @@
     <string name="pb_settings_alias_album_name">画册名称 相册标题</string>
     <string name="pb_settings_alias_album_title_lines">名称行数 标题行数 1 行 2 行 3 行 单行 两行 三行</string>
     <string name="pb_settings_alias_album_title_size">名字字号 画册名称字号</string>
-    <string name="pb_settings_alias_allow_sleep">熄屏 保持亮屏</string>
+    <string name="pb_settings_alias_keep_screen_on">自动息屏 自动熄屏 屏幕超时 常亮</string>
     <string name="pb_settings_alias_app_font_size">应用字号</string>
     <string name="pb_settings_alias_autoplay">自动播放</string>
     <string name="pb_settings_alias_boundary">无操作 询问是否循环 首尾循环 相邻文件夹或系统相册</string>
@@ -105,7 +105,7 @@
     <string name="pb_settings_alias_wide_gamut">广色域 P3</string>
     <string name="pb_settings_alias_wide_spacing">略宽</string>
     <string name="pb_settings_alias_worker_threads">工作线程</string>
-    <string name="pb_settings_allow_sleep">允许阅读时自动息屏</string>
+    <string name="pb_settings_keep_screen_on">看图时保持亮屏</string>
     <string name="pb_settings_app_font">软件字体</string>
     <string name="pb_settings_app_font_size">软件字号</string>
     <string name="pb_settings_apply_custom_color">应用自定义颜色</string>

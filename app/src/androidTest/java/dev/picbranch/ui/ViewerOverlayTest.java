@@ -21,9 +21,11 @@ import android.view.PixelCopy;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inspector.WindowInspector;
 import android.widget.ListView;
+import android.widget.Switch;
 import android.widget.TextView;
 import androidx.lifecycle.Lifecycle;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -101,6 +103,56 @@ public final class ViewerOverlayTest {
                 .putExtra("fromExplorer",explorer).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         if(deep)intent.putExtra("openId","f2");
         return ActivityScenario.launch(intent);
+    }
+
+    @Test @SdkSuppress(minSdkVersion=29)
+    public void viewerKeepsScreenOnByDefaultAndRespectsTheSavedSwitch()throws Exception{
+        try(ActivityScenario<GalleryActivity> screen=open(true,false)){
+            ready(screen,false);
+            screen.onActivity(a->assertTrue(keepsScreenOn(a)));
+            reveal(screen);
+            screen.onActivity(a->assertTrue(visible(a,AppLanguage.text(R.string.pb_reader_display_and_rotate)).performClick()));
+            GalleryDeviceTest.waitFor(screen,a->{
+                for(View root:WindowInspector.getGlobalWindowViews()){
+                    ListView list=(ListView)find(root,v->v instanceof ListView && v.isShown());
+                    if(list==null)continue;
+                    for(int i=0;i<list.getChildCount();i++){
+                        int position=list.getFirstVisiblePosition()+i;
+                        if(AppLanguage.text(R.string.pb_settings_reader_title).equals(list.getItemAtPosition(position)))
+                            return list.performItemClick(list.getChildAt(i),position,list.getItemIdAtPosition(position));
+                    }
+                }
+                return false;
+            });
+            GalleryDeviceTest.waitFor(screen,a->{
+                for(View root:WindowInspector.getGlobalWindowViews()){
+                    Switch toggle=(Switch)find(root,v->v instanceof Switch sw && v.isShown()
+                            && AppLanguage.text(R.string.pb_settings_keep_screen_on).contentEquals(sw.getText()));
+                    if(toggle==null)continue;
+                    assertTrue(toggle.isChecked());
+                    toggle.performClick();
+                    assertFalse(toggle.isChecked());
+                    assertFalse(keepsScreenOn(a));
+                    return true;
+                }
+                return false;
+            });
+        }
+        try(ActivityScenario<GalleryActivity> screen=open(true,false)){
+            ready(screen,false);
+            screen.onActivity(a->assertFalse(keepsScreenOn(a)));
+        }
+        options.put("sleep",false);
+        try(ActivityScenario<GalleryActivity> screen=open(true,false)){
+            ready(screen,false);
+            screen.onActivity(a->assertTrue(keepsScreenOn(a)));
+            screen.onActivity(GalleryActivity::onBackPressed);
+            GalleryDeviceTest.waitFor(screen,a->GalleryDeviceTest.grid(a).isShown() && !keepsScreenOn(a));
+        }
+    }
+
+    private static boolean keepsScreenOn(GalleryActivity activity){
+        return (activity.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)!=0;
     }
 
     @Test public void singlePhotoBarsCastVisibleShadowsOntoThePhotoArea()throws Exception{

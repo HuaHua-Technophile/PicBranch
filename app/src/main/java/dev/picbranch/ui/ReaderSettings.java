@@ -23,6 +23,7 @@ import dev.picbranch.SettingsToggleRow;
 import android.graphics.drawable.Drawable;
 import dev.picbranch.DialogChoice;
 import java.util.Arrays;
+import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 import java.util.function.Predicate;
@@ -62,6 +63,7 @@ public final class ReaderSettings {
     private void populate(){
         body.removeAllViews();
         section(text(R.string.pb_settings_page_and_display),R.drawable.ic_settings_reader);
+        body.addView(newToggle(text(R.string.pb_settings_keep_screen_on),p.keepScreenOn(),p::setKeepScreenOn),-1,-2);
         SettingsToggleRow.add(body,newToggle(text(R.string.pb_settings_bottom_filmstrip),"film",p.film()),
                 newToggle(text(R.string.pb_settings_page_progress),"seek",p.seek()));
         String[] flows={"pages","vertical","horizontal"};
@@ -75,7 +77,6 @@ public final class ReaderSettings {
         inlineStrip(text(R.string.pb_settings_shuffle_back),"randomBack",new String[]{text(R.string.pb_settings_shuffle_draw_again),text(R.string.pb_settings_shuffle_history)},
                 new String[]{"draw","history"},p.text("randomBack","draw"));
         label(text(R.string.pb_reader_keep_history_hint),12);
-        toggle(text(R.string.pb_settings_allow_sleep),"sleep",p.flag("sleep",true));
         section(text(R.string.pb_settings_touch),R.drawable.ic_settings_touch);
         addTapChoice(true);
         addTapChoice(false);
@@ -144,9 +145,12 @@ public final class ReaderSettings {
         body.addView(newToggle(name,key,init),-1,-2);
     }
     private Switch newToggle(String name,String key,boolean init) {
+        return newToggle(name,init,value->p.put(key,value));
+    }
+    private Switch newToggle(String name,boolean init,Consumer<Boolean> write) {
         Switch sw=SettingsSwitch.row(host,name,0);
         sw.setChecked(init);
-        sw.setOnCheckedChangeListener((b,v)->{p.put(key,v);changed.run();});
+        sw.setOnCheckedChangeListener((b,v)->{write.accept(v);changed.run();});
         return sw;
     }
     private void addTapChoice(boolean single){

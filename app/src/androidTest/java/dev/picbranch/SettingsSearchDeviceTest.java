@@ -118,6 +118,21 @@ public final class SettingsSearchDeviceTest {
         }
     }
 
+    @Test public void screenTimeoutSearchTogglesKeepScreenOnDirectly()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            search(screen,"自动息屏");
+            screen.onActivity(a->{
+                Switch keep=(Switch)label(settings(a),"看图时保持亮屏");
+                assertNotNull(keep);
+                assertTrue(keep.isChecked());
+                keep.performClick();
+                assertFalse(new ReaderOptions(a).keepScreenOn());
+                assertNull(dialog(a,"阅读与导航"));
+            });
+        }
+    }
+
     @Test public void panelAliasesAndModeOnlyQueriesReachTheirActualPanels()throws Exception{
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){

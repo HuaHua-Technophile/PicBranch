@@ -220,6 +220,7 @@ final class SettingsSearchCatalog {
 
     private static void addReader(Directory d){
         d.section(R.string.pb_settings_page_and_display,text(R.string.pb_settings_alias_paging));
+        d.setting(R.string.pb_settings_keep_screen_on,text(R.string.pb_settings_alias_keep_screen_on));
         d.setting(R.string.pb_settings_bottom_filmstrip,text(R.string.pb_settings_alias_filmstrip));
         d.setting(R.string.pb_settings_page_progress,text(R.string.pb_settings_alias_page_progress));
         d.setting(R.string.pb_settings_reading_layout,text(R.string.pb_settings_alias_reading_layout));
@@ -227,7 +228,6 @@ final class SettingsSearchCatalog {
         d.setting(R.string.pb_settings_page_transition,text(R.string.pb_settings_alias_transition));
         d.setting(R.string.pb_settings_shuffle_pages,text(R.string.pb_settings_alias_shuffle));
         d.setting(R.string.pb_settings_shuffle_back,text(R.string.pb_settings_alias_shuffle_back));
-        d.setting(R.string.pb_settings_allow_sleep,text(R.string.pb_settings_alias_allow_sleep));
         d.section(R.string.pb_settings_touch,text(R.string.pb_settings_alias_touch));
         String gestures=text(R.string.pb_settings_alias_gestures)+" "+String.join(" ",ReaderTapLayout.labels());
         d.setting(R.string.pb_settings_single_tap_regions,text(R.string.pb_settings_alias_single_tap)+" "+

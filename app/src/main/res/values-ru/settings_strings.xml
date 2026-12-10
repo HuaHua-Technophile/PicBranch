@@ -16,7 +16,7 @@
     <string name="pb_settings_alias_album_name">название альбома заголовок</string>
     <string name="pb_settings_alias_album_title_lines">Строки имени Строки заголовка 1 строка 2 строки 3 строки</string>
     <string name="pb_settings_alias_album_title_size">Размер шрифта имени Размер шрифта названия альбома</string>
-    <string name="pb_settings_alias_allow_sleep">Тайм-аут экрана не дает экрану спать</string>
+    <string name="pb_settings_alias_keep_screen_on">Тайм-аут экрана автоотключение экрана спящий режим</string>
     <string name="pb_settings_alias_app_font_size">Размер шрифта приложения</string>
     <string name="pb_settings_alias_autoplay">Автозапуск</string>
     <string name="pb_settings_alias_boundary">ничего не делать подтверждать повтор зацикливание край соседняя папка системный альбом</string>
@@ -105,7 +105,7 @@
     <string name="pb_settings_alias_wide_gamut">Широкая цветовая гамма P3</string>
     <string name="pb_settings_alias_wide_spacing">Широкий</string>
     <string name="pb_settings_alias_worker_threads">Рабочие потоки</string>
-    <string name="pb_settings_allow_sleep">Разрешить выключение экрана во время чтения</string>
+    <string name="pb_settings_keep_screen_on">Оставлять экран включённым при просмотре фото</string>
     <string name="pb_settings_app_font">Шрифт приложения</string>
     <string name="pb_settings_app_font_size">Размер текста</string>
     <string name="pb_settings_apply_custom_color">Применить собственный цвет</string>

@@ -16,7 +16,7 @@
     <string name="pb_settings_alias_album_name">アルバム名 タイトル</string>
     <string name="pb_settings_alias_album_title_lines">名前行 タイトル行 1行 2行 3行</string>
     <string name="pb_settings_alias_album_title_size">名前の文字サイズ アルバムタイトルの文字サイズ</string>
-    <string name="pb_settings_alias_allow_sleep">画面タイムアウトにより画面が起動されたままになります</string>
+    <string name="pb_settings_alias_keep_screen_on">画面タイムアウト 自動消灯 スリープ</string>
     <string name="pb_settings_alias_app_font_size">アプリのフォントサイズ</string>
     <string name="pb_settings_alias_autoplay">自動再生</string>
     <string name="pb_settings_alias_boundary">何もしない 確認 ループ 繰り返し 先頭 末尾 隣接フォルダー システムアルバム</string>
@@ -105,7 +105,7 @@
     <string name="pb_settings_alias_wide_gamut">広色域P3</string>
     <string name="pb_settings_alias_wide_spacing">ワイド</string>
     <string name="pb_settings_alias_worker_threads">ワーカースレッド</string>
-    <string name="pb_settings_allow_sleep">読書中に画面がオフになるようにする</string>
+    <string name="pb_settings_keep_screen_on">写真の表示中は画面を点灯したままにする</string>
     <string name="pb_settings_app_font">アプリのフォント</string>
     <string name="pb_settings_app_font_size">アプリの文字サイズ</string>
     <string name="pb_settings_apply_custom_color">カスタムカラーを適用する</string>

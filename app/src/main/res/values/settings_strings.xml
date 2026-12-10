@@ -16,7 +16,7 @@
     <string name="pb_settings_alias_album_name">Album name album title</string>
     <string name="pb_settings_alias_album_title_lines">Name lines title lines 1 line 2 lines 3 lines</string>
     <string name="pb_settings_alias_album_title_size">Name font size album title font size</string>
-    <string name="pb_settings_alias_allow_sleep">Screen timeout keep screen awake</string>
+    <string name="pb_settings_alias_keep_screen_on">Screen timeout prevent screen sleep keep display awake</string>
     <string name="pb_settings_alias_app_font_size">App font size</string>
     <string name="pb_settings_alias_autoplay">Autoplay</string>
     <string name="pb_settings_alias_boundary">do nothing confirm loop wrap around repeat adjacent folder system album</string>
@@ -105,7 +105,7 @@
     <string name="pb_settings_alias_wide_gamut">Wide color gamut P3</string>
     <string name="pb_settings_alias_wide_spacing">Wide</string>
     <string name="pb_settings_alias_worker_threads">Worker threads</string>
-    <string name="pb_settings_allow_sleep">Allow the screen to turn off while reading</string>
+    <string name="pb_settings_keep_screen_on">Keep screen on while viewing photos</string>
     <string name="pb_settings_app_font">App font</string>
     <string name="pb_settings_app_font_size">App font size</string>
     <string name="pb_settings_apply_custom_color">Apply custom color</string>
