@@ -34,6 +34,7 @@ public final class MainActivity extends BranchActivity {
     private static final int PICK_TREE = 71;
     private static final int LIBRARY_ACCESS = 72;
     private static final int DELETE_ALBUM = 73;
+    private final BrowseSelection selection=new BrowseSelection();
     private boolean askingForPhotos;
     private boolean albumDeletePending;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
@@ -46,7 +47,9 @@ public final class MainActivity extends BranchActivity {
     private AlertDialog addDialog;
     private SegmentedChoice scopeModes,albumModes;
     private ImageButton searchButton;
+    private ChromeIconButton multiSelect;
     private TopSearch topSearch;
+    private SelectionBar selectionBar;
     private boolean searching;
     private boolean homeGrid;
     private HeaderActionMotion headerMotion;
@@ -109,11 +112,17 @@ public final class MainActivity extends BranchActivity {
         topSearch=new TopSearch(this,this::filterPage,this::closeSearch);
         frame.actions.addView(topSearch,new LinearLayout.LayoutParams(0,dp(48),1));
         topSearch.setVisibility(View.GONE);
+        selectionBar=new SelectionBar(this,this::endSelection);
+        frame.actions.addView(selectionBar,new LinearLayout.LayoutParams(0,dp(48),1));
+        selectionBar.setVisibility(View.GONE);
+        multiSelect=new ChromeIconButton(this,R.drawable.ic_multiselect,getString(R.string.pb_action_multiselect),this::startSelection);
+        multiSelect.setId(R.id.pb_selection_start);
+        frame.selectionEntry(multiSelect);
         settings=new SettingsPanel(this,state==null?null:state.getBundle("home.settings"),shelf::presentationChanged);
         frame.content.addView(settings,-1,-1);
         navigation=new HomeNavigation(this);frame.addDock(navigation);
         RecyclerView.OnScrollListener scroll=new RecyclerView.OnScrollListener(){
-            @Override public void onScrolled(RecyclerView view,int dx,int dy){if(!searching)navigation.scroll(view,dy);}
+            @Override public void onScrolled(RecyclerView view,int dx,int dy){if(!searching && !selection.active())navigation.scroll(view,dy);}
         };
         shelf.listen(scroll);history.listen(scroll);
         settings.setOnScrollChangeListener((v,x,y,oldX,oldY)->{
@@ -146,6 +155,7 @@ public final class MainActivity extends BranchActivity {
     }
     void selectTab(int value){
         if(activePage!=null && tab==value){navigation.reveal();return;}
+        endSelection();
         if(searching)closeSearch();
         int previous=tab;
         boolean animate=activePage!=null && frame.isAttachedToWindow() && ValueAnimator.areAnimatorsEnabled();
@@ -165,6 +175,7 @@ public final class MainActivity extends BranchActivity {
         frame.contentFullWidth(albums&&homeGrid);
         headerMotion.select(value,direction,animate);
         updateHeaderTitle();
+        frame.showSelectionEntry(albums);
         updateBack();
         navigation.select(value);navigation.reveal();
         if(value==HomeNavigation.HISTORY && history.isAttachedToWindow())history.reload();
@@ -176,14 +187,15 @@ public final class MainActivity extends BranchActivity {
         }
     }
     @Override public void onBackPressed(){
-        if(searching)closeSearch();
+        if(selection.active())endSelection();
+        else if(searching)closeSearch();
         else if(tab==HomeNavigation.SETTINGS)selectTab(returnTab);
         else super.onBackPressed();
     }
     private void openSearch(String input,boolean focus){
         searching=true;
-        headerMotion.searching(true);
-        frame.searching(true);
+        headerMotion.contextual(true);
+        frame.contextual(true);
         navigation.reveal();
         updateBack();
         String hint=switch(tab){
@@ -201,8 +213,8 @@ public final class MainActivity extends BranchActivity {
         // Restore the current page before changing the selected tab.
         filterPage("");
         searching=false;
-        frame.searching(false);
-        headerMotion.searching(false);
+        frame.contextual(false);
+        headerMotion.contextual(false);
         if(restoreFocus)searchButton.requestFocus();
         updateBack();
     }
@@ -213,7 +225,51 @@ public final class MainActivity extends BranchActivity {
         else shelf.search(query);
     }
     private void updateBack(){
-        setWindowBackPriority(searching?BackPriority.OVERLAY:tab==HomeNavigation.SETTINGS?BackPriority.PAGE:BackPriority.NONE);
+        setWindowBackPriority(searching || selection.active()?BackPriority.OVERLAY:
+                tab==HomeNavigation.SETTINGS?BackPriority.PAGE:BackPriority.NONE);
+    }
+
+    private void startSelection(){
+        selection.start();
+        updateSelection();
+    }
+
+    void toggleSelection(String key){
+        selection.toggle(key);
+        updateSelection();
+    }
+
+    boolean selectionContains(String key){return selection.contains(key);}
+
+    void endSelection(){
+        if(!selection.active())return;
+        selection.clear();
+        updateSelection();
+    }
+
+    private void updateSelection(){
+        boolean active=selection.active();
+        shelf.selectionChanged(active);
+        if(active)selectionBar.showCount(selection.count());
+        if(active==(selectionBar.getVisibility()==View.VISIBLE))return;
+        boolean moveFocus=!frame.isInTouchMode() && (active?multiSelect.hasFocus():selectionBar.hasFocus());
+        selectionBar.setVisibility(active?View.VISIBLE:View.GONE);
+        if(searching){
+            if(active)topSearch.close();
+            else{
+                topSearch.setVisibility(View.VISIBLE);
+                filterPage(topSearch.query());
+            }
+        }
+        frame.contextual(searching || active);
+        headerMotion.contextual(searching || active);
+        frame.showSelectionEntry(!active && (tab==HomeNavigation.SYSTEM || tab==HomeNavigation.CUSTOM));
+        if(moveFocus){
+            if(active)selectionBar.findViewById(R.id.pb_selection_exit).requestFocus();
+            else multiSelect.requestFocus();
+        }
+        navigation.reveal();
+        updateBack();
     }
     private boolean savedLibraryPromptNeeded() {
         return !askingForPhotos && sources.libraryAccess()==Sources.LibraryAccess.NONE &&
@@ -446,6 +502,7 @@ public final class MainActivity extends BranchActivity {
     }
 
     void openAlbum(String key,String label){
+        endSelection();
         Intent intent=new Intent(this,ExplorerActivity.class).putExtra("key",key).putExtra("label",label);
         AlbumEntry.launch(this,intent,frame.actions,searchButton,albumActions,frame.branding(),!MediaAlbumSource.isMedia(key));
     }

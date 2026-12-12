@@ -111,14 +111,18 @@ public class SystemShelfTest {
                                 if(pos>=0)shelf.scrollToPosition(pos);
                             }
                         }
-                        if(card!=null)ok[0]=find(card,v->v instanceof ImageView&&((ImageView)v).getDrawable()!=null)!=null &&
+                        if(card!=null)ok[0]=find(card,v->v instanceof ImageView image && v.getId()!=R.id.pb_entry_actions
+                                && image.getDrawable()!=null)!=null &&
                                 find(card,v->v instanceof TextView&&v.isShown()&&"2/2张".contentEquals(((TextView)v).getText()))!=null;});
                     SystemClock.sleep(40);
                 }
                 assertTrue("system album, actual cover and saved progress on launch",ok[0]);
                 activity.onActivity(a->{
                     View card=find(a.getWindow().getDecorView(),v->systemKey.equals(v.getTag()));
-                    assertNotNull(card);assertTrue(card.performLongClick());
+                    assertNotNull(card);
+                    View actions=card.findViewById(R.id.pb_entry_actions);
+                    assertNotNull(actions);
+                    assertTrue(actions.isShown() && actions.performClick());
                 });
                 boolean chosen=false;long menuDeadline=SystemClock.uptimeMillis()+4200;
                 while(!chosen && SystemClock.uptimeMillis()<menuDeadline){
@@ -131,7 +135,7 @@ public class SystemShelfTest {
                     }
                     if(!chosen)SystemClock.sleep(60);
                 }
-                assertTrue("长按画册打开继续阅读对话框",chosen);
+                assertTrue("画册操作按钮打开继续阅读对话框",chosen);
                 String albumKey=key;
                 assertEquals(1,marks.get(albumKey).position);
                 if(App.get(context).history().recent().size()<100)

@@ -246,7 +246,13 @@ public final class ExplorerStartupTest {
     }
 
     private static void openDeleteConfirmation(ActivityScenario<ExplorerActivity> screen,String name,int title){
-        screen.onActivity(a->assertTrue(row(a,name).performLongClick()));
+        screen.onActivity(a->{
+            View entry=row(a,name);
+            assertNotNull(entry);
+            View actions=entry.findViewById(R.id.pb_entry_actions);
+            assertNotNull(actions);
+            assertTrue(actions.isShown() && actions.performClick());
+        });
         await(screen,"文件菜单显示删除",a->chooseDeleteFromMenu(title));
         await(screen,"已打开该项目的危险确认",a->dialogAction(title,android.R.id.button1)!=null);
     }

@@ -1,0 +1,415 @@
+package dev.picbranch;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.ActivityOptions;
+import android.app.Instrumentation;
+import android.app.UiAutomation;
+import android.content.ComponentName;
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.hardware.display.DisplayManager;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Build;
+import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
+import android.provider.MediaStore;
+import android.view.Display;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.EditText;
+import android.widget.TextView;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.test.filters.SdkSuppress;
+import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
+import androidx.test.runner.lifecycle.Stage;
+import dev.picbranch.core.Cancel;
+import dev.picbranch.core.Entry;
+import dev.picbranch.core.Sink;
+import dev.picbranch.core.Source;
+import dev.picbranch.index.Index;
+import dev.picbranch.source.Sources;
+import dev.picbranch.ui.GalleryActivity;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+import org.junit.After;
+import org.junit.Assume;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+@SdkSuppress(minSdkVersion = 30)
+public final class BrowseSelectionDeviceTest {
+    @Rule public final DisplayPrefsRule display = new DisplayPrefsRule();
+    private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+    private int displayId;
+    private String displayName;
+    private SharedPreferences launcher;
+    private boolean restoreLauncherPrompt;
+    private boolean hadLauncherPrompt;
+
+    @Before public void bindVirtualDisplay() {
+        Bundle arguments = InstrumentationRegistry.getArguments();
+        String requested = arguments.getString("virtualDisplayId");
+        displayName = arguments.getString("virtualDisplayName");
+        Assume.assumeTrue("Run with the verified virtualDisplayId and virtualDisplayName",
+                requested != null && displayName != null && !displayName.trim().isEmpty());
+        displayId = Integer.parseInt(requested);
+        assertTrue("Primary display is not permitted", displayId > Display.DEFAULT_DISPLAY);
+        Context context = instrumentation.getTargetContext();
+        requireDisplay();
+        launcher = context.getSharedPreferences("launcher", Context.MODE_PRIVATE);
+        if (!launcher.getBoolean("libraryPrompted", false)) {
+            hadLauncherPrompt = launcher.contains("libraryPrompted");
+            restoreLauncherPrompt = true;
+            assertTrue(launcher.edit().putBoolean("libraryPrompted", true).commit());
+        }
+    }
+
+    @After public void restoreLauncherPrompt() {
+        if (!restoreLauncherPrompt) return;
+        SharedPreferences.Editor restore = launcher.edit();
+        if (hadLauncherPrompt) restore.putBoolean("libraryPrompted", false);
+        else restore.remove("libraryPrompted");
+        assertTrue(restore.commit());
+    }
+
+    private void requireDisplay() {
+        DisplayManager manager = instrumentation.getTargetContext().getSystemService(DisplayManager.class);
+        Display display = manager.getDisplay(displayId);
+        assertTrue("The verified virtual display is no longer available", display != null && display.isValid());
+        assertEquals("The virtual display name changed", displayName, display.getName());
+    }
+
+    @Test public void homeSelectionClearsOnTabChangeAndTapsOpenAlbumsAgain() throws Exception {
+        String first = "media.fixture-a", second = "media.fixture-b";
+        String imported = "local.selection-fixture";
+        List<LibraryShelf.Album> system = List.of(album(first, "Atlas A"), album(second, "Atlas B"));
+        List<LibraryShelf.Album> custom = List.of(album(imported, "Atlas C"));
+        try (VirtualActivity<MainActivity> screen = launchHome()) {
+            await(screen, activity -> shelf(activity) != null && shelf(activity).loaded());
+            screen.onActivity(activity -> shelf(activity).replace(system, custom, false, false));
+            await(screen, activity -> row(activity, first) != null && row(activity, second) != null);
+            screen.onActivity(activity -> {
+                assertTrue(row(activity, first).performLongClick());
+                assertCount(activity, 1);
+            });
+            await(screen, activity -> checked(row(activity, first), true));
+            screen.onActivity(activity -> {
+                assertTrue(row(activity, second).performClick());
+                assertCount(activity, 2);
+                assertTrue(row(activity, first).performClick());
+                assertTrue(row(activity, second).performClick());
+                assertCount(activity, 0);
+                activity.onBackPressed();
+                assertFalse(shown(activity, R.id.pb_selection_count));
+                assertTrue(activity.findViewById(R.id.pb_selection_start).performClick());
+                assertCount(activity, 0);
+                assertTrue(row(activity, first).performClick());
+                activity.selectTab(HomeNavigation.CUSTOM);
+            });
+            await(screen, activity -> row(activity, imported) != null && !shown(activity, R.id.pb_selection_count));
+            screen.onActivity(activity -> {
+                assertTrue(row(activity, imported).performLongClick());
+                assertCount(activity, 1);
+                assertTrue(activity.findViewById(R.id.pb_selection_exit).performClick());
+            });
+            await(screen, activity -> shown(activity, R.id.pb_selection_start)
+                    && shown(row(activity, imported), R.id.pb_entry_actions));
+            Instrumentation.ActivityMonitor opener = instrumentation.addMonitor(ExplorerActivity.class.getName(), null, true);
+            try {
+                screen.onActivity(activity -> assertTrue(row(activity, imported).performClick()));
+                assertEquals("A regular tap opens the album after exiting selection", 1, opener.getHits());
+            } finally {
+                instrumentation.removeMonitor(opener);
+            }
+        }
+    }
+
+    @Test public void explorerSelectionKeepsSearchAndTapsOpenTheDirectoryAfterExit() throws Exception {
+        Context context = instrumentation.getTargetContext();
+        String key = "explorer-selection-" + UUID.randomUUID();
+        try (Index index = new Index(context)) {
+            index.scan(key, new Source() {
+                public String root() { return "root"; }
+                public void list(String directory, Sink sink, Cancel cancel) throws IOException {
+                    if (directory.equals(root())) {
+                        sink.accept(new Entry("lakes", "Atlas Lakes", "", true, 0, 0));
+                        sink.accept(new Entry("dunes", "Atlas Dunes.png", "image/png", false, 0, 0));
+                        sink.accept(new Entry("notes", "Notes.txt", "text/plain", false, 0, 0));
+                    } else {
+                        sink.accept(new Entry("coast", "Coast.png", "image/png", false, 0, 0));
+                    }
+                }
+                public InputStream open(String id) { throw new UnsupportedOperationException(); }
+                public void close() { }
+            }, () -> {}, () -> {});
+            try (VirtualActivity<MainActivity> home = launchHome();
+                    VirtualActivity<ExplorerActivity> screen = home.openExplorer(key)) {
+                await(screen, activity -> entry(activity, "Atlas Lakes") != null
+                        && entry(activity, "Atlas Dunes.png") != null && shown(activity, R.id.pb_selection_start));
+                screen.onActivity(activity -> {
+                    assertTrue(entry(activity, "Atlas Lakes").performLongClick());
+                    assertCount(activity, 1);
+                });
+                await(screen, activity -> checked(entry(activity, "Atlas Lakes"), true));
+                screen.onActivity(activity -> {
+                    assertTrue(entry(activity, "Atlas Dunes.png").performClick());
+                    assertCount(activity, 2);
+                    assertTrue(activity.findViewById(R.id.pb_selection_exit).performClick());
+                    assertTrue(activity.findViewById(R.id.pb_toolbar_search).performClick());
+                    EditText input = activity.findViewById(R.id.pb_search_input);
+                    input.setText("Atlas");
+                });
+                await(screen, activity -> entry(activity, "Atlas Lakes") != null && entry(activity, "Notes.txt") == null);
+                screen.onActivity(activity -> {
+                    assertTrue(activity.findViewById(R.id.pb_selection_start).performClick());
+                    assertCount(activity, 0);
+                    assertTrue(entry(activity, "Atlas Lakes").performClick());
+                    assertCount(activity, 1);
+                    assertTrue(entry(activity, "Atlas Lakes").performClick());
+                    assertCount(activity, 0);
+                    activity.onBackPressed();
+                });
+                await(screen, activity -> {
+                    EditText input = activity.findViewById(R.id.pb_search_input);
+                    return input.isShown() && "Atlas".contentEquals(input.getText())
+                            && !shown(activity, R.id.pb_selection_count) && entry(activity, "Notes.txt") == null;
+                });
+                screen.onActivity(ExplorerActivity::onBackPressed);
+                await(screen, activity -> entry(activity, "Notes.txt") != null);
+                screen.onActivity(activity -> assertTrue(entry(activity, "Atlas Lakes").performClick()));
+                await(screen, activity -> entry(activity, "Coast.png") != null);
+            } finally {
+                index.clear(key);
+            }
+        }
+    }
+
+    @Test @SdkSuppress(minSdkVersion = 34)
+    public void homePhotoFeedKeepsSearchAndOpensThePhotoAfterSelection() throws Exception {
+        Context context = instrumentation.getTargetContext();
+        ContentResolver resolver = context.getContentResolver();
+        String fixture = "PicBranch-Selection-" + UUID.randomUUID().toString().substring(0, 8);
+        String lake = fixture + "-lake.png", coast = fixture + "-coast.png";
+        List<Uri> photos = new ArrayList<>();
+        UiAutomation permissionAutomation = null;
+        try {
+            for (String name : List.of(lake, coast)) {
+                ContentValues attributes = new ContentValues();
+                attributes.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                attributes.put(MediaStore.MediaColumns.MIME_TYPE, "image/png");
+                attributes.put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/" + fixture + "/");
+                attributes.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                Uri photo = resolver.insert(MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),
+                        attributes);
+                assertNotNull(photo);
+                photos.add(photo);
+                Bitmap sample = Bitmap.createBitmap(24, 18, Bitmap.Config.ARGB_8888);
+                sample.eraseColor(name.equals(lake) ? 0xff156784 : 0xfff06835);
+                try (OutputStream output = resolver.openOutputStream(photo)) {
+                    assertTrue(sample.compress(Bitmap.CompressFormat.PNG, 100, output));
+                } finally {
+                    sample.recycle();
+                }
+                attributes.clear();
+                attributes.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                assertEquals(1, resolver.update(photo, attributes, null, null));
+            }
+            if (App.get(context).sources().libraryAccess() == Sources.LibraryAccess.NONE) {
+                permissionAutomation = instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_USE_ACCESSIBILITY);
+                permissionAutomation.adoptShellPermissionIdentity(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED);
+            }
+            new Prefs(context).setHomeTraversal(true, true);
+            try (VirtualActivity<MainActivity> screen = launchHome()) {
+                await(screen, activity -> shown(activity, R.id.pb_home_system_feed)
+                        && shown(activity, R.id.pb_toolbar_search));
+                screen.onActivity(activity -> {
+                    assertTrue(activity.findViewById(R.id.pb_toolbar_search).performClick());
+                    EditText input = activity.findViewById(R.id.pb_search_input);
+                    input.setText(fixture);
+                });
+                await(screen, activity -> entry(activity, lake) != null && entry(activity, coast) != null
+                        && shown(activity, R.id.pb_selection_start));
+                screen.onActivity(activity -> {
+                    View row = entry(activity, lake);
+                    assertTrue(row.performLongClick());
+                    assertCount(activity, 1);
+                    assertTrue(checked(row, true));
+                    assertTrue(entry(activity, coast).performClick());
+                    assertCount(activity, 2);
+                    assertTrue(row.performClick());
+                    assertCount(activity, 1);
+                    assertTrue(checked(row, false));
+                    activity.onBackPressed();
+                });
+                await(screen, activity -> {
+                    EditText input = activity.findViewById(R.id.pb_search_input);
+                    return input.isShown() && fixture.contentEquals(input.getText())
+                            && !shown(activity, R.id.pb_selection_count) && entry(activity, lake) != null;
+                });
+                Instrumentation.ActivityMonitor reader = instrumentation.addMonitor(GalleryActivity.class.getName(),
+                        null, true);
+                try {
+                    screen.onActivity(activity -> assertTrue(entry(activity, lake).performClick()));
+                    assertEquals("A regular tap opens the photo again", 1, reader.getHits());
+                } finally {
+                    instrumentation.removeMonitor(reader);
+                }
+            }
+        } finally {
+            if (permissionAutomation != null) permissionAutomation.dropShellPermissionIdentity();
+            for (Uri photo : photos) resolver.delete(photo, null, null);
+        }
+    }
+
+    private static LibraryShelf.Album album(String key, String name) {
+        return new LibraryShelf.Album(key, name, name, 1, null, 1);
+    }
+
+    private static ShelfAlbums shelf(Activity activity) {
+        View list = find(activity.getWindow().getDecorView(), view -> view instanceof RecyclerView recycler
+                && recycler.getAdapter() instanceof ShelfAlbums);
+        return list == null ? null : (ShelfAlbums) ((RecyclerView) list).getAdapter();
+    }
+
+    private static View row(Activity activity, String key) {
+        return find(activity.getWindow().getDecorView(), view -> key.equals(view.getTag()));
+    }
+
+    private static View entry(Activity activity, String name) {
+        return find(activity.getWindow().getDecorView(), view -> view.isClickable()
+                && view.getContentDescription() != null && view.getContentDescription().toString().startsWith(name));
+    }
+
+    private static boolean checked(View row, boolean selected) {
+        if (row == null) return false;
+        AccessibilityNodeInfo info = row.createAccessibilityNodeInfo();
+        return info.isCheckable() && info.isChecked() == selected;
+    }
+
+    private static void assertCount(Activity activity, int expected) {
+        TextView count = activity.findViewById(R.id.pb_selection_count);
+        assertTrue(count != null && count.isShown());
+        assertEquals(AppLanguage.text(R.string.pb_selection_count, expected), count.getText().toString());
+    }
+
+    private static boolean shown(Activity activity, int id) { return shown(activity.getWindow().getDecorView(), id); }
+
+    private static boolean shown(View root, int id) {
+        View found = root == null ? null : root.findViewById(id);
+        return found != null && found.isShown();
+    }
+
+    private static View find(View view, Predicate<View> matches) {
+        if (!view.isShown()) return null;
+        if (matches.test(view)) return view;
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = find(group.getChildAt(i), matches);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static <A extends Activity> void await(VirtualActivity<A> screen, Predicate<A> ready) {
+        AtomicBoolean result = new AtomicBoolean();
+        long deadline = SystemClock.uptimeMillis() + 8_000;
+        do {
+            screen.onActivity(activity -> result.set(ready.test(activity)));
+            if (result.get()) return;
+            SystemClock.sleep(50);
+        } while (SystemClock.uptimeMillis() < deadline);
+        fail("Expected browsing state was not visible");
+    }
+
+    private VirtualActivity<MainActivity> launchHome() throws IOException {
+        requireDisplay();
+        Context context = instrumentation.getTargetContext();
+        String component = new ComponentName(context, MainActivity.class).flattenToShortString();
+        String command = "am start --display " + displayId + " -f 0x18000000 -n " + component;
+        int flags = Build.VERSION.SDK_INT >= 31 ? UiAutomation.FLAG_DONT_USE_ACCESSIBILITY
+                : UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES;
+        // A shell launch binds directly to the verified display without a test-runner helper activity.
+        try (var reply = new ParcelFileDescriptor.AutoCloseInputStream(
+                instrumentation.getUiAutomation(flags).executeShellCommand(command))) {
+            String output = new String(reply.readAllBytes(), StandardCharsets.UTF_8);
+            assertTrue(output, output.contains("Starting: Intent") && !output.contains("Error")
+                    && !output.contains("SecurityException"));
+        }
+        return resumed(MainActivity.class);
+    }
+
+    private <A extends Activity> VirtualActivity<A> resumed(Class<A> type) {
+        AtomicReference<A> match = new AtomicReference<>();
+        long deadline = SystemClock.uptimeMillis() + 8_000;
+        do {
+            instrumentation.runOnMainSync(() -> {
+                for (Activity activity : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)) {
+                    if (type.isInstance(activity) && activity.getDisplay() != null
+                            && activity.getDisplay().getDisplayId() == displayId) match.set(type.cast(activity));
+                }
+            });
+            if (match.get() != null) return new VirtualActivity<>(match.get());
+            SystemClock.sleep(50);
+        } while (SystemClock.uptimeMillis() < deadline);
+        throw new AssertionError("The target did not resume on the verified display " + displayId);
+    }
+
+    private final class VirtualActivity<A extends Activity> implements AutoCloseable {
+        private final A activity;
+
+        VirtualActivity(A activity) { this.activity = activity; }
+
+        VirtualActivity<ExplorerActivity> openExplorer(String key) {
+            onActivity(host -> {
+                Intent intent = new Intent(host, ExplorerActivity.class).putExtra("key", key)
+                        .putExtra("label", "Earth Atlas");
+                host.startActivity(intent, ActivityOptions.makeBasic().setLaunchDisplayId(displayId).toBundle());
+            });
+            return resumed(ExplorerActivity.class);
+        }
+
+        void onActivity(Consumer<A> action) {
+            AtomicReference<Throwable> failure = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                try {
+                    requireDisplay();
+                    Display actual = activity.getDisplay();
+                    assertNotNull("The target activity has no display", actual);
+                    assertEquals("The target activity moved displays", displayId, actual.getDisplayId());
+                    action.accept(activity);
+                } catch (RuntimeException | Error problem) {
+                    failure.set(problem);
+                }
+            });
+            if (failure.get() instanceof RuntimeException problem) throw problem;
+            if (failure.get() instanceof Error problem) throw problem;
+        }
+
+        @Override public void close() {
+            instrumentation.runOnMainSync(() -> {
+                if (activity instanceof MainActivity) activity.finishAndRemoveTask();
+                else activity.finish();
+            });
+        }
+    }
+}

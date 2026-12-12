@@ -143,7 +143,10 @@ final class LibraryShelf extends LinearLayout {
             @Override public void resume(Album album,ReadingProgress.Mark mark) { showResume(album,mark); }
             @Override public boolean hasAlbumMenu(){return true;}
             @Override public void manage(Album album,ReadingProgress.Mark mark){showResume(album,mark);}
+            @Override public void select(Album album){host.toggleSelection(album.key);}
+            @Override public boolean selected(Album album){return host.selectionContains(album.key);}
             @Override public void hiddenAlbums(){
+                host.endSelection();
                 showingHidden=!showingHidden;anchorKey[0]=null;reload();layout.scrollToPositionWithOffset(0,0);
             }
             @Override public void retry() { reload(); }
@@ -241,6 +244,7 @@ final class LibraryShelf extends LinearLayout {
 
     void traversal(boolean value){
         if(traversal()==value)return;
+        host.endSelection();
         rememberAnchor();
         prefs.setHomeTraversal(section==0,value);
         version++;
@@ -258,6 +262,10 @@ final class LibraryShelf extends LinearLayout {
         updateInsets();
     }
     void listen(RecyclerView.OnScrollListener listener){list.addOnScrollListener(listener);photos.listen(listener);}
+    void selectionChanged(boolean active){
+        if(traversal())photos.selectionChanged(active);
+        else adapter.selectionChanged(list,active);
+    }
     void search(String query){
         if(traversal()){photos.search(query);return;}
         rememberAnchor();

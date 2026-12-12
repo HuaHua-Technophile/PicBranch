@@ -18,7 +18,9 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import dev.picbranch.render.ImageBackdrop;
 import dev.picbranch.ui.AlbumCover;
@@ -41,6 +43,8 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         void resume(LibraryShelf.Album album,ReadingProgress.Mark mark);
         default boolean hasAlbumMenu(){return false;}
         default void manage(LibraryShelf.Album album,ReadingProgress.Mark mark){resume(album,mark);}
+        default void select(LibraryShelf.Album album){}
+        default boolean selected(LibraryShelf.Album album){return false;}
         default void hiddenAlbums(){}
         default void addConnection(){}
         void retry();
@@ -65,6 +69,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private int columns,fillColor,titleSp,detailSp,titleLines;
     private String fill;
     private boolean systemError, importError, systemAccessRequired;
+    private boolean selecting;
     private int hiddenCount;
     private boolean showingHidden;
 
@@ -208,6 +213,12 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         return index>=0 && index<albums().size()?albums().get(index):null;
     }
     boolean isAlbum(int position){return albumAt(position)!=null;}
+    void selectionChanged(RecyclerView list,boolean active){
+        selecting=active;
+        for(int index=0;index<list.getChildCount();index++){
+            if(list.getChildViewHolder(list.getChildAt(index)) instanceof AlbumHolder album)album.updateSelection();
+        }
+    }
     String keyAt(int position) {
         LibraryShelf.Album album=albumAt(position);
         if(album!=null)return album.key;
@@ -318,6 +329,9 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         private int appliedColumns;
         private int appliedTitleSp,appliedDetailSp;
         private final GradientDrawable surface,coverMask;
+        private final FrameLayout actionsSlot;
+        private final EntryActionsButton operations;
+        private final SelectionMark selectionMark;
         private ReadingProgress.Mark mark;
         private boolean expectingCover;
         private Boolean captionOnPhoto;
@@ -374,12 +388,55 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 listThumbnail.fitRow((LinearLayout)card,density.squareDp);
                 card.addView(fields,new LinearLayout.LayoutParams(0,-2,1));
             }
+            actionsSlot=new FrameLayout(host);
+            operations=new EntryActionsButton(host,tiled,()->{
+                if(stillBound() && !selecting && hasMenu())actions.manage(album,mark);
+            });
+            int target=operations.targetSize();
+            actionsSlot.addView(operations,new FrameLayout.LayoutParams(target,target));
+            selectionMark=new SelectionMark(host);
+            if(tiled){
+                actionsSlot.addView(selectionMark,new FrameLayout.LayoutParams(dp(24),dp(24),Gravity.CENTER));
+                card.addView(actionsSlot,new FrameLayout.LayoutParams(target,target,Gravity.END|Gravity.TOP));
+            }else{
+                FrameLayout.LayoutParams markPosition=new FrameLayout.LayoutParams(dp(24),dp(24),Gravity.END|Gravity.TOP);
+                markPosition.setMarginEnd(dp(5));
+                markPosition.topMargin=dp(5);
+                listThumbnail.addView(selectionMark,markPosition);
+                card.addView(actionsSlot,new LinearLayout.LayoutParams(target,target));
+            }
             card.setOnLongClickListener(v->{
-                if(!stillBound() || mark==null && !actions.hasAlbumMenu())return false;
-                actions.manage(album,mark);
+                if(!stillBound())return false;
+                actions.select(album);
                 return true;
             });
-            card.setOnClickListener(v->{if(stillBound())actions.browse(album);});
+            card.setOnClickListener(v->{
+                if(!stillBound())return;
+                if(selecting)actions.select(album);
+                else actions.browse(album);
+            });
+            ViewCompat.setAccessibilityDelegate(card,new AccessibilityDelegateCompat(){
+                @Override public void onInitializeAccessibilityNodeInfo(View view,AccessibilityNodeInfoCompat info){
+                    super.onInitializeAccessibilityNodeInfo(view,info);
+                    if(selecting){
+                        info.setSelected(false);
+                        info.setCheckable(true);
+                        info.setChecked(view.isSelected());
+                    }
+                }
+            });
+        }
+
+        private boolean hasMenu(){return mark!=null || actions.hasAlbumMenu();}
+
+        void updateSelection(){
+            if(album==null)return;
+            boolean selected=selecting && actions.selected(album);
+            itemView.setSelected(selected);
+            selectionMark.showSelection(selecting,selected);
+            boolean menuAvailable=hasMenu();
+            operations.setVisibility(!selecting && menuAvailable?View.VISIBLE:View.GONE);
+            actionsSlot.setVisibility(menuAvailable || tiled && selecting?View.VISIBLE:View.GONE);
         }
 
         private boolean stillBound(){
@@ -403,7 +460,8 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             }
             bindText(location,visible.location()?a.location:null);
             mark=progress.get(a.key);
-            itemView.setLongClickable(mark!=null || actions.hasAlbumMenu());
+            operations.label(a.title());
+            updateSelection();
             bindText(count,a.countOrProgressLabel(visible.count(),visible.progress(),mark));
             applyDensity();
             applyTextSizes();
@@ -590,5 +648,8 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             AlbumCover.clear(host,h.cover);
             h.album=null;
         }
+    }
+    @Override public void onViewAttachedToWindow(RecyclerView.ViewHolder holder){
+        if(holder instanceof AlbumHolder album)album.updateSelection();
     }
 }

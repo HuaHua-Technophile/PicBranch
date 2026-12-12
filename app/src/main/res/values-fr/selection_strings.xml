@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_action_multiselect">Sélection multiple</string>
+    <string name="pb_action_exit_multiselect">Quitter la sélection</string>
+    <string name="pb_selection_count">Sélection : %1$d</string>
+</resources>

@@ -53,10 +53,12 @@ final class ExplorerChrome extends LinearLayout {
     private final PathScroll address;
     private final TopSearch search;
     private final FrameLayout searchFooter;
+    private final SelectionBar selectionBar;
+    private final ChromeIconButton selectionStart;
     private final UiSpacing spacing;
     private Model previous;
     private TextView currentPath;
-    private boolean compactSearch;
+    private boolean compactSearch,searchOpen,selecting;
     private View albumContent;
     private ValueAnimator handoff;
     private float albumProgress=1;
@@ -64,7 +66,8 @@ final class ExplorerChrome extends LinearLayout {
 
     ExplorerChrome(BranchActivity host,Runnable back,Consumer<Boolean> selectLayout,Runnable sortOrder,Runnable refreshScan,
                    Consumer<Boolean> selectScope,Runnable reset,IntConsumer jump,Runnable displayOptions,
-                   Runnable openSearch,Consumer<String> onQuery,Runnable closeSearch){
+                   Runnable openSearch,Consumer<String> onQuery,Runnable closeSearch,
+                   Runnable startSelection,Runnable exitSelection){
         super(host);
         this.host=host;
         this.jump=jump;
@@ -118,6 +121,9 @@ final class ExplorerChrome extends LinearLayout {
         searchCancel.setVisibility(GONE);
         search.addView(searchCancel,target,target);
         controls.addView(search,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER_VERTICAL));
+        selectionBar=new SelectionBar(host,exitSelection);
+        selectionBar.setVisibility(GONE);
+        controls.addView(selectionBar,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER_VERTICAL));
         pane.addView(controls,new LayoutParams(-1,-2));
         searchFooter=new FrameLayout(host);
         searchFooter.setPaddingRelative(space(4),0,space(4),0);
@@ -142,6 +148,11 @@ final class ExplorerChrome extends LinearLayout {
         count.setEllipsize(TextUtils.TruncateAt.END);
         count.setPaddingRelative(space(5),0,space(6),0);
         metadata.addView(count,-2,-2);
+        selectionStart=new ChromeIconButton(host,R.drawable.ic_multiselect,
+                AppLanguage.text(R.string.pb_action_multiselect),startSelection);
+        selectionStart.setId(R.id.pb_selection_start);
+        selectionStart.setVisibility(GONE);
+        metadata.addView(selectionStart,target,target);
         pane.addView(metadata,new LayoutParams(-1,-2));
 
         coverActions=new LinearLayout(host);
@@ -259,7 +270,40 @@ final class ExplorerChrome extends LinearLayout {
         visible(metadata,!compactSearch && (!model.crumbs().isEmpty() || !model.count().isEmpty()));
         visible(scopeModes,!compactSearch && model.scopeVisible());
         coverActions.setVisibility(!compactSearch && model.pickingCover()?VISIBLE:GONE);
+        placeSelectionStart(compactSearch && searchOpen);
+        visible(selectionStart,!model.pickingCover() && !selecting);
         updateSearchFooter();
+    }
+
+    void selection(boolean active,int selected,boolean available){
+        selectionStart.setEnabled(available);
+        selectionStart.setAlpha(available?1f:.45f);
+        if(active)selectionBar.showCount(selected);
+        if(selecting==active)return;
+        boolean moveFocus=!isInTouchMode() && (active?selectionStart.hasFocus():selectionBar.hasFocus());
+        selecting=active;
+        if(searchOpen){
+            if(active)search.close();
+            else search.setVisibility(VISIBLE);
+        }
+        visible(toolbar,!searchOpen && !selecting);
+        visible(selectionBar,selecting);
+        if(previous!=null)updateAuxiliaryVisibility(previous);
+        if(search.getVisibility()==VISIBLE)placeSearchActions(pane.getWidth());
+        if(moveFocus){
+            if(active)selectionBar.findViewById(R.id.pb_selection_exit).requestFocus();
+            else if(selectionStart.isEnabled())selectionStart.requestFocus();
+        }
+    }
+
+    private void placeSelectionStart(boolean footer){
+        ViewGroup parent=footer?searchFooter:metadata;
+        if(selectionStart.getParent()==parent)return;
+        ((ViewGroup)selectionStart.getParent()).removeView(selectionStart);
+        int target=dp(ChromeIconButton.TARGET_DP);
+        selectionStart.fitSlot(target);
+        if(footer)searchFooter.addView(selectionStart,new FrameLayout.LayoutParams(target,target,Gravity.END));
+        else metadata.addView(selectionStart,new LinearLayout.LayoutParams(target,target));
     }
 
     @Override protected void onMeasure(int width,int height){
@@ -271,6 +315,8 @@ final class ExplorerChrome extends LinearLayout {
             int content=paneWidth-pane.getPaddingLeft()-pane.getPaddingRight();
             placeSearchActions(paneWidth);
             int pathWidth=content-metadata.getPaddingLeft()-metadata.getPaddingRight();
+            if(selectionStart.getParent()==metadata && selectionStart.getVisibility()==VISIBLE)
+                pathWidth-=selectionStart.getLayoutParams().width;
             int countWidth=Math.max(0,Math.min(dp(168),pathWidth*53/100));
             if(count.getMaxWidth()!=countWidth)count.setMaxWidth(countWidth);
         }
@@ -334,7 +380,8 @@ final class ExplorerChrome extends LinearLayout {
         // Back, Clear and the query each keep a slot before the browsing controls are added.
         boolean inlineScope=showScope && available>=(scanning?6:5)*target;
         boolean inlineCancel=available>=(inlineScope?6:4)*target;
-        int footerSlots=(showScope && !inlineScope?2:0)+(scanning && !inlineCancel?1:0);
+        boolean footerSelection=inSearchFooter(selectionStart);
+        int footerSlots=(showScope && !inlineScope?2:0)+(scanning && !inlineCancel?1:0)+(footerSelection?1:0);
         int footerWidth=Math.max(0,paneWidth-pane.getPaddingLeft()-pane.getPaddingRight()
                 -searchFooter.getPaddingLeft()-searchFooter.getPaddingRight());
         int footerCell=footerSlots==0?target:Math.min(target,footerWidth/footerSlots);
@@ -342,6 +389,11 @@ final class ExplorerChrome extends LinearLayout {
         int cancelWidth=inlineCancel?target:footerCell;
         searchCancel.fitSlot(cancelWidth);
         View cancelFocus=moveSearchControl(searchCancel,inlineCancel,cancelWidth,Gravity.END);
+        if(!inlineCancel)((FrameLayout.LayoutParams)searchCancel.getLayoutParams()).setMarginEnd(footerSelection?footerCell:0);
+        if(footerSelection){
+            selectionStart.getLayoutParams().width=footerCell;
+            selectionStart.fitSlot(footerCell);
+        }
         updateSearchFooter();
         if(focus!=null && focus.isShown())focus.requestFocus();
         else if(cancelFocus!=null && cancelFocus.isShown())cancelFocus.requestFocus();
@@ -365,7 +417,7 @@ final class ExplorerChrome extends LinearLayout {
 
     private void updateSearchFooter(){
         visible(searchFooter,search.getVisibility()==VISIBLE
-                && (inSearchFooter(scopeModes) || inSearchFooter(searchCancel)));
+                && (inSearchFooter(scopeModes) || inSearchFooter(searchCancel) || inSearchFooter(selectionStart)));
     }
 
     private boolean inSearchFooter(View control){
@@ -382,22 +434,25 @@ final class ExplorerChrome extends LinearLayout {
     void openSearch(String hint,String query,boolean focus){
         if(returning)return;
         if(albumProgress<1)settleAlbum();
+        searchOpen=true;
         toolbar.setVisibility(GONE);
         search.open(hint,query,focus);
+        if(previous!=null)updateAuxiliaryVisibility(previous);
         placeSearchActions(pane.getWidth());
     }
     void closeSearch(){
         boolean restoreFocus=(search.hasFocus() || searchFooter.hasFocus()) && !search.isInTouchMode();
         View scopeFocus=restoreFocus?scopeModes.findFocus():null;
         boolean restoreCancel=restoreFocus && searchCancel.hasFocus();
+        searchOpen=false;
         search.close();
         if(scopeModes.getParent()!=toolbar){
             int target=dp(ChromeIconButton.TARGET_DP);
             ((ViewGroup)scopeModes.getParent()).removeView(scopeModes);
             toolbar.addView(scopeModes,1,new ViewGroup.LayoutParams(2*target,target));
         }
-        updateSearchFooter();
-        toolbar.setVisibility(VISIBLE);
+        if(previous!=null)updateAuxiliaryVisibility(previous);
+        visible(toolbar,!selecting);
         if(scopeFocus!=null && scopeModes.getVisibility()==VISIBLE)scopeFocus.requestFocus();
         else if(restoreCancel)refresh.requestFocus();
         else if(restoreFocus)searchButton.requestFocus();

@@ -92,7 +92,7 @@ final class HeaderActionMotion {
     private ValueAnimator animation;
     private ViewTreeObserver.OnPreDrawListener preDraw;
     private int tab=HomeNavigation.SYSTEM;
-    private boolean searching;
+    private boolean contextual;
     HeaderActionMotion(ViewGroup header,View[] albumActions,View add,View[] historyActions,View search){
         this.header=header;
         int slot=0;
@@ -112,7 +112,7 @@ final class HeaderActionMotion {
         boolean waitingForLayout=preDraw!=null;
         stop();
         tab=next;
-        if(searching || !animate || !header.isLaidOut()){
+        if(contextual || !animate || !header.isLaidOut()){
             finish();
             return;
         }
@@ -153,8 +153,8 @@ final class HeaderActionMotion {
         finish();
     }
 
-    void searching(boolean value){
-        searching=value;
+    void contextual(boolean value){
+        contextual=value;
         cancel();
     }
 
@@ -227,7 +227,7 @@ final class HeaderActionMotion {
             removeGhost(action);
             action.pose=null;
             View view=action.view;
-            boolean visible=!searching && action.visibleOn(tab);
+            boolean visible=!contextual && action.visibleOn(tab);
             view.setVisibility(visible?View.VISIBLE:View.GONE);
             view.setAlpha(1);
             view.setScaleX(1);

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_action_multiselect">複数選択</string>
+    <string name="pb_action_exit_multiselect">選択を終了</string>
+    <string name="pb_selection_count">%1$d 件選択済み</string>
+</resources>

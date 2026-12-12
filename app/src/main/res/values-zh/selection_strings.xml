@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_action_multiselect">多选</string>
+    <string name="pb_action_exit_multiselect">退出多选</string>
+    <string name="pb_selection_count">已选 %1$d 项</string>
+</resources>

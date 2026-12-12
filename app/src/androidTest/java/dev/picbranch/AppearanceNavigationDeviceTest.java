@@ -684,6 +684,7 @@ public final class AppearanceNavigationDeviceTest {
                 View photos=header.findViewById(R.id.pb_home_scope_all_photos);
                 View sort=header.findViewById(R.id.pb_home_sort);
                 View display=header.findViewById(R.id.pb_home_display);
+                View multiSelect=header.findViewById(R.id.pb_selection_start);
                 View add=description(header,a.getString(R.string.pb_home_add_source));
                 String thumbnails=a.getString(R.string.pb_home_thumbnails);
                 String folders=a.getString(R.string.pb_home_album_list);
@@ -700,6 +701,7 @@ public final class AppearanceNavigationDeviceTest {
                 for(int width:new int[]{384,360,320}){
                     layoutLibraryAtWidth(frame,width);
                     assertSameToolbarRow(header,photos,albums,mode,list,sort,display,add,searchButton);
+                    assertSelectionTarget(header,multiSelect,searchButton);
                     assertFalse("常见手机宽度下操作全部直达",shown(header,a.getString(R.string.pb_action_more)));
                 }
                 assertEquals(folders,list.getContentDescription());
@@ -716,6 +718,7 @@ public final class AppearanceNavigationDeviceTest {
                     frame.setLayoutDirection(order);
                     layoutLibraryAtWidth(frame,220);
                     assertSameToolbarRow(header,photos,albums,mode,list,sort,display,add,searchButton);
+                    assertSelectionTarget(header,multiSelect,searchButton);
                     Rect gridBounds=toolbarBounds(header,mode),listBounds=toolbarBounds(header,list);
                     assertEquals(gridBounds.top,listBounds.top);
                     assertEquals(order==View.LAYOUT_DIRECTION_LTR?gridBounds.right:listBounds.right,
@@ -727,6 +730,8 @@ public final class AppearanceNavigationDeviceTest {
                 assertFalse(mode.isShown());
                 assertFalse(list.isShown());
                 assertTrue(frame.findViewById(R.id.pb_search_input).isShown());
+                layoutLibraryAtWidth(frame,220);
+                assertToolbarTarget(header,multiSelect);
                 a.onBackPressed();
                 assertTrue(mode.isShown() && list.isShown());
                 assertTrue(list.isSelected());
@@ -917,6 +922,14 @@ public final class AppearanceNavigationDeviceTest {
                 bounds.width()-target.getPaddingLeft()-target.getPaddingRight()>=Math.round(23*density));
         assertTrue(label+" 超出顶栏范围 "+bounds+" / "+header.getWidth()+"×"+header.getHeight(),
                 bounds.left>=0 && bounds.right<=header.getWidth() && bounds.top>=0 && bounds.bottom<=header.getHeight());
+    }
+
+    private static void assertSelectionTarget(ViewGroup header,View target,View previousRow){
+        assertToolbarTarget(header,target);
+        Rect bounds=toolbarBounds(header,target);
+        int minimum=Math.round(48*header.getResources().getDisplayMetrics().density);
+        assertTrue(bounds.width()>=minimum && bounds.height()>=minimum);
+        assertTrue(bounds.top>=toolbarBounds(header,previousRow).bottom);
     }
 
     private static void assertSameToolbarRow(ViewGroup header,View... targets){

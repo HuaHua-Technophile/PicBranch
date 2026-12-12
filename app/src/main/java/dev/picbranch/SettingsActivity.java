@@ -52,7 +52,7 @@ public final class SettingsActivity extends BranchActivity {
 
     private void openSearch(String query,boolean focus){
         searching=true;
-        frame.searching(true);
+        frame.contextual(true);
         back.setVisibility(View.GONE);
         searchButton.setVisibility(View.GONE);
         setWindowBackPriority(BackPriority.OVERLAY);
@@ -65,7 +65,7 @@ public final class SettingsActivity extends BranchActivity {
         searching=false;
         topSearch.close();
         settings.search("");
-        frame.searching(false);
+        frame.contextual(false);
         back.setVisibility(View.VISIBLE);
         searchButton.setVisibility(View.VISIBLE);
         if(restoreFocus)searchButton.requestFocus();

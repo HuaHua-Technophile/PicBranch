@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/banner.webp?v=2.21.9"><img src="docs/media/l10n/ru/banner.webp?v=2.21.9" width="1200" alt="Баннер PicBranch 2.21.9 с просмотром вложенных папок и фотографий"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/banner.webp?v=2.22.0"><img src="docs/media/l10n/ru/banner.webp?v=2.22.0" width="1200" alt="Баннер PicBranch 2.22.0 с просмотром вложенных папок и фотографий"></a>
 </p>
 
 <p align="center">
@@ -26,9 +26,9 @@
 </p>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/folders.webp?v=2.21.9"><img src="docs/media/l10n/ru/folders.webp?v=2.21.9" width="31%" alt="Просмотр по папкам в корне Earth Atlas, где показаны четыре подпапки"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer.webp?v=2.21.9"><img src="docs/media/l10n/ru/explorer.webp?v=2.21.9" width="31%" alt="Просмотр 11 фотографий из корня Earth Atlas с указанием их исходных папок"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/subtree.webp?v=2.21.9"><img src="docs/media/l10n/ru/subtree.webp?v=2.21.9" width="31%" alt="Просмотр четырёх фотографий из 01 Lakes, включая снимки из Wetlands и вложенной папки Channels"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/folders.webp?v=2.22.0"><img src="docs/media/l10n/ru/folders.webp?v=2.22.0" width="31%" alt="Просмотр по папкам в корне Earth Atlas, где показаны четыре подпапки"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer.webp?v=2.22.0"><img src="docs/media/l10n/ru/explorer.webp?v=2.22.0" width="31%" alt="Просмотр 11 фотографий из корня Earth Atlas с указанием их исходных папок"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/subtree.webp?v=2.22.0"><img src="docs/media/l10n/ru/subtree.webp?v=2.22.0" width="31%" alt="Просмотр четырёх фотографий из 01 Lakes, включая снимки из Wetlands и вложенной папки Channels"></a>
 </p>
 
 <p align="center">Папки · Корень (11) · 01 Lakes и подпапки (4)</p>
@@ -46,24 +46,26 @@
 ## 📱 Снимки экрана с телефона
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/library.webp?v=2.21.9"><img src="docs/media/l10n/ru/library.webp?v=2.21.9" width="30%" alt="Экран пользовательских альбомов"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/library.webp?v=2.22.0"><img src="docs/media/l10n/ru/library.webp?v=2.22.0" width="30%" alt="Экран пользовательских альбомов"></a>
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader.webp?v=2.21.9"><img src="docs/media/l10n/ru/reader.webp?v=2.21.9" width="30%" alt="Иммерсивный просмотр 01 Lakes/Wetlands/Channels/11 Sundarbans.webp, снимок 11 из 11"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/settings.webp?v=2.21.9"><img src="docs/media/l10n/ru/settings.webp?v=2.21.9" width="30%" alt="Настройки интервалов сетки и предпросмотр миниатюр в проводнике"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/settings.webp?v=2.22.0"><img src="docs/media/l10n/ru/settings.webp?v=2.22.0" width="30%" alt="Настройки интервалов сетки и предпросмотр миниатюр в проводнике"></a>
 </p>
 
 <p align="center">Пользовательские альбомы · Просмотр · Настройки</p>
 
-Снимки с Redmi K80 Pro со светлой темой. Нажмите на снимок, чтобы открыть оригинал (1440 × 3200). [Структура и источники фотографий демонстрационного альбома](docs/demo-album.md) · [Снимок списка папок с подробностями](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer-details.webp?v=2.21.9) · [Снимок вложенного пути](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/deep-path.webp?v=2.21.9) · [Режимы истории просмотра](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/history-groups.webp?v=2.21.9) · [Режим и сила контраста текста](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/text-effects.webp?v=2.21.9) · [Демонстрация хода удаления (изолированное тестовое приложение)](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/delete-progress.webp?v=2.21.9) · [Просмотр с открытой панелью инструментов](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-tools.webp?v=2.21.9) · [Настройка сохранения экрана включённым](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-settings.webp?v=2.21.9) · [Снимок пустой папки](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/empty-album.webp?v=2.21.9) · [Снимок воспроизведения видео](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/video-shadow.webp?v=2.21.9)
+Снимки с Redmi K80 Pro со светлой темой. Нажмите на снимок, чтобы открыть оригинал (1440 × 3200). [Структура и источники фотографий демонстрационного альбома](docs/demo-album.md) · [Снимок списка папок с подробностями](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer-details.webp?v=2.22.0) · [Снимок вложенного пути](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/deep-path.webp?v=2.22.0) · [Режимы истории просмотра](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/history-groups.webp?v=2.21.9) · [Режим и сила контраста текста](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/text-effects.webp?v=2.21.9) · [Демонстрация хода удаления (изолированное тестовое приложение)](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/delete-progress.webp?v=2.21.9) · [Просмотр с открытой панелью инструментов](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-tools.webp?v=2.22.0) · [Настройка сохранения экрана включённым](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-settings.webp?v=2.21.9) · [Снимок пустой папки](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/empty-album.webp?v=2.22.0) · [Снимок воспроизведения видео](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/video-shadow.webp?v=2.21.9)
 
 [Тема и акцентные цвета](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/appearance-choices.webp?v=2.21.9) · [Интерфейс и производительность](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/interface-choices.webp?v=2.21.9) · [Выбор языка](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/language.webp?v=2.21.9)
 
-В системных и пользовательских альбомах по умолчанию выбран режим «Все фотографии» слева на верхней панели. Значок папки справа переключает на просмотр по альбомам. На обеих верхних панелях можно сразу открыть «Сортировать альбомы» и «Настройки отображения». В альбомах, истории просмотров и настройках используется плавающая панель со скруглёнными углами. На телефоне в портретном режиме она занимает пространство между боковыми отступами. В альбомной ориентации и на планшете панель уже и расположена по центру. На каждой странице альбомов обе группы переключателей имеют одинаковую ширину. [Все фото пользовательских альбомов](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/home-traversal.webp?v=2.21.9) · [Все фото системных альбомов](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/system-traversal.webp?v=2.21.9) · [Настройки отображения главной](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/home-settings.webp?v=2.21.9) · [Значки сортировки](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/sort-choices.webp?v=2.21.9)
+В системных и пользовательских альбомах по умолчанию выбран режим «Все фотографии» слева на верхней панели. Значок папки справа переключает на просмотр по альбомам. На обеих верхних панелях можно сразу открыть «Сортировать альбомы» и «Настройки отображения». В альбомах, истории просмотров и настройках используется плавающая панель со скруглёнными углами. На телефоне в портретном режиме она занимает пространство между боковыми отступами. В альбомной ориентации и на планшете панель уже и расположена по центру. На каждой странице альбомов обе группы переключателей имеют одинаковую ширину. [Все фото пользовательских альбомов](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/home-traversal.webp?v=2.22.0) · [Все фото системных альбомов](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/system-traversal.webp?v=2.22.0) · [Настройки отображения главной](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/home-settings.webp?v=2.22.0) · [Значки сортировки](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/sort-choices.webp?v=2.22.0)
+
+На главном экране или в проводнике нажмите и удерживайте элемент либо нажмите «Множественный выбор». Нажмите на элемент, чтобы выбрать его или снять отметку. На панели отображается число выбранных элементов. Чтобы выйти, нажмите кнопку закрытия или используйте системную кнопку «Назад». [Множественный выбор на главном экране](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/home-selection.webp?v=2.22.0) · [Множественный выбор в проводнике](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer-selection.webp?v=2.22.0)
 
 ## 🗂️ Альбомы и источники фотографий
 
 Системные альбомы доступны после разрешения Android. Если доступа нет, его можно запросить кнопкой на экране системных альбомов. В пользовательские альбомы добавляются локальные папки и сетевые папки SMB 2/3. В списке пользовательских альбомов можно видеть и источник WebDAV через DAVx⁵, если папка добавлена через выбор файлов Android.
 
-Системные и пользовательские альбомы запоминают порядок сортировки по отдельности. При сортировке по времени используется дата съёмки, а при её отсутствии дата изменения файла. Тот же порядок действует при просмотре. Нажмите и удерживайте альбом, чтобы изменить имя, обложку или видимость. Историю можно просматривать по фотографиям и по альбомам, а также очищать за выбранный период. Год в датах отображается двумя цифрами.
+Системные и пользовательские альбомы запоминают порядок сортировки по отдельности. При сортировке по времени используется дата съёмки, а при её отсутствии дата изменения файла. Тот же порядок действует при просмотре. Коснитесь ⋮ на альбоме, чтобы изменить его имя, обложку или видимость. Историю можно просматривать по фотографиям и по альбомам, а также очищать за выбранный период. Год в датах отображается двумя цифрами.
 
 <a name="browsing-settings"></a>
 
@@ -84,7 +86,7 @@
 
 ### 🎞️ Просмотр, жесты и обработка изображения
 
-В разделе **Просмотр и навигация** выберите шаблон с путём и скройте инструменты, чтобы увидеть исходную папку под фотографией. Чтобы продолжить просмотр, нажмите и удерживайте альбом.
+В разделе **Просмотр и навигация** выберите шаблон с путём и скройте инструменты, чтобы увидеть исходную папку под фотографией. Чтобы продолжить просмотр, коснитесь ⋮ на альбоме и выберите **Возобновить просмотр**.
 
 Выберите перелистывание, непрерывную горизонтальную или вертикальную прокрутку. Перейти к нужному снимку помогают лента миниатюр и шкала просмотра. Слайд-шоу перелистывает фотографии автоматически. При ошибке загрузки можно повторить попытку в окне просмотра. Настраиваются начальный масштаб и его положение, переходы и поведение в начале и конце альбома. Для одиночных и двойных нажатий показаны зоны касания.
 
@@ -97,10 +99,10 @@
 Требуется Android 8.0 или новее. Скачайте APK и соответствующий файл `.sha256`, сравните контрольную сумму SHA‑256 и установите приложение. Стабильная версия обновляется поверх установленной, а у тестовой версии отдельные настройки и история просмотра. При удалении фотографии из PicBranch удаляется исходный файл в месте хранения.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.21.9.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.22.0.apk
 ```
 
-[Открыть стабильную версию 2.21.9](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.21.9) · [Что нового в 2.21.9](docs/release-2.21.9.md)
+[Открыть стабильную версию 2.22.0](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.22.0) · [Что нового в 2.22.0](docs/release-2.22.0.md)
 
 ## 🧪 Тестовая версия и материалы проекта
 

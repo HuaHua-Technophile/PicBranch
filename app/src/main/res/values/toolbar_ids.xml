@@ -18,4 +18,8 @@
     <item name="pb_explorer_list_mode" type="id" />
     <item name="pb_explorer_folder_mode" type="id" />
     <item name="pb_explorer_path_current" type="id" />
+    <item name="pb_selection_start" type="id" />
+    <item name="pb_selection_exit" type="id" />
+    <item name="pb_selection_count" type="id" />
+    <item name="pb_entry_actions" type="id" />
 </resources>

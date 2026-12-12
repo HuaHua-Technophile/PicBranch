@@ -957,7 +957,8 @@ public final class ExplorerNavigationTest {
                 AtomicReference<Boolean> selected=new AtomicReference<>();
                 AtomicReference<Boolean> traversed=new AtomicReference<>();
                 ExplorerChrome bar=new ExplorerChrome(activity,()->{},selected::set,()->{},
-                        cancellations::incrementAndGet,traversed::set,()->{},position->{},()->{},()->{},query->{},()->{});
+                        cancellations::incrementAndGet,traversed::set,()->{},position->{},()->{},()->{},query->{},()->{},
+                        ()->{},()->{});
                 ExplorerChrome.Model idle=toolbarModel(false);
                 bar.render(idle);
                 layoutToolbar(bar,680);
@@ -973,6 +974,7 @@ public final class ExplorerNavigationTest {
                 View refresh=bar.findViewById(R.id.pb_explorer_refresh);
                 View display=bar.findViewById(R.id.pb_explorer_display),sort=bar.findViewById(R.id.pb_explorer_sort);
                 View back=visibleToolbarAction(bar,R.string.pb_action_back),search=visibleToolbarAction(bar,R.string.pb_action_search);
+                View selection=bar.findViewById(R.id.pb_selection_start);
                 for(int width:new int[]{384,360,320,220}){
                     layoutToolbar(bar,width);
                     Rect paneBounds=toolbarBounds(bar,pane);
@@ -994,6 +996,8 @@ public final class ExplorerNavigationTest {
                     assertFalse(toolbar.canScrollHorizontally(1));
                     assertFalse(toolbar.canScrollHorizontally(-1));
                     assertEquals(toolbarBounds(bar,list).bottom,toolbarBounds(bar,bar.findViewById(R.id.pb_explorer_path_scroll)).top);
+                    assertToolbarControl(bar,selection);
+                    assertEquals(rowBounds.bottom,toolbarBounds(bar,selection).top);
                     Rect position=toolbarBounds(bar,refresh);
                     bar.render(toolbarModel(true));
                     layoutToolbar(bar,width);
@@ -1089,6 +1093,13 @@ public final class ExplorerNavigationTest {
                 assertFalse(Rect.intersects(toolbarBounds(bar,scope),toolbarBounds(bar,cancelInSearch)));
                 assertEquals("海岸",bar.query());
 
+                bar.compactSearch(true);
+                layoutToolbar(bar,160);
+                assertToolbarControl(bar,selection,36);
+                assertFalse(Rect.intersects(toolbarBounds(bar,selection),toolbarBounds(bar,cancelInSearch)));
+                assertEquals("海岸",bar.query());
+                bar.compactSearch(false);
+
                 bar.render(idle);
                 layoutToolbar(bar,320);
                 assertNull(visibleToolbarAction(bar,R.string.pb_explorer_cancel_scan));
@@ -1112,7 +1123,7 @@ public final class ExplorerNavigationTest {
                     "A long current folder name with several words");
             screen.onActivity(activity->{
                 chrome[0]=new ExplorerChrome(activity,()->{},mode->{},()->{},()->{},scope->{},()->{},
-                        jumped::set,()->{},()->{},query->{},()->{});
+                        jumped::set,()->{},()->{},query->{},()->{},()->{},()->{});
                 activity.setContentView(chrome[0]);
                 chrome[0].render(pathModel(crumbs,false,"4 items"));
             });

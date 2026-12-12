@@ -89,6 +89,8 @@ final class HomePhotoFeed extends FrameLayout {
 
     void search(String value){selected.search(value.trim());}
 
+    void selectionChanged(boolean active){selected.adapter.selectionChanged(active);}
+
     void insets(int top,int bottom){system.insets(top,bottom);custom.insets(top,bottom);}
 
     void listen(RecyclerView.OnScrollListener listener){
@@ -171,7 +173,8 @@ final class HomePhotoFeed extends FrameLayout {
             adapter=new ExplorerRows(host,key,presentation,catalog,()->{
                 Catalog.State stateNow=catalog.state(key);
                 return stateNow==null?0:stateNow.generation;
-            },!grid,false,this::open,null);
+            },!grid,false,this::open,null,entry->{if(active)host.toggleSelection(entry.id);},
+                    entry->host.selectionContains(entry.id));
             list.setAdapter(adapter);
             list.addOnScrollListener(new RecyclerView.OnScrollListener(){
                 @Override public void onScrollStateChanged(RecyclerView view,int state){

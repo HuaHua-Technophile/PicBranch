@@ -108,8 +108,9 @@ public final class ShelfPresentationTest {
                 assertEquals("Camera",card.title.getText().toString());
                 assertEquals(imported.location,card.location.getText().toString());
                 assertEquals("12张",card.count.getText().toString());
-                assertEquals(2,((FrameLayout)card.itemView).getChildCount());
+                assertSame(card.itemView,card.cover.getParent());
                 assertSame(card.itemView,card.fields.getParent());
+                assertTrue(entryActions(card).isShown());
                 assertSame(card.count,card.fields.getChildAt(0));
                 assertSame(card.title,card.fields.getChildAt(1));
                 assertSame(card.location,card.fields.getChildAt(2));
@@ -252,7 +253,7 @@ public final class ShelfPresentationTest {
                 progress.record(system.key,"photo",0,17);
                 adapter[0].configure(false);
             });
-            waitUi(lifecycle,()->holder(list[0],0)!=null && holder(list[0],0).itemView.isLongClickable());
+            waitUi(lifecycle,()->holder(list[0],0)!=null && entryActions(holder(list[0],0)).isShown());
             lifecycle.onActivity(a->{
                 assertEquals(List.of(system.location,"Camera"),visibleFields(holder(list[0],0)));
                 prefs.setHomeShows(Prefs.HomeField.COUNT,false,true);
@@ -279,14 +280,15 @@ public final class ShelfPresentationTest {
                 assertEquals(size(a,DisplayDensity.ROOMY.labelGapDp),row.fields.getPaddingStart());
                 assertSize(row.title,17);assertSize(row.count,14);
                 assertTrue(row.itemView.performClick());
-                assertTrue(row.itemView.performLongClick());
+                View actions=entryActions(row);
+                assertTrue(actions.isShown() && actions.performClick());
                 assertEquals(1,resumeCount[0]);
                 assertEquals(Arrays.asList(imported.key,imported.key),opened);
                 List<LibraryShelf.Album> many=new ArrayList<>();
                 for(int i=0;i<300;i++)many.add(new LibraryShelf.Album("media."+i,"夹具"+i,"fixture",1,null,1));
                 adapter[0].replace(Collections.singletonList(system),many,false,false);
                 row.itemView.performClick();
-                row.itemView.performLongClick();
+                actions.performClick();
                 assertEquals("重绑前旧行不能再次打开",2,opened.size());
                 assertEquals("重绑前旧行不能继续旧画册",1,resumeCount[0]);
             });
@@ -296,6 +298,12 @@ public final class ShelfPresentationTest {
             for(String key:new String[]{"display-preferences","image-rotations","album-reading","picture-sources"})
                 context.deleteSharedPreferences(prefix+key);
         }
+    }
+
+    private static View entryActions(ShelfAlbums.AlbumHolder row){
+        View actions=row.itemView.findViewById(R.id.pb_entry_actions);
+        assertNotNull(actions);
+        return actions;
     }
 
     private static List<String> visibleFields(ShelfAlbums.AlbumHolder row){

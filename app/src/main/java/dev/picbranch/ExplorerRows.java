@@ -8,8 +8,9 @@ import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -25,6 +26,7 @@ import java.util.List;
 import java.util.StringJoiner;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
+import java.util.function.Predicate;
 
 /** Renders the current directory window and dispatches actions by bound file identity. */
 final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
@@ -34,6 +36,8 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     private final LongSupplier generation;
     private final Consumer<Entry> open;
     private final Consumer<Entry> menu;
+    private final Consumer<Entry> select;
+    private final Predicate<Entry> selected;
     private final boolean pickingCover;
     private final ExplorerMetadata metadata;
     private final ColorStateList glyphTint;
@@ -44,7 +48,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     private Entry deleting;
     private List<Entry> deleted=List.of();
     private long renderedGeneration=Long.MIN_VALUE;
-    private boolean listMode,showLocations,thumbnailOverlay=ExplorerDisplay.OVERLAY_DEFAULT;
+    private boolean listMode,showLocations,selecting,thumbnailOverlay=ExplorerDisplay.OVERLAY_DEFAULT;
     private FieldPresentation thumbnailFields=new FieldPresentation(ExplorerDisplay.DEFAULT_FIELD_LAYOUT);
     private FieldPresentation detailFields=new FieldPresentation(ExplorerDisplay.DEFAULT_FIELD_LAYOUT);
     private DisplayFonts fonts=DisplayFonts.DEFAULT;
@@ -61,7 +65,8 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     }
 
     ExplorerRows(Activity host,String source,AlbumPresentation presentation,Catalog catalog,LongSupplier generation,
-                 boolean listMode,boolean pickingCover,Consumer<Entry> open,Consumer<Entry> menu) {
+                 boolean listMode,boolean pickingCover,Consumer<Entry> open,Consumer<Entry> menu,
+                 Consumer<Entry> select,Predicate<Entry> selected) {
         this.host=host;
         this.source=source;
         this.presentation=presentation;
@@ -70,6 +75,8 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         this.pickingCover=pickingCover;
         this.open=open;
         this.menu=menu;
+        this.select=select;
+        this.selected=selected;
         uiSpacing=UiSpacing.get(host);
         metadata=new ExplorerMetadata(host);
         glyphTint=ColorStateList.valueOf(Appearance.color(host,R.color.pb_accent));
@@ -133,7 +140,10 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     @Override public void onBindViewHolder(Holder holder,int position){holder.bind(window.get(position));}
     @Override public void onAttachedToRecyclerView(RecyclerView recycler){this.recycler=recycler;}
     @Override public void onDetachedFromRecyclerView(RecyclerView recycler){this.recycler=null;}
-    @Override public void onViewAttachedToWindow(Holder holder){holder.bindFolderPreview();}
+    @Override public void onViewAttachedToWindow(Holder holder){
+        holder.updateSelection(false);
+        holder.bindFolderPreview();
+    }
     @Override public void onViewRecycled(Holder holder){
         holder.bound=null;
         holder.resetImage();
@@ -148,8 +158,20 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         if(deleting==pending && deleted.equals(finished))return;
         deleting=pending;deleted=List.copyOf(finished);
         if(recycler==null)return;
-        for(int i=0;i<recycler.getChildCount();i++)
-            if(recycler.getChildViewHolder(recycler.getChildAt(i)) instanceof Holder holder)holder.updateDeletion();
+        for(int i=0;i<recycler.getChildCount();i++){
+            if(recycler.getChildViewHolder(recycler.getChildAt(i)) instanceof Holder holder){
+                holder.updateDeletion();
+                holder.updateSelection(false);
+            }
+        }
+    }
+
+    void selectionChanged(boolean active){
+        selecting=active && !pickingCover;
+        if(recycler==null)return;
+        for(int i=0;i<recycler.getChildCount();i++){
+            if(recycler.getChildViewHolder(recycler.getChildAt(i)) instanceof Holder holder)holder.updateSelection(true);
+        }
     }
 
     static boolean sameEntry(Entry entry,Entry other){
@@ -184,7 +206,19 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
 
     private final class Tile extends LinearLayout {
         final boolean line;
+        boolean checkable,checked;
         Tile(boolean line){super(host);this.line=line;}
+
+        @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info){
+            super.onInitializeAccessibilityNodeInfo(info);
+            info.setCheckable(checkable);
+            info.setChecked(checked);
+            if(isLongClickable() && !checkable){
+                info.removeAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK);
+                info.addAction(new AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK,
+                        AppLanguage.text(R.string.pb_action_multiselect)));
+            }
+        }
     }
     private final class ThumbnailFrame extends FrameLayout {
         private ThumbnailRatio ratio=ThumbnailRatio.SQUARE;
@@ -216,7 +250,8 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         private final FrameLayout preview;
         private final ExplorerCaption labels;
         private final TextView videoBadge;
-        private final ImageButton operations;
+        private final EntryActionsButton operations;
+        private SelectionMark selectionMark;
         private ImageView folderGlyph;
         private ExplorerFolderBadge folderBadge;
         private int appliedTitleSp,appliedDetailSp;
@@ -271,25 +306,28 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
                 placeLabels(tile,thumbnailOverlay);
             }
             ((ThumbnailImage)icon).imageChanged=this::updatePreviewTone;
-            operations=line && !pickingCover && menu!=null?new ImageButton(host):null;
+            operations=!pickingCover && menu!=null?new EntryActionsButton(host,!line,this::openMenu):null;
             if(operations!=null){
-                operations.setBackground(ripple(Color.TRANSPARENT,14));
-                operations.setPadding(dp(13),dp(13),dp(13),dp(13));
-                operations.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                operations.setImageResource(R.drawable.ic_explorer_more);
-                operations.setImageTintList(ColorStateList.valueOf(Appearance.color(host,R.color.pb_secondary)));
-                operations.setOnClickListener(v->openMenu());
-                tile.addView(operations,dp(48),dp(48));
+                int target=operations.targetSize();
+                if(line)tile.addView(operations,target,target);
+                else preview.addView(operations,new FrameLayout.LayoutParams(target,target,Gravity.TOP|Gravity.END));
             }
             tile.setOnClickListener(v->{
-                if(bound!=null && getBindingAdapterPosition()!=RecyclerView.NO_POSITION)open.accept(bound);
+                if(available())(selecting?select:open).accept(bound);
             });
-            tile.setOnLongClickListener(v->openMenu());
+            tile.setOnLongClickListener(v->{
+                if(!available() || pickingCover)return false;
+                select.accept(bound);
+                return true;
+            });
         }
 
-        private boolean openMenu(){
-            if(bound==null || pickingCover || menu==null || getBindingAdapterPosition()==RecyclerView.NO_POSITION)return false;
-            menu.accept(bound);return true;
+        private boolean available(){
+            return bound!=null && itemView.isEnabled() && getBindingAdapterPosition()!=RecyclerView.NO_POSITION;
+        }
+
+        private void openMenu(){
+            if(available() && !selecting)menu.accept(bound);
         }
 
         private void layoutListLabels(){
@@ -363,7 +401,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             if(!sameDirectory && (entry==null || entry.directory || previous!=null && previous.directory))resetImage();
             updateDeletion();
             videoBadge.setVisibility(entry!=null && entry.isVideo()?View.VISIBLE:View.GONE);
-            if(operations!=null)operations.setVisibility(entry==null?View.INVISIBLE:View.VISIBLE);
+            updateSelection(false);
             if(entry==null){
                 labels.clear();
                 itemView.setContentDescription(null);
@@ -380,7 +418,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             FieldPresentation fields=tile.line?detailFields:thumbnailFields;
             String title=entry.directory?baseLabel:fileTitle(baseLabel,extension(entry),fields.showName(),fields.showExtension());
             bindMetadata(entry,title,baseLabel,fields.order());
-            if(operations!=null)operations.setContentDescription(AppLanguage.text(R.string.pb_explorer_more_actions,baseLabel));
+            if(operations!=null)operations.label(baseLabel);
             if(entry.directory){bindFolderPreview();return;}
             imageRequested=entry.isImage();
             int glyphInset=!imageRequested && thumbnail!=null && appliedOverlay?dp(28):0;
@@ -407,10 +445,48 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             itemView.setEnabled(!gone && !pending);
             itemView.setClickable(available);
             itemView.setFocusable(bound!=null && !gone);
-            itemView.setLongClickable(available && !pickingCover && menu!=null);
+            itemView.setLongClickable(available && !pickingCover);
             itemView.setImportantForAccessibility(bound==null || gone?View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                     :View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
             if(operations!=null)operations.setEnabled(available);
+        }
+
+        private void updateSelection(boolean announce){
+            Tile tile=(Tile)itemView;
+            boolean checkable=selecting && bound!=null && tile.isEnabled();
+            boolean checked=checkable && selected.test(bound);
+            if(selectionMark==null && checkable){
+                selectionMark=new SelectionMark(host);
+                var position=new FrameLayout.LayoutParams(dp(24),dp(24),Gravity.TOP|Gravity.END);
+                position.setMarginEnd(dp(5));
+                position.topMargin=dp(5);
+                preview.addView(selectionMark,position);
+            }
+            if(selectionMark!=null){
+                selectionMark.showSelection(checkable,checked);
+                if(checkable)selectionMark.bringToFront();
+            }
+            if(operations!=null){
+                operations.setVisibility(selecting || bound==null?View.INVISIBLE:View.VISIBLE);
+                if(!tile.line && !selecting)operations.bringToFront();
+            }
+            // Videos and folders use separate badges. Keep the video label opposite the controls.
+            if(videoBadge.getVisibility()==View.VISIBLE){
+                var position=(FrameLayout.LayoutParams)videoBadge.getLayoutParams();
+                boolean start=checkable || !tile.line && operations!=null;
+                int gravity=Gravity.TOP|(start?Gravity.START:Gravity.END);
+                if(position.gravity!=gravity){
+                    int margin=Math.max(position.getMarginStart(),position.getMarginEnd());
+                    position.gravity=gravity;
+                    position.setMarginStart(start?margin:0);
+                    position.setMarginEnd(start?0:margin);
+                    videoBadge.setLayoutParams(position);
+                }
+            }
+            boolean changed=tile.checkable!=checkable || tile.checked!=checked;
+            tile.checkable=checkable;
+            tile.checked=checked;
+            if(announce && changed)tile.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
         }
 
         private void resetImage(){

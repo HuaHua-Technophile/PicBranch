@@ -29,6 +29,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import dev.picbranch.core.Entry;
 import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.source.MediaAlbumSource;
+import dev.picbranch.source.Sources;
 import dev.picbranch.ui.GalleryActivity;
 import dev.picbranch.ui.PageWindow;
 import dev.picbranch.ui.VideoActivity;
@@ -53,6 +54,7 @@ public final class ExplorerActivity extends BranchActivity {
     private final Runnable read=this::readDirectory;
     private final GridThumbnailSpacing thumbnailEdges=new GridThumbnailSpacing();
     private final ExplorerListSpacing listSpacing=new ExplorerListSpacing();
+    private final BrowseSelection selection=new BrowseSelection();
     private Catalog catalog;
     private Prefs prefs;
     private UiSpacing uiSpacing;
@@ -90,6 +92,7 @@ public final class ExplorerActivity extends BranchActivity {
     private boolean active,listMode,pendingAnchor,loading,readAgain,resolved;
     private long lastRevision=Long.MIN_VALUE;
     private boolean readingCaptureTimes,scanWasActive;
+    private Sources.LibraryAccess photoAccess,videoAccess;
     private long emptyScanRevision=Long.MIN_VALUE;
     private long lastReadStarted;
     private boolean readPosted;
@@ -216,7 +219,7 @@ public final class ExplorerActivity extends BranchActivity {
         root.addView(scene,-1,-1);
         navigation=new ExplorerChrome(this,this::goBack,this::selectMode,this::sortMenu,this::refreshScan,
                 this::setTraversal,()->saveCover(null),this::jumpTo,this::showDisplayOptions,
-                this::startSearch,this::searchChanged,this::finishSearch);
+                this::startSearch,this::searchChanged,this::finishSearch,this::startSelection,this::exitSelection);
         messages=new LinearLayout(this);messages.setOrientation(LinearLayout.VERTICAL);
         LinearLayout notice=new LinearLayout(this);
         notice.setOrientation(LinearLayout.VERTICAL);
@@ -266,7 +269,8 @@ public final class ExplorerActivity extends BranchActivity {
         adapter=new ExplorerRows(this,key,presentation,catalog,()->{
             Catalog.State state=catalog.state(key);
             return state==null?0:state.generation;
-        },listMode,pickingCover,this::enter,this::itemMenu);
+        },listMode,pickingCover,this::enter,this::itemMenu,this::toggleSelection,
+                entry->selection.contains(selectionKey(entry.id,entry.directory)));
         syncDisplay();
         files.setAdapter(adapter);
         files.addOnScrollListener(new RecyclerView.OnScrollListener(){
@@ -344,7 +348,7 @@ public final class ExplorerActivity extends BranchActivity {
         boolean videos=display.includeVideos();
         boolean rangeChanged=videos!=includeVideos && !pickingCover && (traversing || MediaAlbumSource.isMedia(key));
         includeVideos=videos;
-        if(rangeChanged)clearSearch();
+        if(rangeChanged){clearSelection();clearSearch();}
         int columns=display.thumbnailColumns();
         if(columns!=thumbnailColumns){
             thumbnailColumns=columns;
@@ -404,6 +408,35 @@ public final class ExplorerActivity extends BranchActivity {
         return true;
     }
     private void finishSearch(){if(clearSearch())locationChanged();}
+
+    private static String selectionKey(String id,boolean directory){return (directory?"folder:":"file:")+id;}
+
+    private void startSelection(){
+        if(pickingCover || rows.size()==0 || selection.active())return;
+        selection.start();
+        adapter.selectionChanged(true);
+        selectionChrome();
+    }
+
+    private void toggleSelection(Entry entry){
+        if(pickingCover || deletionTargets(entry))return;
+        selection.toggle(selectionKey(entry.id,entry.directory));
+        adapter.selectionChanged(true);
+        selectionChrome();
+    }
+
+    private void clearSelection(){
+        if(!selection.active())return;
+        selection.clear();
+        adapter.selectionChanged(false);
+    }
+
+    private void exitSelection(){
+        clearSelection();
+        selectionChrome();
+        if(searching)searchChanged(navigation.query());
+    }
+
     private ExplorerDisplayOptions.Session displaySession;
 
     private void showDisplayOptions(){showDisplayOptions(null);}
@@ -430,11 +463,24 @@ public final class ExplorerActivity extends BranchActivity {
         if(syncDisplay())newWindow();
         rows.resumeReads();
         boolean media=key.startsWith("media.");
+        if(media)refreshSelectionAccess();
         if(media || catalog.state(key)==null || !visited || catalog.needsIndexReview(key)){catalog.enter(key);visited=true;}
         boolean preferredList=prefs.explorerGrid().equals("list");
         if(!applyViewMode(preferredList))adapter.notifyDataSetChanged();
         chrome();readDirectory();
     }
+
+    private void refreshSelectionAccess(){
+        Sources sources=App.get(this).sources();
+        Sources.LibraryAccess photos=sources.libraryAccess();
+        Sources.LibraryAccess videos=includeVideos?sources.videoAccess():Sources.LibraryAccess.NONE;
+        // The files in a partial grant can change while the permission tier stays the same.
+        if(photos!=photoAccess || videos!=videoAccess || photos==Sources.LibraryAccess.PARTIAL
+                || videos==Sources.LibraryAccess.PARTIAL)clearSelection();
+        photoAccess=photos;
+        videoAccess=videos;
+    }
+
     private boolean visited;
     @Override protected void onResume(){
         super.onResume();
@@ -568,6 +614,7 @@ public final class ExplorerActivity extends BranchActivity {
                     if(!active || obsolete(version,signal))return;
                     readFailed=false;emptyScanRevision=noImages?scan.revision:Long.MIN_VALUE;
                     resolved=true;boolean unchanged=adapter.replace(total,pageStart,loadedEntries);
+                    if(total==0 && (scan==null || !scan.scanning))clearSelection();
                     rows.resumeReads();
                     deletedFromWindow.clear();
                     adapter.showDeletion(mutation.deleting(),deletedFromWindow);
@@ -593,6 +640,7 @@ public final class ExplorerActivity extends BranchActivity {
         readFailed=true;
         rows.resumeReads();
         if(MediaAlbumSource.isMedia(key)){
+            clearSelection();
             cancelDirectoryRead();
             remember();pendingAnchor=true;restoreSequence++;
             files.setPreserveFocusAfterLayout(true);
@@ -655,7 +703,7 @@ public final class ExplorerActivity extends BranchActivity {
         if(target==trail.size()-1){setTraversal(false);return;}
         remember();clearSearch();trail.subList(target+1,trail.size()).clear();locationChanged();
     }
-    private void locationChanged(){newWindow();chrome();readDirectory();}
+    private void locationChanged(){clearSelection();newWindow();chrome();readDirectory();}
     private void refreshScan(){
         Catalog.State state=catalog.state(key);
         if(state!=null && state.scanning)catalog.cancel(key);else catalog.refresh(key);
@@ -681,7 +729,7 @@ public final class ExplorerActivity extends BranchActivity {
     }
 
     private void itemMenu(Entry entry){
-        if(pickingCover || deletionTargets(entry))return;
+        if(pickingCover || selection.active() || deletionTargets(entry))return;
         boolean custom=!MediaAlbumSource.isMedia(key);
         boolean canMutate=pendingId==null && !mutation.busy();
         ArrayList<String> labels=new ArrayList<>();ArrayList<Runnable> choices=new ArrayList<>();
@@ -820,6 +868,7 @@ public final class ExplorerActivity extends BranchActivity {
     private void deleteCommitted(Entry entry){
         remember();
         deletedFromWindow.add(entry);
+        selection.remove(selectionKey(entry.id,entry.directory));
         adapter.showDeletion(null,deletedFromWindow);
         showDeleteFeedback(entry,false);
         if(entry.directory)for(int depth=1;depth<trail.size();depth++)if(entry.id.equals(trail.get(depth).id)){
@@ -864,7 +913,13 @@ public final class ExplorerActivity extends BranchActivity {
         }else if(result.error()!=null){
             Toast.makeText(this,AppLanguage.error(result.error(),R.string.pb_error_file_operation),Toast.LENGTH_LONG).show();
         }
-        else Toast.makeText(this,result.name()==null?AppLanguage.text(R.string.pb_notice_file_deleted):AppLanguage.text(R.string.pb_notice_file_renamed),Toast.LENGTH_SHORT).show();
+        else{
+            if(result.name()==null && selection.remove(selectionKey(result.id(),false))){
+                adapter.selectionChanged(selection.active());
+                selectionChrome();
+            }
+            Toast.makeText(this,result.name()==null?AppLanguage.text(R.string.pb_notice_file_deleted):AppLanguage.text(R.string.pb_notice_file_renamed),Toast.LENGTH_SHORT).show();
+        }
         readDirectory();
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
@@ -885,6 +940,7 @@ public final class ExplorerActivity extends BranchActivity {
     @Override public void onBackPressed(){goBack();}
     private void goBack(){
         if(returningHome)return;
+        if(selection.active()){exitSelection();return;}
         if(searching){finishSearch();return;}
         if(traversing){setTraversal(false);return;}
         if(trail.size()<=1){
@@ -927,11 +983,16 @@ public final class ExplorerActivity extends BranchActivity {
         updateFilePadding(files.getPaddingTop());
         return true;
     }
+    private void selectionChrome(){
+        navigation.selection(selection.active(),selection.count(),!pickingCover && rows!=null && rows.size()>0);
+        setWindowBackPriority(selection.active() || searching?BackPriority.OVERLAY:
+                fromShelf || traversing || trail.size()>1?BackPriority.PAGE:BackPriority.NONE);
+    }
+
     private void chrome(){
         List<String> crumbs=new ArrayList<>(trail.size());
         for(Folder f:trail)crumbs.add(presentation.title(key,f.id,f.name));
-        setWindowBackPriority(searching?BackPriority.OVERLAY:
-                fromShelf || traversing || trail.size()>1?BackPriority.PAGE:BackPriority.NONE);
+        selectionChrome();
         int n=rows==null?0:rows.size();Catalog.State s=catalog.state(key);
         boolean scanning=s!=null&&s.scanning;
         String message=s==null?AppLanguage.text(R.string.pb_explorer_reading):s.status();
