@@ -96,8 +96,6 @@ public final class MainActivity extends BranchActivity {
         ImageButton addConnection=iconButton(R.drawable.ic_home_add,getString(R.string.pb_home_add_source),this::showAddConnections);
         styleIcon(addConnection,false,R.color.pb_accent);
         frame.actions.addView(addConnection,iconLayout());
-        albumActions=new AlbumToolbarMotion.Actions(scopeModes,albumModes,albumSort,displayMode,addConnection);
-
         shelf=new LibraryShelf(this,io,state);frame.content.addView(shelf,-1,-1);
         history=new HistoryPane(this,io,state==null?null:state.getBundle("home.history"));frame.content.addView(history,-1,-1);
         View[] historyActions=history.headerActions();
@@ -106,8 +104,6 @@ public final class MainActivity extends BranchActivity {
         searchButton=iconButton(R.drawable.ic_search,getString(R.string.pb_action_search),()->openSearch("",true));
         searchButton.setId(R.id.pb_toolbar_search);
         styleIcon(searchButton,false,R.color.pb_text);
-        headerMotion=new HeaderActionMotion(frame.actions,new View[]{scopeModes,albumModes,albumSort,displayMode},
-                addConnection,historyActions,searchButton);
         topSearch=new TopSearch(this,this::filterPage,this::closeSearch);
         frame.actions.addView(topSearch,new LinearLayout.LayoutParams(0,dp(48),1));
         topSearch.setVisibility(View.GONE);
@@ -119,6 +115,9 @@ public final class MainActivity extends BranchActivity {
         // Search remains the trailing action on both sides of the album transition.
         frame.actions.addView(multiSelect,iconLayout());
         frame.actions.addView(searchButton,iconLayout());
+        albumActions=new AlbumToolbarMotion.Actions(scopeModes,albumModes,albumSort,displayMode,multiSelect,addConnection);
+        headerMotion=new HeaderActionMotion(frame.actions,new View[]{scopeModes,albumModes,albumSort,displayMode},
+                addConnection,multiSelect,historyActions,searchButton);
         settings=new SettingsPanel(this,state==null?null:state.getBundle("home.settings"),shelf::presentationChanged);
         frame.content.addView(settings,-1,-1);
         navigation=new HomeNavigation(this);frame.addDock(navigation);
@@ -176,7 +175,6 @@ public final class MainActivity extends BranchActivity {
         frame.contentFullWidth(albums&&homeGrid);
         headerMotion.select(value,direction,animate);
         updateHeaderTitle();
-        multiSelect.setVisibility(albums?View.VISIBLE:View.GONE);
         updateBack();
         navigation.select(value);navigation.reveal();
         if(value==HomeNavigation.HISTORY && history.isAttachedToWindow())history.reload();
@@ -195,7 +193,7 @@ public final class MainActivity extends BranchActivity {
     }
     private void openSearch(String input,boolean focus){
         searching=true;
-        headerMotion.contextual(true);
+        headerMotion.mode(HeaderActionMotion.Mode.SEARCH);
         frame.contextual(true);
         navigation.reveal();
         updateBack();
@@ -215,7 +213,7 @@ public final class MainActivity extends BranchActivity {
         filterPage("");
         searching=false;
         frame.contextual(false);
-        headerMotion.contextual(false);
+        headerMotion.mode(HeaderActionMotion.Mode.BROWSE);
         if(restoreFocus)searchButton.requestFocus();
         updateBack();
     }
@@ -269,8 +267,8 @@ public final class MainActivity extends BranchActivity {
             }
         }
         frame.contextual(searching || active);
-        headerMotion.contextual(searching || active);
-        multiSelect.setVisibility(!active && (tab==HomeNavigation.SYSTEM || tab==HomeNavigation.CUSTOM)?View.VISIBLE:View.GONE);
+        headerMotion.mode(active?HeaderActionMotion.Mode.SELECTION:
+                searching?HeaderActionMotion.Mode.SEARCH:HeaderActionMotion.Mode.BROWSE);
         if(moveFocus){
             if(active)selectionBar.findViewById(R.id.pb_selection_exit).requestFocus();
             else multiSelect.requestFocus();

@@ -38,7 +38,8 @@ public final class AlbumEntryDeviceTest {
             };
             ins.runOnMainSync(()->ActivityLifecycleMonitorRegistry.getInstance().addLifecycleCallback(watcher));
             try{
-                Rect[] shelf=new Rect[4];
+                Rect[] shelf=new Rect[5];
+                Rect[] explorerSelection=new Rect[1];
                 await(()->{
                     screen.onActivity(home->{
                         View search=home.findViewById(R.id.pb_toolbar_search);
@@ -50,6 +51,7 @@ public final class AlbumEntryDeviceTest {
                             shelf[1]=bounds((View)search.getParent().getParent());
                             shelf[2]=bounds(scope);
                             shelf[3]=bounds(layout);
+                            shelf[4]=bounds(home.findViewById(R.id.pb_selection_start));
                         }
                     });
                     return shelf[0]!=null;
@@ -63,6 +65,8 @@ public final class AlbumEntryDeviceTest {
                     assertEquals("First frame still shows one row of glass",shelf[1],first.glass());
                     assertEquals("Scope starts at its already drawn position",shelf[2],first.scope());
                     assertEquals("Grid/list starts at its already drawn position",shelf[3],first.layout());
+                    assertEquals("Multi-select starts at its already drawn position",shelf[4],first.selection());
+                    assertEquals(1f,first.selectionAlpha(),.01f);
                     assertEquals(1f,first.scopeAlpha(),.01f);
                     assertEquals(1f,first.layoutAlpha(),.01f);
                     assertTrue(last.glass().height()>first.glass().height());
@@ -82,6 +86,8 @@ public final class AlbumEntryDeviceTest {
                             between(frame.scope().width(),first.scope().width(),last.scope().width())));
                     if(first.layout().width()!=last.layout().width())assertTrue("Grid/list resizes on the rendered frames",frames.stream().anyMatch(frame->
                             between(frame.layout().width(),first.layout().width(),last.layout().width())));
+                    assertSelectionMoves(frames,first.selection(),last.selection());
+                    explorerSelection[0]=last.selection();
                     assertTrue("The breadcrumb row unfolds across rendered frames",frames.stream().anyMatch(frame->
                             frame.glass().height()>first.glass().height() && frame.glass().height()<last.glass().height()));
                     for(Drawn frame:frames){
@@ -102,8 +108,13 @@ public final class AlbumEntryDeviceTest {
                     ins.runOnMainSync(()->finished[0]=trace.explorer.isFinishing());
                     return finished[0];
                 });
-                ins.runOnMainSync(()->assertTrue("Returning to Home retracts the path",trace.frames.stream().anyMatch(frame->
-                        frame.glass().height()>=shelf[1].height() && frame.backAlpha()>0 && frame.backAlpha()<1)));
+                ins.runOnMainSync(()->{
+                    assertTrue("Returning to Home retracts the path",trace.frames.stream().anyMatch(frame->
+                            frame.glass().height()>=shelf[1].height() && frame.backAlpha()>0 && frame.backAlpha()<1));
+                    assertSelectionMoves(trace.frames,explorerSelection[0],shelf[4]);
+                });
+                screen.onActivity(home->assertEquals("Home resumes with the original multi-select slot",shelf[4],
+                        bounds(home.findViewById(R.id.pb_selection_start))));
             }finally{
                 ins.runOnMainSync(()->{
                     ActivityLifecycleMonitorRegistry.getInstance().removeLifecycleCallback(watcher);
@@ -115,7 +126,14 @@ public final class AlbumEntryDeviceTest {
 
     private static boolean between(int value,int start,int end){return value>Math.min(start,end) && value<Math.max(start,end);}
 
-    private record Drawn(Rect search,Rect glass,Rect scope,Rect layout,float scopeAlpha,float layoutAlpha,
+    private static void assertSelectionMoves(List<Drawn> frames,Rect start,Rect end){
+        if(start.centerX()!=end.centerX())assertTrue("Multi-select moves across drawn frames",frames.stream().anyMatch(frame->
+                between(frame.selection().centerX(),start.centerX(),end.centerX())));
+        if(start.width()!=end.width())assertTrue("Multi-select resizes across drawn frames",frames.stream().anyMatch(frame->
+                between(frame.selection().width(),start.width(),end.width())));
+    }
+
+    private record Drawn(Rect search,Rect glass,Rect scope,Rect layout,Rect selection,float selectionAlpha,float scopeAlpha,float layoutAlpha,
                          float backAlpha,float backShift,float scanAlpha,float scanShift) {}
 
     private static final class TestTrace {
@@ -134,6 +152,7 @@ public final class AlbumEntryDeviceTest {
             View back=((ViewGroup)row).getChildAt(0);
             View scope=(View)page.findViewById(R.id.pb_explorer_scope).getParent();
             View layout=(View)page.findViewById(R.id.pb_explorer_grid_mode).getParent();
+            View selection=page.findViewById(R.id.pb_selection_start);
             View scan=page.findViewById(R.id.pb_explorer_refresh);
             View pane=(View)row.getParent().getParent();
             listener=()->{
@@ -143,7 +162,8 @@ public final class AlbumEntryDeviceTest {
                 if(!outline.getRect(shape) || frames.size()>120)return;
                 Rect glass=bounds(pane);
                 glass.bottom=glass.top+shape.height();
-                frames.add(new Drawn(bounds(search),glass,bounds(scope),bounds(layout),scope.getAlpha(),layout.getAlpha(),
+                frames.add(new Drawn(bounds(search),glass,bounds(scope),bounds(layout),bounds(selection),selection.getAlpha(),
+                        scope.getAlpha(),layout.getAlpha(),
                         back.getAlpha(),back.getTranslationX(),scan.getAlpha(),scan.getTranslationY()));
                 if(shape.height()==pane.getHeight() && back.getAlpha()==1)fullWidthDrawn=true;
             };
