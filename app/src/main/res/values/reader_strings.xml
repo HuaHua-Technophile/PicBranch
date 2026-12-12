@@ -12,7 +12,7 @@
     <string name="pb_reader_video_failed">"Can\'t play the video. Check the format, permissions, or connection."</string>
     <string name="pb_reader_video_last_time">"Last position %1$s"</string>
     <string name="pb_reader_video_time_pair">"%1$s / %2$s"</string>
-    <string name="pb_reader_keep_history_hint">"Go back to photos you have already seen. At the start of the history, another photo is picked at random."</string>
+    <string name="pb_reader_keep_history_hint">"Each round is shuffled in advance. Previous returns to the last photo you viewed and stops at the start of the history. Next follows your history before continuing in this round’s order."</string>
     <string name="pb_reader_apply_interval">"Apply interval"</string>
     <string name="pb_reader_interval_error">"Enter a duration from 1 to 300 seconds"</string>
     <string name="pb_reader_apply_separator">"Apply separator"</string>

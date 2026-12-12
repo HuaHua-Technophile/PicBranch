@@ -103,6 +103,9 @@ public final class GalleryActivity extends BranchActivity {
     private RenderOptions renderOptions;
     private ReadingProgress marks;
     private ReaderPlayback playback;
+    private int shuffleWarmIndex=-1;
+    private ImageLoad shuffleWarmLoad;
+    private Target<Drawable> shuffleWarmTarget;
     private String decodeKey,recordedId;
     private String appliedTransition;
     private Boolean keptAwake;
@@ -207,10 +210,12 @@ public final class GalleryActivity extends BranchActivity {
             public int index(){return readerIndex();}
             public int count(){return rows.count;}
             public Entry selected(){return rows.peek(readerIndex());}
+            public Entry at(int position){return rows.peek(position);}
             public boolean viewing(){return viewer && !destroyed;}
-            public int position(String id){return imagePosition(id);}
+            public int position(String id)throws IOException{return restorePosition(id);}
             public boolean ordered(){return ordered;}
             public void jump(int index,int direction){go(index,direction);}
+            public void navigationChanged(){updateReaderSteps();}
             public Catalog.AlbumTarget adjacentAlbum(int direction){
                 return catalog.adjacentSystemAlbum(key,direction,ordered?browseOrder:null,browseDescending);
             }
@@ -303,7 +308,7 @@ public final class GalleryActivity extends BranchActivity {
                 waiting=capture();
                 saveCurrentZoom();
             }
-            playback.selectionStarted();
+            playback.selectionStarted();playback.orderChanged();
             recordedId=null;rows.invalidate(); rows.count=0; state=null;scopeRevision=Long.MIN_VALUE;
             lastOpenLookup=Long.MIN_VALUE;
             tiles.notifyDataSetChanged();pages.notifyDataSetChanged();continuousPages.notifyDataSetChanged();film.refresh();
@@ -320,6 +325,7 @@ public final class GalleryActivity extends BranchActivity {
     }
     @Override protected void onPause() {
         foreground=false;
+        clearShuffleWarm();
         cancelTurn();
         if(seek!=null)seek.interruptDrag();
         if(session!=null)session.deletion.detach();
@@ -331,6 +337,8 @@ public final class GalleryActivity extends BranchActivity {
 
     private void applyPreferences() {
         cancelTurn();
+        playback.updateMode();
+        if(!readerOptions.random())clearShuffleWarm();
         boolean nextList="list".equals(prefs.grid());
         if (nextList!=listMode) {
             Anchor anchor=waiting==null?capture():waiting;
@@ -355,6 +363,7 @@ public final class GalleryActivity extends BranchActivity {
         updateTransition();
         String nextKey=renderOptions.decodeKey();
         if(!nextKey.equals(decodeKey)){
+            clearShuffleWarm();
             decodeKey=nextKey;root.post(()->{
                 if(destroyed)return;
                 tiles.notifyDataSetChanged();film.refresh();
@@ -364,6 +373,7 @@ public final class GalleryActivity extends BranchActivity {
         }
         applyToPages();
         refreshChrome();
+        scheduleVisibleRecord();
     }
 
     private boolean continuous(){return !"pages".equals(flow);}
@@ -891,6 +901,7 @@ public final class GalleryActivity extends BranchActivity {
                 || !h.image.getGlobalVisibleRect(visiblePhoto))return;
         boolean newPhoto=!e.id.equals(recordedId);
         currentId=e.id;playback.selected(e,newPhoto);
+        updateReaderSteps();
         if(resumeSlideshow){resumeSlideshow=false;if(!playback.playing())playback.toggle();}
         if(!e.id.equals(recordedId)||recordedPosition!=index||recordedTotal!=rows.count){
             recordedId=e.id;recordedPosition=index;recordedTotal=rows.count;
@@ -907,12 +918,45 @@ public final class GalleryActivity extends BranchActivity {
         windowColorPhotoId=e.id;
         updateColorModeLabel();
         updateCaption();
+        if(h.fullReady)warmShuffleNext(true);
         // Commit the visible ID to the shuffle history before consuming another draw.
         if(queuedStep!=0){
             int step=queuedStep;
             queuedStep=0;
             move(step);
         }
+    }
+
+    private void warmShuffleNext(boolean settled){
+        if(!foreground || destroyed || !viewer || state==null || waiting!=null || requestedId!=null)return;
+        int index=playback.nextToWarm();
+        if(settled && index!=shuffleWarmIndex)clearShuffleWarm();
+        if(!settled && index!=shuffleWarmIndex)return;
+        shuffleWarmIndex=index;
+        if(index<0)return;
+        Entry entry=rows.get(index);
+        int width=panel.getWidth(),height=panel.getHeight();
+        if(entry==null || width<=0 || height<=0)return;
+        PhotoRequests.Photo photo=new PhotoRequests.Photo(key,entry,state.generation);
+        int[] size=PhotoRequests.displaySize(width,height,Runtime.getRuntime().maxMemory());
+        ImageLoad requested=new ImageLoad(photo,size[0],size[1],decodeKey);
+        if(requested.equals(shuffleWarmLoad))return;
+        clearShuffleWarm();
+        shuffleWarmIndex=index;
+        shuffleWarmLoad=requested;
+        shuffleWarmTarget=PhotoRequests.preloadFull(images,photo,this,size);
+    }
+
+    private void updateReaderSteps(){
+        prior.setEnabled(playback.canStep(-1));
+        next.setEnabled(playback.canStep(1));
+    }
+
+    private void clearShuffleWarm(){
+        if(shuffleWarmTarget!=null)images.clear(shuffleWarmTarget);
+        shuffleWarmTarget=null;
+        shuffleWarmLoad=null;
+        shuffleWarmIndex=-1;
     }
     private void updateCaption() {
         if(caption==null || !viewer || waiting!=null || toolsVisible || !readerOptions.caption() || state==null){
@@ -1073,9 +1117,6 @@ public final class GalleryActivity extends BranchActivity {
             });
         }else applyUpdate(latest,latest.count);
     }
-    private int imagePosition(String id){
-        try{return restorePosition(id);}catch(IOException unavailable){return -1;}
-    }
     private int restorePosition(String id)throws IOException{
         if(Catalog.homeFeed(key))try{return catalog.homePosition(key,browseOrder,browseDescending,id,homeSearch,null);}
         catch(java.io.UncheckedIOException unavailable){throw unavailable.getCause();}
@@ -1104,6 +1145,8 @@ public final class GalleryActivity extends BranchActivity {
         state = latest;
         rows.count = count;
         if (reordered) {
+            clearShuffleWarm();
+            playback.orderChanged();
             rows.invalidate();
             tiles.notifyDataSetChanged(); pages.notifyDataSetChanged(); continuousPages.notifyDataSetChanged(); film.refresh();
         } else if (count > oldCount) {
@@ -1252,8 +1295,7 @@ public final class GalleryActivity extends BranchActivity {
             seek.setMax(Math.max(0,n-1)); seek.setProgress(index);
             pageCount.setText(n == 0 ? "" : text(R.string.pb_reader_page_counter,index+1,n));
         }
-        prior.setEnabled(playback.canStep(-1));
-        next.setEnabled(playback.canStep(1));
+        updateReaderSteps();
         updateCaption();
         updateColorModeLabel();
         scheduleImageFeedback();
@@ -1310,7 +1352,7 @@ public final class GalleryActivity extends BranchActivity {
         if(!settled){imageFeedback.display(index,null,ReaderImageFeedback.State.HIDDEN);return;}
         if(failed && playback.playing())playback.stop();
         boolean hasPicture=photo!=null && photo.image.getDrawable()!=null;
-        if(failed)cancelTurn();
+        if(failed){cancelTurn();playback.photoFailed();}
         else if(hasPicture && pageTurn.active())pageTurn.play();
         imageFeedback.display(index,photo==null?null:photo.id,failed?ReaderImageFeedback.State.FAILED
                 :hasPicture?ReaderImageFeedback.State.HIDDEN:ReaderImageFeedback.State.LOADING);
@@ -1354,6 +1396,7 @@ public final class GalleryActivity extends BranchActivity {
             if (entry != null) currentId = entry.id;
             refreshChrome();
         }
+        if(shuffleWarmIndex>=first && shuffleWarmIndex<first+size)warmShuffleNext(false);
     }
 
     private void showPage(int index) {
@@ -1377,6 +1420,7 @@ public final class GalleryActivity extends BranchActivity {
             abandonRestore(); viewer = false;
             toolsVisible=false;
             playback.stop();
+            clearShuffleWarm();
             getWindow().setColorMode(android.content.pm.ActivityInfo.COLOR_MODE_DEFAULT);
             // A list can display fewer entries than the corresponding grid. Keep the
             // returned photo as anchor until a user scroll selects another area.
@@ -1481,6 +1525,7 @@ public final class GalleryActivity extends BranchActivity {
         if(root!=null)root.removeCallbacks(recordOnFrame);
         if(root!=null)root.removeCallbacks(imageFeedbackOnFrame);
         if(root!=null)root.removeCallbacks(restoreZoomOnFrame);
+        clearShuffleWarm();
         if(playback!=null)playback.close();
         for(AlertDialog dialog:new AlertDialog[]{readerDialog,renderDialog,zoomDialog,menuDialog,deleteDialog})if(dialog!=null)dialog.dismiss();
         if(adjustmentDialog!=null) adjustmentDialog.dismiss();
@@ -1568,7 +1613,7 @@ public final class GalleryActivity extends BranchActivity {
         Object request;
         long failedAt=-1;
         ImageLoad imageLoad;
-        boolean imageFailed;
+        boolean imageFailed,fullReady;
         Entry entry;
         FullHolder(FrameLayout frame,boolean longPage) {
             super(frame);
@@ -1689,6 +1734,7 @@ public final class GalleryActivity extends BranchActivity {
             if(retry)images.clear(h.image);
             h.imageLoad=request;
             h.imageFailed=false;
+            h.fullReady=false;
             scheduleImageFeedback();
             PhotoRequests.full(images, photo, h.image, width, height,
                 new RequestListener<Drawable>() {
@@ -1699,6 +1745,7 @@ public final class GalleryActivity extends BranchActivity {
                     @Override public boolean onResourceReady(Drawable d, Object model, Target<Drawable> target, DataSource src, boolean first) {
                         if(h.imageLoad==request){
                             h.imageFailed=false;
+                            h.fullReady=true;
                             h.image.post(()->{if(!destroyed && h.imageLoad==request){
                                 stylePage(h);scheduleVisibleRecord();
                             }});

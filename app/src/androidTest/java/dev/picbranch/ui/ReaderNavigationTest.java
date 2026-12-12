@@ -257,16 +257,17 @@ public final class ReaderNavigationTest {
         options.put("random",true);
         options.put("randomBack","history");
         String first=index.page(key,0,1).get(0).id;
-        for(String effect:new String[]{"slide","fade","flip"}){
+        String only=InstrumentationRegistry.getArguments().getString("shuffleEffect");
+        String[] effects=only==null?new String[]{"slide","fade","flip"}:new String[]{only};
+        for(String effect:effects){
             options.put("transition",effect);
             try(ActivityScenario<GalleryActivity> screen=open(first)){
                 assertMark(screen,first);
                 waitFor(screen,a->GalleryDeviceTest.readerImage(a)!=null && GalleryDeviceTest.readerImage(a).performClick());
-                // From position zero, "previous" must travel against the numerical order.
-                String drawn=turn(screen,effect,-1);
+                String drawn=turn(screen,effect,1);
                 assertNotEquals(first,drawn);
-                assertEquals(first,turn(screen,effect,1));
-                assertEquals(drawn,turn(screen,effect,-1));
+                assertEquals(first,turn(screen,effect,-1));
+                assertEquals(drawn,turn(screen,effect,1));
 
                 // Seed a verified long jump through the seek control and then follow history.
                 int distant=marks.get(key).position<16?32:0;
@@ -360,25 +361,31 @@ public final class ReaderNavigationTest {
         }
     }
 
-    @Test public void previousAndNextBothDrawAndHistoryCanExtendBackwards(){
+    @Test public void shufflePreviousStopsAtTheFirstDisplayedPhotoAndNextReplaysActualHistory(){
         options.put("random",true);
-        assertEquals("draw",options.text("randomBack","draw"));
-        try(ActivityScenario<GalleryActivity> s=open("A0")){
-            assertMark(s,"A0");java.util.Set<String> visited=new java.util.HashSet<>();visited.add("A0");
-            for(String direction:new String[]{AppLanguage.text(R.string.pb_settings_previous_image),AppLanguage.text(R.string.pb_settings_next_image),AppLanguage.text(R.string.pb_settings_previous_image),AppLanguage.text(R.string.pb_settings_next_image),AppLanguage.text(R.string.pb_settings_previous_image)}){
-                String before=marks.get(key).id;press(s,direction);
-                waitFor(s,a->{ReadingProgress.Mark m=marks.get(key);return m!=null && !before.equals(m.id);});
-                String after=marks.get(key).id;assertTrue("抽到本轮已见图片",visited.add(after));assertMark(s,after);
-            }
-        }
-        options.put("randomBack","history");
-        try(ActivityScenario<GalleryActivity> s=open("A0")){
-            assertMark(s,"A0");press(s,AppLanguage.text(R.string.pb_settings_previous_image));
-            waitFor(s,a->{ReadingProgress.Mark m=marks.get(key);return m!=null&&!m.id.equals("A0");});
-            String earlier=marks.get(key).id;assertMark(s,earlier);
-            press(s,AppLanguage.text(R.string.pb_settings_next_image));assertMark(s,"A0");press(s,AppLanguage.text(R.string.pb_settings_previous_image));assertMark(s,earlier);
+        options.put("randomBack","draw"); // An installation can still have the retired preference.
+        options.put("transition","none");
+        try(ActivityScenario<GalleryActivity> screen=open("A0")){
+            assertMark(screen,"A0");
+            waitFor(screen,a->GalleryDeviceTest.readerImage(a)!=null && GalleryDeviceTest.readerImage(a).performClick());
+            String previous=AppLanguage.text(R.string.pb_settings_previous_image);
+            String next=AppLanguage.text(R.string.pb_settings_next_image);
+            waitFor(screen,a->label(a,previous)!=null && !label(a,previous).isEnabled());
+            press(screen,next);
+            waitFor(screen,a->!marks.get(key).id.equals("A0"));
+            String second=marks.get(key).id;
+            press(screen,next);
+            waitFor(screen,a->!marks.get(key).id.equals(second));
+            String third=marks.get(key).id;
+            assertNotEquals("A0",third);
+            press(screen,previous);assertMark(screen,second);
+            press(screen,previous);assertMark(screen,"A0");
+            waitFor(screen,a->label(a,previous)!=null && !label(a,previous).isEnabled());
+            press(screen,next);assertMark(screen,second);
+            press(screen,next);assertMark(screen,third);
         }
     }
+
     @Test public void folderHistoryLoopAndTimedSequentialSlide(){
         options.put("boundary","folder");
         try(ActivityScenario<GalleryActivity> s=open("A15")){

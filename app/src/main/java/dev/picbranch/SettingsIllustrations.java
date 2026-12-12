@@ -82,13 +82,13 @@ public final class SettingsIllustrations {
         });
     }
 
-    public static Drawable readerShuffle(Context context,boolean history){
+    public static Drawable readerShuffleBack(Context context){
         return DisplayChoiceRow.preview(context,76,21,canvas->{
             Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
             paint.setColor(Appearance.color(context,R.color.pb_soft));
             canvas.drawRoundRect(0,1,76,20,4,4,paint);
             paint.setColor(Appearance.color(context,R.color.pb_text));
-            diagramLabel(canvas,paint,history?"8 ← 5":"? ← 5",38,10,13);
+            diagramLabel(canvas,paint,"8 ← 5",38,10,13);
         });
     }
 

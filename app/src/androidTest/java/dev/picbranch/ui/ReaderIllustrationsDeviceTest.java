@@ -60,6 +60,11 @@ public final class ReaderIllustrationsDeviceTest {
                     widget(root,Switch.class,R.string.pb_settings_shuffle_pages).setChecked(true);
                     assertEquals(View.VISIBLE,shuffle.getVisibility());
                     assertTrue(options.random());
+                    widget(shuffle,TextView.class,R.string.pb_reader_keep_history_hint);
+                    assertNull(find(shuffle,view->view.isClickable()));
+                    widget(root,Switch.class,R.string.pb_settings_shuffle_pages).setChecked(false);
+                    assertEquals(View.GONE,shuffle.getVisibility());
+                    assertFalse(options.random());
 
                     View transition=root.findViewById(R.id.pb_visual_transition_sample);
                     assertEquals(View.VISIBLE,transition.getVisibility());

@@ -177,13 +177,9 @@ public final class ReaderSettings {
             p.put("random",enabled);
             randomBack.setVisibility(enabled?View.VISIBLE:View.GONE);
         }),-1,-2);
-        String[] back={"draw","history"};
-        label(randomBack,text(R.string.pb_visual_shuffle_example,"2 → 8 → 5"),12);
-        InlineChoice.add(randomBack,text(R.string.pb_settings_shuffle_back),
-                new String[]{text(R.string.pb_settings_shuffle_draw_again),text(R.string.pb_settings_shuffle_history)},
-                selected(back,p.text("randomBack","draw")),i->SettingsIllustrations.readerShuffle(host,i==1),i->{
-                    p.put("randomBack",back[i]);changed.run();
-                });
+        TextView example=label(randomBack,text(R.string.pb_visual_shuffle_example,"2 → 8 → 5"),12);
+        example.setCompoundDrawablesRelativeWithIntrinsicBounds(null,null,SettingsIllustrations.readerShuffleBack(host),null);
+        example.setCompoundDrawablePadding(space(8));
         label(randomBack,text(R.string.pb_reader_keep_history_hint),12);
         randomBack.setVisibility(p.random()?View.VISIBLE:View.GONE);
         body.addView(randomBack,-1,-2);

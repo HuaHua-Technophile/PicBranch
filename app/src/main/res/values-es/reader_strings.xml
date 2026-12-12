@@ -12,7 +12,7 @@
     <string name="pb_reader_video_failed">"No se puede reproducir el vídeo. Comprueba el formato, los permisos o la conexión."</string>
     <string name="pb_reader_video_last_time">"Última posición: %1$s"</string>
     <string name="pb_reader_video_time_pair">"%1$s / %2$s"</string>
-    <string name="pb_reader_keep_history_hint">"Puedes volver a las fotos que ya viste. Al llegar al inicio del historial, se elige otra foto al azar."</string>
+    <string name="pb_reader_keep_history_hint">"El orden aleatorio se prepara al principio de cada ronda. Al retroceder, vuelves a la última foto que viste y te detienes al inicio del historial. Al avanzar, recorres primero el historial y luego sigues el orden de la ronda."</string>
     <string name="pb_reader_apply_interval">"Aplicar intervalo"</string>
     <string name="pb_reader_interval_error">"Introduce un intervalo entre 1 y 300 segundos."</string>
     <string name="pb_reader_apply_separator">"Aplicar separador"</string>

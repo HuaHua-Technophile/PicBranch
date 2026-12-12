@@ -184,7 +184,6 @@ final class SettingsSearchState {
             case "slide" -> text(R.string.pb_settings_transition_slide);
             default -> text(R.string.pb_settings_no_transition);
         });
-        if(title==R.string.pb_settings_shuffle_back)return value("history".equals(reader.text("randomBack","draw"))?text(R.string.pb_settings_shuffle_history):text(R.string.pb_settings_shuffle_draw_again));
         if(title==R.string.pb_settings_single_tap_regions)return value(ReaderTapLayout.of(reader.single()).label());
         if(title==R.string.pb_settings_double_tap)return value(ReaderTapLayout.of(reader.twice()).label());
         if(title==R.string.pb_settings_seconds_per_picture)return value(text(R.string.pb_settings_seconds_value,reader.seconds()));

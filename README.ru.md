@@ -53,7 +53,7 @@
 
 <p align="center">Пользовательские альбомы · Просмотр · Настройки</p>
 
-Снимки с Redmi K80 Pro со светлой темой. Нажмите на снимок, чтобы открыть оригинал (1440 × 3200). [Структура и источники фотографий демонстрационного альбома](docs/demo-album.md) · [Снимок списка папок с подробностями](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer-details.webp?v=2.22.1) · [Снимок вложенного пути](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/deep-path.webp?v=2.22.1) · [Режимы истории просмотра](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/history-groups.webp?v=2.22.1) · [Режим и сила контраста текста](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/text-effects.webp?v=2.22.1) · [Демонстрация хода удаления (изолированное тестовое приложение)](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/delete-progress.webp?v=2.22.1) · [Просмотр с открытой панелью инструментов](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-tools.webp?v=2.23.0) · [Настройка сохранения экрана включённым](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-settings.webp?v=2.23.0) · [Снимок пустой папки](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/empty-album.webp?v=2.22.1) · [Снимок воспроизведения видео](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/video-shadow.webp?v=2.23.0) · [Случайный переход (тестовый альбом)](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-shuffle.webp?v=2.22.3) · [Предпросмотр видеоэлемента](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/video-example.webp?v=2.23.0)
+Снимки с Redmi K80 Pro со светлой темой. Нажмите на снимок, чтобы открыть оригинал (1440 × 3200). [Структура и источники фотографий демонстрационного альбома](docs/demo-album.md) · [Снимок списка папок с подробностями](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer-details.webp?v=2.22.1) · [Снимок вложенного пути](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/deep-path.webp?v=2.22.1) · [Режимы истории просмотра](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/history-groups.webp?v=2.22.1) · [Режим и сила контраста текста](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/text-effects.webp?v=2.22.1) · [Демонстрация хода удаления (изолированное тестовое приложение)](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/delete-progress.webp?v=2.22.1) · [Просмотр с открытой панелью инструментов](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-tools.webp?v=2.23.0) · [Настройка сохранения экрана включённым](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-settings.webp?v=2.23.0) · [Снимок пустой папки](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/empty-album.webp?v=2.22.1) · [Снимок воспроизведения видео](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/video-shadow.webp?v=2.23.0) · [Случайный переход (тестовый альбом)](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-shuffle.webp?v=2.22.3) · [Предпросмотр видеоэлемента](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/video-example.webp?v=2.23.0) · [История случайного порядка](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/shuffle-history.webp?v=2.23.1)
 
 [Тема и акцентные цвета](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/appearance-choices.webp?v=2.22.1) · [Интерфейс и производительность](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/interface-choices.webp?v=2.23.0) · [Выбор языка](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/language.webp?v=2.22.1)
 
@@ -99,10 +99,10 @@
 Требуется Android 8.0 или новее. Скачайте APK и соответствующий файл `.sha256`, сравните контрольную сумму SHA‑256 и установите приложение. Стабильная версия 2.22.4 (код версии 61) обновляется поверх установленной, а у тестовой версии отдельные настройки и история просмотра. При удалении фотографии из PicBranch удаляется исходный файл в месте хранения.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.23.0.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.23.1.apk
 ```
 
-[Открыть стабильную версию 2.23.0](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Что нового в 2.23.0](docs/release-2.23.0.md)
+[Открыть стабильную версию 2.23.1](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Что нового в 2.23.1](docs/release-2.23.1.md)
 
 ## 🧪 Тестовая версия и материалы проекта
 
@@ -127,7 +127,7 @@ Get-FileHash -Algorithm SHA256 .\PicBranch-2.23.0.apk
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-Скрипт для Windows сохраняет отладочный APK в `dist/PicBranch-2.23.0-debug.apk`.
+Скрипт для Windows сохраняет отладочный APK в `dist/PicBranch-2.23.1-debug.apk`.
 
 [Архитектура (на китайском)](docs/architecture.md) · [Проверка сборки (на китайском)](docs/verification.md) · [CI для Android](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 
