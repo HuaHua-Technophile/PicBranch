@@ -2,8 +2,6 @@
 
 ## 简体中文
 
-- 修复阅读页随机切换时闪过其他图片的问题。滑动、淡化和翻转只作用于当前图与目标图，随机历史回看也使用所选动效。
-
 - 首页和资源管理器的「多选」移至搜索左侧，与其他操作同排。手机竖屏窗口宽 384 dp 时，标准间距下顶栏左右各留 8 dp。资源管理器的路径与数量共用下方一行。搜索时仍能进入多选。
 - 修复看图返回后切换列表逐行跳回顶部的问题。阅读器优先保留页码，长翻页文字可以换行，空间不足时改用带完整无障碍名称的箭头。取消拖动阅读或视频进度条时保留当前页或播放位置。
 - 撤销目录授权后，隐藏该目录的缩略图、封面、进度和历史。重新授权同一目录可恢复记录。授权有效、仅网络中断时仍可查看已有预览。
@@ -15,8 +13,6 @@
 稳定版 `PicBranch-2.22.1.apk` 需要 Android 8.0 或更高版本，版本码为 58。请使用对应渠道的安装包覆盖升级，稳定版与滚动测试版的画册和目录授权彼此独立。[稳定版](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [滚动测试版](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev)
 
 ## English
-
-- Fixed unrelated images flashing during shuffled reading. Slide, fade, and flip transition directly between the current and target images, including when moving through shuffle history.
 
 - Select multiple now sits immediately to the left of Search on the home and file browser toolbars. On a 384 dp wide phone in portrait with standard spacing, each side margin is 8 dp. The path and item count share the next row. Multi-select is also available while searching.
 - Fixed the list drifting to the top after returning from a photo and switching layouts. The reader reserves space for the page counter. Long navigation labels wrap or use arrows with full accessibility labels. Cancelling a page or video scrub preserves the current page or playback position.

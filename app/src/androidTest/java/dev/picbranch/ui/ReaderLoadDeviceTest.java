@@ -109,6 +109,53 @@ public final class ReaderLoadDeviceTest {
         }
     }
 
+    @Test public void shuffleKeepsTheOutgoingPhotoWhileTheTargetIsLoadingAndCanRetry()throws Exception{
+        DeviceUi.foreground();
+        ReaderOptions reader=new ReaderOptions(context);
+        reader.put("random",true);
+        reader.put("flow","pages");
+        reader.put("transition","slide");
+        byte[] first=UiImageFixture.png(0xff418267,240,200);
+        byte[] second=UiImageFixture.png(0xff834267,240,200);
+        CountDownLatch unblock=new CountDownLatch(1);
+        AtomicBoolean recovered=new AtomicBoolean();
+        UiImageFixture.install(context,key,id->{
+            if(id.equals("photo-1"))return new ByteArrayInputStream(first);
+            if(recovered.get())return new ByteArrayInputStream(second);
+            try{unblock.await(8,TimeUnit.SECONDS);}
+            catch(InterruptedException stop){Thread.currentThread().interrupt();}
+            throw new IOException("offline test fixture");
+        });
+        try(Index index=new Index(context)){
+            seed(index,2,first.length);
+            try(ActivityScenario<GalleryActivity> screen=ActivityScenario.launch(intent())){
+                GalleryDeviceTest.waitFor(screen,a->loaded(a,"样片 1.png") && a.hasWindowFocus());
+                screen.onActivity(a->assertTrue(GalleryDeviceTest.readerImage(a).performClick()));
+                GalleryDeviceTest.waitFor(screen,a->{
+                    View next=control(a,AppLanguage.text(R.string.pb_settings_next_image));
+                    return next!=null && next.isEnabled();
+                });
+                screen.onActivity(a->assertTrue(control(a,AppLanguage.text(R.string.pb_settings_next_image)).performClick()));
+                GalleryDeviceTest.waitFor(screen,a->control(a,AppLanguage.text(R.string.pb_reader_photo_loading))!=null);
+                screen.onActivity(a->{
+                    assertTrue(loaded(a,"样片 1.png"));
+                    assertEquals("photo-1",new ReadingProgress(context).get(key).id);
+                });
+                unblock.countDown();
+                GalleryDeviceTest.waitFor(screen,a->control(a,AppLanguage.text(R.string.pb_reader_retry_photo))!=null);
+                screen.onActivity(a->{
+                    assertFalse(loaded(a,"样片 1.png"));
+                    recovered.set(true);
+                    assertTrue(control(a,AppLanguage.text(R.string.pb_reader_retry_photo)).performClick());
+                });
+                GalleryDeviceTest.waitFor(screen,a->{
+                    ReadingProgress.Mark mark=new ReadingProgress(context).get(key);
+                    return loaded(a,"样片 2.png") && mark!=null && "photo-2".equals(mark.id);
+                });
+            }finally{unblock.countDown();clear(index,2);}
+        }
+    }
+
     @Test public void deletionMenuCannotOperateOnAnImageSelectedAfterOpening()throws Exception{
         DeviceUi.foreground();
         byte[] data=UiImageFixture.png(0xff38617e,200,240);

@@ -53,7 +53,7 @@ Ajoutez Earth Atlas avec le bouton + des Albums personnalisés, puis triez par n
 
 <p align="center">Albums personnalisés · Visionneuse · Paramètres</p>
 
-Captures sur un Redmi K80 Pro en thème clair. Ouvrez une capture pour la voir à sa résolution d’origine (1440 × 3200). [Dossiers et crédits de l’album de démonstration](docs/demo-album.md) · [Capture des dossiers en mode Détails](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/explorer-details.webp?v=2.22.1) · [Capture d’un chemin imbriqué](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/deep-path.webp?v=2.22.1) · [Vues de l’historique](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/history-groups.webp?v=2.22.1) · [Options de contraste du texte](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/text-effects.webp?v=2.22.1) · [Démo de la progression de la suppression (appli de test isolée)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/delete-progress.webp?v=2.22.1) · [Visionneuse avec les outils affichés](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-tools.webp?v=2.22.2) · [Réglage pour garder l’écran allumé](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-settings.webp?v=2.22.1) · [Capture d’un dossier vide](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/empty-album.webp?v=2.22.1) · [Capture de la lecture vidéo](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/video-shadow.webp?v=2.22.1)
+Captures sur un Redmi K80 Pro en thème clair. Ouvrez une capture pour la voir à sa résolution d’origine (1440 × 3200). [Dossiers et crédits de l’album de démonstration](docs/demo-album.md) · [Capture des dossiers en mode Détails](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/explorer-details.webp?v=2.22.1) · [Capture d’un chemin imbriqué](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/deep-path.webp?v=2.22.1) · [Vues de l’historique](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/history-groups.webp?v=2.22.1) · [Options de contraste du texte](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/text-effects.webp?v=2.22.1) · [Démo de la progression de la suppression (appli de test isolée)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/delete-progress.webp?v=2.22.1) · [Visionneuse avec les outils affichés](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-tools.webp?v=2.22.2) · [Réglage pour garder l’écran allumé](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-settings.webp?v=2.22.1) · [Capture d’un dossier vide](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/empty-album.webp?v=2.22.1) · [Capture de la lecture vidéo](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/video-shadow.webp?v=2.22.1) · [Transition aléatoire (album de test)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-shuffle.webp?v=2.22.3)
 
 [Thème et couleurs d’accentuation](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/appearance-choices.webp?v=2.22.1) · [Interface et performances](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/interface-choices.webp?v=2.22.1) · [Choix de langue](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/language.webp?v=2.22.1)
 
@@ -97,10 +97,10 @@ Les réglages d’image affichent côte à côte la photo d’origine et l’eff
 Android 8.0 ou version ultérieure. Téléchargez l’APK et son fichier `.sha256`, comparez la somme de contrôle SHA‑256, puis installez l’application. La version stable 2.22.1 (code de version 58) se met à jour sur l’installation existante. La version de test conserve ses propres paramètres et son propre historique. La suppression d’une photo dans PicBranch efface le fichier d’origine à l’emplacement où il est stocké.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.22.2.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.22.3.apk
 ```
 
-[Voir la version stable 2.22.2](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.22.1) · [Notes de la version 2.22.2](docs/release-2.22.2.md)
+[Voir la version stable 2.22.3](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/v2.22.1) · [Notes de la version 2.22.3](docs/release-2.22.3.md)
 
 ## 🧪 Versions et vérifications du projet
 

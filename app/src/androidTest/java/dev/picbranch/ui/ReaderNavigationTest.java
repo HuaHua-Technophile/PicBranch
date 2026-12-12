@@ -253,6 +253,113 @@ public final class ReaderNavigationTest {
         }
     }
 
+    @Test public void shuffleTransitionsVisitOnlyTheTwoEndpoints(){
+        options.put("random",true);
+        options.put("randomBack","history");
+        String first=index.page(key,0,1).get(0).id;
+        for(String effect:new String[]{"slide","fade","flip"}){
+            options.put("transition",effect);
+            try(ActivityScenario<GalleryActivity> screen=open(first)){
+                assertMark(screen,first);
+                waitFor(screen,a->GalleryDeviceTest.readerImage(a)!=null && GalleryDeviceTest.readerImage(a).performClick());
+                // From position zero, "previous" must travel against the numerical order.
+                String drawn=turn(screen,effect,-1);
+                assertNotEquals(first,drawn);
+                assertEquals(first,turn(screen,effect,1));
+                assertEquals(drawn,turn(screen,effect,-1));
+
+                // Seed a verified long jump through the seek control and then follow history.
+                int distant=marks.get(key).position<16?32:0;
+                String last=index.page(key,distant,1).get(0).id;
+                screen.onActivity(a->{
+                    View seek=label(a,AppLanguage.text(R.string.pb_reader_photo_progress));
+                    var args=new android.os.Bundle();
+                    args.putFloat(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE,distant);
+                    assertTrue(seek.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo
+                            .AccessibilityAction.ACTION_SET_PROGRESS.getId(),args));
+                });
+                assertMark(screen,last);
+                assertEquals(drawn,turn(screen,effect,-1));
+                assertEquals(last,turn(screen,effect,1));
+            }
+        }
+    }
+
+    private String turn(ActivityScenario<GalleryActivity> screen,String effect,int direction){
+        ReadingProgress.Mark before=marks.get(key);
+        String outgoingName=index.page(key,before.position,1).get(0).name;
+        java.util.Set<Integer> visible=new java.util.LinkedHashSet<>();
+        boolean[] animated={false};
+        android.view.ViewTreeObserver.OnPreDrawListener[] probe={null};
+        screen.onActivity(a->{
+            ViewPager2 pager=GalleryDeviceTest.pager(a);
+            RecyclerView list=(RecyclerView)pager.getChildAt(0);
+            ViewGroup viewport=(ViewGroup)pager.getParent();
+            View outgoing=viewport.getChildCount()>1?viewport.getChildAt(1):pager;
+            probe[0]=()->{
+                if(outgoing.isShown() && outgoing instanceof ViewGroup frame && frame.getChildCount()==1
+                        && frame.getChildAt(0) instanceof ZoomImage image && image.getDrawable()!=null){
+                    if(outgoingName.equals(image.getContentDescription()))visible.add(before.position);
+                }
+                for(int i=0;i<list.getChildCount();i++){
+                    View page=list.getChildAt(i);
+                    if(page.getAlpha()>0 && page.getGlobalVisibleRect(new android.graphics.Rect()))
+                        visible.add(list.getChildAdapterPosition(page));
+                }
+                float x=pager.getTranslationX()*direction;
+                animated[0]|=switch(effect){
+                    case "fade" -> outgoing.getAlpha()>0 && outgoing.getAlpha()<1;
+                    case "flip" -> x>0 && x<pager.getWidth() && pager.getRotationY()*direction<0;
+                    default -> x>0 && x<pager.getWidth();
+                };
+                return true;
+            };
+            pager.getViewTreeObserver().addOnPreDrawListener(probe[0]);
+            View button=label(a,AppLanguage.text(direction<0?R.string.pb_settings_previous_image:R.string.pb_settings_next_image));
+            assertTrue(button.isEnabled() && button.performClick());
+        });
+        waitFor(screen,a->!before.id.equals(marks.get(key).id));
+        ReadingProgress.Mark after=marks.get(key);
+        assertMark(screen,after.id);
+        screen.onActivity(a->{
+            ViewPager2 pager=GalleryDeviceTest.pager(a);
+            pager.getViewTreeObserver().removeOnPreDrawListener(probe[0]);
+            assertEquals(0f,pager.getTranslationX(),0f);
+            assertEquals(0f,pager.getRotationY(),0f);
+            assertEquals(1f,pager.getAlpha(),0f);
+        });
+        String trace=effect+" "+before.position+" -> "+after.position+" visible="+visible;
+        android.util.Log.i("ReaderTransitionTest",trace);
+        for(int position:visible)assertTrue(trace,position==before.position || position==after.position);
+        assertTrue("Both endpoints should be visible: "+trace,visible.contains(before.position)&&visible.contains(after.position));
+        assertTrue("Missing or reversed transition: "+trace,animated[0]);
+        return after.id;
+    }
+
+
+    @Test public void aSecondTurnDuringAnimationUsesTheNewlySettledHistory(){
+        options.put("random",true);
+        options.put("randomBack","history");
+        options.put("transition","fade");
+        String first=index.page(key,0,1).get(0).id;
+        try(ActivityScenario<GalleryActivity> screen=open(first)){
+            assertMark(screen,first);
+            waitFor(screen,a->GalleryDeviceTest.readerImage(a)!=null && GalleryDeviceTest.readerImage(a).performClick());
+            screen.onActivity(a->{
+                View next=label(a,AppLanguage.text(R.string.pb_settings_next_image));
+                View previous=label(a,AppLanguage.text(R.string.pb_settings_previous_image));
+                assertTrue(next.performClick());
+                assertTrue(previous.performClick());
+            });
+            waitFor(screen,a->marks.get(key).id.equals(first)
+                    && GalleryDeviceTest.pager(a).getCurrentItem()==0
+                    && !((ReaderPageTransition)GalleryDeviceTest.pager(a).getParent()).active());
+            String drawn=turn(screen,"fade",1);
+            assertNotEquals(first,drawn);
+            assertEquals(first,turn(screen,"fade",-1));
+        }
+    }
+
     @Test public void previousAndNextBothDrawAndHistoryCanExtendBackwards(){
         options.put("random",true);
         assertEquals("draw",options.text("randomBack","draw"));

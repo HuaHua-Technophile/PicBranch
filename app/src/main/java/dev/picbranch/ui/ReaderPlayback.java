@@ -17,7 +17,7 @@ import java.util.concurrent.Executor;
 /** One navigation path for taps, swipes, controls and slideshow ticks. */
 final class ReaderPlayback {
     interface Host {
-        int index(); int count(); Entry selected(); boolean viewing(); void jump(int index,boolean smooth);
+        int index(); int count(); Entry selected(); boolean viewing(); void jump(int index,int direction);
         int position(String id); boolean ordered();
         void playbackUi(boolean running,int progress);
         Catalog.AlbumTarget adjacentAlbum(int direction);
@@ -93,12 +93,13 @@ final class ReaderPlayback {
             main.postDelayed(this,Math.min(left,options.flag("slideProgress",true)?100:left));
         }
     };
-    void direct(int index,boolean smooth){direct(index,smooth,false);}
-    private void direct(int index,boolean smooth,boolean prepend){
+    // A direct selection has no turn direction. A random destination can lie on either side.
+    void direct(int index){direct(index,0,false);}
+    private void direct(int index,int direction,boolean prepend){
         if(index<0 || index>=host.count() || !host.viewing())return;
         selectionStarted();
         prependAt=prepend?index:-1;
-        host.jump(index,smooth);
+        host.jump(index,direction);
     }
     void step(int direction,boolean automatic){
         if(!host.viewing() || host.count()==0)return;
@@ -120,7 +121,7 @@ final class ReaderPlayback {
                     main.post(()->{
                         if(!finishLookup(request,index,selected.id))return;
                         if(found>=0 && found<host.count()){
-                            deck.history(direction);direct(found,false);
+                            deck.history(direction);direct(found,direction,false);
                         }
                         else {
                             deck.reset(host.count(),index,selected.id);
@@ -135,7 +136,7 @@ final class ReaderPlayback {
             boolean loop=!automatic || options.flag("slideLoop",false);
             int next=deck.draw(count,index,loop);
             if(next>=0){
-                direct(next,true,historical && direction<0);return;
+                direct(next,direction,historical && direction<0);return;
             }
             if(automatic){stop();return;}
             hint(text(R.string.pb_reader_no_other_photos));
@@ -164,7 +165,7 @@ final class ReaderPlayback {
                 Catalog.AlbumTarget album=neighboring;
                 main.post(()->{
                     if(!finishLookup(request,index,selected.id))return;
-                    if(folderTarget>=0 && folderTarget<host.count())direct(folderTarget,true);
+                    if(folderTarget>=0 && folderTarget<host.count())direct(folderTarget,direction,false);
                     else if(album!=null){stop();host.openAlbum(album);}
                     else {
                         boolean albumSource=key.startsWith("media.");
@@ -177,15 +178,15 @@ final class ReaderPlayback {
                 });
             });return;
         }
-        if(target>=0 && target<count) {direct(target,true);return;}
+        if(target>=0 && target<count) {direct(target,direction,false);return;}
         int wrap=direction>0?0:count-1;
         if(automatic){
-            if(options.flag("slideLoop",false) && count>1)direct(wrap,false);else stop();
+            if(options.flag("slideLoop",false) && count>1)direct(wrap);else stop();
             return;
         }
         switch(options.boundary()){
-            case "wrap": if(count>1){direct(wrap,false);return;}break;
-            case "ask": if(count>1)ask(()->direct(wrap,false));break;
+            case "wrap": if(count>1){direct(wrap);return;}break;
+            case "ask": if(count>1)ask(()->direct(wrap));break;
             default: break;
         }
         schedule();

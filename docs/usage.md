@@ -75,6 +75,8 @@ python -B design/reader/export.py
 
 ## 工程记录
 
+- [2.22.3 中英双语更新日志](release-2.22.3.md)
+- [2.22.2 中英双语更新日志](release-2.22.2.md)
 - [2.22.1 中英双语更新日志](release-2.22.1.md)
 - [2.20.1 中英双语更新日志](release-2.20.1.md)
 - [2.18 中英双语更新日志](release-2.18.md)

@@ -59,13 +59,13 @@ public final class ReaderPlaybackLifecycleTest {
                     reader.foreground(true);
                     reader.focus(true);
                     reader.selected(host.selected(),true);
-                    reader.direct(1,false);
+                    reader.direct(1);
                     reader.selected(host.selected(),true);
                     reader.step(-1,false);
                     assertEquals("历史读取尚未返回",1,pending.size());
-                    reader.direct(2,false);
+                    reader.direct(2);
                     reader.selected(host.selected(),true);
-                    reader.direct(1,false);
+                    reader.direct(1);
                     reader.selected(host.selected(),true);
                 });
                 pending.remove().run();
@@ -99,7 +99,7 @@ public final class ReaderPlaybackLifecycleTest {
                 SystemClock.sleep(1100);
                 screen.onActivity(a->{
                     assertEquals("手动选择期间不得自动换页",0,host.jumps);
-                    playback[0].direct(1,false);
+                    playback[0].direct(1);
                 });
                 SystemClock.sleep(1100);
                 long[] settled={0};
@@ -203,7 +203,7 @@ public final class ReaderPlaybackLifecycleTest {
         @Override public int count(){return entries.size();}
         @Override public Entry selected(){return entries.get(index);}
         @Override public boolean viewing(){return true;}
-        @Override public void jump(int target,boolean smooth){
+        @Override public void jump(int target,int direction){
             index=target;
             lastJump=SystemClock.uptimeMillis();
             if(++jumps==2)secondJump.countDown();

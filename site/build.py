@@ -30,7 +30,7 @@ INTERFACE_SCREENS = ("library", "reader", "settings")
 SCREENS = TRAVERSAL_SCREENS + INTERFACE_SCREENS
 SUPPLEMENTAL_SCREENS = ("explorer-details", "deep-path", "history-groups", "text-effects", "delete-progress",
                         "appearance-choices", "interface-choices", "language", "home-traversal", "system-traversal",
-                        "home-settings", "sort-choices", "home-selection", "explorer-selection", "reader-tools", "reader-settings", "empty-album", "video-shadow")
+                        "home-settings", "sort-choices", "home-selection", "explorer-selection", "reader-tools", "reader-settings", "reader-shuffle", "empty-album", "video-shadow")
 COVER = "media/cover.jpg"
 COVER_WIDTH = 1084
 COVER_HEIGHT = 887
@@ -120,6 +120,7 @@ def render_page(template, locale, copy, version, style_revision, directory_art, 
         "sort_choices_src": base + images["sort-choices"],
         "reader_tools_src": base + images["reader-tools"],
         "reader_settings_src": base + images["reader-settings"],
+        "reader_shuffle_src": base + images["reader-shuffle"],
         "empty_album_src": base + images["empty-album"],
         "video_shadow_src": base + images["video-shadow"],
         "structured_data": json.dumps({

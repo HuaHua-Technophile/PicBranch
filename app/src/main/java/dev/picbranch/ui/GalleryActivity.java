@@ -87,6 +87,8 @@ public final class GalleryActivity extends BranchActivity {
     private GridLayoutManager layout;
     private RecyclerView grid;
     private ViewPager2 pager;
+    private ReaderPageTransition pageTurn;
+    private int queuedStep;
     private GridAdapter tiles;
     private ViewerAdapter pages;
     private ViewerAdapter continuousPages;
@@ -205,7 +207,7 @@ public final class GalleryActivity extends BranchActivity {
             public boolean viewing(){return viewer && !destroyed;}
             public int position(String id){return imagePosition(id);}
             public boolean ordered(){return ordered;}
-            public void jump(int index,boolean smooth){go(index,smooth);}
+            public void jump(int index,int direction){go(index,direction);}
             public Catalog.AlbumTarget adjacentAlbum(int direction){
                 return catalog.adjacentSystemAlbum(key,direction,ordered?browseOrder:null,browseDescending);
             }
@@ -315,6 +317,7 @@ public final class GalleryActivity extends BranchActivity {
     }
     @Override protected void onPause() {
         foreground=false;
+        cancelTurn();
         if(seek!=null)seek.interruptDrag();
         if(session!=null)session.deletion.detach();
         if(playback!=null)playback.foreground(false);
@@ -324,6 +327,7 @@ public final class GalleryActivity extends BranchActivity {
     @Override public void onWindowFocusChanged(boolean focus) {super.onWindowFocusChanged(focus);if(playback!=null)playback.focus(focus);}
 
     private void applyPreferences() {
+        cancelTurn();
         boolean nextList="list".equals(prefs.grid());
         if (nextList!=listMode) {
             Anchor anchor=waiting==null?capture():waiting;
@@ -343,7 +347,7 @@ public final class GalleryActivity extends BranchActivity {
         if(!nextFlow.equals(flow)){
             int index=readerIndex();saveCurrentZoom();flow=nextFlow;streamOffset=0;
             ((LinearLayoutManager)stream.getLayoutManager()).setOrientation(flow.equals("horizontal")?RecyclerView.HORIZONTAL:RecyclerView.VERTICAL);
-            setReaderPosition(index,false,0);
+            setReaderPosition(index,0,0);
         }
         updateTransition();
         String nextKey=renderOptions.decodeKey();
@@ -362,7 +366,8 @@ public final class GalleryActivity extends BranchActivity {
     private boolean continuous(){return !"pages".equals(flow);}
     private int readerIndex(){return continuous()?streamIndex:pager.getAdapter()==null?detachedIndex:pager.getCurrentItem();}
     private RecyclerView readerList(){return continuous()?stream:(RecyclerView)pager.getChildAt(0);}
-    private void setReaderPosition(int index,boolean smooth,int offset) {
+    private void setReaderPosition(int index,int direction,int offset) {
+        cancelTurn();
         if(rows.count==0)return;
         index=Math.max(0,Math.min(rows.count-1,index));
         if(continuous()){
@@ -370,7 +375,18 @@ public final class GalleryActivity extends BranchActivity {
             ((LinearLayoutManager)stream.getLayoutManager()).scrollToPositionWithOffset(index,offset);
         } else {
             detachedIndex=index;
-            if(pager.getAdapter()!=null)pager.setCurrentItem(index,smooth && !readerOptions.transition().equals("none"));
+            if(pager.getAdapter()==null)return;
+            String effect=readerOptions.transition();
+            boolean animate=direction!=0 && index!=pager.getCurrentItem() && !"none".equals(effect);
+            // Only an ordinary neighbouring step can use ViewPager2's physical scroll.
+            boolean nativeStep=animate && !readerOptions.random() && index==pager.getCurrentItem()+direction;
+            if(animate && !nativeStep && pager.isShown() && pager.getWidth()>0
+                    && pager.getScrollState()==ViewPager2.SCROLL_STATE_IDLE){
+                FullHolder previous=currentHolder();
+                if(previous!=null && previous.image.getDrawable()!=null)
+                    pageTurn.begin(previous,previous.image,direction,effect);
+            }
+            pager.setCurrentItem(index,nativeStep);
         }
     }
     private void mountReader(boolean displayPage) {
@@ -384,16 +400,17 @@ public final class GalleryActivity extends BranchActivity {
         attachingReader=true;
         try {
             if(!paged && pager.getAdapter()!=null){
+                cancelTurn();
                 detachedIndex=pager.getCurrentItem();pager.setAdapter(null);inner.getRecycledViewPool().clear();
             }
             if(!longForm && stream.getAdapter()!=null){
                 stream.setAdapter(null);stream.getRecycledViewPool().clear();
             }
             if(paged && pager.getAdapter()==null){
-                int selected=detachedIndex;pager.setAdapter(pages);setReaderPosition(selected,false,0);
+                int selected=detachedIndex;pager.setAdapter(pages);setReaderPosition(selected,0,0);
             }
             if(longForm && stream.getAdapter()==null){
-                stream.setAdapter(continuousPages);setReaderPosition(streamIndex,false,streamOffset);
+                stream.setAdapter(continuousPages);setReaderPosition(streamIndex,0,streamOffset);
             }
         } finally {attachingReader=false;}
     }
@@ -568,7 +585,12 @@ public final class GalleryActivity extends BranchActivity {
                 if(!continuous() && pixels==0 && position==pager.getCurrentItem())scheduleVisibleRecord();
             }
         });
-        panel.addView(pager);
+        pageTurn=new ReaderPageTransition(pager,ink(R.color.pb_viewer),images,()->{
+            recordVisible();
+            scheduleVisibleRecord();
+            scheduleImageFeedback();
+        });
+        panel.addView(pageTurn);
         stream=new RecyclerView(this);
         stream.setContentDescription(text(R.string.pb_reader_continuous_a11y));
         stream.setBackgroundColor(ink(R.color.pb_viewer));
@@ -626,13 +648,13 @@ public final class GalleryActivity extends BranchActivity {
         navigation.setOrientation(LinearLayout.VERTICAL);
         navigation.setClickable(true);
         film=new ReaderFilmstrip(this,rows,images,
-                entry->new PhotoRequests.Photo(key,entry,state.generation),index->playback.direct(index,false));
+                entry->new PhotoRequests.Photo(key,entry,state.generation),playback::direct);
         navigation.addView(film,-1,dp(63));
         seek=new PlaybackSeekBar(this);
         seek.setContentDescription(text(R.string.pb_reader_photo_progress));
-        seek.bind(()->{playback.selectionStarted();scheduleImageFeedback();},
+        seek.bind(()->{cancelTurn();playback.selectionStarted();scheduleImageFeedback();},
                 value->pageCount.setText(text(R.string.pb_reader_page_counter,value+1,rows.count)),
-                value->playback.direct(value,false),this::refreshChrome);
+                playback::direct,this::refreshChrome);
         navigation.addView(seek,-1,dp(48));
         prior = button(text(R.string.pb_settings_previous_image), () -> move(-1));
         next = button(text(R.string.pb_settings_next_image), () -> move(1));
@@ -690,13 +712,22 @@ public final class GalleryActivity extends BranchActivity {
     private void abandonRestore() {
         locator.cancelRestore();waiting=null;returnedPhoto=null;restoring=false;restoreLookupFailed=false;
     }
+    private void cancelTurn(){
+        queuedStep=0;
+        if(pageTurn!=null && pageTurn.active()){
+            pageTurn.finish();
+            scheduleVisibleRecord();
+            scheduleImageFeedback();
+        }
+    }
     private void move(int step) {
+        if(pageTurn.active()){queuedStep=step;return;}
         playback.step(step,false);
     }
-    private void go(int index, boolean smooth) {
+    private void go(int index,int direction) {
         if (index<0 || index>=rows.count) return;
         abandonRestore();moving=true;
-        try {setReaderPosition(index,smooth,0);} finally {moving=false;}
+        try {setReaderPosition(index,direction,0);} finally {moving=false;}
         refreshChrome();
     }
 
@@ -808,7 +839,7 @@ public final class GalleryActivity extends BranchActivity {
     }
 
     private void recordVisible() {
-        if(!foreground || destroyed || !viewer || moving || seek.dragging() || requestedId!=null || waiting!=null || rows.count==0)return;
+        if(!foreground || destroyed || !viewer || moving || pageTurn.active() || seek.dragging() || requestedId!=null || waiting!=null || rows.count==0)return;
         int index=readerIndex();Entry e=rows.peek(index);
         RecyclerView list=readerList();
         // The pager can report a snapped page before its internal RecyclerView dispatches idle.
@@ -835,12 +866,19 @@ public final class GalleryActivity extends BranchActivity {
         int color=h.image.recommendedWindowMode();
         if(getWindow().getColorMode()!=color)getWindow().setColorMode(color);
         updateCaption();
+        // Commit the visible ID to the shuffle history before consuming another draw.
+        if(queuedStep!=0){
+            int step=queuedStep;
+            queuedStep=0;
+            move(step);
+        }
     }
     private void updateCaption() {
         if(caption==null || !viewer || waiting!=null || toolsVisible || !readerOptions.caption() || state==null){
             if(caption!=null)caption.setVisibility(View.GONE);
             return;
         }
+        if(pageTurn.active())return;
         int index=readerIndex();Entry e=rows.peek(index);
         if(e==null){caption.setVisibility(View.GONE);return;}
         String format=readerOptions.template();
@@ -864,7 +902,7 @@ public final class GalleryActivity extends BranchActivity {
             e.name,e.id.equals(captionId)?captionPath:null,index+1,rows.count,w,height,e.size));
     }
     private Entry stableSelection(){
-        if(!viewer || waiting!=null || requestedId!=null || moving)return null;
+        if(!viewer || waiting!=null || requestedId!=null || moving || pageTurn.active())return null;
         int scrollState=continuous()?stream.getScrollState():pager.getScrollState();
         if(scrollState!=RecyclerView.SCROLL_STATE_IDLE)return null;
         Entry entry=rows.peek(readerIndex());
@@ -994,6 +1032,7 @@ public final class GalleryActivity extends BranchActivity {
         updateAfterGesture=false;
         Anchor anchor = waiting;
         if (reordered) {
+            cancelTurn();
             if (anchor == null) anchor = capture();
             saveCurrentZoom();
         }
@@ -1102,7 +1141,8 @@ public final class GalleryActivity extends BranchActivity {
         if(!reading)positionGrid();
         boolean waitingForPhoto=waiting!=null && waiting.viewer;
         int pageVisibility=waitingForPhoto?View.INVISIBLE:View.VISIBLE;
-        pager.setVisibility(displayPage&&!continuous()?pageVisibility:View.GONE);
+        if(!displayPage || waitingForPhoto)cancelTurn();
+        pageTurn.setVisibility(displayPage&&!continuous()?pageVisibility:View.GONE);
         stream.setVisibility(displayPage&&continuous()?pageVisibility:View.GONE);
         boolean keep=displayPage && readerOptions.keepScreenOn();
         if(keptAwake==null || keptAwake!=keep){
@@ -1203,6 +1243,8 @@ public final class GalleryActivity extends BranchActivity {
         if(!settled){imageFeedback.display(index,null,ReaderImageFeedback.State.HIDDEN);return;}
         if(failed && playback.playing())playback.stop();
         boolean hasPicture=photo!=null && photo.image.getDrawable()!=null;
+        if(failed)cancelTurn();
+        else if(hasPicture && pageTurn.active())pageTurn.play();
         imageFeedback.display(index,photo==null?null:photo.id,failed?ReaderImageFeedback.State.FAILED
                 :hasPicture?ReaderImageFeedback.State.HIDDEN:ReaderImageFeedback.State.LOADING);
     }
@@ -1256,7 +1298,7 @@ public final class GalleryActivity extends BranchActivity {
         Entry e = rows.get(index);
         currentId = e == null ? null : e.id;
         moving=true;
-        try{setReaderPosition(index,false,0);}finally{moving=false;}
+        try{setReaderPosition(index,0,0);}finally{moving=false;}
         refreshChrome();
     }
 
@@ -1326,7 +1368,7 @@ public final class GalleryActivity extends BranchActivity {
         }
         viewer=true;
         refreshChrome();
-        setReaderPosition(clampIndex(photo,anchor.viewIndex),false,continuous()?streamOffset:0);
+        setReaderPosition(clampIndex(photo,anchor.viewIndex),0,continuous()?streamOffset:0);
         refreshChrome();
     }
     private int clampIndex(int found, int fallback) {
@@ -1367,6 +1409,7 @@ public final class GalleryActivity extends BranchActivity {
     }
     @Override protected void onDestroy() {
         destroyed = true;
+        cancelTurn();
         if(locator!=null)locator.close();
         if(root!=null)root.removeCallbacks(recordOnFrame);
         if(root!=null)root.removeCallbacks(imageFeedbackOnFrame);

@@ -30,6 +30,10 @@ public final class UiImageFixture {
     static void install(Context context,String key,File file){install(context,key,()->new FileInputStream(file));}
     interface Open { InputStream stream()throws IOException; }
     static void install(Context context,String key,Open open) {
+        install(context,key,id->open.stream());
+    }
+    interface OpenPhoto { InputStream stream(String id)throws IOException; }
+    static void install(Context context,String key,OpenPhoto open) {
         PhotoRequests.install(context);
         Glide.get(context).getRegistry().prepend(PhotoRequests.Photo.class,InputStream.class,
             new ModelLoaderFactory<PhotoRequests.Photo,InputStream>() {
@@ -40,7 +44,7 @@ public final class UiImageFixture {
                             return new LoadData<>(photo,new DataFetcher<InputStream>() {
                                 InputStream active;
                                 public void loadData(Priority p, DataCallback<? super InputStream> cb) {
-                                    try{active=open.stream();cb.onDataReady(active);}
+                                    try{active=open.stream(photo.id);cb.onDataReady(active);}
                                     catch(IOException unavailable){cb.onLoadFailed(unavailable);}
                                 }
                                 public void cleanup() {if(active!=null)try{active.close();}catch(IOException ignored){}}
