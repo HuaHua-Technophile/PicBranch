@@ -63,7 +63,7 @@
 
 系统相册和自定义相册默认选中顶栏左侧的「全部图片」。点右侧的文件夹图标可按画册浏览。两栏顶栏都可直接打开「首页排序」和「显示设置」。相册、看图历史和设置共用圆角悬浮顶栏。手机竖屏时铺满两侧留边之间的区域，横屏和平板上居中收窄。每个相册页的两组切换按钮宽度一致。红米 K80 Pro 竖屏使用标准间距时，相册首页和资源管理器的顶栏左右各留 8 dp。 [自定义相册全部图片](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/home-traversal.webp?v=2.22.1) · [系统相册全部图片](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/system-traversal.webp?v=2.22.4) · [一级显示设置](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/home-settings.webp?v=2.22.1) · [排序图标](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/sort-choices.webp?v=2.24.0)
 
-相册首页和资源管理器的「多选」都在顶栏第一行，紧靠「搜索」左侧。点「多选」或长按条目即可进入选择模式。点条目切换选中状态，顶栏显示已选数量。只选一项时，顶栏以图标显示该条目的可用操作。进入和退出多选时，两套顶栏的文字与图标会过渡。已选数量和可用操作随选择更新。在资源管理器中，可批量删除有权限删除的条目。批量重命名可预览前缀和编号，并保留原扩展名。在可写的 Android 系统本地目录或 SMB 共享中，可将文件移动或复制到同一来源内的其他文件夹。Android 11 及以上也支持重命名已授权的系统媒体，以及移动或复制同类型媒体到同一存储卷的已有相册。选中照片或视频后可加入播放队列，按照片和视频分别播放。窄屏可横滑操作图标。点关闭按钮或按系统返回退出多选。 [首页多选](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/home-selection.webp?v=2.24.0) · [资源管理器多选](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/explorer-selection.webp?v=2.24.0)
+相册首页和资源管理器的「多选」都在顶栏第一行，紧靠「搜索」左侧。点「多选」或长按条目即可进入选择模式。点条目切换选中状态，顶栏显示已选数量。只选一项时，顶栏以图标显示该条目的可用操作。进入和退出多选时，两套顶栏的文字与图标会过渡。已选数量和可用操作随选择更新。在资源管理器中，可批量删除有权限删除的条目。批量重命名可预览前缀和编号，并保留原扩展名。在可写的 Android 系统本地目录或 SMB 共享中，可将文件移动或复制到同一来源内的其他文件夹。Android 11 及以上也支持重命名已授权的系统媒体，以及移动或复制同类型媒体到同一存储卷的已有相册。选中照片或视频后可加入播放队列，按照片和视频分别播放。窄屏可横滑操作图标。点关闭按钮或按系统返回退出多选。 [首页多选](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/home-selection.webp?v=2.25.0) · [资源管理器多选](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/explorer-selection.webp?v=2.25.0)
 
 <a name="从画册到下一张"></a>
 
