@@ -6,7 +6,7 @@ Earth Atlas 用十一张 NASA 公开影像演示目录浏览。四个一级目�
 
 截图均在红米 K80 Pro 上使用浅色主题和同一套演示画册拍摄。手机主屏实测为 1440 × 3200、600 dpi，系统字体缩放为 1.0。七语实拍使用同分辨率、同密度的虚拟屏，保留 1440 × 3200 原生像素，系统字体缩放保持 1.0，应用统一使用中字号档和标准间距。竖屏时，相册首页和资源管理器的顶栏左右各留 8 dp。照片和目录沿用样片名称，按钮、状态、菜单及设置由应用以所选语言显示。
 
-七种语言的 README 横幅采用同一宽幅排版，右侧以对应语言的遍历结果和带胶片带的看图实拍展示界面。项目介绍页的湖山主图来自公开样片。 [样片目录图](media/earth-atlas-tree.webp?v=2.17) · [简体中文宽幅横幅](media/l10n/zh/banner.webp?v=2.22.1) · [湖山主图](media/cover.jpg)
+七种语言的 README 横幅采用同一宽幅排版，右侧以对应语言的遍历结果和带胶片带的看图实拍展示界面。项目介绍页的湖山主图来自公开样片。 [样片目录图](media/earth-atlas-tree.webp?v=2.17) · [简体中文宽幅横幅](media/l10n/zh/banner.webp?v=2.22.2) · [湖山主图](media/cover.jpg)
 
 ## 复现截图
 
@@ -16,7 +16,7 @@ Earth Atlas 用十一张 NASA 公开影像演示目录浏览。四个一级目�
 2. **同层跨文件夹。** 在根目录的遍历结果打开 `02 Lake Baikal`，左滑到下一张 `03 Namib Dunes`，从 `01 Lakes` 进入同层的 `02 Dunes`。
 3. **不同层跨文件夹。** 在 `03 Mountains` 的遍历结果打开 `05 Himalayas`，左滑到下一张 `06 Malaspina Glacier`，从当前目录进入其下的 `Glaciers`。
 
-整册按名称升序时，从 `Wetlands` 的 `10 Lena Delta` 左滑到下一张，即可到达 `01 Lakes/Wetlands/Channels/11 Sundarbans.webp`，它是第 11/11 张。请在「阅读与导航」的沉浸文字中选择包含「路径」的模板。收起工具栏后，可查看图片所在目录和序号。使用资源管理器的文件夹视图打开图片时，默认浏览当前目录内的图片。 [看图页中的来源路径](media/l10n/zh/reader.webp?v=2.22.1) · [展开看图工具栏](media/l10n/zh/reader-tools.webp?v=2.22.1)
+整册按名称升序时，从 `Wetlands` 的 `10 Lena Delta` 左滑到下一张，即可到达 `01 Lakes/Wetlands/Channels/11 Sundarbans.webp`，它是第 11/11 张。请在「阅读与导航」的沉浸文字中选择包含「路径」的模板。收起工具栏后，可查看图片所在目录和序号。使用资源管理器的文件夹视图打开图片时，默认浏览当前目录内的图片。 [看图页中的来源路径](media/l10n/zh/reader.webp?v=2.22.2) · [展开看图工具栏](media/l10n/zh/reader-tools.webp?v=2.22.2)
 
 在自定义相册和资源管理器中，长按公开样片条目后再单点另一项。也可先点顶栏第一行放大镜左侧的「多选」，再依次点两个条目。顶栏显示已选两项。 [首页多选](media/l10n/zh/home-selection.webp?v=2.22.1) · [资源管理器多选](media/l10n/zh/explorer-selection.webp?v=2.22.1)
 

@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/banner.webp?v=2.22.1"><img src="docs/media/l10n/en/banner.webp?v=2.22.1" width="1200" alt="PicBranch 2.22.1 banner with folder traversal and the photo viewer"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/banner.webp?v=2.22.2"><img src="docs/media/l10n/en/banner.webp?v=2.22.2" width="1200" alt="PicBranch 2.22.2 banner with folder traversal and the photo viewer"></a>
 </p>
 
 <p align="center">
@@ -52,13 +52,13 @@ Use the plus button in Custom albums to add Earth Atlas and sort by name in asce
 
 <p align="center">
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/library.webp?v=2.22.1"><img src="docs/media/l10n/en/library.webp?v=2.22.1" width="30%" alt="Custom albums screen"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader.webp?v=2.22.1"><img src="docs/media/l10n/en/reader.webp?v=2.22.1" width="30%" alt="Immersive viewer showing 01 Lakes/Wetlands/Channels/11 Sundarbans.webp, photo 11 of 11"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader.webp?v=2.22.2"><img src="docs/media/l10n/en/reader.webp?v=2.22.2" width="30%" alt="Immersive viewer showing 01 Lakes/Wetlands/Channels/11 Sundarbans.webp, photo 11 of 11"></a>
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/settings.webp?v=2.22.1"><img src="docs/media/l10n/en/settings.webp?v=2.22.1" width="30%" alt="Second-level file browser grid spacing controls and thumbnail preview"></a>
 </p>
 
 <p align="center">Custom albums · Viewer · Settings</p>
 
-Screenshots captured in light mode on a Redmi K80 Pro. Select a screenshot to open the full-size image (1440 × 3200). [Sample folder tree and image credits](docs/demo-album.md) · [Folder details screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/explorer-details.webp?v=2.22.1) · [Nested path screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/deep-path.webp?v=2.22.1) · [Viewing history switch](https://huahua-technophile.github.io/PicBranch/media/l10n/en/history-groups.webp?v=2.22.1) · [Text contrast options](https://huahua-technophile.github.io/PicBranch/media/l10n/en/text-effects.webp?v=2.22.1) · [Deletion progress demo (isolated test app)](https://huahua-technophile.github.io/PicBranch/media/l10n/en/delete-progress.webp?v=2.22.1) · [Viewer with tools open](https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader-tools.webp?v=2.22.1) · [Keep-screen-on setting](https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader-settings.webp?v=2.22.1) · [Empty folder screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/empty-album.webp?v=2.22.1) · [Video playback screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/video-shadow.webp?v=2.22.1)
+Screenshots captured in light mode on a Redmi K80 Pro. Select a screenshot to open the full-size image (1440 × 3200). [Sample folder tree and image credits](docs/demo-album.md) · [Folder details screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/explorer-details.webp?v=2.22.1) · [Nested path screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/deep-path.webp?v=2.22.1) · [Viewing history switch](https://huahua-technophile.github.io/PicBranch/media/l10n/en/history-groups.webp?v=2.22.1) · [Text contrast options](https://huahua-technophile.github.io/PicBranch/media/l10n/en/text-effects.webp?v=2.22.1) · [Deletion progress demo (isolated test app)](https://huahua-technophile.github.io/PicBranch/media/l10n/en/delete-progress.webp?v=2.22.1) · [Viewer with tools open](https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader-tools.webp?v=2.22.2) · [Keep-screen-on setting](https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader-settings.webp?v=2.22.1) · [Empty folder screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/empty-album.webp?v=2.22.1) · [Video playback screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/video-shadow.webp?v=2.22.1)
 
 [Theme and accent colors](https://huahua-technophile.github.io/PicBranch/media/l10n/en/appearance-choices.webp?v=2.22.1) · [Interface and performance](https://huahua-technophile.github.io/PicBranch/media/l10n/en/interface-choices.webp?v=2.22.1) · [Language choices](https://huahua-technophile.github.io/PicBranch/media/l10n/en/language.webp?v=2.22.1)
 
@@ -115,8 +115,8 @@ Change the filter or sampling directly in Settings search. Slideshow timing, pat
 
 ## 📦 Install or build <a name="install-and-verify"></a>
 
-- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. On Windows, use `Get-FileHash -Algorithm SHA256 .\PicBranch-2.22.1.apk`. Stable 2.22.1 (version code 58) uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.22.1 release notes](docs/release-2.22.1.md)
-- **Build the current source.** Use JDK 17, Android SDK Platform 37.0, and Build Tools 37.0.0. The wrapper uses Gradle 9.9.4. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')` on Windows. The Windows script writes the debug APK to `dist/PicBranch-2.22.1-debug.apk`.
+- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. On Windows, use `Get-FileHash -Algorithm SHA256 .\PicBranch-2.22.2.apk`. Stable 2.22.2 (version code 58) uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.22.2 release notes](docs/release-2.22.2.md)
+- **Build the current source.** Use JDK 17, Android SDK Platform 37.0, and Build Tools 37.0.0. The wrapper uses Gradle 9.9.4. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')` on Windows. The Windows script writes the debug APK to `dist/PicBranch-2.22.2-debug.apk`.
 
 <a name="try-the-development-build"></a>
 
