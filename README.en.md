@@ -91,7 +91,7 @@ Explorer thumbnails default to three columns, with names and details over the im
 
 Settings panels reset their own options, and the application-wide reset keeps imported albums, files, and reading history. Switch rows, chevrons, and segmented choices share one control style. Scan threads is a 1-4 slider with four ticks and no separate readout; the value commits when the drag ends.
 
-Reading settings illustrates the active zones for single and double taps. Image adjustments previews your changes next to the original. Rendering settings shows color swatches for transparent areas and a nine-position grid for the initial zoom anchor. In **Reading and navigation**, select an info template with the path and hide the tools to see the source folder below the photo. Tap ⋮ on an album and choose **Resume viewing** to pick up where you left off.
+Reading settings illustrates the active zones for single and double taps. By default, tap the center of the photo to show the controls. You can also touch and hold the photo. Tap the arrow in the top bar to hide the controls. Image adjustments previews your changes next to the original. Rendering settings shows color swatches for transparent areas and a nine-position grid for the initial zoom anchor. In **Reading and navigation**, select an info template with the path and hide the tools to see the source folder below the photo. Tap ⋮ on an album and choose **Resume viewing** to pick up where you left off.
 
 Page transitions, random back, transparency, filters, and sampling each fit on a single row. Swipe horizontally to reach all choices on narrow screens.
 

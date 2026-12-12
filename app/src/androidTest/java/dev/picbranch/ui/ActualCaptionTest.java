@@ -7,7 +7,6 @@ import android.net.Uri;
 import android.provider.DocumentsContract;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -15,7 +14,6 @@ import dev.picbranch.App;
 import dev.picbranch.Catalog;
 import dev.picbranch.DeviceUi;
 import dev.picbranch.FixtureGrantTest;
-import dev.picbranch.GlassPane;
 import dev.picbranch.core.Entry;
 import java.util.HashMap;
 import java.util.Map;
@@ -67,8 +65,10 @@ public final class ActualCaptionTest {
         }
     }
     private static boolean text(View v,String expected){
-        if(v instanceof TextView && v.isShown() && expected.contentEquals(((TextView)v).getText())){
-            assertTrue(v.getParent() instanceof GlassPane);
+        if(v instanceof ReaderCaptionView caption && v.isShown() && caption.getLayout()!=null
+                && !caption.isLayoutRequested() && expected.contentEquals(v.getContentDescription())){
+            assertNull(v.getBackground());
+            assertEquals(1,caption.getLineCount());
             return true;
         }
         if(v instanceof ViewGroup){

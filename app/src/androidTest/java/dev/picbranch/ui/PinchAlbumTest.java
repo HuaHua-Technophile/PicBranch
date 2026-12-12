@@ -76,10 +76,9 @@ public final class PinchAlbumTest {
     /** On HyperOS a resumed window can still be in a transition that drops injected touches. */
     private static void verifyTouchDelivery(ActivityScenario<GalleryActivity> screen,Instrumentation ins) {
         await(screen,"Viewer tools ready",a -> {
-            View handle=find(a.getWindow().getDecorView(),v -> v.isShown() &&
-                    AppLanguage.text(R.string.pb_reader_show_tools).contentEquals(String.valueOf(v.getContentDescription())));
-            if(handle!=null) handle.performClick();
-            return photo(a)!=null;
+            ZoomImage image=photo(a);
+            if(image==null)return false;
+            return image.performClick();
         });
         int[] xy=new int[2];
         java.util.concurrent.atomic.AtomicBoolean delivered=new java.util.concurrent.atomic.AtomicBoolean();

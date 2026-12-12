@@ -147,9 +147,10 @@ public class DisplayAdjustmentTest {
     private static void tools(ActivityScenario<GalleryActivity> screen) {
         GalleryDeviceTest.waitFor(screen,a -> {
             View root=a.getWindow().getDecorView();
-            View handle=description(root,AppLanguage.text(R.string.pb_reader_show_tools));
-            if (handle!=null) handle.performClick();
-            return description(root,AppLanguage.text(R.string.pb_reader_display_and_rotate))!=null;
+            if(description(root,AppLanguage.text(R.string.pb_reader_display_and_rotate))!=null)return true;
+            ZoomImage image=GalleryDeviceTest.readerImage(a);
+            if(image!=null)image.performClick();
+            return false;
         });
     }
     private static void awaitPhoto(ActivityScenario<GalleryActivity> screen,int index,int expected) {
