@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_visual_scan_incomplete">スキャン未完了</string>
+    <string name="pb_visual_scan_incomplete_capture">スキャン未完了 · 撮影日時を読み込み中</string>
+    <string name="pb_visual_check_folder_access">フォルダへのアクセスを確認</string>
+    <string name="pb_visual_location_match">場所で一致</string>
+    <string name="pb_visual_parent_folder">親フォルダ</string>
+    <string name="pb_visual_parent_path">フォルダ：%1$s</string>
+    <string name="pb_visual_album_root">アルバムのルート</string>
+    <string name="pb_visual_open_item_menu">項目のメニューを開く · ⋮</string>
+    <string name="pb_visual_delete_children">このフォルダとすべてのサブフォルダ内の項目を含みます</string>
+    <string name="pb_visual_access_photos">写真：%1$s</string>
+    <string name="pb_visual_access_videos">動画：%1$s</string>
+    <string name="pb_visual_access_full">すべて許可</string>
+    <string name="pb_visual_access_limited">システムで選択した範囲のみ</string>
+    <string name="pb_visual_access_none">許可なし</string>
+    <string name="pb_visual_scope_help">子フォルダを含めると何が表示されますか？</string>
+    <string name="pb_visual_scope_example">例 · Earth Atlas · 01 Lakes を表示中</string>
+    <string name="pb_visual_scope_atlas">Earth Atlas · 全 11 枚</string>
+    <string name="pb_visual_scope_lakes">01 Lakes · この階層に 2 枚</string>
+    <string name="pb_visual_scope_wetlands">Wetlands · この階層に 1 枚</string>
+    <string name="pb_visual_scope_channels">Channels · この階層に 1 枚</string>
+    <string name="pb_visual_scope_other">02 Dunes · 01 Lakes の範囲外</string>
+    <string name="pb_visual_scope_local_example">01 Lakes をフォルダ別に表示 · 写真 2 枚と Wetlands フォルダ</string>
+    <string name="pb_visual_scope_recursive_example">01 Lakes の子フォルダも表示 · 01 Lakes、Wetlands、Channels の計 4 枚</string>
+    <string name="pb_visual_scope_root_example">アルバムのルートから子フォルダも表示 · 全 11 枚</string>
+    <string name="pb_visual_scope_search_local">検索対象は現在のフォルダです。</string>
+    <string name="pb_visual_scope_search_recursive">検索対象は現在のフォルダとそのサブフォルダです。</string>
+    <string name="pb_visual_smb_example_share">例 · NAS（サーバー）› Photos（共有）</string>
+    <string name="pb_visual_smb_example_path">例 · NAS（サーバー）› Photos（共有）› 旅行（開始フォルダ）</string>
+    <string name="pb_visual_smb_verifying">共有フォルダを確認中…</string>
+    <string name="pb_visual_smb_manage_share">共有自体の名前変更や削除は SMB サーバーで行ってください。</string>
+</resources>

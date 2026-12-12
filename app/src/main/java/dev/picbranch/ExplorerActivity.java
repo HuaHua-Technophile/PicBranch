@@ -91,7 +91,7 @@ public final class ExplorerActivity extends BranchActivity {
     private volatile int request;
     private boolean active,listMode,pendingAnchor,loading,readAgain,resolved;
     private long lastRevision=Long.MIN_VALUE;
-    private boolean readingCaptureTimes,scanWasActive;
+    private boolean readingCaptureTimes;
     private long emptyScanRevision=Long.MIN_VALUE;
     private long lastReadStarted;
     private boolean readPosted;
@@ -246,6 +246,7 @@ public final class ExplorerActivity extends BranchActivity {
         retry.setBackground(new RippleDrawable(ColorStateList.valueOf(ink(R.color.pb_ripple)),GlassPane.panel(retry,14),null));
         CompactShadow.lift(retry,14);
         retry.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        BrowseVisual.icon(retry,R.drawable.ic_explorer_refresh);
         retry.setOnClickListener(v->{
             if(!readFailed || !active || loading)return;
             files.removeCallbacks(read);
@@ -442,7 +443,7 @@ public final class ExplorerActivity extends BranchActivity {
 
     private void showDisplayOptions(Bundle draft){
         if(isFinishing() || isDestroyed() || displaySession!=null && displaySession.dialog().isShowing())return;
-        displaySession=ExplorerDisplayOptions.edit(this,traversing,()->{
+        displaySession=ExplorerDisplayOptions.edit(this,traversing,traversing || MediaAlbumSource.isMedia(key),()->{
             if(isDestroyed() || isFinishing())return;
             remember();
             applyViewMode(prefs.explorerGrid().equals("list"));
@@ -729,41 +730,52 @@ public final class ExplorerActivity extends BranchActivity {
         if(pickingCover || selection.active() || deletionTargets(entry))return;
         boolean custom=!MediaAlbumSource.isMedia(key);
         boolean canMutate=pendingId==null && !mutation.busy();
-        ArrayList<String> labels=new ArrayList<>();ArrayList<Runnable> choices=new ArrayList<>();
+        List<AlbumPresentation.VisualAction> choices=new ArrayList<>();
         if(!entry.directory && !entry.isImage()){
             if(entry.isVideo()){
-                labels.add(AppLanguage.text(R.string.pb_explorer_play_video));choices.add(()->enter(entry));
+                choices.add(new AlbumPresentation.VisualAction(android.R.drawable.ic_media_play,
+                        AppLanguage.text(R.string.pb_explorer_play_video),()->enter(entry)));
             }
-            if(custom && canMutate)addDeleteAction(entry,labels,choices);
-            if(labels.isEmpty()){fileDetails(entry);return;}
-            labels.add(AppLanguage.text(R.string.pb_explorer_file_details));choices.add(()->fileDetails(entry));
-            AlbumPresentation.actions(this,entry.name,labels,choices);
+            if(custom && canMutate)addDeleteAction(entry,choices);
+            if(choices.isEmpty()){fileDetails(entry);return;}
+            choices.add(detailsAction(entry));
+            AlbumPresentation.actions(this,entry.name,choices);
             return;
         }
         if(!canMutate){fileDetails(entry);return;}
         String shown=presentation.title(key,entry.id,entry.name);
         if(entry.directory && !recursiveListing()){
-            labels.add(AppLanguage.text(R.string.pb_action_edit_title));choices.add(()->AlbumPresentation.edit(this,AppLanguage.text(R.string.pb_explorer_edit_folder_title),
-                    presentation.title(key,entry.id,""),false,value->{presentation.setTitle(key,entry.id,value);adapter.notifyDataSetChanged();}));
-            labels.add(AppLanguage.text(R.string.pb_action_change_cover));choices.add(()->startActivity(new Intent(this,ExplorerActivity.class).putExtra("key",key)
-                    .putExtra("label",shown).putExtra(AlbumPresentation.PICK_COVER,true).putExtra(AlbumPresentation.COVER_FOLDER,entry.id)));
+            choices.add(new AlbumPresentation.VisualAction(R.drawable.ic_display_caption,AppLanguage.text(R.string.pb_action_edit_title),
+                    ()->AlbumPresentation.edit(this,AppLanguage.text(R.string.pb_explorer_edit_folder_title),
+                            presentation.title(key,entry.id,""),false,value->{
+                                presentation.setTitle(key,entry.id,value);
+                                adapter.notifyDataSetChanged();
+                            })));
+            choices.add(new AlbumPresentation.VisualAction(R.drawable.ic_home_photos,AppLanguage.text(R.string.pb_action_change_cover),
+                    ()->startActivity(new Intent(this,ExplorerActivity.class).putExtra("key",key)
+                            .putExtra("label",shown).putExtra(AlbumPresentation.PICK_COVER,true).putExtra(AlbumPresentation.COVER_FOLDER,entry.id))));
         }
-        labels.add(entry.directory?AppLanguage.text(R.string.pb_explorer_rename_folder):AppLanguage.text(R.string.pb_explorer_rename_file));
-        choices.add(()->AlbumPresentation.edit(this,entry.directory?AppLanguage.text(R.string.pb_explorer_rename_folder):AppLanguage.text(R.string.pb_explorer_rename_file),entry.name,true,
-                value->{if(!entry.name.equals(value))mutation.submit(key,entry,value,false);}));
-        addDeleteAction(entry,labels,choices);
-        labels.add(AppLanguage.text(R.string.pb_explorer_file_details));choices.add(()->fileDetails(entry));
-        AlbumPresentation.actions(this,shown,labels,choices);
+        String rename=AppLanguage.text(entry.directory?R.string.pb_explorer_rename_folder:R.string.pb_explorer_rename_file);
+        choices.add(new AlbumPresentation.VisualAction(R.drawable.ic_visual_rename,rename,
+                ()->AlbumPresentation.edit(this,rename,entry.name,true,
+                        value->{if(!entry.name.equals(value))mutation.submit(key,entry,value,false);})));
+        addDeleteAction(entry,choices);
+        choices.add(detailsAction(entry));
+        AlbumPresentation.actions(this,shown,choices);
     }
 
-    private void addDeleteAction(Entry entry,List<String> labels,List<Runnable> choices){
-        labels.add(AppLanguage.text(R.string.pb_action_delete));
-        choices.add(()->{
+    private AlbumPresentation.VisualAction detailsAction(Entry entry){
+        return new AlbumPresentation.VisualAction(ExplorerRows.kindIcon(entry),AppLanguage.text(R.string.pb_explorer_file_details),
+                ()->fileDetails(entry));
+    }
+
+    private void addDeleteAction(Entry entry,List<AlbumPresentation.VisualAction> choices){
+        choices.add(new AlbumPresentation.VisualAction(R.drawable.ic_visual_delete,AppLanguage.text(R.string.pb_action_delete),()->{
             if(pendingId!=null || mutation.busy() || deletionTargets(entry))return;
             if(!entry.directory && MediaAlbumSource.isMedia(key) && android.os.Build.VERSION.SDK_INT>=29)
                 mutation.prepareDelete(key,entry);
             else showDeleteConfirmation(entry);
-        });
+        }));
     }
 
     private boolean deletionTargets(Entry entry){
@@ -771,9 +783,17 @@ public final class ExplorerActivity extends BranchActivity {
     }
 
     private void showDeleteConfirmation(Entry entry){
+        BrowseVisual.Diagram target=new BrowseVisual.Diagram(this)
+                .row(R.drawable.ic_visual_delete,0,AppLanguage.text(entry.directory?R.string.pb_explorer_delete_folder_body
+                        :R.string.pb_explorer_delete_file_body,entry.name));
+        String relativeParent=deleteParent(entry);
+        boolean hasParent=relativeParent!=null && !relativeParent.isEmpty();
+        if(hasParent)target.row(R.drawable.ic_home_folder,0,AppLanguage.text(R.string.pb_visual_parent_path,relativeParent));
+        target.row(ExplorerRows.kindIcon(entry),hasParent?1:0,entry.name);
+        if(entry.directory)target.row(R.drawable.ic_visual_branch,hasParent?2:1,AppLanguage.text(R.string.pb_visual_delete_children));
         AlbumPresentation.show(this,Appearance.dialog(this)
                 .setTitle(AppLanguage.text(entry.directory?R.string.pb_explorer_delete_folder_title:entry.isImage()?R.string.pb_explorer_delete_image_title:entry.isVideo()?R.string.pb_explorer_delete_video_title:R.string.pb_explorer_delete_file_title))
-                .setMessage(AppLanguage.text(entry.directory?R.string.pb_explorer_delete_folder_body:R.string.pb_explorer_delete_file_body,entry.name))
+                .setView(target.scroll())
                 .setNegativeButton(AppLanguage.text(R.string.pb_action_cancel),null).setPositiveButton(AppLanguage.text(R.string.pb_action_confirm_delete),(d,w)->{
                     if(pendingId!=null || mutation.busy() || deletionTargets(entry))return;
                     if(!entry.directory && MediaAlbumSource.isMedia(key) && android.os.Build.VERSION.SDK_INT<29
@@ -786,6 +806,16 @@ public final class ExplorerActivity extends BranchActivity {
                         showPendingDelete();
                     }
                 }));
+    }
+
+    private String deleteParent(Entry entry){
+        if(MediaAlbumSource.isMedia(key))return entry.relativeFolder;
+        // Recursive results carry a path relative to the active traversal, or null if unresolved.
+        if(recursiveListing() && entry.relativeFolder==null)return null;
+        java.util.StringJoiner path=new java.util.StringJoiner("/");
+        for(int i=1;i<trail.size();i++)path.add(trail.get(i).name);
+        if(recursiveListing() && !entry.relativeFolder.isEmpty())path.add(entry.relativeFolder);
+        return path.length()==0?AppLanguage.text(R.string.pb_visual_album_root):path.toString();
     }
 
     private void fileDetails(Entry entry){
@@ -999,18 +1029,20 @@ public final class ExplorerActivity extends BranchActivity {
         int countRes=filtering?R.plurals.pb_explorer_result_count:!mediaOnly?R.plurals.pb_explorer_item_count
                 :!pickingCover && includeVideos?R.plurals.pb_explorer_media_count:R.plurals.pb_explorer_image_count;
         String count=!readFailed && (resolved || n>0)?AppLanguage.quantity(countRes,n,n):"";
+        int scanLabel=BrowseVisual.scanLabel(s);
         navigation.render(new ExplorerChrome.Model(crumbs,listMode,order.label(),descending,scanning,showScopes(),traversing,
-                folder().id==null,pickingCover,count,includeVideos));
-        if(scanWasActive && !scanning && s!=null && !s.complete && n>0)
-            navigation.announceForAccessibility(message);
-        scanWasActive=scanning;
+                folder().id==null,pickingCover,count,includeVideos,n>0 && !readFailed?scanLabel:0,BrowseVisual.scanIcon(s)));
         noticeTitle.setText(includeVideos?AppLanguage.text(R.string.pb_explorer_no_media):AppLanguage.text(R.string.pb_explorer_no_images));
         noPictures.setVisibility(showNotice?View.VISIBLE:View.GONE);
         updateRetry();
-        boolean incomplete=s!=null && !s.scanning && !s.complete;
-        emptyFolderSurface(n==0 && !showNotice && !readFailed && !filtering && !incomplete && !scanning && resolved);
-        empty.setText(filtering?(resolved?AppLanguage.text(R.string.pb_explorer_no_results):AppLanguage.text(R.string.pb_explorer_searching))
-                :incomplete?message:scanning||!resolved?AppLanguage.text(R.string.pb_explorer_loading):AppLanguage.text(R.string.pb_explorer_empty_folder));
+        boolean incomplete=s!=null && !s.complete;
+        boolean actualEmpty=!showNotice && !readFailed && !filtering && !incomplete && !scanning && resolved;
+        emptyFolderSurface(n==0 && actualEmpty);
+        String incompleteMessage=incomplete && s.capturePending?AppLanguage.text(scanLabel):message;
+        empty.setText(incomplete?incompleteMessage:filtering?(resolved?AppLanguage.text(R.string.pb_explorer_no_results):AppLanguage.text(R.string.pb_explorer_searching))
+                :!resolved?AppLanguage.text(R.string.pb_explorer_loading):AppLanguage.text(R.string.pb_explorer_empty_folder));
+        BrowseVisual.icon(empty,incomplete?BrowseVisual.scanIcon(s):filtering?R.drawable.ic_search:actualEmpty?R.drawable.ic_home_folder:0);
+        BrowseVisual.icon(noticeTitle,R.drawable.ic_home_photos);
         empty.setVisibility(n==0 && !showNotice && !readFailed?View.VISIBLE:View.GONE);
         messages.setVisibility(n==0 || showNotice || readFailed?View.VISIBLE:View.GONE);
         files.setVisibility(n==0?View.GONE:View.VISIBLE);

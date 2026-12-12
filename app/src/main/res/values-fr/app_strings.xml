@@ -65,8 +65,8 @@
     <string name="pb_home_remove_album_description">« %1$s » sera retiré des albums personnalisés. Les fichiers originaux seront conservés.</string>
     <string name="pb_home_delete_source_folder">Supprimer le dossier source</string>
     <string name="pb_home_rename_source_folder">Renommer le dossier source</string>
-    <string name="pb_home_add_parent_first">Ajoutez le dossier qui contient « %1$s ». Ouvrez-le, puis appuyez longuement sur ce dossier.</string>
-    <string name="pb_home_batch_delete_hint">La suppression par lots nécessite Android 11 ou version ultérieure et un accès complet aux photos. Vous pouvez également ouvrir l\'album et appuyer longuement sur la photo à supprimer.</string>
+    <string name="pb_home_add_parent_first">Ajoutez le dossier parent de « %1$s » et ouvrez-le en vue par dossier. Ouvrez le menu ⋮ à côté du dossier concerné.</string>
+    <string name="pb_home_batch_delete_hint">La suppression par lot nécessite Android 11 ou version ultérieure et un accès complet aux photos. Pour supprimer une photo, ouvrez l’album puis choisissez Supprimer dans le menu ⋮ de cette photo.</string>
     <string name="pb_home_open_album">Ouvrir l\'album</string>
     <string name="pb_home_batch_delete_rejected">Android a rejeté la demande de suppression par lots.</string>
     <string name="pb_home_batch_delete_error">Impossible de préparer la suppression par lots.</string>

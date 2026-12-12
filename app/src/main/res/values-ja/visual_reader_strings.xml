@@ -1,0 +1,11 @@
+<resources>
+    <string name="pb_visual_zoom_original">元画像と表示枠</string>
+    <string name="pb_visual_zoom_viewport">サンプルの表示範囲</string>
+    <string name="pb_visual_caption_sample">サンプル写真の表示情報</string>
+    <string name="pb_visual_color_request">ウィンドウの要求色モード · %1$s</string>
+    <string name="pb_visual_color_unconfirmed">未確認</string>
+    <string name="pb_visual_color_default">既定</string>
+    <string name="pb_visual_color_wide">広色域</string>
+    <string name="pb_visual_color_hdr">HDR</string>
+    <string name="pb_visual_shuffle_example">順番の例 · %1$s</string>
+</resources>

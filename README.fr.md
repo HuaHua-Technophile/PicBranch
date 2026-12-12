@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/banner.webp?v=2.22.4"><img src="docs/media/l10n/fr/banner.webp?v=2.22.4" width="1200" alt="Bannière de PicBranch 2.22.4 avec le parcours des dossiers et la visionneuse de photos"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/banner.webp?v=2.23.0"><img src="docs/media/l10n/fr/banner.webp?v=2.23.0" width="1200" alt="Bannière de PicBranch 2.23.0 avec le parcours des dossiers et la visionneuse de photos"></a>
 </p>
 
 <p align="center">
@@ -26,9 +26,9 @@
 </p>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/folders.webp?v=2.22.4"><img src="docs/media/l10n/fr/folders.webp?v=2.22.4" width="31%" alt="Vue par dossier à la racine d’Earth Atlas, avec quatre sous-dossiers"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/explorer.webp?v=2.22.4"><img src="docs/media/l10n/fr/explorer.webp?v=2.22.4" width="31%" alt="Parcours depuis la racine d’Earth Atlas, avec 11 photos et leurs dossiers d’origine"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/subtree.webp?v=2.22.1"><img src="docs/media/l10n/fr/subtree.webp?v=2.22.1" width="31%" alt="Parcours de 01 Lakes, avec quatre photos dont celles de Wetlands et de son sous-dossier Channels"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/folders.webp?v=2.23.0"><img src="docs/media/l10n/fr/folders.webp?v=2.23.0" width="31%" alt="Vue par dossier à la racine d’Earth Atlas, avec quatre sous-dossiers"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/explorer.webp?v=2.23.0"><img src="docs/media/l10n/fr/explorer.webp?v=2.23.0" width="31%" alt="Parcours depuis la racine d’Earth Atlas, avec 11 photos et leurs dossiers d’origine"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/subtree.webp?v=2.23.0"><img src="docs/media/l10n/fr/subtree.webp?v=2.23.0" width="31%" alt="Parcours de 01 Lakes, avec quatre photos dont celles de Wetlands et de son sous-dossier Channels"></a>
 </p>
 
 <p align="center">Dossiers · Racine (11) · 01 Lakes et sous-dossiers (4)</p>
@@ -46,16 +46,16 @@ Ajoutez Earth Atlas avec le bouton + des Albums personnalisés, puis triez par n
 ## 📱 Captures d’écran sur téléphone
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/library.webp?v=2.22.4"><img src="docs/media/l10n/fr/library.webp?v=2.22.4" width="30%" alt="Écran des albums personnalisés"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader.webp?v=2.22.2"><img src="docs/media/l10n/fr/reader.webp?v=2.22.2" width="30%" alt="Visionneuse immersive avec le chemin 01 Lakes/Wetlands/Channels/11 Sundarbans.webp et la position 11 sur 11"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/settings.webp?v=2.22.1"><img src="docs/media/l10n/fr/settings.webp?v=2.22.1" width="30%" alt="Réglages de l’espacement de la grille et aperçu des miniatures dans l’explorateur"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/library.webp?v=2.23.0"><img src="docs/media/l10n/fr/library.webp?v=2.23.0" width="30%" alt="Écran des albums personnalisés"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader.webp?v=2.23.0"><img src="docs/media/l10n/fr/reader.webp?v=2.23.0" width="30%" alt="Visionneuse immersive avec le chemin 01 Lakes/Wetlands/Channels/11 Sundarbans.webp et la position 11 sur 11"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/settings.webp?v=2.23.0"><img src="docs/media/l10n/fr/settings.webp?v=2.23.0" width="30%" alt="Réglages de l’espacement de la grille et aperçu des miniatures dans l’explorateur"></a>
 </p>
 
 <p align="center">Albums personnalisés · Visionneuse · Paramètres</p>
 
-Captures sur un Redmi K80 Pro en thème clair. Ouvrez une capture pour la voir à sa résolution d’origine (1440 × 3200). [Dossiers et crédits de l’album de démonstration](docs/demo-album.md) · [Capture des dossiers en mode Détails](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/explorer-details.webp?v=2.22.1) · [Capture d’un chemin imbriqué](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/deep-path.webp?v=2.22.1) · [Vues de l’historique](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/history-groups.webp?v=2.22.1) · [Options de contraste du texte](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/text-effects.webp?v=2.22.1) · [Démo de la progression de la suppression (appli de test isolée)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/delete-progress.webp?v=2.22.1) · [Visionneuse avec les outils affichés](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-tools.webp?v=2.22.2) · [Réglage pour garder l’écran allumé](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-settings.webp?v=2.22.1) · [Capture d’un dossier vide](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/empty-album.webp?v=2.22.1) · [Capture de la lecture vidéo](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/video-shadow.webp?v=2.22.1) · [Transition aléatoire (album de test)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-shuffle.webp?v=2.22.3)
+Captures sur un Redmi K80 Pro en thème clair. Ouvrez une capture pour la voir à sa résolution d’origine (1440 × 3200). [Dossiers et crédits de l’album de démonstration](docs/demo-album.md) · [Capture des dossiers en mode Détails](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/explorer-details.webp?v=2.22.1) · [Capture d’un chemin imbriqué](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/deep-path.webp?v=2.22.1) · [Vues de l’historique](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/history-groups.webp?v=2.22.1) · [Options de contraste du texte](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/text-effects.webp?v=2.22.1) · [Démo de la progression de la suppression (appli de test isolée)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/delete-progress.webp?v=2.22.1) · [Visionneuse avec les outils affichés](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-tools.webp?v=2.23.0) · [Réglage pour garder l’écran allumé](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-settings.webp?v=2.23.0) · [Capture d’un dossier vide](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/empty-album.webp?v=2.22.1) · [Capture de la lecture vidéo](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/video-shadow.webp?v=2.23.0) · [Transition aléatoire (album de test)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-shuffle.webp?v=2.22.3) · [Aperçu d’un élément vidéo](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/video-example.webp?v=2.23.0)
 
-[Thème et couleurs d’accentuation](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/appearance-choices.webp?v=2.22.1) · [Interface et performances](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/interface-choices.webp?v=2.22.1) · [Choix de langue](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/language.webp?v=2.22.1)
+[Thème et couleurs d’accentuation](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/appearance-choices.webp?v=2.22.1) · [Interface et performances](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/interface-choices.webp?v=2.23.0) · [Choix de langue](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/language.webp?v=2.22.1)
 
 Dans les albums système et personnalisés, le mode « Toutes les photos » est sélectionné par défaut à gauche de la barre supérieure. Touchez l’icône de dossier à droite pour parcourir les albums. Les deux barres supérieures donnent directement accès à « Trier les albums » et « Paramètres d’affichage ». Les albums, l’historique et les réglages partagent une barre flottante aux angles arrondis. Sur un téléphone en mode portrait, elle occupe l’espace entre les marges. En paysage et sur tablette, elle est plus étroite et centrée. Les deux groupes de sélecteurs ont la même largeur sur chaque écran d’albums. Sur un Redmi K80 Pro en mode portrait avec l’espacement standard, les barres des albums et de l’explorateur laissent une marge de 8 dp de chaque côté. [Toutes les photos des albums personnalisés](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/home-traversal.webp?v=2.22.1) · [Toutes les photos du système](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/system-traversal.webp?v=2.22.4) · [Affichage de l’accueil](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/home-settings.webp?v=2.22.1) · [Icônes de tri](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/sort-choices.webp?v=2.22.1)
 
@@ -97,10 +97,10 @@ Les réglages d’image affichent côte à côte la photo d’origine et l’eff
 Android 8.0 ou version ultérieure. Téléchargez l’APK et son fichier `.sha256`, comparez la somme de contrôle SHA‑256, puis installez l’application. La version stable 2.22.4 (code de version 61) se met à jour sur l’installation existante. La version de test conserve ses propres paramètres et son propre historique. La suppression d’une photo dans PicBranch efface le fichier d’origine à l’emplacement où il est stocké.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.22.4.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.23.0.apk
 ```
 
-[Voir la version stable 2.22.4](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Notes de la version 2.22.4](docs/release-2.22.4.md)
+[Voir la version stable 2.23.0](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Notes de la version 2.23.0](docs/release-2.23.0.md)
 
 ## 🧪 Versions et vérifications du projet
 
@@ -125,7 +125,7 @@ Utilisez JDK 17, Android SDK Platform 37.0 et Build Tools 37.0.0. Le wrapper uti
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-Le script Windows génère l’APK de débogage dans `dist/PicBranch-2.22.4-debug.apk`.
+Le script Windows génère l’APK de débogage dans `dist/PicBranch-2.23.0-debug.apk`.
 
 [Architecture (en chinois)](docs/architecture.md) · [Guide de vérification (en chinois)](docs/verification.md) · [CI Android](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_visual_scan_incomplete">Сканирование не завершено</string>
+    <string name="pb_visual_scan_incomplete_capture">Сканирование не завершено · читаются даты съёмки</string>
+    <string name="pb_visual_check_folder_access">Проверить доступ к папке</string>
+    <string name="pb_visual_location_match">Совпадение по расположению</string>
+    <string name="pb_visual_parent_folder">Родительская папка</string>
+    <string name="pb_visual_parent_path">Папка: %1$s</string>
+    <string name="pb_visual_album_root">Корень альбома</string>
+    <string name="pb_visual_open_item_menu">Открыть меню элемента · ⋮</string>
+    <string name="pb_visual_delete_children">Включает все элементы этой папки и её подпапок</string>
+    <string name="pb_visual_access_photos">Фото: %1$s</string>
+    <string name="pb_visual_access_videos">Видео: %1$s</string>
+    <string name="pb_visual_access_full">Полный доступ</string>
+    <string name="pb_visual_access_limited">Только выбранное в системе</string>
+    <string name="pb_visual_access_none">Нет доступа</string>
+    <string name="pb_visual_scope_help">Какие папки включены в обзор?</string>
+    <string name="pb_visual_scope_example">Пример · Earth Atlas · открыта папка 01 Lakes</string>
+    <string name="pb_visual_scope_atlas">Earth Atlas · всего 11 фото</string>
+    <string name="pb_visual_scope_lakes">01 Lakes · 2 фото в папке</string>
+    <string name="pb_visual_scope_wetlands">Wetlands · 1 фото в папке</string>
+    <string name="pb_visual_scope_channels">Channels · 1 фото в папке</string>
+    <string name="pb_visual_scope_other">02 Dunes · вне папки 01 Lakes</string>
+    <string name="pb_visual_scope_local_example">01 Lakes по папкам · 2 фото и папка Wetlands</string>
+    <string name="pb_visual_scope_recursive_example">Обзор 01 Lakes · 4 фото из 01 Lakes, Wetlands и Channels</string>
+    <string name="pb_visual_scope_root_example">Обзор из корня альбома · 11 фото во всём альбоме</string>
+    <string name="pb_visual_scope_search_local">Поиск выполняется в текущей папке.</string>
+    <string name="pb_visual_scope_search_recursive">Поиск включает текущую папку и её подпапки.</string>
+    <string name="pb_visual_smb_example_share">Пример · NAS (сервер) › Photos (общий ресурс)</string>
+    <string name="pb_visual_smb_example_path">Пример · NAS (сервер) › Photos (общий ресурс) › Поездки (начальная папка)</string>
+    <string name="pb_visual_smb_verifying">Проверка общей папки…</string>
+    <string name="pb_visual_smb_manage_share">Управляйте самим общим ресурсом на сервере SMB.</string>
+</resources>

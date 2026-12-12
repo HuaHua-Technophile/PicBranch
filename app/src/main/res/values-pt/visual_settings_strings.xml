@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_visual_font_sample">Aa</string>
+    <string name="pb_visual_reset_group">Será restaurado</string>
+    <string name="pb_visual_keep_group">Será mantido</string>
+    <string name="pb_visual_reset_home_sort">Isso inclui a ordem dos álbuns na tela inicial.</string>
+    <string name="pb_visual_history_removing">A limpar %1$d</string>
+    <string name="pb_visual_history_keeping">A manter %1$d</string>
+    <string name="pb_visual_history_scope">A contagem inclui o histórico salvo de álbuns que você não consegue mais acessar.</string>
+    <string name="pb_visual_history_changed">O histórico mudou. Confira os totais atualizados antes de limpar.</string>
+    <string name="pb_visual_keep_home_photo_sort">A ordem de “Todas as fotos” na tela inicial também é mantida.</string>
+</resources>

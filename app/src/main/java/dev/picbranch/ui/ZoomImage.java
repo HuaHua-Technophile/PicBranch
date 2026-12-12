@@ -3,14 +3,19 @@ package dev.picbranch.ui;
 import static dev.picbranch.AppLanguage.text;
 
 import android.content.Context;
+import android.animation.ValueAnimator;
+import android.graphics.Canvas;
 import android.graphics.Matrix;
+import android.graphics.Paint;
 import android.graphics.drawable.Drawable;
+import android.os.SystemClock;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 import android.widget.ImageView;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
+import dev.picbranch.Appearance;
 import dev.picbranch.R;
 import dev.picbranch.render.RenderOptions;
 import dev.picbranch.render.PictureSurface;
@@ -41,11 +46,18 @@ final class ZoomImage extends ImageView {
     private boolean flipX,flipY;
     private float initialZoom=1;
     private int initialAnchor=4;
+    private boolean viewportDragged;
+    private long viewportRelease;
+    private final Paint viewportPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final int viewportPaper,viewportOutline,viewportVisible;
 
     ZoomImage(Context context) {
         super(context);
         surface=new PictureSurface(this);
         options=new RenderOptions(context);
+        viewportPaper=Appearance.color(context,R.color.pb_viewer);
+        viewportOutline=Appearance.color(context,R.color.pb_text);
+        viewportVisible=Appearance.color(context,R.color.pb_accent);
         setScaleType(ScaleType.MATRIX);
         setClickable(true);
         gestures = new GestureDetector(context, new GestureDetector.SimpleOnGestureListener() {
@@ -73,10 +85,12 @@ final class ZoomImage extends ImageView {
                     getParent().requestDisallowInterceptTouchEvent(false);
                     return true;
                 }
-                float previousX = centerX;
+                float previousX = centerX,previousY=centerY;
                 centerX -= dx / scaledW;
                 centerY -= dy / scaledH;
                 applyTransform();
+                if(Math.abs(centerX-previousX)*scaledW>1 || Math.abs(centerY-previousY)*scaledH>1)
+                    viewportDragged=true;
                 if(Math.abs(centerX-previousX)*scaledW>1)consumedPan=true;
                 if (Math.abs(dx) >= Math.abs(dy) && Math.abs(centerX - previousX) * scaledW < 0.5f) {
                     getParent().requestDisallowInterceptTouchEvent(false);
@@ -91,6 +105,7 @@ final class ZoomImage extends ImageView {
                 return true;
             }
             @Override public boolean onScale(ScaleGestureDetector detector) {
+                viewportDragged=true;
                 zoomTo(zoom * detector.getScaleFactor(), detector.getFocusX(), detector.getFocusY());
                 return true;
             }
@@ -102,6 +117,9 @@ final class ZoomImage extends ImageView {
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
             tracking=true;
+            viewportDragged=false;
+            viewportRelease=0;
+            invalidate();
             if(touchStarted!=null)touchStarted.run();
             pinching = false;
             multi=false;consumedPan=false;longPressed=false;downX=event.getX();downY=event.getY();
@@ -116,6 +134,8 @@ final class ZoomImage extends ImageView {
         gestures.onTouchEvent(event);
         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
             tracking=false;
+            viewportRelease=action==MotionEvent.ACTION_UP && viewportDragged && ValueAnimator.areAnimatorsEnabled()
+                    ?SystemClock.uptimeMillis():0;
             if(action==MotionEvent.ACTION_UP && pageSwipe!=null && !multi && !pinching && !consumedPan && !longPressed){
                 float dx=event.getX()-downX,dy=event.getY()-downY;
                 if(Math.abs(dx)>Math.max(36*getResources().getDisplayMetrics().density,getWidth()*.10f)
@@ -196,6 +216,8 @@ final class ZoomImage extends ImageView {
 
     float[] snapshot() { return new float[]{zoom, centerX, centerY}; }
     void restore(float[] state) {
+        viewportDragged=false;
+        viewportRelease=0;
         if(state==null){resetPosition();applyTransform();return;}
         pendingAnchor=false;
         zoom = Math.max(.1f, Math.min(16, state[0]));
@@ -210,12 +232,13 @@ final class ZoomImage extends ImageView {
         if (sx<=0 || sy<=0) return;
         float w = drawnWidth(), h = drawnHeight();
         boolean anchored=initialAnchor!=4;
-        float dx=(w-getWidth())/(2*w),dy=(h-getHeight())/(2*h);
-        if(pendingAnchor){centerX=dx*(1-initialAnchor%3);centerY=dy*(1-initialAnchor/3);pendingAnchor=false;}
-        float boundX = anchored?Math.abs(dx):Math.max(0,dx);
-        float boundY = anchored?Math.abs(dy):Math.max(0,dy);
-        centerX = Math.max(-boundX, Math.min(boundX, centerX));
-        centerY = Math.max(-boundY, Math.min(boundY, centerY));
+        if(pendingAnchor){
+            centerX=PictureFit.initialOffset(w,getWidth(),initialAnchor%3);
+            centerY=PictureFit.initialOffset(h,getHeight(),initialAnchor/3);
+            pendingAnchor=false;
+        }
+        centerX=PictureFit.constrainOffset(centerX,w,getWidth(),anchored);
+        centerY=PictureFit.constrainOffset(centerY,h,getHeight(),anchored);
         Drawable d=getDrawable();
         transform.setTranslate(-d.getIntrinsicWidth()*.5f,-d.getIntrinsicHeight()*.5f);
         transform.postRotate(angle);
@@ -225,16 +248,54 @@ final class ZoomImage extends ImageView {
     }
     @Override public void setImageDrawable(Drawable drawable) {
         boolean changed=getDrawable()!=drawable;
-        if(surface!=null && changed)surface.clear();
+        if(surface!=null && changed){
+            surface.clear();
+            viewportDragged=false;
+            viewportRelease=0;
+        }
         super.setImageDrawable(drawable);
         applyTransform();
         if(changed && drawableChanged!=null)drawableChanged.run();
     }
-    @Override protected void onDraw(android.graphics.Canvas canvas){
+    @Override protected void onDraw(Canvas canvas){
         if(options==null || surface==null || !surface.draw(canvas,getDrawable(),getImageMatrix(),options,
                 effectiveFilter,tracking || readerScrolling))super.onDraw(canvas);
+        if(viewportDragged && !readerScrolling)drawViewport(canvas);
     }
-    @Override protected void onDetachedFromWindow(){if(surface!=null)surface.clear();super.onDetachedFromWindow();}
+    private void drawViewport(Canvas canvas){
+        float alpha=tracking?1:viewportRelease==0?0:1-(SystemClock.uptimeMillis()-viewportRelease)/150f;
+        if(alpha<=0)return;
+        float w=drawnWidth(),h=drawnHeight();
+        if(w<=getWidth()+1 && h<=getHeight()+1)return;
+        float density=getResources().getDisplayMetrics().density;
+        if(getWidth()<110*density || getHeight()<110*density)return;
+        float scale=Math.min(64*density/w,52*density/h);
+        float mapW=w*scale,mapH=h*scale;
+        float pad=5*density,end=getWidth()-12*density,top=12*density,left=end-mapW;
+        viewportPaint.setStyle(Paint.Style.FILL);
+        viewportPaint.setColor(viewportPaper);
+        viewportPaint.setAlpha(Math.round(225*alpha));
+        canvas.drawRoundRect(left-pad,top-pad,end+pad,top+mapH+pad,4*density,4*density,viewportPaint);
+        viewportPaint.setStyle(Paint.Style.STROKE);
+        viewportPaint.setStrokeWidth(density);
+        viewportPaint.setColor(viewportOutline);
+        viewportPaint.setAlpha(Math.round(205*alpha));
+        canvas.drawRect(left,top,end,top+mapH,viewportPaint);
+        var x=PictureFit.visibleRange(w,getWidth(),centerX);
+        var y=PictureFit.visibleRange(h,getHeight(),centerY);
+        viewportPaint.setColor(viewportVisible);
+        viewportPaint.setAlpha(Math.round(255*alpha));
+        viewportPaint.setStrokeWidth(2*density);
+        canvas.drawRect(left+x.start()*mapW,top+y.start()*mapH,
+                left+x.end()*mapW,top+y.end()*mapH,viewportPaint);
+        if(!tracking)postInvalidateOnAnimation();
+    }
+    @Override protected void onDetachedFromWindow(){
+        if(surface!=null)surface.clear();
+        viewportDragged=false;
+        viewportRelease=0;
+        super.onDetachedFromWindow();
+    }
     int recommendedWindowMode(){
         if(options==null || !isHardwareAccelerated() || !(getDrawable() instanceof android.graphics.drawable.BitmapDrawable)
                 || getDisplay()==null)return android.content.pm.ActivityInfo.COLOR_MODE_DEFAULT;

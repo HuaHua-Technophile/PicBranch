@@ -69,14 +69,33 @@ public final class RenderSettings {
                 RenderChoices.SAMPLING.addTo(column,p,refresh);
                 section(a,column,text(R.string.pb_settings_initial_zoom),R.drawable.ic_settings_zoom);
                 LinearLayout scale=dependentOptions(a,p.fixedScale()),position=dependentOptions(a,p.fixedPosition());
+                LinearLayout example=dependentOptions(a,p.fixedScale()||p.fixedPosition());
+                example.setOrientation(LinearLayout.VERTICAL);
+                ZoomViewportPreview viewport=new ZoomViewportPreview(a,p);
+                viewport.setId(R.id.pb_visual_zoom_viewport);
+                Runnable zoomChanged=()->{
+                    example.setVisibility(p.fixedScale()||p.fixedPosition()?View.VISIBLE:View.GONE);
+                    viewport.invalidate();
+                    changed.run();
+                };
                 SettingsToggleRow.add(column,
-                        dependentToggle(a,text(R.string.pb_settings_lock_zoom_scale),p.fixedScale(),scale,v->{p.set("fixedScale",v);changed.run();}),
-                        dependentToggle(a,text(R.string.pb_settings_lock_zoom_position),p.fixedPosition(),position,v->{p.set("fixedPosition",v);changed.run();}));
+                        dependentToggle(a,text(R.string.pb_settings_lock_zoom_scale),p.fixedScale(),scale,v->{p.set("fixedScale",v);zoomChanged.run();}),
+                        dependentToggle(a,text(R.string.pb_settings_lock_zoom_position),p.fixedPosition(),position,v->{p.set("fixedPosition",v);zoomChanged.run();}));
+                example.addView(viewport,-1,dp(a,92));
+                LinearLayout zoomCaptions=new LinearLayout(a);
+                for(int name:new int[]{R.string.pb_visual_zoom_original,R.string.pb_visual_zoom_viewport}){
+                    TextView caption=labelView(a,text(name));
+                    caption.setTextSize(12);
+                    caption.setGravity(Gravity.CENTER_HORIZONTAL);
+                    zoomCaptions.addView(caption,new LinearLayout.LayoutParams(0,-2,1));
+                }
+                example.addView(zoomCaptions,-1,-2);
+                column.addView(example,-1,-2);
                 column.addView(scale,-1,-2);
-                slider(a,scale,text(R.string.pb_settings_initial_scale),"%",10,800,p.zoomPercent(),v->{p.set("zoom",v);changed.run();});
+                slider(a,scale,text(R.string.pb_settings_initial_scale),"%",10,800,p.zoomPercent(),v->{p.set("zoom",v);zoomChanged.run();});
                 column.addView(position,-1,-2);
                 InlineChoice.add(position,text(R.string.pb_settings_initial_position),new String[]{text(R.string.pb_settings_top_left),text(R.string.pb_settings_top),text(R.string.pb_settings_top_right),text(R.string.pb_settings_left),text(R.string.pb_settings_center),text(R.string.pb_settings_right),text(R.string.pb_settings_bottom_left),text(R.string.pb_settings_bottom),text(R.string.pb_settings_bottom_right)},
-                        p.anchor(),index->SettingsIllustrations.zoomAnchor(a,index),index->{p.set("anchor",index);changed.run();});
+                        p.anchor(),index->SettingsIllustrations.zoomAnchor(a,index),index->{p.set("anchor",index);zoomChanged.run();});
                 section(a,column,text(R.string.pb_settings_image_adjustments),R.drawable.ic_settings_image_adjustments);
             }
             if(!pinSample)column.addView(sample,-1,-2);

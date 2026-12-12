@@ -39,12 +39,12 @@ final class ExplorerDisplayOptions {
     private final Prefs prefs;
     private final ExplorerDisplay display;
     private final ExplorerMetadata metadata;
-    private final boolean showLocations;
+    private final boolean showLocations,previewVideoScope,showFolderExample;
     private final Boolean homeSystem;
     private FieldLayout thumbnailFields,detailFields;
     private DisplayModePanel panel;
     private DisplaySample<ExplorerCaption> sample;
-    private TextView previewOrder;
+    private TextView previewOrder,videoExample;
     private DisplayFonts fonts;
     private int thumbnailColumns,titleLines;
     private ThumbnailRatio thumbnailRatio;
@@ -53,9 +53,12 @@ final class ExplorerDisplayOptions {
     private FolderMarker folderMarker;
     private boolean grid,modeChosen,includeVideos,overlay;
 
-    private ExplorerDisplayOptions(BranchActivity host,boolean showLocations,Boolean initialGrid,Boolean homeSystem){
+    private ExplorerDisplayOptions(BranchActivity host,boolean showLocations,boolean previewVideoScope,
+                                   boolean showFolderExample,Boolean initialGrid,Boolean homeSystem){
         this.host=host;
         this.showLocations=showLocations;
+        this.previewVideoScope=previewVideoScope;
+        this.showFolderExample=showFolderExample;
         this.homeSystem=homeSystem;
         prefs=new Prefs(host);
         display=new ExplorerDisplay(host);
@@ -87,13 +90,21 @@ final class ExplorerDisplayOptions {
     }
 
     static Session editHomeFeed(BranchActivity host,boolean system,Runnable onChanged,Bundle state){
-        ExplorerDisplayOptions options=new ExplorerDisplayOptions(host,true,new Prefs(host).homeFeedGrid(system),system);
+        ExplorerDisplayOptions options=new ExplorerDisplayOptions(host,true,false,false,new Prefs(host).homeFeedGrid(system),system);
         if(state!=null)options.restore(state);
         return new Session(options.dialog(onChanged,state),options::save);
     }
 
     static Session edit(BranchActivity host,boolean showLocations,Runnable onChanged,Boolean initialGrid,Bundle state){
-        ExplorerDisplayOptions options=new ExplorerDisplayOptions(host,showLocations,initialGrid,null);
+        // The settings page illustrates both folder and traversed media rows.
+        return open(new ExplorerDisplayOptions(host,showLocations,showLocations,true,initialGrid,null),onChanged,state);
+    }
+
+    static Session edit(BranchActivity host,boolean showLocations,boolean previewVideoScope,Runnable onChanged,Boolean initialGrid,Bundle state){
+        return open(new ExplorerDisplayOptions(host,showLocations,previewVideoScope,!previewVideoScope,initialGrid,null),onChanged,state);
+    }
+
+    private static Session open(ExplorerDisplayOptions options,Runnable onChanged,Bundle state){
         if(state!=null)options.restore(state);
         return new Session(options.dialog(onChanged,state),options::save);
     }
@@ -207,6 +218,11 @@ final class ExplorerDisplayOptions {
         previewOrder.setEllipsize(TextUtils.TruncateAt.END);
         previewOrder.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
         preview.addView(previewOrder,-1,-2);
+        videoExample=text(AppLanguage.text(R.string.pb_visual_video_example),12,R.color.pb_secondary);
+        videoExample.setId(R.id.pb_visual_video_example);
+        videoExample.setGravity(Gravity.CENTER);
+        videoExample.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        preview.addView(videoExample,-1,-2);
         panel.showSample(preview);
         panel.showControls(options());
         updatePreview();
@@ -215,7 +231,7 @@ final class ExplorerDisplayOptions {
     private DisplayFieldOptions<Field> options(){
         LinearLayout content=new LinearLayout(host);
         content.setOrientation(LinearLayout.VERTICAL);
-        if(homeSystem==null){
+        if(homeSystem==null && showFolderExample){
             FolderMarker[] markers=FolderMarker.values();
             String[] labels=Arrays.stream(markers).map(FolderMarker::label).toArray(String[]::new);
             InlineChoice.addSegmentedStrip(content,AppLanguage.text(R.string.pb_explorer_folder_marker),labels,folderMarker.ordinal(),
@@ -235,10 +251,14 @@ final class ExplorerDisplayOptions {
             updatePreview();
         });
 
-        if(homeSystem==null)
-            switchRow(content,AppLanguage.text(R.string.pb_settings_include_videos),R.drawable.ic_display_video,includeVideos,value->includeVideos=value);
-        TextView videoScope=text(AppLanguage.text(R.string.pb_explorer_include_videos_help),13,R.color.pb_secondary);
-        content.addView(videoScope,new LinearLayout.LayoutParams(-1,-2));
+        if(homeSystem==null){
+            switchRow(content,AppLanguage.text(R.string.pb_settings_include_videos),R.drawable.ic_display_video,includeVideos,value->{
+                includeVideos=value;
+                updatePreview();
+            });
+            TextView videoScope=text(AppLanguage.text(R.string.pb_explorer_include_videos_help),13,R.color.pb_secondary);
+            content.addView(videoScope,new LinearLayout.LayoutParams(-1,-2));
+        }
 
         DisplayChoiceRow.panelHeading(content,AppLanguage.text(R.string.pb_settings_explorer_fields),R.drawable.ic_home_list);
         TextView coverage=text(AppLanguage.text(R.string.pb_explorer_fields_help),13,R.color.pb_secondary);
@@ -296,16 +316,22 @@ final class ExplorerDisplayOptions {
     private void updatePreview(){
         if(grid)sample.layoutThumbnail(thumbnailColumns,thumbnailRatio,thumbnailSpacing(),overlay);
         else sample.layoutList(density);
-        int folderIndex=grid?1:0;
-        Entry folder=homeSystem==null?folderSample(samples.get(folderIndex)):null;
-        if(folder!=null)sample.markFolder(folderIndex,folderMarker);
+        boolean videoVisible=previewVideoScope && includeVideos;
+        int folderIndex=grid || previewVideoScope?1:0;
+        Entry folder=showFolderExample?folderSample(samples.get(folderIndex)):null;
+        Entry video=videoVisible?videoSample(samples.get(0)):null;
+        videoExample.setVisibility(videoVisible?View.VISIBLE:View.GONE);
         var size=fonts.forMode(grid);
         FieldLayout layout=fields();
         var selected=layout.selected();
         int titleSize=grid?ExplorerDisplay.thumbnailTextSp(size.title()):density.textSp(size.title());
         int detailSize=grid?ExplorerDisplay.thumbnailTextSp(size.detail()):density.textSp(size.detail());
         sample.bind((index,labels)->{
-            Entry entry=folder!=null && index==folderIndex?folder:samples.get(index);
+            boolean videoTile=video!=null && index==0;
+            boolean folderTile=folder!=null && index==folderIndex;
+            sample.markFolder(index,folderTile?folderMarker:null);
+            sample.markVideo(index,videoTile);
+            Entry entry=videoTile?video:folderTile?folder:samples.get(index);
             String title=ExplorerRows.fileTitle(entry.name,ExplorerRows.extension(entry),
                     selected.contains(Field.NAME),selected.contains(Field.EXTENSION));
             labels.setTitleSize(titleSize);
@@ -333,6 +359,12 @@ final class ExplorerDisplayOptions {
     private static Entry folderSample(Entry sample){
         String name=ExplorerRows.fileTitle(sample.name,ExplorerRows.extension(sample),true,false);
         return new Entry(sample.id,name,"",true,sample.size,sample.modified).withRelativeFolder(sample.relativeFolder);
+    }
+
+    private static Entry videoSample(Entry sample){
+        String stem=ExplorerRows.fileTitle(sample.name,ExplorerRows.extension(sample),true,false);
+        return new Entry(sample.id,stem+".mp4","video/mp4",false,sample.size,sample.modified)
+                .withRelativeFolder(sample.relativeFolder);
     }
 
     private static Entry entry(String id,String name,long size,String folder){

@@ -4,7 +4,7 @@ import java.text.Normalizer;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/** Case and width insensitive matching of search words across visible fields. */
+/** Case and width insensitive matching of search words across searchable fields. */
 final class SearchQuery {
     private static final Pattern PRESET_SPACE=Pattern.compile("(?<=\\p{Nd})\\s+(?=sp\\b|px\\b|[列行])");
     private final String text;
@@ -38,6 +38,10 @@ final class SearchQuery {
             else if(value.contains(word))rank=Math.max(rank,290);
         }
         return rank;
+    }
+
+    boolean needsLocation(String title,String location){
+        return !isEmpty() && !matches(title) && matches(title,location);
     }
 
     boolean matches(String... fields){

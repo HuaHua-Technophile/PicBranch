@@ -13,4 +13,23 @@ public final class PictureFit {
             default -> Math.min(sx,sy);
         };
     }
+
+    /** Image center displacement as a fraction of the scaled image size. */
+    public static float initialOffset(float drawn,float viewport,int alignment){
+        return (drawn-viewport)/(2*drawn)*(1-alignment);
+    }
+
+    public static float constrainOffset(float offset,float drawn,float viewport,boolean anchored){
+        float edge=(drawn-viewport)/(2*drawn);
+        float bound=anchored?Math.abs(edge):Math.max(0,edge);
+        return Math.max(-bound,Math.min(bound,offset));
+    }
+
+    /** The interval visible in the viewport, using the image's displayed orientation. */
+    public static Range visibleRange(float drawn,float viewport,float offset){
+        float half=viewport/(2*drawn),center=.5f-offset;
+        return new Range(Math.max(0,center-half),Math.min(1,center+half));
+    }
+
+    public record Range(float start,float end){}
 }

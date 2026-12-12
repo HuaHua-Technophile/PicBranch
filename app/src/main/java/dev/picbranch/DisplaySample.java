@@ -61,6 +61,8 @@ final class DisplaySample<T extends View> extends ViewGroup {
 
     void markFolder(int index,FolderMarker marker){tiles.get(index).markFolder(!grid,marker);}
 
+    void markVideo(int index,boolean video){tiles.get(index).markVideo(!grid,video);}
+
     void bind(BiConsumer<Integer,T> bindLabels){
         for(int i=0;i<active;i++)bindLabels.accept(i,tiles.get(i).labels);
     }
@@ -175,6 +177,8 @@ final class DisplaySample<T extends View> extends ViewGroup {
         private final T labels;
         private final int placeholder;
         private ExplorerFolderBadge folderBadge;
+        private ThumbnailBadge videoBadge;
+        private ImageView videoPlay;
         private DisplayDensity listDensity;
 
         Tile(Context context,boolean grid,boolean home,T labels,int artworkId){
@@ -261,8 +265,31 @@ final class DisplaySample<T extends View> extends ViewGroup {
         }
 
         void markFolder(boolean list,FolderMarker marker){
+            if(marker==null){
+                if(folderBadge!=null)folderBadge.setVisibility(GONE);
+                return;
+            }
             if(folderBadge==null)folderBadge=new ExplorerFolderBadge(photo,list);
             folderBadge.marker(marker);
+            folderBadge.setVisibility(VISIBLE);
+        }
+
+        void markVideo(boolean list,boolean video){
+            if(videoPlay==null && video){
+                Context context=getContext();
+                videoPlay=new ImageView(context);
+                videoPlay.setImageResource(R.drawable.ic_display_video);
+                videoPlay.setColorFilter(Appearance.color(context,R.color.pb_accent));
+                videoPlay.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+                int size=dp(list?20:24);
+                photo.addView(videoPlay,new FrameLayout.LayoutParams(size,size,Gravity.CENTER));
+                videoBadge=new ThumbnailBadge(photo,list,true);
+                videoBadge.setText(AppLanguage.text(R.string.pb_file_kind_video));
+            }
+            if(videoPlay==null)return;
+            artwork.setVisibility(video?INVISIBLE:VISIBLE);
+            videoPlay.setVisibility(video?VISIBLE:GONE);
+            videoBadge.setVisibility(video?VISIBLE:GONE);
         }
 
         private void markCorner(int corner){

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_visual_font_sample">あ</string>
+    <string name="pb_visual_reset_group">初期設定に戻る項目</string>
+    <string name="pb_visual_keep_group">保持される項目</string>
+    <string name="pb_visual_reset_home_sort">ホーム画面のアルバムの並べ替え順も初期設定に戻ります。</string>
+    <string name="pb_visual_history_removing">削除する履歴 %1$d 件</string>
+    <string name="pb_visual_history_keeping">残す履歴 %1$d 件</string>
+    <string name="pb_visual_history_scope">現在アクセスできないアルバムの保存済み履歴も件数に含まれます。</string>
+    <string name="pb_visual_history_changed">履歴が変わりました。削除する前に最新の件数を確認してください。</string>
+    <string name="pb_visual_keep_home_photo_sort">ホーム画面の「すべての写真」の並べ替え順も保持されます。</string>
+</resources>

@@ -34,16 +34,25 @@ final class ExplorerChrome extends LinearLayout {
     private static final PathInterpolator HANDOFF_EASE=new PathInterpolator(.24f,.65f,.25f,1f);
     record Model(List<String> crumbs,boolean listMode,String sortLabel,boolean descending,
                  boolean scanning,boolean scopeVisible,boolean traversing,boolean atAlbumRoot,
-                 boolean pickingCover,String count,boolean includeVideos) {
+                 boolean pickingCover,String count,boolean includeVideos,int scanLabel,int scanGlyph) {
         Model {
             crumbs=List.copyOf(crumbs);
+        }
+
+        Model(List<String> crumbs,boolean listMode,String sortLabel,boolean descending,
+                boolean scanning,boolean scopeVisible,boolean traversing,boolean atAlbumRoot,
+                boolean pickingCover,String count,boolean includeVideos){
+            this(crumbs,listMode,sortLabel,descending,scanning,scopeVisible,traversing,atAlbumRoot,
+                    pickingCover,count,includeVideos,0,0);
         }
     }
 
     private final BranchActivity host;
     private final IntConsumer jump;
     private final GlassPane pane;
-    private final TextView count;
+    private final TextView count,scanStatus,scopeHelp;
+    private final android.content.SharedPreferences scopeTips;
+    private boolean scopeHelpSeen,scopeHelpOffered;
     private final ChromeIconButton backButton,folders,scope,grid,list,sort,refresh,searchButton,searchCancel;
     private final SegmentedChoice scopeModes,viewModes;
     private final ActionRow toolbar;
@@ -71,6 +80,8 @@ final class ExplorerChrome extends LinearLayout {
         super(host);
         this.host=host;
         this.jump=jump;
+        scopeTips=host.getSharedPreferences("browse-tips",android.content.Context.MODE_PRIVATE);
+        scopeHelpSeen=scopeTips.getBoolean("scope-example",false);
         spacing=UiSpacing.get(host);
         setOrientation(VERTICAL);
         setGravity(Gravity.CENTER_HORIZONTAL);
@@ -91,7 +102,14 @@ final class ExplorerChrome extends LinearLayout {
         folders.setId(R.id.pb_explorer_folder_mode);
         scope=new ChromeIconButton(host,R.drawable.ic_explorer_traversal,AppLanguage.text(R.string.pb_explorer_traverse_images),()->selectScope.accept(true));
         scope.setId(R.id.pb_explorer_scope);
-        scopeModes=new SegmentedChoice(host,index->selectScope.accept(index==0),scope,folders);
+        scope.setOnLongClickListener(v->{showScopeHelp();return true;});
+        ViewCompat.replaceAccessibilityAction(scope,
+                androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_LONG_CLICK,
+                AppLanguage.text(R.string.pb_visual_scope_help),(view,args)->{showScopeHelp();return true;});
+        scopeModes=new SegmentedChoice(host,index->{
+            if(index==0)scopeHelpOffered=true;
+            selectScope.accept(index==0);
+        },scope,folders);
         scopeModes.singleRow();
         scopeModes.setVisibility(GONE);
         searchButton=new ChromeIconButton(host,R.drawable.ic_search,AppLanguage.text(R.string.pb_action_search),openSearch);
@@ -154,6 +172,27 @@ final class ExplorerChrome extends LinearLayout {
         count.setPaddingRelative(space(5),0,space(6),0);
         metadata.addView(count,-2,-2);
         pane.addView(metadata,new LayoutParams(-1,-2));
+
+        scanStatus=label(12,R.color.pb_secondary);
+        scanStatus.setId(R.id.pb_visual_explorer_scan);
+        scanStatus.setSingleLine(false);
+        scanStatus.setPaddingRelative(space(8),space(2),space(8),space(4));
+        scanStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        scanStatus.setVisibility(GONE);
+        pane.addView(scanStatus,new LayoutParams(-1,-2));
+
+        scopeHelp=new Button(host,null,android.R.attr.borderlessButtonStyle);
+        scopeHelp.setId(R.id.pb_visual_scope_help);
+        scopeHelp.setTextSize(12);
+        scopeHelp.setAllCaps(false);
+        scopeHelp.setMinHeight(dp(48));
+        scopeHelp.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+        scopeHelp.setTextColor(Appearance.color(host,R.color.pb_accent));
+        scopeHelp.setText(AppLanguage.text(R.string.pb_visual_scope_help));
+        BrowseVisual.icon(scopeHelp,R.drawable.ic_explorer_traversal);
+        scopeHelp.setOnClickListener(v->showScopeHelp());
+        scopeHelp.setVisibility(GONE);
+        pane.addView(scopeHelp,new LayoutParams(-1,-2));
 
         coverActions=new LinearLayout(host);
         coverActions.setGravity(Gravity.CENTER_VERTICAL);
@@ -268,6 +307,8 @@ final class ExplorerChrome extends LinearLayout {
 
     private void updateAuxiliaryVisibility(Model model){
         visible(metadata,!compactSearch && (!model.crumbs().isEmpty() || !model.count().isEmpty()));
+        visible(scanStatus,model.scanLabel()!=0 && !selecting);
+        visible(scopeHelp,model.traversing() && model.scopeVisible() && scopeHelpOffered && !scopeHelpSeen && !model.pickingCover() && !searchOpen && !selecting);
         visible(scopeModes,!compactSearch && model.scopeVisible());
         coverActions.setVisibility(!compactSearch && model.pickingCover()?VISIBLE:GONE);
         if(!searchOpen)restoreSelectionStart();
@@ -326,8 +367,10 @@ final class ExplorerChrome extends LinearLayout {
             describe(grid,AppLanguage.text(model.listMode()?R.string.pb_explorer_switch_grid:R.string.pb_settings_thumbnails));
             describe(list,AppLanguage.text(model.listMode()?R.string.pb_settings_details:R.string.pb_explorer_switch_list));
         }
-        if(before==null || model.descending()!=before.descending() || !model.sortLabel().equals(before.sortLabel()))
+        if(before==null || model.descending()!=before.descending() || !model.sortLabel().equals(before.sortLabel())){
+            sort.setImageResource(model.descending()?R.drawable.ic_home_sort:R.drawable.ic_sort_ascending);
             describe(sort,AppLanguage.text(R.string.pb_explorer_sort_description,model.sortLabel(),AppLanguage.text(model.descending()?R.string.pb_sort_descending:R.string.pb_sort_ascending)));
+        }
         if(before==null || model.scanning()!=before.scanning()){
             refresh.setImageResource(model.scanning()?R.drawable.ic_explorer_close:R.drawable.ic_explorer_refresh);
             describe(refresh,model.scanning()?AppLanguage.text(R.string.pb_explorer_cancel_scan):AppLanguage.text(R.string.pb_action_refresh));
@@ -354,7 +397,23 @@ final class ExplorerChrome extends LinearLayout {
             count.setText(model.count());
             count.setTooltipText(model.count());
         }
+        if(before==null || model.scanLabel()!=before.scanLabel() || model.scanGlyph()!=before.scanGlyph()){
+            scanStatus.setText(model.scanLabel()==0?"":AppLanguage.text(model.scanLabel()));
+            BrowseVisual.icon(scanStatus,model.scanLabel()==0?0:model.scanGlyph());
+        }
         updateAuxiliaryVisibility(model);
+    }
+
+    private void showScopeHelp(){
+        Model model=previous;
+        if(model==null || !model.scopeVisible() || host.isFinishing() || host.isDestroyed())return;
+        scopeHelpSeen=true;
+        scopeTips.edit().putBoolean("scope-example",true).apply();
+        updateAuxiliaryVisibility(model);
+        AlbumPresentation.show(host,Appearance.dialog(host)
+                .setTitle(AppLanguage.text(R.string.pb_visual_scope_help))
+                .setView(BrowseVisual.scopeExample(host,model.traversing(),model.atAlbumRoot()).scroll())
+                .setPositiveButton(AppLanguage.text(R.string.pb_action_close),null));
     }
 
     private void updateSearchCancel(boolean scanning){

@@ -11,6 +11,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.TextView;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import dev.picbranch.core.BrowseOrder;
@@ -115,6 +116,11 @@ final class HomePhotoFeed extends FrameLayout {
 
     void close(){pause();system.close();custom.close();reader.shutdownNow();}
 
+    AlbumPresentation.Order order(boolean systemTab){
+        String key=systemTab?Catalog.SYSTEM_FEED:Catalog.CUSTOM_FEED;
+        return new AlbumPresentation.Order(presentation.order(key),presentation.descending(key));
+    }
+
     void showSort(){
         if(sortDialog!=null && sortDialog.isShowing())return;
         Pane pane=selected;
@@ -123,6 +129,7 @@ final class HomePhotoFeed extends FrameLayout {
         sortDialog=SortDialog.showInline(host,text(R.string.pb_sort_title),fields.stream().map(BrowseOrder::label).collect(Collectors.toList()),
                 fields,fields.indexOf(order),presentation.descending(pane.key),(index,descending)->{
                     presentation.sort(pane.key,fields.get(index),descending);
+                    if(selected==pane)host.showHomeSort(fields.get(index).label(),descending);
                     pane.orderChanged();
                 });
     }
@@ -148,13 +155,14 @@ final class HomePhotoFeed extends FrameLayout {
         private final GridLayoutManager layout;
         private final ExplorerRows adapter;
         private final Button message;
+        private final TextView scanStatus;
         private final GridThumbnailSpacing edges=new GridThumbnailSpacing();
         private final ExplorerListSpacing gaps=new ExplorerListSpacing();
         private final Runnable changed=this::schedule;
         private final Runnable read=this::read;
         private PageWindow window;
         private CancellationSignal loading;
-        private boolean active,again,posted,grid;
+        private boolean active,again,posted,grid,lastReadFailed;
         private int topInset,bottomInset,scrollRevision;
         private String query="",anchoredQuery="";
         private Anchor browseAnchor=Anchor.START,searchAnchor=Anchor.START;
@@ -200,6 +208,18 @@ final class HomePhotoFeed extends FrameLayout {
             message.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
             var placement=new LayoutParams(-2,-2,Gravity.CENTER);
             addView(message,placement);
+            scanStatus=BrowseVisual.label(host,12);
+            scanStatus.setId(R.id.pb_visual_home_scan);
+            scanStatus.setTextColor(host.ink(R.color.pb_secondary));
+            scanStatus.setPaddingRelative(space(10),space(4),space(10),space(4));
+            scanStatus.setBackground(GlassPane.panel(scanStatus,12));
+            scanStatus.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
+            scanStatus.setVisibility(GONE);
+            scanStatus.addOnLayoutChangeListener((view,left,top,right,bottom,oldLeft,oldTop,oldRight,oldBottom)->syncListPadding());
+            var statusPlacement=new LayoutParams(-1,-2,Gravity.TOP);
+            statusPlacement.setMarginStart(space(8));
+            statusPlacement.setMarginEnd(space(8));
+            addView(scanStatus,statusPlacement);
             configure();
             newWindow();
         }
@@ -287,6 +307,7 @@ final class HomePhotoFeed extends FrameLayout {
             Catalog.State state=catalog.state(key);
             if(state==null || state.revision==revision)return;
             revision=state.revision;
+            showMessage(lastReadFailed);
             if(loading!=null){again=true;return;}
             if(!posted){posted=true;postDelayed(read,120);}
         }
@@ -339,17 +360,49 @@ final class HomePhotoFeed extends FrameLayout {
         }
 
         private void showMessage(boolean failed){
-            if(window.size()>0 && !failed){message.setVisibility(GONE);return;}
+            lastReadFailed=failed;
             Catalog.State state=catalog.state(key);
-            boolean add=!failed && !systemTab && App.get(host).sources().keys().isEmpty();
+            showScanStatus(failed?null:state);
+            if(window.size()>0 && !failed){message.setVisibility(GONE);return;}
+            boolean add=!failed && !systemTab && sources.keys().isEmpty();
+            boolean incomplete=!failed && !add && state!=null && !state.complete && !state.scanning;
+            boolean refresh=incomplete && !state.capturePending;
             int label=failed?R.string.pb_explorer_retry:add?R.string.pb_home_add_source:
-                    state==null || state.scanning?R.string.pb_explorer_loading:
+                    incomplete?BrowseVisual.scanLabel(state):state==null || state.scanning?R.string.pb_explorer_loading:
                     query.isEmpty()?R.string.pb_home_feed_empty:R.string.pb_explorer_no_results;
+            int icon=failed?R.drawable.ic_explorer_refresh:add?R.drawable.ic_visual_folder_add:
+                    incomplete?BrowseVisual.scanIcon(state):state==null || state.scanning?0:
+                    query.isEmpty()?R.drawable.ic_home_folder:R.drawable.ic_search;
             message.setText(text(label));
-            message.setOnClickListener(failed?v->read():add?v->host.showAddConnections():null);
-            message.setClickable(failed || add);
-            message.setFocusable(failed || add);
+            BrowseVisual.icon(message,icon);
+            message.setOnClickListener(failed?v->read():add?v->host.showAddConnections():refresh?v->refreshIfCurrent():null);
+            message.setClickable(failed || add || refresh);
+            message.setFocusable(failed || add || refresh);
             message.setVisibility(VISIBLE);
+        }
+
+        private void showScanStatus(Catalog.State state){
+            int label=BrowseVisual.scanLabel(state);
+            if(label==0 || window.size()==0){
+                scanStatus.setVisibility(GONE);
+                syncListPadding();
+                return;
+            }
+            String messageText=text(label);
+            if(!messageText.contentEquals(scanStatus.getText())){
+                scanStatus.setText(messageText);
+                BrowseVisual.icon(scanStatus,BrowseVisual.scanIcon(state));
+            }
+            scanStatus.setVisibility(VISIBLE);
+            boolean refresh=state!=null && !state.scanning && !state.complete && !state.capturePending;
+            scanStatus.setOnClickListener(refresh?v->refreshIfCurrent():null);
+            scanStatus.setClickable(refresh);
+            scanStatus.setFocusable(refresh);
+            scanStatus.setTooltipText(refresh?text(R.string.pb_action_refresh):null);
+        }
+
+        private void refreshIfCurrent(){
+            if(active && selected==this)catalog.refresh(key);
         }
 
         private void remember(){
@@ -371,7 +424,17 @@ final class HomePhotoFeed extends FrameLayout {
         void insets(int top,int bottom){
             if(topInset==top && bottomInset==bottom)return;
             topInset=top;bottomInset=bottom;
-            list.setPadding(0,top,0,bottom);
+            LayoutParams position=(LayoutParams)scanStatus.getLayoutParams();
+            position.topMargin=top;
+            scanStatus.setLayoutParams(position);
+            syncListPadding();
+        }
+
+        private int space(int n){return spacing.px(host,n);}
+
+        private void syncListPadding(){
+            int top=topInset+(scanStatus.isShown()?scanStatus.getHeight():0);
+            if(list.getPaddingTop()!=top || list.getPaddingBottom()!=bottomInset)list.setPadding(0,top,0,bottomInset);
         }
 
         void save(Bundle state){

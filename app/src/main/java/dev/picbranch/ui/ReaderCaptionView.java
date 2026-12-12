@@ -1,9 +1,11 @@
 package dev.picbranch.ui;
 
 import android.content.Context;
+import android.graphics.Color;
 import android.text.Layout;
 import android.text.TextUtils;
 import dev.picbranch.EffectText;
+import dev.picbranch.UiSpacing;
 import java.util.Arrays;
 
 /** Fits the template on one line by giving its names the space left by the other fields. */
@@ -15,6 +17,10 @@ final class ReaderCaptionView extends EffectText {
         setSingleLine();
         setEllipsize(TextUtils.TruncateAt.END);
         setEffectSurface(Surface.PHOTO);
+        setTextSize(12);
+        setTextColor(Color.WHITE);
+        int horizontal=UiSpacing.pxFor(context,8),vertical=UiSpacing.pxFor(context,4);
+        setPadding(horizontal,vertical,horizontal,vertical);
     }
 
     void show(ReaderCaption.Content value) {

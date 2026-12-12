@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_visual_font_sample">Аа</string>
+    <string name="pb_visual_reset_group">Будет сброшено</string>
+    <string name="pb_visual_keep_group">Будет сохранено</string>
+    <string name="pb_visual_reset_home_sort">Сбросится и порядок сортировки альбомов на главном экране.</string>
+    <string name="pb_visual_history_removing">Будет удалено %1$d</string>
+    <string name="pb_visual_history_keeping">Будет сохранено %1$d</string>
+    <string name="pb_visual_history_scope">В подсчёт входят сохранённые записи об альбомах, к которым больше нет доступа.</string>
+    <string name="pb_visual_history_changed">История изменилась. Проверьте новые числа перед очисткой.</string>
+    <string name="pb_visual_keep_home_photo_sort">Порядок сортировки в разделе «Все фотографии» на главном экране также сохранится.</string>
+</resources>

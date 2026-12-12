@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_visual_font_sample">Aa</string>
+    <string name="pb_visual_reset_group">Will reset</string>
+    <string name="pb_visual_keep_group">Will keep</string>
+    <string name="pb_visual_reset_home_sort">This includes how albums are sorted on the home screen.</string>
+    <string name="pb_visual_history_removing">Will clear %1$d</string>
+    <string name="pb_visual_history_keeping">Will keep %1$d</string>
+    <string name="pb_visual_history_scope">Counts cover saved history, including entries for albums you can no longer access.</string>
+    <string name="pb_visual_history_changed">History changed. Review the updated totals before clearing.</string>
+    <string name="pb_visual_keep_home_photo_sort">The sort order in All photos on the home screen is also kept.</string>
+</resources>

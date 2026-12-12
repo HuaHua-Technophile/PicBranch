@@ -65,8 +65,8 @@
     <string name="pb_home_remove_album_description">«%1$s» будет убран из пользовательских альбомов. Исходные файлы сохранятся.</string>
     <string name="pb_home_delete_source_folder">Удалить исходную папку</string>
     <string name="pb_home_rename_source_folder">Переименовать исходную папку</string>
-    <string name="pb_home_add_parent_first">Добавьте и откройте папку, в которой находится «%1$s». Затем нажмите на вложенную папку с удержанием.</string>
-    <string name="pb_home_batch_delete_hint">Для удаления нескольких фото нужны Android 11 или новее и полный доступ к фотографиям. Чтобы удалить одно фото, нажмите на него с удержанием в альбоме.</string>
+    <string name="pb_home_add_parent_first">Добавьте родительскую папку для «%1$s» и откройте её в режиме просмотра по папкам. Откройте меню ⋮ рядом с нужной папкой.</string>
+    <string name="pb_home_batch_delete_hint">Для пакетного удаления требуется Android 11 или новее и полный доступ к фото. Чтобы удалить одно фото, откройте альбом и выберите «Удалить» в меню ⋮ этого фото.</string>
     <string name="pb_home_open_album">Открыть альбом</string>
     <string name="pb_home_batch_delete_rejected">Android отклонил запрос на пакетное удаление.</string>
     <string name="pb_home_batch_delete_error">Не удалось подготовить пакетное удаление.</string>

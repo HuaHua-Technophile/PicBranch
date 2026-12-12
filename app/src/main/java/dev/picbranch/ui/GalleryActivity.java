@@ -68,6 +68,7 @@ import dev.picbranch.core.Entry;
 import dev.picbranch.core.HomePhotoId;
 import dev.picbranch.ui.ReaderLocator.Anchor;
 import java.io.IOException;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -125,6 +126,8 @@ public final class GalleryActivity extends BranchActivity {
         syncImageFeedback();
     };
     private AlertDialog readerDialog,renderDialog,zoomDialog,menuDialog,deleteDialog;
+    private TextView menuColorMode;
+    private String windowColorPhotoId;
     private String pendingDeleteKey,pendingDeleteId;
     private boolean deleting;
     private boolean reopenReader,reopenRender,reopenZoom;
@@ -628,9 +631,6 @@ public final class GalleryActivity extends BranchActivity {
         imageFeedbackArea.setElevation(dp(4));
         imageFeedbackArea.addView(imageFeedback,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
         caption=new ReaderCaptionView(this);
-        caption.setTextSize(12);
-        caption.setTextColor(android.graphics.Color.WHITE);
-        caption.setPadding(space(8),space(4),space(8),space(4));
         root.addView(caption,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.START));
         slideProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
         slideProgress.setContentDescription(text(R.string.pb_reader_slideshow_progress));
@@ -738,23 +738,62 @@ public final class GalleryActivity extends BranchActivity {
     }
     private void changeLayout() {
         if (!viewer) { prefs.setGrid(listMode?"grid":"list"); applyPreferences(); return; }
+        if(showing(menuDialog))return;
         Entry menuPhoto=stableSelection();
         String deleteId=menuPhoto==null?null:menuPhoto.id;
-        menuDialog=Appearance.dialog(this).setTitle(text(R.string.pb_reader_tools_title)).setItems(
-            new String[]{text(R.string.pb_settings_reader_title),DefaultZoomChoice.title(),text(R.string.pb_reader_rotate_left),text(R.string.pb_reader_rotate_right),text(R.string.pb_reader_app_settings),
-                playback.playing()?text(R.string.pb_reader_pause_slideshow):text(R.string.pb_reader_play_slideshow),text(R.string.pb_reader_advanced_quality),
-                text(Catalog.homeFeed(key)?R.string.pb_home_open_album:R.string.pb_reader_delete_photo)},(d,i)->{
-                switch(i) {
-                    case 0 -> showReaderSettings();
-                    case 1 -> showDefaultZoom();
-                    case 2,3 -> rotate(i==2?-90:90);
-                    case 4 -> startActivity(new Intent(this,SettingsActivity.class));
-                    case 5 -> {playback.toggle();refreshChrome();}
-                    case 6 -> showRenderSettings();
-                    case 7 -> {if(Catalog.homeFeed(key))openSourceAlbum(deleteId);else confirmDelete(deleteId);}
-                }
-            }).show();
-        Appearance.styleDialog(this,menuDialog);
+        boolean playing=playback.playing(),home=Catalog.homeFeed(key);
+        String title=text(R.string.pb_reader_tools_title);
+        menuDialog=AlbumPresentation.actions(this,title,List.of(
+                new AlbumPresentation.VisualAction(R.drawable.ic_settings_reader,text(R.string.pb_settings_reader_title),this::showReaderSettings),
+                new AlbumPresentation.VisualAction(R.drawable.ic_settings_zoom,DefaultZoomChoice.title(),this::showDefaultZoom),
+                new AlbumPresentation.VisualAction(R.drawable.ic_reader_rotate_left,text(R.string.pb_reader_rotate_left),()->rotate(-90)),
+                new AlbumPresentation.VisualAction(R.drawable.ic_reader_rotate_right,text(R.string.pb_reader_rotate_right),()->rotate(90)),
+                new AlbumPresentation.VisualAction(R.drawable.ic_home_settings,text(R.string.pb_reader_app_settings),
+                        ()->startActivity(new Intent(this,SettingsActivity.class))),
+                new AlbumPresentation.VisualAction(playing?R.drawable.ic_reader_pause:R.drawable.ic_reader_play,
+                        text(playing?R.string.pb_reader_pause_slideshow:R.string.pb_reader_play_slideshow),
+                        ()->{playback.toggle();refreshChrome();}),
+                new AlbumPresentation.VisualAction(R.drawable.ic_settings_quality,text(R.string.pb_reader_advanced_quality),this::showRenderSettings),
+                new AlbumPresentation.VisualAction(home?R.drawable.ic_explorer_folder:R.drawable.ic_visual_delete,
+                        text(home?R.string.pb_home_open_album:R.string.pb_reader_delete_photo),
+                        ()->{if(home)openSourceAlbum(deleteId);else confirmDelete(deleteId);})
+        ),readerToolsTitle(title));
+        updateColorModeLabel();
+        menuDialog.setOnDismissListener(dialog->{
+            if(menuDialog==dialog){menuDialog=null;menuColorMode=null;}
+        });
+    }
+    private View readerToolsTitle(String title){
+        LinearLayout content=new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPaddingRelative(space(24),space(15),space(24),space(7));
+        TextView heading=glassLabel(20,R.color.pb_text);
+        heading.setSingleLine(false);
+        heading.setText(title);
+        heading.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        ViewCompat.setAccessibilityHeading(heading,true);
+        content.addView(heading,-1,-2);
+        menuColorMode=glassLabel(13,R.color.pb_secondary);
+        menuColorMode.setSingleLine(false);
+        menuColorMode.setId(R.id.pb_visual_color_request);
+        menuColorMode.setPadding(0,space(3),0,0);
+        content.addView(menuColorMode,-1,-2);
+        return content;
+    }
+    private void updateColorModeLabel(){
+        if(menuColorMode==null)return;
+        Entry photo=stableSelection();
+        FullHolder holder=photo==null?null:currentHolder();
+        int label=R.string.pb_visual_color_unconfirmed;
+        if(holder!=null && holder.image.getDrawable()!=null && photo.id.equals(windowColorPhotoId)){
+            label=switch(getWindow().getColorMode()){
+                case ActivityInfo.COLOR_MODE_HDR -> R.string.pb_visual_color_hdr;
+                case ActivityInfo.COLOR_MODE_WIDE_COLOR_GAMUT -> R.string.pb_visual_color_wide;
+                default -> R.string.pb_visual_color_default;
+            };
+        }
+        String value=text(R.string.pb_visual_color_request,text(label));
+        if(!value.contentEquals(menuColorMode.getText()))menuColorMode.setText(value);
     }
     private void showReaderSettings(){
         if(readerDialog!=null && readerDialog.isShowing())return;
@@ -865,6 +904,8 @@ public final class GalleryActivity extends BranchActivity {
         }
         int color=h.image.recommendedWindowMode();
         if(getWindow().getColorMode()!=color)getWindow().setColorMode(color);
+        windowColorPhotoId=e.id;
+        updateColorModeLabel();
         updateCaption();
         // Commit the visible ID to the shuffle history before consuming another draw.
         if(queuedStep!=0){
@@ -936,8 +977,10 @@ public final class GalleryActivity extends BranchActivity {
                 .putExtra("label",entry.parentName).putExtra("fromExplorer",true));
     }
     private void showDeleteConfirmation(Entry entry){
-        deleteDialog=Appearance.dialog(this).setTitle(text(R.string.pb_reader_delete_title))
-            .setMessage(text(R.string.pb_reader_delete_message,entry.name))
+        String warning=text(R.string.pb_reader_delete_message,entry.name);
+        AlertDialog dialog=Appearance.dialog(this).setTitle(text(R.string.pb_reader_delete_title))
+            .setIcon(themedDeleteIcon())
+            .setMessage(deleteMessage(warning,entry.relativeFolder))
             .setNegativeButton(text(R.string.pb_action_cancel),null).setPositiveButton(text(R.string.pb_reader_delete),(d,i)->{
                 pendingDeleteKey=key;pendingDeleteId=entry.id;
                 if(key.startsWith("media.") && android.os.Build.VERSION.SDK_INT<29 &&
@@ -945,7 +988,29 @@ public final class GalleryActivity extends BranchActivity {
                     requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE},DELETE_PERMISSION);
                 }else deleteTarget(false);
             }).show();
-        Appearance.styleDialog(this,deleteDialog);
+        deleteDialog=dialog;
+        Appearance.styleDialog(this,dialog);
+        if(TextUtils.isEmpty(entry.relativeFolder))lookups.execute(()->{
+            String path;
+            try{path=catalog.displayPath(key,entry.id);}
+            catch(RuntimeException unavailable){return;}
+            String suffix="/"+entry.name;
+            if(!path.endsWith(suffix) || path.length()<=suffix.length())return;
+            String parent=path.substring(0,path.length()-suffix.length());
+            runOnUiThread(()->{
+                if(!destroyed && deleteDialog==dialog && dialog.isShowing())
+                    dialog.setMessage(deleteMessage(warning,parent));
+            });
+        });
+    }
+    private String deleteMessage(String warning,String folder){
+        if(TextUtils.isEmpty(folder))return warning;
+        return warning+"\n\n"+text(R.string.pb_visual_parent_path,folder);
+    }
+    private Drawable themedDeleteIcon(){
+        Drawable icon=getDrawable(R.drawable.ic_visual_delete).mutate();
+        icon.setTint(ink(R.color.pb_text));
+        return icon;
     }
     private void deleteTarget(boolean finishSystem) {
         if(deleting || pendingDeleteId==null || !key.equals(pendingDeleteKey))return;
@@ -1132,6 +1197,7 @@ public final class GalleryActivity extends BranchActivity {
                 getWindow().setNavigationBarColor(Color.TRANSPARENT);
             }else{
                 if(playback.playing())playback.stop();
+                windowColorPhotoId=null;
                 if(getWindow().getColorMode()!=android.content.pm.ActivityInfo.COLOR_MODE_DEFAULT)
                     getWindow().setColorMode(android.content.pm.ActivityInfo.COLOR_MODE_DEFAULT);
             }
@@ -1189,6 +1255,7 @@ public final class GalleryActivity extends BranchActivity {
         prior.setEnabled(playback.canStep(-1));
         next.setEnabled(playback.canStep(1));
         updateCaption();
+        updateColorModeLabel();
         scheduleImageFeedback();
         if(displayPage)scheduleVisibleRecord();
     }

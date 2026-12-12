@@ -87,6 +87,7 @@
   "reader_shuffle_shot": "Shuffle transition (test album)",
   "empty_album_shot": "Empty folder screenshot",
   "video_shadow_shot": "Video playback screenshot",
+  "video_example_shot": "Video item preview",
   "reader_layout_title": "Layout and zoom",
   "reader_layout_body": "Choose the default zoom, the color behind the image, the zoom position, and the reading layout.",
   "reader_controls_title": "Gestures and progress",

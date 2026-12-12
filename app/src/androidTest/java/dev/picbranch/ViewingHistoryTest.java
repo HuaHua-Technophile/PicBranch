@@ -2,12 +2,14 @@ package dev.picbranch;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.SharedPreferences;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import dev.picbranch.core.Entry;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.UUID;
@@ -34,13 +36,47 @@ public final class ViewingHistoryTest {
                     .put(row("first",first)).put(row("previous",first-1));
             app.getSharedPreferences(file,0).edit().putString("recent",visits.toString()).commit();
 
-            assertEquals(2,new ViewingHistory(isolated).clear(day,day,zone));
+            ViewingHistory history=new ViewingHistory(isolated);
+            ViewingHistory.ClearPlan preview=history.previewClear(day,day,zone);
+            assertEquals(2,preview.removing());
+            assertEquals(2,preview.keeping());
+            assertEquals(4,new ViewingHistory(isolated).recent().size());
+            assertEquals(0,history.previewClear(day.plusDays(2),day.plusDays(2),zone).removing());
+            assertEquals(2,history.clear(preview).orElse(-1));
             ViewingHistory restored=new ViewingHistory(isolated);
             assertEquals(2,restored.recent().size());
             assertEquals("next",restored.recent().get(0).picture().id);
             assertEquals("previous",restored.recent().get(1).picture().id);
             assertEquals(2,restored.clear());
             assertFalse(new ViewingHistory(isolated).hasRecords());
+        }finally{app.deleteSharedPreferences(file);}
+    }
+
+    @Test public void clearPreviewIncludesInaccessibleRecordsAndRejectsAStaleSnapshot(){
+        Context app=ApplicationProvider.getApplicationContext();
+        String file="history-preview-test-"+UUID.randomUUID();
+        Context isolated=new ContextWrapper(app){
+            @Override public SharedPreferences getSharedPreferences(String name,int mode){
+                return app.getSharedPreferences(file,mode);
+            }
+        };
+        try{
+            ViewingHistory history=new ViewingHistory(isolated);
+            String unavailable="local.without-grant-"+UUID.randomUUID();
+            assertFalse(App.get(app).sources().homeReadableKeys().contains(unavailable));
+            Entry picture=new Entry("image","photo.jpg","image/jpeg",false,1,0);
+            history.record(unavailable,"Unavailable",picture,1);
+            ViewingHistory.ClearPlan original=history.previewClear();
+            assertEquals(1,original.removing());
+            assertEquals(0,original.keeping());
+            history.remove(unavailable,picture.id);
+            history.record(unavailable,"Unavailable",picture.withIdentity("newer-image"),2);
+            assertEquals(original.removing(),history.previewClear().removing());
+            assertFalse(history.clear(original).isPresent());
+            assertEquals("newer-image",history.recent().get(0).picture().id);
+            assertEquals(1,new ViewingHistory(isolated).recent().size());
+            assertEquals(1,history.clear(history.previewClear()).orElse(-1));
+            assertTrue(new ViewingHistory(isolated).recent().isEmpty());
         }finally{app.deleteSharedPreferences(file);}
     }
 

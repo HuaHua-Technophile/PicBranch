@@ -1,0 +1,11 @@
+<resources>
+    <string name="pb_visual_zoom_original">Оригинал с рамкой</string>
+    <string name="pb_visual_zoom_viewport">Видимая область примера</string>
+    <string name="pb_visual_caption_sample">Информация на фото-примере</string>
+    <string name="pb_visual_color_request">Запрос цветового режима · %1$s</string>
+    <string name="pb_visual_color_unconfirmed">Не подтверждён</string>
+    <string name="pb_visual_color_default">По умолчанию</string>
+    <string name="pb_visual_color_wide">Широкий цветовой охват</string>
+    <string name="pb_visual_color_hdr">HDR</string>
+    <string name="pb_visual_shuffle_example">Пример последовательности · %1$s</string>
+</resources>

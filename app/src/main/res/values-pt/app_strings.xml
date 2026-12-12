@@ -65,8 +65,8 @@
     <string name="pb_home_remove_album_description">“%1$s” será removido dos álbuns personalizados. Os arquivos originais serão mantidos.</string>
     <string name="pb_home_delete_source_folder">Excluir pasta de origem</string>
     <string name="pb_home_rename_source_folder">Renomear pasta de origem</string>
-    <string name="pb_home_add_parent_first">Adicione e abra a pasta que contém “%1$s”. Depois, mantenha a subpasta pressionada.</string>
-    <string name="pb_home_batch_delete_hint">A exclusão em lote requer Android 11 ou posterior e acesso total às fotos. Você também pode abrir o álbum e tocar e segurar a foto para excluí-la.</string>
+    <string name="pb_home_add_parent_first">Adicione a pasta superior de “%1$s” e abra-a na visualização por pastas. Abra o menu ⋮ ao lado da pasta desejada.</string>
+    <string name="pb_home_batch_delete_hint">A exclusão em lote requer Android 11 ou posterior e acesso total às fotos. Para excluir uma foto, abra o álbum e escolha Excluir no menu ⋮ dessa foto.</string>
     <string name="pb_home_open_album">Abrir álbum</string>
     <string name="pb_home_batch_delete_rejected">O Android rejeitou a solicitação de exclusão em lote.</string>
     <string name="pb_home_batch_delete_error">Não foi possível preparar a exclusão em lote.</string>

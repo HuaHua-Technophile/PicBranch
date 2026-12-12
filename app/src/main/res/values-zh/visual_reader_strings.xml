@@ -1,0 +1,11 @@
+<resources>
+    <string name="pb_visual_zoom_original">原图与视口框</string>
+    <string name="pb_visual_zoom_viewport">示例可见区域</string>
+    <string name="pb_visual_caption_sample">样片上的沉浸信息</string>
+    <string name="pb_visual_color_request">窗口色彩请求 · %1$s</string>
+    <string name="pb_visual_color_unconfirmed">待确认</string>
+    <string name="pb_visual_color_default">默认</string>
+    <string name="pb_visual_color_wide">宽色域</string>
+    <string name="pb_visual_color_hdr">HDR</string>
+    <string name="pb_visual_shuffle_example">示例顺序 · %1$s</string>
+</resources>

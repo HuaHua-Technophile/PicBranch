@@ -51,6 +51,10 @@ public class SettingsDeviceTest {
                 assertAnimatedChoice(root,R.string.pb_settings_app_font,AppLanguage.text(R.string.pb_settings_font_serif));
                 assertAnimatedChoice(root,R.string.pb_settings_app_font_size,InterfaceFontSize.values()[0].label());
                 assertAnimatedChoice(root,R.string.pb_settings_interface_spacing,UiSpacing.values()[0].label());
+                assertDistinctPreviews(root,R.string.pb_settings_app_font_size,InterfaceFontSize.SMALL.label(),InterfaceFontSize.LARGE.label());
+                assertDistinctPreviews(root,R.string.pb_settings_interface_spacing,UiSpacing.SUPER_COMPACT.label(),UiSpacing.ROOMY.label());
+                assertHeadingOutsideOptionScroll(root,R.string.pb_settings_app_font_size);
+                assertHeadingOutsideOptionScroll(root,R.string.pb_settings_interface_spacing);
                 assertScanThreadSlider(root,new Prefs(activity).scanThreads());
                 assertAnimatedChoice(root,R.string.pb_language_title,"English");
             });
@@ -62,6 +66,63 @@ public class SettingsDeviceTest {
         View button=find(root,view->view instanceof RadioButton && description.contentEquals(String.valueOf(view.getContentDescription())));
         assertNotNull(description,button);
         assertTrue(description,button.getParent() instanceof AnimatedRadioGroup);
+    }
+
+    private static void assertDistinctPreviews(View root,int title,String first,String last){
+        BitmapDrawable firstPreview=choicePreview(root,title,first);
+        BitmapDrawable lastPreview=choicePreview(root,title,last);
+        assertEquals(firstPreview.getIntrinsicWidth(),lastPreview.getIntrinsicWidth());
+        assertEquals(firstPreview.getIntrinsicHeight(),lastPreview.getIntrinsicHeight());
+        assertFalse("The samples must show visibly different layouts",firstPreview.getBitmap().sameAs(lastPreview.getBitmap()));
+    }
+
+    private static void assertHeadingOutsideOptionScroll(View root,int title){
+        View heading=text(root,AppLanguage.text(title));
+        assertNotNull(heading);
+        for(android.view.ViewParent parent=heading.getParent();parent!=null;parent=parent.getParent()){
+            assertFalse("A settings title must remain visible when choices scroll",
+                    parent instanceof android.widget.HorizontalScrollView);
+        }
+    }
+
+    private static BitmapDrawable choicePreview(View root,int title,String choice){
+        String description=AppLanguage.text(R.string.pb_settings_control_desc,AppLanguage.text(title),choice);
+        RadioButton option=(RadioButton)find(root,view->view instanceof RadioButton && description.contentEquals(String.valueOf(view.getContentDescription())));
+        assertNotNull(description,option);
+        assertEquals(choice,option.getText().toString());
+        assertTrue("The measured choice provides a 48 dp target",
+                option.getMeasuredHeight()>=Math.round(48*option.getResources().getDisplayMetrics().density));
+        assertTrue(option.getCompoundDrawablesRelative()[0] instanceof BitmapDrawable);
+        return (BitmapDrawable)option.getCompoundDrawablesRelative()[0];
+    }
+
+    @Test public void applicationResetExplainsWhichSortingModesAreKept()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            String resetLabel=AppLanguage.text(R.string.pb_settings_reset_app);
+            String resetGroup=AppLanguage.text(R.string.pb_visual_reset_group);
+            String keepGroup=AppLanguage.text(R.string.pb_visual_keep_group);
+            String resetDetails=AppLanguage.text(R.string.pb_settings_reset_app_explanation)+" "
+                    +AppLanguage.text(R.string.pb_visual_reset_home_sort);
+            String keptDetails=AppLanguage.text(R.string.pb_settings_reset_retained)+" "
+                    +AppLanguage.text(R.string.pb_visual_keep_home_photo_sort);
+            screen.onActivity(activity->clickRow(activity.getWindow().getDecorView(),resetLabel));
+            await(screen,resetLabel,()->dialog(root->text(root,resetGroup)!=null)!=null);
+            screen.onActivity(activity->{
+                View root=dialog(window->text(window,resetGroup)!=null);
+                assertNotNull(root);
+                TextView resetting=text(root,resetGroup),retaining=text(root,keepGroup);
+                assertNotNull(retaining);
+                assertTrue(ViewCompat.isAccessibilityHeading(resetting));
+                assertTrue(ViewCompat.isAccessibilityHeading(retaining));
+                assertNotNull(resetting.getCompoundDrawablesRelative()[0]);
+                assertNotNull(retaining.getCompoundDrawablesRelative()[0]);
+                assertNotNull(text(root,resetDetails));
+                assertNotNull(text(root,keptDetails));
+                assertTrue(root.findViewById(android.R.id.button2).performClick());
+            });
+            await(screen,resetLabel,()->dialog(root->text(root,resetGroup)!=null)==null);
+        }
     }
 
     @Test public void browsingGroupsShareOneSurfaceAndKeepPanelAndSearchActionsIndependent()throws Exception{

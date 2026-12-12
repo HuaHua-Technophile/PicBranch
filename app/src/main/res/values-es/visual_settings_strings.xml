@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_visual_font_sample">Aa</string>
+    <string name="pb_visual_reset_group">Se restablecerá</string>
+    <string name="pb_visual_keep_group">Se conservará</string>
+    <string name="pb_visual_reset_home_sort">Se incluye el modo de ordenar los álbumes en la pantalla de inicio.</string>
+    <string name="pb_visual_history_removing">Se borrarán %1$d</string>
+    <string name="pb_visual_history_keeping">Se conservarán %1$d</string>
+    <string name="pb_visual_history_scope">El recuento incluye el historial guardado de álbumes a los que ya no puedes acceder.</string>
+    <string name="pb_visual_history_changed">El historial ha cambiado. Revisa los totales actualizados antes de borrarlo.</string>
+    <string name="pb_visual_keep_home_photo_sort">También se conserva el orden de «Todas las fotos» en la pantalla de inicio.</string>
+</resources>

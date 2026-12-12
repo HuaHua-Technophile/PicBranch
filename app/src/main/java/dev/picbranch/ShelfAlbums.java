@@ -319,7 +319,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     final class AlbumHolder extends RecyclerView.ViewHolder {
         final boolean tiled;
         final ImageView cover;
-        final EffectText title,location,count;
+        final EffectText title,location,count,status;
         final LinearLayout fields;
         private final ListRowThumbnail listThumbnail;
         private final EnumMap<HomeField,TextView> listDetails=new EnumMap<>(HomeField.class);
@@ -363,10 +363,15 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
             location=text(12,secondary);location.setEllipsize(TextUtils.TruncateAt.MIDDLE);
             count=text(12,secondary);
+            status=text(12,secondary);
+            status.setId(R.id.pb_visual_album_access_status);
+            status.setSingleLine(false);
+            status.setMaxLines(2);
             fields=new LinearLayout(host);
             fields.setOrientation(LinearLayout.VERTICAL);
             fields.setClipChildren(!tiled);
             fields.setPadding(space(10),space(7),space(8),space(7));
+            fields.addView(status);
 
             if(tiled){
                 listThumbnail=null;
@@ -380,6 +385,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 title.setEffectSurface(EffectText.Surface.WALLPAPER);
                 location.setEffectSurface(EffectText.Surface.WALLPAPER);
                 count.setEffectSurface(EffectText.Surface.WALLPAPER);
+                status.setEffectSurface(EffectText.Surface.WALLPAPER);
                 cover=new ImageView(host);
                 cover.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 listThumbnail=new ListRowThumbnail(host,16);
@@ -450,6 +456,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             List<HomeField> order=visible.order();
             if(!order.equals(appliedOrder)){
                 fields.removeAllViews();
+                fields.addView(status);
                 for(HomeField field:order)fields.addView(fieldView(field));
                 UiFonts.styleInserted(fields);
                 appliedOrder=order;
@@ -463,6 +470,10 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             operations.label(a.title());
             updateSelection();
             bindText(count,a.countOrProgressLabel(visible.count(),visible.progress(),mark));
+            boolean matchedLocation=!visible.location() && query.needsLocation(a.title(),a.location);
+            bindText(status,!a.readable?host.getString(R.string.pb_visual_check_folder_access)
+                    :matchedLocation?host.getString(R.string.pb_visual_location_match):null);
+            BrowseVisual.icon(status,!a.readable?R.drawable.ic_visual_lock:matchedLocation?R.drawable.ic_visual_pin:0);
             applyDensity();
             applyTextSizes();
             if(!tiled){
@@ -493,8 +504,10 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             else{
                 AlbumCover.clear(host,cover);
                 cover.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-                if(!tiled)cover.setColorFilter(color(R.color.pb_accent));
-                cover.setImageResource(tiled?R.drawable.ic_branch:a.videoCount>0?android.R.drawable.ic_media_play:R.drawable.ic_home_folder);
+                if(!a.readable || !tiled)cover.setColorFilter(color(R.color.pb_accent));
+                else cover.clearColorFilter();
+                cover.setImageResource(!a.readable?R.drawable.ic_visual_lock:tiled?R.drawable.ic_branch
+                        :a.videoCount>0?android.R.drawable.ic_media_play:R.drawable.ic_home_folder);
             }
             if(tiled){
                 ((TileCover)cover).applyFill();
@@ -511,6 +524,9 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             int detail=photo?Color.WHITE:color(R.color.pb_secondary);
             location.setTextColor(detail);
             count.setTextColor(detail);
+            status.setTextColor(detail);
+            status.setCompoundDrawableTintList(status.getTextColors());
+            status.setEffectSurface(effect);
             title.setEffectSurface(effect);
             location.setEffectSurface(effect);
             count.setEffectSurface(effect);
@@ -638,6 +654,8 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         boolean add=!retry && !sys && !filtering();
         label.setText(retry?host.getString(R.string.pb_home_retry_reading):filtering()?host.getString(R.string.pb_home_no_matches):
                 sys?(showingHidden?host.getString(R.string.pb_home_no_hidden):host.getString(R.string.pb_home_no_system)):host.getString(R.string.pb_home_add_first_source));
+        BrowseVisual.icon(label,retry?R.drawable.ic_explorer_refresh:filtering()?R.drawable.ic_search
+                :add?R.drawable.ic_visual_folder_add:R.drawable.ic_home_folder);
         label.setOnClickListener(retry?v->actions.retry():add?v->actions.addConnection():null);
         label.setClickable(retry || add);
         label.setFocusable(retry || add);
