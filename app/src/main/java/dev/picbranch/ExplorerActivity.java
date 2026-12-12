@@ -92,7 +92,6 @@ public final class ExplorerActivity extends BranchActivity {
     private boolean active,listMode,pendingAnchor,loading,readAgain,resolved;
     private long lastRevision=Long.MIN_VALUE;
     private boolean readingCaptureTimes,scanWasActive;
-    private Sources.LibraryAccess photoAccess,videoAccess;
     private long emptyScanRevision=Long.MIN_VALUE;
     private long lastReadStarted;
     private boolean readPosted;
@@ -263,7 +262,7 @@ public final class ExplorerActivity extends BranchActivity {
         messages.addView(emptyArea,new LinearLayout.LayoutParams(-1,0,1));
         files=new RecyclerView(this);
         files.setClipToPadding(false);files.setItemAnimator(null);
-        layout=new GridLayoutManager(this,columns());files.setLayoutManager(layout);
+        layout=new MediaGridLayoutManager(this,columns());files.setLayoutManager(layout);
         files.addItemDecoration(thumbnailEdges);
         files.addItemDecoration(listSpacing);
         adapter=new ExplorerRows(this,key,presentation,catalog,()->{
@@ -458,6 +457,8 @@ public final class ExplorerActivity extends BranchActivity {
     }
     @Override protected void onStart(){
         super.onStart();if(rows==null)return;
+        if(!checkAlbumAccess(catalog,key))return;
+        checkOnResume=false;
         active=true;catalog.listen(changed);
         adapter.resumeFolderPreviews();
         if(syncDisplay())newWindow();
@@ -472,24 +473,20 @@ public final class ExplorerActivity extends BranchActivity {
 
     private void refreshSelectionAccess(){
         Sources sources=App.get(this).sources();
-        Sources.LibraryAccess photos=sources.libraryAccess();
-        Sources.LibraryAccess videos=includeVideos?sources.videoAccess():Sources.LibraryAccess.NONE;
-        // The files in a partial grant can change while the permission tier stays the same.
-        if(photos!=photoAccess || videos!=videoAccess || photos==Sources.LibraryAccess.PARTIAL
-                || videos==Sources.LibraryAccess.PARTIAL)clearSelection();
-        photoAccess=photos;
-        videoAccess=videos;
+        if(selection.refreshMediaAccess(sources.libraryAccess(),sources.videoAccess(),includeVideos))clearSelection();
     }
 
-    private boolean visited;
+    private boolean visited,checkOnResume;
     @Override protected void onResume(){
         super.onResume();
+        if(checkOnResume && rows!=null && !isFinishing() && !checkAlbumAccess(catalog,key))return;
         if(mutation!=null && !isFinishing()){
             showPendingDelete();
             mutation.receiver(this::mutationFinished);
         }
     }
     @Override protected void onPause(){
+        checkOnResume=true;
         if(sortDialog!=null){sortDialog.dismiss();sortDialog=null;}
         if(mutation!=null)mutation.receiver(null);
         super.onPause();

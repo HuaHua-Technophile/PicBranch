@@ -21,6 +21,15 @@ public abstract class BranchActivity extends Activity {
 
     protected enum BackPriority { NONE, PAGE, OVERLAY }
 
+    /** A warm Glide cache must not bypass a revoked folder grant on foreground return. */
+    protected final boolean checkAlbumAccess(Catalog catalog,String key){
+        if(catalog.canShowAlbum(key))return true;
+        getWindow().getDecorView().setVisibility(android.view.View.INVISIBLE);
+        android.widget.Toast.makeText(this,AppLanguage.text(R.string.pb_source_folder_permissions),android.widget.Toast.LENGTH_LONG).show();
+        finish();
+        return false;
+    }
+
     protected final void setWindowBackPriority(BackPriority priority){
         if(Build.VERSION.SDK_INT<33 || isDestroyed())return;
         if(windowBack==null){

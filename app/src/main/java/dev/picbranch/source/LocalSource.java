@@ -61,7 +61,9 @@ final class LocalSource implements Source {
                     incomplete = true;
                     continue;
                 }
-                if (mime == null) { incomplete = true; mime = ""; }
+                // Keep a missing type distinct from a known file with no MIME (e.g. SMB).
+                // A new photo can still be discovered by extension during this partial scan.
+                if (mime == null || mime.trim().isEmpty()) { incomplete = true; mime = null; }
                 sink.accept(new Entry(id, name, mime, Document.MIME_TYPE_DIR.equals(mime),
                         cursor.isNull(3) ? -1 : cursor.getLong(3), cursor.isNull(4) ? -1 : cursor.getLong(4)));
             }

@@ -103,7 +103,11 @@ public final class SettingsSearchDeviceTest {
                 Switch film=(Switch)label(settings(a),"底部胶片带");
                 assertNotNull(film);
                 assertFalse(film.isChecked());
-                assertTrue(film.performClick());
+                // CompoundButton toggles before dispatching the optional OnClickListener.
+                // The result of performClick only indicates whether that listener handled it.
+                assertTrue(film.isEnabled() && film.isClickable());
+                film.performClick();
+                assertTrue(film.isChecked());
                 assertTrue(new ReaderOptions(a).film());
                 assertNull(dialog(a,"阅读与导航"));
             });

@@ -504,7 +504,7 @@ public final class ExplorerNavigationTest {
                         assertNotNull(badge);
                         assertTrue(badge.isShown());
                         var params=(FrameLayout.LayoutParams)badge.getLayoutParams();
-                        assertEquals(android.view.Gravity.TOP|android.view.Gravity.END,params.gravity);
+                        assertEquals(android.view.Gravity.TOP|android.view.Gravity.START,params.gravity);
                         assertNull(fileLabel(photo,"视频"));
                     });
                     runExplorerCommand(screen,"显示设置");
@@ -639,17 +639,18 @@ public final class ExplorerNavigationTest {
 
     private static void moveFieldUp(ActivityScenario<ExplorerActivity> screen,String field){
         showFieldRows(screen);
-        Predicate<View> handle=v->(field+"，排序").equals(v.getContentDescription());
+        String title=AppLanguage.text(R.string.pb_settings_reorder_field,field);
+        Predicate<View> handle=v->title.equals(v.getContentDescription());
         await(screen,field+"排序手柄",a->dialogView(handle)!=null);
         screen.onActivity(a->assertTrue(dialogView(handle).performClick()));
-        await(screen,"打开"+field+"排序菜单",a->dialogText(field+"排序")!=null && dialogText("上移")!=null);
+        await(screen,"打开"+field+"排序菜单",a->dialogText(title)!=null && dialogText("上移")!=null);
         screen.onActivity(a->{
             View option=dialogText("上移");
             ListView choices=(ListView)option.getParent();
             int index=choices.getPositionForView(option);
             assertTrue(choices.performItemClick(option,index,choices.getItemIdAtPosition(index)));
         });
-        await(screen,"字段移动后返回设置",a->dialogText(field+"排序")==null);
+        await(screen,"字段移动后返回设置",a->dialogText(title)==null);
         showFieldHeader(screen);
     }
 
@@ -980,7 +981,7 @@ public final class ExplorerNavigationTest {
                     Rect paneBounds=toolbarBounds(bar,pane);
                     Rect rowBounds=toolbarBounds(bar,toolbar);
                     int edge=rowBounds.left;
-                    for(View button:new View[]{back,scope,folders,grid,list,sort,display,refresh,search}){
+                    for(View button:new View[]{back,scope,folders,grid,list,sort,display,refresh,selection,search}){
                         assertToolbarControl(bar,button,width==220?20:30);
                         Rect bounds=toolbarBounds(bar,button);
                         assertTrue(bounds.left>=edge && bounds.right<=rowBounds.right);
@@ -990,14 +991,14 @@ public final class ExplorerNavigationTest {
                     }
                     assertEquals(rowBounds.right-toolbar.getPaddingRight(),edge);
                     assertTrue("Back uses part of the leading inset",toolbarBounds(bar,back).left<rowBounds.left+toolbar.getPaddingLeft());
-                    int uniformCell=(toolbar.getWidth()-toolbar.getPaddingLeft()-toolbar.getPaddingRight()-search.getWidth())/8;
+                    int uniformCell=(toolbar.getWidth()-toolbar.getPaddingLeft()-toolbar.getPaddingRight()-search.getWidth())/9;
                     assertTrue("Both groups gain width in a fitted row",grid.getWidth()>=uniformCell && scope.getWidth()>=uniformCell);
                     assertTrue(paneBounds.left>0 && paneBounds.top>0 && paneBounds.right<bar.getWidth());
                     assertFalse(toolbar.canScrollHorizontally(1));
                     assertFalse(toolbar.canScrollHorizontally(-1));
                     assertEquals(toolbarBounds(bar,list).bottom,toolbarBounds(bar,bar.findViewById(R.id.pb_explorer_path_scroll)).top);
-                    assertToolbarControl(bar,selection);
-                    assertEquals(rowBounds.bottom,toolbarBounds(bar,selection).top);
+                    assertSame(toolbar,selection.getParent());
+                    assertEquals(rowBounds.top,toolbarBounds(bar,selection).top);
                     Rect position=toolbarBounds(bar,refresh);
                     bar.render(toolbarModel(true));
                     layoutToolbar(bar,width);
@@ -1048,7 +1049,7 @@ public final class ExplorerNavigationTest {
                 bar.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
                 layoutToolbar(bar,220);
                 int edge=toolbarBounds(bar,toolbar).right;
-                for(View button:new View[]{back,scope,folders,grid,list,sort,display,refresh,search}){
+                for(View button:new View[]{back,scope,folders,grid,list,sort,display,refresh,selection,search}){
                     assertToolbarControl(bar,button,20);
                     Rect bounds=toolbarBounds(bar,button);
                     assertTrue(bounds.right<=edge && bounds.left>=pane.getLeft());
@@ -1106,6 +1107,7 @@ public final class ExplorerNavigationTest {
                 assertEquals("海岸",bar.query());
                 bar.closeSearch();
                 layoutToolbar(bar,560);
+                assertSame(toolbar,selection.getParent());
                 assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_action_refresh));
                 assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_action_search));
                 assertModeGroupsInRow(bar,folders,scope,grid,list);
@@ -1325,11 +1327,15 @@ public final class ExplorerNavigationTest {
                     await(screen,"停止再恢复后重开当前搜索",a->recycler(a).getAdapter().getItemCount()==2 &&
                             "说明".contentEquals(a.<EditText>findViewById(R.id.pb_search_input).getText()) &&
                             action(a,"说明.txt，文本文档")!=null);
+                    boolean[] pathVisible=new boolean[1];
+                    screen.onActivity(a->pathVisible[0]=action(a,"当前位置，搜索样片")!=null);
                     screen.recreate();
                     await(screen,"旋转后保存查询和位置",a->{
                         EditText input=a.findViewById(R.id.pb_search_input);
                         return input.isShown() && "说明".contentEquals(input.getText()) &&
-                                action(a,"当前位置，搜索样片")==null && action(a,"说明目录，文件夹")!=null;
+                                (action(a,"当前位置，搜索样片")!=null)==pathVisible[0] &&
+                                recycler(a).getAdapter().getItemCount()==2 &&
+                                action(a,"说明目录，文件夹")!=null && action(a,"说明.txt，文本文档")!=null;
                     });
                     screen.onActivity(a->assertTrue(action(a,"说明目录，文件夹").performClick()));
                     await(screen,"打开匹配文件夹时清空搜索",a->action(a,"搜索")!=null &&
@@ -1418,13 +1424,13 @@ public final class ExplorerNavigationTest {
         assertTrue(scope instanceof ImageButton button && button.getDrawable()!=null);
         assertTrue(scope.isAttachedToWindow() && scope.isLaidOut() && scope.isShown());
         int target=toDp(scope,48);
-        assertTrue(scope.getWidth()>=target && scope.getHeight()>=target);
+        assertTrue(scope.getWidth()>=toDp(scope,30) && scope.getHeight()>=target);
         Rect visible=new Rect();
         boolean inViewport=scope.getLocalVisibleRect(visible);
         View row=(View)scope.getParent();
         assertTrue("范围按钮保留完整可见的触控区，边界 "+visible+"，实际 "+scope.getWidth()+"×"+scope.getHeight()
                         +"，期望 "+target+"，所在行宽 "+row.getWidth()+"，所在行横移 "+row.getTranslationX(),
-                inViewport && visible.width()>=target && visible.height()>=target);
+                inViewport && visible.width()>=scope.getWidth() && visible.height()>=scope.getHeight());
         AccessibilityNodeInfo node=scope.createAccessibilityNodeInfo();
         assertTrue(node.isClickable() && node.isFocusable());
         assertEquals(selected,node.isSelected());

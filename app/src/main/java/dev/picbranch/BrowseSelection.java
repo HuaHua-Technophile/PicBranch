@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import dev.picbranch.core.HomePhotoId;
+import dev.picbranch.source.Sources.LibraryAccess;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -7,6 +9,7 @@ import java.util.Set;
 final class BrowseSelection {
     private final Set<String> keys = new HashSet<>();
     private boolean active;
+    private LibraryAccess photoAccess, videoAccess;
 
     boolean active() { return active; }
     boolean contains(String key) { return keys.contains(key); }
@@ -20,6 +23,22 @@ final class BrowseSelection {
     }
 
     boolean remove(String key) { return keys.remove(key); }
+
+    boolean removeImports(Set<String> removed) {
+        return keys.removeIf(key -> {
+            HomePhotoId photo=HomePhotoId.unpack(key);
+            return removed.contains(photo==null ? key : photo.source());
+        });
+    }
+
+    /** A partial grant can select different files without changing its permission tier. */
+    boolean refreshMediaAccess(LibraryAccess photos, LibraryAccess videos, boolean includeVideos) {
+        boolean invalidated = photos != photoAccess || photos == LibraryAccess.PARTIAL
+                || (includeVideos && (videos != videoAccess || videos == LibraryAccess.PARTIAL));
+        photoAccess = photos;
+        videoAccess = videos;
+        return active && invalidated;
+    }
 
     void clear() {
         active = false;

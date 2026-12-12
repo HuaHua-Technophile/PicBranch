@@ -459,7 +459,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 thumbnailTitle.setTitleLines(titleLines);
             }
             bindText(location,visible.location()?a.location:null);
-            mark=progress.get(a.key);
+            mark=a.readable?progress.get(a.key):null;
             operations.label(a.title());
             updateSelection();
             bindText(count,a.countOrProgressLabel(visible.count(),visible.progress(),mark));

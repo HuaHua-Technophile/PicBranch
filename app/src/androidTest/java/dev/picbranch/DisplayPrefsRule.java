@@ -37,6 +37,7 @@ public final class DisplayPrefsRule implements TestRule {
         return new Statement() {
             @Override public void evaluate() throws Throwable {
                 synchronized (GATE) {
+                    ((IsolatedRunner)InstrumentationRegistry.getInstrumentation()).requireDisplay();
                     Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
                     SharedPreferences prefs=app.getSharedPreferences("display-preferences",Context.MODE_PRIVATE);
                     Map<String,?> before=prefs.getAll();

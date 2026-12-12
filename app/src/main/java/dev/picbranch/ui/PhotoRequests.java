@@ -140,7 +140,8 @@ final class PhotoRequests {
     }
 
     static synchronized void install(Context context) {
-        if (registered) return;
+        // An application recreated in the same VM owns a new catalog and new file versions.
+        if (registered && epochs == App.get(context).epochs()) return;
         Catalog catalog = App.get(context).catalog();
         epochs=App.get(context).epochs();
         previews = new PreviewVersions(context.getApplicationContext());
@@ -270,7 +271,7 @@ final class PhotoRequests {
             if(nativeMode)historic=historic.dontTransform().set(NativePictureDecoder.MODE,nativeFlags).diskCacheStrategy(DiskCacheStrategy.DATA);
             if(config.legacyPixels())historic=historic.disallowHardwareConfig();
             warm=historic.thumbnail(warm);
-            fresh.addListener(recordSuccess(identity,photo.generation));
+            fresh=fresh.addListener(recordSuccess(identity,photo.generation));
         }
         fresh.thumbnail(warm).into(target);
     }

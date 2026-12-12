@@ -55,8 +55,16 @@ public final class OfflineAlbumTest {
             else {
                 if (granted) context.getContentResolver().releasePersistableUriPermission(tree,Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 assertFalse("Disposable fixture read grant still exists",hasGrant(context,tree));
+                assertFalse(app.catalog().canShowAlbum(key));
+                assertFalse(app.sources().homeReadableKeys().contains(key));
+                assertFalse(app.sources().homeImports().stream().anyMatch(root->root.key().equals(key)));
+                assertThrows(java.io.IOException.class,()->app.catalog().open(key,FixtureGrantTest.ID+"/a/同名.jpg"));
+                assertManifest(app.catalog().page(key,0,205),kind);
+                return;
             }
         }
+        assertTrue(app.catalog().canShowAlbum(key));
+        assertTrue(app.sources().homeReadableKeys().contains(key));
         DeviceUi.foreground();
         ins.runOnMainSync(() -> Glide.get(context).clearMemory());
         Intent launch = new Intent(context,GalleryActivity.class).putExtra("key",key)

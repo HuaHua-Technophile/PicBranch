@@ -117,6 +117,22 @@ final class SmbSource implements Source {
         return new SourceUnavailableException(R.string.pb_source_smb_read);
     }
 
+    void verifyRoot() throws IOException {
+        DiskShare disk=share();
+        try {
+            var session=disk.getTreeConnect().getSession();
+            // Some servers silently map invalid accounts to guest access.
+            if(!endpoint.username.isEmpty() && !endpoint.username.equalsIgnoreCase("guest")
+                    && (session.isAnonymous() || session.isGuest()))
+                throw new LocalizedIOException(R.string.pb_source_folder_permissions);
+            try(Directory dir=disk.openDirectory(endpoint.remote(root()),EnumSet.of(AccessMask.FILE_LIST_DIRECTORY),
+                    null,SMB2ShareAccess.ALL,SMB2CreateDisposition.FILE_OPEN,null)){
+                // Force the first QUERY_DIRECTORY. An empty result is also a readable directory.
+                dir.iterator().hasNext();
+            }
+        }catch(RuntimeException failure){throw failure(failure);}
+    }
+
     @Override public void list(String id, Sink sink, Cancel cancel) throws IOException {
         list(id,sink,cancel,false);
     }
@@ -226,11 +242,24 @@ final class SmbSource implements Source {
 
     @Override public void deleteFile(String id) throws IOException {
         if(id.isEmpty())throw new LocalizedIOException(R.string.pb_source_smb_root_delete);
-        String remote=endpoint.remote(id);
-        try(File handle=share().openFile(remote,EnumSet.of(AccessMask.DELETE),null,SMB2ShareAccess.ALL,
-                SMB2CreateDisposition.FILE_OPEN,EnumSet.of(SMB2CreateOptions.FILE_OPEN_REPARSE_POINT))){
+        deleteOnClose(id,false);
+    }
+
+    private void deleteOnClose(String id,boolean directory)throws IOException{
+        boolean submitted=false,accepted=false;
+        try(DiskEntry handle=openMutable(id,directory)){
+            submitted=true;
             handle.deleteOnClose();
-        }catch(RuntimeException failure){throw failure(failure);}
+            accepted=true;
+        }catch(RuntimeException error){
+            throw deleteFailure(submitted,accepted,failure(error));
+        }
+    }
+
+    static IOException deleteFailure(boolean submitted,boolean accepted,IOException error){
+        if(accepted || (submitted && error instanceof SourceUnavailableException))
+            return new LocalizedIOException(R.string.pb_source_smb_delete_uncertain,error);
+        return error;
     }
 
     @Override public String rename(String id,String name,boolean directory) throws IOException {
@@ -249,13 +278,27 @@ final class SmbSource implements Source {
             reverse.addFirst(item);
             if(item.directory)list(item.id,todo::addLast,()->{},true);
         }
-        for(Entry item:reverse){
+        deleteListedEntries(reverse,item->{
             if(!item.directory){
                 deleteDescendantFile(item.id);
-                continue;
+                return;
             }
-            try(DiskEntry handle=openMutable(item.id,true)){handle.deleteOnClose();}
-            catch(RuntimeException error){throw failure(error);}
+            deleteOnClose(item.id,true);
+        });
+    }
+
+    /** Enumeration has finished. Never retry an uncertain write against a newly listed tree. */
+    static void deleteListedEntries(Iterable<Entry> entries,Sink delete)throws IOException {
+        boolean completedAny=false;
+        for(Entry item:entries){
+            try{
+                delete.accept(item);
+                completedAny=true;
+            }catch(IOException failure){
+                // The first denied request is definitive. A lost reply can conceal a committed write.
+                if(!completedAny && !(failure instanceof SourceUnavailableException))throw failure;
+                throw new LocalizedIOException(R.string.pb_source_smb_delete_uncertain,failure);
+            }
         }
     }
 
@@ -277,7 +320,9 @@ final class SmbSource implements Source {
             return;
         }catch(RuntimeException error){throw failure(error);}
         // Any uncertainty after an accepted CREATE must reach the caller as a partial failure.
-        try{handle.close();}catch(RuntimeException error){throw failure(error);}
+        try{handle.close();}catch(RuntimeException error){
+            throw new LocalizedIOException(R.string.pb_source_smb_delete_uncertain,failure(error));
+        }
     }
 
     private DiskEntry openMutable(String id,boolean directory)throws IOException {

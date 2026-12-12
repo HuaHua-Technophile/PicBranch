@@ -56,6 +56,7 @@
     <string name="pb_source_smb_status">A solicitação SMB falhou (0x%1$s).</string>
     <string name="pb_source_smb_read">Não foi possível ler o compartilhamento SMB. Verifique a rede e abra-a novamente.</string>
     <string name="pb_source_smb_link_delete">Esta pasta é um link de compartilhamento e não pode ser excluída com segurança.</string>
+    <string name="pb_source_smb_delete_uncertain">A exclusão pode estar incompleta. Atualize e confira.</string>
     <string name="pb_source_smb_unsafe">Esta pasta contém itens que não podem ser verificados com segurança.</string>
     <string name="pb_source_video_closed">A fonte de vídeo está fechada.</string>
     <string name="pb_source_smb_root_delete">A raiz de um compartilhamento não pode ser excluída.</string>

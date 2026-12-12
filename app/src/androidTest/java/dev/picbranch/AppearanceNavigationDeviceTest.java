@@ -700,8 +700,8 @@ public final class AppearanceNavigationDeviceTest {
                 assertTrue(mode.getParent() instanceof SegmentedChoice);
                 for(int width:new int[]{384,360,320}){
                     layoutLibraryAtWidth(frame,width);
-                    assertSameToolbarRow(header,photos,albums,mode,list,sort,display,add,searchButton);
-                    assertSelectionTarget(header,multiSelect,searchButton);
+                    assertSameToolbarRow(header,photos,albums,mode,list,sort,display,add,multiSelect,searchButton);
+                    assertEquals("多选不能增加第二行",Math.round(48*header.getResources().getDisplayMetrics().density),header.getHeight());
                     assertFalse("常见手机宽度下操作全部直达",shown(header,a.getString(R.string.pb_action_more)));
                 }
                 assertEquals(folders,list.getContentDescription());
@@ -717,8 +717,8 @@ public final class AppearanceNavigationDeviceTest {
                 for(int order:new int[]{View.LAYOUT_DIRECTION_LTR,View.LAYOUT_DIRECTION_RTL}){
                     frame.setLayoutDirection(order);
                     layoutLibraryAtWidth(frame,220);
-                    assertSameToolbarRow(header,photos,albums,mode,list,sort,display,add,searchButton);
-                    assertSelectionTarget(header,multiSelect,searchButton);
+                    assertSameToolbarRow(header,photos,albums,mode,list,sort,display,add,multiSelect,searchButton);
+                    assertEquals("多选不能增加第二行",Math.round(48*header.getResources().getDisplayMetrics().density),header.getHeight());
                     Rect gridBounds=toolbarBounds(header,mode),listBounds=toolbarBounds(header,list);
                     assertEquals(gridBounds.top,listBounds.top);
                     assertEquals(order==View.LAYOUT_DIRECTION_LTR?gridBounds.right:listBounds.right,
@@ -787,6 +787,9 @@ public final class AppearanceNavigationDeviceTest {
         try{
             for(UiSpacing spacing:UiSpacing.values()){
                 UiSpacing.set(app,spacing);
+                // The preceding scenario closes its task. Start a fresh launcher before
+                // ActivityScenario registers a listener for the same activity class.
+                DeviceUi.foreground();
                 try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(intent(app,MainActivity.class))){
                     await(screen,"系统相册顶栏完成布局",a->frame(a).header.isLaidOut() && !frame(a).header.isLayoutRequested());
                     screen.onActivity(a->{
@@ -843,12 +846,21 @@ public final class AppearanceNavigationDeviceTest {
             View portrait=new View(app.createConfigurationContext(phone));
             float density=portrait.getResources().getDisplayMetrics().density;
             int gutter=Math.round(8*density);
+            for(int phoneDp:new int[]{360,379,380,384,410}){
+                int available=Math.round(phoneDp*density);
+                int actual=FloatingToolbar.gutter(portrait,available,UiSpacing.STANDARD);
+                assertEquals("顶栏不应在 380dp 突然收窄",gutter,actual);
+                assertEquals(available-2*gutter,FloatingToolbar.width(portrait,available,actual));
+            }
             int phoneWidth=Math.round(500*density);
             assertEquals(phoneWidth-2*gutter,FloatingToolbar.width(portrait,phoneWidth,gutter));
 
             phone.orientation=android.content.res.Configuration.ORIENTATION_LANDSCAPE;
             View landscape=new View(app.createConfigurationContext(phone));
             assertEquals(Math.round(phoneWidth*.8f),FloatingToolbar.width(landscape,phoneWidth,gutter));
+            int splitWidth=Math.round(320*density);
+            int splitGutter=FloatingToolbar.gutter(landscape,splitWidth,UiSpacing.STANDARD);
+            assertEquals(splitWidth-2*splitGutter,FloatingToolbar.width(landscape,splitWidth,splitGutter));
 
             phone.orientation=android.content.res.Configuration.ORIENTATION_PORTRAIT;
             phone.smallestScreenWidthDp=600;
@@ -876,6 +888,11 @@ public final class AppearanceNavigationDeviceTest {
             assertEquals(scopeGroup.top,modeGroup.top);
             assertToolbarTarget(bar,bar.findViewById(R.id.pb_home_sort));
             assertToolbarTarget(bar,bar.findViewById(R.id.pb_home_display));
+            View selection=bar.findViewById(R.id.pb_selection_start);
+            View search=bar.findViewById(R.id.pb_toolbar_search);
+            assertSameToolbarRow(bar,selection,search);
+            assertEquals(size,bar.getHeight());
+            assertEquals(toolbarBounds(bar,scope).top,toolbarBounds(bar,selection).top);
         }
     }
 
@@ -922,14 +939,6 @@ public final class AppearanceNavigationDeviceTest {
                 bounds.width()-target.getPaddingLeft()-target.getPaddingRight()>=Math.round(23*density));
         assertTrue(label+" 超出顶栏范围 "+bounds+" / "+header.getWidth()+"×"+header.getHeight(),
                 bounds.left>=0 && bounds.right<=header.getWidth() && bounds.top>=0 && bounds.bottom<=header.getHeight());
-    }
-
-    private static void assertSelectionTarget(ViewGroup header,View target,View previousRow){
-        assertToolbarTarget(header,target);
-        Rect bounds=toolbarBounds(header,target);
-        int minimum=Math.round(48*header.getResources().getDisplayMetrics().density);
-        assertTrue(bounds.width()>=minimum && bounds.height()>=minimum);
-        assertTrue(bounds.top>=toolbarBounds(header,previousRow).bottom);
     }
 
     private static void assertSameToolbarRow(ViewGroup header,View... targets){
