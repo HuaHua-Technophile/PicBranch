@@ -163,4 +163,8 @@
     <plurals name="pb_history_cleared_count">
         <item quantity="other">已清除 %1$d 条看图记录</item>
     </plurals>
+    <string name="pb_sort_name_ascending">正序（A–Z）</string>
+    <string name="pb_sort_name_descending">倒序（Z–A）</string>
+    <string name="pb_sort_smallest_first">正序（从小到大）</string>
+    <string name="pb_sort_largest_first">倒序（从大到小）</string>
 </resources>

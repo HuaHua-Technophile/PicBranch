@@ -175,4 +175,8 @@
         <item quantity="many">Se borraron %1$d de entradas del historial</item>
         <item quantity="other">Se borraron %1$d entradas del historial</item>
     </plurals>
+    <string name="pb_sort_name_ascending">Ascendente (A–Z)</string>
+    <string name="pb_sort_name_descending">Descendente (Z–A)</string>
+    <string name="pb_sort_smallest_first">Ascendente (menor a mayor)</string>
+    <string name="pb_sort_largest_first">Descendente (mayor a menor)</string>
 </resources>

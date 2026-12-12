@@ -169,4 +169,8 @@
         <item quantity="one">Cleared %1$d history entry</item>
         <item quantity="other">Cleared %1$d history entries</item>
     </plurals>
+    <string name="pb_sort_name_ascending">Ascending (A–Z)</string>
+    <string name="pb_sort_name_descending">Descending (Z–A)</string>
+    <string name="pb_sort_smallest_first">Ascending (smallest first)</string>
+    <string name="pb_sort_largest_first">Descending (largest first)</string>
 </resources>

@@ -163,4 +163,8 @@
     <plurals name="pb_history_cleared_count">
         <item quantity="other">履歴を %1$d 件削除しました</item>
     </plurals>
+    <string name="pb_sort_name_ascending">昇順（A–Z）</string>
+    <string name="pb_sort_name_descending">降順（Z–A）</string>
+    <string name="pb_sort_smallest_first">昇順（小さい順）</string>
+    <string name="pb_sort_largest_first">降順（大きい順）</string>
 </resources>

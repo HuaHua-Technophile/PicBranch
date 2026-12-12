@@ -57,7 +57,7 @@ Captures sur un Redmi K80 Pro en thème clair. Ouvrez une capture pour la voir �
 
 [Thème et couleurs d’accentuation](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/appearance-choices.webp?v=2.22.1) · [Interface et performances](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/interface-choices.webp?v=2.23.0) · [Choix de langue](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/language.webp?v=2.22.1)
 
-Dans les albums système et personnalisés, le mode « Toutes les photos » est sélectionné par défaut à gauche de la barre supérieure. Touchez l’icône de dossier à droite pour parcourir les albums. Les deux barres supérieures donnent directement accès à « Trier les albums » et « Paramètres d’affichage ». Les albums, l’historique et les réglages partagent une barre flottante aux angles arrondis. Sur un téléphone en mode portrait, elle occupe l’espace entre les marges. En paysage et sur tablette, elle est plus étroite et centrée. Les deux groupes de sélecteurs ont la même largeur sur chaque écran d’albums. Sur un Redmi K80 Pro en mode portrait avec l’espacement standard, les barres des albums et de l’explorateur laissent une marge de 8 dp de chaque côté. [Toutes les photos des albums personnalisés](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/home-traversal.webp?v=2.22.1) · [Toutes les photos du système](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/system-traversal.webp?v=2.22.4) · [Affichage de l’accueil](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/home-settings.webp?v=2.22.1) · [Icônes de tri](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/sort-choices.webp?v=2.22.1)
+Dans les albums système et personnalisés, le mode « Toutes les photos » est sélectionné par défaut à gauche de la barre supérieure. Touchez l’icône de dossier à droite pour parcourir les albums. Les deux barres supérieures donnent directement accès à « Trier les albums » et « Paramètres d’affichage ». Les albums, l’historique et les réglages partagent une barre flottante aux angles arrondis. Sur un téléphone en mode portrait, elle occupe l’espace entre les marges. En paysage et sur tablette, elle est plus étroite et centrée. Les deux groupes de sélecteurs ont la même largeur sur chaque écran d’albums. Sur un Redmi K80 Pro en mode portrait avec l’espacement standard, les barres des albums et de l’explorateur laissent une marge de 8 dp de chaque côté. [Toutes les photos des albums personnalisés](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/home-traversal.webp?v=2.22.1) · [Toutes les photos du système](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/system-traversal.webp?v=2.22.4) · [Affichage de l’accueil](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/home-settings.webp?v=2.22.1) · [Icônes de tri](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/sort-choices.webp?v=2.23.2)
 
 Sur l’accueil des albums et dans l’explorateur, le bouton « Sélection multiple » se trouve sur la première rangée, juste à gauche de « Rechercher ». Touchez-le ou maintenez le doigt sur un élément pour commencer la sélection. Touchez un élément pour le sélectionner ou le désélectionner. La barre indique le nombre d’éléments sélectionnés. Pour quitter ce mode, touchez le bouton de fermeture ou utilisez Retour. [Sélection multiple sur l’accueil](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/home-selection.webp?v=2.22.1) · [Sélection multiple dans l’explorateur](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/explorer-selection.webp?v=2.22.1)
 
@@ -97,10 +97,10 @@ Les réglages d’image affichent côte à côte la photo d’origine et l’eff
 Android 8.0 ou version ultérieure. Téléchargez l’APK et son fichier `.sha256`, comparez la somme de contrôle SHA‑256, puis installez l’application. La version stable 2.22.4 (code de version 61) se met à jour sur l’installation existante. La version de test conserve ses propres paramètres et son propre historique. La suppression d’une photo dans PicBranch efface le fichier d’origine à l’emplacement où il est stocké.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.23.1.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.23.2.apk
 ```
 
-[Voir la version stable 2.23.1](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Notes de la version 2.23.1](docs/release-2.23.1.md)
+[Voir la version stable 2.23.2](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Notes de la version 2.23.2](docs/release-2.23.2.md)
 
 ## 🧪 Versions et vérifications du projet
 
@@ -125,7 +125,7 @@ Utilisez JDK 17, Android SDK Platform 37.0 et Build Tools 37.0.0. Le wrapper uti
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-Le script Windows génère l’APK de débogage dans `dist/PicBranch-2.23.1-debug.apk`.
+Le script Windows génère l’APK de débogage dans `dist/PicBranch-2.23.2-debug.apk`.
 
 [Architecture (en chinois)](docs/architecture.md) · [Guide de vérification (en chinois)](docs/verification.md) · [CI Android](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 

@@ -60,7 +60,7 @@ Capturas de un Redmi K80 Pro con tema claro. Pulsa una captura para abrir el ori
 
 [Tema y colores de acento](https://huahua-technophile.github.io/PicBranch/media/l10n/es/appearance-choices.webp?v=2.22.1) · [Interfaz y rendimiento](https://huahua-technophile.github.io/PicBranch/media/l10n/es/interface-choices.webp?v=2.23.0) · [Opciones de idioma](https://huahua-technophile.github.io/PicBranch/media/l10n/es/language.webp?v=2.22.1)
 
-Los álbumes del sistema y los personalizados abren con el modo «Todas las fotos» seleccionado a la izquierda de la barra superior. Toca el icono de carpeta de la derecha para ver los álbumes. En ambas barras superiores puedes abrir directamente «Ordenar álbumes» y «Ajustes de visualización». Los álbumes, el historial de visualización y los ajustes comparten una barra flotante con esquinas redondeadas. En el móvil en vertical ocupa el espacio entre los márgenes. En horizontal y en tabletas es más estrecha y queda centrada. Los dos grupos de controles tienen el mismo ancho dentro de cada pantalla de álbumes. En un Redmi K80 Pro en vertical con el espaciado estándar, las barras de los álbumes y del explorador dejan un margen de 8 dp a cada lado. [Todas las fotos de álbumes personalizados](https://huahua-technophile.github.io/PicBranch/media/l10n/es/home-traversal.webp?v=2.22.1) · [Todas las fotos del sistema](https://huahua-technophile.github.io/PicBranch/media/l10n/es/system-traversal.webp?v=2.22.4) · [Ajustes de vista de inicio](https://huahua-technophile.github.io/PicBranch/media/l10n/es/home-settings.webp?v=2.22.1) · [Iconos de ordenación](https://huahua-technophile.github.io/PicBranch/media/l10n/es/sort-choices.webp?v=2.22.1)
+Los álbumes del sistema y los personalizados abren con el modo «Todas las fotos» seleccionado a la izquierda de la barra superior. Toca el icono de carpeta de la derecha para ver los álbumes. En ambas barras superiores puedes abrir directamente «Ordenar álbumes» y «Ajustes de visualización». Los álbumes, el historial de visualización y los ajustes comparten una barra flotante con esquinas redondeadas. En el móvil en vertical ocupa el espacio entre los márgenes. En horizontal y en tabletas es más estrecha y queda centrada. Los dos grupos de controles tienen el mismo ancho dentro de cada pantalla de álbumes. En un Redmi K80 Pro en vertical con el espaciado estándar, las barras de los álbumes y del explorador dejan un margen de 8 dp a cada lado. [Todas las fotos de álbumes personalizados](https://huahua-technophile.github.io/PicBranch/media/l10n/es/home-traversal.webp?v=2.22.1) · [Todas las fotos del sistema](https://huahua-technophile.github.io/PicBranch/media/l10n/es/system-traversal.webp?v=2.22.4) · [Ajustes de vista de inicio](https://huahua-technophile.github.io/PicBranch/media/l10n/es/home-settings.webp?v=2.22.1) · [Iconos de ordenación](https://huahua-technophile.github.io/PicBranch/media/l10n/es/sort-choices.webp?v=2.23.2)
 
 En la pantalla de inicio de los álbumes y en el explorador, «Selección múltiple» está en la primera fila, justo a la izquierda de «Buscar». Toca ese botón o mantén pulsado un elemento para empezar a seleccionar. Toca un elemento para seleccionarlo o desmarcarlo. La barra indica cuántos hay seleccionados. Para salir, toca el botón de cierre o usa Atrás. [Selección múltiple en el inicio](https://huahua-technophile.github.io/PicBranch/media/l10n/es/home-selection.webp?v=2.22.1) · [Selección múltiple en el explorador](https://huahua-technophile.github.io/PicBranch/media/l10n/es/explorer-selection.webp?v=2.22.1)
 
@@ -105,10 +105,10 @@ En **Lectura y navegación**, elige una plantilla con la ruta y oculta las herra
 
 ## 📦 Instalación y verificación
 
-Requiere Android 8.0 o posterior. Descarga el APK y su archivo `.sha256` de la misma página. Comprueba la suma SHA-256 antes de instalar. La versión estable 2.23.1 (código de versión 63) conserva el certificado de firma para actualizar una instalación estable anterior. La versión de prueba y la estable pueden coexistir y guardan por separado la configuración y el historial. [Novedades 2.23.1 (chino e inglés)](docs/release-2.23.1.md)
+Requiere Android 8.0 o posterior. Descarga el APK y su archivo `.sha256` de la misma página. Comprueba la suma SHA-256 antes de instalar. La versión estable 2.23.2 (código de versión 64) conserva el certificado de firma para actualizar una instalación estable anterior. La versión de prueba y la estable pueden coexistir y guardan por separado la configuración y el historial. [Novedades 2.23.2 (chino e inglés)](docs/release-2.23.2.md)
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.23.1.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.23.2.apk
 ```
 
 ### 🛠️ Compilación desde el código fuente
@@ -125,7 +125,7 @@ En Windows, usa este comando.
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-El script de Windows genera el APK de depuración en `dist/PicBranch-2.23.1-debug.apk`.
+El script de Windows genera el APK de depuración en `dist/PicBranch-2.23.2-debug.apk`.
 
 ## 🧪 Prueba la versión de desarrollo
 
