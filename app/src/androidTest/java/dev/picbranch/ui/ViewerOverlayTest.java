@@ -155,14 +155,43 @@ public final class ViewerOverlayTest {
         return (activity.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)!=0;
     }
 
+    @Test public void holdingPhotoOpensControlsWhenTapsAreAssignedElsewhere()throws Exception{
+        options.put("single","none");
+        options.put("double","zoom");
+        try(ActivityScenario<GalleryActivity> screen=open(true,false)){
+            ready(screen,false);
+            assertHidden(screen);
+            screen.onActivity(a->assertNull(visible(a,AppLanguage.text(R.string.pb_reader_show_tools))));
+            long down=SystemClock.uptimeMillis();
+            screen.onActivity(a->readerTouch(GalleryDeviceTest.pager(a),down,android.view.MotionEvent.ACTION_DOWN,.5f));
+            try{
+                GalleryDeviceTest.waitFor(screen,a->visible(a,AppLanguage.text(R.string.pb_reader_display_and_rotate))!=null);
+            }finally{
+                screen.onActivity(a->{
+                    View pager=GalleryDeviceTest.pager(a);
+                    readerTouch(pager,down,android.view.MotionEvent.ACTION_MOVE,.30f);
+                    readerTouch(pager,down,android.view.MotionEvent.ACTION_MOVE,.12f);
+                    readerTouch(pager,down,android.view.MotionEvent.ACTION_UP,.12f);
+                });
+            }
+            screen.onActivity(a->{
+                assertEquals(2,GalleryDeviceTest.pager(a).getCurrentItem());
+                assertTrue(visible(a,AppLanguage.text(R.string.pb_reader_hide_tools)).performClick());
+            });
+            assertHidden(screen);
+        }
+    }
+
+    private static void readerTouch(View view,long down,int action,float x){
+        android.view.MotionEvent event=android.view.MotionEvent.obtain(down,SystemClock.uptimeMillis(),action,
+                view.getWidth()*x,view.getHeight()*.5f,0);
+        try{view.dispatchTouchEvent(event);}finally{event.recycle();}
+    }
+
     @Test public void singlePhotoBarsCastVisibleShadowsOntoThePhotoArea()throws Exception{
         try(ActivityScenario<GalleryActivity> screen=open(true,false)){
             ready(screen,false);
-            screen.onActivity(activity->{
-                View tool=containingGlass(visible(activity,AppLanguage.text(R.string.pb_reader_show_tools)));
-                float density=tool.getResources().getDisplayMetrics().density;
-                assertEquals(Math.round(density),tool.getElevation(),.01f);
-            });
+            screen.onActivity(activity->assertNull(visible(activity,AppLanguage.text(R.string.pb_reader_show_tools))));
             reveal(screen);
             View[] bars=new View[2];
             View[] shadow={null};
@@ -465,7 +494,7 @@ public final class ViewerOverlayTest {
         assertEquals("资源管理器入口应直接结束阅读页",Lifecycle.State.DESTROYED,screen.getState());
     }
     private static void reveal(ActivityScenario<GalleryActivity> screen){
-        screen.onActivity(a->assertTrue(visible(a,AppLanguage.text(R.string.pb_reader_show_tools)).performClick()));
+        GalleryDeviceTest.waitFor(screen,a->GalleryDeviceTest.readerImage(a)!=null && GalleryDeviceTest.readerImage(a).performClick());
         GalleryDeviceTest.waitFor(screen,a->visible(a,AppLanguage.text(R.string.pb_reader_filmstrip_a11y))!=null && visible(a,AppLanguage.text(R.string.pb_reader_photo_progress))!=null
                 && visible(a,AppLanguage.text(R.string.pb_settings_previous_image))!=null && visible(a,AppLanguage.text(R.string.pb_settings_next_image))!=null && visible(a,AppLanguage.text(R.string.pb_reader_display_and_rotate))!=null);
         GalleryDeviceTest.waitFor(screen,a->{

@@ -150,7 +150,7 @@ public final class ReadingToolsTest {
             Intent launch=new Intent(context,GalleryActivity.class).putExtra("key",key)
                 .putExtra("openId","id93").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             try (ActivityScenario<GalleryActivity> screen=ActivityScenario.launch(launch)) {
-                waitFor(screen,a->photo(a,93)!=null && shown(a,AppLanguage.text(R.string.pb_reader_show_tools))!=null);
+                waitFor(screen,a->photo(a,93)!=null && shown(a,AppLanguage.text(R.string.pb_reader_display_and_rotate))==null);
                 screen.onActivity(a->tap(photo(a,93),.88f));
                 waitFor(screen,a->photo(a,94)!=null);
                 screen.onActivity(a->tap(photo(a,94),.5f));
@@ -158,8 +158,8 @@ public final class ReadingToolsTest {
                 changePrefs(screen,()->{ prefs.setViewer("filmstrip"); prefs.setTapTurn(false); });
                 waitFor(screen,a->shown(a,AppLanguage.text(R.string.pb_reader_filmstrip_a11y))!=null && photo(a,94)!=null);
                 screen.onActivity(a->tap(photo(a,94),.9f));
-                waitFor(screen,a->photo(a,94)!=null && shown(a,AppLanguage.text(R.string.pb_reader_show_tools))!=null);
-                screen.onActivity(a->shown(a,AppLanguage.text(R.string.pb_reader_show_tools)).performClick());
+                waitFor(screen,a->photo(a,94)!=null && shown(a,AppLanguage.text(R.string.pb_reader_display_and_rotate))==null);
+                screen.onActivity(a->assertTrue(photo(a,94).performClick()));
                 waitFor(screen,a->{
                     RecyclerView strip=(RecyclerView)shown(a,AppLanguage.text(R.string.pb_reader_filmstrip_a11y));
                     RecyclerView.ViewHolder item=strip==null?null:strip.findViewHolderForAdapterPosition(93);

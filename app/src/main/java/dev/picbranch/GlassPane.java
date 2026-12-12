@@ -36,6 +36,7 @@ public class GlassPane extends LinearLayout {
     public enum Layer {
         CHROME(.23f,.30f,.54f,.60f),
         MEDIA_CHROME(.67f,.72f,.77f,.80f),
+        READER_CHROME(.54f,.56f,.62f,.65f),
         DOCK(.17f,.24f,.48f,.56f),
         DIALOG(.36f,.39f,.62f,.65f),
         PANEL(.32f,.33f),
@@ -53,13 +54,13 @@ public class GlassPane extends LinearLayout {
         }
     }
 
-    private final int radius;
-    private final int blurRadius,refraction,bendWidth;
-    private final boolean dock;
+    private final int radius,radiusDp;
+    private int blurRadius,refraction,bendWidth;
+    private Layer layer;
     private final Path mask=new Path();
     private final RectF glassEdge=new RectF();
     private final Paint lightRim=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final GradientDrawable translucent, fallback;
+    private GradientDrawable translucent, fallback;
     private final int[] origin=new int[2], behind=new int[2];
     private Scene scene;
     private Blur blur;
@@ -73,24 +74,39 @@ public class GlassPane extends LinearLayout {
     public GlassPane(Context context,int radiusDp,Layer layer) {
         super(context);
         radius=dp(context,radiusDp);
-        dock=layer==Layer.DOCK;
-        boolean chrome=layer==Layer.CHROME || layer==Layer.MEDIA_CHROME;
-        blurRadius=dp(context,dock?13:chrome?11:15);
-        refraction=dp(context,dock?8:radiusDp>0?4:0);
-        bendWidth=dp(context,dock?16:10);
         lightRim.setStyle(Paint.Style.STROKE);
-        lightRim.setStrokeWidth(getResources().getDisplayMetrics().density*(dock?1.1f:.72f));
-        translucent=surface(context,radiusDp,layer,true);
-        fallback=surface(context,radiusDp,layer,false);
+        this.radiusDp=radiusDp;
+        setLayer(layer);
         setWillNotDraw(false);
         setOutlineProvider(new ViewOutlineProvider(){
             @Override public void getOutline(View view,Outline outline) {
                 int height=visibleHeight();
                 if(view.getWidth()>0 && height>0)
                     outline.setRoundRect(0,0,view.getWidth(),height,radius);
-                if(dock)outline.setAlpha(.58f);
+                if(GlassPane.this.layer==Layer.DOCK)outline.setAlpha(.58f);
             }
         });
+    }
+
+    public void setLayer(Layer next){
+        if(layer==next)return;
+        layer=next;
+        Context context=getContext();
+        boolean dock=layer==Layer.DOCK;
+        blurRadius=dp(context,layer==Layer.READER_CHROME?5:dock?13:chrome(layer)?11:15);
+        refraction=dp(context,dock?8:radiusDp>0?4:0);
+        bendWidth=dp(context,dock?16:10);
+        lightRim.setStrokeWidth(getResources().getDisplayMetrics().density*(dock?1.1f:.72f));
+        translucent=surface(context,radiusDp,layer,true);
+        fallback=surface(context,radiusDp,layer,false);
+        blur=null;
+        updateShape(getWidth(),visibleHeight());
+        invalidateOutline();
+        invalidate();
+    }
+
+    private static boolean chrome(Layer layer){
+        return layer==Layer.CHROME || layer==Layer.MEDIA_CHROME || layer==Layer.READER_CHROME;
     }
 
     public void backdrop(Scene next) {
@@ -189,7 +205,7 @@ public class GlassPane extends LinearLayout {
         panel.setCornerRadius(dp(context,radiusDp));
         int rim=selected?accent:ColorUtils.blendARGB(
                 Appearance.color(context,R.color.pb_divider),light?Color.WHITE:accent,light?.47f:.16f);
-        int rimAlpha=selected?216:layer==Layer.DOCK||layer==Layer.CHROME||layer==Layer.MEDIA_CHROME?84:128;
+        int rimAlpha=selected?216:layer==Layer.DOCK||chrome(layer)?84:128;
         panel.setStroke(dp(context,selected?2:1),ColorUtils.setAlphaComponent(rim,rimAlpha));
         return panel;
     }

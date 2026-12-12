@@ -113,7 +113,7 @@ public final class GalleryActivity extends BranchActivity {
     };
     private String captionId,captionPath;
     private long captionRevision=-1;
-    private TextView caption;
+    private ReaderCaptionView caption;
     private ProgressBar slideProgress;
     private ReaderImageFeedback imageFeedback;
     private FrameLayout imageFeedbackArea;
@@ -138,7 +138,7 @@ public final class GalleryActivity extends BranchActivity {
     private boolean resumeSlideshow;
     private TextView title, subhead, empty, pageCount;
     private Button action, prior, next;
-    private Button layoutChoice, adjust, toolHandle;
+    private Button layoutChoice, adjust;
     private ChromeIconButton hideTools;
     private GlassPane navigation;
     private View navigationShadow;
@@ -160,7 +160,6 @@ public final class GalleryActivity extends BranchActivity {
     private int requestedPosition=-1;
     private ProgressBar progress;
     private GlassPane topChrome;
-    private GlassPane captionGlass, toolGlass;
     private LinearLayout header, controls;
     private FrameLayout root, gridPane;
     private Insets controlsInsets = Insets.NONE;
@@ -606,28 +605,16 @@ public final class GalleryActivity extends BranchActivity {
         imageFeedbackArea.setClipChildren(false);
         imageFeedbackArea.setElevation(dp(4));
         imageFeedbackArea.addView(imageFeedback,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
-        caption=glassLabel(12,R.color.pb_text);
-        caption.setSingleLine(false);caption.setMaxLines(3);
+        caption=new ReaderCaptionView(this);
+        caption.setTextSize(12);
+        caption.setTextColor(android.graphics.Color.WHITE);
         caption.setPadding(space(8),space(4),space(8),space(4));
-        captionGlass=new GlassPane(this,9,GlassPane.Layer.FLOATING);
-        captionGlass.backdrop(scene);
-        captionGlass.setElevation(dp(1));
-        captionGlass.addView(caption,-2,-2);
-        root.addView(captionGlass,new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.START));
+        root.addView(caption,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.START));
         slideProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
         slideProgress.setContentDescription(text(R.string.pb_reader_slideshow_progress));
         slideProgress.setIndeterminate(false);slideProgress.setMax(1000);slideProgress.setVisibility(View.GONE);
         slideProgress.setProgressTintList(ColorStateList.valueOf(ink(R.color.pb_accent)));
         panel.addView(slideProgress,new FrameLayout.LayoutParams(-1,dp(4),Gravity.BOTTOM));
-        toolHandle=button(text(R.string.pb_reader_tools),this::toggleTools);
-        toolHandle.setContentDescription(text(R.string.pb_reader_show_tools));
-        toolGlass=new GlassPane(this,13,GlassPane.Layer.FLOATING);
-        toolGlass.backdrop(scene);
-        toolGlass.setElevation(dp(1));
-        toolGlass.addView(toolHandle,-2,dp(48));
-        FrameLayout.LayoutParams handleParams=new FrameLayout.LayoutParams(-2,-2,Gravity.END|Gravity.TOP);
-        handleParams.setMargins(space(8),space(8),space(8),0);
-        root.addView(toolGlass,handleParams);
         navigationShadow=new View(this);
         navigationShadow.setId(R.id.pb_reader_bottom_shadow);
         navigationShadow.setVisibility(View.GONE);
@@ -669,7 +656,6 @@ public final class GalleryActivity extends BranchActivity {
         int gutter=space(UiSpacing.TOOLBAR_GUTTER_DP);
         margins(topChrome,i.left+gutter,i.top+space(4),i.right+gutter,0);
         navigation.setPadding(i.left,0,i.right,i.bottom);
-        margins(toolGlass,i.left+space(8),i.top+space(8),i.right+space(8),0);
         positionBottomOverlays();
         positionGrid();
     }
@@ -683,7 +669,7 @@ public final class GalleryActivity extends BranchActivity {
         navigationShadow.setVisibility(barVisible && navigation.getHeight()>0?View.VISIBLE:View.GONE);
         navigationShadow.setTranslationY(-bottom-progressHeight);
         margins(slideProgress,i.left,0,i.right,bottom);
-        margins(captionGlass,i.left,0,i.right,bottom+progressHeight);
+        margins(caption,i.left,0,i.right,bottom+progressHeight);
         int top=topChrome.getVisibility()==View.VISIBLE?Math.max(i.top,topChrome.getBottom()):i.top;
         if(root.getHeight()-top-bottom<dp(56)){top=i.top;bottom=i.bottom;}
         margins(imageFeedbackArea,i.left,top,i.right,bottom);
@@ -851,12 +837,12 @@ public final class GalleryActivity extends BranchActivity {
         updateCaption();
     }
     private void updateCaption() {
-        if(captionGlass==null || !viewer || waiting!=null || toolsVisible || !readerOptions.caption() || state==null){
-            if(captionGlass!=null)captionGlass.setVisibility(View.GONE);
+        if(caption==null || !viewer || waiting!=null || toolsVisible || !readerOptions.caption() || state==null){
+            if(caption!=null)caption.setVisibility(View.GONE);
             return;
         }
         int index=readerIndex();Entry e=rows.peek(index);
-        if(e==null){captionGlass.setVisibility(View.GONE);return;}
+        if(e==null){caption.setVisibility(View.GONE);return;}
         String format=readerOptions.template();
         if(format.contains("${pathname}") && (!e.id.equals(captionId)||captionRevision!=state.generation)){
             String want=e.id;long version=state.generation;captionId=want;captionRevision=version;captionPath=null;
@@ -874,9 +860,8 @@ public final class GalleryActivity extends BranchActivity {
         RecyclerView.ViewHolder holder=readerList().findViewHolderForAdapterPosition(index);
         FullHolder h=holder instanceof FullHolder?(FullHolder)holder:null;
         int w=h!=null && e.id.equals(h.id)?h.pixelW:0, height=h!=null&&e.id.equals(h.id)?h.pixelH:0;
-        String text=ReaderCaption.fill(format,readerOptions.separator(),e.parentName==null?sourceName:e.parentName,
-            e.name,e.id.equals(captionId)?captionPath:null,index+1,rows.count,w,height,e.size);
-        caption.setText(text);captionGlass.setVisibility(text.isEmpty()?View.GONE:View.VISIBLE);
+        caption.show(ReaderCaption.content(format,readerOptions.separator(),e.parentName==null?sourceName:e.parentName,
+            e.name,e.id.equals(captionId)?captionPath:null,index+1,rows.count,w,height,e.size));
     }
     private Entry stableSelection(){
         if(!viewer || waiting!=null || requestedId!=null || moving)return null;
@@ -1133,8 +1118,8 @@ public final class GalleryActivity extends BranchActivity {
             if (hidden) bars.hide(WindowInsetsCompat.Type.systemBars()); else bars.show(WindowInsetsCompat.Type.systemBars());
             root.requestApplyInsets();
         }
+        topChrome.setLayer(displayPage?GlassPane.Layer.READER_CHROME:GlassPane.Layer.MEDIA_CHROME);
         topChrome.setVisibility(hidden?View.GONE:View.VISIBLE);
-        toolGlass.setVisibility(displayPage && hidden?View.VISIBLE:View.GONE);
         action.setVisibility(displayPage?View.GONE:View.VISIBLE);
         adjust.setVisibility(displayPage?View.VISIBLE:View.GONE);
         hideTools.setVisibility(displayPage && !hidden?View.VISIBLE:View.GONE);
@@ -1482,10 +1467,12 @@ public final class GalleryActivity extends BranchActivity {
             if(!longPage)frame.setCameraDistance(dp(6500));
             image = new ZoomImage(GalleryActivity.this);
             image.onDrawableChanged(GalleryActivity.this::scheduleImageFeedback);
-            image.onAccessibleClick(()->{
+            Runnable toggleForCurrentPage=()->{
                 if(viewer && continuous()==longPage && getBindingAdapterPosition()>=0
                         && getBindingAdapterPosition()==readerIndex())toggleTools();
-            });
+            };
+            image.onAccessibleClick(toggleForCurrentPage);
+            image.setOnLongClickListener(v->{toggleForCurrentPage.run();return true;});
             image.onTouchStarted(()->{
                 if(viewer && continuous()==longPage && getBindingAdapterPosition()>=0){
                     playback.selectionStarted();scheduleImageFeedback();

@@ -157,6 +157,16 @@ public class GalleryDeviceTest {
     static ViewPager2 pager(GalleryActivity a) {
         return (ViewPager2)find(a.getWindow().getDecorView(), v -> v instanceof ViewPager2);
     }
+    static ZoomImage readerImage(GalleryActivity activity) {
+        View root=activity.getWindow().getDecorView();
+        android.graphics.Rect viewport=new android.graphics.Rect();
+        if(!root.getGlobalVisibleRect(viewport))return null;
+        return (ZoomImage)find(root,v->{
+            if(!(v instanceof ZoomImage) || !v.isShown())return false;
+            android.graphics.Rect image=new android.graphics.Rect();
+            return v.getGlobalVisibleRect(image) && image.contains(viewport.centerX(),viewport.centerY());
+        });
+    }
     private static View find(View root, Predicate<View> matches) {
         if (matches.test(root)) return root;
         if (root instanceof ViewGroup) {

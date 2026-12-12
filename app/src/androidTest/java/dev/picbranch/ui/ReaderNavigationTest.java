@@ -129,7 +129,7 @@ public final class ReaderNavigationTest {
             if(!a.hasWindowFocus())return false;
             View target=label(a,label);
             if(target!=null)return target.performClick();
-            View handle=label(a,AppLanguage.text(R.string.pb_reader_show_tools));
+            View handle=GalleryDeviceTest.readerImage(a);
             if(handle!=null)handle.performClick();
             return false;
         });
@@ -238,7 +238,7 @@ public final class ReaderNavigationTest {
             assertMark(screen,first);
             screen.onActivity(a->{
                 GalleryDeviceTest.pager(a).setOffscreenPageLimit(1);
-                assertTrue(label(a,AppLanguage.text(R.string.pb_reader_show_tools)).performClick());
+                assertTrue(GalleryDeviceTest.readerImage(a).performClick());
             });
             waitFor(screen,a->{
                 ViewPager2 pager=GalleryDeviceTest.pager(a);
@@ -276,7 +276,7 @@ public final class ReaderNavigationTest {
         options.put("boundary","folder");
         try(ActivityScenario<GalleryActivity> s=open("A15")){
             assertMark(s,"A15");
-            press(s,AppLanguage.text(R.string.pb_reader_show_tools));
+            waitFor(s,a->GalleryDeviceTest.readerImage(a)!=null && GalleryDeviceTest.readerImage(a).performClick());
             waitFor(s,a->label(a,AppLanguage.text(R.string.pb_reader_filmstrip_a11y))!=null && label(a,AppLanguage.text(R.string.pb_reader_photo_progress))!=null);
             press(s,AppLanguage.text(R.string.pb_settings_next_image));assertMark(s,"A16"); // appended at slot 32
             press(s,AppLanguage.text(R.string.pb_settings_next_image));assertMark(s,"B0");  // real next directory, not slot+1
