@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       verify_signing:
@@ -21,6 +23,7 @@ concurrency:
 
 jobs:
   build:
+    name: Android build and checks
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -48,7 +51,7 @@ jobs:
           overwrite: true
           retention-days: 14
       - name: Build distribution APK
-        if: github.event_name == 'push' || (github.ref == 'refs/heads/main' && inputs.verify_signing)
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.verify_signing)
         run: |
           if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
             bash gradlew --no-daemon :app:assemblePreview "-PpicbranchPreviewRevision=${GITHUB_SHA:0:8}"
@@ -56,7 +59,7 @@ jobs:
             bash gradlew --no-daemon :app:assembleRelease
           fi
       - name: Sign and verify distribution APK
-        if: github.event_name == 'push' || (github.ref == 'refs/heads/main' && inputs.verify_signing)
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.verify_signing)
         env:
           PICBRANCH_SIGNING_KEY: ${{ secrets.PICBRANCH_SIGNING_KEY }}
         run: |
@@ -119,7 +122,7 @@ jobs:
           cd "$output"
           sha256sum "$apk" > "$apk.sha256"
       - uses: actions/upload-artifact@v7.0.2
-        if: github.event_name == 'push' || (github.ref == 'refs/heads/main' && inputs.verify_signing)
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.verify_signing)
         with:
           name: PicBranch-release
           path: ${{ runner.temp }}/picbranch-release/
