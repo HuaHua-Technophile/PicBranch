@@ -55,6 +55,13 @@ public final class ReadingProgress {
     void forgetIfCurrent(String key,String id){
         synchronized(records){Mark mark=get(key);if(mark!=null && id.equals(mark.id))clear(key);}
     }
+    void relocate(String key,String oldId,String newId,String destination){
+        synchronized(records){
+            Mark mark=get(key);
+            if(mark!=null && oldId.equals(mark.id))
+                record(key,newId,mark.position,mark.total,mark.folder==null && !mark.direct?null:destination,mark.direct);
+        }
+    }
     void forgetIfRemoved(String key,Set<String> photos,Set<String> folders){
         synchronized(records){
             Mark mark=get(key);

@@ -22,11 +22,15 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.recyclerview.widget.RecyclerView;
+import dev.picbranch.core.Entry;
+import dev.picbranch.core.HomePhotoId;
 import dev.picbranch.source.Sources;
 import dev.picbranch.ui.GalleryActivity;
 import java.io.IOException;
 import dev.picbranch.source.MediaAlbumSource;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -37,6 +41,12 @@ public final class MainActivity extends BranchActivity {
     private final BrowseSelection selection=new BrowseSelection();
     private boolean askingForPhotos;
     private boolean albumDeletePending;
+    private static final class HomePhotoDeletion {
+        final ExplorerMutation mutation;
+        String source;
+        HomePhotoDeletion(MainActivity host){mutation=new ExplorerMutation(host);}
+    }
+    private HomePhotoDeletion homePhotoDeletion;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private LibraryShelf shelf;
     private Sources sources;
@@ -67,6 +77,7 @@ public final class MainActivity extends BranchActivity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         albumDeletePending=state!=null && state.getBoolean("library.deletePending");
+        homePhotoDeletion=getLastNonConfigurationInstance() instanceof HomePhotoDeletion prior?prior:new HomePhotoDeletion(this);
         Appearance.systemBars(this, false);
         App app = App.get(this);
         sources = app.sources();
@@ -241,6 +252,7 @@ public final class MainActivity extends BranchActivity {
     }
 
     boolean selectionContains(String key){return selection.contains(key);}
+    boolean selectionMatches(Set<String> keys){return selection.active() && selection.snapshot().equals(keys);}
 
     void importsRemoved(java.util.Set<String> removed){
         if(tab==HomeNavigation.CUSTOM && selection.removeImports(removed)){
@@ -257,7 +269,15 @@ public final class MainActivity extends BranchActivity {
     private void updateSelection(){
         boolean active=selection.active();
         shelf.selectionChanged(active);
-        if(active)selectionBar.showCount(selection.count());
+        if(active){
+            if(tab==HomeNavigation.CUSTOM && shelf.traversal() && homePhotoDeletion.mutation.busy()){
+                selectionBar.showStatus(getString(R.string.pb_selection_deleting));
+                selectionBar.showActions(List.of());
+            }else{
+                selectionBar.showCount(selection.count());
+                selectionBar.showActions(shelf.selectionActions(selection.snapshot()));
+            }
+        }
         if(active==(selectionBar.getVisibility()==View.VISIBLE))return;
         boolean moveFocus=!frame.isInTouchMode() && (active?multiSelect.hasFocus():selectionBar.hasFocus());
         selectionBar.setVisibility(active?View.VISIBLE:View.GONE);
@@ -327,11 +347,46 @@ public final class MainActivity extends BranchActivity {
         super.onResume();
         refreshSelectionAccess();
         shelf.resume();
+        homePhotoDeletion.mutation.receiver(this::homePhotoDeleteFinished);
         navigation.refreshLabels();
         navigation.reveal();
         if(tab==HomeNavigation.HISTORY)history.reload();
     }
-    @Override protected void onPause() { shelf.pause(); super.onPause(); }
+    @Override protected void onPause() {
+        homePhotoDeletion.mutation.receiver(null);
+        shelf.pause();
+        super.onPause();
+    }
+    @Override public Object onRetainNonConfigurationInstance(){return homePhotoDeletion;}
+
+    void deleteImportedPhotos(String source,List<Entry> entries){
+        if(homePhotoDeletion.mutation.busy())return;
+        homePhotoDeletion.source=source;
+        homePhotoDeletion.mutation.submitBatchDelete(source,entries);
+        updateSelection();
+    }
+
+    private void homePhotoDeleteFinished(ExplorerMutation.Result operation){
+        ExplorerMutation.BatchResult result=operation.batch();
+        String source=homePhotoDeletion.source;
+        homePhotoDeletion.source=null;
+        if(result==null || source==null || isFinishing() || isDestroyed())return;
+        for(Entry entry:result.completed())selection.remove(new HomePhotoId(source,entry.id).packed());
+        if(tab==HomeNavigation.CUSTOM && shelf.traversal() && selection.active()){
+            if(selection.count()==0)endSelection();
+            else updateSelection();
+        }
+        int completed=result.completed().size(),attempted=result.attempted().size();
+        boolean all=completed==attempted && result.error()==null;
+        String message=getString(all?R.string.pb_selection_deleted:R.string.pb_selection_delete_partial,completed,attempted);
+        AlertDialog.Builder builder=Appearance.dialog(this).setTitle(message)
+                .setPositiveButton(getString(R.string.pb_action_close),null);
+        if(result.error()!=null){
+            String failure=AppLanguage.error(result.error(),R.string.pb_error_file_operation);
+            builder.setMessage(result.failure()==null?failure:result.failure().name+"\n"+failure);
+        }
+        AlbumPresentation.show(this,builder);
+    }
     private void showShelfOptions(){showShelfOptions(null);}
 
     private void showShelfOptions(Bundle draft){
@@ -436,7 +491,7 @@ public final class MainActivity extends BranchActivity {
         settings.activityResult(request,result,data);
         if(request==DELETE_ALBUM){
             albumDeletePending=false;
-            if(result==RESULT_OK){sources.invalidateSystemAlbums();shelf.permissionsChanged();}
+            if(result==RESULT_OK){endSelection();sources.invalidateSystemAlbums();shelf.systemDeleteCompleted();}
         }
         if (request == PICK_TREE && result == RESULT_OK && data != null && data.getData() != null) {
             Uri uri = data.getData();

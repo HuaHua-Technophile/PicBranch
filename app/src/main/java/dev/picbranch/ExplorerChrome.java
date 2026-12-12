@@ -305,6 +305,8 @@ final class ExplorerChrome extends LinearLayout {
         if(previous!=null)updateAuxiliaryVisibility(previous);
     }
 
+    void selectionActions(List<SelectionBar.Action> actions){selectionBar.showActions(actions);}
+
     private void updateAuxiliaryVisibility(Model model){
         visible(metadata,!compactSearch && (!model.crumbs().isEmpty() || !model.count().isEmpty()));
         visible(scanStatus,model.scanLabel()!=0 && !selecting);
@@ -330,6 +332,8 @@ final class ExplorerChrome extends LinearLayout {
         visible(selectionBar,selecting);
         if(previous!=null)updateAuxiliaryVisibility(previous);
         if(search.getVisibility()==VISIBLE)placeSearchActions(pane.getWidth());
+        // The album handoff already animates the toolbar until the directory is settled.
+        if(!blocksAlbumTouches())SelectionBar.animateAppearance(selecting?selectionBar:searchOpen?search:toolbar);
         if(moveFocus){
             if(active)selectionBar.findViewById(R.id.pb_selection_exit).requestFocus();
             else if(selectionStart.isEnabled())selectionStart.requestFocus();

@@ -102,6 +102,26 @@ public final class ViewingHistory {
     synchronized void remove(String source,Set<String> ids){
         if(!ids.isEmpty() && visits.removeIf(v->v.source.equals(source) && ids.contains(v.picture.id)))save();
     }
+    synchronized void relocate(String source,String oldId,String newId){
+        if(oldId.equals(newId))return;
+        boolean changed=false;
+        boolean present=false;
+        for(int i=0;i<visits.size();){
+            Visit visit=visits.get(i);
+            boolean original=visit.source.equals(source) && visit.picture.id.equals(oldId);
+            boolean destination=visit.source.equals(source) && visit.picture.id.equals(newId);
+            if(original || destination){
+                if(present){visits.remove(i);changed=true;continue;}
+                present=true;
+                if(original){
+                    visits.set(i,new Visit(source,visit.album,visit.picture.withIdentity(newId),visit.generation,visit.time));
+                    changed=true;
+                }
+            }
+            i++;
+        }
+        if(changed)save();
+    }
     private void save(){
         JSONArray entries=new JSONArray();
         for(Visit v:visits){

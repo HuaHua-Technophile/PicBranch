@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_source_move_unavailable">このフォルダではファイルを移動できません。</string>
+    <string name="pb_source_move_failed">移動結果を確認できませんでした。移動元と移動先を確認してから再試行してください。</string>
+    <string name="pb_source_move_conflict">このフォルダには「%1$s」がすでに存在するか、選択した項目に同名のものが複数あります。</string>
+    <string name="pb_source_move_same_folder">このファイルはすでに選択したフォルダにあります。</string>
+    <string name="pb_source_selected_item_changed">選択した項目が変更されたか、アクセスできなくなりました。</string>
+</resources>

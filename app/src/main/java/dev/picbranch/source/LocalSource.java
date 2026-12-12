@@ -116,6 +116,16 @@ final class LocalSource implements Source {
     @Override public void deleteFolder(String id) throws IOException {
         delete(id,true);
     }
+    @Override public void deleteSelected(Entry entry) throws IOException {
+        if(root().equals(entry.id))throw new LocalizedIOException(R.string.pb_source_root_delete);
+        try{
+            requireWrite();
+            Uri item=document(entry.id);
+            checkSelectedDocument(item,entry,Document.FLAG_SUPPORTS_DELETE);
+            if(!DocumentsContract.deleteDocument(resolver,item))
+                throw new LocalizedIOException(R.string.pb_source_delete_provider);
+        }catch(RuntimeException failure){throw new LocalizedIOException(R.string.pb_source_delete_permissions,failure);}
+    }
     private void requireWrite() throws IOException {
         if(resolver.getPersistedUriPermissions().stream().noneMatch(p->tree.equals(p.getUri())&&p.isWritePermission()))
             throw new LocalizedIOException(R.string.pb_source_folder_readonly);
@@ -151,6 +161,55 @@ final class LocalSource implements Source {
             if(renamed==null)throw new LocalizedIOException(R.string.pb_source_rename_provider);
             return DocumentsContract.getDocumentId(renamed);
         }catch(RuntimeException failure){throw new LocalizedIOException(R.string.pb_source_rename_permissions);}
+    }
+
+    @Override public void checkMoveFolder(String id) throws IOException {
+        if(!"com.android.externalstorage.documents".equals(tree.getAuthority())
+                || !Sources.externalStorageContains(root(),id,false))
+            throw new LocalizedIOException(R.string.pb_source_move_unavailable);
+        try{
+            requireWrite();
+            checkFlags(resolver,document(id),true,Document.FLAG_DIR_SUPPORTS_CREATE);
+        }catch(RuntimeException failure){throw new LocalizedIOException(R.string.pb_source_move_failed,failure);}
+    }
+
+    @Override public String moveFile(Entry file,String destination) throws IOException {
+        checkMoveFolder(destination);
+        String parent=moveParent(root(),file);
+        if(parent.equals(destination))throw new LocalizedIOException(R.string.pb_source_move_same_folder);
+        Uri item=document(file.id);
+        try{
+            checkSelectedDocument(item,file,Document.FLAG_SUPPORTS_MOVE);
+            Uri moved=DocumentsContract.moveDocument(resolver,item,document(parent),document(destination));
+            if(moved==null)throw new LocalizedIOException(R.string.pb_source_move_failed);
+            return DocumentsContract.getDocumentId(moved);
+        }catch(RuntimeException failure){throw new LocalizedIOException(R.string.pb_source_move_failed,failure);}
+    }
+
+    private void checkSelectedDocument(Uri item,Entry file,int flag) throws IOException {
+        String[] columns={Document.COLUMN_MIME_TYPE,Document.COLUMN_FLAGS,Document.COLUMN_DISPLAY_NAME,
+                Document.COLUMN_SIZE,Document.COLUMN_LAST_MODIFIED};
+        try(Cursor row=resolver.query(item,columns,null,null,null)){
+            if(row==null || !row.moveToFirst() || row.isNull(0) || Document.MIME_TYPE_DIR.equals(row.getString(0))!=file.directory
+                    || (row.getInt(1)&flag)==0)
+                throw new LocalizedIOException(R.string.pb_source_provider_denied);
+            if(!file.name.equals(row.getString(2)) || !file.directory && (
+                    file.size>=0 && (row.isNull(3) || file.size!=row.getLong(3))
+                    || file.modified>0 && (row.isNull(4) || file.modified!=row.getLong(4))))
+                throw new LocalizedIOException(R.string.pb_source_selected_item_changed);
+        }
+    }
+
+    private Uri document(String id){return DocumentsContract.buildDocumentUriUsingTree(tree,id);}
+
+    static String moveParent(String root,Entry file)throws IOException {
+        if(file.directory || !Sources.externalStorageContains(root,file.id,false) || root.equals(file.id))
+            throw new LocalizedIOException(R.string.pb_source_move_unavailable);
+        int colon=file.id.indexOf(':'),slash=file.id.lastIndexOf('/');
+        int separator=Math.max(colon,slash);
+        if(!file.name.equals(file.id.substring(separator+1)))
+            throw new LocalizedIOException(R.string.pb_source_item_gone);
+        return file.id.substring(0,slash>colon?slash:colon+1);
     }
 
     @Override public void close() {

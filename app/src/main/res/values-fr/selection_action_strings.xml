@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_selection_move">Déplacer</string>
+    <string name="pb_selection_move_here">Déplacer ici</string>
+    <string name="pb_selection_move_confirm">Déplacer %1$d fichiers vers %2$s ?</string>
+    <string name="pb_selection_delete_title">Supprimer %1$d éléments ?</string>
+    <string name="pb_selection_delete_body">Ces éléments seront supprimés définitivement. Les dossiers sélectionnés et leur contenu seront également supprimés.\n\n%1$s</string>
+    <string name="pb_selection_deleting">Suppression des éléments sélectionnés…</string>
+    <string name="pb_selection_moving">Déplacement des fichiers sélectionnés…</string>
+    <string name="pb_selection_deleted">Éléments supprimés : %1$d</string>
+    <string name="pb_selection_moved">Fichiers déplacés : %1$d</string>
+    <string name="pb_selection_delete_partial">Éléments supprimés : %1$d sur %2$d</string>
+    <string name="pb_selection_move_partial">Fichiers déplacés : %1$d sur %2$d</string>
+    <string name="pb_selection_batch_limit">Sélectionnez au maximum 2 000 éléments à supprimer.</string>
+    <string name="pb_selection_no_subfolders">Aucun sous-dossier</string>
+    <string name="pb_selection_remove_imports">Retirer les albums sélectionnés</string>
+    <string name="pb_selection_remove_imports_confirmation">Retirer %1$d albums des albums personnalisés. Les fichiers originaux restent dans leurs dossiers.</string>
+    <string name="pb_selection_open_photo">Ouvrir la photo</string>
+    <string name="pb_selection_hold_item">Appuyez longuement sur l’élément</string>
+</resources>

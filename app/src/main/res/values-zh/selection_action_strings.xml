@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_selection_move">移动</string>
+    <string name="pb_selection_move_here">移到这里</string>
+    <string name="pb_selection_move_confirm">将 %1$d 个文件移到「%2$s」？</string>
+    <string name="pb_selection_delete_title">删除 %1$d 项？</string>
+    <string name="pb_selection_delete_body">将永久删除以下条目。选中的文件夹及其中的内容也会被删除。\n\n%1$s</string>
+    <string name="pb_selection_deleting">正在删除选中条目…</string>
+    <string name="pb_selection_moving">正在移动选中文件…</string>
+    <string name="pb_selection_deleted">已删除 %1$d 项</string>
+    <string name="pb_selection_moved">已移动 %1$d 个文件</string>
+    <string name="pb_selection_delete_partial">已删除 %1$d 项，共 %2$d 项</string>
+    <string name="pb_selection_move_partial">已移动 %1$d 个文件，共 %2$d 个</string>
+    <string name="pb_selection_batch_limit">一次最多可选择 2,000 项进行删除。</string>
+    <string name="pb_selection_no_subfolders">没有子文件夹</string>
+    <string name="pb_selection_remove_imports">取消添加画册</string>
+    <string name="pb_selection_remove_imports_confirmation">将 %1$d 本画册从自定义相册中移除，保留原始文件。</string>
+    <string name="pb_selection_open_photo">打开照片</string>
+    <string name="pb_selection_hold_item">长按条目</string>
+</resources>

@@ -111,7 +111,7 @@ public class SystemShelfTest {
                                 if(pos>=0)shelf.scrollToPosition(pos);
                             }
                         }
-                        if(card!=null)ok[0]=find(card,v->v instanceof ImageView image && v.getId()!=R.id.pb_entry_actions
+                        if(card!=null)ok[0]=find(card,v->v instanceof ImageView image
                                 && image.getDrawable()!=null)!=null &&
                                 find(card,v->v instanceof TextView&&v.isShown()&&"2/2张".contentEquals(((TextView)v).getText()))!=null;});
                     SystemClock.sleep(40);
@@ -120,27 +120,17 @@ public class SystemShelfTest {
                 activity.onActivity(a->{
                     View card=find(a.getWindow().getDecorView(),v->systemKey.equals(v.getTag()));
                     assertNotNull(card);
-                    View actions=card.findViewById(R.id.pb_entry_actions);
-                    assertNotNull(actions);
-                    assertTrue(actions.isShown() && actions.performClick());
+                    assertTrue(card.performLongClick());
                 });
-                boolean[] chosen={false};
-                long menuDeadline=SystemClock.uptimeMillis()+4200;
-                int display=((IsolatedRunner)ins).requireDisplay();
-                while(!chosen[0] && SystemClock.uptimeMillis()<menuDeadline){
-                    ins.runOnMainSync(()->{
-                        for(View window:android.view.inspector.WindowInspector.getGlobalWindowViews()){
-                            if(!window.hasWindowFocus() || window.getDisplay()==null
-                                    || window.getDisplay().getDisplayId()!=display
-                                    || !context.getPackageName().equals(window.getContext().getPackageName()))continue;
-                            View cancel=find(window,v->v.getId()==android.R.id.button2 && v.isShown()
-                                    && v instanceof TextView label && AppLanguage.text(R.string.pb_action_cancel).contentEquals(label.getText()));
-                            if(cancel!=null){chosen[0]=cancel.performClick();return;}
-                        }
-                    });
-                    if(!chosen[0])SystemClock.sleep(60);
-                }
-                assertTrue("画册操作按钮打开继续阅读对话框",chosen[0]);
+                activity.onActivity(a->{
+                    View toolbar=find(a.getWindow().getDecorView(),v->v instanceof SelectionBar && v.isShown());
+                    assertNotNull("长按画册显示选择顶栏",toolbar);
+                    View resume=find(toolbar,v->v.isShown() && v.isClickable()
+                            && AppLanguage.text(R.string.pb_home_resume_reading).contentEquals(
+                                    String.valueOf(v.getContentDescription())));
+                    assertNotNull("选择顶栏保留继续阅读",resume);
+                    assertTrue(toolbar.findViewById(R.id.pb_selection_exit).performClick());
+                });
                 String albumKey=key;
                 assertEquals(1,marks.get(albumKey).position);
                 if(App.get(context).history().recent().size()<100)

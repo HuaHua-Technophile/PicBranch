@@ -32,6 +32,11 @@ public final class AlbumPresentation {
     void setCover(String key,String folder,String id){write("cover."+item(key,folder),id);}
     boolean hidden(String key){return preferences.getBoolean("hide."+key,false);}
     void hide(String key,boolean value){preferences.edit().putBoolean("hide."+key,value).apply();}
+    void hide(List<String> keys,boolean value){
+        SharedPreferences.Editor editor=preferences.edit();
+        for(String key:keys)editor.putBoolean("hide."+key,value);
+        editor.apply();
+    }
     BrowseOrder order(String key){return storedOrder("",key).field();}
     boolean descending(String key){return storedOrder("",key).descending();}
     void sort(String key,BrowseOrder order,boolean descending){

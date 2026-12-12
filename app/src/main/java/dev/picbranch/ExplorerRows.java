@@ -35,7 +35,6 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     private final AlbumPresentation presentation;
     private final LongSupplier generation;
     private final Consumer<Entry> open;
-    private final Consumer<Entry> menu;
     private final Consumer<Entry> select;
     private final Predicate<Entry> selected;
     private final boolean pickingCover;
@@ -65,7 +64,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     }
 
     ExplorerRows(Activity host,String source,AlbumPresentation presentation,Catalog catalog,LongSupplier generation,
-                 boolean listMode,boolean pickingCover,Consumer<Entry> open,Consumer<Entry> menu,
+                 boolean listMode,boolean pickingCover,Consumer<Entry> open,
                  Consumer<Entry> select,Predicate<Entry> selected) {
         this.host=host;
         this.source=source;
@@ -74,7 +73,6 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         this.listMode=listMode;
         this.pickingCover=pickingCover;
         this.open=open;
-        this.menu=menu;
         this.select=select;
         this.selected=selected;
         uiSpacing=UiSpacing.get(host);
@@ -250,7 +248,6 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         private final FrameLayout preview;
         private final ExplorerCaption labels;
         private final TextView videoBadge;
-        private final EntryActionsButton operations;
         private SelectionMark selectionMark;
         private ImageView folderGlyph;
         private ExplorerFolderBadge folderBadge;
@@ -306,12 +303,6 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
                 placeLabels(tile,thumbnailOverlay);
             }
             ((ThumbnailImage)icon).imageChanged=this::updatePreviewTone;
-            operations=!pickingCover && menu!=null?new EntryActionsButton(host,!line,this::openMenu):null;
-            if(operations!=null){
-                int target=operations.targetSize();
-                if(line)tile.addView(operations,target,target);
-                else preview.addView(operations,new FrameLayout.LayoutParams(target,target,Gravity.TOP|Gravity.END));
-            }
             tile.setOnClickListener(v->{
                 if(available())(selecting?select:open).accept(bound);
             });
@@ -324,10 +315,6 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
 
         private boolean available(){
             return bound!=null && itemView.isEnabled() && getBindingAdapterPosition()!=RecyclerView.NO_POSITION;
-        }
-
-        private void openMenu(){
-            if(available() && !selecting)menu.accept(bound);
         }
 
         private void layoutListLabels(){
@@ -418,7 +405,6 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             FieldPresentation fields=tile.line?detailFields:thumbnailFields;
             String title=entry.directory?baseLabel:fileTitle(baseLabel,extension(entry),fields.showName(),fields.showExtension());
             bindMetadata(entry,title,baseLabel,fields.order());
-            if(operations!=null)operations.label(baseLabel);
             if(entry.directory){bindFolderPreview();return;}
             imageRequested=entry.isImage();
             int glyphInset=!imageRequested && thumbnail!=null && appliedOverlay?dp(28):0;
@@ -448,7 +434,6 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             itemView.setLongClickable(available && !pickingCover);
             itemView.setImportantForAccessibility(bound==null || gone?View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                     :View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
-            if(operations!=null)operations.setEnabled(available);
         }
 
         private void updateSelection(boolean announce){
@@ -466,14 +451,10 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
                 selectionMark.showSelection(checkable,checked);
                 if(checkable)selectionMark.bringToFront();
             }
-            if(operations!=null){
-                operations.setVisibility(selecting || bound==null?View.INVISIBLE:View.VISIBLE);
-                if(!tile.line && !selecting)operations.bringToFront();
-            }
-            // Videos and folders use separate badges. Keep the video label opposite the controls.
+            // The video label stays opposite the check mark while selecting.
             if(videoBadge.getVisibility()==View.VISIBLE){
                 var position=(FrameLayout.LayoutParams)videoBadge.getLayoutParams();
-                boolean start=checkable || !tile.line && operations!=null;
+                boolean start=checkable;
                 int gravity=Gravity.TOP|(start?Gravity.START:Gravity.END);
                 if(position.gravity!=gravity){
                     int margin=Math.max(position.getMarginStart(),position.getMarginEnd());

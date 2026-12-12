@@ -23,12 +23,14 @@ import androidx.recyclerview.widget.RecyclerView;
 import dev.picbranch.core.AlbumStats;
 import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.core.Entry;
+import dev.picbranch.core.HomePhotoId;
 import dev.picbranch.source.Sources;
 import dev.picbranch.source.SystemAlbum;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 
 /** Each source tab keeps its scroll anchor across view mode and lifecycle changes. */
@@ -118,7 +120,7 @@ final class LibraryShelf extends LinearLayout {
     private final TextView partialMediaStatus,noMediaStatus;
     private final FrameLayout permissionArea;
     private final HomePhotoFeed photos;
-    private AlertDialog resumeDialog,sortDialog;
+    private AlertDialog sortDialog;
     private final Runnable mediaChanges=this::mediaChanged;
     private final Runnable scanChanges=this::queueScanUpdate;
     private final Runnable updateCounts=this::readScanChanges;
@@ -165,9 +167,6 @@ final class LibraryShelf extends LinearLayout {
                 if(album.readable)host.openAlbum(album.key,album.title());
                 else Toast.makeText(host,text(R.string.pb_source_folder_permissions),Toast.LENGTH_LONG).show();
             }
-            @Override public void resume(Album album,ReadingProgress.Mark mark) { showResume(album,mark); }
-            @Override public boolean hasAlbumMenu(){return true;}
-            @Override public void manage(Album album,ReadingProgress.Mark mark){showResume(album,mark);}
             @Override public void select(Album album){host.toggleSelection(album.key);}
             @Override public boolean selected(Album album){return host.selectionContains(album.key);}
             @Override public void hiddenAlbums(){
@@ -301,6 +300,51 @@ final class LibraryShelf extends LinearLayout {
         if(traversal())photos.selectionChanged(active);
         else adapter.selectionChanged(list,active);
     }
+    List<SelectionBar.Action> selectionActions(Set<String> keys){
+        if(keys.isEmpty())return List.of();
+        if(traversal())return photos.selectionActions(keys,(source,items)->deleteHomePhotos(keys,source,items));
+        List<Album> selected=adapter.selectedAlbums(keys);
+        if(selected.size()!=keys.size())return List.of();
+        if(selected.size()==1){
+            Album album=selected.get(0);
+            List<SelectionBar.Action> actions=albumActions(album,keys);
+            ReadingProgress.Mark mark=progress.get(album.key);
+            if(album.readable && mark!=null)
+                actions.add(0,new SelectionBar.Action(R.drawable.ic_home_recent,R.string.pb_home_resume_reading,()->{
+                    host.endSelection();
+                    host.gallery(album.key,album.title(),mark.id);
+                }));
+            return actions;
+        }
+        if(section!=0)
+            return List.of(new SelectionBar.Action(R.drawable.ic_visual_unlink,R.string.pb_selection_remove_imports,
+                    ()->removeImports(selected)));
+        List<SelectionBar.Action> actions=new ArrayList<>();
+        if(android.os.Build.VERSION.SDK_INT>=30 && sources.libraryAccess()==Sources.LibraryAccess.FULL
+                && selected.stream().allMatch(album->album.readable && album.count>0))
+            actions.add(new SelectionBar.Action(R.drawable.ic_visual_delete,R.string.pb_home_delete_album_photos,
+                    ()->requestSystemDelete(keys,()->sources.deleteMediaAlbums(albumKeys(selected)))));
+        boolean hidden=presentation.hidden(selected.get(0).key);
+        if(selected.stream().allMatch(album->presentation.hidden(album.key)==hidden))
+            actions.add(visibilityAction(selected,hidden));
+        return actions;
+    }
+
+    private static List<String> albumKeys(List<Album> albums){
+        List<String> keys=new ArrayList<>(albums.size());
+        for(Album album:albums)keys.add(album.key);
+        return keys;
+    }
+
+    private SelectionBar.Action visibilityAction(List<Album> albums,boolean hidden){
+        return new SelectionBar.Action(hidden?R.drawable.ic_visual_visible:R.drawable.ic_visual_hidden,
+                hidden?R.string.pb_home_unhide:R.string.pb_home_hide,()->{
+            presentation.hide(albumKeys(albums),!hidden);
+            host.endSelection();
+            photos.systemPhotosChanged();
+            reload();
+        });
+    }
     void search(String query){
         if(traversal()){photos.search(query);return;}
         rememberAnchor();
@@ -379,53 +423,56 @@ final class LibraryShelf extends LinearLayout {
                     if(loadStats)reload();
                 });
     }
-    private void showResume(Album album,ReadingProgress.Mark mark) {
-        if(resumeDialog!=null && resumeDialog.isShowing())return;
+    private List<SelectionBar.Action> albumActions(Album album,Set<String> selection){
         boolean system=album.key.startsWith("media.");
-        boolean hidden=presentation.hidden(album.key);
-        List<AlbumPresentation.VisualAction> actions=new ArrayList<>();
-        actions.add(new AlbumPresentation.VisualAction(R.drawable.ic_display_caption,text(R.string.pb_action_edit_title),
+        List<SelectionBar.Action> actions=new ArrayList<>();
+        actions.add(new SelectionBar.Action(R.drawable.ic_selection_edit,R.string.pb_action_edit_title,
                 ()->AlbumPresentation.edit(host,text(R.string.pb_home_edit_album_title),presentation.title(album.key,null,""),
                         false,name->{presentation.setTitle(album.key,null,name);reload();})));
         if(album.readable && (!system || album.count>0)){
-            actions.add(new AlbumPresentation.VisualAction(R.drawable.ic_home_photos,text(R.string.pb_action_change_cover),
-                    ()->host.startActivity(new Intent(host,ExplorerActivity.class)
-                            .putExtra("key",album.key).putExtra("label",album.title()).putExtra(AlbumPresentation.PICK_COVER,true))));
+            actions.add(new SelectionBar.Action(R.drawable.ic_home_photos,R.string.pb_action_change_cover,()->{
+                host.endSelection();
+                host.startActivity(new Intent(host,ExplorerActivity.class).putExtra("key",album.key)
+                        .putExtra("label",album.title()).putExtra(AlbumPresentation.PICK_COVER,true));
+            }));
         }
-        String hide=system?text(hidden?R.string.pb_home_unhide:R.string.pb_home_hide):text(R.string.pb_home_remove_album);
-        actions.add(new AlbumPresentation.VisualAction(system?(hidden?R.drawable.ic_visual_visible:R.drawable.ic_visual_hidden)
-                :R.drawable.ic_visual_unlink,hide,system?()->{
-                    presentation.hide(album.key,!hidden);
-                    photos.systemPhotosChanged();
-                    reload();
-                }:()->removeImport(album)));
+        actions.add(system?visibilityAction(List.of(album),presentation.hidden(album.key)):
+                new SelectionBar.Action(R.drawable.ic_visual_unlink,R.string.pb_home_remove_album,()->removeImports(List.of(album))));
         if(album.readable){
-            actions.add(new AlbumPresentation.VisualAction(R.drawable.ic_visual_rename,text(R.string.pb_home_rename_folder),
+            actions.add(new SelectionBar.Action(R.drawable.ic_visual_rename,R.string.pb_home_rename_folder,
                     ()->parentRequired(album,false)));
         }
         if(album.readable && (!system || album.count>0)){
-            actions.add(new AlbumPresentation.VisualAction(R.drawable.ic_visual_delete,
-                    text(system?R.string.pb_home_delete_album_photos:R.string.pb_action_delete),
-                    system?()->deleteSystem(album):()->parentRequired(album,true)));
+            SelectionBar.Action delete=new SelectionBar.Action(R.drawable.ic_visual_delete,
+                    system?R.string.pb_home_delete_album_photos:R.string.pb_action_delete,
+                    system?()->deleteSystem(album,selection):()->parentRequired(album,true));
+            if(system)actions.add(0,delete);
+            else actions.add(delete);
         }
-        AlertDialog.Builder builder=AlbumPresentation.withActions(host,
-                Appearance.dialog(host).setTitle(album.title()).setNegativeButton(text(R.string.pb_action_cancel),null),actions);
-        if(album.readable && mark!=null)builder.setPositiveButton(text(R.string.pb_home_resume_reading),(dialog,which)->host.gallery(album.key,album.title(),mark.id));
-        resumeDialog=AlbumPresentation.show(host,builder);
+        return actions;
     }
-    private void removeImport(Album album){
-        View explanation=new BrowseVisual.Diagram(host)
-                .row(R.drawable.ic_visual_unlink,0,text(R.string.pb_home_remove_album_description,album.title())).scroll();
-        AlbumPresentation.show(host,Appearance.dialog(host).setTitle(text(R.string.pb_home_remove_album_title))
+    private void removeImports(List<Album> albums){
+        boolean single=albums.size()==1;
+        Set<String> keys=Set.copyOf(albumKeys(albums));
+        String description=single?text(R.string.pb_home_remove_album_description,albums.get(0).title()):
+                text(R.string.pb_selection_remove_imports_confirmation,albums.size());
+        String title=text(single?R.string.pb_home_remove_album_title:R.string.pb_selection_remove_imports);
+        String confirm=text(single?R.string.pb_home_remove_album:R.string.pb_selection_remove_imports);
+        View explanation=new BrowseVisual.Diagram(host).row(R.drawable.ic_visual_unlink,0,description).scroll();
+        AlbumPresentation.show(host,Appearance.dialog(host).setTitle(title)
                 .setView(explanation).setNegativeButton(text(R.string.pb_action_cancel),null)
-                .setPositiveButton(text(R.string.pb_home_remove_album),(d,w)->{
-                    io.execute(()->{sources.forget(album.key);host.runOnUiThread(()->{
-                        if(!active)return;
-                        photos.customSourcesChanged();
-                        List<Album> shown=adapter.importedAlbums(),remaining=new ArrayList<>(shown);
-                        if(remaining.removeIf(item->item.key.equals(album.key)))adapter.updateImported(shown,remaining);
-                        loadForAccess(false);
-                    });});
+                .setPositiveButton(confirm,(d,w)->{
+                    host.endSelection();
+                    io.execute(()->{
+                        for(String key:keys)sources.forget(key);
+                        host.runOnUiThread(()->{
+                            if(!active)return;
+                            photos.customSourcesChanged();
+                            List<Album> shown=adapter.importedAlbums(),remaining=new ArrayList<>(shown);
+                            if(remaining.removeIf(item->keys.contains(item.key)))adapter.updateImported(shown,remaining);
+                            loadForAccess(false);
+                        });
+                    });
                 }));
     }
     private void parentRequired(Album album,boolean delete){
@@ -442,32 +489,70 @@ final class LibraryShelf extends LinearLayout {
         View guide=new BrowseVisual.Diagram(host)
                 .row(R.drawable.ic_home_folder,0,text(R.string.pb_visual_parent_folder))
                 .row(R.drawable.ic_home_folder,1,sourceName)
-                .row(R.drawable.ic_explorer_more,2,text(R.string.pb_visual_open_item_menu))
+                .row(R.drawable.ic_multiselect,2,text(R.string.pb_selection_hold_item))
                 .row(0,0,text(R.string.pb_home_add_parent_first,sourceName)).scroll();
         AlbumPresentation.show(host,Appearance.dialog(host).setTitle(text(title)).setView(guide)
                 .setNegativeButton(text(R.string.pb_action_back),null)
                 .setPositiveButton(text(R.string.pb_home_add_source),(d,w)->host.showAddConnections()));
     }
-    private void deleteSystem(Album album){
+    private void deleteSystem(Album album,Set<String> selection){
         if(askingDelete || host.albumDeletePending())return;
         if(android.os.Build.VERSION.SDK_INT<30 || sources.libraryAccess()!=Sources.LibraryAccess.FULL){
             AlbumPresentation.show(host,Appearance.dialog(host).setTitle(text(R.string.pb_home_delete_album_photos))
                     .setView(new BrowseVisual.Diagram(host)
                             .row(R.drawable.ic_home_photos,0,album.title())
-                            .row(R.drawable.ic_explorer_more,1,text(R.string.pb_visual_open_item_menu))
+                            .row(R.drawable.ic_multiselect,1,text(R.string.pb_selection_hold_item))
                             .row(0,0,text(R.string.pb_home_batch_delete_hint)).scroll())
                     .setPositiveButton(text(R.string.pb_home_open_album),(d,w)->host.openAlbum(album.key,album.title())).setNegativeButton(text(R.string.pb_action_cancel),null));return;
         }
+        requestSystemDelete(selection,()->sources.deleteMediaAlbum(album.key));
+    }
+    @FunctionalInterface
+    private interface DeleteRequest { IntentSender prepare() throws java.io.IOException; }
+
+    private void deleteHomePhotos(Set<String> selection,String source,List<Entry> items){
+        if(!host.selectionMatches(selection))return;
+        if(source==null){
+            requestSystemDelete(selection,()->sources.prepareSelectedHomeMediaDelete(items));
+            return;
+        }
+        if(!sources.canOfferHomeDelete(source))return;
+        List<Entry> originals=new ArrayList<>(items.size());
+        StringBuilder names=new StringBuilder();
+        for(Entry item:items){
+            HomePhotoId photo=HomePhotoId.unpack(item.id);
+            if(photo==null || !source.equals(photo.source()) || !item.isImage())return;
+            originals.add(item.withIdentity(photo.id()));
+            if(originals.size()<=5){
+                if(names.length()>0)names.append('\n');
+                if(item.relativeFolder!=null && !item.relativeFolder.isEmpty())names.append(item.relativeFolder).append('/');
+                names.append(item.name);
+            }
+        }
+        if(items.size()>5)names.append("\n…");
+        AlbumPresentation.show(host,Appearance.dialog(host)
+                .setTitle(text(R.string.pb_selection_delete_title,items.size()))
+                .setMessage(text(R.string.pb_selection_delete_body,names.toString()))
+                .setNegativeButton(text(R.string.pb_action_cancel),null)
+                .setPositiveButton(text(R.string.pb_action_confirm_delete),(dialog,which)->{
+                    if(host.selectionMatches(selection) && sources.canOfferHomeDelete(source))
+                        host.deleteImportedPhotos(source,originals);
+                }));
+    }
+
+    private void requestSystemDelete(Set<String> selection,DeleteRequest deletion){
+        if(askingDelete || host.albumDeletePending())return;
         askingDelete=true;
         io.execute(()->{
             IntentSender sender=null;String error=null;
-            try{sender=sources.deleteMediaAlbum(album.key);}
+            try{sender=deletion.prepare();}
             catch(java.io.IOException failure){error=AppLanguage.error(failure,R.string.pb_home_batch_delete_error);}
             catch(RuntimeException failure){error=text(R.string.pb_home_batch_delete_rejected);}
             IntentSender request=sender;String message=error;
             host.runOnUiThread(()->{
                 askingDelete=false;
                 if(!active || host.isFinishing() || host.isDestroyed())return;
+                if(!host.selectionMatches(selection))return;
                 if(request!=null)host.confirmSystemAlbumDelete(request);
                 else Toast.makeText(host,message==null?text(R.string.pb_home_batch_delete_error):message,Toast.LENGTH_LONG).show();
             });
@@ -482,7 +567,6 @@ final class LibraryShelf extends LinearLayout {
         loadForAccess(false);
     }
     void pause() {
-        if(resumeDialog!=null){resumeDialog.dismiss();resumeDialog=null;}
         if(sortDialog!=null){sortDialog.dismiss();sortDialog=null;}
         rememberAnchor();
         active=false;version++;
@@ -494,6 +578,10 @@ final class LibraryShelf extends LinearLayout {
     void permissionsChanged() {
         photos.permissionsChanged();
         loadForAccess(true);
+    }
+    void systemDeleteCompleted(){
+        photos.systemPhotosChanged();
+        loadForAccess(false);
     }
     void close(){photos.close();}
 

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_source_move_unavailable">No se pueden mover archivos en esta carpeta.</string>
+    <string name="pb_source_move_failed">El origen no pudo confirmar el traslado. Comprueba ambas carpetas antes de volver a intentarlo.</string>
+    <string name="pb_source_move_conflict">Ya hay un elemento llamado «%1$s» en esta carpeta o se ha seleccionado más de uno con ese nombre.</string>
+    <string name="pb_source_move_same_folder">Este archivo ya está en la carpeta seleccionada.</string>
+    <string name="pb_source_selected_item_changed">El elemento seleccionado cambió o ya no es accesible.</string>
+</resources>

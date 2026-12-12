@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_source_move_unavailable">此文件夹暂不支持移动文件。</string>
+    <string name="pb_source_move_failed">来源未能确认移动结果，请核对原文件夹和目标文件夹后再试。</string>
+    <string name="pb_source_move_conflict">此文件夹已有名为「%1$s」的条目，或已选条目中有重名。</string>
+    <string name="pb_source_move_same_folder">此文件已在所选文件夹中。</string>
+    <string name="pb_source_selected_item_changed">所选条目已变化或无法访问。</string>
+</resources>

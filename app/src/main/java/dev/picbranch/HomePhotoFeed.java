@@ -16,12 +16,18 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.core.Entry;
+import dev.picbranch.core.HomePhotoId;
 import dev.picbranch.source.Sources;
 import dev.picbranch.ui.GalleryActivity;
 import dev.picbranch.ui.PageWindow;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 
 /** Reuses the explorer's paged media rows in the two source tabs. */
@@ -98,7 +104,41 @@ final class HomePhotoFeed extends FrameLayout {
 
     void search(String value){selected.search(value.trim());}
 
-    void selectionChanged(boolean active){selected.adapter.selectionChanged(active);}
+    void selectionChanged(boolean active){
+        selected.adapter.selectionChanged(active);
+        if(active)selected.selectedItems.keySet().removeIf(key->!host.selectionContains(key));
+        else selected.selectedItems.clear();
+    }
+    List<SelectionBar.Action> selectionActions(Set<String> keys,BiConsumer<String,List<Entry>> delete){
+        if(keys.isEmpty() || !selected.selectedItems.keySet().containsAll(keys))return List.of();
+        Pane pane=selected;
+        List<Entry> items=pane.selectedItems.values().stream().filter(item->keys.contains(item.id)).collect(Collectors.toList());
+        List<SelectionBar.Action> actions=new ArrayList<>();
+        if(pane.systemTab){
+            if(android.os.Build.VERSION.SDK_INT>=30 && sources.libraryAccess()!=Sources.LibraryAccess.NONE)
+                actions.add(new SelectionBar.Action(R.drawable.ic_visual_delete,R.string.pb_action_delete,()->delete.accept(null,items)));
+        }else{
+            String source=writableImport(items);
+            if(source!=null)actions.add(new SelectionBar.Action(R.drawable.ic_visual_delete,R.string.pb_action_delete,
+                    ()->delete.accept(source,items)));
+        }
+        if(items.size()==1)actions.add(new SelectionBar.Action(R.drawable.ic_home_photos,R.string.pb_selection_open_photo,()->{
+            if(!host.selectionMatches(keys))return;
+            host.endSelection();
+            pane.open(items.get(0));
+        }));
+        return actions;
+    }
+
+    private String writableImport(List<Entry> items){
+        HomePhotoId first=HomePhotoId.unpack(items.get(0).id);
+        if(first==null || !sources.canOfferHomeDelete(first.source()))return null;
+        for(Entry item:items){
+            HomePhotoId photo=HomePhotoId.unpack(item.id);
+            if(photo==null || !first.source().equals(photo.source()))return null;
+        }
+        return first.source();
+    }
 
     void insets(int top,int bottom){system.insets(top,bottom);custom.insets(top,bottom);}
 
@@ -154,6 +194,7 @@ final class HomePhotoFeed extends FrameLayout {
         private final RecyclerView list;
         private final GridLayoutManager layout;
         private final ExplorerRows adapter;
+        private final Map<String,Entry> selectedItems=new LinkedHashMap<>();
         private final Button message;
         private final TextView scanStatus;
         private final GridThumbnailSpacing edges=new GridThumbnailSpacing();
@@ -189,7 +230,7 @@ final class HomePhotoFeed extends FrameLayout {
             adapter=new ExplorerRows(host,key,presentation,catalog,()->{
                 Catalog.State stateNow=catalog.state(key);
                 return stateNow==null?0:stateNow.generation;
-            },!grid,false,this::open,null,entry->{if(active)host.toggleSelection(entry.id);},
+            },!grid,false,this::open,this::toggleSelection,
                     entry->host.selectionContains(entry.id));
             list.setAdapter(adapter);
             list.addOnScrollListener(new RecyclerView.OnScrollListener(){
@@ -444,6 +485,13 @@ final class HomePhotoFeed extends FrameLayout {
                 state.putString(key+".query",anchoredQuery);
                 searchAnchor.save(state,key+".search");
             }
+        }
+
+        private void toggleSelection(Entry entry){
+            if(!active)return;
+            if(host.selectionContains(entry.id))selectedItems.remove(entry.id);
+            else selectedItems.put(entry.id,entry);
+            host.toggleSelection(entry.id);
         }
 
         private void open(Entry entry){

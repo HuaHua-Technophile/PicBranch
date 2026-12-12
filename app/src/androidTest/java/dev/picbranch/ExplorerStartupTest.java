@@ -25,7 +25,6 @@ import android.view.inspector.WindowInspector;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
-import android.widget.ListView;
 import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
@@ -233,7 +232,7 @@ public final class ExplorerStartupTest {
         }
     }
 
-    @Test public void customFileAndVideoMenusKeepTheirActionsAndRequireDeletionConfirmation()throws Exception{
+    @Test public void customFileAndVideoSelectionShowsActionsAndRequiresDeletionConfirmation()throws Exception{
         DeviceUi.foreground();
         try(Fixture fixture=new Fixture(); ActivityScenario<ExplorerActivity> screen=fixture.launch(DELETE_MENU)){
             await(screen,"文本与视频测试项已加载",a->row(a,DELETE_FILE)!=null && row(a,DELETE_VIDEO)!=null);
@@ -245,6 +244,7 @@ public final class ExplorerStartupTest {
                 screen.onActivity(a->assertTrue(dialogAction(title,android.R.id.button2).performClick()));
                 await(screen,"取消确认保留该项",a->row(a,name)!=null && row(a,name).isEnabled()
                         && !a.findViewById(R.id.pb_explorer_delete_progress).isShown());
+                screen.onActivity(a->assertTrue(a.findViewById(R.id.pb_selection_exit).performClick()));
             }
         }
     }
@@ -253,39 +253,49 @@ public final class ExplorerStartupTest {
         screen.onActivity(a->{
             View entry=row(a,name);
             assertNotNull(entry);
-            View actions=entry.findViewById(R.id.pb_entry_actions);
-            assertNotNull(actions);
-            assertTrue(actions.isShown() && actions.performClick());
+            assertTrue(entry.performLongClick());
         });
-        await(screen,"文件菜单显示删除",a->chooseDeleteFromMenu(title));
+        await(screen,"当前选择的顶栏显示操作",a->toolbarAction(a,R.string.pb_explorer_file_details)!=null
+                && (title!=R.string.pb_explorer_delete_video_title || toolbarAction(a,R.string.pb_explorer_play_video)!=null)
+                && toolbarAction(a,R.string.pb_action_delete)!=null);
+        screen.onActivity(a->assertTrue(toolbarAction(a,R.string.pb_action_delete).performClick()));
         await(screen,"已打开该项目的危险确认",a->dialogAction(title,android.R.id.button1)!=null);
     }
 
-    private static boolean chooseDeleteFromMenu(int title){
-        String label=AppLanguage.text(R.string.pb_action_delete);
-        for(View root:WindowInspector.getGlobalWindowViews()){
-            View selector=find(root,v->v instanceof ListView && v.isShown());
-            if(!(selector instanceof ListView options))continue;
-            for(int i=0;i<options.getCount();i++)if(label.contentEquals(String.valueOf(options.getItemAtPosition(i)))){
-                assertTrue(hasMenuLabel(options,R.string.pb_explorer_file_details));
-                if(title==R.string.pb_explorer_delete_video_title)
-                    assertTrue(hasMenuLabel(options,R.string.pb_explorer_play_video));
-                View item=options.getChildAt(i-options.getFirstVisiblePosition());
-                if(item==null){options.setSelection(i);return false;}
-                return options.performItemClick(item,i,options.getItemIdAtPosition(i));
-            }
-        }
-        return false;
+    private static View toolbarAction(ExplorerActivity activity,int resource){
+        String label=AppLanguage.text(resource);
+        return find(activity.getWindow().getDecorView(),
+                view->view.isShown() && view.isClickable() && label.contentEquals(String.valueOf(view.getContentDescription())));
     }
 
-    private static boolean hasMenuLabel(ListView options,int resource){
-        String label=AppLanguage.text(resource);
-        for(int i=0;i<options.getCount();i++)if(label.contentEquals(String.valueOf(options.getItemAtPosition(i))))return true;
-        return false;
+    @Test public void batchDeleteRequiresConfirmationAndKeepsSelectionOnCancel()throws Exception{
+        DeviceUi.foreground();
+        try(Fixture fixture=new Fixture(); ActivityScenario<ExplorerActivity> screen=fixture.launch(DELETE_MENU)){
+            await(screen,"文本与视频测试项已加载",a->row(a,DELETE_FILE)!=null && row(a,DELETE_VIDEO)!=null);
+            screen.onActivity(a->{
+                assertTrue(row(a,DELETE_FILE).performLongClick());
+                assertTrue(row(a,DELETE_VIDEO).performClick());
+                assertNull(toolbarAction(a,R.string.pb_explorer_file_details));
+                assertNull(toolbarAction(a,R.string.pb_explorer_play_video));
+                assertTrue(toolbarAction(a,R.string.pb_action_delete).performClick());
+            });
+            String title=AppLanguage.text(R.string.pb_selection_delete_title,2);
+            await(screen,"已打开两项删除确认",a->dialogAction(title,android.R.id.button2)!=null);
+            screen.onActivity(a->assertTrue(dialogAction(title,android.R.id.button2).performClick()));
+            await(screen,"取消后保留两项条目",a->row(a,DELETE_FILE)!=null && row(a,DELETE_VIDEO)!=null
+                    && toolbarAction(a,R.string.pb_action_delete)!=null);
+            screen.onActivity(a->{
+                TextView count=a.findViewById(R.id.pb_selection_count);
+                assertEquals(AppLanguage.text(R.string.pb_selection_count,2),count.getText().toString());
+            });
+        }
     }
 
     private static View dialogAction(int title,int action){
-        String label=AppLanguage.text(title);
+        return dialogAction(AppLanguage.text(title),action);
+    }
+
+    private static View dialogAction(String label,int action){
         for(View root:WindowInspector.getGlobalWindowViews()){
             if(find(root,v->v instanceof TextView text && v.isShown() && label.contentEquals(text.getText()))==null)continue;
             View button=root.findViewById(action);

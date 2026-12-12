@@ -245,9 +245,26 @@ final class SmbSource implements Source {
         deleteOnClose(id,false);
     }
 
+    @Override public void deleteSelected(Entry entry) throws IOException {
+        if(entry.id.isEmpty())throw new LocalizedIOException(R.string.pb_source_smb_root_delete);
+        if(!entry.name.equals(entry.id.substring(entry.id.lastIndexOf('/')+1)))
+            throw new LocalizedIOException(R.string.pb_source_item_gone);
+        checkMutableFolder(moveParent(entry.id));
+        if(entry.directory){
+            try(DiskEntry directory=openMutable(entry.id,true,true)){checkSelectedEntry(directory,entry);}
+            catch(RuntimeException problem){throw failure(problem);}
+            deleteFolder(entry.id);
+        }else deleteOnClose(entry.id,false,entry);
+    }
+
     private void deleteOnClose(String id,boolean directory)throws IOException{
+        deleteOnClose(id,directory,null);
+    }
+
+    private void deleteOnClose(String id,boolean directory,Entry entry)throws IOException{
         boolean submitted=false,accepted=false;
-        try(DiskEntry handle=openMutable(id,directory)){
+        try(DiskEntry handle=openMutable(id,directory,entry!=null)){
+            if(entry!=null)checkSelectedEntry(handle,entry);
             submitted=true;
             handle.deleteOnClose();
             accepted=true;
@@ -267,6 +284,61 @@ final class SmbSource implements Source {
         String next=id.substring(0,id.lastIndexOf('/')+1)+name;
         try(DiskEntry handle=openMutable(id,directory)){handle.rename(endpoint.remote(next),false);return next;}
         catch(RuntimeException error){throw failure(error);}
+    }
+
+    @Override public void checkMoveFolder(String id) throws IOException {
+        checkMutableFolder(id);
+    }
+
+    private void checkMutableFolder(String id) throws IOException {
+        endpoint.remote(id);
+        checkDirectoryWithoutLinks(root());
+        for(int end=id.indexOf('/');end>=0;end=id.indexOf('/',end+1))checkDirectoryWithoutLinks(id.substring(0,end));
+        if(!id.isEmpty())checkDirectoryWithoutLinks(id);
+    }
+
+    private void checkDirectoryWithoutLinks(String id) throws IOException {
+        try(Directory directory=share().openDirectory(endpoint.remote(id),EnumSet.of(AccessMask.FILE_READ_ATTRIBUTES),
+                null,SMB2ShareAccess.ALL,SMB2CreateDisposition.FILE_OPEN,
+                EnumSet.of(SMB2CreateOptions.FILE_OPEN_REPARSE_POINT))){
+            if(reparse(directory.getFileInformation(FileBasicInformation.class).getFileAttributes()))
+                throw new LocalizedIOException(R.string.pb_source_provider_denied);
+        }catch(RuntimeException problem){throw failure(problem);}
+    }
+
+    @Override public String moveFile(Entry file,String destination) throws IOException {
+        String next=moveDestination(file,destination);
+        checkMutableFolder(moveParent(file.id));
+        checkMutableFolder(destination);
+        try(DiskEntry item=openMutable(file.id,false,true)){
+            checkSelectedEntry(item,file);
+            item.rename(endpoint.remote(next),false);
+            return next;
+        }catch(SMBApiException problem){
+            if(problem.getStatusCode()==NtStatus.STATUS_OBJECT_NAME_COLLISION.getValue())
+                throw new LocalizedIOException(R.string.pb_source_move_conflict,problem,file.name);
+            throw failure(problem);
+        }catch(RuntimeException problem){throw failure(problem);}
+    }
+
+    private void checkSelectedEntry(DiskEntry handle,Entry entry)throws IOException {
+        FileBasicInformation current=handle.getFileInformation(FileBasicInformation.class);
+        if(reparse(current.getFileAttributes()))
+            throw new LocalizedIOException(R.string.pb_source_provider_denied);
+        if(handle instanceof File item && (entry.modified>0 && entry.modified!=current.getLastWriteTime().toEpochMillis()
+                || entry.size>=0 && entry.size!=item.getLength()))
+                throw new LocalizedIOException(R.string.pb_source_selected_item_changed);
+    }
+
+    static String moveParent(String id){return id.substring(0,Math.max(0,id.lastIndexOf('/')));}
+
+    static String moveDestination(Entry file,String destination)throws IOException {
+        int slash=file.id.lastIndexOf('/');
+        if(file.directory || !SmbEndpoint.validName(file.name) || !file.name.equals(file.id.substring(slash+1)))
+            throw new LocalizedIOException(R.string.pb_source_move_unavailable);
+        if(moveParent(file.id).equalsIgnoreCase(destination))
+            throw new LocalizedIOException(R.string.pb_source_move_same_folder);
+        return destination.isEmpty()?file.name:destination+"/"+file.name;
     }
 
     @Override public void deleteFolder(String id) throws IOException {
@@ -326,11 +398,17 @@ final class SmbSource implements Source {
     }
 
     private DiskEntry openMutable(String id,boolean directory)throws IOException {
+        return openMutable(id,directory,false);
+    }
+
+    private DiskEntry openMutable(String id,boolean directory,boolean attributes)throws IOException {
         EnumSet<SMB2CreateOptions> options=EnumSet.of(SMB2CreateOptions.FILE_OPEN_REPARSE_POINT);
+        EnumSet<AccessMask> access=EnumSet.of(AccessMask.DELETE);
+        if(attributes)access.add(AccessMask.FILE_READ_ATTRIBUTES);
         String path=endpoint.remote(id);
-        if(directory)return share().openDirectory(path,EnumSet.of(AccessMask.DELETE),null,SMB2ShareAccess.ALL,
+        if(directory)return share().openDirectory(path,access,null,SMB2ShareAccess.ALL,
                 SMB2CreateDisposition.FILE_OPEN,options);
-        return share().openFile(path,EnumSet.of(AccessMask.DELETE),null,SMB2ShareAccess.ALL,
+        return share().openFile(path,access,null,SMB2ShareAccess.ALL,
                 SMB2CreateDisposition.FILE_OPEN,options);
     }
     private static boolean reparse(long attrs){
