@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_visual_video_example">Video example · visible with video access</string>
+    <item name="pb_visual_video_example" type="id" />
+</resources>

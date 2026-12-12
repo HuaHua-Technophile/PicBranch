@@ -87,6 +87,7 @@
   "reader_shuffle_shot": "Transição aleatória (álbum de teste)",
   "empty_album_shot": "Captura de uma pasta vazia",
   "video_shadow_shot": "Captura da reprodução de vídeo",
+  "video_example_shot": "Prévia do item de vídeo",
   "reader_layout_title": "Layout e zoom",
   "reader_layout_body": "Escolha o zoom inicial e sua posição, a cor de fundo e o layout de leitura.",
   "reader_controls_title": "Gestos e progresso",

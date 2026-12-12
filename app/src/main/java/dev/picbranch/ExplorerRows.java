@@ -433,7 +433,7 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
             AlbumCover.clear(host,icon);
             icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
             icon.setImageTintList(glyphTint);
-            icon.setImageResource(entry.isVideo()?android.R.drawable.ic_media_play:R.drawable.ic_explorer_file);
+            icon.setImageResource(kindIcon(entry));
             updatePreviewTone();
         }
 
@@ -566,14 +566,31 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         int dot=entry.name.lastIndexOf('.');
         return dot>0 && dot<entry.name.length()-1?entry.name.substring(dot):"";
     }
-    static String kind(Entry entry){
-        if(entry.directory)return AppLanguage.text(R.string.pb_file_kind_folder);
-        if(entry.isImage())return AppLanguage.text(R.string.pb_file_kind_image);
-        if(entry.isVideo())return AppLanguage.text(R.string.pb_file_kind_video);
-        if(entry.mime!=null && entry.mime.startsWith("audio/"))return AppLanguage.text(R.string.pb_file_kind_audio);
-        if("application/pdf".equals(entry.mime))return AppLanguage.text(R.string.pb_file_kind_pdf);
-        if("text/plain".equals(entry.mime))return AppLanguage.text(R.string.pb_file_kind_text);
-        if("application/zip".equals(entry.mime))return AppLanguage.text(R.string.pb_file_kind_archive);
-        return AppLanguage.text(R.string.pb_file_kind_file);
+    static String kind(Entry entry){return AppLanguage.text(visualKind(entry).label);}
+
+    static int kindIcon(Entry entry){return visualKind(entry).icon;}
+
+    private static VisualKind visualKind(Entry entry){
+        if(entry.directory)return VisualKind.FOLDER;
+        if(entry.isImage())return VisualKind.IMAGE;
+        if(entry.isVideo())return VisualKind.VIDEO;
+        if(entry.mime!=null && entry.mime.startsWith("audio/"))return VisualKind.AUDIO;
+        if("application/pdf".equals(entry.mime))return VisualKind.PDF;
+        if("text/plain".equals(entry.mime))return VisualKind.TEXT;
+        if("application/zip".equals(entry.mime))return VisualKind.ARCHIVE;
+        return VisualKind.OTHER;
+    }
+
+    private enum VisualKind {
+        FOLDER(R.string.pb_file_kind_folder,R.drawable.ic_home_folder),
+        IMAGE(R.string.pb_file_kind_image,R.drawable.ic_home_photos),
+        VIDEO(R.string.pb_file_kind_video,android.R.drawable.ic_media_play),
+        AUDIO(R.string.pb_file_kind_audio,R.drawable.ic_visual_audio),
+        PDF(R.string.pb_file_kind_pdf,R.drawable.ic_visual_pdf),
+        TEXT(R.string.pb_file_kind_text,R.drawable.ic_visual_text),
+        ARCHIVE(R.string.pb_file_kind_archive,R.drawable.ic_visual_archive),
+        OTHER(R.string.pb_file_kind_file,R.drawable.ic_explorer_file);
+        private final int label,icon;
+        VisualKind(int label,int icon){this.label=label;this.icon=icon;}
     }
 }

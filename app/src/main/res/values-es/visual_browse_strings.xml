@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_visual_scan_incomplete">Escaneo incompleto</string>
+    <string name="pb_visual_scan_incomplete_capture">Escaneo incompleto · leyendo las fechas de toma</string>
+    <string name="pb_visual_check_folder_access">Comprobar el acceso a la carpeta</string>
+    <string name="pb_visual_location_match">Coincidencia por ubicación</string>
+    <string name="pb_visual_parent_folder">Carpeta superior</string>
+    <string name="pb_visual_parent_path">Carpeta: %1$s</string>
+    <string name="pb_visual_album_root">Raíz del álbum</string>
+    <string name="pb_visual_open_item_menu">Abrir el menú del elemento · ⋮</string>
+    <string name="pb_visual_delete_children">Incluye todos los elementos de esta carpeta y sus subcarpetas</string>
+    <string name="pb_visual_access_photos">Fotos: %1$s</string>
+    <string name="pb_visual_access_videos">Vídeos: %1$s</string>
+    <string name="pb_visual_access_full">Acceso completo</string>
+    <string name="pb_visual_access_limited">Limitado a la selección del sistema</string>
+    <string name="pb_visual_access_none">Sin acceso</string>
+    <string name="pb_visual_scope_help">¿Qué incluye la exploración?</string>
+    <string name="pb_visual_scope_example">Ejemplo · Earth Atlas · vista de 01 Lakes</string>
+    <string name="pb_visual_scope_atlas">Earth Atlas · 11 fotos en total</string>
+    <string name="pb_visual_scope_lakes">01 Lakes · 2 fotos en esta carpeta</string>
+    <string name="pb_visual_scope_wetlands">Wetlands · 1 foto en esta carpeta</string>
+    <string name="pb_visual_scope_channels">Channels · 1 foto en esta carpeta</string>
+    <string name="pb_visual_scope_other">02 Dunes · fuera de 01 Lakes</string>
+    <string name="pb_visual_scope_local_example">01 Lakes por carpeta · 2 fotos y la carpeta Wetlands</string>
+    <string name="pb_visual_scope_recursive_example">Explorar 01 Lakes · 4 fotos de 01 Lakes, Wetlands y Channels</string>
+    <string name="pb_visual_scope_root_example">Explorar desde la raíz · 11 fotos de todo el álbum</string>
+    <string name="pb_visual_scope_search_local">La búsqueda abarca la carpeta actual.</string>
+    <string name="pb_visual_scope_search_recursive">La búsqueda incluye la carpeta actual y sus subcarpetas.</string>
+    <string name="pb_visual_smb_example_share">Ejemplo · NAS (servidor) › Photos (recurso compartido)</string>
+    <string name="pb_visual_smb_example_path">Ejemplo · NAS (servidor) › Photos (recurso compartido) › Viajes (carpeta inicial)</string>
+    <string name="pb_visual_smb_verifying">Comprobando la carpeta compartida…</string>
+    <string name="pb_visual_smb_manage_share">Gestiona el recurso compartido directamente en el servidor SMB.</string>
+</resources>

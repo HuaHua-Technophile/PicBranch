@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_visual_scan_incomplete">扫描未完成</string>
+    <string name="pb_visual_scan_incomplete_capture">扫描未完成 · 正在读取拍摄时间</string>
+    <string name="pb_visual_check_folder_access">检查授权</string>
+    <string name="pb_visual_location_match">位置匹配</string>
+    <string name="pb_visual_parent_folder">上级文件夹</string>
+    <string name="pb_visual_parent_path">所在文件夹：%1$s</string>
+    <string name="pb_visual_album_root">画册根目录</string>
+    <string name="pb_visual_open_item_menu">打开条目菜单 · ⋮</string>
+    <string name="pb_visual_delete_children">包含此文件夹和所有子文件夹内的项目</string>
+    <string name="pb_visual_access_photos">照片：%1$s</string>
+    <string name="pb_visual_access_videos">视频：%1$s</string>
+    <string name="pb_visual_access_full">完整访问</string>
+    <string name="pb_visual_access_limited">限系统选择的范围</string>
+    <string name="pb_visual_access_none">未授权</string>
+    <string name="pb_visual_scope_help">遍历包括哪些文件夹？</string>
+    <string name="pb_visual_scope_example">示例 · Earth Atlas · 当前为 01 Lakes</string>
+    <string name="pb_visual_scope_atlas">Earth Atlas · 整册 11 张照片</string>
+    <string name="pb_visual_scope_lakes">01 Lakes · 本层 2 张照片</string>
+    <string name="pb_visual_scope_wetlands">Wetlands · 本层 1 张照片</string>
+    <string name="pb_visual_scope_channels">Channels · 本层 1 张照片</string>
+    <string name="pb_visual_scope_other">02 Dunes · 位于 01 Lakes 范围外</string>
+    <string name="pb_visual_scope_local_example">按文件夹查看 01 Lakes · 2 张照片和 Wetlands 子文件夹</string>
+    <string name="pb_visual_scope_recursive_example">遍历 01 Lakes · 01 Lakes、Wetlands 和 Channels 共 4 张照片</string>
+    <string name="pb_visual_scope_root_example">从画册根目录遍历 · 整册 11 张照片</string>
+    <string name="pb_visual_scope_search_local">搜索范围为当前文件夹。</string>
+    <string name="pb_visual_scope_search_recursive">搜索包括当前文件夹及其所有子文件夹。</string>
+    <string name="pb_visual_smb_example_share">示例 · NAS（服务器）› Photos（共享）</string>
+    <string name="pb_visual_smb_example_path">示例 · NAS（服务器）› Photos（共享）› 旅行（起始目录）</string>
+    <string name="pb_visual_smb_verifying">正在验证共享目录…</string>
+    <string name="pb_visual_smb_manage_share">这个共享的根目录由 SMB 服务器管理，请在服务器上重命名或移除。</string>
+</resources>

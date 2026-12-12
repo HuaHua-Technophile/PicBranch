@@ -50,6 +50,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
@@ -225,9 +226,12 @@ final class SettingsPanel extends ScrollView {
         section(text(R.string.pb_settings_interface_and_performance),R.drawable.ic_settings_performance);
         addFontChoices();
         interfaceChoice(R.string.pb_settings_app_font_size,InterfaceFontSize.values(),InterfaceFontSize::label,()->InterfaceFontSize.get(host),
-                size->InterfaceFontSize.set(host,size),text(R.string.pb_settings_alias_global_font_size),text(R.string.pb_settings_alias_app_font_size),text(R.string.pb_settings_alias_text_size));
-        interfaceChoice(R.string.pb_settings_interface_spacing,UiSpacing.values(),UiSpacing::label,()->UiSpacing.get(host),
-                option->UiSpacing.set(host,option),text(R.string.pb_settings_alias_page_margins),text(R.string.pb_settings_alias_global_margins),text(R.string.pb_settings_alias_density),text(R.string.pb_settings_alias_padding),text(R.string.pb_settings_alias_comfortable),text(R.string.pb_settings_alias_wide_spacing));
+                size->InterfaceFontSize.set(host,size),InterfaceChoicePreview.fontSizes(host),
+                text(R.string.pb_settings_alias_global_font_size),text(R.string.pb_settings_alias_app_font_size),text(R.string.pb_settings_alias_text_size));
+        UiSpacing[] spacings=UiSpacing.values();
+        interfaceChoice(R.string.pb_settings_interface_spacing,spacings,UiSpacing::label,()->UiSpacing.get(host),
+                option->UiSpacing.set(host,option),index->InterfaceChoicePreview.spacing(host,spacings[index]),
+                text(R.string.pb_settings_alias_page_margins),text(R.string.pb_settings_alias_global_margins),text(R.string.pb_settings_alias_density),text(R.string.pb_settings_alias_padding),text(R.string.pb_settings_alias_comfortable),text(R.string.pb_settings_alias_wide_spacing));
         Switch dockLabels=toggle(text(R.string.pb_settings_home_navigation_labels),prefs.homeNavigationLabels(),
                 prefs::setHomeNavigationLabels,text(R.string.pb_settings_alias_home_navigation_labels));
         inlineUpdates.add(()->dockLabels.setChecked(prefs.homeNavigationLabels()));
@@ -559,9 +563,16 @@ final class SettingsPanel extends ScrollView {
 
     private void confirmReset(){
         openChoice=null;openDestination=null;
-        AlertDialog dialog=Appearance.dialog(host).setTitle(text(RESET_APP))
-                .setMessage(text(R.string.pb_settings_reset_app_explanation)+"\n\n"
-                        +text(R.string.pb_settings_reset_retained))
+        AlertDialog.Builder builder=Appearance.dialog(host).setTitle(text(RESET_APP));
+        LinearLayout summary=column(builder.getContext());
+        summary.setPaddingRelative(space(24),space(4),space(24),space(16));
+        resetGroup(summary,R.string.pb_visual_reset_group,R.drawable.ic_explorer_refresh,
+                text(R.string.pb_settings_reset_app_explanation)+" "+text(R.string.pb_visual_reset_home_sort));
+        resetGroup(summary,R.string.pb_visual_keep_group,R.drawable.ic_visual_keep,
+                text(R.string.pb_settings_reset_retained)+" "+text(R.string.pb_visual_keep_home_photo_sort));
+        ScrollView scroll=new ScrollView(builder.getContext());
+        scroll.addView(summary,MATCH,WRAP);
+        AlertDialog dialog=builder.setView(scroll)
                 .setNegativeButton(text(R.string.pb_action_cancel),null).setPositiveButton(SettingsDefaults.label(),(current,button)->{
                     SettingsDefaults.resetAll(host,background);
                     boolean changed=AppLanguage.set(host,"");
@@ -571,6 +582,11 @@ final class SettingsPanel extends ScrollView {
         dialog.setOnDismissListener(current->{if(activeDialog==dialog)activeDialog=null;});
         dialog.show();
         Appearance.styleSettingsDialog(host,dialog);
+    }
+
+    private static void resetGroup(LinearLayout summary,int title,int icon,String detail){
+        DisplayChoiceRow.panelHeading(summary,text(title),icon);
+        summary.addView(label(summary.getContext(),detail,15,R.color.pb_text),MATCH,WRAP);
     }
     private void addBackground() {
         LinearLayout card=inlineCard(INLINE_CARD_VERTICAL_INSET_DP);
@@ -918,27 +934,40 @@ final class SettingsPanel extends ScrollView {
 
     private void inlineStrip(String title,String[] codes,String[] names,Supplier<String> get,
                              Consumer<String> set,int[] icons,int rebuildingGroup,String... aliases){
-        LinearLayout card=inlineCard(INLINE_CARD_VERTICAL_INSET_DP);
-        List<String> values=Arrays.asList(codes);
-        RadioGroup options=InlineChoice.addHorizontal(card,title,names,values.indexOf(get.get()),icons==null?null:i->{
+        IntFunction<Drawable> previews=icons==null?null:i->{
             Drawable icon=host.getDrawable(icons[i]).mutate();
             icon.setTint(ink(R.color.pb_text));
             return icon;
-        },null);
+        };
+        inlineIllustratedStrip(title,codes,names,get,set,previews,rebuildingGroup,aliases);
+    }
+
+    private void inlineIllustratedStrip(String title,String[] codes,String[] names,Supplier<String> get,
+                                       Consumer<String> set,IntFunction<Drawable> previews,int rebuildingGroup,String... aliases){
+        LinearLayout card=inlineCard(INLINE_CARD_VERTICAL_INSET_DP);
+        List<String> values=Arrays.asList(codes);
+        RadioGroup options=InlineChoice.addHorizontal(card,title,names,values.indexOf(get.get()),previews,null);
         bindInlineChoices(options,title,values,names,get,set,rebuildingGroup);
         searchable(card,title,choiceKeywords(names,aliases));
     }
 
     private <E extends Enum<E>> void interfaceChoice(int title,E[] values,Function<E,String> label,
-                                                    Supplier<E> current,Consumer<E> save,String... aliases){
-        String[] codes=Arrays.stream(values).map(Enum::name).toArray(String[]::new);
+                                                    Supplier<E> current,Consumer<E> save,
+                                                    IntFunction<Drawable> previews,String... aliases){
+        List<String> codes=Arrays.asList(Arrays.stream(values).map(Enum::name).toArray(String[]::new));
         String[] names=Arrays.stream(values).map(label).toArray(String[]::new);
-        inlineStrip(text(title),codes,names,()->current.get().name(),code->{
+        String heading=text(title);
+        LinearLayout card=inlineCard(INLINE_CARD_VERTICAL_INSET_DP);
+        // The option strip can scroll to the saved choice without hiding its title.
+        DisplayChoiceRow.heading(card,heading);
+        RadioGroup options=InlineChoice.addHorizontal(card,null,names,codes.indexOf(current.get().name()),previews,null);
+        bindInlineChoices(options,heading,codes,names,()->current.get().name(),code->{
             E before=current.get();
             E next=Enum.valueOf(before.getDeclaringClass(),code);
             save.accept(next);
             rebuildForChoice();
-        },null,title,aliases);
+        },title);
+        searchable(card,heading,choiceKeywords(names,aliases));
     }
 
     private void bindInlineChoices(RadioGroup options,String title,List<String> values,String[] names,

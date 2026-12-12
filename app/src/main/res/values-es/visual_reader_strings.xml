@@ -1,0 +1,11 @@
+<resources>
+    <string name="pb_visual_zoom_original">Original con encuadre</string>
+    <string name="pb_visual_zoom_viewport">Área visible en la muestra</string>
+    <string name="pb_visual_caption_sample">Información sobre la foto de muestra</string>
+    <string name="pb_visual_color_request">Modo de color solicitado · %1$s</string>
+    <string name="pb_visual_color_unconfirmed">Sin confirmar</string>
+    <string name="pb_visual_color_default">Predeterminado</string>
+    <string name="pb_visual_color_wide">Gama de colores amplia</string>
+    <string name="pb_visual_color_hdr">HDR</string>
+    <string name="pb_visual_shuffle_example">Orden de ejemplo · %1$s</string>
+</resources>

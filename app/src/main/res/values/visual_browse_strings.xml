@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_visual_scan_incomplete">Scan incomplete</string>
+    <string name="pb_visual_scan_incomplete_capture">Scan incomplete · reading capture times</string>
+    <string name="pb_visual_check_folder_access">Check folder access</string>
+    <string name="pb_visual_location_match">Location match</string>
+    <string name="pb_visual_parent_folder">Parent folder</string>
+    <string name="pb_visual_parent_path">Folder: %1$s</string>
+    <string name="pb_visual_album_root">Album root</string>
+    <string name="pb_visual_open_item_menu">Open the item menu · ⋮</string>
+    <string name="pb_visual_delete_children">Includes all items in this folder and its subfolders</string>
+    <string name="pb_visual_access_photos">Photos: %1$s</string>
+    <string name="pb_visual_access_videos">Videos: %1$s</string>
+    <string name="pb_visual_access_full">Full access</string>
+    <string name="pb_visual_access_limited">Selected media only</string>
+    <string name="pb_visual_access_none">No access</string>
+    <string name="pb_visual_scope_help">What does traversal include?</string>
+    <string name="pb_visual_scope_example">Example · Earth Atlas · viewing 01 Lakes</string>
+    <string name="pb_visual_scope_atlas">Earth Atlas · 11 photos in total</string>
+    <string name="pb_visual_scope_lakes">01 Lakes · 2 photos in this folder</string>
+    <string name="pb_visual_scope_wetlands">Wetlands · 1 photo in this folder</string>
+    <string name="pb_visual_scope_channels">Channels · 1 photo in this folder</string>
+    <string name="pb_visual_scope_other">02 Dunes · outside 01 Lakes</string>
+    <string name="pb_visual_scope_local_example">01 Lakes by folder · 2 photos and the Wetlands folder</string>
+    <string name="pb_visual_scope_recursive_example">Traverse 01 Lakes · 4 photos from 01 Lakes, Wetlands, and Channels</string>
+    <string name="pb_visual_scope_root_example">Traverse from the album root · 11 photos across the album</string>
+    <string name="pb_visual_scope_search_local">Search looks in the current folder.</string>
+    <string name="pb_visual_scope_search_recursive">Search includes the current folder and its subfolders.</string>
+    <string name="pb_visual_smb_example_share">Example · NAS (server) › Photos (share)</string>
+    <string name="pb_visual_smb_example_path">Example · NAS (server) › Photos (share) › Trips (start folder)</string>
+    <string name="pb_visual_smb_verifying">Checking the shared folder…</string>
+    <string name="pb_visual_smb_manage_share">Manage the share itself on the SMB server.</string>
+    <item name="pb_visual_explorer_scan" type="id" />
+    <item name="pb_visual_home_scan" type="id" />
+    <item name="pb_visual_sort_icon" type="id" />
+    <item name="pb_visual_inline_icon" type="id" />
+    <item name="pb_visual_album_access_status" type="id" />
+    <item name="pb_visual_scope_help" type="id" />
+    <item name="pb_visual_smb_status" type="id" />
+</resources>

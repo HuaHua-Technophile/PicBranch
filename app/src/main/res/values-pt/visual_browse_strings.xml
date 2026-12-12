@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_visual_scan_incomplete">Verificação incompleta</string>
+    <string name="pb_visual_scan_incomplete_capture">Verificação incompleta · lendo as datas de captura</string>
+    <string name="pb_visual_check_folder_access">Verificar acesso à pasta</string>
+    <string name="pb_visual_location_match">Correspondência por localização</string>
+    <string name="pb_visual_parent_folder">Pasta superior</string>
+    <string name="pb_visual_parent_path">Pasta: %1$s</string>
+    <string name="pb_visual_album_root">Raiz do álbum</string>
+    <string name="pb_visual_open_item_menu">Abrir o menu do item · ⋮</string>
+    <string name="pb_visual_delete_children">Inclui todos os itens desta pasta e das subpastas</string>
+    <string name="pb_visual_access_photos">Fotos: %1$s</string>
+    <string name="pb_visual_access_videos">Vídeos: %1$s</string>
+    <string name="pb_visual_access_full">Acesso total</string>
+    <string name="pb_visual_access_limited">Limitado à seleção do sistema</string>
+    <string name="pb_visual_access_none">Sem acesso</string>
+    <string name="pb_visual_scope_help">O que a navegação inclui?</string>
+    <string name="pb_visual_scope_example">Exemplo · Earth Atlas · pasta 01 Lakes</string>
+    <string name="pb_visual_scope_atlas">Earth Atlas · 11 fotos no total</string>
+    <string name="pb_visual_scope_lakes">01 Lakes · 2 fotos nesta pasta</string>
+    <string name="pb_visual_scope_wetlands">Wetlands · 1 foto nesta pasta</string>
+    <string name="pb_visual_scope_channels">Channels · 1 foto nesta pasta</string>
+    <string name="pb_visual_scope_other">02 Dunes · fora de 01 Lakes</string>
+    <string name="pb_visual_scope_local_example">01 Lakes por pasta · 2 fotos e a pasta Wetlands</string>
+    <string name="pb_visual_scope_recursive_example">Navegar em 01 Lakes · 4 fotos de 01 Lakes, Wetlands e Channels</string>
+    <string name="pb_visual_scope_root_example">Navegar a partir da raiz · 11 fotos de todo o álbum</string>
+    <string name="pb_visual_scope_search_local">A pesquisa abrange a pasta atual.</string>
+    <string name="pb_visual_scope_search_recursive">A pesquisa inclui a pasta atual e as subpastas.</string>
+    <string name="pb_visual_smb_example_share">Exemplo · NAS (servidor) › Photos (compartilhamento)</string>
+    <string name="pb_visual_smb_example_path">Exemplo · NAS (servidor) › Photos (compartilhamento) › Viagens (pasta inicial)</string>
+    <string name="pb_visual_smb_verifying">Verificando a pasta compartilhada…</string>
+    <string name="pb_visual_smb_manage_share">Gerencie o próprio compartilhamento no servidor SMB.</string>
+</resources>

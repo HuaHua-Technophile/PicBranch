@@ -65,8 +65,8 @@
     <string name="pb_home_remove_album_description">将「%1$s」从自定义相册移除，保留来源文件。</string>
     <string name="pb_home_delete_source_folder">删除来源文件夹</string>
     <string name="pb_home_rename_source_folder">重命名来源文件夹</string>
-    <string name="pb_home_add_parent_first">请先添加「%1$s」的上级文件夹，进入后长按该文件夹操作。</string>
-    <string name="pb_home_batch_delete_hint">批量删除需要 Android 11 或更高版本和完整照片权限。也可以打开相册，长按要删除的照片。</string>
+    <string name="pb_home_add_parent_first">请先添加「%1$s」的上级文件夹。按文件夹打开后，点目标文件夹右侧的「⋮」菜单。</string>
+    <string name="pb_home_batch_delete_hint">批量删除需要 Android 11 或更高版本和完整照片权限。若要删除单张照片，请打开相册，点照片上的「⋮」菜单，再选择「删除」。</string>
     <string name="pb_home_open_album">打开相册</string>
     <string name="pb_home_batch_delete_rejected">系统未接受批量删除请求</string>
     <string name="pb_home_batch_delete_error">无法准备批量删除</string>

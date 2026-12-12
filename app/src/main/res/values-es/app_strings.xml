@@ -65,8 +65,8 @@
     <string name="pb_home_remove_album_description">Se quitará «%1$s» de los álbumes personalizados. Se conservarán los archivos originales.</string>
     <string name="pb_home_delete_source_folder">Eliminar carpeta de origen</string>
     <string name="pb_home_rename_source_folder">Cambiar el nombre de la carpeta de origen</string>
-    <string name="pb_home_add_parent_first">Añade la carpeta superior de «%1$s», ábrela y mantén pulsada la carpeta.</string>
-    <string name="pb_home_batch_delete_hint">Para eliminar fotos en lote, necesitas Android 11 o posterior y acceso completo a las fotos. También puedes abrir el álbum y mantener pulsada una foto para eliminarla.</string>
+    <string name="pb_home_add_parent_first">Añade la carpeta superior de «%1$s» y ábrela en la vista por carpetas. Abre el menú ⋮ junto a la carpeta que quieres modificar.</string>
+    <string name="pb_home_batch_delete_hint">Para eliminar varias fotos necesitas Android 11 o posterior y acceso completo a las fotos. Para eliminar una foto, abre el álbum y elige Eliminar en el menú ⋮ de esa foto.</string>
     <string name="pb_home_open_album">Abrir álbum</string>
     <string name="pb_home_batch_delete_rejected">Android rechazó la solicitud de eliminación por lotes.</string>
     <string name="pb_home_batch_delete_error">No se pudo preparar la eliminación por lotes.</string>

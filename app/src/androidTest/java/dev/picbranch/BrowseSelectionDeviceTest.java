@@ -12,6 +12,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
+import android.graphics.Rect;
 import android.hardware.display.DisplayManager;
 import android.net.Uri;
 import android.os.Bundle;
@@ -116,6 +117,7 @@ public final class BrowseSelectionDeviceTest {
             screen.onActivity(activity -> activity.selectTab(HomeNavigation.CUSTOM));
             await(screen, activity -> row(activity, first) != null && row(activity, second) != null);
             screen.onActivity(activity -> {
+                assertSelectionBesideSearch(activity);
                 assertTrue(row(activity, first).performLongClick());
                 assertCount(activity, 1);
             });
@@ -183,6 +185,7 @@ public final class BrowseSelectionDeviceTest {
                 await(screen, activity -> entry(activity, "Atlas Lakes") != null
                         && entry(activity, "Atlas Dunes.png") != null && shown(activity, R.id.pb_selection_start));
                 screen.onActivity(activity -> {
+                    assertSelectionBesideSearch(activity);
                     assertTrue(entry(activity, "Atlas Lakes").performLongClick());
                     assertCount(activity, 1);
                 });
@@ -316,6 +319,22 @@ public final class BrowseSelectionDeviceTest {
         TextView count = activity.findViewById(R.id.pb_selection_count);
         assertTrue(count != null && count.isShown());
         assertEquals(AppLanguage.text(R.string.pb_selection_count, expected), count.getText().toString());
+    }
+
+    private static void assertSelectionBesideSearch(Activity activity) {
+        Rect selection = new Rect(), search = new Rect();
+        View selectionButton = activity.findViewById(R.id.pb_selection_start);
+        View searchButton = activity.findViewById(R.id.pb_toolbar_search);
+        assertNotNull(selectionButton);
+        assertNotNull(searchButton);
+        assertTrue(selectionButton.getGlobalVisibleRect(selection));
+        assertTrue(searchButton.getGlobalVisibleRect(search));
+        assertEquals("The two actions share the top row", search.centerY(), selection.centerY(), 2);
+        assertSame("Both actions belong to the toolbar", searchButton.getParent(), selectionButton.getParent());
+        ViewGroup toolbar = (ViewGroup) searchButton.getParent();
+        assertEquals("No button sits between Selection and Search",
+                toolbar.indexOfChild(selectionButton) + 1, toolbar.indexOfChild(searchButton));
+        assertTrue("Selection is immediately before Search", selection.right <= search.left);
     }
 
     private static boolean shown(Activity activity, int id) { return shown(activity.getWindow().getDecorView(), id); }

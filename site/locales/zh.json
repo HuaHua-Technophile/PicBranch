@@ -87,6 +87,7 @@
   "reader_shuffle_shot": "随机切换动效（隔离样片）",
   "empty_album_shot": "空目录提示实拍",
   "video_shadow_shot": "视频播放实拍",
+  "video_example_shot": "视频条目预览",
   "reader_layout_title": "独立布局",
   "reader_layout_body": "选择默认缩放、留白颜色、缩放起点与阅读排版。",
   "reader_controls_title": "触控和进度",

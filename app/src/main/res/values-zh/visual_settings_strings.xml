@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_visual_font_sample">字</string>
+    <string name="pb_visual_reset_group">将恢复默认值</string>
+    <string name="pb_visual_keep_group">会保留</string>
+    <string name="pb_visual_reset_home_sort">首页的相册排序也会恢复默认值。</string>
+    <string name="pb_visual_history_removing">将清除 %1$d 条</string>
+    <string name="pb_visual_history_keeping">将保留 %1$d 条</string>
+    <string name="pb_visual_history_scope">统计包含已保存的看图记录，包括目前无法访问的相册。</string>
+    <string name="pb_visual_history_changed">历史记录有变化，请核对更新后的数量再清除。</string>
+    <string name="pb_visual_keep_home_photo_sort">首页「全部图片」的排序也会保留。</string>
+</resources>

@@ -87,6 +87,7 @@
   "reader_shuffle_shot": "ランダム切替の効果（テスト用アルバム）",
   "empty_album_shot": "空のフォルダーの実機画像",
   "video_shadow_shot": "動画再生の実機画像",
+  "video_example_shot": "動画項目のプレビュー",
   "reader_layout_title": "レイアウトとズーム",
   "reader_layout_body": "既定のズーム、背景色、ズームの開始位置、表示レイアウトを設定できます。",
   "reader_controls_title": "ジェスチャーと進捗",

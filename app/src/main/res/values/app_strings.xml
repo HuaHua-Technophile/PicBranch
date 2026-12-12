@@ -65,8 +65,8 @@
     <string name="pb_home_remove_album_description">Remove “%1$s” from Custom albums and keep the original files.</string>
     <string name="pb_home_delete_source_folder">Delete source folder</string>
     <string name="pb_home_rename_source_folder">Rename source folder</string>
-    <string name="pb_home_add_parent_first">Add the parent of “%1$s”, then open it and touch and hold the folder.</string>
-    <string name="pb_home_batch_delete_hint">Batch deletion requires Android 11 or later and full photo access. You can also open the album and touch and hold the photo to delete.</string>
+    <string name="pb_home_add_parent_first">Add the parent folder of “%1$s” and open it in folder view. Open the ⋮ menu beside the target folder.</string>
+    <string name="pb_home_batch_delete_hint">Batch deletion requires Android 11 or later and full photo access. For an individual photo, open the album, then open the ⋮ menu on that photo and choose Delete.</string>
     <string name="pb_home_open_album">Open album</string>
     <string name="pb_home_batch_delete_rejected">Android rejected the batch deletion request.</string>
     <string name="pb_home_batch_delete_error">Couldn\'t prepare batch deletion.</string>

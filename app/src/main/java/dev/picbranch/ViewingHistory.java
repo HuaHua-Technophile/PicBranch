@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -15,6 +16,34 @@ import org.json.JSONException;
 public final class ViewingHistory {
     private static final int LIMIT=100;
     record Visit(String source,String album,Entry picture,long generation,long time) {}
+    record TimeRange(long start,long end) {
+        static final TimeRange ALL=new TimeRange(Long.MIN_VALUE,Long.MAX_VALUE);
+
+        static TimeRange days(LocalDate from,LocalDate through,ZoneId zone){
+            if(through.isBefore(from))throw new IllegalArgumentException("History end date precedes start date");
+            return new TimeRange(from.atStartOfDay(zone).toInstant().toEpochMilli(),
+                    through.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli());
+        }
+
+        boolean includes(long time){return this==ALL || time>=start && time<end;}
+    }
+
+    static final class ClearPlan {
+        private final TimeRange range;
+        private final List<Visit> snapshot;
+        private final int removing;
+
+        private ClearPlan(TimeRange range,List<Visit> visits){
+            this.range=range;
+            snapshot=List.copyOf(visits);
+            int count=0;
+            for(Visit visit:snapshot)if(range.includes(visit.time()))count++;
+            removing=count;
+        }
+
+        int removing(){return removing;}
+        int keeping(){return snapshot.size()-removing;}
+    }
     private final SharedPreferences storage;
     private final ArrayList<Visit> visits=new ArrayList<>();
 
@@ -37,18 +66,27 @@ public final class ViewingHistory {
     synchronized List<Visit> recent(){return new ArrayList<>(visits);}
     synchronized boolean hasRecords(){return !visits.isEmpty();}
 
-    synchronized int clear(){return clearBetween(Long.MIN_VALUE,Long.MAX_VALUE);}
+    synchronized int clear(){return clearBetween(TimeRange.ALL);}
 
     synchronized int clear(LocalDate from,LocalDate through,ZoneId zone){
-        if(through.isBefore(from))throw new IllegalArgumentException("History end date precedes start date");
-        long start=from.atStartOfDay(zone).toInstant().toEpochMilli();
-        long end=through.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
-        return clearBetween(start,end);
+        return clearBetween(TimeRange.days(from,through,zone));
     }
 
-    private int clearBetween(long start,long end){
+    synchronized ClearPlan previewClear(){return new ClearPlan(TimeRange.ALL,visits);}
+
+    synchronized ClearPlan previewClear(LocalDate from,LocalDate through,ZoneId zone){
+        return new ClearPlan(TimeRange.days(from,through,zone),visits);
+    }
+
+    /** A stale plan must be displayed again before it can clear a newer set of visits. */
+    synchronized OptionalInt clear(ClearPlan plan){
+        if(!visits.equals(plan.snapshot))return OptionalInt.empty();
+        return OptionalInt.of(clearBetween(plan.range));
+    }
+
+    private int clearBetween(TimeRange range){
         int before=visits.size();
-        if(visits.removeIf(visit->visit.time()>=start && visit.time()<end))save();
+        if(visits.removeIf(visit->range.includes(visit.time())))save();
         return before-visits.size();
     }
 

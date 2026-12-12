@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_visual_font_sample">Aa</string>
+    <string name="pb_visual_reset_group">Sera réinitialisé</string>
+    <string name="pb_visual_keep_group">Sera conservé</string>
+    <string name="pb_visual_reset_home_sort">Le tri des albums sur l\'écran d\'accueil est aussi réinitialisé.</string>
+    <string name="pb_visual_history_removing">À effacer %1$d</string>
+    <string name="pb_visual_history_keeping">À conserver %1$d</string>
+    <string name="pb_visual_history_scope">Le décompte inclut l\'historique enregistré des albums auxquels vous n\'avez plus accès.</string>
+    <string name="pb_visual_history_changed">L\'historique a changé. Vérifiez les nouveaux totaux avant de l\'effacer.</string>
+    <string name="pb_visual_keep_home_photo_sort">Le tri de « Toutes les photos » sur l\'écran d\'accueil est également conservé.</string>
+</resources>

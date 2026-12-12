@@ -87,6 +87,7 @@
   "reader_shuffle_shot": "Случайный переход (тестовый альбом)",
   "empty_album_shot": "Снимок пустой папки",
   "video_shadow_shot": "Снимок воспроизведения видео",
+  "video_example_shot": "Предпросмотр видеоэлемента",
   "reader_layout_title": "Вид и масштаб",
   "reader_layout_body": "Выберите исходный масштаб, его начальную позицию, цвет фона и режим просмотра.",
   "reader_controls_title": "Жесты и прогресс",

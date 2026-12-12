@@ -10,8 +10,8 @@ android {
         applicationId 'dev.picbranch'
         minSdk 26
         targetSdk 35
-        versionCode 61
-        versionName '2.22.4'
+        versionCode 62
+        versionName '2.23.0'
         manifestPlaceholders = [picbranchLabel: '@string/pb_app_name']
         testInstrumentationRunner 'dev.picbranch.IsolatedRunner'
     }

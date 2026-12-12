@@ -8,8 +8,14 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.text.InputFilter;
 import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -33,7 +39,9 @@ public final class ReaderSettings {
     private final ReaderOptions p;
     private final Runnable changed;
     private final LinearLayout body;
-    private TextView preview;
+    private ReaderCaptionView captionPreview;
+    private FrameLayout captionScene;
+    private TextView captionLabel;
     private ReaderSettings(Activity a,ReaderOptions p,Runnable change) {
         host=a; this.p=p; changed=change; body=new LinearLayout(a);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -64,19 +72,7 @@ public final class ReaderSettings {
         body.removeAllViews();
         section(text(R.string.pb_settings_page_and_display),R.drawable.ic_settings_reader);
         body.addView(newToggle(text(R.string.pb_settings_keep_screen_on),p.keepScreenOn(),p::setKeepScreenOn),-1,-2);
-        SettingsToggleRow.add(body,newToggle(text(R.string.pb_settings_bottom_filmstrip),"film",p.film()),
-                newToggle(text(R.string.pb_settings_page_progress),"seek",p.seek()));
-        String[] flows={"pages","vertical","horizontal"};
-        inline(text(R.string.pb_settings_reading_layout),"flow",new String[]{text(R.string.pb_settings_flow_paged),text(R.string.pb_settings_flow_vertical),text(R.string.pb_settings_flow_horizontal)},flows,p.flow(),
-                i->SettingsIllustrations.readerFlow(host,flows[i]));
-        inline(text(R.string.pb_settings_boundary_action),"boundary",new String[]{text(R.string.pb_settings_do_nothing),text(R.string.pb_settings_boundary_ask),text(R.string.pb_settings_boundary_wrap),text(R.string.pb_settings_boundary_adjacent)},
-                new String[]{"none","ask","wrap","folder"},p.boundary(),null);
-        inlineStrip(text(R.string.pb_settings_page_transition),"transition",new String[]{text(R.string.pb_settings_no_transition),text(R.string.pb_settings_transition_flip),text(R.string.pb_settings_transition_fade),text(R.string.pb_settings_transition_slide)},
-                new String[]{"none","flip","fade","slide"},p.transition());
-        toggle(text(R.string.pb_settings_shuffle_pages),"random",p.random());
-        inlineStrip(text(R.string.pb_settings_shuffle_back),"randomBack",new String[]{text(R.string.pb_settings_shuffle_draw_again),text(R.string.pb_settings_shuffle_history)},
-                new String[]{"draw","history"},p.text("randomBack","draw"));
-        label(text(R.string.pb_reader_keep_history_hint),12);
+        pageOptions();
         section(text(R.string.pb_settings_touch),R.drawable.ic_settings_touch);
         addTapChoice(true);
         addTapChoice(false);
@@ -96,7 +92,10 @@ public final class ReaderSettings {
         toggle(text(R.string.pb_settings_slide_progress),"slideProgress",p.flag("slideProgress",true));
         toggle(text(R.string.pb_settings_shuffle_slideshow),"slideRandom",p.flag("slideRandom",true));
         section(text(R.string.pb_settings_immersive_caption),R.drawable.ic_display_caption);
-        toggle(text(R.string.pb_settings_show_immersive_info),"caption",p.caption());
+        body.addView(newToggle(text(R.string.pb_settings_show_immersive_info),p.caption(),enabled->{
+            p.put("caption",enabled);
+            updatePreview();
+        }),-1,-2);
         String[] previews=new String[8];
         updateExamples(previews);
         DialogChoice templates=choices(text(R.string.pb_settings_info_template),previews,templateIndex(),0,i->{
@@ -114,8 +113,87 @@ public final class ReaderSettings {
         });
         label(text(R.string.pb_reader_template_variables,
                 "${folder}  ${file}  ${pathname}  ${page}  ${total}  ${width}  ${height}  ${filesize}  ${sep}"),12);
-        preview=label("",14); updatePreview();
+        captionLabel=label(text(R.string.pb_visual_caption_sample),12);
+        captionScene=new FrameLayout(host);
+        captionScene.setId(R.id.pb_visual_caption_sample);
+        ImageView picture=new ImageView(host);
+        picture.setImageResource(R.drawable.pb_preview_malaspina);
+        picture.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        picture.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        captionScene.addView(picture,-1,-1);
+        captionPreview=new ReaderCaptionView(host);
+        captionScene.addView(captionPreview,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.START));
+        body.addView(captionScene,-1,dp(84));
+        updatePreview();
     }
+
+    private void pageOptions(){
+        LinearLayout filmAndProgress=new LinearLayout(host);
+        filmAndProgress.setOrientation(LinearLayout.VERTICAL);
+        body.addView(filmAndProgress,-1,-2);
+        ReaderTransitionPreview transitionSample=new ReaderTransitionPreview(host);
+        transitionSample.setId(R.id.pb_visual_transition_sample);
+        String[] flows={"pages","vertical","horizontal"};
+        RadioGroup flow=InlineChoice.add(body,text(R.string.pb_settings_reading_layout),
+                new String[]{text(R.string.pb_settings_flow_paged),text(R.string.pb_settings_flow_vertical),text(R.string.pb_settings_flow_horizontal)},
+                selected(flows,p.flow()),i->flowIllustration(flows[i]),i->{
+                    p.put("flow",flows[i]);
+                    transitionSample.update(p.transition(),!p.continuous(),false);
+                    changed.run();
+                });
+        Runnable refreshFlow=()->{
+            for(int i=0;i<flows.length;i++){
+                RadioButton option=(RadioButton)flow.getChildAt(i);
+                option.setCompoundDrawablesWithIntrinsicBounds(null,flowIllustration(flows[i]),null,null);
+            }
+        };
+        SettingsToggleRow.add(filmAndProgress,newToggle(text(R.string.pb_settings_bottom_filmstrip),p.film(),
+                        enabled->{p.put("film",enabled);refreshFlow.run();}),
+                newToggle(text(R.string.pb_settings_page_progress),p.seek(),
+                        enabled->{p.put("seek",enabled);refreshFlow.run();}));
+        String[] boundary={"none","ask","wrap","folder"};
+        InlineChoice.add(body,text(R.string.pb_settings_boundary_action),
+                new String[]{text(R.string.pb_settings_do_nothing),text(R.string.pb_settings_boundary_ask),
+                        text(R.string.pb_settings_boundary_wrap),text(R.string.pb_settings_boundary_adjacent)},
+                selected(boundary,p.boundary()),i->SettingsIllustrations.readerBoundary(host,boundary[i]),i->{
+                    p.put("boundary",boundary[i]);changed.run();
+                });
+        String[] transitions={"none","flip","fade","slide"};
+        InlineChoice.addHorizontal(body,text(R.string.pb_settings_page_transition),
+                new String[]{text(R.string.pb_settings_no_transition),text(R.string.pb_settings_transition_flip),
+                        text(R.string.pb_settings_transition_fade),text(R.string.pb_settings_transition_slide)},
+                selected(transitions,p.transition()),null,i->{
+                    p.put("transition",transitions[i]);
+                    transitionSample.update(p.transition(),!p.continuous(),true);
+                    changed.run();
+                });
+        body.addView(transitionSample,-1,dp(43));
+        transitionSample.update(p.transition(),!p.continuous(),false);
+
+        LinearLayout randomBack=new LinearLayout(host);
+        randomBack.setId(R.id.pb_visual_random_back);
+        randomBack.setOrientation(LinearLayout.VERTICAL);
+        body.addView(newToggle(text(R.string.pb_settings_shuffle_pages),p.random(),enabled->{
+            p.put("random",enabled);
+            randomBack.setVisibility(enabled?View.VISIBLE:View.GONE);
+        }),-1,-2);
+        String[] back={"draw","history"};
+        label(randomBack,text(R.string.pb_visual_shuffle_example,"2 → 8 → 5"),12);
+        InlineChoice.add(randomBack,text(R.string.pb_settings_shuffle_back),
+                new String[]{text(R.string.pb_settings_shuffle_draw_again),text(R.string.pb_settings_shuffle_history)},
+                selected(back,p.text("randomBack","draw")),i->SettingsIllustrations.readerShuffle(host,i==1),i->{
+                    p.put("randomBack",back[i]);changed.run();
+                });
+        label(randomBack,text(R.string.pb_reader_keep_history_hint),12);
+        randomBack.setVisibility(p.random()?View.VISIBLE:View.GONE);
+        body.addView(randomBack,-1,-2);
+    }
+
+    private Drawable flowIllustration(String flow){
+        return SettingsIllustrations.readerFlow(host,flow,p.film(),p.seek());
+    }
+
+    private int dp(int n){return Math.round(host.getResources().getDisplayMetrics().density*n);}
 
     private int templateIndex(){return Math.max(0,Math.min(7,p.number("template",0)));}
     private void updateExamples(String[] previews){
@@ -125,14 +203,23 @@ public final class ReaderSettings {
     }
     private void change(){updatePreview();changed.run();}
     private void updatePreview(){
-        if(preview!=null)preview.setText(text(R.string.pb_reader_caption_preview,templateExample(p.template(),p.separator())));
+        if(captionPreview==null)return;
+        int visibility=p.caption()?View.VISIBLE:View.GONE;
+        captionScene.setVisibility(visibility);
+        captionLabel.setVisibility(visibility);
+        String folder="Glaciers",file="06 Malaspina Glacier.webp";
+        captionPreview.show(ReaderCaption.content(p.template(),p.separator(),folder,file,
+                "Earth Atlas/03 Mountains/"+folder+"/"+file,2,10,1024,768,123456));
     }
     private String templateExample(String template,String separator){
         return ReaderCaption.example(template,separator,text(R.string.pb_reader_sample_folder),text(R.string.pb_reader_sample_file));
     }
     private TextView label(String text,int sp) {
+        return label(body,text,sp);
+    }
+    private TextView label(LinearLayout parent,String text,int sp){
         TextView v=new TextView(host);v.setText(text);v.setTextSize(sp);v.setTextColor(Appearance.color(host,R.color.pb_text));
-        v.setPadding(0,space(3),0,space(1));body.addView(v);return v;
+        v.setPadding(0,space(3),0,space(1));parent.addView(v);return v;
     }
     private void section(String name,int icon){
         boolean first=body.getChildCount()==0;
@@ -171,13 +258,8 @@ public final class ReaderSettings {
         }
         Drawable preview(int index){return SettingsIllustrations.readerTap(host,ReaderTapLayout.at(index));}
     }
-    private void inline(String title,String key,String[] names,String[] codes,String current,IntFunction<Drawable> previews){
-        int index=Math.max(0,Arrays.asList(codes).indexOf(current));
-        InlineChoice.add(body,title,names,index,previews,i->{p.put(key,codes[i]);changed.run();});
-    }
-    private void inlineStrip(String title,String key,String[] names,String[] codes,String current){
-        int index=Math.max(0,Arrays.asList(codes).indexOf(current));
-        InlineChoice.addHorizontal(body,title,names,index,null,i->{p.put(key,codes[i]);changed.run();});
+    private static int selected(String[] values,String current){
+        return Math.max(0,Arrays.asList(values).indexOf(current));
     }
     private DialogChoice choices(String title,String[] names,int index,int defaultIndex,IntConsumer apply,IntFunction<Drawable> previews) {
         label(title,14);

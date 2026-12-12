@@ -6,7 +6,11 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
 import android.widget.EditText;
+import android.widget.TextView;
 import android.widget.FrameLayout;
 import dev.picbranch.core.BrowseOrder;
 import java.util.List;
@@ -99,6 +103,35 @@ public final class AlbumPresentation {
                 .setItems(labels.toArray(new String[0]),(d,which)->afterMenu(host,commands.get(which)))
                 .setNegativeButton(text(R.string.pb_action_cancel),null));
     }
+    public record VisualAction(int icon,String title,Runnable action) {}
+
+    public static AlertDialog actions(Activity host,String title,List<VisualAction> actions){
+        return actions(host,title,actions,null);
+    }
+
+    public static AlertDialog actions(Activity host,String title,List<VisualAction> actions,View titleView){
+        AlertDialog.Builder builder=Appearance.dialog(host).setTitle(title)
+                .setNegativeButton(text(R.string.pb_action_cancel),null);
+        if(titleView!=null)builder.setCustomTitle(titleView);
+        return show(host,withActions(host,builder,actions));
+    }
+
+    static AlertDialog.Builder withActions(Activity host,AlertDialog.Builder builder,List<VisualAction> actions){
+        List<VisualAction> stable=List.copyOf(actions);
+        List<String> titles=stable.stream().map(VisualAction::title).collect(java.util.stream.Collectors.toList());
+        ArrayAdapter<String> rows=new ArrayAdapter<>(builder.getContext(),android.R.layout.simple_list_item_1,titles){
+            @Override public View getView(int index,View recycled,ViewGroup parent){
+                TextView row=(TextView)super.getView(index,recycled,parent);
+                row.setSingleLine(false);
+                row.setTextColor(Appearance.color(host,R.color.pb_text));
+                row.setMinHeight(Math.round(48*row.getResources().getDisplayMetrics().density));
+                SettingsIcons.action(row,stable.get(index).icon());
+                return row;
+            }
+        };
+        return builder.setAdapter(rows,(dialog,which)->afterMenu(host,stable.get(which).action()));
+    }
+
     static void afterMenu(Activity host,Runnable command){
         host.getWindow().getDecorView().post(()->{if(!host.isFinishing()&&!host.isDestroyed())command.run();});
     }

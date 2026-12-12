@@ -6,6 +6,7 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.media.AudioAttributes;
@@ -49,11 +50,21 @@ public final class VideoActivity extends BranchActivity {
     private final Handler main=new Handler(Looper.getMainLooper());
     private final Runnable tick=this::refreshProgress;
     private final VideoPosition position=new VideoPosition();
+    private enum PlayAction{
+        PLAY(R.string.pb_reader_video_play,R.drawable.ic_reader_play),
+        PAUSE(R.string.pb_reader_video_pause,R.drawable.ic_reader_pause),
+        REPLAY(R.string.pb_reader_video_replay,R.drawable.ic_reader_replay);
+        final int label,icon;
+        PlayAction(int label,int icon){this.label=label;this.icon=icon;}
+    }
+    private static final PlayAction[] PLAY_ACTIONS=PlayAction.values();
     private String source,id;
     private VideoSurface surface;
     private ScrollView feedback;
     private TextView status,time;
     private Button play,speed,retry;
+    private PlayAction playAction;
+    private boolean compactPlay,compactSpeed;
     private PlaybackSeekBar seek;
     private UiSpacing uiSpacing;
     private AlertDialog speedDialog;
@@ -122,8 +133,10 @@ public final class VideoActivity extends BranchActivity {
             if(prepared && video!=null)seekTo(value);
         },this::refreshProgress);
         root.addView(seek,-1,-2);
-        LinearLayout controls=row();
-        play=button(text(R.string.pb_reader_video_play),this::togglePlayback);
+        LinearLayout controls=new VideoControls();
+        play=button("",this::togglePlayback);
+        play.setMinimumWidth(dp(48));
+        setPlayAction(PlayAction.PLAY);
         play.setVisibility(View.GONE);
         controls.addView(play,-2,-2);
         time=label(13,R.color.pb_secondary);
@@ -355,7 +368,12 @@ public final class VideoActivity extends BranchActivity {
         format.setMaximumFractionDigits(2);
         return format.format(RATES[index])+"×";
     }
-    private void updateSpeedLabel(){speed.setText(text(R.string.pb_reader_video_speed,rateLabel(rate)));}
+    private void updateSpeedLabel(){
+        String multiplier=rateLabel(rate),name=text(R.string.pb_reader_video_speed,multiplier);
+        speed.setText(compactSpeed?multiplier:name);
+        speed.setContentDescription(name);
+        speed.setTooltipText(compactSpeed?name:null);
+    }
 
     private void refreshProgress(){
         main.removeCallbacks(tick);
@@ -363,7 +381,7 @@ public final class VideoActivity extends BranchActivity {
         MediaPlayer player=video.player;
         try {
             if(position.canSample())position.observe(player.getCurrentPosition());
-            play.setText(text(wantsPlay?R.string.pb_reader_video_pause:position.ended()?R.string.pb_reader_video_replay:R.string.pb_reader_video_play));
+            setPlayAction(wantsPlay?PlayAction.PAUSE:position.ended()?PlayAction.REPLAY:PlayAction.PLAY);
             if(!seek.dragging()){
                 int value=position.display(seek.getMax());
                 seek.setProgress(value);
@@ -376,6 +394,58 @@ public final class VideoActivity extends BranchActivity {
     private void samplePosition(){
         if(!prepared || video==null || !position.canSample())return;
         try{position.observe(video.player.getCurrentPosition());}catch(IllegalStateException ignored){}
+    }
+
+    private void setPlayAction(PlayAction action){
+        if(playAction==action)return;
+        playAction=action;
+        Drawable drawable=getDrawable(action.icon).mutate();
+        drawable.setTintList(play.getTextColors());
+        play.setCompoundDrawablePadding(UiSpacing.pxFor(this,4));
+        play.setCompoundDrawablesRelativeWithIntrinsicBounds(drawable,null,null,null);
+        play.setContentDescription(text(action.label));
+        applyPlayLabel();
+    }
+
+    private void applyPlayLabel(){
+        // Center a standalone icon within the same 48dp tap target used by the other controls.
+        Drawable glyph=play.getCompoundDrawablesRelative()[0];
+        int padding=compactPlay?Math.max(0,(dp(48)-glyph.getIntrinsicWidth())/2):dp(8);
+        play.setPaddingRelative(padding,play.getPaddingTop(),padding,play.getPaddingBottom());
+        play.setText(compactPlay?"":text(playAction.label));
+        play.setTooltipText(compactPlay?text(playAction.label):null);
+    }
+
+    private final class VideoControls extends LinearLayout{
+        VideoControls(){
+            super(VideoActivity.this);
+            setOrientation(HORIZONTAL);
+            setGravity(Gravity.CENTER_VERTICAL);
+        }
+        @Override protected void onMeasure(int widthSpec,int heightSpec){
+            if(play.getVisibility()==View.VISIBLE && MeasureSpec.getMode(widthSpec)!=MeasureSpec.UNSPECIFIED){
+                int maxLabel=0;
+                for(PlayAction action:PLAY_ACTIONS)
+                    maxLabel=Math.max(maxLabel,(int)Math.ceil(play.getPaint().measureText(text(action.label))));
+                int textAction=maxLabel+dp(16)+play.getCompoundDrawablePadding()
+                        +play.getCompoundDrawablesRelative()[0].getIntrinsicWidth();
+                int timeWidth=(int)Math.ceil(time.getPaint().measureText(time.getText().toString()))+dp(12);
+                int speedWidth=(int)Math.ceil(speed.getPaint().measureText(text(R.string.pb_reader_video_speed,rateLabel(rate))))
+                        +speed.getPaddingStart()+speed.getPaddingEnd();
+                int available=MeasureSpec.getSize(widthSpec);
+                boolean playOnly=available<textAction+timeWidth+speedWidth;
+                if(compactPlay!=playOnly){
+                    compactPlay=playOnly;
+                    applyPlayLabel();
+                }
+                boolean speedOnly=available<dp(48)+timeWidth+speedWidth;
+                if(compactSpeed!=speedOnly){
+                    compactSpeed=speedOnly;
+                    updateSpeedLabel();
+                }
+            }
+            super.onMeasure(widthSpec,heightSpec);
+        }
     }
 
     private void discard(){

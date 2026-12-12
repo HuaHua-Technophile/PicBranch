@@ -42,10 +42,12 @@ public final class MainActivity extends BranchActivity {
     private Sources sources;
     private AlertDialog connectionDialog;
     private EditText[] connectionFields;
+    private boolean smbVerifying;
     private AlertDialog appearanceDialog;
     private ExplorerDisplayOptions.Session appearanceFeedSession;
     private AlertDialog addDialog;
     private SegmentedChoice scopeModes,albumModes;
+    private ImageButton albumSort;
     private ImageButton searchButton;
     private ChromeIconButton multiSelect;
     private TopSearch topSearch;
@@ -85,7 +87,7 @@ public final class MainActivity extends BranchActivity {
         albumModes=new SegmentedChoice(this,mode->shelf.mode(mode==0?"albums":"directories"),albumMode,locationMode);
         albumModes.singleRow();
         frame.actions.addView(albumModes,iconLayout(2));
-        ImageButton albumSort=iconButton(R.drawable.ic_home_sort,getString(R.string.pb_home_sort),()->shelf.showSort());
+        albumSort=iconButton(R.drawable.ic_home_sort,getString(R.string.pb_home_sort),()->shelf.showSort());
         albumSort.setId(R.id.pb_home_sort);
         styleIcon(albumSort,false,R.color.pb_text);
         frame.actions.addView(albumSort,iconLayout());
@@ -356,7 +358,7 @@ public final class MainActivity extends BranchActivity {
         out.putBoolean("appearance.open",appearanceDialog!=null && appearanceDialog.isShowing());
         if(appearanceFeedSession!=null)out.putBundle("appearance.feedDraft",appearanceFeedSession.saveIfOpen());
         out.putBoolean("connections.open", addDialog != null && addDialog.isShowing());
-        if (connectionFields != null) {
+        if (connectionFields != null && !smbVerifying) {
             String[] values = new String[connectionFields.length];
             for (int i = 0; i < values.length; i++) values[i] = connectionFields[i].getText().toString();
             out.putStringArray("smb.form", values);
@@ -457,6 +459,10 @@ public final class MainActivity extends BranchActivity {
     private void smbDialog(String[] previous) {
         LinearLayout fields = column();
         fields.setPadding(space(24),space(4),space(24),space(8));
+        TextView addressExample=BrowseVisual.label(this,13);
+        BrowseVisual.icon(addressExample,R.drawable.ic_home_network);
+        addressExample.setPaddingRelative(0,space(3),0,space(8));
+        fields.addView(addressExample,-1,-2);
         EditText host = field(fields, getString(R.string.pb_home_smb_host), getString(R.string.pb_home_smb_host_hint), 1);
         EditText share = field(fields, getString(R.string.pb_home_smb_share), getString(R.string.pb_home_smb_share_hint), 1);
         EditText path = field(fields, getString(R.string.pb_home_smb_start_folder), getString(R.string.pb_home_smb_relative_path), 1);
@@ -470,6 +476,19 @@ public final class MainActivity extends BranchActivity {
         if (previous != null && previous.length == connectionFields.length) {
             for (int i = 0; i < previous.length; i++) connectionFields[i].setText(previous[i]);
         }
+        Runnable updateExample=()->addressExample.setText(getString(value(path).isEmpty()
+                ?R.string.pb_visual_smb_example_share:R.string.pb_visual_smb_example_path));
+        path.addTextChangedListener(new android.text.TextWatcher(){
+            @Override public void beforeTextChanged(CharSequence input,int start,int count,int after){}
+            @Override public void onTextChanged(CharSequence input,int start,int before,int count){updateExample.run();}
+            @Override public void afterTextChanged(android.text.Editable input){}
+        });
+        updateExample.run();
+        TextView verifying=BrowseVisual.label(this,13);
+        verifying.setId(R.id.pb_visual_smb_status);
+        verifying.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        verifying.setVisibility(View.GONE);
+        fields.addView(verifying,0,new LinearLayout.LayoutParams(-1,-2));
         ScrollView scroll = new ScrollView(this); scroll.addView(fields);
         AlertDialog dialog = Appearance.dialog(this).setTitle(getString(R.string.pb_home_connect_smb)).setView(scroll)
                 .setNegativeButton(getString(R.string.pb_action_cancel), null).setPositiveButton(getString(R.string.pb_home_smb_open), null).create();
@@ -490,10 +509,48 @@ public final class MainActivity extends BranchActivity {
                 password.getText().getChars(0, pass.length, pass, 0);
                 String directory = value(path), account = value(user), smbDomain = value(domain);
                 password.setText("");
-                dialog.dismiss();
-                save(() -> {
-                    try { return sources.addVerifiedSmb(hostname, selectedPort, shareName, directory, smbDomain, account, pass); }
-                    finally { Arrays.fill(pass, '\0'); }
+                smbVerifying=true;
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+                dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);
+                dialog.setCancelable(false);
+                View keyboardOwner=dialog.getCurrentFocus();
+                if(keyboardOwner!=null){
+                    androidx.core.view.WindowCompat.getInsetsController(dialog.getWindow(),keyboardOwner)
+                            .hide(androidx.core.view.WindowInsetsCompat.Type.ime());
+                    keyboardOwner.clearFocus();
+                }
+                for(int i=0;i<fields.getChildCount();i++)fields.getChildAt(i).setEnabled(false);
+                addressExample.setVisibility(View.GONE);
+                verifying.setEnabled(true);
+                verifying.setText(getString(R.string.pb_visual_smb_verifying));
+                BrowseVisual.icon(verifying,R.drawable.ic_explorer_refresh);
+                verifying.setVisibility(View.VISIBLE);
+                scroll.smoothScrollTo(0,0);
+                io.execute(()->{
+                    try{
+                        String key=sources.addVerifiedSmb(hostname,selectedPort,shareName,directory,smbDomain,account,pass);
+                        String label=sources.label(key);
+                        runOnUiThread(()->{
+                            if(isFinishing() || isDestroyed() || connectionDialog!=dialog)return;
+                            smbVerifying=false;
+                            dialog.dismiss();
+                            selectTab(HomeNavigation.CUSTOM);
+                            openAlbum(key,label);
+                        });
+                    }catch(IOException | RuntimeException failure){
+                        runOnUiThread(()->{
+                            if(isFinishing() || isDestroyed() || connectionDialog!=dialog)return;
+                            smbVerifying=false;
+                            for(int i=0;i<fields.getChildCount();i++)fields.getChildAt(i).setEnabled(true);
+                            dialog.setCancelable(true);
+                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(true);
+                            addressExample.setVisibility(View.VISIBLE);
+                            verifying.setText(AppLanguage.error(failure,R.string.pb_home_save_error));
+                            BrowseVisual.icon(verifying,R.drawable.ic_visual_alert);
+                            scroll.smoothScrollTo(0,0);
+                        });
+                    }finally{Arrays.fill(pass,'\0');}
                 });
             });
         });
@@ -571,6 +628,20 @@ public final class MainActivity extends BranchActivity {
         homeGrid=grid;
         frame.contentFullWidth(grid&&(tab==HomeNavigation.SYSTEM || tab==HomeNavigation.CUSTOM));
         albumModes.select(grid?0:1,albumModes.isShown());
+    }
+
+    void showHomeSort(String label,boolean descending){
+        ImageButton sort=albumSort;
+        int icon=descending?R.drawable.ic_home_sort:R.drawable.ic_sort_ascending;
+        Object shown=sort.getTag(R.id.pb_visual_sort_icon);
+        if(!(shown instanceof Integer resource) || resource!=icon){
+            sort.setImageResource(icon);
+            sort.setTag(R.id.pb_visual_sort_icon,icon);
+        }
+        String description=getString(R.string.pb_explorer_sort_description,label,
+                getString(descending?R.string.pb_sort_descending:R.string.pb_sort_ascending));
+        sort.setContentDescription(description);
+        sort.setTooltipText(description);
     }
 
     void showHomeScope(boolean traversal){

@@ -20,12 +20,17 @@ public final class SettingsIllustrations {
     }
 
     public static Drawable readerFlow(Context context,String flow){
+        return readerFlow(context,flow,false,false);
+    }
+
+    public static Drawable readerFlow(Context context,String flow,boolean film,boolean seek){
         return DisplayChoiceRow.preview(context,79,44,canvas->{
             Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
             paint.setColor(Appearance.color(context,R.color.pb_soft));
             canvas.drawRoundRect(11,2,68,42,5,5,paint);
             int restore=canvas.save();
-            canvas.clipRect(13,4,66,40);
+            float bodyBottom=40-(film?7:0)-(seek?4:0);
+            canvas.clipRect(13,4,66,bodyBottom);
             paint.setColor(Appearance.color(context,R.color.pb_accent));
             switch(flow){
                 case "vertical" -> {
@@ -36,10 +41,61 @@ public final class SettingsIllustrations {
                     page(canvas,paint,16,8,48,36);
                     page(canvas,paint,52,8,84,36);
                 }
-                default -> page(canvas,paint,20,7,59,37);
+                default -> page(canvas,paint,20,7,59,Math.min(37,bodyBottom-2));
             }
             canvas.restoreToCount(restore);
+            if(film){
+                paint.setColor(Appearance.color(context,R.color.pb_text));
+                for(int i=0;i<5;i++)
+                    canvas.drawRoundRect(19+8*i,bodyBottom+1,25+8*i,bodyBottom+6,1,1,paint);
+            }
+            if(seek){
+                paint.setColor(Appearance.color(context,R.color.pb_text));
+                paint.setStrokeWidth(1);
+                canvas.drawLine(19,38,59,38,paint);
+                canvas.drawCircle(42,38,1.6f,paint);
+            }
         });
+    }
+
+    public static Drawable readerBoundary(Context context,String policy){
+        return DisplayChoiceRow.preview(context,86,29,canvas->{
+            Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+            int ink=Appearance.color(context,R.color.pb_text);
+            int accent=Appearance.color(context,R.color.pb_accent);
+            int soft=Appearance.color(context,R.color.pb_soft);
+            boolean adjacent="folder".equals(policy);
+            paint.setColor(soft);
+            canvas.drawRoundRect(1,1,85,28,4,4,paint);
+            paint.setColor(accent);
+            diagramLabel(canvas,paint,"A",9,14,10);
+            diagramLabel(canvas,paint,adjacent?"B":"A",59,14,10);
+            paint.setColor(ink);
+            diagramLabel(canvas,paint,"…",21,14,14);
+            diagramLabel(canvas,paint,switch(policy){
+                case "ask" -> "?";
+                case "wrap" -> "↩";
+                case "folder" -> "→";
+                default -> "■";
+            },42,14,15);
+            diagramLabel(canvas,paint,("none".equals(policy)?"…":"1"),74,14,12);
+        });
+    }
+
+    public static Drawable readerShuffle(Context context,boolean history){
+        return DisplayChoiceRow.preview(context,76,21,canvas->{
+            Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+            paint.setColor(Appearance.color(context,R.color.pb_soft));
+            canvas.drawRoundRect(0,1,76,20,4,4,paint);
+            paint.setColor(Appearance.color(context,R.color.pb_text));
+            diagramLabel(canvas,paint,history?"8 ← 5":"? ← 5",38,10,13);
+        });
+    }
+
+    private static void diagramLabel(Canvas canvas,Paint paint,String characters,float x,float y,float size){
+        paint.setTextSize(size);
+        paint.setTextAlign(Paint.Align.CENTER);
+        canvas.drawText(characters,x,y-(paint.ascent()+paint.descent())/2,paint);
     }
 
     public static Drawable readerTap(Context context,ReaderTapLayout layout){

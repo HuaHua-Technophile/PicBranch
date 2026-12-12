@@ -65,8 +65,8 @@
     <string name="pb_home_remove_album_description">「%1$s」をカスタムアルバムから外します。元のファイルは残ります。</string>
     <string name="pb_home_delete_source_folder">元のフォルダーを削除</string>
     <string name="pb_home_rename_source_folder">元のフォルダー名を変更</string>
-    <string name="pb_home_add_parent_first">「%1$s」の親フォルダーを追加して開き、対象のフォルダーを長押ししてください。</string>
-    <string name="pb_home_batch_delete_hint">一括削除には Android 11 以降と、すべての写真へのアクセスが必要です。アルバム内の写真を長押しして個別に削除することもできます。</string>
+    <string name="pb_home_add_parent_first">「%1$s」の親フォルダを追加してフォルダ表示で開き、対象フォルダの横にある「⋮」メニューを開いてください。</string>
+    <string name="pb_home_batch_delete_hint">一括削除には Android 11 以降と写真への完全なアクセスが必要です。写真を一枚削除するには、アルバムを開き、写真の「⋮」メニューで「削除」を選んでください。</string>
     <string name="pb_home_open_album">アルバムを開く</string>
     <string name="pb_home_batch_delete_rejected">一括削除のリクエストが Android に拒否されました。</string>
     <string name="pb_home_batch_delete_error">一括削除の準備に失敗しました。</string>

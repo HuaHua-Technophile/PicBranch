@@ -22,6 +22,11 @@ public final class DisplayPrefsRule implements TestRule {
             "homeTitleSpGrid","homeDetailSpGrid","homeTitleSpList","homeDetailSpList",
             "homeShowSource","homeShowRecent","homeShowModified"};
     private static final Set<String> HOME_PROFILE_KEYS=modeKeys();
+    private final boolean resetExplorer;
+
+    public DisplayPrefsRule(){this(false);}
+
+    DisplayPrefsRule(boolean resetExplorer){this.resetExplorer=resetExplorer;}
 
     private static Set<String> modeKeys(){
         Set<String> keys=new HashSet<>(Set.of("homeFieldModesMigrated"));
@@ -44,10 +49,13 @@ public final class DisplayPrefsRule implements TestRule {
                     SharedPreferences render=app.getSharedPreferences("picture-render",Context.MODE_PRIVATE);
                     SharedPreferences reader=app.getSharedPreferences("reader-controls",Context.MODE_PRIVATE);
                     SharedPreferences textEffect=app.getSharedPreferences("text-effects",Context.MODE_PRIVATE);
+                    SharedPreferences explorer=app.getSharedPreferences("explorer-display",Context.MODE_PRIVATE);
                     Map<String,?> oldRender=render.getAll(),oldReader=reader.getAll();
                     Map<String,?> oldTextEffect=textEffect.getAll();
+                    Map<String,?> oldExplorer=resetExplorer?explorer.getAll():Map.of();
                     try {
                         assertTrue(render.edit().clear().commit());assertTrue(reader.edit().clear().commit());
+                        if(resetExplorer)assertTrue(explorer.edit().clear().commit());
                         TextEffect.save(app,TextEffect.DEFAULT);
                         // Existing real albums may have saved rotations. Their records remain intact.
                         SharedPreferences.Editor defaults=prefs.edit();
@@ -73,6 +81,7 @@ public final class DisplayPrefsRule implements TestRule {
                         test.evaluate();
                     } finally {
                         restoreAll(render,oldRender);restoreAll(reader,oldReader);restoreAll(textEffect,oldTextEffect);
+                        if(resetExplorer)restoreAll(explorer,oldExplorer);
                         SharedPreferences.Editor restore=prefs.edit();
                         for (String key : KEYS) restoreValue(restore,key,before.get(key));
                         for(String key:HOME_PROFILE_KEYS)restoreValue(restore,key,before.get(key));

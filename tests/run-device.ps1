@@ -31,13 +31,28 @@ function Get-PrimaryFocus {
     if ($LASTEXITCODE -ne 0 -or $windows -notmatch '(?s)Display: mDisplayId=0\b(?:(?!Display: mDisplayId=).)*?mCurrentFocus=([^\r\n]+)') {
         throw '无法确认主屏状态'
     }
-    return $Matches[1]
+    return $Matches[1].Trim()
 }
+
+function Assert-TestFocus([string] $Expected, [ref] $UnfocusedUntil) {
+    $actual = Get-PrimaryFocus
+    if ($actual -eq $Expected) {
+        $UnfocusedUntil.Value = $null
+        return
+    }
+    if ($actual -ne 'null') { throw '主屏出现其他窗口，已停止本轮测试' }
+    if ($null -eq $UnfocusedUntil.Value) {
+        $UnfocusedUntil.Value = [DateTime]::UtcNow.AddSeconds(4)
+        Write-Output '主屏暂时失焦，正在核对原窗口恢复'
+    }
+    if ([DateTime]::UtcNow -ge $UnfocusedUntil.Value) { throw '主屏焦点未恢复，已停止本轮测试' }
+}
+
 $failed = @()
 foreach ($case in $Cases) {
     Assert-VerifiedDisplay
     $focus = Get-PrimaryFocus
-    if ($focus -match 'dev\.picbranch\.audit|ConfirmStartActivity') { throw '主屏存在启动确认或隔离测试窗口' }
+    if ($focus -match 'dev\.picbranch\.audit|ConfirmStartActivity|permissioncontroller') { throw '主屏存在启动确认、权限弹窗或隔离测试窗口' }
     if ($case -in 'grant','delete-media') {
         throw "$case 依赖未绑定的系统窗口或全局输入，不能在本次隔离测试中执行"
     }
@@ -83,13 +98,19 @@ foreach ($case in $Cases) {
     $timeout = if ($case -eq 'suite' -or $case -eq 'render') {180000} else {60000}
     try {
         $end = [DateTime]::UtcNow.AddMilliseconds($timeout)
+        $unfocusedUntil = $null
         while (!$runner.WaitForExit(500)) {
             if ([DateTime]::UtcNow -gt $end) { throw "$case 超时" }
-            if ((Get-PrimaryFocus) -ne $focus) { throw '主屏焦点变化，已停止本轮测试' }
             Assert-VerifiedDisplay
+            Assert-TestFocus $focus ([ref] $unfocusedUntil)
         }
-        if ((Get-PrimaryFocus) -ne $focus) { throw '主屏焦点变化，已停止本轮测试' }
         Assert-VerifiedDisplay
+        Assert-TestFocus $focus ([ref] $unfocusedUntil)
+        while ($null -ne $unfocusedUntil) {
+            Start-Sleep -Milliseconds 150
+            Assert-VerifiedDisplay
+            Assert-TestFocus $focus ([ref] $unfocusedUntil)
+        }
     } catch {
         & $Adb -s $Serial shell am force-stop $testPackage
         & $Adb -s $Serial shell am force-stop $TargetPackage
