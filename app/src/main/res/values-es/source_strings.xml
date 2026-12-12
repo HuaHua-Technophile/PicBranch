@@ -56,6 +56,7 @@
     <string name="pb_source_smb_status">La solicitud SMB falló (0x%1$s).</string>
     <string name="pb_source_smb_read">No se pudo leer el recurso compartido SMB. Verifique la red y ábrala nuevamente.</string>
     <string name="pb_source_smb_link_delete">Esta carpeta es un enlace para compartir y no se puede eliminar de forma segura.</string>
+    <string name="pb_source_smb_delete_uncertain">El borrado puede estar incompleto. Actualiza y comprueba.</string>
     <string name="pb_source_smb_unsafe">Esta carpeta contiene elementos que no se pueden escanear de forma segura.</string>
     <string name="pb_source_video_closed">La fuente del vídeo está cerrada.</string>
     <string name="pb_source_smb_root_delete">La raíz de un recurso compartido no se puede eliminar.</string>

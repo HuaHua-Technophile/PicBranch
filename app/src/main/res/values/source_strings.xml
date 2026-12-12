@@ -56,6 +56,7 @@
     <string name="pb_source_smb_status">The SMB request failed (0x%1$s).</string>
     <string name="pb_source_smb_read">Couldn\'t read the SMB share. Check the network and open it again.</string>
     <string name="pb_source_smb_link_delete">This folder is a share link and can\'t be deleted safely.</string>
+    <string name="pb_source_smb_delete_uncertain">Deletion may be incomplete. Refresh and check.</string>
     <string name="pb_source_smb_unsafe">This folder contains items that can\'t be scanned safely.</string>
     <string name="pb_source_video_closed">The video source is closed.</string>
     <string name="pb_source_smb_root_delete">The root of a share can\'t be deleted.</string>

@@ -4,6 +4,7 @@ import dev.picbranch.AppLanguage;
 import dev.picbranch.R;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.RectF;
 import android.os.SystemClock;
@@ -11,10 +12,12 @@ import android.util.TypedValue;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import androidx.lifecycle.Lifecycle;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -30,6 +33,7 @@ import dev.picbranch.index.Index;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
@@ -69,6 +73,70 @@ public final class ReadingToolsTest {
         assertEquals(150,r.centerY(),.05);
     }
 
+    @Test public void navigationKeepsCounterAndBothActionsAcrossLocales(){
+        Context base=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(()->{
+            for(String tag:new String[]{"zh-Hans","en","es","pt","fr","ja","ru"}){
+                for(float scale:new float[]{1f,2f}){
+                    Configuration config=new Configuration();
+                    config.setLocale(Locale.forLanguageTag(tag));
+                    config.fontScale=scale;
+                    Context context=base.createConfigurationContext(config);
+                    float density=context.getResources().getDisplayMetrics().density;
+                    int target=Math.round(48*density);
+                    Button previous=new Button(context,null,android.R.attr.borderlessButtonStyle);
+                    Button next=new Button(context,null,android.R.attr.borderlessButtonStyle);
+                    previous.setAllCaps(false);
+                    next.setAllCaps(false);
+                    previous.setText(R.string.pb_settings_previous_image);
+                    next.setText(R.string.pb_settings_next_image);
+                    TextView counter=new TextView(context);
+                    counter.setTextSize(14);
+                    ReaderPageControls row=new ReaderPageControls(context,previous,counter,next);
+                    for(int width:new int[]{384,320,720}){
+                        int number=width==320?Integer.MAX_VALUE:11;
+                        String expected=context.getString(R.string.pb_reader_page_counter,number,number);
+                        counter.setText(expected);
+                        int pixels=Math.round(width*density);
+                        row.measure(View.MeasureSpec.makeMeasureSpec(pixels,View.MeasureSpec.EXACTLY),
+                                View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
+                        row.layout(0,0,pixels,row.getMeasuredHeight());
+                        String scenario=tag+" "+scale+"x "+width+"dp";
+                        assertTrue(scenario,previous.getLeft()>=0 && previous.getRight()<=counter.getLeft()
+                                && counter.getRight()<=next.getLeft() && next.getRight()<=pixels);
+                        assertTrue(scenario,Math.abs(previous.getWidth()-next.getWidth())<=1);
+                        assertEquals(scenario,expected,counter.getText().toString());
+                        assertWholeText(scenario,counter);
+                        for(Button button:new Button[]{previous,next}){
+                            String full=context.getString(button==previous?R.string.pb_settings_previous_image:R.string.pb_settings_next_image);
+                            assertEquals(scenario,full,button.getContentDescription().toString());
+                            assertTrue(scenario,button.getWidth()>=target && button.getHeight()>=target);
+                            if(button.length()==0){
+                                assertNotNull(scenario,button.getForeground());
+                                assertEquals(scenario,full,button.getTooltipText().toString());
+                            }else{
+                                assertEquals(scenario,full,button.getText().toString());
+                                assertWholeText(scenario,button);
+                            }
+                            if(width==720 && scale==1f)assertTrue(scenario,button.length()>0);
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    private static void assertWholeText(String scenario,TextView label){
+        android.text.Layout layout=label.getLayout();
+        assertTrue(scenario,layout!=null && layout.getLineCount()>0 && label.getWidth()>0);
+        assertTrue(scenario,layout.getHeight()<=label.getHeight()-label.getCompoundPaddingTop()-label.getCompoundPaddingBottom());
+        assertEquals(scenario,label.length(),layout.getLineEnd(layout.getLineCount()-1));
+        for(int i=0;i<layout.getLineCount();i++){
+            assertEquals(scenario,0,layout.getEllipsisCount(i));
+            assertTrue(scenario,layout.getLineMax(i)<=label.getWidth()-label.getCompoundPaddingLeft()-label.getCompoundPaddingRight()+1);
+        }
+    }
+
     @Test public void directOpenTapsStripSeekAndList() throws Exception {
         Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
         DeviceUi.foreground();
@@ -102,6 +170,18 @@ public final class ReadingToolsTest {
                 waitFor(screen,a->shown(a,AppLanguage.text(R.string.pb_reader_photo_progress)) instanceof SeekBar);
                 screen.onActivity(a->{
                     SeekBar seek=(SeekBar)shown(a,AppLanguage.text(R.string.pb_reader_photo_progress));
+                    int original=GalleryDeviceTest.pager(a).getCurrentItem();
+                    assertEquals(original,seek.getProgress());
+                    long down=SystemClock.uptimeMillis();
+                    PlaybackSeekBarTest.touch(seek,down,MotionEvent.ACTION_DOWN,.6f);
+                    PlaybackSeekBarTest.touch(seek,down,MotionEvent.ACTION_MOVE,.85f);
+                    assertNotEquals(original,seek.getProgress());
+                    PlaybackSeekBarTest.touch(seek,down,MotionEvent.ACTION_CANCEL,.85f);
+                    assertEquals(original,seek.getProgress());
+                    assertEquals(original,GalleryDeviceTest.pager(a).getCurrentItem());
+                    String count=AppLanguage.text(R.string.pb_reader_page_counter,original+1,seek.getMax()+1);
+                    assertNotNull(find(a.getWindow().getDecorView(),v->v.isShown() && v instanceof TextView label
+                            && count.contentEquals(label.getText())));
                     int p=seek.getPaddingLeft()+Math.round((seek.getWidth()-seek.getPaddingLeft()-seek.getPaddingRight())*.25f);
                     tap(seek,p/(float)seek.getWidth());
                 });
@@ -110,7 +190,21 @@ public final class ReadingToolsTest {
                     return selected>=36 && selected<=43 && photo(a,selected)!=null;
                 });
                 int[] selected={0};
-                screen.onActivity(a->{ selected[0]=GalleryDeviceTest.pager(a).getCurrentItem(); a.onBackPressed(); });
+                StringBuilder viewport=new StringBuilder();
+                screen.onActivity(a->{
+                    selected[0]=GalleryDeviceTest.pager(a).getCurrentItem();
+                    RecyclerView grid=GalleryDeviceTest.grid(a);
+                    grid.addOnScrollListener(new RecyclerView.OnScrollListener(){
+                        @Override public void onScrolled(RecyclerView list,int dx,int dy){
+                            if(viewport.length()>400)return;
+                            GridLayoutManager lm=(GridLayoutManager)list.getLayoutManager();
+                            viewport.append(" [").append(lm.getSpanCount()).append(" cols ")
+                                    .append(lm.findFirstVisibleItemPosition()).append("..").append(lm.findLastVisibleItemPosition())
+                                    .append(" dy=").append(dy).append(']');
+                        }
+                    });
+                    a.onBackPressed();
+                });
                 waitFor(screen,a->shown(a,AppLanguage.text(R.string.pb_reader_switch_list))!=null && shown(a,AppLanguage.text(R.string.pb_reader_switch_list)).performClick());
                 try {
                     waitFor(screen,a->{
@@ -123,15 +217,16 @@ public final class ReadingToolsTest {
                     screen.onActivity(a->{
                         RecyclerView list=(RecyclerView)shown(a,AppLanguage.text(R.string.pb_reader_photo_list));
                         if(list==null)return;
-                        androidx.recyclerview.widget.GridLayoutManager lm=(androidx.recyclerview.widget.GridLayoutManager)list.getLayoutManager();
+                        GridLayoutManager lm=(GridLayoutManager)list.getLayoutManager();
                         detail[0]="selected="+selected[0]+" first="+lm.findFirstVisibleItemPosition()+" last="+lm.findLastVisibleItemPosition()
                             +" span="+lm.getSpanCount()+" count="+list.getAdapter().getItemCount();
                     });
-                    throw new AssertionError("布局切换后的锚点 "+detail[0],e);
+                    throw new AssertionError("布局切换后的锚点 "+detail[0]+" 视口变化"+viewport,e);
                 }
                 screen.onActivity(a->{
                     View row=indexRow(a,selected[0]);
                     TextView title=(TextView)find(row,v->v instanceof TextView);
+                    assertEquals(selected[0]+".png",title.getText().toString());
                     ((ViewGroup)title.getParent()).getChildAt(1).setVisibility(View.GONE);
                 });
                 waitFor(screen,a->{
@@ -149,8 +244,19 @@ public final class ReadingToolsTest {
                     View row=indexRow(a,selected[0]);
                     return row!=null && row.getHeight()>initialHeight[0] && thumbnailFillsRow(row);
                 });
+                // A remeasure used to pull the preceding row out of the toolbar padding
+                // even without a scroll. Visibility alone doesn't catch a one-row drift.
+                screen.onActivity(a->{
+                    RecyclerView list=(RecyclerView)shown(a,AppLanguage.text(R.string.pb_reader_photo_list));
+                    GridLayoutManager lm=(GridLayoutManager)list.getLayoutManager();
+                    assertEquals("重测后列表首行 "+viewport,selected[0],lm.findFirstVisibleItemPosition());
+                });
                 screen.recreate();
-                waitFor(screen,a->shown(a,AppLanguage.text(R.string.pb_reader_photo_list))!=null && !GalleryDeviceTest.pager(a).isShown());
+                waitFor(screen,a->{
+                    View row=indexRow(a,selected[0]);
+                    return row!=null && !GalleryDeviceTest.pager(a).isShown() && thumbnailFillsRow(row)
+                            && find(row,v->v instanceof TextView label && (selected[0]+".png").contentEquals(label.getText()))!=null;
+                });
             }
         } finally {
             prefs.setGrid(oldGrid); prefs.setViewer(oldViewer); prefs.setFit(oldFit); prefs.setTapTurn(oldTap);

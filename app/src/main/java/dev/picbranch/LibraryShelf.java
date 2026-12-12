@@ -26,7 +26,6 @@ import dev.picbranch.core.Entry;
 import dev.picbranch.source.Sources;
 import dev.picbranch.source.SystemAlbum;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,6 +39,7 @@ final class LibraryShelf extends LinearLayout {
         final Entry cover;
         final AlbumStats stats;
         final long generation,revision;
+        final boolean readable;
 
         Album(String key, String name, String location, int count, Entry cover, long generation) {
             this(key,name,location,count,cover,generation,-1,null,null);
@@ -54,6 +54,11 @@ final class LibraryShelf extends LinearLayout {
         }
         Album(String key,String name,String location,int count,int videoCount,Entry cover,long generation,long revision,
               String displayTitle,AlbumStats stats,String sourceType){
+            this(key,name,location,count,videoCount,cover,generation,revision,displayTitle,stats,sourceType,true);
+        }
+        private Album(String key,String name,String location,int count,int videoCount,Entry cover,long generation,long revision,
+              String displayTitle,AlbumStats stats,String sourceType,boolean readable){
+            this.readable=readable;
             this.key=key;
             this.name=name;
             this.location=location;
@@ -66,6 +71,9 @@ final class LibraryShelf extends LinearLayout {
             this.stats=stats;
             this.sourceType=sourceType;
         }
+        static Album restricted(String key,String name,String displayTitle){
+            return new Album(key,name,"",0,0,null,0,-1,displayTitle,null,null,false);
+        }
         long sortValue(BrowseOrder order){return stats==null?-1:stats.value(order);}
         String countLabel(){
             if(videoCount==0)return AppLanguage.quantity(R.plurals.pb_home_photo_count,count,count);
@@ -75,6 +83,7 @@ final class LibraryShelf extends LinearLayout {
 
         String countOrProgressLabel(boolean showCount,boolean showProgress,ReadingProgress.Mark mark){
             if(!showCount)return null;
+            if(!readable)return text(R.string.pb_source_folder_permissions);
             return showProgress && mark!=null?mark.label(count):countLabel();
         }
 
@@ -108,6 +117,7 @@ final class LibraryShelf extends LinearLayout {
     private final Runnable updateCounts=this::readScanChanges;
     private boolean scanUpdatePending, scanUpdateRunning, scanUpdateAgain;
     private volatile int version;
+    private boolean albumsNeedAccessCheck;
     private boolean active,pageVisible,showingHidden,askingDelete,loadedWithVideos,listStats,rebuildingAccess;
     private final String[] anchorKey=new String[2];
     private final int[] anchorTop=new int[2],fallbackPosition=new int[2];
@@ -137,9 +147,12 @@ final class LibraryShelf extends LinearLayout {
         list.setItemAnimator(null);
         list.setClipToPadding(false);
         list.setContentDescription(text(R.string.pb_home_album_list_desc));
-        layout=new GridLayoutManager(host,2);
+        layout=new MediaGridLayoutManager(host,2);
         adapter=new ShelfAlbums(host,prefs,progress,new ShelfAlbums.Actions(){
-            @Override public void browse(Album album) { host.openAlbum(album.key,album.title()); }
+            @Override public void browse(Album album) {
+                if(album.readable)host.openAlbum(album.key,album.title());
+                else Toast.makeText(host,text(R.string.pb_source_folder_permissions),Toast.LENGTH_LONG).show();
+            }
             @Override public void resume(Album album,ReadingProgress.Mark mark) { showResume(album,mark); }
             @Override public boolean hasAlbumMenu(){return true;}
             @Override public void manage(Album album,ReadingProgress.Mark mark){showResume(album,mark);}
@@ -285,7 +298,8 @@ final class LibraryShelf extends LinearLayout {
             if(anchorKey[section]==null)layout.scrollToPositionWithOffset(0,0);
             else restoreAnchor();
         }
-        if(!traversal() && (!adapter.loaded() || sources.showSystemVideos()!=loadedWithVideos))loadForAccess(false);
+        if(!traversal() && (albumsNeedAccessCheck || !adapter.loaded() || sources.showSystemVideos()!=loadedWithVideos))
+            loadForAccess(false);
     }
     void presentationChanged() {
         rememberAnchor();
@@ -347,7 +361,7 @@ final class LibraryShelf extends LinearLayout {
         List<String> labels=new ArrayList<>();List<Runnable> actions=new ArrayList<>();
         labels.add(text(R.string.pb_action_edit_title));actions.add(()->AlbumPresentation.edit(host,text(R.string.pb_home_edit_album_title),presentation.title(album.key,null,""),
                 false,name->{presentation.setTitle(album.key,null,name);reload();}));
-        if(!system || album.count>0){
+        if(album.readable && (!system || album.count>0)){
             labels.add(text(R.string.pb_action_change_cover));actions.add(()->host.startActivity(new Intent(host,ExplorerActivity.class)
                     .putExtra("key",album.key).putExtra("label",album.title()).putExtra(AlbumPresentation.PICK_COVER,true)));
         }
@@ -357,21 +371,26 @@ final class LibraryShelf extends LinearLayout {
             photos.systemPhotosChanged();
             reload();
         }:()->removeImport(album));
-        labels.add(text(R.string.pb_home_rename_folder));actions.add(()->parentRequired(album,false));
-        if(!system || album.count>0){
+        if(album.readable){labels.add(text(R.string.pb_home_rename_folder));actions.add(()->parentRequired(album,false));}
+        if(album.readable && (!system || album.count>0)){
             labels.add(system?text(R.string.pb_home_delete_album_photos):text(R.string.pb_action_delete));actions.add(system?()->deleteSystem(album):()->parentRequired(album,true));
         }
         AlertDialog.Builder builder=Appearance.dialog(host).setTitle(album.title()).setNegativeButton(text(R.string.pb_action_cancel),null)
                 .setItems(labels.toArray(new String[0]),(dialog,which)->AlbumPresentation.afterMenu(host,actions.get(which)));
-        if(mark!=null)builder.setPositiveButton(text(R.string.pb_home_resume_reading),(dialog,which)->host.gallery(album.key,album.title(),mark.id));
+        if(album.readable && mark!=null)builder.setPositiveButton(text(R.string.pb_home_resume_reading),(dialog,which)->host.gallery(album.key,album.title(),mark.id));
         resumeDialog=AlbumPresentation.show(host,builder);
     }
     private void removeImport(Album album){
         AlbumPresentation.show(host,Appearance.dialog(host).setTitle(text(R.string.pb_home_remove_album_title))
                 .setMessage(text(R.string.pb_home_remove_album_description,album.title())).setNegativeButton(text(R.string.pb_action_cancel),null)
                 .setPositiveButton(text(R.string.pb_home_remove_album),(d,w)->{
-                    catalog.cancel(album.key);
-                    io.execute(()->{sources.forget(album.key);host.runOnUiThread(this::reload);});
+                    io.execute(()->{sources.forget(album.key);host.runOnUiThread(()->{
+                        if(!active)return;
+                        photos.customSourcesChanged();
+                        List<Album> shown=adapter.importedAlbums(),remaining=new ArrayList<>(shown);
+                        if(remaining.removeIf(item->item.key.equals(album.key)))adapter.updateImported(shown,remaining);
+                        loadForAccess(false);
+                    });});
                 }));
     }
     private void parentRequired(Album album,boolean delete){
@@ -436,6 +455,17 @@ final class LibraryShelf extends LinearLayout {
         if(!active)return;
         // Returning from the permission picker can revoke previously visible thumbnails.
         rememberAnchor();
+        // A traversal tab can stay active while an album grid is retained off screen.
+        // Remove revoked covers from that snapshot before it can be shown again.
+        List<Album> old=adapter.importedAlbums(),filtered=null;
+        for(int i=0;i<old.size();i++){
+            Album album=old.get(i);
+            if(!album.readable || photos.readableImports().contains(album.key))continue;
+            if(filtered==null)filtered=new ArrayList<>(old);
+            filtered.set(i,Album.restricted(album.key,album.name,album.displayTitle));
+        }
+        if(filtered!=null)adapter.updateImported(old,filtered);
+        albumsNeedAccessCheck=traversal();
         rebuildingAccess=!traversal();
         updateAccess();
         updateListVisibility();
@@ -522,20 +552,14 @@ final class LibraryShelf extends LinearLayout {
             try{
                 for(int i=0;i<old.size() && request==version;i++){
                     Album album=old.get(i);
+                    if(!album.readable)continue;
                     Catalog.State scan=catalog.state(album.key);
                     if(scan==null || scan.revision==album.revision)continue;
                     if(next==null)next=new ArrayList<>(old);
-                    Entry cover=album.cover;
-                    if(scan.count==0)cover=null;
-                    else if(cover==null || (!scan.scanning && !scan.capturePending) || scan.generation!=album.generation){
-                        List<Entry> first=catalog.page(album.key,0,1);
-                        cover=first.isEmpty()?null:first.get(0);
-                    }
-                    cover=catalog.cover(album.key,presentation.cover(album.key,null),cover);
+                    var preview=catalog.indexedAlbumPreview(album.key,presentation.cover(album.key,null),includeVideos);
                     AlbumStats stats=scan.scanning || scan.capturePending?album.stats:null;
                     if(collectStats && stats==null)stats=catalog.indexedAlbumStats(album.key);
-                    int videos=indexedVideos(album.key,scan.count,includeVideos);
-                    next.set(i,new Album(album.key,album.name,album.location,scan.count,videos,cover,scan.generation,
+                    next.set(i,new Album(album.key,album.name,album.location,preview.photos(),preview.videos(),preview.cover(),scan.generation,
                             scan.revision,album.displayTitle,stats,album.sourceType));
                 }
             }catch(RuntimeException unavailable){/* Keep the last usable snapshot until the next source update. */}
@@ -567,26 +591,28 @@ final class LibraryShelf extends LinearLayout {
                     boolean filtered=presentation.hidden(bucket.key);
                     if(filtered)hidden++;
                     if(filtered!=showHidden)continue;
-                    Entry cover=catalog.cover(bucket.key,presentation.cover(bucket.key,null),bucket.cover);
+                    Entry cover=catalog.systemCover(bucket.key,presentation.cover(bucket.key,null),bucket.cover);
                     system.add(new Album(bucket.key,bucket.label(),bucket.volume+" / "+bucket.directory,
                             bucket.count,bucket.videoCount,cover,coverEpoch,-1,presentation.title(bucket.key,null,null),bucket.stats));
                 }
             }catch(Exception failure){systemFailed=true;}
             try{
+                var readable=new java.util.HashSet<>(sources.homeReadableKeys());
                 for(String key:sources.keys()){
                     if(request!=version)return;
+                    if(!readable.contains(key)){
+                        imported.add(Album.restricted(key,text(R.string.pb_source_local),presentation.title(key,null,null)));
+                        continue;
+                    }
                     String name=sources.label(key);
                     String location=key.startsWith("smb.") ? name : sources.location(key);
                     Catalog.State scan=catalog.state(key);
-                    int count=catalog.indexedCount(key);
-                    int videos=indexedVideos(key,count,includeVideos);
-                    List<Entry> first=count==0?Collections.emptyList():catalog.page(key,0,1);
-                    Entry cover=catalog.cover(key,presentation.cover(key,null),first.isEmpty()?null:first.get(0));
+                    var preview=catalog.indexedAlbumPreview(key,presentation.cover(key,null),includeVideos);
                     long revision=scan==null?-1:scan.revision;
                     Album old=previous.get(key);
                     AlbumStats stats=old!=null && (old.revision==revision || scan!=null && (scan.scanning || scan.capturePending))?old.stats:null;
                     if(collectStats && stats==null)stats=catalog.indexedAlbumStats(key);
-                    imported.add(new Album(key,name,location,count,videos,cover,scan==null?coverEpoch:scan.generation,
+                    imported.add(new Album(key,name,location,preview.photos(),preview.videos(),preview.cover(),scan==null?coverEpoch:scan.generation,
                             revision,presentation.title(key,null,null),stats,sources.importedTypeLabel(key)));
                 }
             }catch(RuntimeException failure){importFailed=true;}
@@ -603,8 +629,5 @@ final class LibraryShelf extends LinearLayout {
                 queueScanUpdate();
             });
         });
-    }
-    private int indexedVideos(String key,int photos,boolean enabled){
-        return enabled?Math.max(0,catalog.explorerCount(key,null,true,true)-photos):0;
     }
 }

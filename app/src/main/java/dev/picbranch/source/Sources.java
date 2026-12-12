@@ -34,16 +34,21 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 /** Source records belong to this app's private storage. SMB records include an authenticated envelope. */
 public final class Sources {
     private static final String DAVX5_WEBDAV_AUTHORITY="at.bitfire.davdroid.provider.webdav";
     private final Context context;
     private final SharedPreferences records;
+    private final Object importWrites=new Object();
     private final ExplorerDisplay explorerDisplay;
     public enum LibraryAccess { FULL, PARTIAL, NONE }
     private Runnable libraryChanged;
+    private volatile Consumer<String> importChanged=key->{};
     private ContentObserver observer;
     private long libraryEpoch;
     private List<SystemAlbum> cachedAlbums;
@@ -69,31 +74,92 @@ public final class Sources {
             throw new LocalizedIOException(R.string.pb_source_require_folder);
         }
         String key = key("local", tree.toString());
-        try {
-            int modes=Intent.FLAG_GRANT_READ_URI_PERMISSION|(resultFlags&Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-            context.getContentResolver().takePersistableUriPermission(tree,modes);
-        } catch (SecurityException | IllegalArgumentException e) {
-            throw new LocalizedIOException(R.string.pb_source_persist_permission);
+        var resolver=context.getContentResolver();
+        int modes=Intent.FLAG_GRANT_READ_URI_PERMISSION|(resultFlags&Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        boolean replacing;
+        synchronized(importWrites){
+            int previous;
+            try {
+                previous=persistedModes(tree);
+                resolver.takePersistableUriPermission(tree,modes);
+            } catch (SecurityException | IllegalArgumentException e) {
+                throw new LocalizedIOException(R.string.pb_source_persist_permission);
+            }
+            replacing=saveTree(records,key,tree.toString(),previous,modes,
+                    added->resolver.releasePersistableUriPermission(tree,added));
         }
-        save(key, tree.toString());
+        if(replacing)importChanged.accept(key);
         return key;
     }
 
+    private int persistedModes(Uri tree){
+        int modes=0;
+        for(UriPermission grant:context.getContentResolver().getPersistedUriPermissions()){
+            if(!tree.equals(grant.getUri()))continue;
+            if(grant.isReadPermission())modes|=Intent.FLAG_GRANT_READ_URI_PERMISSION;
+            if(grant.isWritePermission())modes|=Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+        }
+        return modes;
+    }
+
+    static boolean saveTree(SharedPreferences records,String key,String value,int previous,int modes,
+                            IntConsumer release) throws IOException {
+        try {
+            return save(records,key,value);
+        } catch (IOException | RuntimeException failure) {
+            int added=modes & ~previous;
+            if(added!=0){
+                try {release.accept(added);}
+                catch(RuntimeException revoked){failure.addSuppressed(revoked);}
+            }
+            throw failure;
+        }
+    }
+
+    /** User-initiated imports must authenticate and read the selected directory before replacing a record. */
+    public String addVerifiedSmb(String host,int port,String share,String subdir,String domain,
+                                 String user,char[] password) throws IOException {
+        return addSmb(new SmbEndpoint(host,port,share,subdir,domain,user,password),true);
+    }
+
+    /** Offline fixture setup. Opening an existing album never requires a new network probe. */
     public String addSmb(String host, int port, String share, String subdir, String domain,
                          String user, char[] password) throws IOException {
-        try (SmbEndpoint endpoint = new SmbEndpoint(host, port, share, subdir, domain, user, password)) {
-            String key = key("smb", endpoint.host, Integer.toString(port), endpoint.share.toLowerCase(Locale.ROOT),
+        return addSmb(new SmbEndpoint(host,port,share,subdir,domain,user,password),false);
+    }
+
+    private String addSmb(SmbEndpoint endpoint,boolean verify) throws IOException {
+        try (endpoint) {
+            String key = key("smb", endpoint.host, Integer.toString(endpoint.port), endpoint.share.toLowerCase(Locale.ROOT),
                     endpoint.base, endpoint.domain.toLowerCase(Locale.ROOT), endpoint.username.toLowerCase(Locale.ROOT));
-            save(key, CredentialVault.seal(key, endpoint));
+            String previous=importRecord(key);
+            String sealed;
+            if(verify){
+                try(SmbSource candidate=new SmbSource(endpoint,SmbSource.config().build())){
+                    candidate.verifyRoot();
+                    sealed=CredentialVault.seal(key,endpoint);
+                }
+            }else sealed=CredentialVault.seal(key,endpoint);
+            synchronized(importWrites){
+                // A slow probe cannot resurrect a removed album or overwrite a more recent password.
+                if(!Objects.equals(previous,records.getString(key,null)))
+                    throw new LocalizedIOException(R.string.pb_source_location_save);
+                save(records,key,sealed);
+            }
+            if(previous!=null)importChanged.accept(key);
             return key;
         }
     }
 
+    private String importRecord(String key){
+        synchronized(importWrites){return records.getString(key,null);}
+    }
+
     public Source connect(String key) throws IOException {
         if(MediaAlbumSource.isMedia(key))return media(key);
-        String record = records.getString(key, null);
+        String record = importRecord(key);
         if (record == null) throw new LocalizedIOException(R.string.pb_source_location_missing);
-        if (key.startsWith("local.")) return new LocalSource(context.getContentResolver(), Uri.parse(record));
+        if (key.startsWith("local.")) return new LocalSource(context.getContentResolver(), readableTree(record));
         SmbEndpoint endpoint = CredentialVault.unseal(key, record);
         return new SmbSource(endpoint, SmbSource.config().build());
     }
@@ -105,7 +171,13 @@ public final class Sources {
         }
         String record=records.getString(key,null);
         if(record==null || !key.startsWith("local."))throw new LocalizedIOException(R.string.pb_source_video_missing);
-        return DocumentsContract.buildDocumentUriUsingTree(Uri.parse(record),id);
+        return DocumentsContract.buildDocumentUriUsingTree(readableTree(record),id);
+    }
+
+    private Uri readableTree(String record)throws IOException {
+        Uri tree=Uri.parse(record);
+        if(!canReadHomeTree(tree,homeReadGrants()))throw new LocalizedIOException(R.string.pb_source_folder_permissions);
+        return tree;
     }
 
     public android.media.MediaDataSource openSmbVideo(String key,String id) throws IOException {
@@ -175,6 +247,12 @@ public final class Sources {
         return key.startsWith("smb.") && homeNetworkImport(key,record)!=null;
     }
 
+    /** Check local grants without probing a remote provider or opening an SMB session. */
+    public boolean canShowImport(String key){
+        if(key.startsWith("local."))return canReadHomeImport(key);
+        return !key.startsWith("smb.") || records.contains(key);
+    }
+
     public record SafRoot(String key,String rootId,boolean insideDeletedDirectory) {}
 
     /** Document IDs identify the same object across tree grants of one provider. */
@@ -234,8 +312,10 @@ public final class Sources {
 
     private Set<Uri> homeReadGrants(){
         var permissions=new HashSet<Uri>();
-        for(UriPermission grant:context.getContentResolver().getPersistedUriPermissions())
-            if(grant.isReadPermission())permissions.add(grant.getUri());
+        try{
+            for(UriPermission grant:context.getContentResolver().getPersistedUriPermissions())
+                if(grant.isReadPermission())permissions.add(grant.getUri());
+        }catch(SecurityException unavailable){return Set.of();}
         return permissions;
     }
 
@@ -324,28 +404,40 @@ public final class Sources {
         return text(R.string.pb_source_local);
     }
 
+    public void onImportChanged(Consumer<String> listener){importChanged=listener;}
+
     public void forget(String key) {
-        String record = records.getString(key, null);
-        if (record == null) return;
-        records.edit().remove(key).apply();
-        synchronized(this){cachedHomeImports.remove(key);}
-        if (key.startsWith("local.")) {
-            try {
-                Uri tree=Uri.parse(record);
-                for(UriPermission grant:context.getContentResolver().getPersistedUriPermissions()) {
-                    if(tree.equals(grant.getUri())){
-                        int modes=(grant.isReadPermission()?Intent.FLAG_GRANT_READ_URI_PERMISSION:0)
-                                |(grant.isWritePermission()?Intent.FLAG_GRANT_WRITE_URI_PERMISSION:0);
-                        if(modes!=0)context.getContentResolver().releasePersistableUriPermission(tree,modes);
-                        break;
-                    }
-                }
-            } catch (SecurityException ignored) { /* A provider or user may have revoked the grant already. */ }
+        synchronized(importWrites){
+            String record = records.getString(key, null);
+            if (record == null) return;
+            records.edit().remove(key).apply();
+            if (key.startsWith("local.")) {
+                try {
+                    Uri tree=Uri.parse(record);
+                    int modes=persistedModes(tree);
+                    if(modes!=0)context.getContentResolver().releasePersistableUriPermission(tree,modes);
+                } catch (SecurityException ignored) { /* A provider or user may have revoked the grant already. */ }
+            }
         }
+        synchronized(this){cachedHomeImports.remove(key);}
+        importChanged.accept(key);
     }
 
-    private void save(String key, String value) throws IOException {
-        if (!records.edit().putString(key, value).commit()) throw new LocalizedIOException(R.string.pb_source_location_save);
+    static boolean save(SharedPreferences records,String key,String value) throws IOException {
+        String previous=records.getString(key,null);
+        try{
+            if(!records.edit().putString(key,value).commit())
+                throw new LocalizedIOException(R.string.pb_source_location_save);
+            return previous!=null;
+        }catch(IOException | RuntimeException failure){
+            // Android publishes the new value to memory even on a failed disk write.
+            try{
+                var restore=records.edit();
+                if(previous==null)restore.remove(key);else restore.putString(key,previous);
+                if(!restore.commit())failure.addSuppressed(new LocalizedIOException(R.string.pb_source_location_save));
+            }catch(RuntimeException rollback){failure.addSuppressed(rollback);}
+            throw failure;
+        }
     }
 
     public static String[] libraryPermissions() {return libraryPermissions(false);}

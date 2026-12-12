@@ -26,6 +26,29 @@ public final class SourceReaderPoolTest {
         return next;
     }, source -> ((Connection) source).close());
 
+    @Test public void removedImportCannotReuseAnOpenReaderAndOtherImportsStayConnected() throws Exception {
+        var exists=new java.util.concurrent.atomic.AtomicBoolean(true);
+        Connection prior=new Connection(1),updated=new Connection(2);
+        AtomicInteger connections=new AtomicInteger();
+        SourceReaderPool pool=new SourceReaderPool(key->{
+            if(!exists.get())throw new IOException("Source removed");
+            return connections.incrementAndGet()==1?prior:updated;
+        },source->((Connection)source).close());
+        try(InputStream lease=pool.open("smb.album","first")){
+            pool.retireSource("smb.another");
+            try(InputStream same=pool.open("smb.album","second")){assertEquals(1,same.read());}
+            exists.set(false);
+            pool.retireSource("smb.album");
+            assertThrows(IOException.class,()->pool.open("smb.album","third"));
+            assertEquals(0,prior.closes);
+            exists.set(true);
+            try(InputStream replacement=pool.open("smb.album","fourth")){assertEquals(2,replacement.read());}
+        }
+        assertEquals(1,prior.closes);
+        pool.retire();
+        assertEquals(1,updated.closes);
+    }
+
     @Test public void transportFailureRetiresReaderBeforeFirstRetryButKeepsItsLeases() throws Exception {
         byte[] buffer = new byte[1];
         InputStream old = readers.open("smb.album", "disconnect"), staleLease = readers.open("smb.album", "other");

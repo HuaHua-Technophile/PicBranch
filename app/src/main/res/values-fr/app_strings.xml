@@ -100,14 +100,17 @@
     <string name="pb_source_sign_in_again">Partage (saisissez à nouveau vos identifiants)</string>
     <plurals name="pb_home_photo_count">
         <item quantity="one">%1$d photo</item>
+        <item quantity="many">%1$d de photos</item>
         <item quantity="other">%1$d photos</item>
     </plurals>
     <plurals name="pb_home_photo_count_mixed">
         <item quantity="one">%1$d photo</item>
+        <item quantity="many">%1$d de photos</item>
         <item quantity="other">%1$d photos</item>
     </plurals>
     <plurals name="pb_home_video_count">
         <item quantity="one">%1$d vidéo</item>
+        <item quantity="many">%1$d de vidéos</item>
         <item quantity="other">%1$d vidéos</item>
     </plurals>
 </resources>

@@ -1,5 +1,5 @@
 plugins {
-    id 'com.android.application' version '8.9.2' apply false
+    id 'com.android.application' version '9.5.3' apply false
 }
 allprojects {
     layout.buildDirectory.set(new File(System.getenv('PICBRANCH_BUILD_DIR') ?: new File(System.getProperty('java.io.tmpdir'), 'PicBranchBuild').absolutePath, project.name))

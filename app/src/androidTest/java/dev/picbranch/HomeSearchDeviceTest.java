@@ -73,7 +73,7 @@ public final class HomeSearchDeviceTest {
         ViewingHistory history=App.get(app).history();
         AlbumPresentation names=new AlbumPresentation(app);
         try{
-            sources.edit().putString(imported,"content://com.android.externalstorage.documents/tree/primary%3APicBranchSearchFixture")
+            sources.edit().putString(imported,fixtureTree(app,token))
                     .commit();
             names.setTitle(imported,null,"徒步相册");
             history.record(imported,"原始相册",entry(coast,"海岸.png"),1);
@@ -149,6 +149,7 @@ public final class HomeSearchDeviceTest {
             screen.onActivity(MainActivity::onBackPressed);
             await(screen,"第二次返回才离开设置页",a->described(a,"首页相册")!=null && !shownText(a,"软件字体"));
         }
+        DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
             screen.onActivity(a->{open(a);input(a,"ＨＤＲ");});
             await(screen,"独立设置入口使用相同搜索",a->shownText(a,"显示 Ultra HDR") &&
@@ -174,7 +175,7 @@ public final class HomeSearchDeviceTest {
         boolean oldGrouping=prefs.groupHistoryByAlbum();
         String first="local.A-"+storage,second="local.B-"+storage;
         SharedPreferences sources=ctx.getSharedPreferences("picture-sources",Context.MODE_PRIVATE);
-        String tree="content://com.android.externalstorage.documents/tree/primary%3APicBranchHistoryAnchor";
+        String tree=fixtureTree(ctx,storage);
         try{
             historyField.set(app,history);
             sources.edit().putString(first,tree).putString(second,tree).commit();
@@ -227,6 +228,70 @@ public final class HomeSearchDeviceTest {
         }
     }
 
+    @Test public void revokedTreeHidesWarmCoverAndHistoryUntilTheGrantReturns() throws Exception {
+        Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        App app=App.get(context);
+        String token=UUID.randomUUID().toString(),key="local."+token;
+        String granted=fixtureTree(context,token);
+        String revoked=android.provider.DocumentsContract.buildTreeDocumentUri(
+                "com.android.externalstorage.documents","primary:PicBranchAudit-"+token).toString();
+        SharedPreferences sources=context.getSharedPreferences("picture-sources",Context.MODE_PRIVATE);
+        Entry image=entry("audit-"+token,"audit-"+token+".png");
+        try(var index=new dev.picbranch.index.Index(context)){
+            try{
+                assertTrue(sources.edit().putString(key,granted).commit());
+                assertTrue(app.catalog().canShowAlbum(key));
+                index.scan(key,new dev.picbranch.core.Source(){
+                    public String root(){return "root";}
+                    public void list(String directory,dev.picbranch.core.Sink sink,dev.picbranch.core.Cancel cancel)
+                            throws java.io.IOException{sink.accept(image);}
+                    public java.io.InputStream open(String id){throw new UnsupportedOperationException();}
+                    public void close(){}
+                },()->{},()->{});
+                app.history().record(key,"Offline audit",image,1);
+                DeviceUi.foreground();
+                try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(MainActivity.class)){
+                    screen.onActivity(a->a.selectTab(HomeNavigation.CUSTOM));
+                    await(screen,"离线且仍授权的封面",a->hasAlbum(a,key,true));
+                    screen.onActivity(a->a.selectTab(HomeNavigation.HISTORY));
+                    await(screen,"已授权历史可见",a->shownText(a,image.name));
+                    // Switch the isolated record to an ungranted authority without changing
+                    // its identity, index, history, or any real system grant.
+                    screen.moveToState(Lifecycle.State.STARTED);
+                    assertTrue(sources.edit().putString(key,revoked).commit());
+                    screen.moveToState(Lifecycle.State.RESUMED);
+                    await(screen,"历史刷新后不可见",a->historyList(a)!=null && !shownText(a,image.name));
+                    screen.onActivity(a->a.selectTab(HomeNavigation.CUSTOM));
+                    await(screen,"原封面已隐藏",a->hasAlbum(a,key,false));
+                    assertFalse(app.catalog().canShowAlbum(key));
+                    assertFalse(app.sources().homeReadableKeys().contains(key));
+                    assertThrows(java.io.IOException.class,()->app.catalog().open(key,image.id));
+                    assertEquals(1,index.count(key));
+                    assertTrue(app.history().recent().stream().anyMatch(item->item.source().equals(key)));
+                    screen.moveToState(Lifecycle.State.STARTED);
+                    assertTrue(sources.edit().putString(key,granted).commit());
+                    screen.moveToState(Lifecycle.State.RESUMED);
+                    await(screen,"重新授权后恢复封面",a->hasAlbum(a,key,true));
+                    screen.onActivity(a->a.selectTab(HomeNavigation.HISTORY));
+                    await(screen,"重新授权后恢复历史",a->shownText(a,image.name));
+                }
+            }finally{
+                app.history().remove(key,image.id);
+                sources.edit().remove(key).commit();
+                index.clear(key);
+            }
+        }
+    }
+
+    private static boolean hasAlbum(Activity activity,String key,boolean visible){
+        return shelf(activity).importedAlbums().stream().anyMatch(album->key.equals(album.key)
+                && album.readable==visible && (album.cover!=null)==visible);
+    }
+
+    private static String fixtureTree(Context context,String id){
+        return android.provider.DocumentsContract.buildTreeDocumentUri(context.getPackageName()+".startupfixture",id).toString();
+    }
+
     private static RecyclerView historyList(Activity activity){
         return (RecyclerView)described(activity,"看图历史列表");
     }
@@ -260,7 +325,7 @@ public final class HomeSearchDeviceTest {
                         R.drawable.ic_home_display,R.drawable.ic_home_add,R.drawable.ic_search};
                 for(int i=0;i<actions.length;i++){
                     actions[i]=a.iconButton(icons[i],"动作 "+i,()->{});
-                    frame.header.addView(actions[i],new LinearLayout.LayoutParams(target,target));
+                    frame.actions.addView(actions[i],new LinearLayout.LayoutParams(target,target));
                 }
                 frame.title("图枝",false);
                 int width=Math.round(320*density),height=Math.round(640*density);
@@ -274,8 +339,8 @@ public final class HomeSearchDeviceTest {
                 for(ImageButton action:actions){
                     assertEquals(target,action.getWidth());
                     assertEquals(target,action.getHeight());
-                    assertTrue(action.getLeft()>=frame.header.getPaddingLeft());
-                    assertTrue(action.getRight()<=frame.header.getWidth()-frame.header.getPaddingRight());
+                    assertTrue(action.getLeft()>=0);
+                    assertTrue(action.getRight()<=frame.actions.getWidth());
                     RectF glyph=new RectF(0,0,action.getDrawable().getIntrinsicWidth(),action.getDrawable().getIntrinsicHeight());
                     action.getImageMatrix().mapRect(glyph);
                     assertEquals(iconSize,glyph.width(),1f);

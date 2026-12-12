@@ -1,15 +1,16 @@
 param(
     [Parameter(Mandatory)][string] $Adb,
     [Parameter(Mandatory)][string] $Serial,
-    [ValidateSet('suite','local','smb','real-local','real-smb','smb3','grant','pinch-local','pinch-smb','offline-local','offline-smb','recovered-local','recovered-smb','cleanup','reader','render','delete-saf','delete-media','delete-smb','scan-threads','system-home','progress-font')][string[]] $Cases = @('suite'),
-    [ValidatePattern('^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$')][string] $TargetPackage = 'dev.picbranch',
-    [string] $Tag = 'current'
+    [Parameter(Mandatory)][ValidateRange(1,2147483647)][int] $DisplayId,
+    [ValidateSet('suite','selection','access','settings','theme','benchmark','decode','local','smb','real-local','real-smb','smb3','grant','pinch-local','pinch-smb','offline-local','offline-smb','recovered-local','recovered-smb','cleanup','reader','render','delete-saf','delete-media','delete-smb','scan-threads','system-home','progress-font')][string[]] $Cases = @('suite'),
+    [ValidateSet('dev.picbranch.audit')][string] $TargetPackage = 'dev.picbranch.audit',
+    [ValidatePattern('^[a-zA-Z0-9_-]+$')][string] $Tag = 'current'
 )
 $ErrorActionPreference = 'Stop'
 $logs = Join-Path $env:TEMP 'PicBranchTools'
 New-Item -ItemType Directory -Force -Path $logs | Out-Null
 $testPackage = "$TargetPackage.test"
-$instrumentation = "$testPackage/androidx.test.runner.AndroidJUnitRunner"
+$instrumentation = "$testPackage/dev.picbranch.IsolatedRunner"
 $registered = & $Adb -s $Serial shell pm list instrumentation $TargetPackage
 $expected = "instrumentation:$([regex]::Escape($instrumentation)) \(target=$([regex]::Escape($TargetPackage))\)"
 if ($LASTEXITCODE -ne 0 -or -not ($registered -match "^$expected$")) {
@@ -19,10 +20,41 @@ $packagePath = & $Adb -s $Serial shell pm path $TargetPackage
 if ($LASTEXITCODE -ne 0 -or -not ($packagePath -match '^package:')) {
     throw "设备上未安装测试目标 $TargetPackage"
 }
+function Assert-VerifiedDisplay {
+    $screens = @(& $Adb -s $Serial shell cmd display get-displays | Where-Object { $_ -match 'Display id \d+: DisplayInfo\{"scrcpy"' })
+    if ($LASTEXITCODE -ne 0 -or $screens.Count -ne 1 -or $screens[0] -notmatch "Display id ${DisplayId}: " -or $screens[0] -notmatch 'type VIRTUAL') {
+        throw '必须提供本次 Escrcpy 创建的唯一非零虚拟屏 ID'
+    }
+}
+function Get-PrimaryFocus {
+    $windows = (& $Adb -s $Serial shell dumpsys window displays) -join "`n"
+    if ($LASTEXITCODE -ne 0 -or $windows -notmatch '(?s)Display: mDisplayId=0\b(?:(?!Display: mDisplayId=).)*?mCurrentFocus=([^\r\n]+)') {
+        throw '无法确认主屏状态'
+    }
+    return $Matches[1]
+}
 $failed = @()
 foreach ($case in $Cases) {
+    Assert-VerifiedDisplay
+    $focus = Get-PrimaryFocus
+    if ($focus -match 'dev\.picbranch\.audit|ConfirmStartActivity') { throw '主屏存在启动确认或隔离测试窗口' }
+    if ($case -in 'grant','delete-media') {
+        throw "$case 依赖未绑定的系统窗口或全局输入，不能在本次隔离测试中执行"
+    }
     $argsForTest = switch ($case) {
-        'suite' { @() }
+        'suite' {
+            $core = @('index.IndexTest','index.DirectoryMigrationTest','index.FileExplorerIndexTest','index.FolderNavigationTest',
+                'index.VisiblePhotoIndexTest','source.SourceDeviceTest','source.MediaProjectionDeviceTest',
+                'source.DeleteFixtureDeviceTest#providerCapabilityRejectsFolderOrReadOnlyDocumentBeforeDelete',
+                'SettingsSearchCatalogTest','ViewingHistoryTest','PrefsDeviceTest','ProgressAndFontTest')
+            @('-e','class',(($core | ForEach-Object { "dev.picbranch.$_" }) -join ','))
+        }
+        'settings' { @('-e','class','dev.picbranch.SettingsControlsRegressionTest,dev.picbranch.ui.PlaybackSeekBarTest') }
+        'theme' { @('-e','class','dev.picbranch.ThemeDeviceTest') }
+        'access' { @('-e','class','dev.picbranch.HomeSearchDeviceTest#revokedTreeHidesWarmCoverAndHistoryUntilTheGrantReturns') }
+        'selection' { @('-e','class','dev.picbranch.BrowseSelectionDeviceTest') }
+        'benchmark' { @('-e','class','dev.picbranch.index.IndexBenchmarkTest') }
+        'decode' { @('-e','class','dev.picbranch.ui.NativeDecodeDeviceTest,dev.picbranch.ui.ExifDecodeDeviceTest,dev.picbranch.ui.ReplacementCacheTest') }
         'grant' { @('-e','class','dev.picbranch.FixtureGrantTest','-e','grantFixture','1','-e','writableFixture','1') }
         'reader' { @('-e','class','dev.picbranch.ui.ReaderNavigationTest') }
         'render' { @('-e','class','dev.picbranch.render.BackgroundChoicesDeviceTest,dev.picbranch.ui.NativeDecodeDeviceTest,dev.picbranch.ui.HdrWindowTest,dev.picbranch.ui.RenderDeviceTest,dev.picbranch.ui.ReplacementCacheTest') }
@@ -45,20 +77,32 @@ foreach ($case in $Cases) {
         'recovered-smb' { @('-e','class','dev.picbranch.ui.OfflineAlbumTest','-e','recovered','smb') }
         'cleanup' { @('-e','class','dev.picbranch.CleanupFixtureTest','-e','cleanupFixture','1') }
     }
-    $result = Join-Path $logs "$Tag-$case.log"
-    $params = @('-s',$Serial,'shell','am','instrument','-w') + $argsForTest + $instrumentation
+    $result = Join-Path $logs "$Tag-$case-$([guid]::NewGuid().ToString('N')).log"
+    $params = @('-s',$Serial,'shell','am','instrument','-w','-r','-e','virtualDisplayName','scrcpy','-e','virtualDisplayId',"$DisplayId") + $argsForTest + $instrumentation
     $runner = Start-Process -WindowStyle Hidden -FilePath $Adb -ArgumentList $params -PassThru -RedirectStandardOutput $result -RedirectStandardError "$result.err"
     $timeout = if ($case -eq 'suite' -or $case -eq 'render') {180000} else {60000}
-    $finished = $runner.WaitForExit($timeout)
-    if (!$finished) {
+    try {
+        $end = [DateTime]::UtcNow.AddMilliseconds($timeout)
+        while (!$runner.WaitForExit(500)) {
+            if ([DateTime]::UtcNow -gt $end) { throw "$case 超时" }
+            if ((Get-PrimaryFocus) -ne $focus) { throw '主屏焦点变化，已停止本轮测试' }
+            Assert-VerifiedDisplay
+        }
+        if ((Get-PrimaryFocus) -ne $focus) { throw '主屏焦点变化，已停止本轮测试' }
+        Assert-VerifiedDisplay
+    } catch {
         & $Adb -s $Serial shell am force-stop $testPackage
         & $Adb -s $Serial shell am force-stop $TargetPackage
         if (!$runner.WaitForExit(6000)) { $runner.Kill(); $runner.WaitForExit() }
-        Write-Output "$case TIMEOUT"
+        Write-Output "主屏焦点恢复检查 $(Get-PrimaryFocus)"
+        throw
     }
     $lines = Get-Content -Encoding UTF8 $result
     $lines | Where-Object { $_ -match 'album=|rows=|OK \(|FAILURES|failure|AssertionError|INSTRUMENTATION_|Error:|Exception:' } | ForEach-Object { $_.Substring(0,[Math]::Min(220,$_.Length)) }
-    if (!$finished -or $runner.ExitCode -ne 0 -or -not ($lines -match '^OK \([1-9]\d* tests?\)') -or
+    $completed = @($lines -match '^INSTRUMENTATION_STATUS_CODE: 0$').Count
+    $skipped = @($lines -match '^INSTRUMENTATION_STATUS_CODE: -[34]$').Count
+    Write-Output "$case 完成 $completed 跳过 $skipped，详情 $result"
+    if ($runner.ExitCode -ne 0 -or !$completed -or $skipped -or -not ($lines -match '^OK \([1-9]\d* tests?\)') -or
         ($lines -match '^FAILURES!!!|^INSTRUMENTATION_FAILED:|^INSTRUMENTATION_RESULT: shortMsg=')) {
         $failed += $case
     }

@@ -44,7 +44,7 @@ final class BoundedExifOrientation implements ImageHeaderParser {
     }
 
     static void install(Registry registry) {
-        // Glide 4.16's decoders retain this list. Replace only the fallback that scans image payloads for EXIF.
+        // Replace only the fallback that scans image payloads for EXIF.
         List<ImageHeaderParser> parsers = registry.getImageHeaderParsers();
         for (int index = 0; index < parsers.size(); index++) {
             ImageHeaderParser parser = parsers.get(index);
@@ -60,6 +60,14 @@ final class BoundedExifOrientation implements ImageHeaderParser {
 
     @Override @NonNull public ImageType getType(@NonNull ByteBuffer data) throws IOException {
         return fallback.getType(data);
+    }
+
+    @Override public boolean hasJpegMpf(@NonNull InputStream input, @NonNull ArrayPool pool) throws IOException {
+        return fallback.hasJpegMpf(input, pool);
+    }
+
+    @Override public boolean hasJpegMpf(@NonNull ByteBuffer data, @NonNull ArrayPool pool) throws IOException {
+        return fallback.hasJpegMpf(data.asReadOnlyBuffer(), pool);
     }
 
     @Override public int getOrientation(@NonNull ByteBuffer data, @NonNull ArrayPool pool) throws IOException {

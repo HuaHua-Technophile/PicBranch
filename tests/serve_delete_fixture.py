@@ -6,23 +6,21 @@ import os
 from pathlib import Path
 import secrets
 import socket
-import subprocess
 import sys
 import tempfile
 import threading
 import time
 
 sys.dont_write_bytecode = True
+from fixture_device import parse_fixture_args, provision_fixture
+
 PNG = "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAIAAABxZ0isAAAAHElEQVR4nGNU6jvDgA0wYRUlWmLdhRA4m5FkOwCU9wTVy8IrFgAAAABJRU5ErkJggg=="
 PORT = 18447
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--adb")
-    parser.add_argument("--serial")
-    args=parser.parse_args()
-    if bool(args.adb)!=bool(args.serial):parser.error("--adb and --serial must be supplied together")
+    args=parse_fixture_args(parser)
     from impacket.ntlm import compute_lmhash,compute_nthash
     from impacket.smbserver import SimpleSMBServer
     from impacket import smb3structs
@@ -31,7 +29,6 @@ def main():
     with socket.socket() as probe:
         probe.settimeout(.3)
         if probe.connect_ex(("127.0.0.1",PORT))==0:raise RuntimeError("The fixture port is already occupied")
-    adb=[args.adb,"-s",args.serial] if args.adb else []
     spec=Path(tempfile.gettempdir())/"PicBranchTools"/"delete-fixture-token"
     spec.parent.mkdir(exist_ok=True)
     run=secrets.token_hex(16)
@@ -57,28 +54,21 @@ def main():
             commands,packets,status=original_read(conn,srv,packet)
             return ([smb3structs.SMB2Error()] if status==STATUS_END_OF_FILE else commands),packets,status
         original_read=server.getServer().hookSmb2Command(smb3structs.SMB2_READ,eof)
-        added=False
+        payload=(run+"\n"+password+"\n").encode("ascii")
         try:
-            payload=(run+"\n"+password+"\n").encode("ascii")
             spec.write_bytes(payload)
-            if adb:
-                subprocess.run(adb+["reverse","--no-rebind",f"tcp:{PORT}",f"tcp:{PORT}"],check=True)
-                added=True
-                subprocess.run(adb+["shell","run-as dev.picbranch sh -c 'cat > cache/delete-fixture-token'"],input=payload,check=True)
-            serving=threading.Thread(target=server.start,daemon=True)
-            serving.start()
-            print("Disposable SMB fixture ready on 127.0.0.1:18447",flush=True)
-            until=time.monotonic()+600
-            while image.exists() and time.monotonic()<until:time.sleep(.05)
-            if image.exists():raise RuntimeError("Disposable fixture timed out")
-            time.sleep(10)  # Allow UI refresh and a verified, still-connected empty-directory listing.
-            print("Confirmed deletion of the generated fixture file",flush=True)
+            with provision_fixture(args,PORT,payload):
+                serving=threading.Thread(target=server.start,daemon=True)
+                serving.start()
+                print("Disposable SMB fixture ready on 127.0.0.1:18447",flush=True)
+                until=time.monotonic()+600
+                while image.exists() and time.monotonic()<until:time.sleep(.05)
+                if image.exists():raise RuntimeError("Disposable fixture timed out")
+                time.sleep(10)  # Allow UI refresh and a verified, still-connected empty-directory listing.
+                print("Confirmed deletion of the generated fixture file",flush=True)
         finally:
             if 'serving' in locals() and serving.is_alive():server.getServer().shutdown()
             server.stop()
-            if added:
-                subprocess.run(adb+["shell","run-as dev.picbranch rm -f cache/delete-fixture-token"],check=False)
-                subprocess.run(adb+["reverse","--remove",f"tcp:{PORT}"],check=False)
             if spec.exists() and spec.read_bytes()==(run+"\n"+password+"\n").encode("ascii"):spec.unlink()
 
 

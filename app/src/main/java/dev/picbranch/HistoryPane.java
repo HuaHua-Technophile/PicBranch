@@ -198,12 +198,11 @@ final class HistoryPane extends FrameLayout {
         int request=++generation;
         Sources sources=App.get(host).sources();
         clear.setEnabled(history.hasRecords());
-        // System thumbnails may no longer be authorized after returning to the app.
-        // Existing imported rows can stay visible while the unchanged refresh checks grants.
-        if(visits.stream().anyMatch(visit->visit.source().startsWith("media.")))list.setVisibility(INVISIBLE);
+        // A previously visible SAF tree or selected MediaStore item may have been revoked.
+        if(!visits.isEmpty())list.setVisibility(INVISIBLE);
         io.execute(()->{
             List<Visit> available=new ArrayList<>();
-            Set<String> imported=new HashSet<>(sources.keys());
+            Set<String> imported=new HashSet<>(sources.homeReadableKeys());
             Sources.LibraryAccess access=sources.libraryAccess();
             for(Visit visit:history.recent()){
                 if(visit.source().startsWith("media.")){

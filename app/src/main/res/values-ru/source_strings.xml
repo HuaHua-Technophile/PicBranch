@@ -56,6 +56,7 @@
     <string name="pb_source_smb_status">Запрос SMB не выполнен (0x%1$s).</string>
     <string name="pb_source_smb_read">Не удалось прочитать общий ресурс SMB. Проверьте сеть и откройте ее снова.</string>
     <string name="pb_source_smb_link_delete">Эта папка является ссылкой для общего доступа и не может быть безопасно удалена.</string>
+    <string name="pb_source_smb_delete_uncertain">Удаление могло прерваться. Обновите и проверьте.</string>
     <string name="pb_source_smb_unsafe">Эта папка содержит элементы, которые невозможно безопасно отсканировать.</string>
     <string name="pb_source_video_closed">Источник видео закрыт.</string>
     <string name="pb_source_smb_root_delete">Корень общего ресурса удалить невозможно.</string>

@@ -24,6 +24,10 @@ public class SmbIntegrationTest {
     }
 
     private static SmbSource openFixture(Gate network) throws IOException {
+        return openFixture(network,env("BASE",""));
+    }
+
+    private static SmbSource openFixture(Gate network,String directory) throws IOException {
         String host = env("HOST", ""), share = env("SHARE", "");
         Assume.assumeTrue("缺少专用 SMB 测试共享", !host.isEmpty() && !share.isEmpty());
         SmbConfig.Builder config = SmbSource.config().withSocketFactory(network);
@@ -32,7 +36,7 @@ public class SmbIntegrationTest {
             config.withDialects(dialect).withEncryptData(dialect.isSmb3x());
         }
         SmbEndpoint fixture = new SmbEndpoint(host, Integer.parseInt(env("PORT", "445")), share,
-                env("BASE", ""), env("DOMAIN", ""), env("USER", ""), env("PASSWORD", "").toCharArray());
+                directory, env("DOMAIN", ""), env("USER", ""), env("PASSWORD", "").toCharArray());
         return new SmbSource(fixture, config.build());
     }
 
@@ -77,7 +81,8 @@ public class SmbIntegrationTest {
 
     @Test public void manifestCancellationAndTransportLoss() throws Exception {
         Gate network = new Gate();
-        try (Source source = openFixture(network)) {
+        try (SmbSource source = openFixture(network)) {
+            source.verifyRoot();
             compareManifest(source);
             AtomicBoolean stop = new AtomicBoolean();
             assertThrows(InterruptedIOException.class, () -> source.list(source.root(),
@@ -89,6 +94,9 @@ public class SmbIntegrationTest {
         }
         try (Source reopened = openFixture(new Gate())) {
             compareManifest(reopened);
+        }
+        try(SmbSource invalid=openFixture(new Gate(),env("BASE","")+"/a/同名.jpg")){
+            assertThrows(IOException.class,invalid::verifyRoot);
         }
     }
 }

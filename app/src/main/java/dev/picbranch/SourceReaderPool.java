@@ -49,8 +49,13 @@ final class SourceReaderPool {
     }
 
     synchronized void retire() {
+        retireSource(null);
+    }
+
+    synchronized void retireSource(String key) {
+        // Also reject a connection still being created outside the lock.
         generation++;
-        if (current != null) retire(current);
+        if (current != null && (key==null || current.key.equals(key))) retire(current);
     }
 
     private synchronized void retire(Reader owner) {

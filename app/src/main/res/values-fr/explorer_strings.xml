@@ -147,26 +147,32 @@
     <string name="pb_sort_title">Trier par</string>
     <plurals name="pb_explorer_image_count">
         <item quantity="one">%1$d image</item>
+        <item quantity="many">%1$d d’images</item>
         <item quantity="other">%1$d images</item>
     </plurals>
     <plurals name="pb_explorer_item_count">
         <item quantity="one">%1$d élément</item>
+        <item quantity="many">%1$d d’éléments</item>
         <item quantity="other">%1$d éléments</item>
     </plurals>
     <plurals name="pb_explorer_media_count">
         <item quantity="one">%1$d fichier multimédia</item>
+        <item quantity="many">%1$d de fichiers multimédias</item>
         <item quantity="other">%1$d fichiers multimédias</item>
     </plurals>
     <plurals name="pb_explorer_result_count">
         <item quantity="one">%1$d résultat</item>
+        <item quantity="many">%1$d de résultats</item>
         <item quantity="other">%1$d résultats</item>
     </plurals>
     <plurals name="pb_history_album_count">
         <item quantity="one">%1$s · %2$d image</item>
+        <item quantity="many">%1$s · %2$d d’images</item>
         <item quantity="other">%1$s · %2$d images</item>
     </plurals>
     <plurals name="pb_history_cleared_count">
         <item quantity="one">%1$d entrée de l’historique effacée</item>
+        <item quantity="many">%1$d d’entrées de l’historique effacées</item>
         <item quantity="other">%1$d entrées de l’historique effacées</item>
     </plurals>
 </resources>
