@@ -16,8 +16,7 @@ if ($UseSystemProxy) {
         $env:JAVA_TOOL_OPTIONS = "$env:JAVA_TOOL_OPTIONS -Dhttps.proxyHost=$($Matches[1]) -Dhttps.proxyPort=$($Matches[2]) -Dhttp.proxyHost=$($Matches[1]) -Dhttp.proxyPort=$($Matches[2])"
     }
 }
-$gradle = Join-Path $toolsDir 'gradle-8.11.1\bin\gradle.bat'
-if (!(Test-Path $gradle)) { $gradle = Join-Path $PSScriptRoot 'gradlew.bat' }
+$gradle = Join-Path $PSScriptRoot 'gradlew.bat'
 $projectCache = if ($env:PICBRANCH_PROJECT_CACHE) { $env:PICBRANCH_PROJECT_CACHE } else { "$toolsDir\project-cache" }
 & $gradle -p $PSScriptRoot --project-cache-dir $projectCache --console=plain @Tasks
 if ($LASTEXITCODE) { exit $LASTEXITCODE }

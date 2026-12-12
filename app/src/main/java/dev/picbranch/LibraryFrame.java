@@ -28,9 +28,6 @@ final class LibraryFrame extends FrameLayout {
     private final ImageView mark;
     private final EffectText title;
     private final UiSpacing spacing;
-    private ChromeIconButton selectionEntry;
-    private FrameLayout selectionRow;
-    private boolean selectionEntryVisible;
     private boolean contextual;
     private boolean fullWidthContent;
     private boolean albumPage;
@@ -58,9 +55,6 @@ final class LibraryFrame extends FrameLayout {
         content.setPadding(space(CONTENT_GUTTER_DP),0,space(CONTENT_GUTTER_DP),0);
         scene.addView(content,new LayoutParams(-1,-1,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
         chrome=new CappedFrame();
-        int screenWidth=getResources().getConfiguration().screenWidthDp;
-        int chromeGutter=space(screenWidth>=380?15:8);
-        chrome.setPadding(chromeGutter,0,chromeGutter,0);
         // The inset sets the bar position. Its elevation shadow can extend into the gutter.
         chrome.setClipToPadding(false);
         chrome.setClipChildren(false);
@@ -105,22 +99,6 @@ final class LibraryFrame extends FrameLayout {
         actions.requestLayout();
     }
 
-    void selectionEntry(ChromeIconButton button){
-        selectionEntry=button;
-        selectionRow=new FrameLayout(getContext());
-        selectionRow.setVisibility(GONE);
-        header.setOrientation(LinearLayout.VERTICAL);
-        header.addView(selectionRow,-1,-2);
-        actions.addView(button,dp(ChromeIconButton.TARGET_DP),dp(ChromeIconButton.TARGET_DP));
-        button.setVisibility(GONE);
-    }
-
-    void showSelectionEntry(boolean visible){
-        selectionEntryVisible=visible;
-        selectionEntry.setVisibility(visible?VISIBLE:GONE);
-        selectionRow.setVisibility(visible && selectionEntry.getParent()==selectionRow?VISIBLE:GONE);
-    }
-
     void contentFullWidth(boolean fullWidth){
         if(fullWidthContent==fullWidth)return;
         fullWidthContent=fullWidth;
@@ -163,27 +141,7 @@ final class LibraryFrame extends FrameLayout {
         FloatingToolbar.insetActions(header,available,spacing);
         int toolbarWidth=FloatingToolbar.width(this,available,floatingGutter);
         header.getLayoutParams().width=toolbarWidth;
-        if(selectionEntryVisible)
-            placeSelectionEntry(toolbarWidth-header.getPaddingLeft()-header.getPaddingRight());
         super.onMeasure(widthSpec,heightSpec);
-    }
-
-    private void placeSelectionEntry(int available){
-        int target=dp(ChromeIconButton.TARGET_DP);
-        // Keep the existing toolbar slots at their fitted widths on both album tabs.
-        int search=FloatingToolbar.searchWidth(available,target);
-        int wide=8*target+6*space(3)+search;
-        boolean separate=!contextual && available<wide;
-        ViewGroup destination=separate?selectionRow:actions;
-        boolean restoreFocus=selectionEntry.hasFocus() && !isInTouchMode();
-        selectionRow.setVisibility(separate?VISIBLE:GONE);
-        if(selectionEntry.getParent()!=destination){
-            ((ViewGroup)selectionEntry.getParent()).removeView(selectionEntry);
-            selectionEntry.fitSlot(target);
-            if(separate)selectionRow.addView(selectionEntry,new FrameLayout.LayoutParams(target,target,Gravity.END));
-            else actions.addView(selectionEntry,target,target);
-            if(restoreFocus)selectionEntry.requestFocus();
-        }
     }
 
     /** Keeps every action in a single fitted row, with the remaining width used for the title. */

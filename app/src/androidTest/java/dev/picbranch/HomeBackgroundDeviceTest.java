@@ -1,20 +1,16 @@
 package dev.picbranch;
 
-import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.BitmapDrawable;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.provider.MediaStore;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.PixelCopy;
@@ -155,21 +151,10 @@ public final class HomeBackgroundDeviceTest {
 
     private static void importFromPicker(Instrumentation ins, ActivityScenario<SettingsActivity> settings,
                                          File file, String label, boolean red) throws Exception {
-        IntentFilter picker = new IntentFilter(Build.VERSION.SDK_INT >= 33
-                ? MediaStore.ACTION_PICK_IMAGES : Intent.ACTION_OPEN_DOCUMENT);
-        picker.addDataType("image/*");
-        picker.addCategory(Intent.CATEGORY_OPENABLE);
         Intent result = new Intent().setData(Uri.fromFile(file));
-        Instrumentation.ActivityMonitor monitor = ins.addMonitor(picker,
-                new Instrumentation.ActivityResult(Activity.RESULT_OK, result), true);
-        try {
-            await(label, () -> text(settingsRoot(),label)!=null);
-            settings.onActivity(a -> assertTrue(text(a.getWindow().getDecorView(),label).performClick()));
-            await("selected preview", () -> hasColor(backgroundPreview(settingsRoot()),red));
-            assertEquals(1, monitor.getHits());
-        } finally {
-            ins.removeMonitor(monitor);
-        }
+        await(label, () -> text(settingsRoot(),label)!=null);
+        settings.onActivity(a -> ((IsolatedRunner)ins).pickImage(result,text(a.getWindow().getDecorView(),label)));
+        await("selected preview", () -> hasColor(backgroundPreview(settingsRoot()),red));
     }
 
     private static File photo(Context context, int color) throws Exception {

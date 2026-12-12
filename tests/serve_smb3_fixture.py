@@ -5,11 +5,11 @@ from importlib.metadata import version
 import os
 from pathlib import Path
 import secrets
-import subprocess
 import sys
 import tempfile
 
 sys.dont_write_bytecode = True
+from fixture_device import parse_fixture_args, provision_fixture
 from serve_fixture import populate
 
 
@@ -42,12 +42,8 @@ def fixture_server(work):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--adb", help="Path to adb, to provision the Android test automatically")
-    parser.add_argument("--serial", help="Target serial for adb")
     parser.add_argument("--prepare-only", action="store_true", help="Verify setup without starting the server")
-    args = parser.parse_args()
-    if bool(args.adb) != bool(args.serial):
-        parser.error("--adb and --serial must be given together")
+    args = parse_fixture_args(parser)
     with tempfile.TemporaryDirectory(prefix="PicBranch-SMB3-") as directory:
         work = Path(directory)
         os.environ["XDG_CONFIG_HOME"] = str(work / "config")
@@ -71,14 +67,7 @@ def main():
         secret = secrets.token_urlsafe(24)
         token_file = work / "smb-fixture-token"
         token_file.write_text(secret, encoding="ascii")
-        adb = [args.adb, "-s", args.serial] if args.adb else []
-        reverse_added = False
-        try:
-            if adb:
-                subprocess.run(adb + ["reverse", "--no-rebind", "tcp:18446", "tcp:18446"], check=True)
-                reverse_added = True
-                subprocess.run(adb + ["shell", "run-as dev.picbranch sh -c 'cat > cache/smb-fixture-token'"],
-                               input=secret.encode("ascii"), check=True)
+        with provision_fixture(args, 18446, secret.encode("ascii")):
             print(f"Read-only fixture: 127.0.0.1:18446/fixture; user=viewer; token file={token_file}", flush=True)
             server.SMB_Server.spawn(
                 port=18446, local_ip="127.0.0.1", readonly=True, verb=False,
@@ -86,10 +75,6 @@ def main():
                 ssp=SPNEGOSSP([NTLMSSP(IDENTITIES={"viewer": MD4le(secret)})]),
                 REQUIRE_SIGNATURE=True,
             )
-        finally:
-            if reverse_added:
-                subprocess.run(adb + ["shell", "run-as dev.picbranch rm -f cache/smb-fixture-token"], check=False)
-                subprocess.run(adb + ["reverse", "--remove", "tcp:18446"], check=False)
 
 
 if __name__ == "__main__":

@@ -82,6 +82,7 @@
     <string name="pb_reader_open_photo">Abrir %1$s</string>
     <plurals name="pb_reader_photo_count">
         <item quantity="one">%1$d foto</item>
+        <item quantity="many">%1$d de fotos</item>
         <item quantity="other">%1$d fotos</item>
     </plurals>
 </resources>

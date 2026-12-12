@@ -4,14 +4,19 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
 import android.widget.ImageView;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.request.FutureTarget;
 import dev.picbranch.core.Entry;
 import java.util.UUID;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -36,6 +41,7 @@ public final class PreviewVersionTest {
             awaitColor(image,Color.RED);
             assertBitmapSize(image,256,256);
             waitForVersion(disk,identity,101L);
+            awaitThumbnailCommit(context,first);
 
             bytes.set(null);
             show(context,image,new PhotoRequests.Photo(key,e,102));
@@ -43,9 +49,11 @@ public final class PreviewVersionTest {
             assertEquals(Long.valueOf(101),disk.find(identity));
 
             bytes.set(UiImageFixture.png(Color.GREEN,8192,96));
-            show(context,image,new PhotoRequests.Photo(key,e,103));
+            var refreshed = new PhotoRequests.Photo(key,e,103);
+            show(context,image,refreshed);
             awaitColor(image,Color.GREEN);
             waitForVersion(disk,identity,103L);
+            awaitThumbnailCommit(context,refreshed);
             bytes.set(null);
             show(context,image,new PhotoRequests.Photo(key,e,104));
             awaitColor(image,Color.GREEN);
@@ -75,6 +83,29 @@ public final class PreviewVersionTest {
         }
         assertEquals(256f/480f,PhotoRequests.ThumbDecode.INSTANCE.getScaleFactor(640,480,256,256),.0001f);
         assertEquals(1f,PhotoRequests.ThumbDecode.INSTANCE.getScaleFactor(32,32,256,256),.0001f);
+    }
+
+    private static void awaitThumbnailCommit(Context context, PhotoRequests.Photo photo) {
+        int size = PhotoRequests.THUMB_SIZE;
+        long deadline = SystemClock.uptimeMillis() + 6000;
+        do {
+            FutureTarget<Drawable> probe = Glide.with(context).load(photo)
+                    .override(size,size).optionalCenterCrop().downsample(PhotoRequests.ThumbDecode.INSTANCE)
+                    .skipMemoryCache(true).onlyRetrieveFromCache(true).submit(size,size);
+            try {
+                probe.get(2,TimeUnit.SECONDS);
+                return;
+            } catch (ExecutionException | TimeoutException pending) {
+                // The version callback can precede Glide's deferred disk write.
+                SystemClock.sleep(45);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new AssertionError(interrupted);
+            } finally {
+                Glide.with(context).clear(probe);
+            }
+        } while (SystemClock.uptimeMillis() < deadline);
+        fail("Thumbnail generation did not reach the disk cache");
     }
 
     private static void show(Context context,AtomicReference<ImageView> image,PhotoRequests.Photo photo) {

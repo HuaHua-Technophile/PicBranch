@@ -152,7 +152,7 @@ final class ExplorerChrome extends LinearLayout {
                 AppLanguage.text(R.string.pb_action_multiselect),startSelection);
         selectionStart.setId(R.id.pb_selection_start);
         selectionStart.setVisibility(GONE);
-        metadata.addView(selectionStart,target,target);
+        toolbar.addView(selectionStart,toolbar.indexOfChild(searchButton),new ViewGroup.LayoutParams(target,target));
         pane.addView(metadata,new LayoutParams(-1,-2));
 
         coverActions=new LinearLayout(host);
@@ -270,7 +270,7 @@ final class ExplorerChrome extends LinearLayout {
         visible(metadata,!compactSearch && (!model.crumbs().isEmpty() || !model.count().isEmpty()));
         visible(scopeModes,!compactSearch && model.scopeVisible());
         coverActions.setVisibility(!compactSearch && model.pickingCover()?VISIBLE:GONE);
-        placeSelectionStart(compactSearch && searchOpen);
+        if(!searchOpen)restoreSelectionStart();
         visible(selectionStart,!model.pickingCover() && !selecting);
         updateSearchFooter();
     }
@@ -296,14 +296,11 @@ final class ExplorerChrome extends LinearLayout {
         }
     }
 
-    private void placeSelectionStart(boolean footer){
-        ViewGroup parent=footer?searchFooter:metadata;
-        if(selectionStart.getParent()==parent)return;
+    private void restoreSelectionStart(){
+        if(selectionStart.getParent()==toolbar)return;
         ((ViewGroup)selectionStart.getParent()).removeView(selectionStart);
         int target=dp(ChromeIconButton.TARGET_DP);
-        selectionStart.fitSlot(target);
-        if(footer)searchFooter.addView(selectionStart,new FrameLayout.LayoutParams(target,target,Gravity.END));
-        else metadata.addView(selectionStart,new LinearLayout.LayoutParams(target,target));
+        toolbar.addView(selectionStart,toolbar.indexOfChild(searchButton),new ViewGroup.LayoutParams(target,target));
     }
 
     @Override protected void onMeasure(int width,int height){
@@ -315,8 +312,6 @@ final class ExplorerChrome extends LinearLayout {
             int content=paneWidth-pane.getPaddingLeft()-pane.getPaddingRight();
             placeSearchActions(paneWidth);
             int pathWidth=content-metadata.getPaddingLeft()-metadata.getPaddingRight();
-            if(selectionStart.getParent()==metadata && selectionStart.getVisibility()==VISIBLE)
-                pathWidth-=selectionStart.getLayoutParams().width;
             int countWidth=Math.max(0,Math.min(dp(168),pathWidth*53/100));
             if(count.getMaxWidth()!=countWidth)count.setMaxWidth(countWidth);
         }
@@ -377,10 +372,13 @@ final class ExplorerChrome extends LinearLayout {
         int target=dp(ChromeIconButton.TARGET_DP);
         boolean showScope=scopeModes.getVisibility()==VISIBLE;
         boolean scanning=searchCancel.getVisibility()==VISIBLE;
-        // Back, Clear and the query each keep a slot before the browsing controls are added.
-        boolean inlineScope=showScope && available>=(scanning?6:5)*target;
-        boolean inlineCancel=available>=(inlineScope?6:4)*target;
-        boolean footerSelection=inSearchFooter(selectionStart);
+        // Keep Back, Clear and the query usable even with the IME and scan controls visible.
+        boolean showSelection=selectionStart.getVisibility()==VISIBLE;
+        boolean inlineSelection=showSelection && available>=4*target;
+        int reserved=3+(inlineSelection?1:0);
+        boolean inlineScope=showScope && available>=(reserved+2+(scanning?1:0))*target;
+        boolean inlineCancel=available>=(reserved+(inlineScope?2:0)+1)*target;
+        boolean footerSelection=showSelection && !inlineSelection;
         int footerSlots=(showScope && !inlineScope?2:0)+(scanning && !inlineCancel?1:0)+(footerSelection?1:0);
         int footerWidth=Math.max(0,paneWidth-pane.getPaddingLeft()-pane.getPaddingRight()
                 -searchFooter.getPaddingLeft()-searchFooter.getPaddingRight());
@@ -389,10 +387,16 @@ final class ExplorerChrome extends LinearLayout {
         int cancelWidth=inlineCancel?target:footerCell;
         searchCancel.fitSlot(cancelWidth);
         View cancelFocus=moveSearchControl(searchCancel,inlineCancel,cancelWidth,Gravity.END);
-        if(!inlineCancel)((FrameLayout.LayoutParams)searchCancel.getLayoutParams()).setMarginEnd(footerSelection?footerCell:0);
-        if(footerSelection){
-            selectionStart.getLayoutParams().width=footerCell;
-            selectionStart.fitSlot(footerCell);
+        if(!inlineCancel){
+            FrameLayout.LayoutParams params=(FrameLayout.LayoutParams)searchCancel.getLayoutParams();
+            params.setMarginEnd(footerSelection?footerCell:0);
+            params.resolveLayoutDirection(getLayoutDirection());
+        }
+        if(showSelection){
+            int cell=inlineSelection?target:footerCell;
+            selectionStart.fitSlot(cell);
+            View selectionFocus=moveSearchControl(selectionStart,inlineSelection,cell,Gravity.END);
+            if(selectionFocus!=null)focus=selectionFocus;
         }
         updateSearchFooter();
         if(focus!=null && focus.isShown())focus.requestFocus();
@@ -464,11 +468,12 @@ final class ExplorerChrome extends LinearLayout {
         private static final int FULL_SLOT=5,BACK_SLOT=4;
         private final int target=dp(ChromeIconButton.TARGET_DP);
         private int rowWidth;
-        private int gap,backInset;
+        private int gap,backInset,backWeight;
 
         ActionRow(){super(host);setClipToPadding(false);}
 
         @Override protected void onMeasure(int widthSpec,int heightSpec){
+            backWeight=MeasureSpec.getSize(widthSpec)<dp(340)?FULL_SLOT:BACK_SLOT;
             int count=0,slots=0;
             for(int i=0;i<getChildCount();i++){
                 View child=getChildAt(i);
@@ -518,7 +523,7 @@ final class ExplorerChrome extends LinearLayout {
             }
         }
 
-        private int slotWeight(View child){return child==backButton?BACK_SLOT:FULL_SLOT*FloatingToolbar.span(child);}
+        private int slotWeight(View child){return child==backButton?backWeight:FULL_SLOT*FloatingToolbar.span(child);}
     }
 
     private void renderPath(List<String> crumbs,boolean alignCurrent){

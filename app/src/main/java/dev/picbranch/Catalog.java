@@ -74,6 +74,7 @@ public final class Catalog {
         final String key;
         final long generation;
         volatile boolean cancelled;
+        volatile String importKey;
         final AtomicReference<Source> source=new AtomicReference<>();
         long lastCountUpdate;
         Run(String key, long generation) { this.key = key; this.generation = generation; }
@@ -117,6 +118,7 @@ public final class Catalog {
     Catalog(Sources sources,Index index,IntSupplier threads,PhotoEpochs epochs,ReadingProgress reading,ViewingHistory history) {
         this.sources=sources;this.index=index;this.scanThreads=threads;this.epochs=epochs;this.reading=reading;this.history=history;
         readers=new SourceReaderPool(sources::connect,source->closer.execute(()->closeQuietly(source)));
+        sources.onImportChanged(this::invalidateImport);
         sources.onMediaChanged(()->{main.removeCallbacks(updateMedia);main.postDelayed(updateMedia,180);});
     }
     public synchronized State state(String key) { return states.get(key); }
@@ -158,6 +160,20 @@ public final class Catalog {
         captureReviews.remove(key);
         Run run = runs.get(key);
         if (run != null) stop(run);
+    }
+
+    synchronized void invalidateImport(String key){
+        cancel(key);
+        Run home=runs.get(CUSTOM_FEED);
+        if(home!=null && key.equals(home.importKey))stop(home);
+        readers.retireSource(key);
+    }
+
+    /** Recheck before binding cached thumbnails, including on foreground return. */
+    public boolean canShowAlbum(String key){
+        if(sources.canShowImport(key))return true;
+        invalidateImport(key);
+        return false;
     }
 
     private void stop(Run run) {
@@ -241,6 +257,7 @@ public final class Catalog {
 
     private boolean scanHomeImport(Run run,String key,int cachedCount,Map<String,String> deferred){
         try{
+            run.importKey=key;
             synchronized(this){
                 run.check();
                 if(indexedDeletes.containsKey(key))return false;
@@ -258,6 +275,7 @@ public final class Catalog {
             return false;
         }finally{
             closeRunSource(run);
+            run.importKey=null;
         }
     }
 
@@ -293,6 +311,7 @@ public final class Catalog {
                 synchronized(this){
                     run.check();
                     if(indexedDeletes.containsKey(key))continue;
+                    run.importKey=key;
                 }
                 try{
                     Source source=sources.connect(key);
@@ -304,6 +323,7 @@ public final class Catalog {
                 }catch(IOException | RuntimeException unavailable){if(complete)status=R.string.pb_scan_capture_partial;}
                 finally{
                     closeRunSource(run);
+                    run.importKey=null;
                 }
             }
         }catch(IOException cancelled){/* Replacement or manual stop owns the state. */}
@@ -426,6 +446,9 @@ public final class Catalog {
         return index.count(key);
     }
     AlbumStats indexedAlbumStats(String key){return index.albumStats(key);}
+    Index.AlbumPreview indexedAlbumPreview(String key,String selected,boolean includeVideos){
+        return index.albumPreview(key,selected,includeVideos);
+    }
     public List<Entry> children(String key, String parent, int offset, int limit) {
         if(MediaAlbumSource.isMedia(key))return parent==null?page(key,offset,limit):Collections.emptyList();
         return index.children(key,parent,offset,limit);
@@ -585,16 +608,12 @@ public final class Catalog {
         }
         return index.browsePhotoPosition(key,parent,direct,order==null?BrowseOrder.DEFAULT:order,order!=null && desc,id);
     }
-    Entry cover(String key,String id,Entry fallback){
+    Entry systemCover(String key,String id,Entry fallback){
         if(id==null || fallback!=null && id.equals(fallback.id))return fallback;
-        if(MediaAlbumSource.isMedia(key))try{
+        try{
             Entry cover=media(key).lookup(id);
             return cover==null?fallback:cover;
         }catch(IOException unavailable){return fallback;}
-        int at=position(key,id);
-        if(at<0)return fallback;
-        List<Entry> match=page(key,at,1);
-        return !match.isEmpty() && id.equals(match.get(0).id)?match.get(0):fallback;
     }
     IntentSender renameMedia(String key,String id,String name,boolean approved) throws IOException {
         IntentSender request=sources.renameMedia(key,id,name,approved);
@@ -694,10 +713,11 @@ public final class Catalog {
     private void deleteIndexed(String key,String id,boolean directory) throws IOException {
         List<Sources.SafRoot> otherSafRoots=sources.otherSafRoots(key,id,directory);
         beginIndexedDelete(key);
-        boolean updated=false;
+        boolean confirmed=false,updated=false;
         try{
             if(directory)sources.deleteFolder(key,id);
             else sources.deleteConfirmed(key,id);
+            confirmed=true;
             Map<String,Index.RemovedDirectory> removed;
             try{
                 // SQLite serializes writes. A stopped scan may still be waiting on its source,
@@ -713,8 +733,13 @@ public final class Catalog {
         }finally{
             if(!updated){
                 try{
-                    index.requireRefresh(key);
-                    publishIndexedDeletion(Set.of(key),false);
+                    // A failed SQLite transaction rolls back every alias, but the provider deletion stands.
+                    Set<String> review=new HashSet<>();
+                    review.add(key);
+                    if(confirmed)for(var alias:otherSafRoots)review.add(alias.key());
+                    synchronized(this){indexReviews.addAll(review);}
+                    index.requireRefresh(review);
+                    publishIndexedDeletion(review,false);
                 }catch(RuntimeException ignored){/* Allow a later scan to repair an unavailable index. */}
             }
             finishIndexedDelete(key,!updated);
@@ -858,6 +883,7 @@ public final class Catalog {
                 throw new LocalizedIOException(R.string.pb_source_photo_no_access);
             return readers.open(photo.source(),photo.id());
         }
+        if(!canShowAlbum(key))throw new LocalizedIOException(R.string.pb_source_folder_permissions);
         return readers.open(key,id);
     }
 

@@ -4,8 +4,13 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.ParcelFileDescriptor;
+import android.os.Build;
+import android.app.UiAutomation;
+import java.nio.charset.StandardCharsets;
 import androidx.test.platform.app.InstrumentationRegistry;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
 
 /** Start our public launcher before testing an internal Activity on OEMs that restrict background starts. */
 public final class DeviceUi {
@@ -14,16 +19,30 @@ public final class DeviceUi {
         // Existing UI regressions only use dedicated fixtures. Do not grant broad access
         // to the owner's photos or block unrelated assertions on the new permission sheet.
         var instrumentation=InstrumentationRegistry.getInstrumentation();
+        int display=((IsolatedRunner)instrumentation).requireDisplay();
         Context target=instrumentation.getTargetContext();
         SharedPreferences launcher=target.getSharedPreferences("launcher",Context.MODE_PRIVATE);
         if(!launcher.getBoolean("libraryPrompted",false))
             launcher.edit().putBoolean("libraryPrompted",true).putBoolean("fixtureSuppressedPermission",true).commit();
         String launcherComponent=new ComponentName(target,MainActivity.class).flattenToShortString();
-        ParcelFileDescriptor fd=instrumentation.getUiAutomation()
-                .executeShellCommand("am start -W -n "+launcherComponent);
+        int flags=Build.VERSION.SDK_INT>=31 ? UiAutomation.FLAG_DONT_USE_ACCESSIBILITY
+                : UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES;
+        ParcelFileDescriptor fd=instrumentation.getUiAutomation(flags)
+                .executeShellCommand("am start -W --display "+display+" -n "+launcherComponent);
         try (ParcelFileDescriptor.AutoCloseInputStream result=new ParcelFileDescriptor.AutoCloseInputStream(fd)) {
-            byte[] buffer=new byte[1024];
-            while (result.read(buffer) >= 0) { /* Wait for launch completion. */ }
+            String output=launchOutput(result);
+            if (!output.contains("Status: ok") || output.contains("Error") || output.contains("SecurityException"))
+                throw new IOException("Launcher did not start on the verified display");
         }
+    }
+
+    static String launchOutput(InputStream reply) throws IOException {
+        ByteArrayOutputStream output=new ByteArrayOutputStream();
+        byte[] buffer=new byte[1024];
+        for(int n;(n=reply.read(buffer))!=-1;){
+            if(output.size()+n>65536)throw new IOException("Unexpected launch output");
+            output.write(buffer,0,n);
+        }
+        return new String(output.toByteArray(),StandardCharsets.UTF_8);
     }
 }
