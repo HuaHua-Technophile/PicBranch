@@ -12,7 +12,7 @@
     <string name="pb_reader_video_failed">"Не удалось воспроизвести видео. Проверьте формат, разрешения или подключение."</string>
     <string name="pb_reader_video_last_time">"Последняя позиция: %1$s"</string>
     <string name="pb_reader_video_time_pair">"%1$s / %2$s"</string>
-    <string name="pb_reader_keep_history_hint">"Можно вернуться к уже просмотренным снимкам. В начале истории случайно выбирается другое фото."</string>
+    <string name="pb_reader_keep_history_hint">"Случайный порядок задаётся в начале каждого круга. Назад возвращает к предыдущему просмотренному фото и останавливается в начале истории. Вперёд сначала повторяет историю, затем продолжает показ в порядке этого круга."</string>
     <string name="pb_reader_apply_interval">"Применить интервал"</string>
     <string name="pb_reader_interval_error">"Введите интервал от 1 до 300 секунд."</string>
     <string name="pb_reader_apply_separator">"Применить разделитель"</string>

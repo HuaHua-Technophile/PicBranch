@@ -12,7 +12,7 @@
     <string name="pb_reader_video_failed">"无法播放视频，请检查格式、权限或连接。"</string>
     <string name="pb_reader_video_last_time">"上次 %1$s"</string>
     <string name="pb_reader_video_time_pair">"%1$s / %2$s"</string>
-    <string name="pb_reader_keep_history_hint">"回看历史时，已经看过的上一张可以按原路返回。历史开头会再随机抽取一张。"</string>
+    <string name="pb_reader_keep_history_hint">"每轮预先排好随机顺序。后退回到实际看过的上一张，退到历史起点就停住。前进先重走已看的顺序，再继续本轮。"</string>
     <string name="pb_reader_apply_interval">"应用间隔"</string>
     <string name="pb_reader_interval_error">"请输入 1–300 秒"</string>
     <string name="pb_reader_apply_separator">"应用分隔符"</string>

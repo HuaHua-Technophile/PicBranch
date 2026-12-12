@@ -12,14 +12,19 @@ import dev.picbranch.R;
 import dev.picbranch.Catalog;
 import dev.picbranch.Appearance;
 import dev.picbranch.core.Entry;
+import java.io.IOException;
 import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicLong;
 
 /** One navigation path for taps, swipes, controls and slideshow ticks. */
 final class ReaderPlayback {
+    private static final AtomicLong ORDER_REVISIONS=new AtomicLong();
     interface Host {
         int index(); int count(); Entry selected(); boolean viewing(); void jump(int index,int direction);
-        int position(String id); boolean ordered();
+        default Entry at(int position){return null;}
+        int position(String id)throws IOException; boolean ordered();
         void playbackUi(boolean running,int progress);
+        default void navigationChanged() {}
         Catalog.AlbumTarget adjacentAlbum(int direction);
         void openAlbum(Catalog.AlbumTarget album);
     }
@@ -32,19 +37,24 @@ final class ReaderPlayback {
     private final Handler main=new Handler(Looper.getMainLooper());
     private final RandomReading deck;
     private long deadline,interval;
+    private long orderRevision=ORDER_REVISIONS.incrementAndGet();
     private int token;
-    private int prependAt=-1;
+    private boolean randomMode;
+    private RandomReading.Visit replay;
+    private int replayDirection;
+    private int queuedReplayStep;
     private boolean playing,foreground,focus,stopped;
     private boolean awaitingSelection=true,lookupPending;
     private AlertDialog question;
     ReaderPlayback(Activity a,String key,Catalog catalog,ReaderOptions options,Host host,Executor io,RandomReading deck) {
         activity=a;this.key=key;this.catalog=catalog;this.options=options;this.host=host;this.io=io;this.deck=deck;
+        randomMode=options.random();
     }
     boolean playing(){return playing;}
     boolean canStep(int direction){
         int count=host.count();
         if(count==0)return false;
-        if(options.random())return count>1;
+        if(options.random())return direction<0?deck.relative(previousOffset(host.selected()))!=null:count>1;
         int target=host.index()+direction;
         if(target>=0 && target<count)return true;
         return switch(options.boundary()){
@@ -57,20 +67,42 @@ final class ReaderPlayback {
     void focus(boolean value){focus=value;if(!value)cancelLookup();schedule();}
     void selectionStarted(){
         cancelLookup();
-        prependAt=-1;
         awaitingSelection=true;
         schedule();
     }
+    void updateMode(){
+        if(randomMode==options.random())return;
+        randomMode=options.random();
+        cancelLookup();
+        replay=null;
+        queuedReplayStep=0;
+        deck.clear();
+    }
+    void orderChanged(){
+        orderRevision=ORDER_REVISIONS.incrementAndGet();
+        cancelLookup();
+        deck.resetOrder();
+    }
     void selected(Entry entry,boolean changedPhoto){
-        if(options.random()){
-            if(prependAt==host.index())deck.prepend(entry.id);
-            else deck.visit(entry.id);
-        }
-        prependAt=-1;
+        boolean replayed=randomMode && deck.replay(replay,replayDirection,entry.id,host.index(),orderRevision);
+        if(randomMode && replay==null)
+            deck.visit(entry.id,host.index(),orderRevision);
+        replay=null;
+        int direction=queuedReplayStep;
+        queuedReplayStep=0;
         boolean restart=awaitingSelection || changedPhoto;
         awaitingSelection=false;
         if(restart)schedule();
+        if(replayed && direction!=0){
+            int request=token;
+            main.post(()->{
+                Entry current=host.selected();
+                if(request==token && foreground && focus && host.viewing()
+                        && current!=null && entry.id.equals(current.id))step(direction,false);
+            });
+        }
     }
+    void photoFailed(){replay=null;queuedReplayStep=0;}
     void toggle(){if(playing)stop();else if(host.count()>0){playing=true;schedule();}}
     void stop(){playing=false;cancelLookup();main.removeCallbacks(tick);host.playbackUi(false,0);}
     void close(){stopped=true;stop();if(question!=null)question.dismiss();main.removeCallbacksAndMessages(null);}
@@ -94,49 +126,83 @@ final class ReaderPlayback {
         }
     };
     // A direct selection has no turn direction. A random destination can lie on either side.
-    void direct(int index){direct(index,0,false);}
-    private void direct(int index,int direction,boolean prepend){
+    void direct(int index){direct(index,0);}
+    private void direct(int index,int direction){jump(index,direction,null,0);}
+
+    private void jump(int index,int direction,RandomReading.Visit history,int offset){
         if(index<0 || index>=host.count() || !host.viewing())return;
         selectionStarted();
-        prependAt=prepend?index:-1;
+        queuedReplayStep=0;
+        replay=history;replayDirection=offset;
         host.jump(index,direction);
     }
+
+    private int previousOffset(Entry selected){
+        RandomReading.Visit last=deck.current();
+        // A page whose photo never arrived did not advance the history.
+        return selected!=null && last!=null && !selected.id.equals(last.id())?0:-1;
+    }
+
+    int nextToWarm(){
+        if(!randomMode || !foreground || !host.viewing() || awaitingSelection || playing && !options.flag("slideRandom",true))
+            return -1;
+        RandomReading.Visit ahead=deck.relative(1);
+        if(ahead!=null)return ahead.positionAt(orderRevision);
+        return deck.next(host.count(),host.index(),!playing || options.flag("slideLoop",false),false);
+    }
+
     void step(int direction,boolean automatic){
         if(!host.viewing() || host.count()==0)return;
+        updateMode();
+        if(replay!=null){
+            if(!automatic)queuedReplayStep=direction;
+            return;
+        }
         cancelLookup();
         int request=token,index=host.index(),count=host.count();
         Entry selected=host.selected();
         boolean random=options.random() && (!automatic || options.flag("slideRandom",true));
         if(random){
             if(selected==null){schedule();return;}
-            if(!deck.startsAt(selected.id))deck.reset(count,index,selected.id);
-            boolean historical=!automatic && options.text("randomBack","draw").equals("history");
-            String history=historical?deck.peekHistory(direction):null;
+            int offset=direction<0?previousOffset(selected):direction;
+            RandomReading.Visit history=deck.relative(offset);
             if(history!=null){
+                int remembered=history.positionAt(orderRevision);
+                Entry cached=remembered>=0 && remembered<count?host.at(remembered):null;
+                if(cached!=null && history.id().equals(cached.id)){
+                    jump(remembered,direction,history,offset);
+                    return;
+                }
                 waitForLookup();
                 io.execute(()->{
                     int value;
-                    try{value=host.position(history);}catch(RuntimeException e){value=-1;}
+                    try{value=host.position(history.id());}catch(IOException | RuntimeException unavailable){value=-2;}
                     int found=value;
                     main.post(()->{
                         if(!finishLookup(request,index,selected.id))return;
                         if(found>=0 && found<host.count()){
-                            deck.history(direction);direct(found,direction,false);
-                        }
-                        else {
-                            deck.reset(host.count(),index,selected.id);
-                            if(direction>0)step(direction,automatic);
-                            else {hint(text(R.string.pb_reader_photo_removed_from_album));schedule();}
+                            jump(found,direction,history,offset);
+                        }else if(found!=-1){
+                            // A temporarily unavailable source is not evidence that the photo was removed.
+                            hint(text(R.string.pb_reader_photo_removed_from_album));
+                            if(automatic)stop();else schedule();
+                        }else if(deck.discard(history,offset)){
+                            host.navigationChanged();
+                            if(direction>0 || deck.relative(previousOffset(selected))!=null){
+                                step(direction,automatic);
+                                return;
+                            }
+                            hint(text(R.string.pb_reader_photo_removed_from_album));
+                            schedule();
                         }
                     });
                 });return;
             }
-            // Random manual navigation has no spatial first/last position. Both directions
-            // can start another shuffle once the current no-repeat deck is exhausted.
+            if(direction<0){schedule();return;}
             boolean loop=!automatic || options.flag("slideLoop",false);
-            int next=deck.draw(count,index,loop);
+            int next=deck.next(count,index,loop,true);
             if(next>=0){
-                direct(next,direction,historical && direction<0);return;
+                direct(next,direction);return;
             }
             if(automatic){stop();return;}
             hint(text(R.string.pb_reader_no_other_photos));
@@ -165,7 +231,7 @@ final class ReaderPlayback {
                 Catalog.AlbumTarget album=neighboring;
                 main.post(()->{
                     if(!finishLookup(request,index,selected.id))return;
-                    if(folderTarget>=0 && folderTarget<host.count())direct(folderTarget,direction,false);
+                    if(folderTarget>=0 && folderTarget<host.count())direct(folderTarget,direction);
                     else if(album!=null){stop();host.openAlbum(album);}
                     else {
                         boolean albumSource=key.startsWith("media.");
@@ -178,7 +244,7 @@ final class ReaderPlayback {
                 });
             });return;
         }
-        if(target>=0 && target<count) {direct(target,direction,false);return;}
+        if(target>=0 && target<count) {direct(target,direction);return;}
         int wrap=direction>0?0:count-1;
         if(automatic){
             if(options.flag("slideLoop",false) && count>1)direct(wrap);else stop();

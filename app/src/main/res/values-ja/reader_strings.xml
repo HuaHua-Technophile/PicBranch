@@ -12,7 +12,7 @@
     <string name="pb_reader_video_failed">"動画を再生できません。ファイル形式、権限、接続を確認してください。"</string>
     <string name="pb_reader_video_last_time">"前回 %1$s"</string>
     <string name="pb_reader_video_time_pair">"%1$s / %2$s"</string>
-    <string name="pb_reader_keep_history_hint">"前に見た写真に戻れます。表示履歴の先頭では、別の写真をランダムに選びます。"</string>
+    <string name="pb_reader_keep_history_hint">"シャッフル順は一巡ごとに先に決めます。前へ戻ると直前に見た写真を表示し、履歴の先頭で止まります。次へ進むと見た順にたどり、履歴の末尾から今回のシャッフル順で続けます。"</string>
     <string name="pb_reader_apply_interval">"間隔を適用"</string>
     <string name="pb_reader_interval_error">"1～300秒の間隔を入力してください。"</string>
     <string name="pb_reader_apply_separator">"区切り文字を適用"</string>

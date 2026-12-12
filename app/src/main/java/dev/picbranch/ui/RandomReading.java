@@ -1,80 +1,149 @@
 package dev.picbranch.ui;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Random;
 
-/** A lazy Fisher-Yates deck with stable-ID back and forward history. */
+/** A fixed permutation for each round and a separate trail of images that actually appeared. */
 final class RandomReading {
+    record Visit(String id,int position,long revision){
+        int positionAt(long orderRevision){return revision==orderRevision?position:-1;}
+    }
+
     private final Random random;
-    private final HashMap<Integer,Integer> swaps=new HashMap<>();
-    private final ArrayList<String> history=new ArrayList<>();
-    private int remaining, size, cursor=-1;
-    RandomReading() { this(new Random()); }
-    RandomReading(Random random) { this.random=random; }
-    void reset(int count,int current,String id) {
-        size=count; remaining=count; swaps.clear(); history.clear(); cursor=-1;
-        if(id!=null) visit(id);
-        exclude(current);
+    private final ArrayList<Visit> history=new ArrayList<>();
+    private Round round,following;
+    private int cursor=-1;
+
+    RandomReading(){this(new Random());}
+    RandomReading(Random random){this.random=random;}
+
+    void clear(){
+        history.clear();
+        cursor=-1;
+        resetOrder();
     }
-    private void exclude(int current) {
-        if(current<0 || current>=remaining)return;
-        if(current!=remaining-1)swaps.put(current,remaining-1);
-        remaining--;
-    }
-    int draw(int count,int current,boolean loop) {
-        if(size!=count || remaining==0 && loop) {
-            size=count; remaining=count; swaps.clear(); exclude(current);
+
+    void resetOrder(){round=null;following=null;}
+
+    int next(int count,int current,boolean loop,boolean consume){
+        if(count<2)return -1;
+        if(round==null || round.count!=count){
+            round=new Round(count,current,random.nextLong());
+            following=null;
         }
-        while(remaining>0) {
-            int i=random.nextInt(remaining);
-            int v=swaps.getOrDefault(i,i), last=--remaining;
-            int tail=swaps.getOrDefault(last,last);
-            swaps.remove(last);
-            if(i!=last)swaps.put(i,tail);
-            if(v!=current)return v;
+        int position=round.peek(current);
+        if(position>=0){
+            if(consume)round.advance();
+            return position;
         }
-        return -1;
+        if(!loop)return -1;
+        if(following==null || following.origin!=current)following=new Round(count,current,random.nextLong());
+        int upcoming=following.peek(current);
+        if(consume){
+            round=following;
+            following=null;
+            round.advance();
+        }
+        return upcoming;
     }
-    String peekHistory(int direction) {
-        int next=cursor+direction;
-        if(next<0 || next>=history.size())return null;
-        return history.get(next);
+
+    Visit current(){return cursor<0?null:history.get(cursor);}
+    Visit relative(int direction){
+        int index=cursor+direction;
+        return index>=0 && index<history.size()?history.get(index):null;
     }
-    String history(int direction) {
-        String id=peekHistory(direction);if(id!=null)cursor+=direction;return id;
+
+    boolean replay(Visit target,int direction,String id,int position,long revision){
+        if(target==null || relative(direction)!=target || !target.id().equals(id))return false;
+        cursor+=direction;
+        history.set(cursor,new Visit(id,position,revision));
+        return true;
     }
-    void prepend(String id) {
-        if(id==null || startsAt(id))return;
-        if(cursor>0) {visit(id);return;}
-        history.add(0,id);cursor=0;
-        if(history.size()>256)history.remove(history.size()-1);
+
+    boolean discard(Visit target,int direction){
+        if(relative(direction)!=target)return false;
+        history.remove(cursor+direction);
+        if(direction<=0)cursor--;
+        return true;
     }
-    void visit(String id) {
-        if(id==null || cursor>=0 && history.get(cursor).equals(id))return;
-        while(history.size()>cursor+1)history.remove(history.size()-1);
-        if(history.size()>=256){history.remove(0);cursor--;}
-        history.add(id);cursor++;
+
+    void visit(String id,int position,long revision){
+        Visit current=current();
+        if(current!=null && current.id().equals(id)){
+            if(current.position()!=position || current.revision()!=revision)
+                history.set(cursor,new Visit(id,position,revision));
+            return;
+        }
+        history.subList(cursor+1,history.size()).clear();
+        if(history.size()>=256)history.remove(0);
+        history.add(new Visit(id,position,revision));
+        cursor=history.size()-1;
     }
-    boolean startsAt(String id) { return cursor>=0 && history.get(cursor).equals(id); }
+
     static final class History {
         final ArrayList<String> ids;
         final int cursor;
         History(ArrayList<String> ids,int cursor){this.ids=ids;this.cursor=cursor;}
     }
+
     History snapshot() {
         ArrayList<String> ids=new ArrayList<>();
         int start=Math.max(0,cursor-31), chars=0, saved=-1;
         for(int i=start;i<history.size() && ids.size()<48;i++){
-            String id=history.get(i);
+            String id=history.get(i).id();
             if(id.length()>1024 || chars+id.length()>12000)break;
             if(i==cursor)saved=ids.size();
             ids.add(id);chars+=id.length();
         }
         return new History(ids,saved);
     }
+
     void restore(ArrayList<String> ids,int index) {
         if(ids==null || index<0 || index>=ids.size() || ids.size()>48)return;
-        history.clear();history.addAll(ids);cursor=index;
+        clear();
+        for(String id:ids)history.add(new Visit(id,-1,-1));
+        cursor=index;
+    }
+
+    private static final class Round {
+        private final int count,origin,mask,shift,multiplier,bias;
+        private int rank;
+        private int reserved=-1;
+
+        Round(int count,int origin,long seed){
+            this.count=count;
+            this.origin=origin;
+            int bits=32-Integer.numberOfLeadingZeros(count-1);
+            mask=-1>>>(32-bits);
+            shift=Math.max(1,bits/2);
+            multiplier=(int)(seed>>>32)|1;
+            bias=(int)seed;
+        }
+
+        int peek(int current){
+            if(reserved>=0 && reserved==current)advance();
+            while(reserved<0 && rank<count){
+                int position=permuted(rank);
+                if(position==origin || position==current)rank++;
+                else reserved=position;
+            }
+            return reserved;
+        }
+
+        void advance(){rank++;reserved=-1;}
+
+        private int permuted(int position){
+            // Odd multiplication, addition and xor-shift are bijections on the masked bits.
+            // Walking the same permutation past out-of-range slots keeps a bijection on [0,count).
+            int value=position;
+            do {
+                value=(value*multiplier+bias)&mask;
+                value^=value>>>shift;
+                value=(value*0x9E3779B1+(bias>>>shift))&mask;
+                value^=value>>>Math.max(1,shift-1);
+                value=(value*0x85EBCA77+(multiplier>>>shift))&mask;
+            } while(value>=count);
+            return value;
+        }
     }
 }

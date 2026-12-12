@@ -255,25 +255,42 @@ final class PhotoRequests {
                      com.bumptech.glide.request.RequestListener<android.graphics.drawable.Drawable> listener) {
         int[] size = displaySize(width, height, Runtime.getRuntime().maxMemory());
         dev.picbranch.render.RenderOptions config=new dev.picbranch.render.RenderOptions(target.getContext());
-        boolean nativeMode=!config.exif() || config.hdr() && android.os.Build.VERSION.SDK_INT>=34 || config.wide() || config.legacyPixels();
-        int nativeFlags=NativePictureDecoder.NATIVE|(config.exif()?NativePictureDecoder.EXIF:0)
-                |(config.hdr()?NativePictureDecoder.HDR:0)|(config.wide()?NativePictureDecoder.WIDE:0)
-                |(config.legacyPixels()?NativePictureDecoder.SOFTWARE_SAMPLES:0);
-        RequestBuilder<android.graphics.drawable.Drawable> fresh = manager.load(photo).override(size[0], size[1]).optionalCenterInside()
-            .diskCacheStrategy(ENCODABLE_RESOURCE).dontAnimate()
-            .listener(listener);
-        if(nativeMode)fresh=fresh.dontTransform().set(NativePictureDecoder.MODE,nativeFlags).diskCacheStrategy(DiskCacheStrategy.DATA);
-        if(config.legacyPixels())fresh=fresh.disallowHardwareConfig();
+        RequestBuilder<android.graphics.drawable.Drawable> fresh=fullRequest(manager,photo,size,config).listener(listener);
+        boolean nativeMode=nativeMode(config);
         RequestBuilder<android.graphics.drawable.Drawable> warm = thumbnail(manager, photo).onlyRetrieveFromCache(true);
         if (photo.modified <= 0) {
             String identity = PreviewVersions.identity(photo,size[0],size[1],false)+(nativeMode?config.decodeKey():"");
             RequestBuilder<android.graphics.drawable.Drawable> historic=cached(manager,photo,identity,size[0],size[1],ThumbnailForm.FIT);
-            if(nativeMode)historic=historic.dontTransform().set(NativePictureDecoder.MODE,nativeFlags).diskCacheStrategy(DiskCacheStrategy.DATA);
+            if(nativeMode)historic=historic.dontTransform().set(NativePictureDecoder.MODE,nativeFlags(config)).diskCacheStrategy(DiskCacheStrategy.DATA);
             if(config.legacyPixels())historic=historic.disallowHardwareConfig();
             warm=historic.thumbnail(warm);
             fresh=fresh.addListener(recordSuccess(identity,photo.generation));
         }
         fresh.thumbnail(warm).into(target);
+    }
+
+    static Target<android.graphics.drawable.Drawable> preloadFull(RequestManager manager,Photo photo,Context context,int[] size){
+        return fullRequest(manager,photo,size,new dev.picbranch.render.RenderOptions(context))
+                .priority(Priority.LOW).preload();
+    }
+
+    private static boolean nativeMode(dev.picbranch.render.RenderOptions config){
+        return !config.exif() || config.hdr() && android.os.Build.VERSION.SDK_INT>=34 || config.wide() || config.legacyPixels();
+    }
+
+    private static int nativeFlags(dev.picbranch.render.RenderOptions config){
+        return NativePictureDecoder.NATIVE|(config.exif()?NativePictureDecoder.EXIF:0)
+                |(config.hdr()?NativePictureDecoder.HDR:0)|(config.wide()?NativePictureDecoder.WIDE:0)
+                |(config.legacyPixels()?NativePictureDecoder.SOFTWARE_SAMPLES:0);
+    }
+
+    private static RequestBuilder<android.graphics.drawable.Drawable> fullRequest(RequestManager manager,Photo photo,int[] size,
+            dev.picbranch.render.RenderOptions config){
+        RequestBuilder<android.graphics.drawable.Drawable> fresh = manager.load(photo).override(size[0], size[1]).optionalCenterInside()
+            .diskCacheStrategy(ENCODABLE_RESOURCE).dontAnimate();
+        if(nativeMode(config))fresh=fresh.dontTransform().set(NativePictureDecoder.MODE,nativeFlags(config)).diskCacheStrategy(DiskCacheStrategy.DATA);
+        if(config.legacyPixels())fresh=fresh.disallowHardwareConfig();
+        return fresh;
     }
 
     static int[] displaySize(int width, int height, long heapBytes) {

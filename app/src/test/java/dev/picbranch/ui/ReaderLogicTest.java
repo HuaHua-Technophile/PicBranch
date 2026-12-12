@@ -40,34 +40,70 @@ public final class ReaderLogicTest {
         assertEquals("树/父/图$${page}.png / 图$${page}.png / 父 / — — — \\ [3/701]",value);
         assertEquals("${unsupported}",ReaderCaption.example("${unsupported}",">","FolderName","FileName.jpg"));
     }
-    @Test public void randomDeckCoversEveryItemBeforeRepeatAndPreservesActualHistory(){
-        RandomReading d=new RandomReading(new Random(31));
-        d.reset(907,311,"initial");
-        Set<Integer> seen=new HashSet<>();seen.add(311);
-        int current=311,penultimate=current;
-        for(int i=1;i<907;i++){
-            int n=d.draw(907,current,false);assertTrue(n>=0 && n<907);
-            assertTrue("repeated "+n,seen.add(n));d.visit("id"+n);
-            penultimate=current;current=n;
+    @Test public void randomRoundReservesTheSameNextImageAndCoversTheAlbumWithoutRepeats(){
+        for(int count:new int[]{2,3,31,64,65,907,8191,8192,8193}){
+            RandomReading deck=new RandomReading(new Random(31));
+            Set<Integer> seen=new HashSet<>();
+            int current=count/3;
+            seen.add(current);
+            for(int i=1;i<count;i++){
+                int warm=deck.next(count,current,false,false);
+                assertEquals(warm,deck.next(count,current,false,false));
+                int next=deck.next(count,current,false,true);
+                assertEquals(warm,next);
+                assertTrue(next>=0 && next<count && seen.add(next));
+                current=next;
+            }
+            assertEquals(-1,deck.next(count,current,false,false));
+            int following=deck.next(count,current,true,false);
+            assertNotEquals(current,following);
+            assertEquals(-1,deck.next(count,current,false,true));
+            assertEquals(following,deck.next(count,current,true,true));
         }
-        assertEquals(-1,d.draw(907,current,false));
-        assertEquals("id"+penultimate,d.history(-1));assertEquals("id"+current,d.history(1));
-        assertNotEquals(current,d.draw(907,current,true));
-        d.reset(1,0,"only");assertEquals(-1,d.draw(1,0,true));
     }
-    @Test public void manualJumpBranchesFromHistory(){
-        RandomReading d=new RandomReading(new Random(6));
-        d.visit("a");d.visit("b");d.visit("c");
-        assertEquals("b",d.history(-1));d.visit("d");
-        assertNull(d.history(1));assertEquals("b",d.history(-1));assertEquals("a",d.history(-1));
+
+    @Test public void historyReturnsOnlyActuallyDisplayedImagesAndKeepsForwardReplay(){
+        RandomReading deck=new RandomReading(new Random(6));
+        deck.visit("a",1,1);
+        assertNull(deck.relative(-1));
+        deck.visit("b",4,1);
+        deck.visit("c",0,1);
+        RandomReading.Visit prior=deck.relative(-1);
+        assertEquals(4,prior.positionAt(1));
+        assertEquals(-1,prior.positionAt(2));
+        assertFalse(deck.replay(prior,-1,"wrong",4,2));
+        assertTrue(deck.replay(prior,-1,"b",8,2));
+        assertEquals("c",deck.relative(1).id());
+        assertEquals(8,deck.current().positionAt(2));
+        deck.visit("d",3,2);
+        assertNull(deck.relative(1));
+        assertEquals("b",deck.relative(-1).id());
     }
-    @Test public void goingBackFromTheStartExtendsHistoryAndCanBeRetraced(){
-        RandomReading d=new RandomReading(new Random(5));
-        d.reset(10,9,"first");
-        assertNull(d.peekHistory(-1));
-        int previous=d.draw(10,9,true);assertNotEquals(9,previous);
-        d.prepend("extra"+previous);
-        assertEquals("first",d.peekHistory(1));assertEquals("first",d.history(1));
-        assertEquals("extra"+previous,d.history(-1));
+
+    @Test public void restoredHistoryKeepsIdsAndDropsUnreliablePositions(){
+        RandomReading original=new RandomReading();
+        original.visit("a",0,4);
+        original.visit("b",8,4);
+        original.replay(original.relative(-1),-1,"a",0,4);
+        RandomReading.History state=original.snapshot();
+        RandomReading restored=new RandomReading();
+        restored.restore(state.ids,state.cursor);
+        assertEquals("a",restored.current().id());
+        assertEquals(-1,restored.current().positionAt(4));
+        assertNull(restored.relative(-1));
+        assertEquals("b",restored.relative(1).id());
+        assertTrue(restored.discard(restored.relative(1),1));
+        assertNull(restored.relative(1));
+        assertEquals("a",restored.current().id());
+    }
+
+    @Test public void returningFromAnImageThatNeverAppearedKeepsTheLastVisit(){
+        RandomReading deck=new RandomReading();
+        deck.visit("a",0,0);
+        deck.visit("b",10,0);
+        assertTrue(deck.replay(deck.current(),0,"b",10,0));
+        assertEquals("b",deck.current().id());
+        assertEquals("a",deck.relative(-1).id());
+        assertNull(deck.relative(1));
     }
 }

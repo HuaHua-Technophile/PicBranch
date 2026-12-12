@@ -113,6 +113,17 @@ public class SettingsSearchCatalogTest {
         assertEquals("解码与采样",only("基础滤镜").group());
     }
 
+    @Test public void retiredShuffleBackOptionsResolveToTheShuffleSwitch(){
+        Entry shuffle=only("随机顺序翻页");
+        assertEquals(Panel.READER,shuffle.panel());
+        for(String previous:List.of("随机后退","也随机抽取","回看随机历史"))
+            assertSame(shuffle,only(previous));
+        selectLanguage("en","en");
+        Entry english=only("Pick another image at random");
+        assertEquals(shuffle.key(),english.key());
+        assertEquals("Shuffle pages",english.anchor());
+    }
+
     @Test public void sameTitleResultsKeepTheirScopeAndCanonicalIds(){
         assertEquals(List.of("HOME/自定义颜色","RENDER/自定义颜色"),
                 results("自定义颜色").stream().filter(e->e.title().equals("自定义颜色")).map(SettingsSearchCatalogTest::displayPath).toList());

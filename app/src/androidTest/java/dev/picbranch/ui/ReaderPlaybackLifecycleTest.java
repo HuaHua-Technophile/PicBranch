@@ -61,6 +61,7 @@ public final class ReaderPlaybackLifecycleTest {
                     reader.selected(host.selected(),true);
                     reader.direct(1);
                     reader.selected(host.selected(),true);
+                    reader.orderChanged();
                     reader.step(-1,false);
                     assertEquals("历史读取尚未返回",1,pending.size());
                     reader.direct(2);
@@ -79,42 +80,41 @@ public final class ReaderPlaybackLifecycleTest {
     }
 
     @Test public void slideshowWaitsForTheChosenPhotoAndRestartsTheFullInterval()throws Exception{
-        DeviceUi.foreground();
+        var instrument=InstrumentationRegistry.getInstrumentation();
         PlaybackHost host=new PlaybackHost();
         ReaderPlayback[] playback={null};
-        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
-            try{
-                screen.onActivity(a->{
-                    ReaderOptions options=new ReaderOptions(a);
-                    options.put("seconds",1);
-                    options.put("slideProgress",true);
-                    ReaderPlayback reader=new ReaderPlayback(a,"fixture",null,options,host,Runnable::run,new RandomReading());
-                    playback[0]=reader;
-                    reader.foreground(true);
-                    reader.focus(true);
-                    reader.selected(host.selected(),true);
-                    reader.toggle();
-                    reader.selectionStarted();
-                });
-                SystemClock.sleep(1100);
-                screen.onActivity(a->{
-                    assertEquals("手动选择期间不得自动换页",0,host.jumps);
-                    playback[0].direct(1);
-                });
-                SystemClock.sleep(1100);
-                long[] settled={0};
-                screen.onActivity(a->{
-                    assertEquals("等待新图绘制期间不得换页",1,host.jumps);
-                    settled[0]=SystemClock.uptimeMillis();
-                    playback[0].selected(host.selected(),true);
-                });
-                assertTrue("新图达到间隔后继续播放",host.secondJump.await(2400,TimeUnit.MILLISECONDS));
-                screen.onActivity(a->{
-                    assertEquals(2,host.index());
-                    assertTrue("显示后应停留完整一秒",host.lastJump-settled[0]>=1000);
-                });
-            }finally{if(playback[0]!=null)screen.onActivity(a->playback[0].close());}
-        }
+        try{
+            instrument.runOnMainSync(()->{
+                ReaderOptions options=new ReaderOptions(instrument.getTargetContext());
+                options.put("seconds",1);
+                options.put("slideProgress",true);
+                // This clock test supplies the UI lifecycle directly and never opens a window.
+                ReaderPlayback reader=new ReaderPlayback(null,"fixture",null,options,host,Runnable::run,new RandomReading());
+                playback[0]=reader;
+                reader.foreground(true);
+                reader.focus(true);
+                reader.selected(host.selected(),true);
+                reader.toggle();
+                reader.selectionStarted();
+            });
+            SystemClock.sleep(1100);
+            instrument.runOnMainSync(()->{
+                assertEquals("手动选择期间不得自动换页",0,host.jumps);
+                playback[0].direct(1);
+            });
+            SystemClock.sleep(1100);
+            long[] settled={0};
+            instrument.runOnMainSync(()->{
+                assertEquals("等待新图绘制期间不得换页",1,host.jumps);
+                settled[0]=SystemClock.uptimeMillis();
+                playback[0].selected(host.selected(),true);
+            });
+            assertTrue("新图达到间隔后继续播放",host.secondJump.await(2400,TimeUnit.MILLISECONDS));
+            instrument.runOnMainSync(()->{
+                assertEquals(2,host.index());
+                assertTrue("显示后应停留完整一秒",host.lastJump-settled[0]>=1000);
+            });
+        }finally{if(playback[0]!=null)instrument.runOnMainSync(()->playback[0].close());}
     }
 
     @Test @SdkSuppress(minSdkVersion=34)

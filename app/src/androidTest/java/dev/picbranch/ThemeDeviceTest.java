@@ -239,9 +239,15 @@ public final class ThemeDeviceTest {
                 await(screen,"分页转场同排",5000,a->chooseOnSameRow(panel[0],"分页转场",2,
                         "无效果","翻转","淡出","滑动"));
                 assertEquals("fade",reader.transition());
-                await(screen,"随机后退同排",5000,a->chooseOnSameRow(panel[0],"随机后退",1,
-                        "也随机抽取","回看随机历史"));
-                assertEquals("history",reader.text("randomBack","draw"));
+                screen.onActivity(a->{
+                    View root=panel[0].getWindow().getDecorView();
+                    Switch shuffle=(Switch)text(root,AppLanguage.text(R.string.pb_settings_shuffle_pages));
+                    shuffle.setChecked(true);
+                    View history=root.findViewById(R.id.pb_visual_random_back);
+                    text(history,AppLanguage.text(R.string.pb_reader_keep_history_hint));
+                    assertNull(find(history,View::isClickable));
+                });
+                assertTrue(reader.random());
                 screen.onActivity(a->assertTrue(action(panel[0].getWindow().getDecorView(),"单击分区").performClick()));
                 await(screen,"分区弹窗显示实际触控区域并可选择",5000,a->chooseIllustratedTap(reader));
                 await(screen,"阅读编辑控件完成布局",5000,a->{
