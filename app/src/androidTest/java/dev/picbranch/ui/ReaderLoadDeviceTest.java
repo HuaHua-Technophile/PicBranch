@@ -66,7 +66,7 @@ public final class ReaderLoadDeviceTest {
                 screen.onActivity(a->{
                     View loading=control(a,AppLanguage.text(R.string.pb_reader_photo_loading));
                     assertEquals(loading.getResources().getDisplayMetrics().density,loading.getElevation(),.01f);
-                    assertTrue(control(a,AppLanguage.text(R.string.pb_reader_show_tools)).performClick());
+                    assertTrue(GalleryDeviceTest.readerImage(a).performClick());
                 });
                 unblock.countDown();
                 GalleryDeviceTest.waitFor(screen,a->control(a,AppLanguage.text(R.string.pb_reader_retry_photo))!=null
@@ -130,7 +130,7 @@ public final class ReaderLoadDeviceTest {
             seed(index,2,first.length);
             try(ActivityScenario<GalleryActivity> screen=ActivityScenario.launch(intent())){
                 GalleryDeviceTest.waitFor(screen,a->loaded(a,"样片 1.png") && a.hasWindowFocus());
-                screen.onActivity(a->assertTrue(control(a,AppLanguage.text(R.string.pb_reader_show_tools)).performClick()));
+                screen.onActivity(a->assertTrue(GalleryDeviceTest.readerImage(a).performClick()));
                 GalleryDeviceTest.waitFor(screen,a->{
                     View next=control(a,AppLanguage.text(R.string.pb_settings_next_image));
                     return next!=null && next.isEnabled();
@@ -163,8 +163,8 @@ public final class ReaderLoadDeviceTest {
         try(Index index=new Index(context)){
             seed(index,2,data.length);
             try(ActivityScenario<GalleryActivity> screen=ActivityScenario.launch(intent())){
-                GalleryDeviceTest.waitFor(screen,a->loaded(a,"样片 1.png") && control(a,AppLanguage.text(R.string.pb_reader_show_tools))!=null);
-                screen.onActivity(a->assertTrue(control(a,AppLanguage.text(R.string.pb_reader_show_tools)).performClick()));
+                GalleryDeviceTest.waitFor(screen,a->loaded(a,"样片 1.png") && GalleryDeviceTest.readerImage(a)!=null);
+                screen.onActivity(a->assertTrue(GalleryDeviceTest.readerImage(a).performClick()));
                 GalleryDeviceTest.waitFor(screen,a->control(a,AppLanguage.text(R.string.pb_reader_display_and_rotate))!=null);
                 screen.onActivity(a->assertTrue(control(a,AppLanguage.text(R.string.pb_reader_display_and_rotate)).performClick()));
                 GalleryDeviceTest.waitFor(screen,a->dialogText(AppLanguage.text(R.string.pb_reader_delete_photo))!=null);

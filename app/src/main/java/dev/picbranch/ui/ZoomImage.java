@@ -34,7 +34,7 @@ final class ZoomImage extends ImageView {
     private Taps gesturesForReader;
     private java.util.function.IntConsumer pageSwipe;
     private float downX,downY;
-    private boolean multi, consumedPan, pendingAnchor;
+    private boolean multi, consumedPan, pendingAnchor, longPressed;
     private final PictureSurface surface;
     private RenderOptions options;
     private android.graphics.ColorFilter baseFilter, effectiveFilter;
@@ -59,6 +59,12 @@ final class ZoomImage extends ImageView {
                 if(gesturesForReader!=null)gesturesForReader.tap(e.getX()/Math.max(1,getWidth()),e.getY()/Math.max(1,getHeight()),false);
                 else if (tap != null) tap.accept(e.getX()/Math.max(1f,getWidth()));
                 return reportTouchClick();
+            }
+            @Override public void onLongPress(MotionEvent e) {
+                if(tracking && !multi && !pinching && isLongClickable() && performLongClick()){
+                    longPressed=true;
+                    getParent().requestDisallowInterceptTouchEvent(true);
+                }
             }
             @Override public boolean onScroll(MotionEvent a, MotionEvent b, float dx, float dy) {
                 if (pinching || b.getPointerCount() > 1) return true;
@@ -98,7 +104,7 @@ final class ZoomImage extends ImageView {
             tracking=true;
             if(touchStarted!=null)touchStarted.run();
             pinching = false;
-            multi=false;consumedPan=false;downX=event.getX();downY=event.getY();
+            multi=false;consumedPan=false;longPressed=false;downX=event.getX();downY=event.getY();
             // Give the pager the first horizontal movement at fit-to-screen scale.
             // Handing it over after GestureDetector consumes the drag can lose a short swipe.
             getParent().requestDisallowInterceptTouchEvent(zoom > 1.001f || drawnWidth()>getWidth()+1);
@@ -110,7 +116,7 @@ final class ZoomImage extends ImageView {
         gestures.onTouchEvent(event);
         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
             tracking=false;
-            if(action==MotionEvent.ACTION_UP && pageSwipe!=null && !multi && !pinching && !consumedPan){
+            if(action==MotionEvent.ACTION_UP && pageSwipe!=null && !multi && !pinching && !consumedPan && !longPressed){
                 float dx=event.getX()-downX,dy=event.getY()-downY;
                 if(Math.abs(dx)>Math.max(36*getResources().getDisplayMetrics().density,getWidth()*.10f)
                         && Math.abs(dx)>Math.abs(dy)*1.35f)pageSwipe.accept(dx<0?1:-1);
