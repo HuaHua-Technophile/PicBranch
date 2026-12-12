@@ -84,6 +84,7 @@
   "reader_intro": "1枚ずつめくることも、横または縦に連続表示することもできます。閲覧とナビゲーションの設定でビューアーを調整できます。",
   "reader_tools_shot": "ツールバーを表示したビューアー",
   "reader_settings_shot": "画面を点灯したままにする設定",
+  "reader_shuffle_shot": "ランダム切替の効果（テスト用アルバム）",
   "empty_album_shot": "空のフォルダーの実機画像",
   "video_shadow_shot": "動画再生の実機画像",
   "reader_layout_title": "レイアウトとズーム",

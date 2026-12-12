@@ -84,6 +84,7 @@
   "reader_intro": "画册可以单张翻页，也可以沿横向或纵向连续浏览。查看器选项可从阅读与导航打开。",
   "reader_tools_shot": "展开看图工具栏实拍",
   "reader_settings_shot": "看图亮屏设置实拍",
+  "reader_shuffle_shot": "随机切换动效（隔离样片）",
   "empty_album_shot": "空目录提示实拍",
   "video_shadow_shot": "视频播放实拍",
   "reader_layout_title": "独立布局",
