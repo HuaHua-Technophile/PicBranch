@@ -23,6 +23,7 @@ final class ReaderPlayback {
         int index(); int count(); Entry selected(); boolean viewing(); void jump(int index,int direction);
         default Entry at(int position){return null;}
         int position(String id)throws IOException; boolean ordered();
+        default boolean queueOrder(){return false;}
         void playbackUi(boolean running,int progress);
         default void navigationChanged() {}
         Catalog.AlbumTarget adjacentAlbum(int direction);
@@ -48,12 +49,16 @@ final class ReaderPlayback {
     private AlertDialog question;
     ReaderPlayback(Activity a,String key,Catalog catalog,ReaderOptions options,Host host,Executor io,RandomReading deck) {
         activity=a;this.key=key;this.catalog=catalog;this.options=options;this.host=host;this.io=io;this.deck=deck;
-        randomMode=options.random();
+        randomMode=options.random() && !host.queueOrder();
     }
     boolean playing(){return playing;}
     boolean canStep(int direction){
         int count=host.count();
         if(count==0)return false;
+        if(host.queueOrder()){
+            int target=host.index()+direction;
+            return target>=0 && target<count;
+        }
         if(options.random())return direction<0?deck.relative(previousOffset(host.selected()))!=null:count>1;
         int target=host.index()+direction;
         if(target>=0 && target<count)return true;
@@ -71,8 +76,9 @@ final class ReaderPlayback {
         schedule();
     }
     void updateMode(){
-        if(randomMode==options.random())return;
-        randomMode=options.random();
+        boolean next=options.random() && !host.queueOrder();
+        if(randomMode==next)return;
+        randomMode=next;
         cancelLookup();
         replay=null;
         queuedReplayStep=0;
@@ -160,6 +166,12 @@ final class ReaderPlayback {
         }
         cancelLookup();
         int request=token,index=host.index(),count=host.count();
+        if(host.queueOrder()){
+            int next=index+direction;
+            if(next>=0 && next<count)direct(next,direction);
+            else if(automatic)stop();
+            return;
+        }
         Entry selected=host.selected();
         boolean random=options.random() && (!automatic || options.flag("slideRandom",true));
         if(random){

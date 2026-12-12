@@ -628,21 +628,112 @@ public final class Catalog {
         return renamed;
     }
 
+    void renameIndexedFiles(String key,List<Entry> files,List<String> names,
+                            java.util.function.BiConsumer<Entry,String> completed) throws IOException {
+        if(!canOfferMove(key) || files.size()!=names.size())
+            throw new LocalizedIOException(R.string.pb_source_no_rename);
+        try(Source source=sources.connect(key)){
+            Set<String> affected=new HashSet<>();
+            affected.add(key);
+            Map<String,Set<String>> reservedNames=new HashMap<>();
+            for(int i=0;i<files.size();i++){
+                Entry item=files.get(i);
+                if(item.directory || !(item.isImage()?index.contains(key,item.id,false):index.containsFile(key,item.id)))
+                    throw new LocalizedIOException(R.string.pb_source_item_gone);
+                sources.otherSafRoots(key,item.id,false).forEach(alias->affected.add(alias.key()));
+                String parent=item.parentId==null || item.parentId.isEmpty()?source.root():item.parentId;
+                Set<String> reserved=reservedNames.get(parent);
+                if(reserved==null){
+                    Set<String> existing=new HashSet<>();
+                    source.list(parent,child->existing.add(moveName(child.name)),()->{});
+                    reservedNames.put(parent,existing);
+                    reserved=existing;
+                }
+                if(!item.name.equals(names.get(i)) && !reserved.add(moveName(names.get(i))))
+                    throw new LocalizedIOException(R.string.pb_source_move_conflict,names.get(i));
+            }
+            affected.forEach(this::beginIndexedDelete);
+            try{
+                for(int i=0;i<files.size();i++){
+                    Entry item=files.get(i);
+                    String proposed=names.get(i);
+                    if(item.name.equals(proposed)){completed.accept(item,item.id);continue;}
+                    String renamed=source.renameSelected(item,proposed);
+                    List<Sources.SafRoot> aliases=sources.otherSafRoots(key,item.id,false);
+                    try{
+                        if(!item.id.equals(renamed))index.removeAfterDelete(key,item.id,false,aliases);
+                        updateMovedIdentity(key,item.id,renamed,item.parentId);
+                        for(var alias:aliases)updateMovedIdentity(alias.key(),item.id,renamed,item.parentId);
+                    }finally{
+                        completed.accept(item,renamed);
+                    }
+                }
+            }finally{
+                try{
+                    index.requireRefresh(affected);
+                    publishIndexedDeletion(affected,false);
+                }finally{affected.forEach(sourceKey->finishIndexedDelete(sourceKey,true));}
+            }
+        }
+    }
+
     boolean canOfferMove(String key){return sources.canOfferMove(key);}
+    boolean canOfferCopy(String key){return sources.canOfferCopy(key);}
 
     boolean atMoveDestination(String key,Entry file,String destination){
         return sources.atMoveDestination(key,file,destination);
     }
 
     List<Entry> listMoveFolders(String key,String parent) throws IOException {
-        if(!canOfferMove(key))throw new LocalizedIOException(R.string.pb_source_move_unavailable);
+        return listDestinationFolders(key,parent,false);
+    }
+
+    List<Entry> listCopyFolders(String key,String parent) throws IOException {
+        return listDestinationFolders(key,parent,true);
+    }
+
+    private List<Entry> listDestinationFolders(String key,String parent,boolean copying) throws IOException {
+        if(copying? !canOfferCopy(key): !canOfferMove(key))
+            throw new LocalizedIOException(copying?R.string.pb_source_copy_unavailable:R.string.pb_source_move_unavailable);
         try(Source source=sources.connect(key)){
             String folder=parent==null?source.root():parent;
-            source.checkMoveFolder(folder);
+            if(copying)source.checkCopyFolder(folder);
+            else source.checkMoveFolder(folder);
             List<Entry> folders=new ArrayList<>();
             source.list(folder,item->{if(item.directory)folders.add(item);},()->{});
             folders.sort(java.util.Comparator.comparing(item->item.name,String.CASE_INSENSITIVE_ORDER));
             return List.copyOf(folders);
+        }
+    }
+
+    void copyIndexedFiles(String key,List<Entry> files,String destination,
+                          java.util.function.BiConsumer<Entry,String> completed) throws IOException {
+        if(files.isEmpty())return;
+        if(!canOfferCopy(key))throw new LocalizedIOException(R.string.pb_source_copy_unavailable);
+        try(Source source=sources.connect(key)){
+            String target=destination==null?source.root():destination;
+            source.checkCopyFolder(target);
+            Set<String> destinationNames=new HashSet<>();
+            source.list(target,item->destinationNames.add(moveName(item.name)),()->{});
+            for(Entry file:files){
+                if(file.directory || !(file.isImage()?index.contains(key,file.id,false):index.containsFile(key,file.id)))
+                    throw new LocalizedIOException(R.string.pb_source_item_gone);
+                if(atMoveDestination(key,file,destination) || !destinationNames.add(moveName(file.name)))
+                    throw new LocalizedIOException(R.string.pb_source_move_conflict,file.name);
+            }
+            Set<String> affected=new HashSet<>();
+            affected.add(key);
+            for(Sources.SafRoot alias:sources.otherSafRoots(key,target,false))affected.add(alias.key());
+            affected.forEach(this::beginIndexedDelete);
+            try{
+                for(Entry file:files)completed.accept(file,source.copyFile(file,target));
+            }finally{
+                try{
+                    index.requireRefresh(affected);
+                    publishIndexedDeletion(affected,false);
+                }catch(RuntimeException unavailable){Log.w("PicBranch","Could not mark copied files for index refresh");}
+                finally{affected.forEach(sourceKey->finishIndexedDelete(sourceKey,true));}
+            }
         }
     }
 

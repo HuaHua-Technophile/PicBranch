@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_selection_rename_batch">Renomear em lote</string>
+    <string name="pb_selection_rename_prefix">Prefixo do novo nome</string>
+    <string name="pb_selection_rename_rule">Os números seguem a ordem de seleção. As extensões são mantidas.</string>
+    <string name="pb_selection_rename_preview">Primeiro: %1$s\nÚltimo: %2$s</string>
+    <string name="pb_selection_renaming">Renomeando os arquivos…</string>
+    <string name="pb_selection_renamed">Arquivos renomeados: %1$d</string>
+    <string name="pb_selection_rename_partial">Arquivos renomeados: %1$d de %2$d</string>
+    <string name="pb_selection_copy">Copiar</string>
+    <string name="pb_selection_copy_here">Copiar para cá</string>
+    <string name="pb_selection_copy_confirm">Copiar %1$d arquivos para %2$s?</string>
+    <string name="pb_selection_copying">Copiando os arquivos…</string>
+    <string name="pb_selection_copied">Arquivos copiados: %1$d</string>
+    <string name="pb_selection_copy_partial">Arquivos copiados: %1$d de %2$d</string>
+    <string name="pb_selection_no_media_destination">Não há um álbum de destino compatível neste volume.</string>
+    <string name="pb_selection_system_result_changed">O Android retornou outro nome ou pasta. Confira o arquivo no álbum do sistema.</string>
+    <string name="pb_selection_operation_cancelled">Operação cancelada</string>
+    <string name="pb_selection_add_queue">Adicionar à fila de reprodução</string>
+    <string name="pb_selection_open_queue">Fila de reprodução</string>
+    <string name="pb_selection_queue_photos">Reproduzir a fila de fotos</string>
+    <string name="pb_selection_queue_videos">Reproduzir a fila de vídeos</string>
+    <string name="pb_selection_queue_clear">Limpar fila</string>
+    <string name="pb_selection_queue_empty">A fila de reprodução está vazia.</string>
+    <string name="pb_selection_queue_photo_count">Fotos · %1$d</string>
+    <string name="pb_selection_queue_video_count">Vídeos · %1$d</string>
+    <string name="pb_selection_queue_next_video">Próximo vídeo</string>
+</resources>

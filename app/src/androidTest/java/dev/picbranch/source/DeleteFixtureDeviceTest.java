@@ -33,6 +33,7 @@ import dev.picbranch.App;
 import dev.picbranch.Catalog;
 import dev.picbranch.DeviceUi;
 import dev.picbranch.FixtureGrantTest;
+import dev.picbranch.core.Entry;
 import dev.picbranch.core.Source;
 import dev.picbranch.index.Index;
 import dev.picbranch.ui.GalleryActivity;
@@ -42,6 +43,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
@@ -244,6 +246,48 @@ public class DeleteFixtureDeviceTest {
             local.deleteFile(id);removed=true;
             assertThrows(IOException.class,()->local.open(id));
         }finally{if(!removed)DocumentsContract.deleteDocument(resolver,item);}
+    }
+
+    @Test public void grantedSafTreeCopiesNewMarkerAndRejectsAnExistingTarget() throws Exception {
+        Assume.assumeTrue("saf".equals(InstrumentationRegistry.getArguments().getString("copyFixture")));
+        Context context=ApplicationProvider.getApplicationContext();
+        ContentResolver resolver=context.getContentResolver();
+        Uri tree=DocumentsContract.buildTreeDocumentUri("com.android.externalstorage.documents",FixtureGrantTest.ID);
+        assertTrue("The isolated test folder needs a persisted write grant",resolver.getPersistedUriPermissions().stream()
+                .anyMatch(permission->tree.equals(permission.getUri())&&permission.isWritePermission()));
+        Uri root=DocumentsContract.buildDocumentUriUsingTree(tree,FixtureGrantTest.ID);
+        String folderName="PicBranchCopyProbe-"+UUID.randomUUID();
+        Uri fixture=DocumentsContract.createDocument(resolver,root,DocumentsContract.Document.MIME_TYPE_DIR,folderName);
+        assertNotNull(fixture);
+        try(Source source=new LocalSource(resolver,tree)){
+            String fixtureId=DocumentsContract.getDocumentId(fixture);
+            assertEquals(FixtureGrantTest.ID+"/"+folderName,fixtureId);
+            String name="marker.png";
+            Uri original=DocumentsContract.createDocument(resolver,fixture,"image/png",name);
+            Uri destination=DocumentsContract.createDocument(resolver,fixture,
+                    DocumentsContract.Document.MIME_TYPE_DIR,"destination");
+            assertNotNull(original);
+            assertNotNull(destination);
+            try(OutputStream output=resolver.openOutputStream(original)){
+                assertNotNull(output);
+                output.write(PNG);
+            }
+            String originalId=DocumentsContract.getDocumentId(original);
+            String destinationId=DocumentsContract.getDocumentId(destination);
+            assertEquals(fixtureId+"/"+name,originalId);
+            assertEquals(fixtureId+"/destination",destinationId);
+            ArrayList<Entry> entries=new ArrayList<>();
+            source.list(fixtureId,entries::add,()->{});
+            Entry marker=entries.stream().filter(item->originalId.equals(item.id))
+                    .findFirst().orElseThrow();
+            String copied=source.copyFile(marker,destinationId);
+            assertEquals(destinationId+"/"+name,copied);
+            assertArrayEquals(PNG,read(source.open(originalId)));
+            assertArrayEquals(PNG,read(source.open(copied)));
+            assertThrows(IOException.class,()->source.copyFile(marker,destinationId));
+            assertArrayEquals(PNG,read(source.open(originalId)));
+            assertArrayEquals(PNG,read(source.open(copied)));
+        }finally{DocumentsContract.deleteDocument(resolver,fixture);}
     }
 
     @Test @SdkSuppress(minSdkVersion=29)

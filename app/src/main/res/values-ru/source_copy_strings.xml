@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_source_copy_unavailable">Копирование в эту папку недоступно.</string>
+    <string name="pb_source_copy_failed">Источник не подтвердил копирование. Проверьте папку назначения перед повторной попыткой.</string>
+    <string name="pb_source_copy_uncertain">Копия могла остаться в папке назначения. Проверьте папку перед повторной попыткой.</string>
+    <string name="pb_source_name_conflict">В этой папке уже есть элемент с именем %1$s.</string>
+</resources>

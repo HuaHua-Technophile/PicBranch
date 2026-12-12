@@ -3,6 +3,7 @@ package dev.picbranch;
 import android.content.Context;
 import android.content.IntentSender;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import dev.picbranch.core.Entry;
@@ -23,11 +24,59 @@ final class ExplorerMutation {
             this(id,name,unconfirmedDelete,consent,deleted,error,null);
         }
     }
-    record BatchResult(boolean moving,List<Entry> attempted,List<Entry> completed,Entry failure,
-                       IntentSender consent,Exception error) {
+    record BatchResult(Batch kind,List<Entry> attempted,List<Entry> completed,Entry failure,
+                       IntentSender consent,Exception error,Change pendingChange) {
         BatchResult { attempted=List.copyOf(attempted);completed=List.copyOf(completed); }
+        String message(){
+            boolean all=completed.size()==attempted.size() && error==null;
+            return AppLanguage.text(all?kind.complete:kind.partial,completed.size(),attempted.size());
+        }
     }
-    private enum Batch { DELETE, PREPARE_MEDIA_DELETE, FINISH_MEDIA_DELETE, MOVE }
+    enum Batch {
+        DELETE(R.string.pb_selection_deleting,R.string.pb_selection_deleted,R.string.pb_selection_delete_partial),
+        PREPARE_MEDIA_DELETE(0,R.string.pb_selection_deleted,R.string.pb_selection_delete_partial),
+        FINISH_MEDIA_DELETE(R.string.pb_selection_deleting,R.string.pb_selection_deleted,R.string.pb_selection_delete_partial),
+        MOVE(R.string.pb_selection_moving,R.string.pb_selection_moved,R.string.pb_selection_move_partial),
+        COPY(R.string.pb_selection_copying,R.string.pb_selection_copied,R.string.pb_selection_copy_partial),
+        RENAME(R.string.pb_selection_renaming,R.string.pb_selection_renamed,R.string.pb_selection_rename_partial);
+
+        final int progress,complete,partial;
+        Batch(int progress,int complete,int partial){
+            this.progress=progress;this.complete=complete;this.partial=partial;
+        }
+    }
+
+    record Change(Batch kind,String source,List<Entry> entries,String destination,List<String> names) {
+        Change { entries=List.copyOf(entries);names=List.copyOf(names); }
+
+        Bundle save(){
+            Bundle saved=new Bundle();
+            saved.putString("kind",kind.name());
+            saved.putString("source",source);
+            saved.putString("destination",destination);
+            saved.putStringArrayList("names",new ArrayList<>(names));
+            ArrayList<Bundle> items=new ArrayList<>();
+            for(Entry entry:entries){
+                Bundle item=new Bundle();
+                item.putString("id",entry.id);item.putString("name",entry.name);item.putString("mime",entry.mime);
+                item.putLong("size",entry.size);item.putLong("modified",entry.modified);
+                items.add(item);
+            }
+            saved.putParcelableArrayList("entries",items);
+            return saved;
+        }
+
+        @SuppressWarnings("deprecation")
+        static Change restore(Bundle saved){
+            if(saved==null)return null;
+            List<Bundle> items=saved.getParcelableArrayList("entries");
+            List<Entry> entries=new ArrayList<>();
+            for(Bundle item:items)entries.add(new Entry(item.getString("id"),item.getString("name"),item.getString("mime"),
+                    false,item.getLong("size"),item.getLong("modified")));
+            return new Change(Batch.valueOf(saved.getString("kind")),saved.getString("source"),entries,
+                    saved.getString("destination"),saved.getStringArrayList("names"));
+        }
+    }
 
     private static final Executor WORKER=Executors.newSingleThreadExecutor();
     private final Handler main=new Handler(Looper.getMainLooper());
@@ -59,20 +108,17 @@ final class ExplorerMutation {
         submit(source,entry,name,approved,false);
     }
 
-    void submitBatchDelete(String source,List<Entry> entries){submitBatch(source,entries,null,Batch.DELETE);}
+    void submitBatchDelete(String source,List<Entry> entries){submitChange(new Change(Batch.DELETE,source,entries,null,List.of()),false);}
 
-    void prepareBatchMediaDelete(String source,List<Entry> entries){submitBatch(source,entries,null,Batch.PREPARE_MEDIA_DELETE);}
+    void prepareBatchMediaDelete(String source,List<Entry> entries){submitChange(new Change(Batch.PREPARE_MEDIA_DELETE,source,entries,null,List.of()),false);}
 
-    void finishBatchMediaDelete(String source,List<Entry> entries){submitBatch(source,entries,null,Batch.FINISH_MEDIA_DELETE);}
+    void finishBatchMediaDelete(String source,List<Entry> entries){submitChange(new Change(Batch.FINISH_MEDIA_DELETE,source,entries,null,List.of()),false);}
 
-    void submitMove(String source,List<Entry> entries,String destination){submitBatch(source,entries,destination,Batch.MOVE);}
-
-    private void submitBatch(String source,List<Entry> entries,String destination,Batch operation){
-        if(busy || entries.isEmpty())return;
-        List<Entry> snapshot=List.copyOf(entries);
+    void submitChange(Change change,boolean allowed){
+        if(busy || change.entries().isEmpty())return;
         busy=true;
         WORKER.execute(()->{
-            BatchResult result=performBatch(source,snapshot,destination,operation);
+            BatchResult result=performBatch(change,allowed);
             main.post(()->{
                 pending=new Result(null,null,null,null,null,null,result);
                 deliver();
@@ -80,19 +126,41 @@ final class ExplorerMutation {
         });
     }
 
-    private BatchResult performBatch(String source,List<Entry> entries,String destination,Batch operation){
+    private BatchResult performBatch(Change change,boolean allowed){
+        String source=change.source();
+        List<Entry> entries=change.entries();
+        Batch operation=change.kind();
         Catalog catalog=app.catalog();
         List<Entry> completed=new ArrayList<>();
         Entry failure=null;
         Exception error=null;
         IntentSender consent=null;
+        Change pendingChange=null;
         try{
             switch(operation){
                 case PREPARE_MEDIA_DELETE -> consent=app.sources().prepareSelectedMediaDelete(source,entries);
-                case MOVE -> catalog.moveIndexedFiles(source,entries,destination,(entry,moved)->{
-                    completed.add(entry);
-                    presentation.carryCover(source,entry.id,moved);
-                });
+                case MOVE, COPY, RENAME -> {
+                    if(MediaAlbumSource.isMedia(source)){
+                        if(Build.VERSION.SDK_INT<30)throw new LocalizedIOException(R.string.pb_source_photo_write_permission);
+                        SystemSelectionFiles media=new SystemSelectionFiles(app);
+                        if(!allowed && operation!=Batch.COPY){
+                            consent=media.authorize(change);
+                            pendingChange=change;
+                        }else{
+                            try{media.apply(change,completed::add);}
+                            finally{app.sources().invalidateSystemAlbums();}
+                        }
+                    }else{
+                        java.util.function.BiConsumer<Entry,String> moved=(entry,newId)->{
+                            completed.add(entry);
+                            presentation.carryCover(source,entry.id,newId);
+                        };
+                        if(operation==Batch.MOVE)catalog.moveIndexedFiles(source,entries,change.destination(),moved);
+                        else if(operation==Batch.COPY)catalog.copyIndexedFiles(source,entries,change.destination(),
+                                (entry,copied)->completed.add(entry));
+                        else catalog.renameIndexedFiles(source,entries,change.names(),moved);
+                    }
+                }
                 case DELETE -> catalog.deleteIndexedBatch(source,entries,entry->{
                     completed.add(entry);
                     if(!entry.directory)presentation.carryCover(source,entry.id,null);
@@ -122,7 +190,7 @@ final class ExplorerMutation {
                 else if(completed.size()<entries.size())failure=entries.get(completed.size());
             }
         }
-        return new BatchResult(operation==Batch.MOVE,entries,completed,failure,consent,error);
+        return new BatchResult(operation,entries,completed,failure,consent,error,pendingChange);
     }
 
     private void submit(String source,Entry entry,String name,boolean approved,boolean prepareDelete){

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_source_copy_unavailable">Copying is unavailable in this folder.</string>
+    <string name="pb_source_copy_failed">The source could not confirm the copy. Check the destination before trying again.</string>
+    <string name="pb_source_copy_uncertain">The copy may still be in the destination. Check it before trying again.</string>
+    <string name="pb_source_name_conflict">An item named %1$s already exists in this folder.</string>
+</resources>

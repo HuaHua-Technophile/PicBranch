@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_selection_rename_batch">批量重命名</string>
+    <string name="pb_selection_rename_prefix">新文件名前缀</string>
+    <string name="pb_selection_rename_rule">按选中顺序编号，保留原扩展名。</string>
+    <string name="pb_selection_rename_preview">首项  %1$s\n末项  %2$s</string>
+    <string name="pb_selection_renaming">正在重命名选中文件…</string>
+    <string name="pb_selection_renamed">已重命名 %1$d 个文件</string>
+    <string name="pb_selection_rename_partial">已重命名 %1$d 个文件，共 %2$d 个</string>
+    <string name="pb_selection_copy">复制</string>
+    <string name="pb_selection_copy_here">复制到这里</string>
+    <string name="pb_selection_copy_confirm">将 %1$d 个文件复制到「%2$s」？</string>
+    <string name="pb_selection_copying">正在复制选中文件…</string>
+    <string name="pb_selection_copied">已复制 %1$d 个文件</string>
+    <string name="pb_selection_copy_partial">已复制 %1$d 个文件，共 %2$d 个</string>
+    <string name="pb_selection_no_media_destination">此存储卷没有可用的目标相册。</string>
+    <string name="pb_selection_system_result_changed">系统返回了不同的名称或文件夹，请在系统相册中核对该文件。</string>
+    <string name="pb_selection_operation_cancelled">已取消操作</string>
+    <string name="pb_selection_add_queue">加入播放队列</string>
+    <string name="pb_selection_open_queue">播放队列</string>
+    <string name="pb_selection_queue_photos">播放照片队列</string>
+    <string name="pb_selection_queue_videos">播放视频队列</string>
+    <string name="pb_selection_queue_clear">清空队列</string>
+    <string name="pb_selection_queue_empty">播放队列为空。</string>
+    <string name="pb_selection_queue_photo_count">照片 · %1$d</string>
+    <string name="pb_selection_queue_video_count">视频 · %1$d</string>
+    <string name="pb_selection_queue_next_video">下一段视频</string>
+</resources>

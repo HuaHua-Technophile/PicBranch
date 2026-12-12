@@ -36,6 +36,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 final class SmbSource implements Source {
@@ -286,7 +287,31 @@ final class SmbSource implements Source {
         catch(RuntimeException error){throw failure(error);}
     }
 
+    @Override public String renameSelected(Entry entry,String name) throws IOException {
+        if(entry.id.isEmpty() || !SmbEndpoint.validName(name))
+            throw new LocalizedIOException(R.string.pb_source_smb_name_invalid);
+        int separator=entry.id.lastIndexOf('/')+1;
+        if(!entry.name.equals(entry.id.substring(separator)))
+            throw new LocalizedIOException(R.string.pb_source_selected_item_changed);
+        checkMutableFolder(moveParent(entry.id));
+        String next=entry.id.substring(0,separator)+name;
+        try(DiskEntry handle=openMutable(entry.id,entry.directory,true)){
+            checkSelectedEntry(handle,entry);
+            if(next.equals(entry.id))return entry.id;
+            handle.rename(endpoint.remote(next),false);
+            return next;
+        }catch(SMBApiException problem){
+            if(problem.getStatusCode()==NtStatus.STATUS_OBJECT_NAME_COLLISION.getValue())
+                throw new LocalizedIOException(R.string.pb_source_name_conflict,problem,name);
+            throw failure(problem);
+        }catch(RuntimeException problem){throw failure(problem);}
+    }
+
     @Override public void checkMoveFolder(String id) throws IOException {
+        checkMutableFolder(id);
+    }
+
+    @Override public void checkCopyFolder(String id) throws IOException {
         checkMutableFolder(id);
     }
 
@@ -321,6 +346,60 @@ final class SmbSource implements Source {
         }catch(RuntimeException problem){throw failure(problem);}
     }
 
+    @Override public String copyFile(Entry file,String destination) throws IOException {
+        String next=copyDestination(file,destination);
+        checkMutableFolder(moveParent(file.id));
+        checkMutableFolder(destination);
+        String staging=childPath(destination,".picbranch-copy-"+UUID.randomUUID()+".part");
+        boolean committed=false;
+        try(File original=share().openFile(endpoint.remote(file.id),
+                EnumSet.of(AccessMask.FILE_READ_DATA,AccessMask.FILE_READ_ATTRIBUTES),null,
+                EnumSet.of(SMB2ShareAccess.FILE_SHARE_READ),SMB2CreateDisposition.FILE_OPEN,
+                EnumSet.of(SMB2CreateOptions.FILE_NON_DIRECTORY_FILE,SMB2CreateOptions.FILE_OPEN_REPARSE_POINT))){
+            checkSelectedEntry(original,file);
+            try(File staged=share().openFile(endpoint.remote(staging),EnumSet.of(AccessMask.FILE_WRITE_DATA,
+                    AccessMask.FILE_READ_ATTRIBUTES,AccessMask.DELETE),null,EnumSet.noneOf(SMB2ShareAccess.class),
+                    SMB2CreateDisposition.FILE_CREATE,EnumSet.of(SMB2CreateOptions.FILE_NON_DIRECTORY_FILE))){
+                try{
+                    transferCopy(original,staged);
+                    checkSelectedEntry(original,file);
+                    // The new name becomes visible only after all bytes are safely written.
+                    staged.rename(endpoint.remote(next),false);
+                    committed=true;
+                }catch(IOException | RuntimeException problem){
+                    try{staged.deleteOnClose();}
+                    catch(RuntimeException unavailable){
+                        problem.addSuppressed(unavailable);
+                        throw new LocalizedIOException(R.string.pb_source_copy_uncertain,problem);
+                    }
+                    throw problem;
+                }
+            }
+            return next;
+        }catch(SMBApiException problem){
+            if(committed){failure(problem);return next;}
+            if(problem.getStatusCode()==NtStatus.STATUS_OBJECT_NAME_COLLISION.getValue())
+                throw new LocalizedIOException(R.string.pb_source_move_conflict,problem,file.name);
+            throw failure(problem);
+        }catch(RuntimeException problem){
+            if(committed){failure(problem);return next;}
+            throw failure(problem);
+        }
+    }
+
+    private static void transferCopy(File source,File target)throws IOException {
+        byte[] buffer=new byte[64*1024];
+        long total=source.getLength(),offset=0;
+        while(offset<total){
+            int read=source.read(buffer,offset,0,(int)Math.min(total-offset,buffer.length));
+            if(read<=0 || target.write(buffer,offset,0,read)!=read)
+                throw new LocalizedIOException(R.string.pb_source_copy_failed);
+            offset+=read;
+        }
+        target.flush();
+        if(target.getLength()!=total)throw new LocalizedIOException(R.string.pb_source_copy_failed);
+    }
+
     private void checkSelectedEntry(DiskEntry handle,Entry entry)throws IOException {
         FileBasicInformation current=handle.getFileInformation(FileBasicInformation.class);
         if(reparse(current.getFileAttributes()))
@@ -338,7 +417,20 @@ final class SmbSource implements Source {
             throw new LocalizedIOException(R.string.pb_source_move_unavailable);
         if(moveParent(file.id).equalsIgnoreCase(destination))
             throw new LocalizedIOException(R.string.pb_source_move_same_folder);
-        return destination.isEmpty()?file.name:destination+"/"+file.name;
+        return childPath(destination,file.name);
+    }
+
+    static String copyDestination(Entry file,String destination)throws IOException {
+        if(file.directory || !SmbEndpoint.validName(file.name)
+                || !file.name.equals(file.id.substring(file.id.lastIndexOf('/')+1)))
+            throw new LocalizedIOException(R.string.pb_source_copy_unavailable);
+        if(moveParent(file.id).equalsIgnoreCase(destination))
+            throw new LocalizedIOException(R.string.pb_source_move_conflict,file.name);
+        return childPath(destination,file.name);
+    }
+
+    private static String childPath(String directory,String name){
+        return directory.isEmpty()?name:directory+"/"+name;
     }
 
     @Override public void deleteFolder(String id) throws IOException {

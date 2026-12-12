@@ -563,6 +563,9 @@ public final class Sources {
         return record!=null && (key.startsWith("smb.")
                 || "com.android.externalstorage.documents".equals(Uri.parse(record).getAuthority()));
     }
+    public boolean canOfferCopy(String key){
+        return canOfferMove(key) && canOfferHomeDelete(key);
+    }
     public boolean atMoveDestination(String key,Entry file,String destination){
         if(!canOfferMove(key) || file.directory)return false;
         if(key.startsWith("smb.")){

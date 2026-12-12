@@ -19,10 +19,19 @@ public interface Source extends Closeable {
     default String rename(String id,String name,boolean directory) throws IOException {
         throw new LocalizedIOException(R.string.pb_source_no_rename);
     }
+    default String renameSelected(Entry entry,String name) throws IOException {
+        throw new LocalizedIOException(R.string.pb_source_no_rename);
+    }
     default void checkMoveFolder(String id) throws IOException {
         throw new LocalizedIOException(R.string.pb_source_move_unavailable);
     }
     default String moveFile(Entry file,String destination) throws IOException {
         throw new LocalizedIOException(R.string.pb_source_move_unavailable);
+    }
+    default void checkCopyFolder(String id) throws IOException {
+        throw new LocalizedIOException(R.string.pb_source_copy_unavailable);
+    }
+    default String copyFile(Entry file,String destination) throws IOException {
+        throw new LocalizedIOException(R.string.pb_source_copy_unavailable);
     }
 }

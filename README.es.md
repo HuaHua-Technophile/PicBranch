@@ -62,7 +62,7 @@ Capturas de un Redmi K80 Pro con tema claro. Pulsa una captura para abrir el ori
 
 Los álbumes del sistema y los personalizados abren con el modo «Todas las fotos» seleccionado a la izquierda de la barra superior. Toca el icono de carpeta de la derecha para ver los álbumes. En ambas barras superiores puedes abrir directamente «Ordenar álbumes» y «Ajustes de visualización». Los álbumes, el historial de visualización y los ajustes comparten una barra flotante con esquinas redondeadas. En el móvil en vertical ocupa el espacio entre los márgenes. En horizontal y en tabletas es más estrecha y queda centrada. Los dos grupos de controles tienen el mismo ancho dentro de cada pantalla de álbumes. En un Redmi K80 Pro en vertical con el espaciado estándar, las barras de los álbumes y del explorador dejan un margen de 8 dp a cada lado. [Todas las fotos de álbumes personalizados](https://huahua-technophile.github.io/PicBranch/media/l10n/es/home-traversal.webp?v=2.22.1) · [Todas las fotos del sistema](https://huahua-technophile.github.io/PicBranch/media/l10n/es/system-traversal.webp?v=2.22.4) · [Ajustes de vista de inicio](https://huahua-technophile.github.io/PicBranch/media/l10n/es/home-settings.webp?v=2.22.1) · [Iconos de ordenación](https://huahua-technophile.github.io/PicBranch/media/l10n/es/sort-choices.webp?v=2.24.0)
 
-En la pantalla de inicio de los álbumes y en el explorador, «Selección múltiple» está en la primera fila, justo a la izquierda de «Buscar». Toca ese botón o mantén pulsado un elemento para empezar a seleccionar. Toca un elemento para seleccionarlo o desmarcarlo. La barra indica cuántos hay seleccionados. Al seleccionar un solo elemento, la barra muestra los iconos de sus acciones disponibles. En el explorador puedes eliminar de una vez los elementos seleccionados para los que tienes permiso de borrado. También puedes mover los archivos a otra carpeta del mismo origen si este admite la operación. En pantallas estrechas, desliza los iconos de acción. Para salir, toca el botón de cierre o usa Atrás. [Selección múltiple en el inicio](https://huahua-technophile.github.io/PicBranch/media/l10n/es/home-selection.webp?v=2.24.0) · [Selección múltiple en el explorador](https://huahua-technophile.github.io/PicBranch/media/l10n/es/explorer-selection.webp?v=2.24.0)
+En la pantalla de inicio de los álbumes y en el explorador, «Selección múltiple» está en la primera fila, justo a la izquierda de «Buscar». Toca ese botón o mantén pulsado un elemento para empezar a seleccionar. Toca un elemento para seleccionarlo o desmarcarlo. La barra indica cuántos hay seleccionados. Al seleccionar un solo elemento, la barra muestra los iconos de sus acciones disponibles. El texto y los iconos de la barra cambian con una transición al entrar o salir del modo de selección. El contador y las acciones se actualizan según lo que selecciones. En el explorador puedes eliminar de una vez los elementos seleccionados para los que tienes permiso de borrado. Cambiar nombres en lote muestra una vista previa del prefijo y la numeración y conserva cada extensión original. En carpetas locales de Android o recursos compartidos SMB con permiso de escritura, puedes mover o copiar archivos a otra carpeta del mismo origen. Android 11 y versiones posteriores también permiten cambiar el nombre de archivos multimedia del sistema autorizados y mover o copiar archivos multimedia del mismo tipo a un álbum existente del mismo volumen. Añade las fotos o los vídeos seleccionados a la cola de reproducción para reproducir cada tipo por separado. En pantallas estrechas, desliza los iconos de acción. Para salir, toca el botón de cierre o usa Atrás. [Selección múltiple en el inicio](https://huahua-technophile.github.io/PicBranch/media/l10n/es/home-selection.webp?v=2.24.0) · [Selección múltiple en el explorador](https://huahua-technophile.github.io/PicBranch/media/l10n/es/explorer-selection.webp?v=2.24.0)
 
 <a name="browsing-settings"></a>
 
@@ -105,10 +105,10 @@ En **Lectura y navegación**, elige una plantilla con la ruta y oculta las herra
 
 ## 📦 Instalación y verificación
 
-Requiere Android 8.0 o posterior. Descarga el APK y su archivo `.sha256` de la misma página. Comprueba la suma SHA-256 antes de instalar. La versión estable 2.24.0 (código de versión 66) conserva el certificado de firma para actualizar una instalación estable anterior. La versión de prueba y la estable pueden coexistir y guardan por separado la configuración y el historial. [Novedades 2.24.0 (chino e inglés)](docs/release-2.24.0.md)
+Requiere Android 8.0 o posterior. Descarga el APK y su archivo `.sha256` de la misma página. Comprueba la suma SHA-256 antes de instalar. La versión estable 2.25.0 (código de versión 67) conserva el certificado de firma para actualizar una instalación estable anterior. La versión de prueba y la estable pueden coexistir y guardan por separado la configuración y el historial. [Novedades 2.25.0 (chino e inglés)](docs/release-2.25.0.md)
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.24.0.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.25.0.apk
 ```
 
 ### 🛠️ Compilación desde el código fuente
@@ -125,7 +125,7 @@ En Windows, usa este comando.
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-El script de Windows genera el APK de depuración en `dist/PicBranch-2.24.0-debug.apk`.
+El script de Windows genera el APK de depuración en `dist/PicBranch-2.25.0-debug.apk`.
 
 ## 🧪 Prueba la versión de desarrollo
 

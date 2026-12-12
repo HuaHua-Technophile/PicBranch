@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_source_copy_unavailable">La copie est indisponible dans ce dossier.</string>
+    <string name="pb_source_copy_failed">La source n’a pas pu confirmer la copie. Vérifiez la destination avant de réessayer.</string>
+    <string name="pb_source_copy_uncertain">La copie est peut-être encore dans la destination. Vérifiez-la avant de réessayer.</string>
+    <string name="pb_source_name_conflict">Un élément nommé %1$s existe déjà dans ce dossier.</string>
+</resources>

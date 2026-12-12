@@ -1,6 +1,7 @@
 package dev.picbranch;
 
 import android.Manifest;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.ActivityOptions;
 import android.app.Instrumentation;
@@ -12,6 +13,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Rect;
 import android.hardware.display.DisplayManager;
 import android.net.Uri;
@@ -99,6 +101,47 @@ public final class BrowseSelectionDeviceTest {
         Display display = manager.getDisplay(displayId);
         assertTrue("The verified virtual display is no longer available", display != null && display.isValid());
         assertEquals("The virtual display name changed", displayName, display.getName());
+    }
+
+    @Test public void homeSelectionKeepsTheOutgoingToolbarAndHandlesRapidReversal() throws Exception {
+        Assume.assumeTrue("The system has enabled animations", ValueAnimator.areAnimatorsEnabled());
+        try (VirtualActivity<MainActivity> screen = launchHome()) {
+            await(screen, activity -> shown(activity, R.id.pb_selection_start)
+                    && activity.findViewById(R.id.pb_selection_start).isLaidOut());
+            screen.onActivity(activity -> {
+                View start = activity.findViewById(R.id.pb_selection_start);
+                View toolbar = (View) start.getParent();
+                Bitmap browsing = renderToolbar(toolbar);
+                Bitmap firstSelectionFrame = null;
+                try {
+                    assertTrue(start.performClick());
+                    assertCount(activity, 0);
+                    firstSelectionFrame = renderToolbar(toolbar);
+                    assertTrue("The original text and icons remain visible at the start of the transition",
+                            browsing.sameAs(firstSelectionFrame));
+                    activity.onBackPressed();
+                    assertTrue(start.isShown());
+                    assertFalse(shown(activity, R.id.pb_selection_count));
+                    assertTrue(start.performClick());
+                    assertCount(activity, 0);
+                } finally {
+                    browsing.recycle();
+                    if (firstSelectionFrame != null) firstSelectionFrame.recycle();
+                }
+            });
+            await(screen, activity -> shown(activity, R.id.pb_selection_exit));
+            screen.onActivity(activity -> {
+                assertTrue(activity.findViewById(R.id.pb_selection_exit).performClick());
+                assertTrue(shown(activity, R.id.pb_selection_start));
+                assertFalse(shown(activity, R.id.pb_selection_count));
+            });
+        }
+    }
+
+    private static Bitmap renderToolbar(View toolbar) {
+        Bitmap rendered = Bitmap.createBitmap(toolbar.getWidth(), toolbar.getHeight(), Bitmap.Config.ARGB_8888);
+        toolbar.draw(new Canvas(rendered));
+        return rendered;
     }
 
     @Test public void homeSelectionClearsOnTabChangeAndTapsOpenAlbumsAgain() throws Exception {

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_selection_rename_batch">Переименовать файлы</string>
+    <string name="pb_selection_rename_prefix">Префикс нового имени</string>
+    <string name="pb_selection_rename_rule">Номера присваиваются в порядке выбора. Расширения сохраняются.</string>
+    <string name="pb_selection_rename_preview">Первый: %1$s\nПоследний: %2$s</string>
+    <string name="pb_selection_renaming">Переименование файлов…</string>
+    <string name="pb_selection_renamed">Переименовано файлов: %1$d</string>
+    <string name="pb_selection_rename_partial">Переименовано файлов: %1$d из %2$d</string>
+    <string name="pb_selection_copy">Копировать</string>
+    <string name="pb_selection_copy_here">Копировать сюда</string>
+    <string name="pb_selection_copy_confirm">Скопировать файлы (%1$d) в папку «%2$s»?</string>
+    <string name="pb_selection_copying">Копирование файлов…</string>
+    <string name="pb_selection_copied">Скопировано файлов: %1$d</string>
+    <string name="pb_selection_copy_partial">Скопировано файлов: %1$d из %2$d</string>
+    <string name="pb_selection_no_media_destination">На этом томе нет подходящего альбома.</string>
+    <string name="pb_selection_system_result_changed">Android вернул другое имя или папку. Проверьте файл в системном альбоме.</string>
+    <string name="pb_selection_operation_cancelled">Операция отменена</string>
+    <string name="pb_selection_add_queue">Добавить в очередь воспроизведения</string>
+    <string name="pb_selection_open_queue">Очередь воспроизведения</string>
+    <string name="pb_selection_queue_photos">Воспроизвести очередь фото</string>
+    <string name="pb_selection_queue_videos">Воспроизвести очередь видео</string>
+    <string name="pb_selection_queue_clear">Очистить очередь</string>
+    <string name="pb_selection_queue_empty">Очередь воспроизведения пуста.</string>
+    <string name="pb_selection_queue_photo_count">Фото · %1$d</string>
+    <string name="pb_selection_queue_video_count">Видео · %1$d</string>
+    <string name="pb_selection_queue_next_video">Следующее видео</string>
+</resources>

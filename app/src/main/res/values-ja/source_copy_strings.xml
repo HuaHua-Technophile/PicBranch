@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_source_copy_unavailable">このフォルダにはコピーできません。</string>
+    <string name="pb_source_copy_failed">コピーの完了を確認できませんでした。やり直す前にコピー先を確認してください。</string>
+    <string name="pb_source_copy_uncertain">コピー先に複製が残っている可能性があります。やり直す前に確認してください。</string>
+    <string name="pb_source_name_conflict">このフォルダには %1$s という名前の項目が既にあります。</string>
+</resources>

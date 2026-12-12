@@ -8,8 +8,13 @@ import android.content.ContentResolver;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.CancellationSignal;
+import android.os.ParcelFileDescriptor;
 import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
+import android.system.ErrnoException;
+import android.system.Os;
+import android.system.OsConstants;
+import android.system.StructStat;
 
 import dev.picbranch.core.Cancel;
 import dev.picbranch.core.Entry;
@@ -18,6 +23,7 @@ import dev.picbranch.core.Source;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -163,14 +169,44 @@ final class LocalSource implements Source {
         }catch(RuntimeException failure){throw new LocalizedIOException(R.string.pb_source_rename_permissions);}
     }
 
+    @Override public String renameSelected(Entry entry,String name) throws IOException {
+        if(!SmbEndpoint.validName(name) || !isExternalStorage())
+            throw new LocalizedIOException(R.string.pb_source_no_rename);
+        String parent=selectedParent(root(),entry);
+        try{
+            requireWrite();
+            Uri item=document(entry.id);
+            checkSelectedDocument(item,entry,Document.FLAG_SUPPORTS_RENAME);
+            if(name.equals(entry.name))return entry.id;
+            list(parent,other->{
+                if(!other.id.equals(entry.id) && other.name.equalsIgnoreCase(name))
+                    throw new LocalizedIOException(R.string.pb_source_name_conflict,name);
+            },()->{});
+            Uri renamed=DocumentsContract.renameDocument(resolver,item,name);
+            if(renamed==null)throw new LocalizedIOException(R.string.pb_source_rename_provider);
+            return DocumentsContract.getDocumentId(renamed);
+        }catch(RuntimeException failure){throw new LocalizedIOException(R.string.pb_source_rename_permissions,failure);}
+    }
+
+    private boolean isExternalStorage(){
+        return "com.android.externalstorage.documents".equals(tree.getAuthority());
+    }
+
     @Override public void checkMoveFolder(String id) throws IOException {
-        if(!"com.android.externalstorage.documents".equals(tree.getAuthority())
-                || !Sources.externalStorageContains(root(),id,false))
-            throw new LocalizedIOException(R.string.pb_source_move_unavailable);
+        checkTransferFolder(id,R.string.pb_source_move_unavailable,R.string.pb_source_move_failed);
+    }
+
+    @Override public void checkCopyFolder(String id) throws IOException {
+        checkTransferFolder(id,R.string.pb_source_copy_unavailable,R.string.pb_source_copy_failed);
+    }
+
+    private void checkTransferFolder(String id,int unavailable,int failed) throws IOException {
+        if(!isExternalStorage() || !Sources.externalStorageContains(root(),id,false))
+            throw new LocalizedIOException(unavailable);
         try{
             requireWrite();
             checkFlags(resolver,document(id),true,Document.FLAG_DIR_SUPPORTS_CREATE);
-        }catch(RuntimeException failure){throw new LocalizedIOException(R.string.pb_source_move_failed,failure);}
+        }catch(RuntimeException failure){throw new LocalizedIOException(failed,failure);}
     }
 
     @Override public String moveFile(Entry file,String destination) throws IOException {
@@ -186,17 +222,111 @@ final class LocalSource implements Source {
         }catch(RuntimeException failure){throw new LocalizedIOException(R.string.pb_source_move_failed,failure);}
     }
 
-    private void checkSelectedDocument(Uri item,Entry file,int flag) throws IOException {
+    @Override public String copyFile(Entry file,String destination) throws IOException {
+        checkCopyFolder(destination);
+        String expected=copyDestination(root(),file,destination);
+        Set<String> previous=new HashSet<>();
+        list(destination,item->{
+            previous.add(item.id);
+            if(item.name.equalsIgnoreCase(file.name))
+                throw new LocalizedIOException(R.string.pb_source_move_conflict,file.name);
+        },()->{});
+        Uri copy=null;
+        String copyId=null;
+        CopyIdentity identity=new CopyIdentity();
+        try{
+            Uri original=document(file.id);
+            DocumentSnapshot snapshot=checkSelectedDocument(original,file,0);
+            boolean nativeCopy=(snapshot.flags()&Document.FLAG_SUPPORTS_COPY)!=0;
+            if((snapshot.flags()&(Document.FLAG_VIRTUAL_DOCUMENT|Document.FLAG_PARTIAL))!=0)
+                throw new LocalizedIOException(R.string.pb_source_copy_unavailable);
+            if(nativeCopy)copy=DocumentsContract.copyDocument(resolver,original,document(destination));
+            else{
+                // This provider uses createNewFile, allocating a new name when there is a collision.
+                copy=DocumentsContract.createDocument(resolver,document(destination),snapshot.mime(),file.name);
+            }
+            if(copy==null || !tree.getAuthority().equals(copy.getAuthority()))
+                throw new LocalizedIOException(R.string.pb_source_copy_failed);
+            copyId=DocumentsContract.getDocumentId(copy);
+            if(previous.contains(copyId) || !expected.equals(copyId))
+                throw new LocalizedIOException(R.string.pb_source_move_conflict,file.name);
+            Uri target=document(copyId);
+            if(!nativeCopy)streamCopy(file,target,identity);
+            checkSelectedDocument(original,file,0);
+            checkSelectedDocument(target,new Entry(copyId,file.name,file.mime,false,file.size,-1),0);
+            if(!copyStillMatches(target,identity))throw new LocalizedIOException(R.string.pb_source_copy_uncertain);
+            return copyId;
+        }catch(IOException | RuntimeException failure){
+            // Only a new direct child returned by this operation is eligible for cleanup.
+            if(copyId!=null && !previous.contains(copyId)
+                    && destination.equals(storageParent(root(),copyId))){
+                try{
+                    Uri target=document(copyId);
+                    if(!copyStillMatches(target,identity) || !DocumentsContract.deleteDocument(resolver,target))
+                        throw new IOException("Provider did not remove the unconfirmed copy");
+                }catch(IOException | RuntimeException cleanup){
+                    failure.addSuppressed(cleanup);
+                    throw new LocalizedIOException(R.string.pb_source_copy_uncertain,failure);
+                }
+            }
+            if(failure instanceof LocalizedIOException localized)throw localized;
+            throw new LocalizedIOException(R.string.pb_source_copy_failed,failure);
+        }
+    }
+
+    private static final class CopyIdentity {
+        StructStat attributes;
+        boolean changed;
+    }
+
+    private void streamCopy(Entry file,Uri target,CopyIdentity identity) throws IOException {
+        try(InputStream input=open(file.id)){
+            // Open without truncation and only write the empty document created for this copy.
+            ParcelFileDescriptor descriptor=resolver.openFileDescriptor(target,"rw");
+            if(descriptor==null)throw new LocalizedIOException(R.string.pb_source_copy_failed);
+            try(OutputStream output=new ParcelFileDescriptor.AutoCloseOutputStream(descriptor)){
+                StructStat attributes=copyAttributes(descriptor);
+                if(!OsConstants.S_ISREG(attributes.st_mode) || attributes.st_size!=0){
+                    identity.changed=true;
+                    throw new LocalizedIOException(R.string.pb_source_copy_uncertain);
+                }
+                identity.attributes=attributes;
+                byte[] buffer=new byte[64*1024];
+                int read;
+                while((read=input.read(buffer))!=-1)output.write(buffer,0,read);
+            }
+        }
+    }
+
+    private boolean copyStillMatches(Uri target,CopyIdentity expected)throws IOException {
+        if(expected.changed)return false;
+        if(expected.attributes==null)return true;
+        try(ParcelFileDescriptor descriptor=resolver.openFileDescriptor(target,"r")){
+            if(descriptor==null)return false;
+            StructStat current=copyAttributes(descriptor);
+            return current.st_dev==expected.attributes.st_dev && current.st_ino==expected.attributes.st_ino;
+        }
+    }
+
+    private static StructStat copyAttributes(ParcelFileDescriptor descriptor)throws IOException {
+        try{return Os.fstat(descriptor.getFileDescriptor());}
+        catch(ErrnoException problem){throw new LocalizedIOException(R.string.pb_source_copy_failed,problem);}
+    }
+
+    private record DocumentSnapshot(String mime,int flags) {}
+
+    private DocumentSnapshot checkSelectedDocument(Uri item,Entry file,int flag) throws IOException {
         String[] columns={Document.COLUMN_MIME_TYPE,Document.COLUMN_FLAGS,Document.COLUMN_DISPLAY_NAME,
                 Document.COLUMN_SIZE,Document.COLUMN_LAST_MODIFIED};
         try(Cursor row=resolver.query(item,columns,null,null,null)){
             if(row==null || !row.moveToFirst() || row.isNull(0) || Document.MIME_TYPE_DIR.equals(row.getString(0))!=file.directory
-                    || (row.getInt(1)&flag)==0)
+                    || flag!=0 && (row.getInt(1)&flag)==0)
                 throw new LocalizedIOException(R.string.pb_source_provider_denied);
             if(!file.name.equals(row.getString(2)) || !file.directory && (
                     file.size>=0 && (row.isNull(3) || file.size!=row.getLong(3))
                     || file.modified>0 && (row.isNull(4) || file.modified!=row.getLong(4))))
                 throw new LocalizedIOException(R.string.pb_source_selected_item_changed);
+            return new DocumentSnapshot(row.getString(0),row.getInt(1));
         }
     }
 
@@ -205,11 +335,29 @@ final class LocalSource implements Source {
     static String moveParent(String root,Entry file)throws IOException {
         if(file.directory || !Sources.externalStorageContains(root,file.id,false) || root.equals(file.id))
             throw new LocalizedIOException(R.string.pb_source_move_unavailable);
-        int colon=file.id.indexOf(':'),slash=file.id.lastIndexOf('/');
-        int separator=Math.max(colon,slash);
-        if(!file.name.equals(file.id.substring(separator+1)))
+        return selectedParent(root,file);
+    }
+
+    private static String selectedParent(String root,Entry file)throws IOException {
+        String parent=storageParent(root,file.id);
+        if(parent==null)throw new LocalizedIOException(R.string.pb_source_item_gone);
+        if(!file.name.equals(file.id.substring(Math.max(file.id.indexOf(':'),file.id.lastIndexOf('/'))+1)))
             throw new LocalizedIOException(R.string.pb_source_item_gone);
-        return file.id.substring(0,slash>colon?slash:colon+1);
+        return parent;
+    }
+
+    private static String storageParent(String root,String id){
+        if(!Sources.externalStorageContains(root,id,false) || root.equals(id))return null;
+        int colon=id.indexOf(':'),slash=id.lastIndexOf('/');
+        return id.substring(0,slash>colon?slash:colon+1);
+    }
+
+    static String copyDestination(String root,Entry item,String destination)throws IOException {
+        if(item.directory || !Sources.externalStorageContains(root,destination,false))
+            throw new LocalizedIOException(R.string.pb_source_copy_unavailable);
+        if(selectedParent(root,item).equalsIgnoreCase(destination))
+            throw new LocalizedIOException(R.string.pb_source_move_conflict,item.name);
+        return (destination.endsWith(":")?destination:destination+"/")+item.name;
     }
 
     @Override public void close() {

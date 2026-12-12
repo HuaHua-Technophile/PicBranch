@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_selection_rename_batch">一括で名前を変更</string>
+    <string name="pb_selection_rename_prefix">新しいファイル名の接頭辞</string>
+    <string name="pb_selection_rename_rule">選択した順に番号を付けます。拡張子はそのままです。</string>
+    <string name="pb_selection_rename_preview">最初: %1$s\n最後: %2$s</string>
+    <string name="pb_selection_renaming">選択したファイルの名前を変更中…</string>
+    <string name="pb_selection_renamed">%1$d 個のファイル名を変更しました</string>
+    <string name="pb_selection_rename_partial">%2$d 個中 %1$d 個のファイル名を変更しました</string>
+    <string name="pb_selection_copy">コピー</string>
+    <string name="pb_selection_copy_here">ここにコピー</string>
+    <string name="pb_selection_copy_confirm">%1$d 個のファイルを「%2$s」にコピーしますか？</string>
+    <string name="pb_selection_copying">選択したファイルをコピー中…</string>
+    <string name="pb_selection_copied">%1$d 個のファイルをコピーしました</string>
+    <string name="pb_selection_copy_partial">%2$d 個中 %1$d 個のファイルをコピーしました</string>
+    <string name="pb_selection_no_media_destination">同じストレージに対応するアルバムがありません。</string>
+    <string name="pb_selection_system_result_changed">Android から別の名前またはフォルダーが返されました。システムアルバムで確認してください。</string>
+    <string name="pb_selection_operation_cancelled">操作をキャンセルしました</string>
+    <string name="pb_selection_add_queue">再生キューに追加</string>
+    <string name="pb_selection_open_queue">再生キュー</string>
+    <string name="pb_selection_queue_photos">写真キューを再生</string>
+    <string name="pb_selection_queue_videos">動画キューを再生</string>
+    <string name="pb_selection_queue_clear">キューを消去</string>
+    <string name="pb_selection_queue_empty">再生キューは空です。</string>
+    <string name="pb_selection_queue_photo_count">写真 · %1$d</string>
+    <string name="pb_selection_queue_video_count">動画 · %1$d</string>
+    <string name="pb_selection_queue_next_video">次の動画</string>
+</resources>
