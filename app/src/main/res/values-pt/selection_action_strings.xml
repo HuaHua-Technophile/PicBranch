@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_selection_move">Mover</string>
+    <string name="pb_selection_move_here">Mover para cá</string>
+    <string name="pb_selection_move_confirm">Mover %1$d arquivos para %2$s?</string>
+    <string name="pb_selection_delete_title">Excluir %1$d itens?</string>
+    <string name="pb_selection_delete_body">Estes itens serão excluídos permanentemente. As pastas selecionadas e seu conteúdo também serão excluídos.\n\n%1$s</string>
+    <string name="pb_selection_deleting">Excluindo os itens selecionados…</string>
+    <string name="pb_selection_moving">Movendo os arquivos selecionados…</string>
+    <string name="pb_selection_deleted">Itens excluídos: %1$d</string>
+    <string name="pb_selection_moved">Arquivos movidos: %1$d</string>
+    <string name="pb_selection_delete_partial">Itens excluídos: %1$d de %2$d</string>
+    <string name="pb_selection_move_partial">Arquivos movidos: %1$d de %2$d</string>
+    <string name="pb_selection_batch_limit">Selecione até 2.000 itens para excluir.</string>
+    <string name="pb_selection_no_subfolders">Sem subpastas</string>
+    <string name="pb_selection_remove_imports">Remover álbuns selecionados</string>
+    <string name="pb_selection_remove_imports_confirmation">Remover %1$d álbuns dos álbuns personalizados. Os arquivos originais ficam nas pastas.</string>
+    <string name="pb_selection_open_photo">Abrir foto</string>
+    <string name="pb_selection_hold_item">Toque e segure o item</string>
+</resources>

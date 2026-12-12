@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_source_move_unavailable">Le déplacement de fichiers est indisponible dans ce dossier.</string>
+    <string name="pb_source_move_failed">La source n’a pas pu confirmer le déplacement. Vérifiez les deux dossiers avant de réessayer.</string>
+    <string name="pb_source_move_conflict">Un élément nommé « %1$s » se trouve déjà dans ce dossier ou plusieurs éléments sélectionnés portent ce nom.</string>
+    <string name="pb_source_move_same_folder">Ce fichier se trouve déjà dans le dossier sélectionné.</string>
+    <string name="pb_source_selected_item_changed">L’élément sélectionné a changé ou n’est plus accessible.</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_source_move_unavailable">Moving files is unavailable in this folder.</string>
+    <string name="pb_source_move_failed">The source could not confirm the move. Check both folders before trying again.</string>
+    <string name="pb_source_move_conflict">A file named %1$s already exists here or is selected more than once.</string>
+    <string name="pb_source_move_same_folder">This file is already in the selected folder.</string>
+    <string name="pb_source_selected_item_changed">The selected item changed or is no longer accessible.</string>
+</resources>

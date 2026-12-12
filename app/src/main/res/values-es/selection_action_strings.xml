@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_selection_move">Mover</string>
+    <string name="pb_selection_move_here">Mover aquí</string>
+    <string name="pb_selection_move_confirm">¿Mover %1$d archivos a %2$s?</string>
+    <string name="pb_selection_delete_title">¿Eliminar %1$d elementos?</string>
+    <string name="pb_selection_delete_body">Se eliminarán permanentemente los siguientes elementos. También se eliminarán las carpetas seleccionadas y su contenido.\n\n%1$s</string>
+    <string name="pb_selection_deleting">Eliminando los elementos seleccionados…</string>
+    <string name="pb_selection_moving">Moviendo los archivos seleccionados…</string>
+    <string name="pb_selection_deleted">Elementos eliminados: %1$d</string>
+    <string name="pb_selection_moved">Archivos movidos: %1$d</string>
+    <string name="pb_selection_delete_partial">Elementos eliminados: %1$d de %2$d</string>
+    <string name="pb_selection_move_partial">Archivos movidos: %1$d de %2$d</string>
+    <string name="pb_selection_batch_limit">Para eliminar, selecciona un máximo de 2.000 elementos.</string>
+    <string name="pb_selection_no_subfolders">Sin subcarpetas</string>
+    <string name="pb_selection_remove_imports">Quitar los álbumes seleccionados</string>
+    <string name="pb_selection_remove_imports_confirmation">Quitar %1$d álbumes de los álbumes personalizados. Los archivos originales permanecerán en sus carpetas.</string>
+    <string name="pb_selection_open_photo">Abrir foto</string>
+    <string name="pb_selection_hold_item">Mantén pulsado el elemento</string>
+</resources>

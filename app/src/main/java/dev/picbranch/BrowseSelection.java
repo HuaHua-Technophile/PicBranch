@@ -14,6 +14,7 @@ final class BrowseSelection {
     boolean active() { return active; }
     boolean contains(String key) { return keys.contains(key); }
     int count() { return keys.size(); }
+    Set<String> snapshot() { return Set.copyOf(keys); }
 
     void start() { active = true; }
 

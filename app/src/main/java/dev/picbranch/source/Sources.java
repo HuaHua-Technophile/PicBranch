@@ -20,6 +20,8 @@ import android.content.SharedPreferences;
 import android.net.Uri;
 import android.provider.DocumentsContract;
 import dev.picbranch.ExplorerDisplay;
+import dev.picbranch.core.Entry;
+import dev.picbranch.core.HomePhotoId;
 import dev.picbranch.core.Source;
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -31,6 +33,7 @@ import java.util.Base64;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -554,6 +557,24 @@ public final class Sources {
     public String renameIndexed(String key,String id,String name,boolean directory) throws IOException {
         try(Source source=connect(key)){return source.rename(id,name,directory);}
     }
+    public boolean canOfferMove(String key){
+        if(!key.startsWith("local.") && !key.startsWith("smb."))return false;
+        String record=records.getString(key,null);
+        return record!=null && (key.startsWith("smb.")
+                || "com.android.externalstorage.documents".equals(Uri.parse(record).getAuthority()));
+    }
+    public boolean atMoveDestination(String key,Entry file,String destination){
+        if(!canOfferMove(key) || file.directory)return false;
+        if(key.startsWith("smb.")){
+            int slash=file.id.lastIndexOf('/');
+            return file.id.substring(0,Math.max(0,slash)).equalsIgnoreCase(destination==null?"":destination);
+        }
+        String record=records.getString(key,null);
+        if(record==null)return false;
+        String root=DocumentsContract.getTreeDocumentId(Uri.parse(record));
+        try{return LocalSource.moveParent(root,file).equals(destination==null?root:destination);}
+        catch(IOException unavailable){return false;}
+    }
     public boolean hasPathIds(String key){
         if(key.startsWith("smb."))return true;
         String record=key.startsWith("local.")?records.getString(key,null):null;
@@ -565,9 +586,58 @@ public final class Sources {
         return result;
     }
     public IntentSender deleteMediaAlbum(String key) throws IOException {
+        return deleteMediaAlbums(List.of(key));
+    }
+    public IntentSender deleteMediaAlbums(List<String> keys) throws IOException {
         if(Build.VERSION.SDK_INT<30 || libraryAccess()!=LibraryAccess.FULL)
             throw new LocalizedIOException(R.string.pb_source_batch_delete_permission);
-        return media(key).deleteAlbum();
+        Set<Uri> photos=new LinkedHashSet<>();
+        for(String key:new LinkedHashSet<>(keys))media(key).appendAlbumPhotos(photos);
+        return MediaAlbumSource.requestSelectedDeletion(context.getContentResolver(),photos);
+    }
+
+    public IntentSender prepareSelectedMediaDelete(String albumKey,List<Entry> items) throws IOException {
+        if(!MediaAlbumSource.isMedia(albumKey))throw new LocalizedIOException(R.string.pb_source_album_required);
+        return prepareMediaDeleteBatch(albumKey,items);
+    }
+    public IntentSender prepareSelectedHomeMediaDelete(List<Entry> items) throws IOException {
+        return prepareMediaDeleteBatch(null,items);
+    }
+    public boolean canOfferHomeDelete(String key){
+        String record=records.getString(key,null);
+        if(record==null)return false;
+        if(key.startsWith("smb."))return true;
+        if(!key.startsWith("local."))return false;
+        try{return (persistedModes(Uri.parse(record)) & Intent.FLAG_GRANT_WRITE_URI_PERMISSION)!=0;}
+        catch(SecurityException denied){return false;}
+    }
+    private IntentSender prepareMediaDeleteBatch(String albumKey,List<Entry> items) throws IOException {
+        if(Build.VERSION.SDK_INT<30)throw new LocalizedIOException(R.string.pb_source_photo_delete_permission);
+        if(items.size()>MediaAlbumSource.MAX_DELETE_REQUEST)
+            throw new LocalizedIOException(R.string.pb_selection_batch_limit);
+        Set<Uri> uris=new LinkedHashSet<>();
+        Map<String,MediaAlbumSource> images=new HashMap<>(),videos=new HashMap<>();
+        for(Entry item:items){
+            HomePhotoId feed=albumKey==null?HomePhotoId.unpack(item.id):null;
+            String key=albumKey!=null?albumKey:feed==null?null:feed.source();
+            String id=feed==null?item.id:feed.id();
+            if(!MediaAlbumSource.isMedia(key) || item.directory)
+                throw new LocalizedIOException(R.string.pb_source_photo_no_access);
+            List<String> path=Uri.parse(id).getPathSegments();
+            boolean video=path.size()==4 && "video".equals(path.get(1));
+            Map<String,MediaAlbumSource> sources=video?videos:images;
+            MediaAlbumSource source=sources.get(key);
+            if(source==null){
+                source=explorerMedia(key,video);
+                sources.put(key,source);
+            }
+            Entry actual=source.lookup(id);
+            if(actual==null || !actual.name.equals(item.name) || !actual.mime.equals(item.mime)
+                    || actual.size!=item.size || actual.modified!=item.modified)
+                throw new LocalizedIOException(R.string.pb_source_photo_changed);
+            uris.add(Uri.parse(id));
+        }
+        return MediaAlbumSource.requestSelectedDeletion(context.getContentResolver(),uris);
     }
     public void finishSystemDelete(String key,String id) throws IOException {
         if(!MediaAlbumSource.isMedia(key))throw new LocalizedIOException(R.string.pb_source_album_required);

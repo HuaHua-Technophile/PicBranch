@@ -66,7 +66,7 @@ public final class ShelfPresentationTest {
         LibraryShelf.Album withCover=new LibraryShelf.Album(source,imported.name,imported.location,12,0,
                 picture,1,1,null,stats,sources.importedTypeLabel(source));
         List<String> opened=new ArrayList<>();
-        int[] resumeCount={0};
+        List<String> selected=new ArrayList<>();
         progress.record(imported.key,"photo",3,12);
         isolated.getSharedPreferences("album-reading",Context.MODE_PRIVATE).edit()
                 .putBoolean("overlay."+imported.key,false).apply();
@@ -80,7 +80,7 @@ public final class ShelfPresentationTest {
                 list[0].setItemAnimator(null);
                 adapter[0]=new ShelfAlbums(a,prefs,progress,new ShelfAlbums.Actions(){
                     public void browse(LibraryShelf.Album album){opened.add(album.key);}
-                    public void resume(LibraryShelf.Album album,ReadingProgress.Mark mark){resumeCount[0]++;}
+                    public void select(LibraryShelf.Album album){selected.add(album.key);}
                     public void retry(){}
                 });
                 GridLayoutManager layout=new GridLayoutManager(a,2);
@@ -110,7 +110,6 @@ public final class ShelfPresentationTest {
                 assertEquals("12张",card.count.getText().toString());
                 assertSame(card.itemView,card.cover.getParent());
                 assertSame(card.itemView,card.fields.getParent());
-                assertTrue(entryActions(card).isShown());
                 assertSame(card.count,card.fields.getChildAt(0));
                 assertSame(card.title,card.fields.getChildAt(1));
                 assertSame(card.location,card.fields.getChildAt(2));
@@ -253,7 +252,7 @@ public final class ShelfPresentationTest {
                 progress.record(system.key,"photo",0,17);
                 adapter[0].configure(false);
             });
-            waitUi(lifecycle,()->holder(list[0],0)!=null && entryActions(holder(list[0],0)).isShown());
+            waitUi(lifecycle,()->holder(list[0],0)!=null && system.key.equals(holder(list[0],0).itemView.getTag()));
             lifecycle.onActivity(a->{
                 assertEquals(List.of(system.location,"Camera"),visibleFields(holder(list[0],0)));
                 prefs.setHomeShows(Prefs.HomeField.COUNT,false,true);
@@ -280,17 +279,16 @@ public final class ShelfPresentationTest {
                 assertEquals(size(a,DisplayDensity.ROOMY.labelGapDp),row.fields.getPaddingStart());
                 assertSize(row.title,17);assertSize(row.count,14);
                 assertTrue(row.itemView.performClick());
-                View actions=entryActions(row);
-                assertTrue(actions.isShown() && actions.performClick());
-                assertEquals(1,resumeCount[0]);
+                assertTrue(row.itemView.performLongClick());
+                assertEquals(List.of(imported.key),selected);
                 assertEquals(Arrays.asList(imported.key,imported.key),opened);
                 List<LibraryShelf.Album> many=new ArrayList<>();
                 for(int i=0;i<300;i++)many.add(new LibraryShelf.Album("media."+i,"夹具"+i,"fixture",1,null,1));
                 adapter[0].replace(Collections.singletonList(system),many,false,false);
                 row.itemView.performClick();
-                actions.performClick();
+                assertFalse(row.itemView.performLongClick());
                 assertEquals("重绑前旧行不能再次打开",2,opened.size());
-                assertEquals("重绑前旧行不能继续旧画册",1,resumeCount[0]);
+                assertEquals("重绑前旧行不能选择旧画册",1,selected.size());
             });
             waitUi(lifecycle,()->adapter[0].getItemCount()==300 && list[0].getChildCount()>0);
             lifecycle.onActivity(a->assertTrue("只创建可见窗内的行",list[0].getChildCount()<60));
@@ -298,12 +296,6 @@ public final class ShelfPresentationTest {
             for(String key:new String[]{"display-preferences","image-rotations","album-reading","picture-sources"})
                 context.deleteSharedPreferences(prefix+key);
         }
-    }
-
-    private static View entryActions(ShelfAlbums.AlbumHolder row){
-        View actions=row.itemView.findViewById(R.id.pb_entry_actions);
-        assertNotNull(actions);
-        return actions;
     }
 
     private static List<String> visibleFields(ShelfAlbums.AlbumHolder row){

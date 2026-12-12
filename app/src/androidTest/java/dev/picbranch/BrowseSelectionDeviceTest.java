@@ -33,7 +33,9 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
 import dev.picbranch.core.Cancel;
+import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.core.Entry;
+import dev.picbranch.core.LocalizedIOException;
 import dev.picbranch.core.Sink;
 import dev.picbranch.core.Source;
 import dev.picbranch.index.Index;
@@ -120,11 +122,14 @@ public final class BrowseSelectionDeviceTest {
                 assertSelectionBesideSearch(activity);
                 assertTrue(row(activity, first).performLongClick());
                 assertCount(activity, 1);
+                assertNotNull(selectionAction(activity,R.string.pb_action_edit_title));
             });
             await(screen, activity -> checked(row(activity, first), true));
             screen.onActivity(activity -> {
                 assertTrue(row(activity, second).performClick());
                 assertCount(activity, 2);
+                assertNotNull(selectionAction(activity,R.string.pb_selection_remove_imports));
+                assertNull(selectionAction(activity,R.string.pb_action_edit_title));
                 assertTrue(row(activity, first).performClick());
                 assertTrue(row(activity, second).performClick());
                 assertCount(activity, 0);
@@ -143,13 +148,12 @@ public final class BrowseSelectionDeviceTest {
                 assertCount(activity, 1);
                 assertTrue(activity.findViewById(R.id.pb_selection_exit).performClick());
             });
-            await(screen, activity -> shown(activity, R.id.pb_selection_start)
-                    && shown(row(activity, first), R.id.pb_entry_actions));
+            await(screen, activity -> shown(activity, R.id.pb_selection_start) && row(activity, first)!=null);
             Instrumentation.ActivityMonitor opener = instrumentation.addMonitor(ExplorerActivity.class.getName(), null, true);
             try {
                 await(screen, activity -> {
                     View album = row(activity, first);
-                    return shown(album, R.id.pb_entry_actions) && album.performClick();
+                    return album!=null && album.performClick();
                 });
                 assertEquals("A regular tap opens the album after exiting selection", 1, opener.getHits());
             } finally {
@@ -257,6 +261,17 @@ public final class BrowseSelectionDeviceTest {
                 permissionAutomation = instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_USE_ACCESSIBILITY);
                 permissionAutomation.adoptShellPermissionIdentity(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED);
             }
+            App app=App.get(context);
+            List<Entry> selected=app.catalog().homePage(Catalog.SYSTEM_FEED,BrowseOrder.NAME,false,0,2,fixture,null);
+            assertEquals(2,selected.size());
+            Entry original=selected.get(0);
+            Entry changed=new Entry(original.id,"stale-"+original.name,original.mime,false,original.size,original.modified);
+            assertThrows(LocalizedIOException.class,()->app.sources().prepareSelectedHomeMediaDelete(List.of(changed,selected.get(1))));
+            assertNotNull(app.sources().prepareSelectedHomeMediaDelete(selected));
+            for(Uri photo:photos)try(InputStream input=resolver.openInputStream(photo)){
+                assertNotNull("Preparing consent preserves the original",input);
+                assertTrue(input.read()>=0);
+            }
             new Prefs(context).setHomeTraversal(true, true);
             try (VirtualActivity<MainActivity> screen = launchHome()) {
                 await(screen, activity -> shown(activity, R.id.pb_home_system_feed)
@@ -275,8 +290,11 @@ public final class BrowseSelectionDeviceTest {
                     assertTrue(checked(row, true));
                     assertTrue(entry(activity, coast).performClick());
                     assertCount(activity, 2);
+                    assertNotNull(selectionAction(activity,R.string.pb_action_delete));
+                    assertNull(selectionAction(activity,R.string.pb_selection_open_photo));
                     assertTrue(row.performClick());
                     assertCount(activity, 1);
+                    assertNotNull(selectionAction(activity,R.string.pb_selection_open_photo));
                     assertTrue(checked(row, false));
                     activity.onBackPressed();
                 });
@@ -302,6 +320,14 @@ public final class BrowseSelectionDeviceTest {
 
     private static View row(Activity activity, String key) {
         return find(activity.getWindow().getDecorView(), view -> key.equals(view.getTag()));
+    }
+
+    private static View selectionAction(Activity activity,int label){
+        View toolbar=find(activity.getWindow().getDecorView(),view->view instanceof SelectionBar);
+        if(toolbar==null)return null;
+        String description=AppLanguage.text(label);
+        return find(toolbar,view->view.isClickable()
+                && description.contentEquals(String.valueOf(view.getContentDescription())));
     }
 
     private static View entry(Activity activity, String name) {

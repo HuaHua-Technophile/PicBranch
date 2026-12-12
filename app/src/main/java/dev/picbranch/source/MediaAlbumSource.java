@@ -34,6 +34,7 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -583,17 +584,29 @@ public final class MediaAlbumSource implements Source {
         if(Build.VERSION.SDK_INT==29)deleteConfirmed(id);
         if(lookup(id)!=null)throw new LocalizedIOException(R.string.pb_source_photo_still_present);
     }
-    @android.annotation.TargetApi(30)
-    IntentSender deleteAlbum() throws IOException {
-        List<Uri> photos=new ArrayList<>();
-        try(Cursor c=query(new String[]{ID},null,null,0,2001)){
+    static final int MAX_DELETE_REQUEST=2000;
+    void appendAlbumPhotos(Collection<Uri> photos) throws IOException {
+        boolean found=false;
+        try(Cursor c=query(new String[]{ID},null,null,0,MAX_DELETE_REQUEST+1)){
             while(c.moveToNext()){
-                if(photos.size()==2000)throw new LocalizedIOException(R.string.pb_source_album_delete_limit);
+                if(photos.size()==MAX_DELETE_REQUEST)throw new LocalizedIOException(R.string.pb_selection_batch_limit);
                 photos.add(ContentUris.withAppendedId(collection,c.getLong(0)));
+                found=true;
             }
         }
+        if(!found)throw new LocalizedIOException(R.string.pb_source_album_nothing_to_delete);
+    }
+    @android.annotation.TargetApi(30)
+    static IntentSender requestSelectedDeletion(ContentResolver resolver,Collection<Uri> photos) throws IOException {
         if(photos.isEmpty())throw new LocalizedIOException(R.string.pb_source_album_nothing_to_delete);
-        return MediaStore.createDeleteRequest(resolver,photos).getIntentSender();
+        if(photos.size()>MAX_DELETE_REQUEST)throw new LocalizedIOException(R.string.pb_selection_batch_limit);
+        try{
+            return MediaStore.createDeleteRequest(resolver,photos).getIntentSender();
+        }catch(SecurityException denied){
+            throw new LocalizedIOException(R.string.pb_source_photo_delete_permission);
+        }catch(IllegalArgumentException unavailable){
+            throw new LocalizedIOException(R.string.pb_source_delete_rejected);
+        }
     }
     IntentSender renamePhoto(String id,String name,boolean approved) throws IOException {
         if(lookup(id)==null)throw new LocalizedIOException(R.string.pb_source_photo_no_access);

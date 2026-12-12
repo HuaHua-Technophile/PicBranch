@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_source_move_unavailable">В этой папке нельзя перемещать файлы.</string>
+    <string name="pb_source_move_failed">Источник не подтвердил перемещение. Проверьте обе папки перед повторной попыткой.</string>
+    <string name="pb_source_move_conflict">Элемент с именем «%1$s» уже есть в папке или выбрано несколько элементов с таким именем.</string>
+    <string name="pb_source_move_same_folder">Этот файл уже находится в выбранной папке.</string>
+    <string name="pb_source_selected_item_changed">Выбранный элемент изменён или больше недоступен.</string>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_selection_move">Переместить</string>
+    <string name="pb_selection_move_here">Переместить сюда</string>
+    <string name="pb_selection_move_confirm">Переместить файлы (%1$d) в папку «%2$s»?</string>
+    <string name="pb_selection_delete_title">Удалить выбранные объекты (%1$d)?</string>
+    <string name="pb_selection_delete_body">Указанные объекты будут удалены безвозвратно. Выбранные папки и всё их содержимое тоже будут удалены.\n\n%1$s</string>
+    <string name="pb_selection_deleting">Удаление выбранных объектов…</string>
+    <string name="pb_selection_moving">Перемещение выбранных файлов…</string>
+    <string name="pb_selection_deleted">Удалено объектов: %1$d</string>
+    <string name="pb_selection_moved">Перемещено файлов: %1$d</string>
+    <string name="pb_selection_delete_partial">Удалено объектов: %1$d из %2$d</string>
+    <string name="pb_selection_move_partial">Перемещено файлов: %1$d из %2$d</string>
+    <string name="pb_selection_batch_limit">Для удаления можно выбрать не более 2 000 объектов.</string>
+    <string name="pb_selection_no_subfolders">Нет вложенных папок</string>
+    <string name="pb_selection_remove_imports">Убрать выбранные альбомы</string>
+    <string name="pb_selection_remove_imports_confirmation">Убрать альбомы (%1$d) из пользовательских альбомов. Исходные файлы останутся в своих папках.</string>
+    <string name="pb_selection_open_photo">Открыть фото</string>
+    <string name="pb_selection_hold_item">Нажмите и удерживайте объект</string>
+</resources>

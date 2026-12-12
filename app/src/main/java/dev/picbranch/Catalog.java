@@ -627,6 +627,79 @@ public final class Catalog {
         refresh(key);
         return renamed;
     }
+
+    boolean canOfferMove(String key){return sources.canOfferMove(key);}
+
+    boolean atMoveDestination(String key,Entry file,String destination){
+        return sources.atMoveDestination(key,file,destination);
+    }
+
+    List<Entry> listMoveFolders(String key,String parent) throws IOException {
+        if(!canOfferMove(key))throw new LocalizedIOException(R.string.pb_source_move_unavailable);
+        try(Source source=sources.connect(key)){
+            String folder=parent==null?source.root():parent;
+            source.checkMoveFolder(folder);
+            List<Entry> folders=new ArrayList<>();
+            source.list(folder,item->{if(item.directory)folders.add(item);},()->{});
+            folders.sort(java.util.Comparator.comparing(item->item.name,String.CASE_INSENSITIVE_ORDER));
+            return List.copyOf(folders);
+        }
+    }
+
+    void moveIndexedFiles(String key,List<Entry> files,String destination,
+                          java.util.function.BiConsumer<Entry,String> completed) throws IOException {
+        if(!canOfferMove(key))throw new LocalizedIOException(R.string.pb_source_move_unavailable);
+        try(Source source=sources.connect(key)){
+            String target=destination==null?source.root():destination;
+            source.checkMoveFolder(target);
+            Set<String> destinationNames=new HashSet<>();
+            source.list(target,item->destinationNames.add(moveName(item.name)),()->{});
+            for(Entry file:files){
+                if(file.directory || !(file.isImage()?index.contains(key,file.id,false):index.containsFile(key,file.id)))
+                    throw new LocalizedIOException(R.string.pb_source_item_gone);
+                if(atMoveDestination(key,file,destination))throw new LocalizedIOException(R.string.pb_source_move_same_folder);
+                if(!destinationNames.add(moveName(file.name)))
+                    throw new LocalizedIOException(R.string.pb_source_move_conflict,file.name);
+            }
+
+            Set<String> affected=new HashSet<>();
+            affected.add(key);
+            List<Sources.SafRoot> targetAliases=sources.otherSafRoots(key,target,false);
+            targetAliases.forEach(alias->affected.add(alias.key()));
+            for(Entry file:files)sources.otherSafRoots(key,file.id,false).forEach(alias->affected.add(alias.key()));
+            for(String sourceKey:affected)beginIndexedDelete(sourceKey);
+            try{
+                for(Entry file:files){
+                    String moved=source.moveFile(file,target);
+                    try{recordIndexedMove(key,file,moved,target,targetAliases);}
+                    finally{completed.accept(file,moved);}
+                }
+            }finally{
+                try{
+                    index.requireRefresh(affected);
+                    publishIndexedDeletion(affected,false);
+                }catch(RuntimeException unavailable){Log.w("PicBranch","Could not mark moved files for index refresh");}
+                finally{affected.forEach(sourceKey->finishIndexedDelete(sourceKey,true));}
+            }
+        }
+    }
+
+    private static String moveName(String name){return name.toLowerCase(java.util.Locale.ROOT);}
+
+    private void recordIndexedMove(String key,Entry entry,String moved,String target,List<Sources.SafRoot> targetAliases){
+        try{
+            List<Sources.SafRoot> oldAliases=sources.otherSafRoots(key,entry.id,false);
+            if(!entry.id.equals(moved))index.removeAfterDelete(key,entry.id,false,oldAliases);
+            updateMovedIdentity(key,entry.id,moved,target);
+            for(var alias:oldAliases)if(targetAliases.contains(alias))updateMovedIdentity(alias.key(),entry.id,moved,target);
+        }catch(RuntimeException unavailable){Log.w("PicBranch","Could not update the saved state for a moved file");}
+    }
+
+    private void updateMovedIdentity(String key,String oldId,String newId,String target){
+        epochs.removed(key,oldId);
+        reading.relocate(key,oldId,newId,target);
+        history.relocate(key,oldId,newId);
+    }
     void deleteFolder(String key,Entry item) throws IOException {
         validateIndexed(key,item);
         deleteIndexed(key,item.id,true);
@@ -636,6 +709,20 @@ public final class Catalog {
                 || (item.isImage()?!index.contains(key,item.id,false):!index.containsFile(key,item.id)))
             throw new LocalizedIOException(R.string.pb_source_item_gone);
         deleteIndexed(key,item.id,false);
+    }
+
+    void deleteIndexedBatch(String key,List<Entry> entries,java.util.function.Consumer<Entry> completed) throws IOException {
+        if(MediaAlbumSource.isMedia(key))throw new LocalizedIOException(R.string.pb_source_batch_delete_permission);
+        try(Source source=sources.connect(key)){
+            beginIndexedDelete(key);
+            try{
+                for(Entry item:entries){
+                    if(item.directory || item.isImage())validateIndexed(key,item);
+                    else if(!index.containsFile(key,item.id))throw new LocalizedIOException(R.string.pb_source_item_gone);
+                    deleteIndexed(key,item.id,item.directory,()->source.deleteSelected(item),()->completed.accept(item));
+                }
+            }finally{finishIndexedDelete(key,false);}
+        }
     }
     private void validateIndexed(String key,Entry item) throws IOException {
         if(!index.contains(key,item.id,item.directory))throw new LocalizedIOException(R.string.pb_source_item_gone);
@@ -711,12 +798,20 @@ public final class Catalog {
     }
 
     private void deleteIndexed(String key,String id,boolean directory) throws IOException {
+        deleteIndexed(key,id,directory,()->{
+            if(directory)sources.deleteFolder(key,id);
+            else sources.deleteConfirmed(key,id);
+        },null);
+    }
+
+    private interface DeleteRequest { void run() throws IOException; }
+
+    private void deleteIndexed(String key,String id,boolean directory,DeleteRequest delete,Runnable onConfirmed) throws IOException {
         List<Sources.SafRoot> otherSafRoots=sources.otherSafRoots(key,id,directory);
         beginIndexedDelete(key);
         boolean confirmed=false,updated=false;
         try{
-            if(directory)sources.deleteFolder(key,id);
-            else sources.deleteConfirmed(key,id);
+            delete.run();
             confirmed=true;
             Map<String,Index.RemovedDirectory> removed;
             try{
@@ -731,6 +826,11 @@ public final class Catalog {
             catch(RuntimeException failure){throw new LocalizedIOException(R.string.pb_source_delete_index_pending,failure);}
             updated=true;
         }finally{
+            // Index repair can fail after the provider has already removed the original.
+            if(confirmed && onConfirmed!=null){
+                try{onConfirmed.run();}
+                catch(RuntimeException failure){Log.w("PicBranch","Could not update the saved state for a deleted entry");}
+            }
             if(!updated){
                 try{
                     // A failed SQLite transaction rolls back every alias, but the provider deletion stands.
@@ -823,9 +923,15 @@ public final class Catalog {
     }
 
     private void afterMediaDelete(String key,String id) throws IOException {
-        epochs.removed(key,id);
-        reading.forgetIfCurrent(key,id);
-        history.remove(key,id);
+        reconcileMediaDeletion(key,List.of(id));
+    }
+
+    void reconcileMediaDeletion(String key,List<String> ids) throws IOException {
+        if(ids.isEmpty())return;
+        Set<String> removed=new HashSet<>(ids);
+        epochs.removed(key,ids);
+        reading.forgetIfRemoved(key,removed,Set.of());
+        history.remove(key,removed);
         Future<?> task;
         synchronized(this){
             Run run=runs.get(key);

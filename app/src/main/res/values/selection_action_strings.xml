@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_selection_move">Move</string>
+    <string name="pb_selection_move_here">Move here</string>
+    <string name="pb_selection_move_confirm">Move %1$d files to %2$s?</string>
+    <string name="pb_selection_delete_title">Delete %1$d items?</string>
+    <string name="pb_selection_delete_body">These items will be permanently deleted. Selected folders and their contents will also be deleted.\n\n%1$s</string>
+    <string name="pb_selection_deleting">Deleting selected items…</string>
+    <string name="pb_selection_moving">Moving selected files…</string>
+    <string name="pb_selection_deleted">Deleted %1$d items</string>
+    <string name="pb_selection_moved">Moved %1$d files</string>
+    <string name="pb_selection_delete_partial">Deleted %1$d of %2$d items</string>
+    <string name="pb_selection_move_partial">Moved %1$d of %2$d files</string>
+    <string name="pb_selection_batch_limit">Select no more than 2,000 items for deletion.</string>
+    <string name="pb_selection_no_subfolders">No subfolders</string>
+    <string name="pb_selection_remove_imports">Remove selected albums</string>
+    <string name="pb_selection_remove_imports_confirmation">Remove %1$d albums from Custom albums. The original files stay in their folders.</string>
+    <string name="pb_selection_open_photo">Open photo</string>
+    <string name="pb_selection_hold_item">Touch and hold the item</string>
+</resources>

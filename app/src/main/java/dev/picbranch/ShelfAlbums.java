@@ -40,9 +40,6 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     interface Actions {
         void browse(LibraryShelf.Album album);
-        void resume(LibraryShelf.Album album,ReadingProgress.Mark mark);
-        default boolean hasAlbumMenu(){return false;}
-        default void manage(LibraryShelf.Album album,ReadingProgress.Mark mark){resume(album,mark);}
         default void select(LibraryShelf.Album album){}
         default boolean selected(LibraryShelf.Album album){return false;}
         default void hiddenAlbums(){}
@@ -202,6 +199,11 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     private List<LibraryShelf.Album> albums(){return filtering()?matches:showSystem?visibleSystem:visibleImported;}
+    List<LibraryShelf.Album> selectedAlbums(java.util.Set<String> keys){
+        List<LibraryShelf.Album> selected=new ArrayList<>(keys.size());
+        for(LibraryShelf.Album album:albums())if(keys.contains(album.key))selected.add(album);
+        return selected;
+    }
     private boolean hasHiddenAction(){return showSystem && !filtering() && (hiddenCount>0 || showingHidden);}
     @Override public int getItemCount(){
         if(!loaded || showSystem && systemAccessRequired && visibleSystem.isEmpty())return 0;
@@ -329,8 +331,6 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         private int appliedColumns;
         private int appliedTitleSp,appliedDetailSp;
         private final GradientDrawable surface,coverMask;
-        private final FrameLayout actionsSlot;
-        private final EntryActionsButton operations;
         private final SelectionMark selectionMark;
         private ReadingProgress.Mark mark;
         private boolean expectingCover;
@@ -394,23 +394,12 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 listThumbnail.fitRow((LinearLayout)card,density.squareDp);
                 card.addView(fields,new LinearLayout.LayoutParams(0,-2,1));
             }
-            actionsSlot=new FrameLayout(host);
-            operations=new EntryActionsButton(host,tiled,()->{
-                if(stillBound() && !selecting && hasMenu())actions.manage(album,mark);
-            });
-            int target=operations.targetSize();
-            actionsSlot.addView(operations,new FrameLayout.LayoutParams(target,target));
             selectionMark=new SelectionMark(host);
-            if(tiled){
-                actionsSlot.addView(selectionMark,new FrameLayout.LayoutParams(dp(24),dp(24),Gravity.CENTER));
-                card.addView(actionsSlot,new FrameLayout.LayoutParams(target,target,Gravity.END|Gravity.TOP));
-            }else{
-                FrameLayout.LayoutParams markPosition=new FrameLayout.LayoutParams(dp(24),dp(24),Gravity.END|Gravity.TOP);
-                markPosition.setMarginEnd(dp(5));
-                markPosition.topMargin=dp(5);
-                listThumbnail.addView(selectionMark,markPosition);
-                card.addView(actionsSlot,new LinearLayout.LayoutParams(target,target));
-            }
+            int markInset=dp(tiled?6:5);
+            FrameLayout.LayoutParams markPosition=new FrameLayout.LayoutParams(dp(24),dp(24),Gravity.END|Gravity.TOP);
+            markPosition.setMarginEnd(markInset);
+            markPosition.topMargin=markInset;
+            (tiled?card:listThumbnail).addView(selectionMark,markPosition);
             card.setOnLongClickListener(v->{
                 if(!stillBound())return false;
                 actions.select(album);
@@ -433,16 +422,11 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             });
         }
 
-        private boolean hasMenu(){return mark!=null || actions.hasAlbumMenu();}
-
         void updateSelection(){
             if(album==null)return;
             boolean selected=selecting && actions.selected(album);
             itemView.setSelected(selected);
             selectionMark.showSelection(selecting,selected);
-            boolean menuAvailable=hasMenu();
-            operations.setVisibility(!selecting && menuAvailable?View.VISIBLE:View.GONE);
-            actionsSlot.setVisibility(menuAvailable || tiled && selecting?View.VISIBLE:View.GONE);
         }
 
         private boolean stillBound(){
@@ -467,7 +451,6 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             }
             bindText(location,visible.location()?a.location:null);
             mark=a.readable?progress.get(a.key):null;
-            operations.label(a.title());
             updateSelection();
             bindText(count,a.countOrProgressLabel(visible.count(),visible.progress(),mark));
             boolean matchedLocation=!visible.location() && query.needsLocation(a.title(),a.location);

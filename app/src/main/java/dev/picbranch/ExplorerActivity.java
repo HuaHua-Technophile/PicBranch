@@ -37,6 +37,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -44,7 +45,7 @@ import java.util.concurrent.TimeUnit;
 
 /** The same album browser is used from both presentations of the shelf. */
 public final class ExplorerActivity extends BranchActivity {
-    private static final int WRITE_PHOTO=41, DELETE_PERMISSION=42;
+    private static final int WRITE_PHOTO=41, DELETE_PERMISSION=42, DELETE_SELECTION=43;
     private static final String DISPLAY_DRAFT="explorerDisplayDraft";
     private static final long LIVE_READ_INTERVAL_MS=160;
     private static final long DELETE_FEEDBACK_MS=3000;
@@ -55,6 +56,7 @@ public final class ExplorerActivity extends BranchActivity {
     private final GridThumbnailSpacing thumbnailEdges=new GridThumbnailSpacing();
     private final ExplorerListSpacing listSpacing=new ExplorerListSpacing();
     private final BrowseSelection selection=new BrowseSelection();
+    private final LinkedHashMap<String,Entry> selectedEntries=new LinkedHashMap<>();
     private Catalog catalog;
     private Prefs prefs;
     private UiSpacing uiSpacing;
@@ -70,6 +72,9 @@ public final class ExplorerActivity extends BranchActivity {
     private DisplayDensity displayDensity;
     private ThumbnailSpacing thumbnailSpacing;
     private String coverFolder,pendingId,pendingName;
+    private ArrayList<String> pendingBatchIds;
+    private boolean preparingBatchConsent;
+    private AlertDialog moveDialog;
     private ExplorerMutation mutation;
     private final List<Entry> deletedFromWindow=new ArrayList<>();
     private String key;
@@ -202,6 +207,8 @@ public final class ExplorerActivity extends BranchActivity {
         mutation=previous==null?new ExplorerMutation(this):previous;
         if(saved!=null){
             pendingId=saved.getString("pendingId");pendingName=saved.getString("pendingName");
+            pendingBatchIds=saved.getStringArrayList("pendingBatchIds");
+            preparingBatchConsent=saved.getBoolean("preparingBatchConsent");
         }
         visited=saved!=null && catalog.state(key)!=null;
         Appearance.systemBars(this,false);
@@ -269,7 +276,7 @@ public final class ExplorerActivity extends BranchActivity {
         adapter=new ExplorerRows(this,key,presentation,catalog,()->{
             Catalog.State state=catalog.state(key);
             return state==null?0:state.generation;
-        },listMode,pickingCover,this::enter,this::itemMenu,this::toggleSelection,
+        },listMode,pickingCover,this::enter,this::toggleSelection,
                 entry->selection.contains(selectionKey(entry.id,entry.directory)));
         syncDisplay();
         files.setAdapter(adapter);
@@ -419,15 +426,20 @@ public final class ExplorerActivity extends BranchActivity {
     }
 
     private void toggleSelection(Entry entry){
-        if(pickingCover || deletionTargets(entry))return;
-        selection.toggle(selectionKey(entry.id,entry.directory));
+        if(pickingCover || deletionTargets(entry) || !mutationsAvailable())return;
+        String selectedKey=selectionKey(entry.id,entry.directory);
+        selection.toggle(selectedKey);
+        if(selection.contains(selectedKey))selectedEntries.put(selectedKey,entry);
+        else selectedEntries.remove(selectedKey);
         adapter.selectionChanged(true);
         selectionChrome();
     }
 
     private void clearSelection(){
         if(!selection.active())return;
+        preparingBatchConsent=false;
         selection.clear();
+        selectedEntries.clear();
         adapter.selectionChanged(false);
     }
 
@@ -507,6 +519,7 @@ public final class ExplorerActivity extends BranchActivity {
         super.onStop();
     }
     @Override protected void onDestroy(){
+        if(moveDialog!=null)moveDialog.dismiss();
         if(displaySession!=null)displaySession.dialog().dismiss();
         if(deleteFeedback!=null)deleteFeedback.removeCallbacks(hideDeleteFeedback);
         if(adapter!=null)adapter.closeFolderPreviews();
@@ -525,6 +538,8 @@ public final class ExplorerActivity extends BranchActivity {
             if(draft!=null)out.putBundle(DISPLAY_DRAFT,draft);
         }
         out.putString("pendingId",pendingId);out.putString("pendingName",pendingName);
+        out.putStringArrayList("pendingBatchIds",pendingBatchIds);
+        out.putBoolean("preparingBatchConsent",preparingBatchConsent);
         out.putParcelableArrayList("trail",state);out.putBoolean("traversing",traversing);
         out.putBoolean("searching",searching);
         if(searching){
@@ -726,56 +741,113 @@ public final class ExplorerActivity extends BranchActivity {
         presentation.setCover(key,coverFolder,id);setResult(RESULT_OK);finish();
     }
 
-    private void itemMenu(Entry entry){
-        if(pickingCover || selection.active() || deletionTargets(entry))return;
+    private boolean mutationsAvailable(){
+        return pendingId==null && pendingBatchIds==null && !mutation.busy();
+    }
+
+    private List<SelectionBar.Action> itemActions(Entry entry){
+        ArrayList<SelectionBar.Action> actions=new ArrayList<>();
         boolean custom=!MediaAlbumSource.isMedia(key);
-        boolean canMutate=pendingId==null && !mutation.busy();
-        List<AlbumPresentation.VisualAction> choices=new ArrayList<>();
-        if(!entry.directory && !entry.isImage()){
-            if(entry.isVideo()){
-                choices.add(new AlbumPresentation.VisualAction(android.R.drawable.ic_media_play,
-                        AppLanguage.text(R.string.pb_explorer_play_video),()->enter(entry)));
+        if(mutationsAvailable()){
+            if(entry.directory || entry.isImage() || custom || android.os.Build.VERSION.SDK_INT>=30)
+                actions.add(new SelectionBar.Action(R.drawable.ic_visual_delete,R.string.pb_action_delete,()->deleteOne(entry)));
+            if(entry.directory && !recursiveListing()){
+                actions.add(new SelectionBar.Action(R.drawable.ic_display_caption,R.string.pb_action_edit_title,
+                        ()->AlbumPresentation.edit(this,AppLanguage.text(R.string.pb_explorer_edit_folder_title),
+                                presentation.title(key,entry.id,""),false,value->{
+                                    presentation.setTitle(key,entry.id,value);adapter.notifyDataSetChanged();
+                                })));
+                actions.add(new SelectionBar.Action(R.drawable.ic_home_photos,R.string.pb_action_change_cover,
+                        ()->startActivity(new Intent(this,ExplorerActivity.class).putExtra("key",key)
+                                .putExtra("label",presentation.title(key,entry.id,entry.name))
+                                .putExtra(AlbumPresentation.PICK_COVER,true).putExtra(AlbumPresentation.COVER_FOLDER,entry.id))));
             }
-            if(custom && canMutate)addDeleteAction(entry,choices);
-            if(choices.isEmpty()){fileDetails(entry);return;}
-            choices.add(detailsAction(entry));
-            AlbumPresentation.actions(this,entry.name,choices);
+            if(entry.directory || entry.isImage()){
+                int label=entry.directory?R.string.pb_explorer_rename_folder:R.string.pb_explorer_rename_file;
+                actions.add(new SelectionBar.Action(R.drawable.ic_visual_rename,label,
+                        ()->AlbumPresentation.edit(this,AppLanguage.text(label),entry.name,true,
+                                value->{if(!entry.name.equals(value) && mutationsAvailable())mutation.submit(key,entry,value,false);})));
+            }
+        }
+        if(entry.isVideo())actions.add(new SelectionBar.Action(R.drawable.ic_reader_play,
+                R.string.pb_explorer_play_video,()->enter(entry)));
+        actions.add(new SelectionBar.Action(R.drawable.ic_selection_info,R.string.pb_explorer_file_details,()->fileDetails(entry)));
+        return actions;
+    }
+
+    private void deleteOne(Entry entry){
+        if(!mutationsAvailable() || deletionTargets(entry))return;
+        if(!entry.directory && MediaAlbumSource.isMedia(key) && android.os.Build.VERSION.SDK_INT>=29)
+            mutation.prepareDelete(key,entry);
+        else showDeleteConfirmation(entry);
+        selectionChrome();
+    }
+
+    private boolean canMove(List<Entry> entries){
+        return catalog.canOfferMove(key) && entries.stream().noneMatch(entry->entry.directory);
+    }
+
+    private List<SelectionBar.Action> selectedActions(){
+        if(selectedEntries.isEmpty() || !mutationsAvailable())return List.of();
+        List<Entry> entries=List.copyOf(selectedEntries.values());
+        ArrayList<SelectionBar.Action> actions=new ArrayList<>();
+        if(entries.size()==1)actions.addAll(itemActions(entries.get(0)));
+        else if(showScopes() || android.os.Build.VERSION.SDK_INT>=30)
+            actions.add(new SelectionBar.Action(R.drawable.ic_visual_delete,R.string.pb_action_delete,()->deleteSelection(entries)));
+        if(canMove(entries))actions.add(Math.min(1,actions.size()),new SelectionBar.Action(
+                R.drawable.ic_selection_move,R.string.pb_selection_move,()->chooseMoveFolder(entries)));
+        return actions;
+    }
+
+    private boolean selectionMatches(List<Entry> entries){
+        return mutationsAvailable() && selection.active() && entries.size()==selection.count()
+                && entries.stream().allMatch(entry->selection.contains(selectionKey(entry.id,entry.directory)));
+    }
+
+    private void deleteSelection(List<Entry> entries){
+        if(!selectionMatches(entries))return;
+        if(MediaAlbumSource.isMedia(key)){
+            preparingBatchConsent=true;
+            mutation.prepareBatchMediaDelete(key,entries);
+            selectionChrome();
             return;
         }
-        if(!canMutate){fileDetails(entry);return;}
-        String shown=presentation.title(key,entry.id,entry.name);
-        if(entry.directory && !recursiveListing()){
-            choices.add(new AlbumPresentation.VisualAction(R.drawable.ic_display_caption,AppLanguage.text(R.string.pb_action_edit_title),
-                    ()->AlbumPresentation.edit(this,AppLanguage.text(R.string.pb_explorer_edit_folder_title),
-                            presentation.title(key,entry.id,""),false,value->{
-                                presentation.setTitle(key,entry.id,value);
-                                adapter.notifyDataSetChanged();
-                            })));
-            choices.add(new AlbumPresentation.VisualAction(R.drawable.ic_home_photos,AppLanguage.text(R.string.pb_action_change_cover),
-                    ()->startActivity(new Intent(this,ExplorerActivity.class).putExtra("key",key)
-                            .putExtra("label",shown).putExtra(AlbumPresentation.PICK_COVER,true).putExtra(AlbumPresentation.COVER_FOLDER,entry.id))));
+        int namesShown=Math.min(5,entries.size());
+        String[] names=new String[namesShown];
+        for(int i=0;i<namesShown;i++){
+            Entry entry=entries.get(i);
+            names[i]=entry.relativeFolder==null || entry.relativeFolder.isEmpty()?entry.name:entry.relativeFolder+"/"+entry.name;
         }
-        String rename=AppLanguage.text(entry.directory?R.string.pb_explorer_rename_folder:R.string.pb_explorer_rename_file);
-        choices.add(new AlbumPresentation.VisualAction(R.drawable.ic_visual_rename,rename,
-                ()->AlbumPresentation.edit(this,rename,entry.name,true,
-                        value->{if(!entry.name.equals(value))mutation.submit(key,entry,value,false);})));
-        addDeleteAction(entry,choices);
-        choices.add(detailsAction(entry));
-        AlbumPresentation.actions(this,shown,choices);
+        String summary=TextUtils.join("\n",names)+(entries.size()>namesShown?"\n…":"");
+        AlbumPresentation.show(this,Appearance.dialog(this)
+                .setTitle(AppLanguage.text(R.string.pb_selection_delete_title,entries.size()))
+                .setMessage(AppLanguage.text(R.string.pb_selection_delete_body,summary))
+                .setNegativeButton(AppLanguage.text(R.string.pb_action_cancel),null)
+                .setPositiveButton(AppLanguage.text(R.string.pb_action_confirm_delete),(dialog,which)->{
+                    if(!selectionMatches(entries))return;
+                    mutation.submitBatchDelete(key,entries);
+                    showDeleteFeedback(AppLanguage.text(R.string.pb_selection_deleting),true);
+                    selectionChrome();
+                }));
     }
 
-    private AlbumPresentation.VisualAction detailsAction(Entry entry){
-        return new AlbumPresentation.VisualAction(ExplorerRows.kindIcon(entry),AppLanguage.text(R.string.pb_explorer_file_details),
-                ()->fileDetails(entry));
-    }
-
-    private void addDeleteAction(Entry entry,List<AlbumPresentation.VisualAction> choices){
-        choices.add(new AlbumPresentation.VisualAction(R.drawable.ic_visual_delete,AppLanguage.text(R.string.pb_action_delete),()->{
-            if(pendingId!=null || mutation.busy() || deletionTargets(entry))return;
-            if(!entry.directory && MediaAlbumSource.isMedia(key) && android.os.Build.VERSION.SDK_INT>=29)
-                mutation.prepareDelete(key,entry);
-            else showDeleteConfirmation(entry);
-        }));
+    private void chooseMoveFolder(List<Entry> entries){
+        if(!selectionMatches(entries) || !canMove(entries) || moveDialog!=null)return;
+        moveDialog=ExplorerMoveDialog.show(this,catalog,key,presentation.title(key,null,trail.get(0).name),
+                parent->entries.stream().noneMatch(entry->catalog.atMoveDestination(key,entry,parent)),
+                (destination,path)->{
+                    if(!selectionMatches(entries))return;
+                    AlbumPresentation.show(this,Appearance.dialog(this)
+                            .setTitle(AppLanguage.text(R.string.pb_selection_move))
+                            .setMessage(AppLanguage.text(R.string.pb_selection_move_confirm,entries.size(),path))
+                            .setNegativeButton(AppLanguage.text(R.string.pb_action_cancel),null)
+                            .setPositiveButton(AppLanguage.text(R.string.pb_selection_move),(dialog,which)->{
+                                if(!selectionMatches(entries))return;
+                                mutation.submitMove(key,entries,destination);
+                                showDeleteFeedback(AppLanguage.text(R.string.pb_selection_moving),true);
+                                selectionChrome();
+                            }));
+                },()->moveDialog=null);
     }
 
     private boolean deletionTargets(Entry entry){
@@ -795,7 +867,7 @@ public final class ExplorerActivity extends BranchActivity {
                 .setTitle(AppLanguage.text(entry.directory?R.string.pb_explorer_delete_folder_title:entry.isImage()?R.string.pb_explorer_delete_image_title:entry.isVideo()?R.string.pb_explorer_delete_video_title:R.string.pb_explorer_delete_file_title))
                 .setView(target.scroll())
                 .setNegativeButton(AppLanguage.text(R.string.pb_action_cancel),null).setPositiveButton(AppLanguage.text(R.string.pb_action_confirm_delete),(d,w)->{
-                    if(pendingId!=null || mutation.busy() || deletionTargets(entry))return;
+                    if(!mutationsAvailable() || deletionTargets(entry))return;
                     if(!entry.directory && MediaAlbumSource.isMedia(key) && android.os.Build.VERSION.SDK_INT<29
                             && checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
                             !=android.content.pm.PackageManager.PERMISSION_GRANTED){
@@ -805,6 +877,7 @@ public final class ExplorerActivity extends BranchActivity {
                         mutation.submit(key,entry,null,false);
                         showPendingDelete();
                     }
+                    selectionChrome();
                 }));
     }
 
@@ -893,15 +966,20 @@ public final class ExplorerActivity extends BranchActivity {
     }
 
     private void deleteCommitted(Entry entry){
-        remember();
-        deletedFromWindow.add(entry);
-        selection.remove(selectionKey(entry.id,entry.directory));
-        adapter.showDeletion(null,deletedFromWindow);
         showDeleteFeedback(entry,false);
-        if(entry.directory)for(int depth=1;depth<trail.size();depth++)if(entry.id.equals(trail.get(depth).id)){
-            jumpTo(depth-1);
-            return;
-        }
+        entriesCommitted(List.of(entry));
+    }
+
+    private void entriesCommitted(List<Entry> entries){
+        remember();
+        deletedFromWindow.addAll(entries);
+        for(Entry entry:entries)forgetSelectedEntry(entry.id,entry.directory);
+        adapter.showDeletion(null,deletedFromWindow);
+        for(Entry entry:entries)if(entry.directory)
+            for(int depth=1;depth<trail.size();depth++)if(entry.id.equals(trail.get(depth).id)){
+                jumpTo(depth-1);
+                return;
+            }
         // A query started before the commit could put the deleted entry back on screen.
         cancelDirectoryRead();
         rows.pauseReads();
@@ -914,8 +992,18 @@ public final class ExplorerActivity extends BranchActivity {
         readDirectory();
     }
 
+    private void forgetSelectedEntry(String id,boolean directory){
+        String selectedKey=selectionKey(id,directory);
+        selectedEntries.remove(selectedKey);
+        selection.remove(selectedKey);
+    }
+
     private void mutationFinished(ExplorerMutation.Result result){
         if(isDestroyed() || isFinishing())return;
+        if(result.batch()!=null){
+            batchFinished(result.batch());
+            return;
+        }
         if(result.deleted()!=null){
             deleteCommitted(result.deleted());
             return;
@@ -923,15 +1011,18 @@ public final class ExplorerActivity extends BranchActivity {
         adapter.showDeletion(null,deletedFromWindow);
         if(deleteProgress.getVisibility()==View.VISIBLE && result.error()!=null){
             showDeleteFeedback(AppLanguage.error(result.error(),R.string.pb_error_file_operation),false);
+            selectionChrome();
             readDirectory();
             return;
         }
         if(result.unconfirmedDelete()!=null){
+            selectionChrome();
             showDeleteConfirmation(result.unconfirmedDelete());
             return;
         }
         if(result.consent()!=null){
             pendingId=result.id();pendingName=result.name();
+            selectionChrome();
             try{startIntentSenderForResult(result.consent(),WRITE_PHOTO,null,0,0,0);return;}
             catch(IntentSender.SendIntentException failure){
                 pendingId=null;pendingName=null;
@@ -942,19 +1033,81 @@ public final class ExplorerActivity extends BranchActivity {
         }
         else{
             if(result.name()==null && selection.remove(selectionKey(result.id(),false))){
+                selectedEntries.remove(selectionKey(result.id(),false));
                 adapter.selectionChanged(selection.active());
-                selectionChrome();
             }
             Toast.makeText(this,result.name()==null?AppLanguage.text(R.string.pb_notice_file_deleted):AppLanguage.text(R.string.pb_notice_file_renamed),Toast.LENGTH_SHORT).show();
         }
+        selectionChrome();
         readDirectory();
     }
+
+    private void batchFinished(ExplorerMutation.BatchResult result){
+        boolean showConsent=preparingBatchConsent;
+        preparingBatchConsent=false;
+        if(result.consent()!=null){
+            if(!showConsent){
+                selectionChrome();
+                return;
+            }
+            pendingBatchIds=new ArrayList<>();
+            for(Entry entry:result.attempted())pendingBatchIds.add(entry.id);
+            try{
+                startIntentSenderForResult(result.consent(),DELETE_SELECTION,null,0,0,0);
+                return;
+            }catch(IntentSender.SendIntentException failure){
+                pendingBatchIds=null;
+                showDeleteFeedback(AppLanguage.text(R.string.pb_error_open_system_permission),false);
+                selectionChrome();
+                return;
+            }
+        }
+        int completed=result.completed().size();
+        int attempted=result.attempted().size();
+        boolean all=completed==attempted && result.error()==null;
+        String message=AppLanguage.text(result.moving()
+                ?(all?R.string.pb_selection_moved:R.string.pb_selection_move_partial)
+                :(all?R.string.pb_selection_deleted:R.string.pb_selection_delete_partial),completed,attempted);
+        if(result.error()!=null){
+            String error=AppLanguage.error(result.error(),R.string.pb_error_file_operation);
+            AlbumPresentation.show(this,Appearance.dialog(this)
+                    .setTitle(message)
+                    .setMessage(result.failure()==null || result.failure().name.isEmpty()?error:result.failure().name+"\n"+error)
+                    .setPositiveButton(AppLanguage.text(R.string.pb_action_close),null));
+        }
+        if(completed>0)entriesCommitted(result.completed());
+        else readDirectory();
+        if(all && selection.count()==0)clearSelection();
+        adapter.selectionChanged(selection.active());
+        selectionChrome();
+        showDeleteFeedback(message,false);
+    }
+
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==DELETE_SELECTION && pendingBatchIds!=null){
+            ArrayList<String> ids=pendingBatchIds;
+            pendingBatchIds=null;
+            if(result==RESULT_OK){
+                List<Entry> entries=new ArrayList<>();
+                for(String id:ids){
+                    Entry entry=selectedEntries.get(selectionKey(id,false));
+                    entries.add(entry==null?new Entry(id,"","",false,-1,-1):entry);
+                }
+                mutation.finishBatchMediaDelete(key,entries);
+                showDeleteFeedback(AppLanguage.text(R.string.pb_selection_deleting),true);
+            }else{
+                showDeleteFeedback(AppLanguage.text(R.string.pb_notice_delete_cancelled),false);
+                readDirectory();
+            }
+            selectionChrome();
+            return;
+        }
         if(request!=WRITE_PHOTO || pendingId==null)return;
         String id=pendingId,name=pendingName;pendingId=null;pendingName=null;
         if(result==RESULT_OK)mutation.submit(key,new Entry(id,"","",false,-1,-1),name,true);
         else if(name==null)Toast.makeText(this,AppLanguage.text(R.string.pb_notice_delete_cancelled),Toast.LENGTH_SHORT).show();
+        selectionChrome();
     }
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] grants){
         super.onRequestPermissionsResult(request,permissions,grants);
@@ -963,6 +1116,7 @@ public final class ExplorerActivity extends BranchActivity {
         if(grants.length>0 && grants[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)
             mutation.submit(key,new Entry(id,"","",false,-1,-1),null,false);
         else Toast.makeText(this,AppLanguage.text(R.string.pb_notice_delete_permission_denied),Toast.LENGTH_SHORT).show();
+        selectionChrome();
     }
     @Override public void onBackPressed(){goBack();}
     private void goBack(){
@@ -1011,6 +1165,7 @@ public final class ExplorerActivity extends BranchActivity {
         return true;
     }
     private void selectionChrome(){
+        navigation.selectionActions(selectedActions());
         navigation.selection(selection.active(),selection.count(),!pickingCover && rows!=null && rows.size()>0);
         setWindowBackPriority(selection.active() || searching?BackPriority.OVERLAY:
                 fromShelf || traversing || trail.size()>1?BackPriority.PAGE:BackPriority.NONE);
