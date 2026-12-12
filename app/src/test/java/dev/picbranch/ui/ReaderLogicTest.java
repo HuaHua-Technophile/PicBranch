@@ -7,6 +7,16 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public final class ReaderLogicTest {
+    @Test public void instantPageTapsKeepReachableDoubleTapActions(){
+        assertTrue(ReaderTapLayout.SIDES.turnsImmediately(.15f,.5f,ReaderTapLayout.ZOOM));
+        assertTrue(ReaderTapLayout.SIDES.turnsImmediately(.85f,.5f,ReaderTapLayout.ZOOM));
+        assertFalse(ReaderTapLayout.SIDES.turnsImmediately(.50f,.5f,ReaderTapLayout.ZOOM));
+        assertTrue(ReaderTapLayout.VERTICAL.turnsImmediately(.5f,.10f,ReaderTapLayout.ZOOM));
+        assertFalse(ReaderTapLayout.NEXT.turnsImmediately(.5f,.5f,ReaderTapLayout.ZOOM));
+        assertTrue(ReaderTapLayout.NEXT.turnsImmediately(.5f,.5f,ReaderTapLayout.NONE));
+        assertFalse(ReaderTapLayout.SIDES.turnsImmediately(.10f,.5f,ReaderTapLayout.FORWARD));
+        assertTrue(ReaderTapLayout.SIDES.turnsImmediately(.90f,.5f,ReaderTapLayout.FORWARD));
+    }
     @Test public void tapDiagramsAndHitAreasUseTheSameBoundaries(){
         ReaderTapLayout sides=ReaderTapLayout.of("sides");
         assertEquals(ReaderTapLayout.Action.PREVIOUS,sides.hit(sides.end(0)-.001f,.5f));

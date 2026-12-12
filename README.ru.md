@@ -99,10 +99,10 @@
 Требуется Android 8.0 или новее. Скачайте APK и соответствующий файл `.sha256`, сравните контрольную сумму SHA‑256 и установите приложение. Стабильная версия 2.22.4 (код версии 61) обновляется поверх установленной, а у тестовой версии отдельные настройки и история просмотра. При удалении фотографии из PicBranch удаляется исходный файл в месте хранения.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.23.2.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.23.3.apk
 ```
 
-[Открыть стабильную версию 2.23.2](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Что нового в 2.23.2](docs/release-2.23.2.md)
+[Открыть стабильную версию 2.23.3](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Что нового в 2.23.3](docs/release-2.23.3.md)
 
 ## 🧪 Тестовая версия и материалы проекта
 
@@ -127,7 +127,7 @@ Get-FileHash -Algorithm SHA256 .\PicBranch-2.23.2.apk
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-Скрипт для Windows сохраняет отладочный APK в `dist/PicBranch-2.23.2-debug.apk`.
+Скрипт для Windows сохраняет отладочный APK в `dist/PicBranch-2.23.3-debug.apk`.
 
 [Архитектура (на китайском)](docs/architecture.md) · [Проверка сборки (на китайском)](docs/verification.md) · [CI для Android](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 

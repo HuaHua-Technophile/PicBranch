@@ -25,6 +25,7 @@ import dev.picbranch.render.PictureFit;
 final class ZoomImage extends ImageView {
     private final Matrix transform = new Matrix();
     private final GestureDetector gestures;
+    private final GestureDetector.SimpleOnGestureListener tapListener;
     private final ScaleGestureDetector pinch;
     private float zoom = 1, centerX, centerY;
     private boolean pinching;
@@ -36,7 +37,10 @@ final class ZoomImage extends ImageView {
     private int angle;
     private java.util.function.Consumer<Float> tap;
     interface Taps { void tap(float x,float y,boolean doubleTap); }
+    interface TapPolicy { boolean immediate(float x,float y); }
     private Taps gesturesForReader;
+    private TapPolicy tapPolicy;
+    private boolean immediateTap,tapOnRelease;
     private java.util.function.IntConsumer pageSwipe;
     private float downX,downY;
     private boolean multi, consumedPan, pendingAnchor, longPressed;
@@ -60,7 +64,7 @@ final class ZoomImage extends ImageView {
         viewportVisible=Appearance.color(context,R.color.pb_accent);
         setScaleType(ScaleType.MATRIX);
         setClickable(true);
-        gestures = new GestureDetector(context, new GestureDetector.SimpleOnGestureListener() {
+        tapListener = new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDown(MotionEvent e) { return true; }
             @Override public boolean onDoubleTap(MotionEvent e) {
                 if(gesturesForReader!=null)gesturesForReader.tap(e.getX()/Math.max(1,getWidth()),e.getY()/Math.max(1,getHeight()),true);
@@ -68,9 +72,11 @@ final class ZoomImage extends ImageView {
                 return true;
             }
             @Override public boolean onSingleTapConfirmed(MotionEvent e) {
-                if(gesturesForReader!=null)gesturesForReader.tap(e.getX()/Math.max(1,getWidth()),e.getY()/Math.max(1,getHeight()),false);
-                else if (tap != null) tap.accept(e.getX()/Math.max(1f,getWidth()));
-                return reportTouchClick();
+                return dispatchSingleTap(e.getX(),e.getY());
+            }
+            @Override public boolean onSingleTapUp(MotionEvent e) {
+                tapOnRelease=immediateTap && !multi && !pinching && !longPressed;
+                return tapOnRelease;
             }
             @Override public void onLongPress(MotionEvent e) {
                 if(tracking && !multi && !pinching && isLongClickable() && performLongClick()){
@@ -97,7 +103,8 @@ final class ZoomImage extends ImageView {
                 }
                 return true;
             }
-        });
+        };
+        gestures = new GestureDetector(context,tapListener);
         pinch = new ScaleGestureDetector(context, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
             @Override public boolean onScaleBegin(ScaleGestureDetector detector) {
                 pinching = true;
@@ -115,6 +122,7 @@ final class ZoomImage extends ImageView {
 
     @Override public boolean onTouchEvent(MotionEvent event) {
         int action = event.getActionMasked();
+        if(action!=MotionEvent.ACTION_DOWN && !tracking)return true;
         if (action == MotionEvent.ACTION_DOWN) {
             tracking=true;
             viewportDragged=false;
@@ -123,6 +131,13 @@ final class ZoomImage extends ImageView {
             if(touchStarted!=null)touchStarted.run();
             pinching = false;
             multi=false;consumedPan=false;longPressed=false;downX=event.getX();downY=event.getY();
+            boolean immediate=tapPolicy!=null && tapPolicy.immediate(relativeX(downX),relativeY(downY));
+            if(immediate!=immediateTap){
+                cancelDetection(false);
+                immediateTap=immediate;
+                gestures.setOnDoubleTapListener(immediateTap?null:tapListener);
+            }
+            tapOnRelease=false;
             // Give the pager the first horizontal movement at fit-to-screen scale.
             // Handing it over after GestureDetector consumes the drag can lose a short swipe.
             getParent().requestDisallowInterceptTouchEvent(zoom > 1.001f || drawnWidth()>getWidth()+1);
@@ -133,17 +148,20 @@ final class ZoomImage extends ImageView {
         pinch.onTouchEvent(event);
         gestures.onTouchEvent(event);
         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            boolean single=action==MotionEvent.ACTION_UP && tapOnRelease;
+            tapOnRelease=false;
             tracking=false;
             viewportRelease=action==MotionEvent.ACTION_UP && viewportDragged && ValueAnimator.areAnimatorsEnabled()
                     ?SystemClock.uptimeMillis():0;
-            if(action==MotionEvent.ACTION_UP && pageSwipe!=null && !multi && !pinching && !consumedPan && !longPressed){
+            if(!single && action==MotionEvent.ACTION_UP && pageSwipe!=null && !multi && !pinching && !consumedPan && !longPressed){
                 float dx=event.getX()-downX,dy=event.getY()-downY;
                 if(Math.abs(dx)>Math.max(36*getResources().getDisplayMetrics().density,getWidth()*.10f)
                         && Math.abs(dx)>Math.abs(dy)*1.35f)pageSwipe.accept(dx<0?1:-1);
             }
             pinching = false;
-            getParent().requestDisallowInterceptTouchEvent(false);
+            if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);
             invalidate();
+            if(single)dispatchSingleTap(downX,downY);
             if (released!=null) released.run();
         }
         return true;
@@ -151,6 +169,32 @@ final class ZoomImage extends ImageView {
 
     void onTap(java.util.function.Consumer<Float> listener) { tap=listener; }
     void onGesture(Taps listener){gesturesForReader=listener;}
+    void onTapPolicy(TapPolicy policy){tapPolicy=policy;}
+
+    private float relativeX(float x){return x/Math.max(1,getWidth());}
+    private float relativeY(float y){return y/Math.max(1,getHeight());}
+
+    private boolean dispatchSingleTap(float x,float y){
+        if(gesturesForReader!=null)gesturesForReader.tap(relativeX(x),relativeY(y),false);
+        else if(tap!=null)tap.accept(relativeX(x));
+        return reportTouchClick();
+    }
+
+    private void cancelDetection(boolean includeScale){
+        long now=SystemClock.uptimeMillis();
+        MotionEvent cancel=MotionEvent.obtain(now,now,MotionEvent.ACTION_CANCEL,0,0,0);
+        try{
+            gestures.onTouchEvent(cancel);
+            if(includeScale)pinch.onTouchEvent(cancel);
+        }finally{cancel.recycle();}
+    }
+
+    void resetTouchRecognition(){
+        cancelDetection(true);
+        tapOnRelease=false;
+        tracking=false;
+        pinching=false;
+    }
     void onAccessibleClick(Runnable listener){
         accessibleClick=listener;
         setFocusable(true);
@@ -291,6 +335,7 @@ final class ZoomImage extends ImageView {
         if(!tracking)postInvalidateOnAnimation();
     }
     @Override protected void onDetachedFromWindow(){
+        resetTouchRecognition();
         if(surface!=null)surface.clear();
         viewportDragged=false;
         viewportRelease=0;

@@ -16,7 +16,10 @@ public enum ReaderTapLayout {
     PREVIOUS("prev",R.string.pb_settings_previous_image,Action.PREVIOUS),
     NONE("none",R.string.pb_settings_do_nothing,Action.NONE);
 
-    public enum Action { PREVIOUS, NEXT, TOOLS, ZOOM, NONE }
+    public enum Action {
+        PREVIOUS, NEXT, TOOLS, ZOOM, NONE;
+        boolean turnsPage(){return this==PREVIOUS || this==NEXT;}
+    }
 
     private static final ReaderTapLayout[] LAYOUTS=values();
     private final String key;
@@ -60,4 +63,23 @@ public enum ReaderTapLayout {
         if(dividers.length==1 || coordinate>dividers[1])return actions[actions.length-1];
         return actions[1];
     }
+
+    boolean turnsImmediately(float x,float y,ReaderTapLayout doubleTap){
+        if(!hit(x,y).turnsPage())return false;
+        Action competing=doubleTap.hit(x,y);
+        if(competing==Action.NONE)return true;
+        // A page zone can give up double-tap arbitration when that same double-tap action
+        // still has a reachable region that is not already reserved for single-tap paging.
+        for(int single=0;single<zones();single++){
+            if(action(single).turnsPage())continue;
+            for(int twice=0;twice<doubleTap.zones();twice++){
+                if(doubleTap.action(twice)!=competing)continue;
+                if(vertical!=doubleTap.vertical || start(single)<doubleTap.end(twice)
+                        && doubleTap.start(twice)<end(single))return true;
+            }
+        }
+        return false;
+    }
+
+    private float start(int zone){return zone==0?0:dividers[zone-1];}
 }
