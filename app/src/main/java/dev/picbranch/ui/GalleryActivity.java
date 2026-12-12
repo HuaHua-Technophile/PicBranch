@@ -32,7 +32,6 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.SeekBar;
 import android.widget.TextView;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -56,6 +55,7 @@ import dev.picbranch.ChromeIconButton;
 import dev.picbranch.CompactShadow;
 import dev.picbranch.AlbumPresentation;
 import dev.picbranch.ListRowThumbnail;
+import dev.picbranch.MediaGridLayoutManager;
 import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.R;
 import dev.picbranch.Prefs;
@@ -143,8 +143,8 @@ public final class GalleryActivity extends BranchActivity {
     private GlassPane navigation;
     private View navigationShadow;
     private ReaderFilmstrip film;
-    private SeekBar seek;
-    private boolean listMode, toolsVisible, draggingSeek;
+    private PlaybackSeekBar seek;
+    private boolean listMode, toolsVisible;
     private boolean reopenAdjustment;
     private AlertDialog adjustmentDialog;
     private boolean updateAfterGesture;
@@ -180,6 +180,7 @@ public final class GalleryActivity extends BranchActivity {
         fromExplorer = getIntent().getBooleanExtra("fromExplorer", false);
         if (key == null || key.isEmpty()) { finish(); return; }
         catalog = App.get(this).catalog();
+        if(!checkAlbumAccess(catalog,key))return;
         browseOrder=BrowseOrder.read(getIntent().getStringExtra(AlbumPresentation.SORT));
         browseDescending=getIntent().getBooleanExtra(AlbumPresentation.DESC,false);
         browseParent=getIntent().getStringExtra(AlbumPresentation.SCOPE);
@@ -274,11 +275,15 @@ public final class GalleryActivity extends BranchActivity {
     @Override protected void onResume() {
         super.onResume();
         if (prefs==null || rows==null) return;
+        if(mediaPaused && !checkAlbumAccess(catalog,key))return;
         foreground=true;playback.foreground(true);
         session.deletion.attach(result->{
             deleting=false;
             if(!result.source().equals(key))return;
-            if(result.failed()){finishDelete(text(R.string.pb_reader_delete_failed));return;}
+            if(result.error()!=null){
+                finishDelete(dev.picbranch.AppLanguage.error(result.error(),R.string.pb_reader_delete_failed));
+                return;
+            }
             if(result.consent()==null){
                 if(result.unconfirmed()!=null)showDeleteConfirmation(result.unconfirmed());
                 else finishDelete(text(R.string.pb_reader_deleted));
@@ -311,7 +316,7 @@ public final class GalleryActivity extends BranchActivity {
     }
     @Override protected void onPause() {
         foreground=false;
-        draggingSeek=false;
+        if(seek!=null)seek.interruptDrag();
         if(session!=null)session.deletion.detach();
         if(playback!=null)playback.foreground(false);
         mediaPaused=true;
@@ -322,11 +327,16 @@ public final class GalleryActivity extends BranchActivity {
     private void applyPreferences() {
         boolean nextList="list".equals(prefs.grid());
         if (nextList!=listMode) {
-            Anchor anchor=returnedPhoto!=null?returnedPhoto:waiting==null?capture():waiting;
+            Anchor anchor=waiting==null?capture():waiting;
             listMode=nextList;
             layout.setSpanCount(columns());
             tiles.notifyDataSetChanged();
-            if (rows.count>0) resolve(anchor);
+            // The returned photo can be outside the shorter list's first viewport. If its
+            // identity still matches this window, anchor the very first layout to it.
+            Entry known=rows.peek(anchor.gridIndex);
+            if(anchor==returnedPhoto && waiting==null && known!=null && known.id.equals(anchor.gridId))
+                layout.scrollToPositionWithOffset(anchor.gridIndex,anchor.offset);
+            else if(rows.count>0)resolve(anchor);
         }
         fitMode=prefs.fit();
         adjustment=prefs.colorFilter();
@@ -512,7 +522,7 @@ public final class GalleryActivity extends BranchActivity {
         grid.setPadding(space(3),space(2),space(3),space(4));
         grid.setClipToPadding(false);
         grid.setItemAnimator(null);
-        layout = new GridLayoutManager(this, listMode?1:3);
+        layout = new MediaGridLayoutManager(this, listMode?1:3);
         grid.setLayoutManager(layout);
         tiles = new GridAdapter();
         grid.setAdapter(tiles);
@@ -631,31 +641,16 @@ public final class GalleryActivity extends BranchActivity {
         film=new ReaderFilmstrip(this,rows,images,
                 entry->new PhotoRequests.Photo(key,entry,state.generation),index->playback.direct(index,false));
         navigation.addView(film,-1,dp(63));
-        seek=new SeekBar(this);
+        seek=new PlaybackSeekBar(this);
         seek.setContentDescription(text(R.string.pb_reader_photo_progress));
-        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            public void onStartTrackingTouch(SeekBar bar) {
-                draggingSeek=true;playback.selectionStarted();scheduleImageFeedback();
-            }
-            public void onProgressChanged(SeekBar bar,int value,boolean fromUser) {
-                if (!fromUser) return;
-                if (draggingSeek) pageCount.setText(text(R.string.pb_reader_page_counter,value+1,rows.count));
-                else playback.direct(value,false);
-            }
-            public void onStopTrackingTouch(SeekBar bar) { draggingSeek=false;playback.direct(bar.getProgress(),false); }
-        });
+        seek.bind(()->{playback.selectionStarted();scheduleImageFeedback();},
+                value->pageCount.setText(text(R.string.pb_reader_page_counter,value+1,rows.count)),
+                value->playback.direct(value,false),this::refreshChrome);
         navigation.addView(seek,-1,dp(48));
-        controls = new LinearLayout(this);
-        controls.setBackgroundColor(Color.TRANSPARENT);
-        controls.setPadding(space(8),0,space(8),0);
-        controls.setGravity(Gravity.CENTER_VERTICAL);
         prior = button(text(R.string.pb_settings_previous_image), () -> move(-1));
         next = button(text(R.string.pb_settings_next_image), () -> move(1));
         pageCount = glassLabel(14,R.color.pb_on_viewer);
-        pageCount.setGravity(Gravity.CENTER);
-        controls.addView(prior);
-        controls.addView(pageCount, new LinearLayout.LayoutParams(0, dp(48), 1));
-        controls.addView(next);
+        controls = new ReaderPageControls(this,prior,pageCount,next);
         navigation.addView(controls, -1, -2);
         root.addView(topChrome,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
         root.addView(navigation,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
@@ -671,7 +666,7 @@ public final class GalleryActivity extends BranchActivity {
     // The grid and interactive overlays alone reserve space for system controls.
     private void positionChrome() {
         Insets i=controlsInsets;
-        int gutter=space(getResources().getConfiguration().screenWidthDp>=380?14:8);
+        int gutter=space(UiSpacing.TOOLBAR_GUTTER_DP);
         margins(topChrome,i.left+gutter,i.top+space(4),i.right+gutter,0);
         navigation.setPadding(i.left,0,i.right,i.bottom);
         margins(toolGlass,i.left+space(8),i.top+space(8),i.right+space(8),0);
@@ -827,7 +822,7 @@ public final class GalleryActivity extends BranchActivity {
     }
 
     private void recordVisible() {
-        if(!foreground || destroyed || !viewer || moving || draggingSeek || requestedId!=null || waiting!=null || rows.count==0)return;
+        if(!foreground || destroyed || !viewer || moving || seek.dragging() || requestedId!=null || waiting!=null || rows.count==0)return;
         int index=readerIndex();Entry e=rows.peek(index);
         RecyclerView list=readerList();
         // The pager can report a snapped page before its internal RecyclerView dispatches idle.
@@ -1162,7 +1157,7 @@ public final class GalleryActivity extends BranchActivity {
         empty.setText(opening ? text(R.string.pb_reader_photo_opening) : scanning ? text(R.string.pb_reader_finding_photos) : text(R.string.pb_reader_no_indexed_photos,status));
         action.setText(scanning ? text(R.string.pb_action_cancel) : text(R.string.pb_reader_refresh));
         action.setContentDescription(scanning ? text(R.string.pb_reader_cancel_scan) : text(R.string.pb_reader_refresh_folder));
-        if (!draggingSeek) {
+        if (!seek.dragging()) {
             seek.setMax(Math.max(0,n-1)); seek.setProgress(index);
             pageCount.setText(n == 0 ? "" : text(R.string.pb_reader_page_counter,index+1,n));
         }
@@ -1218,7 +1213,7 @@ public final class GalleryActivity extends BranchActivity {
         int index=readerIndex();
         FullHolder photo=currentHolder();
         boolean failed=rows.failed(index) || photo!=null && photo.imageFailed;
-        boolean settled=!draggingSeek && (continuous()?stream.getScrollState():pager.getScrollState())==RecyclerView.SCROLL_STATE_IDLE
+        boolean settled=!seek.dragging() && (continuous()?stream.getScrollState():pager.getScrollState())==RecyclerView.SCROLL_STATE_IDLE
                 && !readerTouched(readerList());
         if(!settled){imageFeedback.display(index,null,ReaderImageFeedback.State.HIDDEN);return;}
         if(failed && playback.playing())playback.stop();
@@ -1283,19 +1278,19 @@ public final class GalleryActivity extends BranchActivity {
     @Override public void onBackPressed() {
         if(fromExplorer){finish();return;}
         if (viewer && rows != null) {
+            int index = readerIndex();
+            Entry selected=rows.peek(index);
             abandonRestore(); viewer = false;
             toolsVisible=false;
             playback.stop();
             getWindow().setColorMode(android.content.pm.ActivityInfo.COLOR_MODE_DEFAULT);
-            int index = readerIndex();
-            Entry selected=rows.peek(index);
             // A list can display fewer entries than the corresponding grid. Keep the
             // returned photo as anchor until a user scroll selects another area.
             returnedPhoto=new Anchor(false,selected==null?currentId:selected.id,index,0,null,0);
             refreshChrome();
             int first = layout.findFirstCompletelyVisibleItemPosition();
             int last = layout.findLastCompletelyVisibleItemPosition();
-            if (index < first || index > last) layout.scrollToPositionWithOffset(index, 0);
+            if (index < first || index > last) layout.scrollToPositionWithOffset(index,0);
         } else super.onBackPressed();
     }
 
@@ -1307,6 +1302,7 @@ public final class GalleryActivity extends BranchActivity {
     }
 
     private Anchor capture() {
+        if(!viewer && returnedPhoto!=null)return returnedPhoto;
         int i = Math.max(0, layout.findFirstVisibleItemPosition());
         View v = layout.findViewByPosition(i);
         Entry tile = rows.peek(i);
@@ -1354,7 +1350,7 @@ public final class GalleryActivity extends BranchActivity {
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         if (rows == null) return;
-        (waiting!=null?waiting:!viewer && returnedPhoto!=null?returnedPhoto:capture()).save(out);
+        (waiting!=null?waiting:capture()).save(out);
         out.putBoolean("toolsVisible",toolsVisible);
         out.putInt("streamOffset",streamOffset);
         out.putBoolean("readerDialog",readerDialog!=null && readerDialog.isShowing());

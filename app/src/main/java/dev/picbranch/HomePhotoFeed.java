@@ -79,9 +79,17 @@ final class HomePhotoFeed extends FrameLayout {
 
     void customSourcesChanged(){
         var imports=sources.homeReadableKeys();
-        if(!previousImports.equals(imports))custom.stop(true);
+        if(!previousImports.equals(imports)){
+            custom.stop(true);
+            var removed=new java.util.HashSet<>(previousImports);
+            removed.removeAll(imports);
+            for(String key:removed)catalog.invalidateImport(key);
+            if(!removed.isEmpty())host.importsRemoved(removed);
+        }
         previousImports=imports;
     }
+
+    List<String> readableImports(){return previousImports;}
 
     void systemPhotosChanged(){system.stop(true);}
 
@@ -166,7 +174,7 @@ final class HomePhotoFeed extends FrameLayout {
             list.setId(systemTab?R.id.pb_home_system_feed:R.id.pb_home_custom_feed);
             list.setClipToPadding(false);
             list.setItemAnimator(null);
-            layout=new GridLayoutManager(host,1);
+            layout=new MediaGridLayoutManager(host,1);
             list.setLayoutManager(layout);
             list.addItemDecoration(edges);
             list.addItemDecoration(gaps);

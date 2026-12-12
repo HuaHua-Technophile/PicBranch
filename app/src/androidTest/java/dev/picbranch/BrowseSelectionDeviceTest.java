@@ -18,6 +18,7 @@ import android.os.Bundle;
 import android.os.Build;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
+import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.view.Display;
 import android.view.View;
@@ -40,7 +41,6 @@ import dev.picbranch.ui.GalleryActivity;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -99,13 +99,21 @@ public final class BrowseSelectionDeviceTest {
     }
 
     @Test public void homeSelectionClearsOnTabChangeAndTapsOpenAlbumsAgain() throws Exception {
-        String first = "media.fixture-a", second = "media.fixture-b";
-        String imported = "local.selection-fixture";
-        List<LibraryShelf.Album> system = List.of(album(first, "Atlas A"), album(second, "Atlas B"));
-        List<LibraryShelf.Album> custom = List.of(album(imported, "Atlas C"));
+        String suffix = UUID.randomUUID().toString();
+        String first = "local.selection-fixture-a-" + suffix;
+        String second = "local.selection-fixture-b-" + suffix;
+        Context context = instrumentation.getTargetContext();
+        SharedPreferences records = context.getSharedPreferences("picture-sources", Context.MODE_PRIVATE);
+        String authority = context.getPackageName() + ".startupfixture";
+        assertTrue(records.edit()
+                .putString(first, DocumentsContract.buildTreeDocumentUri(authority, first).toString())
+                .putString(second, DocumentsContract.buildTreeDocumentUri(authority, second).toString())
+                .commit());
+        AlbumPresentation named = new AlbumPresentation(context);
+        named.setTitle(first, null, "Atlas A");
+        named.setTitle(second, null, "Atlas B");
         try (VirtualActivity<MainActivity> screen = launchHome()) {
-            await(screen, activity -> shelf(activity) != null && shelf(activity).loaded());
-            screen.onActivity(activity -> shelf(activity).replace(system, custom, false, false));
+            screen.onActivity(activity -> activity.selectTab(HomeNavigation.CUSTOM));
             await(screen, activity -> row(activity, first) != null && row(activity, second) != null);
             screen.onActivity(activity -> {
                 assertTrue(row(activity, first).performLongClick());
@@ -123,23 +131,32 @@ public final class BrowseSelectionDeviceTest {
                 assertTrue(activity.findViewById(R.id.pb_selection_start).performClick());
                 assertCount(activity, 0);
                 assertTrue(row(activity, first).performClick());
-                activity.selectTab(HomeNavigation.CUSTOM);
+                activity.selectTab(HomeNavigation.SYSTEM);
             });
-            await(screen, activity -> row(activity, imported) != null && !shown(activity, R.id.pb_selection_count));
+            await(screen, activity -> row(activity, first) == null && !shown(activity, R.id.pb_selection_count));
+            screen.onActivity(activity -> activity.selectTab(HomeNavigation.CUSTOM));
+            await(screen, activity -> row(activity, first) != null && !shown(activity, R.id.pb_selection_count));
             screen.onActivity(activity -> {
-                assertTrue(row(activity, imported).performLongClick());
+                assertTrue(row(activity, first).performLongClick());
                 assertCount(activity, 1);
                 assertTrue(activity.findViewById(R.id.pb_selection_exit).performClick());
             });
             await(screen, activity -> shown(activity, R.id.pb_selection_start)
-                    && shown(row(activity, imported), R.id.pb_entry_actions));
+                    && shown(row(activity, first), R.id.pb_entry_actions));
             Instrumentation.ActivityMonitor opener = instrumentation.addMonitor(ExplorerActivity.class.getName(), null, true);
             try {
-                screen.onActivity(activity -> assertTrue(row(activity, imported).performClick()));
+                await(screen, activity -> {
+                    View album = row(activity, first);
+                    return shown(album, R.id.pb_entry_actions) && album.performClick();
+                });
                 assertEquals("A regular tap opens the album after exiting selection", 1, opener.getHits());
             } finally {
                 instrumentation.removeMonitor(opener);
             }
+        } finally {
+            named.setTitle(first, null, null);
+            named.setTitle(second, null, null);
+            assertTrue(records.edit().remove(first).remove(second).commit());
         }
     }
 
@@ -280,16 +297,6 @@ public final class BrowseSelectionDeviceTest {
         }
     }
 
-    private static LibraryShelf.Album album(String key, String name) {
-        return new LibraryShelf.Album(key, name, name, 1, null, 1);
-    }
-
-    private static ShelfAlbums shelf(Activity activity) {
-        View list = find(activity.getWindow().getDecorView(), view -> view instanceof RecyclerView recycler
-                && recycler.getAdapter() instanceof ShelfAlbums);
-        return list == null ? null : (ShelfAlbums) ((RecyclerView) list).getAdapter();
-    }
-
     private static View row(Activity activity, String key) {
         return find(activity.getWindow().getDecorView(), view -> key.equals(view.getTag()));
     }
@@ -351,7 +358,7 @@ public final class BrowseSelectionDeviceTest {
         // A shell launch binds directly to the verified display without a test-runner helper activity.
         try (var reply = new ParcelFileDescriptor.AutoCloseInputStream(
                 instrumentation.getUiAutomation(flags).executeShellCommand(command))) {
-            String output = new String(reply.readAllBytes(), StandardCharsets.UTF_8);
+            String output = DeviceUi.launchOutput(reply);
             assertTrue(output, output.contains("Starting: Intent") && !output.contains("Error")
                     && !output.contains("SecurityException"));
         }

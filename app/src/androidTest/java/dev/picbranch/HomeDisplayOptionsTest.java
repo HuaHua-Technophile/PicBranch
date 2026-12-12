@@ -228,6 +228,15 @@ public final class HomeDisplayOptionsTest {
                 v->v instanceof RadioButton && label.equals(v.getContentDescription()));
     }
 
+    private static void chooseDisplayMode(AlertDialog dialog,int label) {
+        String expected=AppLanguage.text(label);
+        View option=find(dialog.getWindow().getDecorView(),v->v instanceof RadioButton button
+                && v.getParent() instanceof SegmentedChoice && expected.contentEquals(button.getText()));
+        assertNotNull(expected,option);
+        assertTrue(option.performClick());
+        assertTrue(((RadioButton)option).isChecked());
+    }
+
     @Test public void homeAndExplorerShareFiveTextPresetsWithIndependentValues()throws Exception{
         DeviceUi.foreground();
         try(ActivityScenario<MainActivity> home=ActivityScenario.launch(MainActivity.class)){
@@ -245,7 +254,7 @@ public final class HomeDisplayOptionsTest {
                 previewOption(panel[0],"10 sp").performClick();
                 assertEquals(new DisplayFonts.Size(22,10),prefs.homeFonts().thumbnails());
                 assertEquals(DisplayFonts.DEFAULT.list(),prefs.homeFonts().list());
-                previewOption(panel[0],"详细信息").performClick();
+                chooseDisplayMode(panel[0],R.string.pb_settings_details);
                 assertNull(previewOption(panel[0],"2 列"));
             });
             await(home,"首页列表字号预设",a->previewOption(panel[0],"12 sp")!=null);
@@ -259,7 +268,7 @@ public final class HomeDisplayOptionsTest {
                 panel[0]=ExplorerDisplayOptions.show(a,null);
             });
             await(home,"二级字号预设",a->previewOption(panel[0],"22 sp")!=null);
-            home.onActivity(a->previewOption(panel[0],"详细信息").performClick());
+            home.onActivity(a->chooseDisplayMode(panel[0],R.string.pb_settings_details));
             await(home,"二级列表密度选项",a->previewOption(panel[0],"宽松")!=null);
             for(DisplayDensity density:DisplayDensity.values()){
                 home.onActivity(a->{
@@ -277,7 +286,7 @@ public final class HomeDisplayOptionsTest {
                     assertNull(previewOption(panel[0],ThumbnailSpacing.NONE.label()));
                 });
             }
-            home.onActivity(a->previewOption(panel[0],"缩略图").performClick());
+            home.onActivity(a->chooseDisplayMode(panel[0],R.string.pb_settings_thumbnails));
             await(home,"二级缩略图间距选项",a->previewOption(panel[0],ThumbnailSpacing.NONE.label())!=null);
             home.onActivity(a->{
                 assertNull(previewOption(panel[0],"宽松"));

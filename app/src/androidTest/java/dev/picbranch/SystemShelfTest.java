@@ -124,18 +124,23 @@ public class SystemShelfTest {
                     assertNotNull(actions);
                     assertTrue(actions.isShown() && actions.performClick());
                 });
-                boolean chosen=false;long menuDeadline=SystemClock.uptimeMillis()+4200;
-                while(!chosen && SystemClock.uptimeMillis()<menuDeadline){
-                    android.view.accessibility.AccessibilityNodeInfo window=ins.getUiAutomation().getRootInActiveWindow();
-                    if(window!=null)for(android.view.accessibility.AccessibilityNodeInfo node:
-                            window.findAccessibilityNodeInfosByText("取消")){
-                        if(!context.getPackageName().contentEquals(String.valueOf(node.getPackageName())))continue;
-                        while(node!=null&&!node.isClickable())node=node.getParent();
-                        if(node!=null&&node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)){chosen=true;break;}
-                    }
-                    if(!chosen)SystemClock.sleep(60);
+                boolean[] chosen={false};
+                long menuDeadline=SystemClock.uptimeMillis()+4200;
+                int display=((IsolatedRunner)ins).requireDisplay();
+                while(!chosen[0] && SystemClock.uptimeMillis()<menuDeadline){
+                    ins.runOnMainSync(()->{
+                        for(View window:android.view.inspector.WindowInspector.getGlobalWindowViews()){
+                            if(!window.hasWindowFocus() || window.getDisplay()==null
+                                    || window.getDisplay().getDisplayId()!=display
+                                    || !context.getPackageName().equals(window.getContext().getPackageName()))continue;
+                            View cancel=find(window,v->v.getId()==android.R.id.button2 && v.isShown()
+                                    && v instanceof TextView label && AppLanguage.text(R.string.pb_action_cancel).contentEquals(label.getText()));
+                            if(cancel!=null){chosen[0]=cancel.performClick();return;}
+                        }
+                    });
+                    if(!chosen[0])SystemClock.sleep(60);
                 }
-                assertTrue("画册操作按钮打开继续阅读对话框",chosen);
+                assertTrue("画册操作按钮打开继续阅读对话框",chosen[0]);
                 String albumKey=key;
                 assertEquals(1,marks.get(albumKey).position);
                 if(App.get(context).history().recent().size()<100)

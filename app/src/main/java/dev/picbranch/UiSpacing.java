@@ -12,6 +12,8 @@ public enum UiSpacing {
     STANDARD(R.string.pb_settings_standard, 1f),
     ROOMY(R.string.pb_settings_roomy, 1.25f);
 
+    public static final int TOOLBAR_GUTTER_DP=8;
+
     private static final String PREFS="interface-presentation";
     private static final String KEY="spacing";
 

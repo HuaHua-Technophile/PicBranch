@@ -56,6 +56,7 @@
     <string name="pb_source_smb_status">SMB リクエストが失敗しました (0x%1$s)。</string>
     <string name="pb_source_smb_read">SMB 共有を読み取れませんでした。ネットワークを確認し、再度開きます。</string>
     <string name="pb_source_smb_link_delete">このフォルダーは共有リンクであるため、安全に削除できません。</string>
+    <string name="pb_source_smb_delete_uncertain">削除が完了していない可能性があります。更新して確認してください。</string>
     <string name="pb_source_smb_unsafe">このフォルダーには、安全にスキャンできないアイテムが含まれています。</string>
     <string name="pb_source_video_closed">ビデオソースは閉じられています。</string>
     <string name="pb_source_smb_root_delete">共有のルートは削除できません。</string>

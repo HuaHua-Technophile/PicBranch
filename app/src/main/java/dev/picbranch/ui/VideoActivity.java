@@ -24,7 +24,6 @@ import android.widget.ScrollView;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.SeekBar;
 import android.widget.TextView;
 import dev.picbranch.App;
 import dev.picbranch.Appearance;
@@ -55,12 +54,12 @@ public final class VideoActivity extends BranchActivity {
     private ScrollView feedback;
     private TextView status,time;
     private Button play,speed,retry;
-    private SeekBar seek;
+    private PlaybackSeekBar seek;
     private UiSpacing uiSpacing;
     private AlertDialog speedDialog;
     private OpenVideo video;
     private Future<?> opening;
-    private boolean visible,prepared,scrubbing,wantsPlay=true,started;
+    private boolean visible,prepared,wantsPlay=true,started;
     private int generation,rate=NORMAL_RATE,appliedRate=NORMAL_RATE;
 
     public static Intent openIntent(Context context,String source,Entry entry){
@@ -115,22 +114,13 @@ public final class VideoActivity extends BranchActivity {
         addFeedback(stage);
         root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
 
-        seek=new SeekBar(this);
+        seek=new PlaybackSeekBar(this);
         seek.setContentDescription(text(R.string.pb_reader_video_progress));
         seek.setMinimumHeight(dp(48));
         seek.setVisibility(View.GONE);
-        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-            @Override public void onStartTrackingTouch(SeekBar bar){scrubbing=true;}
-            @Override public void onProgressChanged(SeekBar bar,int value,boolean user){
-                if(!user || !prepared || video==null)return;
-                showTime(value);
-                if(!scrubbing)seekTo(value);
-            }
-            @Override public void onStopTrackingTouch(SeekBar bar){
-                scrubbing=false;
-                if(prepared && video!=null)seekTo(bar.getProgress());
-            }
-        });
+        seek.bind(()->{},this::showTime,value->{
+            if(prepared && video!=null)seekTo(value);
+        },this::refreshProgress);
         root.addView(seek,-1,-2);
         LinearLayout controls=row();
         play=button(text(R.string.pb_reader_video_play),this::togglePlayback);
@@ -374,7 +364,7 @@ public final class VideoActivity extends BranchActivity {
         try {
             if(position.canSample())position.observe(player.getCurrentPosition());
             play.setText(text(wantsPlay?R.string.pb_reader_video_pause:position.ended()?R.string.pb_reader_video_replay:R.string.pb_reader_video_play));
-            if(!scrubbing){
+            if(!seek.dragging()){
                 int value=position.display(seek.getMax());
                 seek.setProgress(value);
                 showTime(value);
@@ -393,7 +383,7 @@ public final class VideoActivity extends BranchActivity {
         main.removeCallbacks(tick);
         if(opening!=null){opening.cancel(false);opening=null;}
         prepared=false;
-        scrubbing=false;
+        if(seek!=null)seek.interruptDrag();
         started=false;
         position.disconnect();
         OpenVideo prior=video;

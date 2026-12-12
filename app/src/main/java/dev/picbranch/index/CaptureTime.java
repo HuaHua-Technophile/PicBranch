@@ -1,6 +1,6 @@
 package dev.picbranch.index;
 
-import android.media.ExifInterface;
+import androidx.exifinterface.media.ExifInterface;
 import dev.picbranch.core.Entry;
 import dev.picbranch.core.Source;
 import dev.picbranch.core.SourceUnavailableException;
@@ -106,7 +106,7 @@ final class CaptureTime {
             return failure;
         }
         void checkRead()throws IOException{
-            // The platform parser can consume an upstream IOException and return empty attributes.
+            // A parser can consume an upstream IOException and return empty attributes.
             if(readFailure!=null)throw readFailure;
         }
     }

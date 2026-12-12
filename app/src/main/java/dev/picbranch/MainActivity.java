@@ -106,7 +106,6 @@ public final class MainActivity extends BranchActivity {
         searchButton=iconButton(R.drawable.ic_search,getString(R.string.pb_action_search),()->openSearch("",true));
         searchButton.setId(R.id.pb_toolbar_search);
         styleIcon(searchButton,false,R.color.pb_text);
-        frame.actions.addView(searchButton,iconLayout());
         headerMotion=new HeaderActionMotion(frame.actions,new View[]{scopeModes,albumModes,albumSort,displayMode},
                 addConnection,historyActions,searchButton);
         topSearch=new TopSearch(this,this::filterPage,this::closeSearch);
@@ -117,7 +116,9 @@ public final class MainActivity extends BranchActivity {
         selectionBar.setVisibility(View.GONE);
         multiSelect=new ChromeIconButton(this,R.drawable.ic_multiselect,getString(R.string.pb_action_multiselect),this::startSelection);
         multiSelect.setId(R.id.pb_selection_start);
-        frame.selectionEntry(multiSelect);
+        // Search remains the trailing action on both sides of the album transition.
+        frame.actions.addView(multiSelect,iconLayout());
+        frame.actions.addView(searchButton,iconLayout());
         settings=new SettingsPanel(this,state==null?null:state.getBundle("home.settings"),shelf::presentationChanged);
         frame.content.addView(settings,-1,-1);
         navigation=new HomeNavigation(this);frame.addDock(navigation);
@@ -175,7 +176,7 @@ public final class MainActivity extends BranchActivity {
         frame.contentFullWidth(albums&&homeGrid);
         headerMotion.select(value,direction,animate);
         updateHeaderTitle();
-        frame.showSelectionEntry(albums);
+        multiSelect.setVisibility(albums?View.VISIBLE:View.GONE);
         updateBack();
         navigation.select(value);navigation.reveal();
         if(value==HomeNavigation.HISTORY && history.isAttachedToWindow())history.reload();
@@ -241,6 +242,12 @@ public final class MainActivity extends BranchActivity {
 
     boolean selectionContains(String key){return selection.contains(key);}
 
+    void importsRemoved(java.util.Set<String> removed){
+        if(tab==HomeNavigation.CUSTOM && selection.removeImports(removed)){
+            if(selection.count()==0)endSelection();else updateSelection();
+        }
+    }
+
     void endSelection(){
         if(!selection.active())return;
         selection.clear();
@@ -263,7 +270,7 @@ public final class MainActivity extends BranchActivity {
         }
         frame.contextual(searching || active);
         headerMotion.contextual(searching || active);
-        frame.showSelectionEntry(!active && (tab==HomeNavigation.SYSTEM || tab==HomeNavigation.CUSTOM));
+        multiSelect.setVisibility(!active && (tab==HomeNavigation.SYSTEM || tab==HomeNavigation.CUSTOM)?View.VISIBLE:View.GONE);
         if(moveFocus){
             if(active)selectionBar.findViewById(R.id.pb_selection_exit).requestFocus();
             else multiSelect.requestFocus();
@@ -305,11 +312,20 @@ public final class MainActivity extends BranchActivity {
         if(Arrays.asList(permissions).contains(android.Manifest.permission.READ_MEDIA_VIDEO))
             result.putInt("videoDenials",sources.videoAccess()==Sources.LibraryAccess.NONE?store.getInt("videoDenials",0)+1:0);
         result.apply();
+        refreshSelectionAccess();
         shelf.permissionsChanged();
+    }
+
+    private void refreshSelectionAccess() {
+        // Keep the baseline current on every tab. Imported albums have independent grants.
+        boolean videos=tab==HomeNavigation.SYSTEM && !shelf.traversal() && sources.showSystemVideos();
+        boolean invalidated=selection.refreshMediaAccess(sources.libraryAccess(),sources.videoAccess(),videos);
+        if(tab==HomeNavigation.SYSTEM && invalidated)endSelection();
     }
 
     @Override protected void onResume() {
         super.onResume();
+        refreshSelectionAccess();
         shelf.resume();
         navigation.refreshLabels();
         navigation.reveal();
@@ -478,7 +494,7 @@ public final class MainActivity extends BranchActivity {
                 password.setText("");
                 dialog.dismiss();
                 save(() -> {
-                    try { return sources.addSmb(hostname, selectedPort, shareName, directory, smbDomain, account, pass); }
+                    try { return sources.addVerifiedSmb(hostname, selectedPort, shareName, directory, smbDomain, account, pass); }
                     finally { Arrays.fill(pass, '\0'); }
                 });
             });
@@ -496,7 +512,10 @@ public final class MainActivity extends BranchActivity {
                     if(!isFinishing() && !isDestroyed()){selectTab(HomeNavigation.CUSTOM);openAlbum(key,label);}
                 });
             } catch (IOException | RuntimeException e) {
-                runOnUiThread(() -> Toast.makeText(this, getString(R.string.pb_home_save_error), Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> {
+                    if(!isFinishing() && !isDestroyed())
+                        Toast.makeText(this,AppLanguage.error(e,R.string.pb_home_save_error),Toast.LENGTH_LONG).show();
+                });
             }
         });
     }

@@ -676,6 +676,107 @@ public final class FileExplorerIndexTest {
         }finally{context.deleteDatabase(db);}
     }
 
+    @Test public void rejectedAliasDeletionLeavesBothRootsPendingUntilRescan()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="delete-rollback-"+UUID.randomUUID()+".db";
+        try(Index index=new Index(context,db)){
+            Tree before=new Tree(){
+                @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                    sink.accept(new Entry("removed","a.jpg","image/jpeg",false,9,700));
+                    sink.accept(new Entry("retained","b.jpg","image/jpeg",false,7,300));
+                }
+            };
+            for(String key:List.of("primary","alias","separate"))index.scan(key,before,()->{},()->{});
+            SQLiteDatabase sql=index.getWritableDatabase();
+            sql.execSQL("CREATE TRIGGER reject_alias BEFORE DELETE ON images WHEN OLD.source='alias' "
+                    +"BEGIN SELECT RAISE(ABORT,'test rollback'); END");
+            assertThrows(android.database.sqlite.SQLiteConstraintException.class,()->index.removeAfterDelete("primary","removed",false,
+                    List.of(new SafRoot("alias","root",false))));
+            sql.execSQL("DROP TRIGGER reject_alias");
+            Set<String> affected=Set.of("primary","alias");
+            index.requireRefresh(affected);
+            for(String key:affected){
+                assertFalse(index.isComplete(key));
+                assertEquals(2,index.count(key));
+                assertEquals(1,index.position(key,"retained"));
+                index.scan(key,new Tree(){
+                    @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                        sink.accept(new Entry("retained","b.jpg","image/jpeg",false,7,300));
+                    }
+                },()->{},()->{});
+                assertTrue(index.isComplete(key));
+                assertEquals(-1,index.position(key,"removed"));
+                assertEquals(0,index.position(key,"retained"));
+            }
+            assertTrue(index.isComplete("separate"));
+            assertEquals(2,index.count("separate"));
+        }finally{context.deleteDatabase(db);}
+    }
+
+    @Test public void byteTotalsKeepLowBitsAndSaturateOnlyAboveLongRange()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="album-bytes-"+UUID.randomUUID()+".db";
+        try(Index index=new Index(context,db)){
+            long exact=(1L<<53)+1;
+            for(long size:new long[]{exact,Long.MAX_VALUE-3,Long.MAX_VALUE-1,Long.MAX_VALUE}){
+                index.scan("album",new Tree(){
+                    @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                        if(id.equals("root")){
+                            sink.accept(new Entry("folder","folder","",true,-1,-1));
+                        }else{
+                            sink.accept(new Entry("big","a.jpg","image/jpeg",false,size,1));
+                            sink.accept(new Entry("tiny","b.jpg","image/jpeg",false,2,1));
+                            sink.accept(new Entry("unknown","c.jpg","image/jpeg",false,-1,1));
+                            sink.accept(new Entry("doc","d.txt","text/plain",false,4,1));
+                        }
+                    }
+                },()->{},()->{});
+                long photos=size<=Long.MAX_VALUE-2?size+2:Long.MAX_VALUE;
+                long files=size==exact?exact+6:Long.MAX_VALUE;
+                assertEquals(photos,index.albumStats("album").bytes());
+                assertEquals(photos,index.browse("album",null,false,BrowseOrder.SIZE,true,0,1).get(0).size);
+                assertEquals(files,index.explorerPage("album",null,false,false,BrowseOrder.SIZE,true,0,1).get(0).size);
+            }
+        }finally{context.deleteDatabase(db);}
+    }
+
+    @Test public void albumPreviewCountsOnlyVisibleTypesAndSkipsReclassifiedCovers()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="album-preview-"+UUID.randomUUID()+".db";
+        try(Index index=new Index(context,db)){
+            assertEquals(new Index.AlbumPreview(0,0,null),index.albumPreview("album",null,true));
+            Entry first=new Entry("a","a.jpg","image/jpeg",false,9,700);
+            index.scan("album",new Tree(){
+                @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                    sink.accept(first);
+                    sink.accept(new Entry("b","b.jpg","image/jpeg",false,7,300));
+                    sink.accept(new Entry("doc","c.txt","text/plain",false,99,900));
+                }
+            },()->{},()->{});
+            assertEquals("b",index.albumPreview("album","b",true).cover().id);
+            interrupted(index,new Entry("a","a.mp4","video/mp4",false,20,800));
+            assertEquals(2,index.count("album"));
+            for(String selected:new String[]{null,"a","b","missing"}){
+                Index.AlbumPreview preview=index.albumPreview("album",selected,true);
+                assertEquals(1,preview.photos());
+                assertEquals(1,preview.videos());
+                assertEquals("b",preview.cover().id);
+            }
+            assertEquals(0,index.albumPreview("album","a",false).videos());
+            assertEquals(7,index.albumStats("album").bytes());
+            assertEquals(300,index.albumStats("album").modified());
+            interrupted(index,new Entry("b","b.txt","text/plain",false,7,300));
+            assertEquals(new Index.AlbumPreview(0,1,null),index.albumPreview("album","b",true));
+            assertEquals(-1,index.albumStats("album").bytes());
+            interrupted(index,first);
+            Index.AlbumPreview recovered=index.albumPreview("album",null,true);
+            assertEquals(1,recovered.photos());
+            assertEquals(0,recovered.videos());
+            assertEquals("a",recovered.cover().id);
+            assertEquals(9,index.albumStats("album").bytes());
+        }finally{context.deleteDatabase(db);}
+    }
+
     private static void interrupted(Index index,Entry seen){
         assertThrows(IOException.class,()->index.scan("album",new Tree(){
             @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{

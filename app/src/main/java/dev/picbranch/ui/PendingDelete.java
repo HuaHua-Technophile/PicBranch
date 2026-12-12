@@ -12,7 +12,7 @@ import java.util.function.Consumer;
 
 /** Deliver a deletion request or result to the current activity, including after rotation. */
 final class PendingDelete {
-    record Result(String source,String id,Entry unconfirmed,IntentSender consent,boolean failed) {}
+    record Result(String source,String id,Entry unconfirmed,IntentSender consent,Exception error) {}
     private static final Executor WORK=Executors.newSingleThreadExecutor();
     private final Handler main=new Handler(Looper.getMainLooper());
     private boolean busy;
@@ -32,13 +32,13 @@ final class PendingDelete {
         busy=true;
         WORK.execute(()->{
             IntentSender consent=null;
-            boolean failed=false;
+            Exception error=null;
             try {
                 if(unconfirmed!=null)consent=catalog.prepareMediaDelete(source,file);
                 else if(finishSystem)catalog.finishSystemDelete(source,file);
                 else catalog.deleteConfirmed(source,file);
-            } catch(IOException|RuntimeException e){failed=true;}
-            Result result=new Result(source,file,unconfirmed,consent,failed);
+            } catch(IOException|RuntimeException e){error=e;}
+            Result result=new Result(source,file,unconfirmed,consent,error);
             main.post(()->{pending=result;deliver();});
         });
     }

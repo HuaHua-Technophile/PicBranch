@@ -147,26 +147,32 @@
     <string name="pb_sort_title">Ordenar por</string>
     <plurals name="pb_explorer_image_count">
         <item quantity="one">%1$d imagen</item>
+        <item quantity="many">%1$d de imágenes</item>
         <item quantity="other">%1$d imágenes</item>
     </plurals>
     <plurals name="pb_explorer_item_count">
         <item quantity="one">%1$d elemento</item>
+        <item quantity="many">%1$d de elementos</item>
         <item quantity="other">%1$d elementos</item>
     </plurals>
     <plurals name="pb_explorer_media_count">
         <item quantity="one">%1$d archivo multimedia</item>
+        <item quantity="many">%1$d de archivos multimedia</item>
         <item quantity="other">%1$d archivos multimedia</item>
     </plurals>
     <plurals name="pb_explorer_result_count">
         <item quantity="one">%1$d resultado</item>
+        <item quantity="many">%1$d de resultados</item>
         <item quantity="other">%1$d resultados</item>
     </plurals>
     <plurals name="pb_history_album_count">
         <item quantity="one">%1$s · %2$d imagen</item>
+        <item quantity="many">%1$s · %2$d de imágenes</item>
         <item quantity="other">%1$s · %2$d imágenes</item>
     </plurals>
     <plurals name="pb_history_cleared_count">
         <item quantity="one">Se borró %1$d entrada del historial</item>
+        <item quantity="many">Se borraron %1$d de entradas del historial</item>
         <item quantity="other">Se borraron %1$d entradas del historial</item>
     </plurals>
 </resources>
