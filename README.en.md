@@ -117,8 +117,8 @@ Change the filter or sampling directly in Settings search. Slideshow timing, pat
 
 ## 📦 Install or build <a name="install-and-verify"></a>
 
-- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. On Windows, use `Get-FileHash -Algorithm SHA256 .\PicBranch-2.23.2.apk`. Stable 2.23.2 (version code 64) uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.23.2 release notes](docs/release-2.23.2.md)
-- **Build the current source.** Use JDK 17, Android SDK Platform 37.0, and Build Tools 37.0.0. The wrapper uses Gradle 9.9.4. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')` on Windows. The Windows script writes the debug APK to `dist/PicBranch-2.23.2-debug.apk`.
+- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. On Windows, use `Get-FileHash -Algorithm SHA256 .\PicBranch-2.23.3.apk`. Stable 2.23.3 (version code 65) uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.23.3 release notes](docs/release-2.23.3.md)
+- **Build the current source.** Use JDK 17, Android SDK Platform 37.0, and Build Tools 37.0.0. The wrapper uses Gradle 9.9.4. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')` on Windows. The Windows script writes the debug APK to `dist/PicBranch-2.23.3-debug.apk`.
 
 <a name="try-the-development-build"></a>
 

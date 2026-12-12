@@ -1651,6 +1651,8 @@ public final class GalleryActivity extends BranchActivity {
                     case NONE -> {}
                 }
             });
+            image.onTapPolicy((x,y)->ReaderTapLayout.of(readerOptions.single())
+                    .turnsImmediately(x,y,ReaderTapLayout.of(readerOptions.twice())));
             frame.addView(image, -1, -1);
         }
         void resizeStreamPage(Drawable d,int degrees) {
@@ -1690,6 +1692,7 @@ public final class GalleryActivity extends BranchActivity {
             Entry e = rows.get(position);
             h.entry=e;
             if (e == null) {
+                h.image.resetTouchRecognition();
                 images.clear(h.image); h.image.setImageDrawable(null); h.id = null;
                 h.resizeStreamPage(null,0);
                 h.request=null; h.measuring=null; h.measured=null; h.failedAt=-1;
@@ -1699,6 +1702,7 @@ public final class GalleryActivity extends BranchActivity {
             }
             boolean replacement=!e.id.equals(h.id);
             if (replacement) {
+                h.image.resetTouchRecognition();
                 images.clear(h.image);
                 h.image.setImageDrawable(null);
                 h.request=null; h.measuring=null; h.measured=null; h.failedAt=-1;h.pixelW=0;h.pixelH=0;
@@ -1764,6 +1768,7 @@ public final class GalleryActivity extends BranchActivity {
             scheduleImageFeedback();
         }
         @Override public void onViewRecycled(FullHolder h) {
+            h.image.resetTouchRecognition();
             images.clear(h.image);h.image.setImageDrawable(null); h.id=null; h.entry=null; h.request=null; h.measuring=null; h.measured=null; h.failedAt=-1;
             h.imageLoad=null; h.imageFailed=false;
             scheduleImageFeedback();

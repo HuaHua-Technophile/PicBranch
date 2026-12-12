@@ -70,6 +70,8 @@
 - 阅读设置的示例随排版、转场、胶片带和翻页进度条变化。渲染设置固定缩放或位置后，可以对照样图和屏幕中的可见区域。看图工具中的色彩模式显示当前窗口请求。
 - 清除历史前会显示日期、将清除和保留的记录数。已保存但因授权暂时不可见的记录仍在计数范围内。
 
+默认看图分区下，点左侧或右侧，松手后立即翻页。点中央可打开工具，双击中央可缩放。自定义分区如果把单击翻页和唯一的双击入口放在同一处，图枝会保留双击判定。需要整屏单击快速翻页时，可将「双击操作」设为「无操作」。
+
 ## 构建与复测
 
 使用 JDK 17、Android SDK Platform 37.0 和 Build Tools 37.0.0。项目自带的 Gradle Wrapper 使用 Gradle 9.9.4。配置 `JAVA_HOME` 和 `ANDROID_HOME` 后，在项目根目录运行以下命令。
@@ -79,10 +81,11 @@
 python -B design/reader/export.py
 ```
 
-在 Windows 上构建图枝 2.23.2（版本码 64）后，调试包保存在 `dist/PicBranch-2.23.2-debug.apk`。调试包独立安装，设置和阅读记录与稳定版、滚动测试版分开保存。Windows 脚本将构建中间文件放入 `%TEMP%\PicBranchTools`。网页原型可独立导出为 `dist/PicBranch-2.1-prototype.html`，可离线使用。
+在 Windows 上构建图枝 2.23.3（版本码 65）后，调试包保存在 `dist/PicBranch-2.23.3-debug.apk`。调试包独立安装，设置和阅读记录与稳定版、滚动测试版分开保存。Windows 脚本将构建中间文件放入 `%TEMP%\PicBranchTools`。网页原型可独立导出为 `dist/PicBranch-2.1-prototype.html`，可离线使用。
 
 ## 工程记录
 
+- [2.23.3 中英双语更新日志](release-2.23.3.md)
 - [2.23.2 中英双语更新日志](release-2.23.2.md)
 - [2.23.1 中英双语更新日志](release-2.23.1.md)
 - [2.23.0 中英双语更新日志](release-2.23.0.md)
