@@ -26,10 +26,16 @@ final class HeaderActionMotion {
     private static final int HISTORY=1<<HomeNavigation.HISTORY;
     private static final int ALL_PAGES=SYSTEM|CUSTOM|HISTORY|(1<<HomeNavigation.SETTINGS);
 
+    enum Mode { BROWSE,SEARCH,SELECTION }
+
     record Pose(float x,float y,float width,float height,float alpha) {
         static Pose slot(View view){
+            return slot(view,1f);
+        }
+
+        static Pose slot(View view,float alpha){
             return new Pose(view.getLeft()+view.getWidth()/2f,view.getTop()+view.getHeight()/2f,
-                    view.getWidth(),view.getHeight(),1);
+                    view.getWidth(),view.getHeight(),alpha);
         }
 
         static Pose visible(View view){
@@ -88,16 +94,20 @@ final class HeaderActionMotion {
     }
 
     private final ViewGroup header;
+    private final View multiSelect;
     private final List<Action> actions=new ArrayList<>();
     private ValueAnimator animation;
     private ViewTreeObserver.OnPreDrawListener preDraw;
     private int tab=HomeNavigation.SYSTEM;
-    private boolean contextual;
-    HeaderActionMotion(ViewGroup header,View[] albumActions,View add,View[] historyActions,View search){
+    private Mode mode=Mode.BROWSE;
+
+    HeaderActionMotion(ViewGroup header,View[] albumActions,View add,View multiSelect,View[] historyActions,View search){
         this.header=header;
+        this.multiSelect=multiSelect;
         int slot=0;
         for(View action:albumActions)slot=add(action,slot,SYSTEM|CUSTOM);
-        int searchSlot=add(add,slot,CUSTOM);
+        slot=add(add,slot,CUSTOM);
+        int searchSlot=add(multiSelect,slot,SYSTEM|CUSTOM);
         slot=0;
         for(View action:historyActions)slot=add(action,slot,HISTORY);
         add(search,Math.max(searchSlot,slot),ALL_PAGES);
@@ -112,7 +122,7 @@ final class HeaderActionMotion {
         boolean waitingForLayout=preDraw!=null;
         stop();
         tab=next;
-        if(contextual || !animate || !header.isLaidOut()){
+        if(mode!=Mode.BROWSE || !animate || !header.isLaidOut()){
             finish();
             return;
         }
@@ -153,8 +163,8 @@ final class HeaderActionMotion {
         finish();
     }
 
-    void contextual(boolean value){
-        contextual=value;
+    void mode(Mode value){
+        mode=value;
         cancel();
     }
 
@@ -227,7 +237,7 @@ final class HeaderActionMotion {
             removeGhost(action);
             action.pose=null;
             View view=action.view;
-            boolean visible=!contextual && action.visibleOn(tab);
+            boolean visible=action.visibleOn(tab) && (mode==Mode.BROWSE || mode==Mode.SEARCH && view==multiSelect);
             view.setVisibility(visible?View.VISIBLE:View.GONE);
             view.setAlpha(1);
             view.setScaleX(1);

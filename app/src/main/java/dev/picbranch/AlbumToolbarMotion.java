@@ -13,10 +13,11 @@ import dev.picbranch.HeaderActionMotion.Pose;
 /** Transfers the geometry of shared controls and the artwork of outgoing controls between windows. */
 final class AlbumToolbarMotion {
     private static final float REPLACE_AT=.40f;
+    private static final float DISABLED_ALPHA=.45f;
     private static final PathInterpolator BACK_EASE=new PathInterpolator(.3f,.05f,.25f,1f);
 
-    record Actions(View scope,View layout,View sort,View display,View replaceable){
-        List<View> shared(){return List.of(scope,layout,sort,display);}
+    record Actions(View scope,View layout,View sort,View display,View selection,View replaceable){
+        List<View> shared(){return List.of(scope,layout,sort,display,selection);}
     }
 
     record Snapshot(Origin[] shared,List<Ghost> outgoing,boolean scopeLeaves,int width,int direction,int left,int top){}
@@ -26,7 +27,7 @@ final class AlbumToolbarMotion {
 
     private final ViewGroup row;
     private final List<View> shared;
-    private final View back,scan;
+    private final View back,scan,selection;
     private final List<Overlay> outgoing=new ArrayList<>();
     private Snapshot source;
     private boolean overlaysAttached;
@@ -37,6 +38,7 @@ final class AlbumToolbarMotion {
         this.shared=actions.shared();
         this.back=back;
         scan=actions.replaceable();
+        selection=actions.selection();
     }
 
     static Snapshot capture(View row,Actions actions,List<View> branding,boolean scopeContinues){
@@ -85,7 +87,7 @@ final class AlbumToolbarMotion {
             outgoing.clear();
             for(int i=0;i<shared.size();i++){
                 View view=shared.get(i);
-                Pose.slot(view).apply(view);
+                slot(view).apply(view);
                 drawSelection(view,source.shared()[i],1);
             }
             source=null;
@@ -109,9 +111,9 @@ final class AlbumToolbarMotion {
         float move=phase(progress,source.scopeLeaves()?REPLACE_AT:0,1);
         for(int i=0;i<shared.size();i++){
             View view=shared.get(i);
-            if(view.getVisibility()!=View.VISIBLE)continue;
+            if(view.getParent()!=row || view.getVisibility()!=View.VISIBLE)continue;
             Origin old=source.shared()[i];
-            Pose slot=Pose.slot(view);
+            Pose slot=slot(view);
             Pose start=old==null?slot.hidden(0,dp(8)):old.pose().offset(dx,dy);
             start.interpolate(slot,move).apply(view);
             drawSelection(view,old,move);
@@ -127,6 +129,17 @@ final class AlbumToolbarMotion {
             start.interpolate(start.hidden(0,-dp(10)),exit).apply(overlay.image());
         }
     }
+
+    void selectionAvailable(boolean available,float progress){
+        selection.setEnabled(available);
+        if(source==null || progress>=1 || selection.getParent()!=row)selection.setAlpha(selectionAlpha());
+    }
+
+    private Pose slot(View view){
+        return Pose.slot(view,view==selection?selectionAlpha():1f);
+    }
+
+    private float selectionAlpha(){return selection.isEnabled()?1f:DISABLED_ALPHA;}
 
     private static void drawSelection(View view,Origin old,float fraction){
         if(old==null || !(view instanceof SegmentedChoice group))return;

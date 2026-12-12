@@ -109,10 +109,15 @@ final class ExplorerChrome extends LinearLayout {
         ChromeIconButton display=new ChromeIconButton(host,R.drawable.ic_home_display,
                 AppLanguage.text(R.string.pb_settings_display_action),displayOptions);
         display.setId(R.id.pb_explorer_display);
+        selectionStart=new ChromeIconButton(host,R.drawable.ic_multiselect,
+                AppLanguage.text(R.string.pb_action_multiselect),startSelection);
+        selectionStart.setId(R.id.pb_selection_start);
+        selectionStart.setVisibility(GONE);
         int target=dp(ChromeIconButton.TARGET_DP);
-        for(View action:new View[]{backButton,scopeModes,viewModes,sort,display,refresh,searchButton})
+        for(View action:new View[]{backButton,scopeModes,viewModes,sort,display,refresh,selectionStart,searchButton})
             toolbar.addView(action,new ViewGroup.LayoutParams(target,target));
-        albumToolbar=new AlbumToolbarMotion(toolbar,new AlbumToolbarMotion.Actions(scopeModes,viewModes,sort,display,refresh),backButton);
+        albumToolbar=new AlbumToolbarMotion(toolbar,
+                new AlbumToolbarMotion.Actions(scopeModes,viewModes,sort,display,selectionStart,refresh),backButton);
         controls.addView(toolbar,new FrameLayout.LayoutParams(-1,-2));
         search=new TopSearch(host,onQuery,closeSearch);
         search.setPaddingRelative(space(4),0,space(4),0);
@@ -148,11 +153,6 @@ final class ExplorerChrome extends LinearLayout {
         count.setEllipsize(TextUtils.TruncateAt.END);
         count.setPaddingRelative(space(5),0,space(6),0);
         metadata.addView(count,-2,-2);
-        selectionStart=new ChromeIconButton(host,R.drawable.ic_multiselect,
-                AppLanguage.text(R.string.pb_action_multiselect),startSelection);
-        selectionStart.setId(R.id.pb_selection_start);
-        selectionStart.setVisibility(GONE);
-        toolbar.addView(selectionStart,toolbar.indexOfChild(searchButton),new ViewGroup.LayoutParams(target,target));
         pane.addView(metadata,new LayoutParams(-1,-2));
 
         coverActions=new LinearLayout(host);
@@ -276,8 +276,7 @@ final class ExplorerChrome extends LinearLayout {
     }
 
     void selection(boolean active,int selected,boolean available){
-        selectionStart.setEnabled(available);
-        selectionStart.setAlpha(available?1f:.45f);
+        albumToolbar.selectionAvailable(available,albumProgress);
         if(active)selectionBar.showCount(selected);
         if(selecting==active)return;
         boolean moveFocus=!isInTouchMode() && (active?selectionStart.hasFocus():selectionBar.hasFocus());

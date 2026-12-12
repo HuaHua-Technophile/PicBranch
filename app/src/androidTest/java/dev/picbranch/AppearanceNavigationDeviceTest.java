@@ -535,8 +535,10 @@ public final class AppearanceNavigationDeviceTest {
         View header=frame(activity).header;
         View add=description(header,activity.getString(R.string.pb_home_add_source));
         View sort=header.findViewById(R.id.pb_home_sort);
+        View selection=header.findViewById(R.id.pb_selection_start);
         return sort.isLaidOut() && !header.isLayoutRequested() && sort.getTranslationX()==0f
-                && sort.getScaleX()==1f && add.isShown()==(tab==HomeNavigation.CUSTOM)
+                && sort.getScaleX()==1f && selection.getTranslationX()==0f && selection.getScaleX()==1f
+                && add.isShown()==(tab==HomeNavigation.CUSTOM)
                 && (!add.isShown() || add.isClickable());
     }
 
@@ -547,6 +549,7 @@ public final class AppearanceNavigationDeviceTest {
         screen.onActivity(a->{
             View header=frame(a).header;
             centers[0]=fittedToolbarCenters(header);
+            int selectionIndex=centers[0].length-2;
             boolean[] reversal={false,!reverse};
             listener[0]=()->{
                 if(centers[1]!=null)return;
@@ -554,8 +557,8 @@ public final class AppearanceNavigationDeviceTest {
                 if(reversal[1]){
                     centers[1]=current;
                     drawn.countDown();
-                }else if(!reversal[0] && Math.abs(current[4]-centers[0][4])>1
-                        && header.findViewById(R.id.pb_home_sort).getTranslationX()!=0){
+                }else if(!reversal[0] && Math.abs(current[selectionIndex]-centers[0][selectionIndex])>1
+                        && header.findViewById(R.id.pb_selection_start).getTranslationX()!=0){
                     reversal[0]=true;
                     header.post(()->{
                         centers[0]=fittedToolbarCenters(header);
@@ -579,6 +582,7 @@ public final class AppearanceNavigationDeviceTest {
         View[] icons={header.findViewById(R.id.pb_home_scope_all_photos),header.findViewById(R.id.pb_home_scope_albums),
                 header.findViewById(R.id.pb_home_view_toggle),header.findViewById(R.id.pb_home_view_list),
                 header.findViewById(R.id.pb_home_sort),header.findViewById(R.id.pb_home_display),
+                header.findViewById(R.id.pb_selection_start),
                 description(header,header.getContext().getString(R.string.pb_action_search))};
         float[] centers=new float[icons.length];
         for(int i=0;i<icons.length;i++){

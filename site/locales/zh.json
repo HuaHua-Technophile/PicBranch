@@ -29,7 +29,7 @@
   "demo_result": "根目录下 4 个文件夹，另有 3 个嵌套文件夹，共 11 张样片",
   "traversal_title": "同一画册，三种浏览范围",
   "traversal_intro": "在 Earth Atlas 根目录点叠图图标即可遍历全册。也可先进入 01 Lakes，再点同一个图标，把范围缩小到湖泊和它的下级目录。",
-  "capture_info": "PicBranch {version} · 红米 K80 Pro 实拍 · 点击截图查看原尺寸",
+  "capture_info": "红米 K80 Pro 实拍 · 点击截图查看原尺寸",
   "screens_title": "相册、看图与设置",
   "screens_intro": "从自定义相册进入图片查看器。可分别设置缩略图和详细信息视图的字段及顺序。",
   "figures": {

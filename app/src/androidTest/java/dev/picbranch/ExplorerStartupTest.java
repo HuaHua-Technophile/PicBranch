@@ -119,6 +119,10 @@ public final class ExplorerStartupTest {
                     assertNotNull(note.getBackground());
                     assertEquals(note.getResources().getDisplayMetrics().density,note.getElevation(),0f);
                     assertTrue(note.getHeight()<((View)note.getParent()).getHeight());
+                    View selection=a.findViewById(R.id.pb_selection_start);
+                    assertTrue(selection.isShown());
+                    assertFalse(selection.isEnabled());
+                    assertEquals(.45f,selection.getAlpha(),.01f);
                 });
             }
         }
