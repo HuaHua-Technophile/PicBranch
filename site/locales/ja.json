@@ -29,7 +29,7 @@
   "demo_result": "ルート直下に4フォルダー、下位に3フォルダー、写真11枚",
   "traversal_title": "1つのアルバムを3つの範囲で見る",
   "traversal_intro": "Earth Atlas のルートで写真が重なったアイコンをタップすると、全11枚を見られます。湖のフォルダーに絞るには、01 Lakes を開いて同じアイコンをタップします。",
-  "capture_info": "PicBranch {version} · Redmi K80 Proで撮影 · 画像を開くと原寸で表示",
+  "capture_info": "Redmi K80 Proで撮影 · 画像を開くと原寸で表示",
   "screens_title": "アルバム、ビューアー、設定",
   "screens_intro": "カスタムアルバムから写真を開けます。サムネイル表示と詳細表示では、項目と表示順を個別に設定できます。",
   "figures": {

@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/banner.webp?v=2.22.2"><img src="docs/media/l10n/pt/banner.webp?v=2.22.2" width="1200" alt="Banner do PicBranch 2.22.2 com o percurso por subpastas e o visualizador de fotos"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/banner.webp?v=2.22.4"><img src="docs/media/l10n/pt/banner.webp?v=2.22.4" width="1200" alt="Banner do PicBranch 2.22.4 com o percurso por subpastas e o visualizador de fotos"></a>
 </p>
 
 <p align="center">
@@ -29,8 +29,8 @@
 </p>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/folders.webp?v=2.22.1"><img src="docs/media/l10n/pt/folders.webp?v=2.22.1" width="31%" alt="Visualização por pastas na raiz de Earth Atlas com quatro subpastas"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/explorer.webp?v=2.22.1"><img src="docs/media/l10n/pt/explorer.webp?v=2.22.1" width="31%" alt="Percurso pela raiz de Earth Atlas com 11 fotos e suas pastas de origem"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/folders.webp?v=2.22.4"><img src="docs/media/l10n/pt/folders.webp?v=2.22.4" width="31%" alt="Visualização por pastas na raiz de Earth Atlas com quatro subpastas"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/explorer.webp?v=2.22.4"><img src="docs/media/l10n/pt/explorer.webp?v=2.22.4" width="31%" alt="Percurso pela raiz de Earth Atlas com 11 fotos e suas pastas de origem"></a>
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/subtree.webp?v=2.22.1"><img src="docs/media/l10n/pt/subtree.webp?v=2.22.1" width="31%" alt="Percurso por 01 Lakes com quatro fotos, incluindo as de Wetlands e da subpasta Channels"></a>
 </p>
 
@@ -49,7 +49,7 @@ Adicione Earth Atlas pelo botão + em Álbuns personalizados e ordene por nome e
 ## 📱 Capturas de tela em português
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/library.webp?v=2.22.1"><img src="docs/media/l10n/pt/library.webp?v=2.22.1" width="30%" alt="Tela de álbuns personalizados"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/library.webp?v=2.22.4"><img src="docs/media/l10n/pt/library.webp?v=2.22.4" width="30%" alt="Tela de álbuns personalizados"></a>
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader.webp?v=2.22.2"><img src="docs/media/l10n/pt/reader.webp?v=2.22.2" width="30%" alt="Visualizador imersivo com o caminho 01 Lakes/Wetlands/Channels/11 Sundarbans.webp e a posição 11 de 11"></a>
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/pt/settings.webp?v=2.22.1"><img src="docs/media/l10n/pt/settings.webp?v=2.22.1" width="30%" alt="Configurações do explorador com prévia de miniaturas e opções de espaçamento da grade"></a>
 </p>
@@ -60,7 +60,7 @@ Capturas de um Redmi K80 Pro com tema claro. Toque em uma captura para abrir o o
 
 [Tema e cores de destaque](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/appearance-choices.webp?v=2.22.1) · [Interface e desempenho](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/interface-choices.webp?v=2.22.1) · [Opções de idioma](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/language.webp?v=2.22.1)
 
-Os álbuns do sistema e os personalizados abrem com o modo «Todas as fotos» selecionado à esquerda da barra superior. Toque no ícone de pasta à direita para navegar por álbum. As duas barras superiores dão acesso direto a «Ordenar álbuns» e «Configurações de exibição». Álbuns, histórico e configurações compartilham uma barra flutuante com cantos arredondados. No celular em modo retrato, ela ocupa o espaço entre as margens. Em paisagem e em tablets, fica mais estreita e centralizada. Os dois grupos de controles têm a mesma largura em cada tela de álbuns. No Redmi K80 Pro em modo retrato com o espaçamento padrão, as barras dos álbuns e do explorador têm uma margem de 8 dp de cada lado. [Todas as fotos dos álbuns personalizados](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-traversal.webp?v=2.22.1) · [Todas as fotos do sistema](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/system-traversal.webp?v=2.22.1) · [Opções de visualização inicial](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-settings.webp?v=2.22.1) · [Ícones de ordenação](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/sort-choices.webp?v=2.22.1)
+Os álbuns do sistema e os personalizados abrem com o modo «Todas as fotos» selecionado à esquerda da barra superior. Toque no ícone de pasta à direita para navegar por álbum. As duas barras superiores dão acesso direto a «Ordenar álbuns» e «Configurações de exibição». Álbuns, histórico e configurações compartilham uma barra flutuante com cantos arredondados. No celular em modo retrato, ela ocupa o espaço entre as margens. Em paisagem e em tablets, fica mais estreita e centralizada. Os dois grupos de controles têm a mesma largura em cada tela de álbuns. No Redmi K80 Pro em modo retrato com o espaçamento padrão, as barras dos álbuns e do explorador têm uma margem de 8 dp de cada lado. [Todas as fotos dos álbuns personalizados](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-traversal.webp?v=2.22.1) · [Todas as fotos do sistema](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/system-traversal.webp?v=2.22.4) · [Opções de visualização inicial](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-settings.webp?v=2.22.1) · [Ícones de ordenação](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/sort-choices.webp?v=2.22.1)
 
 Na tela inicial dos álbuns e no explorador, o botão «Seleção múltipla» fica na primeira linha, logo à esquerda de «Pesquisar». Toque nele ou mantenha um item pressionado para começar a seleção. Toque nos itens para marcar ou desmarcar. A barra mostra quantos itens estão selecionados. Para sair, toque no botão de fechar ou use Voltar. [Seleção múltipla na tela inicial](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-selection.webp?v=2.22.1) · [Seleção múltipla no explorador](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/explorer-selection.webp?v=2.22.1)
 
@@ -105,10 +105,10 @@ Em **Leitura e navegação**, escolha um modelo com o caminho e feche as ferrame
 
 ## 📦 Instalação e verificação
 
-Requer Android 8.0 ou posterior. Baixe o APK e o arquivo `.sha256` correspondente na mesma página. Confira a soma SHA-256 antes de instalar. A versão estável 2.22.3 (código de versão 60) mantém o certificado de assinatura para atualizar uma versão estável anterior. As versões de teste e estável podem coexistir e guardam configurações e histórico próprios. [Novidades 2.22.3 (chinês e inglês)](docs/release-2.22.3.md)
+Requer Android 8.0 ou posterior. Baixe o APK e o arquivo `.sha256` correspondente na mesma página. Confira a soma SHA-256 antes de instalar. A versão estável 2.22.4 (código de versão 61) mantém o certificado de assinatura para atualizar uma versão estável anterior. As versões de teste e estável podem coexistir e guardam configurações e histórico próprios. [Novidades 2.22.4 (chinês e inglês)](docs/release-2.22.4.md)
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.22.3.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.22.4.apk
 ```
 
 ### 🛠️ Compilação a partir do código-fonte
@@ -125,7 +125,7 @@ No Windows, use este comando.
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-O script do Windows gera o APK de depuração em `dist/PicBranch-2.22.2-debug.apk`.
+O script do Windows gera o APK de depuração em `dist/PicBranch-2.22.4-debug.apk`.
 
 ## 🧪 Experimente a versão de desenvolvimento
 

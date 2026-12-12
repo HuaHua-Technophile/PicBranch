@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/banner.webp?v=2.22.2"><img src="docs/media/l10n/en/banner.webp?v=2.22.2" width="1200" alt="PicBranch 2.22.2 banner with folder traversal and the photo viewer"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/banner.webp?v=2.22.4"><img src="docs/media/l10n/en/banner.webp?v=2.22.4" width="1200" alt="PicBranch 2.22.4 banner with folder traversal and the photo viewer"></a>
 </p>
 
 <p align="center">
@@ -29,8 +29,8 @@
 </p>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/folders.webp?v=2.22.1"><img src="docs/media/l10n/en/folders.webp?v=2.22.1" width="31%" alt="Folder view from the Earth Atlas root showing four subfolders"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/explorer.webp?v=2.22.1"><img src="docs/media/l10n/en/explorer.webp?v=2.22.1" width="31%" alt="Recursive browsing from the Earth Atlas root showing 11 photos and their source folders"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/folders.webp?v=2.22.4"><img src="docs/media/l10n/en/folders.webp?v=2.22.4" width="31%" alt="Folder view from the Earth Atlas root showing four subfolders"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/explorer.webp?v=2.22.4"><img src="docs/media/l10n/en/explorer.webp?v=2.22.4" width="31%" alt="Recursive browsing from the Earth Atlas root showing 11 photos and their source folders"></a>
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/subtree.webp?v=2.22.1"><img src="docs/media/l10n/en/subtree.webp?v=2.22.1" width="31%" alt="Recursive browsing from 01 Lakes showing four photos, including ones in Wetlands and its nested Channels folder"></a>
 </p>
 
@@ -51,7 +51,7 @@ Use the plus button in Custom albums to add Earth Atlas and sort by name in asce
 ## 📱 Device preview <a name="device-screenshots"></a>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/library.webp?v=2.22.1"><img src="docs/media/l10n/en/library.webp?v=2.22.1" width="30%" alt="Custom albums screen"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/library.webp?v=2.22.4"><img src="docs/media/l10n/en/library.webp?v=2.22.4" width="30%" alt="Custom albums screen"></a>
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader.webp?v=2.22.2"><img src="docs/media/l10n/en/reader.webp?v=2.22.2" width="30%" alt="Immersive viewer showing 01 Lakes/Wetlands/Channels/11 Sundarbans.webp, photo 11 of 11"></a>
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/settings.webp?v=2.22.1"><img src="docs/media/l10n/en/settings.webp?v=2.22.1" width="30%" alt="Second-level file browser grid spacing controls and thumbnail preview"></a>
 </p>
@@ -62,7 +62,7 @@ Screenshots captured in light mode on a Redmi K80 Pro. Select a screenshot to op
 
 [Theme and accent colors](https://huahua-technophile.github.io/PicBranch/media/l10n/en/appearance-choices.webp?v=2.22.1) · [Interface and performance](https://huahua-technophile.github.io/PicBranch/media/l10n/en/interface-choices.webp?v=2.22.1) · [Language choices](https://huahua-technophile.github.io/PicBranch/media/l10n/en/language.webp?v=2.22.1)
 
-System and custom albums open with All Photos selected on the left of the top bar. Tap the folder icon on the right to browse by album. Both toolbars provide direct access to Sort albums and Display settings. Albums, Viewing History, and Settings share a rounded floating toolbar. It fills the area between the side margins in phone portrait and is narrower and centered in landscape and on tablets. The two switch groups on each album screen have matching widths. On a Redmi K80 Pro in portrait with standard spacing, the album and file browser toolbars have an 8 dp margin on each side. [All photos in custom albums](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-traversal.webp?v=2.22.1) · [All photos in system albums](https://huahua-technophile.github.io/PicBranch/media/l10n/en/system-traversal.webp?v=2.22.1) · [First-level display options](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-settings.webp?v=2.22.1) · [Sort icons](https://huahua-technophile.github.io/PicBranch/media/l10n/en/sort-choices.webp?v=2.22.1)
+System and custom albums open with All Photos selected on the left of the top bar. Tap the folder icon on the right to browse by album. Both toolbars provide direct access to Sort albums and Display settings. Albums, Viewing History, and Settings share a rounded floating toolbar. It fills the area between the side margins in phone portrait and is narrower and centered in landscape and on tablets. The two switch groups on each album screen have matching widths. On a Redmi K80 Pro in portrait with standard spacing, the album and file browser toolbars have an 8 dp margin on each side. [All photos in custom albums](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-traversal.webp?v=2.22.1) · [All photos in system albums](https://huahua-technophile.github.io/PicBranch/media/l10n/en/system-traversal.webp?v=2.22.4) · [First-level display options](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-settings.webp?v=2.22.1) · [Sort icons](https://huahua-technophile.github.io/PicBranch/media/l10n/en/sort-choices.webp?v=2.22.1)
 
 On the albums home screen and in the file browser, Select multiple sits immediately to the left of Search in the first row. Tap it or touch and hold an item to start selecting. Tap items to select or deselect them. The toolbar shows how many you selected. Tap Close or use Android Back to exit. [Multi-select on the home screen](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-selection.webp?v=2.22.1) · [Multi-select in the file browser](https://huahua-technophile.github.io/PicBranch/media/l10n/en/explorer-selection.webp?v=2.22.1)
 
@@ -115,8 +115,8 @@ Change the filter or sampling directly in Settings search. Slideshow timing, pat
 
 ## 📦 Install or build <a name="install-and-verify"></a>
 
-- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. On Windows, use `Get-FileHash -Algorithm SHA256 .\PicBranch-2.22.3.apk`. Stable 2.22.3 (version code 60) uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.22.3 release notes](docs/release-2.22.3.md)
-- **Build the current source.** Use JDK 17, Android SDK Platform 37.0, and Build Tools 37.0.0. The wrapper uses Gradle 9.9.4. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')` on Windows. The Windows script writes the debug APK to `dist/PicBranch-2.22.2-debug.apk`.
+- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. On Windows, use `Get-FileHash -Algorithm SHA256 .\PicBranch-2.22.4.apk`. Stable 2.22.4 (version code 61) uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.22.4 release notes](docs/release-2.22.4.md)
+- **Build the current source.** Use JDK 17, Android SDK Platform 37.0, and Build Tools 37.0.0. The wrapper uses Gradle 9.9.4. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')` on Windows. The Windows script writes the debug APK to `dist/PicBranch-2.22.4-debug.apk`.
 
 <a name="try-the-development-build"></a>
 
