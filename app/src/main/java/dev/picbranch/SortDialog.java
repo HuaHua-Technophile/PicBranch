@@ -47,6 +47,7 @@ final class SortDialog {
 
         RadioGroup direction=new AnimatedRadioGroup(builder.getContext(),2);
         direction.setOrientation(RadioGroup.HORIZONTAL);
+        direction.setBaselineAligned(false);
         RadioButton asc=DisplayChoiceRow.animatedChoice(builder.getContext(),true);
         RadioButton desc=DisplayChoiceRow.animatedChoice(builder.getContext(),true);
         for(RadioButton option:new RadioButton[]{asc,desc}){
@@ -63,9 +64,20 @@ final class SortDialog {
         direction.check(descending?desc.getId():asc.getId());
         Runnable updateDirection=()->{
             int index=fields.indexOfChild(fields.findViewById(fields.getCheckedRadioButtonId()));
-            boolean time=index>=0 && orders.get(index).isTime();
-            asc.setText(time?AppLanguage.text(R.string.pb_sort_oldest_first):AppLanguage.text(R.string.pb_sort_ascending));
-            desc.setText(time?AppLanguage.text(R.string.pb_sort_newest_first):AppLanguage.text(R.string.pb_sort_descending));
+            BrowseOrder order=index>=0?orders.get(index):BrowseOrder.DEFAULT;
+            int ascendingLabel=R.string.pb_sort_ascending,descendingLabel=R.string.pb_sort_descending;
+            if(order==BrowseOrder.NAME){
+                ascendingLabel=R.string.pb_sort_name_ascending;
+                descendingLabel=R.string.pb_sort_name_descending;
+            }else if(order==BrowseOrder.SIZE){
+                ascendingLabel=R.string.pb_sort_smallest_first;
+                descendingLabel=R.string.pb_sort_largest_first;
+            }else if(order.isTime()){
+                ascendingLabel=R.string.pb_sort_oldest_first;
+                descendingLabel=R.string.pb_sort_newest_first;
+            }
+            asc.setText(AppLanguage.text(ascendingLabel));
+            desc.setText(AppLanguage.text(descendingLabel));
         };
         updateDirection.run();
         fields.setOnCheckedChangeListener((group,id)->updateDirection.run());

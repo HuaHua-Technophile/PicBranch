@@ -79,10 +79,11 @@
 python -B design/reader/export.py
 ```
 
-在 Windows 上构建图枝 2.23.1（版本码 63）后，调试包保存在 `dist/PicBranch-2.23.1-debug.apk`。调试包独立安装，设置和阅读记录与稳定版、滚动测试版分开保存。Windows 脚本将构建中间文件放入 `%TEMP%\PicBranchTools`。网页原型可独立导出为 `dist/PicBranch-2.1-prototype.html`，可离线使用。
+在 Windows 上构建图枝 2.23.2（版本码 64）后，调试包保存在 `dist/PicBranch-2.23.2-debug.apk`。调试包独立安装，设置和阅读记录与稳定版、滚动测试版分开保存。Windows 脚本将构建中间文件放入 `%TEMP%\PicBranchTools`。网页原型可独立导出为 `dist/PicBranch-2.1-prototype.html`，可离线使用。
 
 ## 工程记录
 
+- [2.23.2 中英双语更新日志](release-2.23.2.md)
 - [2.23.1 中英双语更新日志](release-2.23.1.md)
 - [2.23.0 中英双语更新日志](release-2.23.0.md)
 - [2.22.4 中英双语更新日志](release-2.22.4.md)

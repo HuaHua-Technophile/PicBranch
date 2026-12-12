@@ -175,4 +175,8 @@
         <item quantity="many">%1$d de entradas removidas do histórico</item>
         <item quantity="other">%1$d entradas removidas do histórico</item>
     </plurals>
+    <string name="pb_sort_name_ascending">Crescente (A–Z)</string>
+    <string name="pb_sort_name_descending">Decrescente (Z–A)</string>
+    <string name="pb_sort_smallest_first">Crescente (menor para maior)</string>
+    <string name="pb_sort_largest_first">Decrescente (maior para menor)</string>
 </resources>

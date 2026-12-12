@@ -57,7 +57,7 @@ Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（
 
 [テーマとアクセントカラー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/appearance-choices.webp?v=2.22.1) · [インターフェースとパフォーマンス](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/interface-choices.webp?v=2.23.0) · [言語の選択肢](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/language.webp?v=2.22.1)
 
-システムアルバムとカスタムアルバムでは、上部バーの左側にある「すべての写真」が最初に選ばれています。右側のフォルダーアイコンでアルバム表示に切り替えられます。どちらの上部バーからも「アルバムを並べ替え」と「表示設定」を直接開けます。アルバム、閲覧履歴、設定では、角の丸いフローティングバーを共用します。スマートフォンの縦画面では左右の余白の間いっぱいに広がり、横画面やタブレットでは幅を抑えて中央に配置されます。どちらのアルバム画面でも、2つの切り替えグループは同じ幅です。Redmi K80 Pro の縦画面で間隔を「標準」にすると、アルバムとファイルブラウザーの上部バーの左右にそれぞれ 8 dp の余白が入ります。 [カスタムアルバムのすべての写真](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-traversal.webp?v=2.22.1) · [システムアルバムのすべての写真](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/system-traversal.webp?v=2.22.4) · [ホームの表示設定](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-settings.webp?v=2.22.1) · [並べ替えのアイコン](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/sort-choices.webp?v=2.22.1)
+システムアルバムとカスタムアルバムでは、上部バーの左側にある「すべての写真」が最初に選ばれています。右側のフォルダーアイコンでアルバム表示に切り替えられます。どちらの上部バーからも「アルバムを並べ替え」と「表示設定」を直接開けます。アルバム、閲覧履歴、設定では、角の丸いフローティングバーを共用します。スマートフォンの縦画面では左右の余白の間いっぱいに広がり、横画面やタブレットでは幅を抑えて中央に配置されます。どちらのアルバム画面でも、2つの切り替えグループは同じ幅です。Redmi K80 Pro の縦画面で間隔を「標準」にすると、アルバムとファイルブラウザーの上部バーの左右にそれぞれ 8 dp の余白が入ります。 [カスタムアルバムのすべての写真](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-traversal.webp?v=2.22.1) · [システムアルバムのすべての写真](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/system-traversal.webp?v=2.22.4) · [ホームの表示設定](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-settings.webp?v=2.22.1) · [並べ替えのアイコン](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/sort-choices.webp?v=2.23.2)
 
 アルバムのホーム画面でもファイルブラウザーでも、「複数選択」は上部バーの1行目にある「検索」のすぐ左です。このボタンをタップするか、項目を長押しすると選択を開始できます。項目をタップすると選択と解除を切り替えられます。上部に選択件数が表示されます。閉じるボタンか Android の戻る操作で終了します。 [ホーム画面での複数選択](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-selection.webp?v=2.22.1) · [ファイルブラウザーでの複数選択](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer-selection.webp?v=2.22.1)
 
@@ -99,10 +99,10 @@ Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（
 Android 8.0 以上に対応しています。APK と対応する `.sha256` ファイルをダウンロードし、SHA‑256 チェックサムを照合してからインストールしてください。安定版 2.22.4（バージョンコード 61）は上書き更新でき、テスト版は別の設定と閲覧履歴を持ちます。 写真を削除すると、保存先にある元のファイルが削除されます。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.23.1.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.23.2.apk
 ```
 
-[安定版 2.23.1 を見る](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [2.23.1 の更新内容](docs/release-2.23.1.md)
+[安定版 2.23.2 を見る](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [2.23.2 の更新内容](docs/release-2.23.2.md)
 
 ## 🧪 テスト版と開発資料
 
@@ -127,7 +127,7 @@ JDK 17、Android SDK Platform 37.0、Build Tools 37.0.0 を用意してくださ
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-Windows のスクリプトはデバッグ用 APK を `dist/PicBranch-2.23.1-debug.apk` に出力します。
+Windows のスクリプトはデバッグ用 APK を `dist/PicBranch-2.23.2-debug.apk` に出力します。
 
 [アーキテクチャ（中国語）](docs/architecture.md) · [検証手順（中国語）](docs/verification.md) · [Android CI](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 

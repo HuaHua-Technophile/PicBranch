@@ -175,4 +175,8 @@
         <item quantity="many">%1$d d’entrées de l’historique effacées</item>
         <item quantity="other">%1$d entrées de l’historique effacées</item>
     </plurals>
+    <string name="pb_sort_name_ascending">Croissant (A–Z)</string>
+    <string name="pb_sort_name_descending">Décroissant (Z–A)</string>
+    <string name="pb_sort_smallest_first">Croissant (du plus petit au plus grand)</string>
+    <string name="pb_sort_largest_first">Décroissant (du plus grand au plus petit)</string>
 </resources>

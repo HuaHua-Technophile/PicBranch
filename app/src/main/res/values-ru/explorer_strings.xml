@@ -181,4 +181,8 @@
         <item quantity="many">Удалено %1$d записей из истории</item>
         <item quantity="other">Удалено %1$d записи из истории</item>
     </plurals>
+    <string name="pb_sort_name_ascending">По возрастанию (A–Z)</string>
+    <string name="pb_sort_name_descending">По убыванию (Z–A)</string>
+    <string name="pb_sort_smallest_first">По возрастанию (сначала меньшие)</string>
+    <string name="pb_sort_largest_first">По убыванию (сначала большие)</string>
 </resources>

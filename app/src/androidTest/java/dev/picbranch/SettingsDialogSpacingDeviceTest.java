@@ -212,8 +212,18 @@ public final class SettingsDialogSpacingDeviceTest {
                     assertButtonGeometry(new Button[]{reset,cancel,apply},true,reset.getLayoutDirection());
                     View root=dialog.getWindow().getDecorView();
                     for(BrowseOrder order:orders)assertIllustratedSortOption(root,order.label());
-                    assertIllustratedSortOption(root,AppLanguage.text(R.string.pb_sort_ascending));
-                    assertIllustratedSortOption(root,AppLanguage.text(R.string.pb_sort_descending));
+                    RadioButton nameAscending=assertIllustratedSortOption(root,AppLanguage.text(R.string.pb_sort_name_ascending));
+                    assertTrue(nameAscending.isChecked());
+                    RadioButton nameDescending=assertIllustratedSortOption(root,AppLanguage.text(R.string.pb_sort_name_descending));
+                    assertDirectionInsideRow(nameAscending);
+                    assertDirectionInsideRow(nameDescending);
+                    nameDescending.performClick();
+                    assertTrue(nameDescending.isChecked());
+                    RadioButton size=assertIllustratedSortOption(root,BrowseOrder.SIZE.label());
+                    size.performClick();
+                    assertTrue(size.isChecked());
+                    assertIllustratedSortOption(root,AppLanguage.text(R.string.pb_sort_smallest_first));
+                    assertTrue(assertIllustratedSortOption(root,AppLanguage.text(R.string.pb_sort_largest_first)).isChecked());
                     assertTrue(reset.performClick());
                     assertTrue(dialog.isShowing());
                     assertEquals(-1,applied[0]);
@@ -227,11 +237,17 @@ public final class SettingsDialogSpacingDeviceTest {
         }
     }
 
-    private static void assertIllustratedSortOption(View root,String label){
+    private static RadioButton assertIllustratedSortOption(View root,String label){
         RadioButton option=(RadioButton)find(root,view->view instanceof RadioButton radio && label.contentEquals(radio.getText()));
         assertNotNull(label,option);
         assertNotNull(label,option.getCompoundDrawablesRelative()[0]);
         assertTrue(label,option.getHeight()>=dp(option,48));
+        return option;
+    }
+
+    private static void assertDirectionInsideRow(RadioButton option){
+        View row=(View)option.getParent();
+        assertTrue(option.getText().toString(),option.getTop()>=0 && option.getBottom()<=row.getHeight());
     }
 
     @Test public void changingSpacingInSearchRestoresTheUnfilteredScrollAnchor()throws Exception{
