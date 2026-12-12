@@ -33,11 +33,13 @@ import dev.picbranch.ChromeIconButton;
 import dev.picbranch.CompactShadow;
 import dev.picbranch.DialogChoice;
 import dev.picbranch.R;
+import dev.picbranch.SelectionPlayback;
 import dev.picbranch.UiSpacing;
 import dev.picbranch.core.Entry;
 import java.io.IOException;
 import dev.picbranch.AppLanguage;
 import java.text.NumberFormat;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -59,6 +61,10 @@ public final class VideoActivity extends BranchActivity {
     }
     private static final PlayAction[] PLAY_ACTIONS=PlayAction.values();
     private String source,id;
+    private List<SelectionPlayback.Track> queuedVideos=List.of();
+    private int queueIndex;
+    private TextView title;
+    private ChromeIconButton queueNext;
     private VideoSurface surface;
     private ScrollView feedback;
     private TextView status,time;
@@ -83,6 +89,18 @@ public final class VideoActivity extends BranchActivity {
         uiSpacing=UiSpacing.get(this);
         source=getIntent().getStringExtra("source");
         id=getIntent().getStringExtra("videoId");
+        if(SelectionPlayback.requested(getIntent())){
+            queuedVideos=SelectionPlayback.opened(getIntent());
+            queueIndex=state==null?SelectionPlayback.start(getIntent()):state.getInt("queueIndex");
+            if(queueIndex<0 || queueIndex>=queuedVideos.size()
+                    || queuedVideos.stream().anyMatch(track->!track.entry().isVideo())){
+                android.widget.Toast.makeText(this,text(R.string.pb_selection_queue_empty),android.widget.Toast.LENGTH_SHORT).show();
+                id=null;
+                finish();
+                return;
+            }
+            setQueuedIdentity();
+        }
         if(source==null || id==null){finish();return;}
         if(state!=null){
             position.restore(state.getInt("position"));
@@ -100,11 +118,16 @@ public final class VideoActivity extends BranchActivity {
         });
         LinearLayout header=row();
         header.addView(new ChromeIconButton(this,R.drawable.ic_explorer_back,text(R.string.pb_action_back),this::finish),dp(48),dp(48));
-        TextView title=label(18,R.color.pb_text);
-        title.setText(getIntent().getStringExtra("name"));
+        title=label(18,R.color.pb_text);
+        title.setText(queuedVideos.isEmpty()?getIntent().getStringExtra("name"):queuedVideos.get(queueIndex).entry().name);
         title.setMaxLines(2);
         title.setEllipsize(TextUtils.TruncateAt.END);
         header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        if(!queuedVideos.isEmpty()){
+            queueNext=new ChromeIconButton(this,android.R.drawable.ic_media_next,text(R.string.pb_selection_queue_next_video),this::advanceQueue);
+            queueNext.setVisibility(hasNext()?View.VISIBLE:View.GONE);
+            header.addView(queueNext,dp(48),dp(48));
+        }
         root.addView(header,-1,-2);
 
         FrameLayout stage=new FrameLayout(this);
@@ -212,12 +235,40 @@ public final class VideoActivity extends BranchActivity {
         state.putInt("position",position.resume());
         state.putInt("rate",rate);
         state.putBoolean("playing",wantsPlay);
+        state.putInt("queueIndex",queueIndex);
         super.onSaveInstanceState(state);
+    }
+
+    private boolean hasNext(){return queueIndex+1<queuedVideos.size();}
+
+    private void setQueuedIdentity(){
+        SelectionPlayback.Track track=queuedVideos.get(queueIndex);
+        source=track.source();
+        id=track.entry().id;
+    }
+
+    private void advanceQueue(){
+        if(!visible || !hasNext())return;
+        discard();
+        position.restore(0);
+        wantsPlay=true;
+        queueIndex++;
+        setQueuedIdentity();
+        title.setText(queuedVideos.get(queueIndex).entry().name);
+        queueNext.setVisibility(hasNext()?View.VISIBLE:View.GONE);
+        showTime(0);
+        loadCurrent();
     }
 
     private void load(){
         discard();
+        loadCurrent();
+    }
+
+    private void loadCurrent(){
         int version=generation;
+        String wantedSource=source;
+        String wantedId=id;
         status.setText(text(R.string.pb_reader_video_loading));
         feedback.setVisibility(View.VISIBLE);
         feedback.scrollTo(0,0);
@@ -234,10 +285,10 @@ public final class VideoActivity extends BranchActivity {
                 var sources=App.get(this).sources();
                 player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                         .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE).build());
-                if(source.startsWith("smb.")){
-                    network=sources.openSmbVideo(source,id);
+                if(wantedSource.startsWith("smb.")){
+                    network=sources.openSmbVideo(wantedSource,wantedId);
                     player.setDataSource(network);
-                }else player.setDataSource(getApplicationContext(),sources.videoUri(source,id));
+                }else player.setDataSource(getApplicationContext(),sources.videoUri(wantedSource,wantedId));
                 OpenVideo next=new OpenVideo(player,network);
                 main.post(()->accept(version,next));
             } catch(IOException | RuntimeException error){
@@ -290,7 +341,13 @@ public final class VideoActivity extends BranchActivity {
             if(video!=next)return;
             started=false;
             // An end event for the old position must not erase a newer user seek.
-            if(position.complete())wantsPlay=false;
+            if(position.complete()){
+                if(wantsPlay && visible && hasNext()){
+                    advanceQueue();
+                    return;
+                }
+                wantsPlay=false;
+            }
             refreshProgress();
         });
         player.setOnErrorListener((current,what,extra)->{

@@ -35,6 +35,7 @@ final class HomePhotoFeed extends FrameLayout {
     private final MainActivity host;
     private final Catalog catalog;
     private final Sources sources;
+    private final SelectionFileActions fileActions;
     private final Prefs prefs;
     private final AlbumPresentation presentation;
     private final ExplorerDisplay display;
@@ -48,6 +49,7 @@ final class HomePhotoFeed extends FrameLayout {
 
     HomePhotoFeed(MainActivity host,Bundle state){
         super(host);
+        fileActions=new SelectionFileActions(host);
         this.host=host;
         catalog=App.get(host).catalog();
         sources=App.get(host).sources();
@@ -122,6 +124,22 @@ final class HomePhotoFeed extends FrameLayout {
             if(source!=null)actions.add(new SelectionBar.Action(R.drawable.ic_visual_delete,R.string.pb_action_delete,
                     ()->delete.accept(source,items)));
         }
+        HomePhotoId first=HomePhotoId.unpack(items.get(0).id);
+        if(first!=null && items.stream().allMatch(item->{
+            HomePhotoId photo=HomePhotoId.unpack(item.id);
+            return photo!=null && first.source().equals(photo.source());
+        })){
+            List<Entry> originals=items.stream()
+                    .map(item->item.withIdentity(HomePhotoId.unpack(item.id).id())).collect(Collectors.toList());
+            actions.addAll(0,fileActions.actions(first.source(),originals,()->host.selectionMatches(keys),host::changeHomePhotos));
+        }
+        if(SelectionPlayback.canQueue(items))actions.add(new SelectionBar.Action(R.drawable.ic_selection_queue,
+                R.string.pb_selection_add_queue,()->{
+                    if(host.selectionMatches(keys)){
+                        SelectionPlayback.add(host,pane.key,items);
+                        host.updateSelection();
+                    }
+                }));
         if(items.size()==1)actions.add(new SelectionBar.Action(R.drawable.ic_home_photos,R.string.pb_selection_open_photo,()->{
             if(!host.selectionMatches(keys))return;
             host.endSelection();
@@ -154,7 +172,7 @@ final class HomePhotoFeed extends FrameLayout {
         if(sortDialog!=null){sortDialog.dismiss();sortDialog=null;}
     }
 
-    void close(){pause();system.close();custom.close();reader.shutdownNow();}
+    void close(){fileActions.close();pause();system.close();custom.close();reader.shutdownNow();}
 
     AlbumPresentation.Order order(boolean systemTab){
         String key=systemTab?Catalog.SYSTEM_FEED:Catalog.CUSTOM_FEED;

@@ -117,6 +117,38 @@ public final class ReaderPlaybackLifecycleTest {
         }finally{if(playback[0]!=null)instrument.runOnMainSync(()->playback[0].close());}
     }
 
+    @Test public void playbackQueueFollowsSelectionOrderAndStopsAtItsLastPhoto() {
+        var instrument=InstrumentationRegistry.getInstrumentation();
+        instrument.runOnMainSync(()->{
+            PlaybackHost host=new PlaybackHost(true);
+            ReaderOptions options=new ReaderOptions(instrument.getTargetContext());
+            options.put("random",true);
+            options.put("slideRandom",true);
+            options.put("slideLoop",true);
+            options.put("boundary","wrap");
+            ReaderPlayback reader=new ReaderPlayback(null,"fixture",null,options,host,Runnable::run,new RandomReading());
+            try{
+                reader.foreground(true);
+                reader.focus(true);
+                reader.selected(host.selected(),true);
+                reader.toggle();
+                assertFalse(reader.canStep(-1));
+                reader.step(1,true);
+                assertEquals(1,host.index());
+                reader.selected(host.selected(),true);
+                reader.step(1,true);
+                assertEquals(2,host.index());
+                reader.selected(host.selected(),true);
+                assertFalse(reader.canStep(1));
+                reader.step(1,true);
+                assertFalse(reader.playing());
+                assertEquals(2,host.index());
+            }finally{
+                reader.close();
+            }
+        });
+    }
+
     @Test @SdkSuppress(minSdkVersion=34)
     public void resumingTheSameSystemReaderKeepsThePhotoZoomAndPan()throws Exception{
         DeviceUi.foreground();
@@ -199,6 +231,9 @@ public final class ReaderPlaybackLifecycleTest {
         final CountDownLatch secondJump=new CountDownLatch(1);
         private int index,jumps;
         private long lastJump;
+        private final boolean queue;
+        PlaybackHost(){this(false);}
+        PlaybackHost(boolean queue){this.queue=queue;}
         @Override public int index(){return index;}
         @Override public int count(){return entries.size();}
         @Override public Entry selected(){return entries.get(index);}
@@ -213,6 +248,7 @@ public final class ReaderPlaybackLifecycleTest {
             return -1;
         }
         @Override public boolean ordered(){return false;}
+        @Override public boolean queueOrder(){return queue;}
         @Override public void playbackUi(boolean running,int progress){}
         @Override public Catalog.AlbumTarget adjacentAlbum(int direction){return null;}
         @Override public void openAlbum(Catalog.AlbumTarget album){throw new AssertionError("不应跳转到另一个系统相册");}

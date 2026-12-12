@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_source_copy_unavailable">Não é possível copiar nesta pasta.</string>
+    <string name="pb_source_copy_failed">A origem não confirmou a cópia. Verifique o destino antes de tentar novamente.</string>
+    <string name="pb_source_copy_uncertain">A cópia pode ter ficado no destino. Verifique antes de tentar novamente.</string>
+    <string name="pb_source_name_conflict">Já existe um item chamado %1$s nesta pasta.</string>
+</resources>

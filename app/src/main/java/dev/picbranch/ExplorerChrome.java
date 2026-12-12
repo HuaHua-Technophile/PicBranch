@@ -4,6 +4,7 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.content.res.ColorStateList;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -11,6 +12,7 @@ import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.LinearInterpolator;
@@ -57,7 +59,7 @@ final class ExplorerChrome extends LinearLayout {
     private final SegmentedChoice scopeModes,viewModes;
     private final ActionRow toolbar;
     private final AlbumToolbarMotion albumToolbar;
-    private final FrameLayout controls;
+    private final ModeControls controls;
     private final LinearLayout path,metadata,coverActions;
     private final PathScroll address;
     private final TopSearch search;
@@ -94,7 +96,7 @@ final class ExplorerChrome extends LinearLayout {
         pane.setElevation(dp(2));
         addView(pane,new LayoutParams(-1,-2));
 
-        controls=new FrameLayout(host);
+        controls=new ModeControls();
         toolbar=new ActionRow();
         toolbar.setId(R.id.pb_explorer_toolbar);
         backButton=new ChromeIconButton(host,R.drawable.ic_explorer_back,AppLanguage.text(R.string.pb_action_back),back);
@@ -215,6 +217,7 @@ final class ExplorerChrome extends LinearLayout {
     void albumContent(View content){albumContent=content;}
 
     void enterAlbum(AlbumToolbarMotion.Snapshot actions){
+        controls.motion.finish();
         if(!ValueAnimator.areAnimatorsEnabled())return;
         albumToolbar.begin(actions);
         drawAlbumProgress(0);
@@ -225,6 +228,7 @@ final class ExplorerChrome extends LinearLayout {
 
     void leaveAlbum(Runnable done){
         if(returning)return;
+        controls.motion.finish();
         returning=true;
         if(!isLaidOut() || !ValueAnimator.areAnimatorsEnabled()){done.run();return;}
         animateAlbumTo(0,done);
@@ -320,6 +324,7 @@ final class ExplorerChrome extends LinearLayout {
 
     void selection(boolean active,int selected,boolean available){
         albumToolbar.selectionAvailable(available,albumProgress);
+        if(active!=selecting && !blocksAlbumTouches())controls.motion.capture(active?1:-1);
         if(active)selectionBar.showCount(selected);
         if(selecting==active)return;
         boolean moveFocus=!isInTouchMode() && (active?selectionStart.hasFocus():selectionBar.hasFocus());
@@ -332,11 +337,32 @@ final class ExplorerChrome extends LinearLayout {
         visible(selectionBar,selecting);
         if(previous!=null)updateAuxiliaryVisibility(previous);
         if(search.getVisibility()==VISIBLE)placeSearchActions(pane.getWidth());
-        // The album handoff already animates the toolbar until the directory is settled.
-        if(!blocksAlbumTouches())SelectionBar.animateAppearance(selecting?selectionBar:searchOpen?search:toolbar);
         if(moveFocus){
             if(active)selectionBar.findViewById(R.id.pb_selection_exit).requestFocus();
             else if(selectionStart.isEnabled())selectionStart.requestFocus();
+        }
+    }
+
+    private final class ModeControls extends FrameLayout {
+        private final ToolbarContentMotion motion=ToolbarContentMotion.row(this);
+
+        ModeControls(){super(host);}
+
+        @Override protected void dispatchDraw(Canvas canvas){
+            motion.draw(canvas,super::dispatchDraw);
+        }
+
+        @Override public boolean onInterceptTouchEvent(MotionEvent event){
+            return motion.intercept(event) || super.onInterceptTouchEvent(event);
+        }
+
+        @Override public boolean onTouchEvent(MotionEvent event){
+            return motion.consume(event) || super.onTouchEvent(event);
+        }
+
+        @Override protected void onDetachedFromWindow(){
+            motion.finish();
+            super.onDetachedFromWindow();
         }
     }
 
@@ -499,6 +525,7 @@ final class ExplorerChrome extends LinearLayout {
 
     void openSearch(String hint,String query,boolean focus){
         if(returning)return;
+        controls.motion.finish();
         if(albumProgress<1)settleAlbum();
         searchOpen=true;
         toolbar.setVisibility(GONE);
@@ -507,6 +534,7 @@ final class ExplorerChrome extends LinearLayout {
         placeSearchActions(pane.getWidth());
     }
     void closeSearch(){
+        controls.motion.finish();
         boolean restoreFocus=(search.hasFocus() || searchFooter.hasFocus()) && !search.isInTouchMode();
         View scopeFocus=restoreFocus?scopeModes.findFocus():null;
         boolean restoreCancel=restoreFocus && searchCancel.hasFocus();

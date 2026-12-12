@@ -20,7 +20,7 @@ Earth Atlas 用十一张 NASA 公开影像演示目录浏览。四个一级目�
 
 整册按名称升序时，从 `Wetlands` 的 `10 Lena Delta` 左滑到下一张，即可到达 `01 Lakes/Wetlands/Channels/11 Sundarbans.webp`，它是第 11/11 张。请在「阅读与导航」的沉浸文字中选择包含「路径」的模板。收起工具栏后，可查看图片所在目录和序号。使用资源管理器的文件夹视图打开图片时，默认浏览当前目录内的图片。 [看图页中的来源路径](media/l10n/zh/reader.webp?v=2.23.0) · [展开看图工具栏](media/l10n/zh/reader-tools.webp?v=2.24.0)
 
-在自定义相册和资源管理器中，长按公开样片条目后再单点另一项。也可先点顶栏第一行放大镜左侧的「多选」，再依次点两个条目。顶栏显示已选两项。 [首页多选](media/l10n/zh/home-selection.webp?v=2.24.0) · [资源管理器多选](media/l10n/zh/explorer-selection.webp?v=2.24.0)
+在自定义相册和资源管理器中，长按公开样片条目后再单点另一项。也可先点顶栏第一行放大镜左侧的「多选」，再依次点两个条目。顶栏显示已选两项。 [首页多选](media/l10n/zh/home-selection.webp?v=2.25.0) · [资源管理器多选](media/l10n/zh/explorer-selection.webp?v=2.25.0)
 
 ## 图片出处
 

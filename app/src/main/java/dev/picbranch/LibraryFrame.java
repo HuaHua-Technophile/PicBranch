@@ -1,6 +1,7 @@
 package dev.picbranch;
 
 import android.app.Activity;
+import android.graphics.Canvas;
 import android.graphics.Typeface;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -27,6 +28,7 @@ final class LibraryFrame extends FrameLayout {
     private final GlassPane.Scene scene;
     private final ImageView mark;
     private final EffectText title;
+    private final ToolbarContentMotion selectionMotion;
     private final UiSpacing spacing;
     private boolean contextual;
     private boolean fullWidthContent;
@@ -67,6 +69,7 @@ final class LibraryFrame extends FrameLayout {
         header.setPadding(space(9),0,space(6),0);
         header.setElevation(dp(2));
         actions=new ActionStrip(host);
+        selectionMotion=ToolbarContentMotion.row(actions);
         header.addView(actions,-1,-2);
         mark=new ImageView(host);
         mark.setImageResource(R.drawable.ic_branch);
@@ -97,6 +100,10 @@ final class LibraryFrame extends FrameLayout {
     void contextual(boolean value){
         contextual=value;
         actions.requestLayout();
+    }
+
+    void transitionSelection(boolean entering){
+        selectionMotion.capture(entering?1:-1);
     }
 
     void contentFullWidth(boolean fullWidth){
@@ -151,6 +158,23 @@ final class LibraryFrame extends FrameLayout {
         ActionStrip(Activity host){
             super(host);
             setGravity(Gravity.CENTER_VERTICAL);
+        }
+
+        @Override protected void dispatchDraw(Canvas canvas){
+            selectionMotion.draw(canvas,super::dispatchDraw);
+        }
+
+        @Override public boolean onInterceptTouchEvent(MotionEvent event){
+            return selectionMotion.intercept(event) || super.onInterceptTouchEvent(event);
+        }
+
+        @Override public boolean onTouchEvent(MotionEvent event){
+            return selectionMotion.consume(event) || super.onTouchEvent(event);
+        }
+
+        @Override protected void onDetachedFromWindow(){
+            selectionMotion.finish();
+            super.onDetachedFromWindow();
         }
 
         @Override protected void onMeasure(int widthSpec,int heightSpec){

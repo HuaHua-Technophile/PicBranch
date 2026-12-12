@@ -20,8 +20,8 @@ import java.util.function.Predicate;
 final class ExplorerMoveDialog {
     private record Folder(String id,String name) {}
 
-    static AlertDialog show(BranchActivity host,Catalog catalog,String key,String root,
-                            Predicate<String> canMoveHere,BiConsumer<String,String> selected,Runnable closed){
+    static AlertDialog show(BranchActivity host,Catalog catalog,String key,String root,boolean copy,
+                            Predicate<String> available,BiConsumer<String,String> selected,Runnable closed){
         ArrayList<Folder> path=new ArrayList<>();
         path.add(new Folder(null,root));
         ExecutorService reader=Executors.newSingleThreadExecutor();
@@ -36,7 +36,7 @@ final class ExplorerMoveDialog {
                 .setTitle(root).setView(list)
                 .setNeutralButton(text(R.string.pb_action_back),null)
                 .setNegativeButton(text(R.string.pb_action_cancel),null)
-                .setPositiveButton(text(R.string.pb_selection_move_here),null));
+                .setPositiveButton(text(copy?R.string.pb_selection_copy_here:R.string.pb_selection_move_here),null));
         class Destination {
             List<Entry> children=List.of();
             int request;
@@ -55,14 +55,14 @@ final class ExplorerMoveDialog {
                 status.setText(text(R.string.pb_explorer_loading));
                 reader.execute(()->{
                     try{
-                        List<Entry> loaded=catalog.listMoveFolders(key,current.id());
+                        List<Entry> loaded=copy?catalog.listCopyFolders(key,current.id()):catalog.listMoveFolders(key,current.id());
                         host.runOnUiThread(()->{
                             if(!dialog.isShowing() || request!=lookup)return;
                             children=loaded;
                             names.addAll(loaded.stream().map(entry->entry.name).collect(java.util.stream.Collectors.toList()));
                             status.setVisibility(loaded.isEmpty()?View.VISIBLE:View.GONE);
                             status.setText(text(R.string.pb_selection_no_subfolders));
-                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(canMoveHere.test(current.id()));
+                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(available.test(current.id()));
                         });
                     }catch(IOException | RuntimeException failure){
                         host.runOnUiThread(()->{

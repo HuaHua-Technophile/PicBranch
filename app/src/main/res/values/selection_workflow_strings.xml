@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_selection_rename_batch">Batch rename</string>
+    <string name="pb_selection_rename_prefix">New name prefix</string>
+    <string name="pb_selection_rename_rule">Numbers are added in selection order. File extensions are kept.</string>
+    <string name="pb_selection_rename_preview">First: %1$s\nLast: %2$s</string>
+    <string name="pb_selection_renaming">Renaming selected files…</string>
+    <string name="pb_selection_renamed">Renamed %1$d files</string>
+    <string name="pb_selection_rename_partial">Renamed %1$d of %2$d files</string>
+    <string name="pb_selection_copy">Copy</string>
+    <string name="pb_selection_copy_here">Copy here</string>
+    <string name="pb_selection_copy_confirm">Copy %1$d files to %2$s?</string>
+    <string name="pb_selection_copying">Copying selected files…</string>
+    <string name="pb_selection_copied">Copied %1$d files</string>
+    <string name="pb_selection_copy_partial">Copied %1$d of %2$d files</string>
+    <string name="pb_selection_no_media_destination">No compatible destination album on this storage volume.</string>
+    <string name="pb_selection_system_result_changed">Android returned a different name or folder. Check the file in the system album.</string>
+    <string name="pb_selection_operation_cancelled">Operation cancelled</string>
+    <string name="pb_selection_add_queue">Add to playback queue</string>
+    <string name="pb_selection_open_queue">Playback queue</string>
+    <string name="pb_selection_queue_photos">Play photo queue</string>
+    <string name="pb_selection_queue_videos">Play video queue</string>
+    <string name="pb_selection_queue_clear">Clear queue</string>
+    <string name="pb_selection_queue_empty">The playback queue is empty.</string>
+    <string name="pb_selection_queue_photo_count">Photos · %1$d</string>
+    <string name="pb_selection_queue_video_count">Videos · %1$d</string>
+    <string name="pb_selection_queue_next_video">Next video</string>
+</resources>
