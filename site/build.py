@@ -2,6 +2,7 @@ from argparse import ArgumentParser
 from hashlib import sha256
 from html import escape
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -11,7 +12,8 @@ from xml.etree import ElementTree
 
 SITE_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = SITE_DIR.parent
-SITE_URL = "https://picbranch.hua31.com/"
+# Each deployment must publish usable canonical, preview and sitemap URLs.
+SITE_URL = os.environ.get("PICBRANCH_SITE_URL", "https://huahua-technophile.github.io/PicBranch/").rstrip("/") + "/"
 REPOSITORY = "https://github.com/HuaHua-Technophile/PicBranch"
 PREVIEW_URL = f"{REPOSITORY}/releases/tag/dev"
 STABLE_URL = f"{REPOSITORY}/releases/latest"
