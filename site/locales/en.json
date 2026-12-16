@@ -109,5 +109,14 @@
   "footer_navigation": "More project links",
   "source": "Source code",
   "versions": "Version history",
-  "feedback": "Report an issue"
+  "feedback": "Message the author",
+  "fb_notice": "Only the author can see this message. Leave out passwords and personal information.",
+  "fb_hint": "Describe a problem or share a suggestion.",
+  "fb_send": "Send",
+  "fb_close": "Close",
+  "fb_pending": "Sending…",
+  "fb_sent": "Sent to the author",
+  "fb_duplicate": "This message was already received.",
+  "fb_limit": "Too many messages. Try again later.",
+  "fb_error": "Couldn’t send. Check your connection and message, then try again."
 }
