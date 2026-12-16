@@ -2,6 +2,7 @@ from argparse import ArgumentParser
 from hashlib import sha256
 from html import escape
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -11,7 +12,8 @@ from xml.etree import ElementTree
 
 SITE_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = SITE_DIR.parent
-SITE_URL = "https://huahua-technophile.github.io/PicBranch/"
+# Each deployment must publish usable canonical, preview and sitemap URLs.
+SITE_URL = os.environ.get("PICBRANCH_SITE_URL", "https://huahua-technophile.github.io/PicBranch/").rstrip("/") + "/"
 REPOSITORY = "https://github.com/HuaHua-Technophile/PicBranch"
 PREVIEW_URL = f"{REPOSITORY}/releases/tag/dev"
 STABLE_URL = f"{REPOSITORY}/releases/latest"
@@ -86,6 +88,7 @@ def render_page(template, locale, copy, version, style_revision, directory_art, 
     extra = {
         "lang": lang,
         "base": base,
+        "version": escape(version),
         "style_revision": style_revision,
         "canonical": canonical,
         "alternates": alternate_links(),
@@ -181,7 +184,13 @@ def build(output):
 
     template = Template((SITE_DIR / "index.html").read_text(encoding="utf-8"))
     stylesheet = SITE_DIR / "style.css"
-    style_revision = sha256(stylesheet.read_bytes()).hexdigest()[:10]
+    assets = SITE_DIR / "assets"
+    digest = sha256(stylesheet.read_bytes())
+    for path in sorted(assets.rglob("*")):
+        if path.is_file():
+            digest.update(path.relative_to(assets).as_posix().encode())
+            digest.update(sha256(path.read_bytes()).digest())
+    style_revision = digest.hexdigest()[:10]
     for locale in LOCALES:
         copy = json.loads((SITE_DIR / "locales" / f"{locale}.json").read_text(encoding="utf-8"))
         page = output / locale_path(locale) / "index.html"
@@ -191,6 +200,7 @@ def build(output):
                         encoding="utf-8")
 
     shutil.copy2(stylesheet, output / "style.css")
+    shutil.copytree(assets, output / "assets", dirs_exist_ok=True)
     shutil.copytree(media, output / "media", dirs_exist_ok=True)
     (output / "sitemap.xml").write_text(sitemap(), encoding="utf-8")
     (output / ".nojekyll").touch()

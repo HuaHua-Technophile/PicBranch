@@ -3,28 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="darkreader-lock">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>$title</title>
   <meta name="description" content="$description">
   <meta name="robots" content="index,follow,max-image-preview:large">
-  <meta name="theme-color" content="#f7f2e8">
-  <script>
-    const themes = ['light', 'dark', 'oled'];
-    const root = document.documentElement;
-    function setTheme(mode) {
-      root.dataset.mode = mode;
-      document.querySelector('meta[name="theme-color"]').content =
-        {light:'#f7f2e8', dark:'#10251f', oled:'#000000'}[mode];
-      try { localStorage.setItem('picbranch-mode', mode); } catch {}
-    }
-    let saved;
-    try { saved = localStorage.getItem('picbranch-mode'); } catch {}
-    setTheme(themes.includes(saved) ? saved : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  </script>
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#10251f">
   <link rel="canonical" href="$canonical">
 $alternates
   <link rel="icon" type="image/png" href="${base}media/icon.png">
+  <link rel="stylesheet" href="${base}assets/fonts/fonts.css?v=$style_revision">
   <link rel="stylesheet" href="${base}style.css?v=$style_revision">
+  <script src="${base}assets/theme.js?v=$style_revision"></script>
+  <script type="module" src="${base}assets/view.js?v=$style_revision"></script>
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="PicBranch">
   <meta property="og:locale" content="$open_graph_locale">
@@ -41,7 +32,7 @@ $alternates
 <body>
   <a class="skip-link" href="#main">$skip</a>
   <header class="masthead">
-    <div class="wrap header-content">
+    <div class="header-content">
       <a class="brand" href="./">
         <img src="${base}media/icon.png" width="36" height="36" alt="">
         $brand
@@ -51,67 +42,66 @@ $alternates
         <a href="#screenshots">$screens_nav</a>
         <a href="#download">$download_title</a>
       </nav>
-      <a class="header-source" href="$repository">GitHub</a>
+      <a class="header-source" href="$repository">GitHub ↗</a>
       <div class="hh-choice" role="group" hidden>
         <button type="button" data-value="light"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
         <button type="button" data-value="dark"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.2A9 9 0 1 1 9.8 3.2a8.4 8.4 0 0 0 11 11ZM17 3v5m-2.5-2.5h5"/></svg></button>
         <button type="button" data-value="oled"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0ZM18 12a6 6 0 0 1-6 6"/></svg></button>
         <button class="hh-cycle" type="button"></button>
       </div>
-      <script>
-        const labels = {
-          zh: ['主题', '明', '暗'], en: ['Theme', 'Light', 'Dark'],
-          es: ['Tema', 'Claro', 'Oscuro'], pt: ['Tema', 'Claro', 'Escuro'],
-          fr: ['Thème', 'Clair', 'Sombre'], ja: ['テーマ', 'ライト', 'ダーク'],
-          ru: ['Тема', 'Светлая', 'Тёмная']
-        }[root.lang.split('-')[0]];
-        const group = document.querySelector('.hh-choice');
-        const cycle = group.querySelector('.hh-cycle');
-        const options = [...group.querySelectorAll('[data-value]')];
-        group.setAttribute('aria-label', labels.shift());
-        labels.push('OLED');
-        function renderTheme() {
-          const index = themes.indexOf(root.dataset.mode);
-          options.forEach((button, i) => button.setAttribute('aria-pressed', i === index));
-          cycle.replaceChildren(options[index].firstElementChild.cloneNode(true));
-          cycle.setAttribute('aria-label', labels[index] + ' → ' + labels[(index + 1) % 3]);
-        }
-        options.forEach((button, i) => {
-          button.title = labels[i];
-          button.setAttribute('aria-label', labels[i]);
-          button.onclick = () => { setTheme(themes[i]); renderTheme(); };
-        });
-        cycle.onclick = () => {
-          setTheme(themes[(themes.indexOf(root.dataset.mode) + 1) % 3]);
-          renderTheme();
-        };
-        renderTheme();
-        group.hidden = false;
-      </script>
-    </div>
-    <nav class="language-switch" id="languages" aria-label="$website_language">
-      <ul class="wrap language-options">
+      <div class="tools">
+        <details id="compact-nav">
+          <summary aria-label="$project_navigation" title="$project_navigation">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          </summary>
+          <nav class="menu" aria-label="$project_navigation">
+            <a href="#workflow">$browse_nav</a>
+            <a href="#screenshots">$screens_nav</a>
+            <a href="#download">$download_title</a>
+            <a href="$repository">GitHub ↗</a>
+          </nav>
+        </details>
+        <details id="appearance" hidden>
+          <summary>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c3 0 1-3 1-4 0-2 2-2 4-2 6 0 5-12-5-12Z"/><circle cx="7" cy="12" r="1"/><circle cx="10" cy="8" r="1"/><circle cx="15" cy="8" r="1"/></svg>
+          </summary>
+          <div class="menu"></div>
+        </details>
+        <details id="languages">
+          <summary aria-label="$website_language" title="$website_language">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+            <span>$lang</span>
+          </summary>
+          <nav class="menu" aria-label="$website_language">
+            <ul class="language-options">
 $locale_options
-      </ul>
-    </nav>
+            </ul>
+          </nav>
+        </details>
+      </div>
+    </div>
   </header>
+  <div class="panel" tabindex="0" role="region" aria-label="$title">
 
   <main id="main" tabindex="-1">
     <section class="hero" aria-labelledby="title">
       <div class="wrap hero-layout">
         <div class="hero-copy">
-          <p class="platform">$platform</p>
+          <p class="platform">$platform <span>v$version</span></p>
           <h1 id="title">$brand</h1>
           <p class="headline">$headline</p>
           <p class="intro">$intro</p>
           <div class="actions">
-            <a class="button button-gold" href="$preview_url">$preview</a>
+            <a class="button primary" href="$preview_url"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>$preview</a>
             <a class="button button-outline" href="$stable_url">$stable</a>
           </div>
           <p class="compatibility"><span>Android 8.0+</span> <span><span class="dot" aria-hidden="true">·</span>$devices</span> <span><span class="dot" aria-hidden="true">·</span>SMB 2 / 3</span></p>
         </div>
         <figure class="hero-art">
           <img src="$cover_src" width="$cover_width" height="$cover_height" fetchpriority="high" alt="$art_alt">
+          <a class="phone hero-phone" href="$home_traversal_src">
+            <img src="$home_traversal_src" width="1440" height="3200" fetchpriority="high" alt="$home_traversal_shot">
+          </a>
         </figure>
       </div>
     </section>
@@ -225,7 +215,7 @@ $interface_figures
           <h2 id="download-title">$download_title</h2>
           <p>$download_intro</p>
           <div class="actions">
-            <a class="button button-gold" href="$preview_url">$preview</a>
+            <a class="button primary" href="$preview_url"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>$preview</a>
             <a class="button button-outline" href="$stable_url">$stable</a>
           </div>
           <section class="development" id="development" aria-labelledby="development-title">
@@ -259,6 +249,7 @@ $interface_figures
         $brand
       </a>
       <nav aria-label="$footer_navigation">
+        <a href="${base}assets/fonts/MiSans-LICENSE.pdf" title="Copyright © 2020-2025 Beijing Xiaomi Mobile Software Co.,Ltd. All Rights Reserved.">MiSans</a>
         <a href="$repository">$source</a>
         <a href="${repository}/releases">$versions</a>
         <a href="${repository}/issues">$feedback</a>
@@ -266,5 +257,6 @@ $interface_figures
       </nav>
     </div>
   </footer>
+  </div>
 </body>
 </html>
