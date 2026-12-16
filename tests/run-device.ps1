@@ -2,7 +2,7 @@ param(
     [Parameter(Mandatory)][string] $Adb,
     [Parameter(Mandatory)][string] $Serial,
     [Parameter(Mandatory)][ValidateRange(1,2147483647)][int] $DisplayId,
-    [ValidateSet('suite','selection','access','settings','theme','benchmark','decode','local','smb','real-local','real-smb','smb3','grant','pinch-local','pinch-smb','offline-local','offline-smb','recovered-local','recovered-smb','cleanup','reader','render','delete-saf','delete-media','delete-smb','scan-threads','system-home','progress-font')][string[]] $Cases = @('suite'),
+    [ValidateSet('suite','selection','access','settings','feedback','theme','benchmark','decode','local','smb','real-local','real-smb','smb3','grant','pinch-local','pinch-smb','offline-local','offline-smb','recovered-local','recovered-smb','cleanup','reader','render','delete-saf','delete-media','delete-smb','scan-threads','system-home','progress-font')][string[]] $Cases = @('suite'),
     [ValidateSet('dev.picbranch.audit')][string] $TargetPackage = 'dev.picbranch.audit',
     [ValidatePattern('^[a-zA-Z0-9_-]+$')][string] $Tag = 'current'
 )
@@ -64,6 +64,7 @@ foreach ($case in $Cases) {
                 'SettingsSearchCatalogTest','ViewingHistoryTest','PrefsDeviceTest','ProgressAndFontTest')
             @('-e','class',(($core | ForEach-Object { "dev.picbranch.$_" }) -join ','))
         }
+        'feedback' { @('-e','class','dev.picbranch.SettingsDeviceTest#feedbackRequiresOnlyNonBlankTextAndSupportsCancel') }
         'settings' { @('-e','class','dev.picbranch.SettingsControlsRegressionTest,dev.picbranch.ui.PlaybackSeekBarTest') }
         'theme' { @('-e','class','dev.picbranch.ThemeDeviceTest') }
         'access' { @('-e','class','dev.picbranch.HomeSearchDeviceTest#revokedTreeHidesWarmCoverAndHistoryUntilTheGrantReturns') }

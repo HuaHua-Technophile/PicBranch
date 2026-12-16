@@ -113,6 +113,7 @@
   "fb_notice": "Solo el autor verá el mensaje. Omite contraseñas y datos personales.",
   "fb_hint": "Describe un problema o comparte una sugerencia.",
   "fb_send": "Enviar",
+  "fb_clear": "Borrar borrador",
   "fb_close": "Cerrar",
   "fb_pending": "Enviando…",
   "fb_sent": "Mensaje enviado al autor",
