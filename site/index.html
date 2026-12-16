@@ -2,11 +2,25 @@
 <html lang="$lang">
 <head>
   <meta charset="utf-8">
+  <meta name="darkreader-lock">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>$title</title>
   <meta name="description" content="$description">
   <meta name="robots" content="index,follow,max-image-preview:large">
-  <meta name="theme-color" content="#10251f">
+  <meta name="theme-color" content="#f7f2e8">
+  <script>
+    const themes = ['light', 'dark', 'oled'];
+    const root = document.documentElement;
+    function setTheme(mode) {
+      root.dataset.mode = mode;
+      document.querySelector('meta[name="theme-color"]').content =
+        {light:'#f7f2e8', dark:'#10251f', oled:'#000000'}[mode];
+      try { localStorage.setItem('picbranch-mode', mode); } catch {}
+    }
+    let saved;
+    try { saved = localStorage.getItem('picbranch-mode'); } catch {}
+    setTheme(themes.includes(saved) ? saved : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  </script>
   <link rel="canonical" href="$canonical">
 $alternates
   <link rel="icon" type="image/png" href="${base}media/icon.png">
@@ -38,6 +52,42 @@ $alternates
         <a href="#download">$download_title</a>
       </nav>
       <a class="header-source" href="$repository">GitHub</a>
+      <div class="hh-choice" role="group" hidden>
+        <button type="button" data-value="light"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
+        <button type="button" data-value="dark"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.2A9 9 0 1 1 9.8 3.2a8.4 8.4 0 0 0 11 11ZM17 3v5m-2.5-2.5h5"/></svg></button>
+        <button type="button" data-value="oled"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0ZM18 12a6 6 0 0 1-6 6"/></svg></button>
+        <button class="hh-cycle" type="button"></button>
+      </div>
+      <script>
+        const labels = {
+          zh: ['主题', '明', '暗'], en: ['Theme', 'Light', 'Dark'],
+          es: ['Tema', 'Claro', 'Oscuro'], pt: ['Tema', 'Claro', 'Escuro'],
+          fr: ['Thème', 'Clair', 'Sombre'], ja: ['テーマ', 'ライト', 'ダーク'],
+          ru: ['Тема', 'Светлая', 'Тёмная']
+        }[root.lang.split('-')[0]];
+        const group = document.querySelector('.hh-choice');
+        const cycle = group.querySelector('.hh-cycle');
+        const options = [...group.querySelectorAll('[data-value]')];
+        group.setAttribute('aria-label', labels.shift());
+        labels.push('OLED');
+        function renderTheme() {
+          const index = themes.indexOf(root.dataset.mode);
+          options.forEach((button, i) => button.setAttribute('aria-pressed', i === index));
+          cycle.replaceChildren(options[index].firstElementChild.cloneNode(true));
+          cycle.setAttribute('aria-label', labels[index] + ' → ' + labels[(index + 1) % 3]);
+        }
+        options.forEach((button, i) => {
+          button.title = labels[i];
+          button.setAttribute('aria-label', labels[i]);
+          button.onclick = () => { setTheme(themes[i]); renderTheme(); };
+        });
+        cycle.onclick = () => {
+          setTheme(themes[(themes.indexOf(root.dataset.mode) + 1) % 3]);
+          renderTheme();
+        };
+        renderTheme();
+        group.hidden = false;
+      </script>
     </div>
     <nav class="language-switch" id="languages" aria-label="$website_language">
       <ul class="wrap language-options">
