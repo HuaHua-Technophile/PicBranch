@@ -254,3 +254,10 @@ figcaption strong { display:block; font-size:1.12rem; margin-bottom:6px }
 #message small { color:var(--muted) }
 #message .actions { justify-content:flex-end; margin:16px 0 0 }
 #message button:disabled { opacity:.55; cursor:default }
+#message [data-clear] { margin-inline-end:auto }
+#message-result:not(:empty) {
+  position:fixed; z-index:100; bottom:calc(16px + env(safe-area-inset-bottom)); left:50%;
+  transform:translateX(-50%); width:max-content; max-width:92vw; pointer-events:none;
+  padding:12px 18px; border-radius:14px; border:1px solid var(--line);
+  background:var(--surface); color:var(--ink); box-shadow:0 6px 24px #0003;
+}

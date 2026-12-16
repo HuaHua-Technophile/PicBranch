@@ -4,23 +4,41 @@ const message = form.querySelector('textarea');
 const status = form.querySelector('[role=status]');
 const count = form.querySelector('.message-state small');
 const send = form.querySelector('[type=submit]');
-const close = form.querySelector('[type=button]');
+const close = form.querySelector('[data-close]');
+const clear = form.querySelector('[data-clear]');
+const result = document.querySelector('#message-result');
+let dismissTimer;
+
+function showResult() {
+  clearTimeout(dismissTimer);
+  result.textContent = dialog.open ? '' : status.textContent;
+  if (!pending && result.textContent) {
+    dismissTimer = setTimeout(() => { result.textContent = ''; }, 10000);
+  }
+}
 let pending = false;
 
 function refresh() {
-  send.disabled = pending || !message.value.trim();
+  clear.disabled = pending || !message.value;
+  send.disabled = pending || !message.value.trim() || message.value.length > message.maxLength;
   count.textContent = message.value.length + ' / 2000';
 }
 
 document.querySelectorAll('[data-message]').forEach(button => {
   button.addEventListener('click', () => {
     dialog.showModal();
+    showResult();
     refresh();
   });
 });
 close.addEventListener('click', () => dialog.close());
-dialog.addEventListener('close', () => {
-  if (!pending) status.textContent = '';
+dialog.addEventListener('close', () => { if (pending) showResult(); });
+clear.addEventListener('click', () => {
+  if (pending) return;
+  message.value = '';
+  status.textContent = '';
+  refresh();
+  message.focus();
 });
 message.addEventListener('input', () => {
   status.textContent = '';
@@ -29,7 +47,8 @@ message.addEventListener('input', () => {
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
-  if (pending || !message.value.trim()) return;
+  refresh();
+  if (send.disabled) return;
   message.readOnly = pending = true;
   refresh();
   status.textContent = form.dataset.pending;
@@ -41,10 +60,10 @@ form.addEventListener('submit', async event => {
       signal: controller.signal, headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({project: 'picbranch', version: form.dataset.version, content: message.value.trim()})
     });
-    if (response.ok && (await response.json()).ok) {
+    if ([200, 201].includes(response.status) && (await response.json()).ok === true) {
       message.value = '';
       status.textContent = form.dataset.sent;
-      close.focus();
+      if (dialog.open) close.focus();
     } else {
       status.textContent = response.status === 409 ? form.dataset.duplicate :
         response.status === 429 ? form.dataset.limit : form.dataset.error;
@@ -54,6 +73,7 @@ form.addEventListener('submit', async event => {
   } finally {
     clearTimeout(timeout);
     message.readOnly = pending = false;
+    showResult();
     refresh();
   }
 });

@@ -102,12 +102,17 @@ public class SettingsDeviceTest {
             String label=AppLanguage.text(R.string.pb_feedback);
             String notice=AppLanguage.text(R.string.pb_fb_notice);
             screen.onActivity(activity->clickRow(activity.getWindow().getDecorView(),label));
-            await(screen,label,()->dialog(root->text(root,notice)!=null)!=null);
+            await(screen,label,()->dialog(root->root.hasWindowFocus() && text(root,notice)!=null)!=null);
             screen.onActivity(activity->{
                 View root=dialog(window->text(window,notice)!=null);
                 assertNotNull(root);
                 android.widget.EditText draft=root.findViewById(android.R.id.edit);
                 View send=root.findViewById(android.R.id.button1);
+                assertFalse(send.isEnabled());
+                assertTrue(root.hasWindowFocus());
+                assertEquals(((IsolatedRunner)androidx.test.platform.app.InstrumentationRegistry.getInstrumentation())
+                        .requireDisplay(),root.getDisplay().getDisplayId());
+                draft.setText("\u3000\u00a0\ufeff");
                 assertFalse(send.isEnabled());
                 draft.setText("  ");
                 assertFalse(send.isEnabled());

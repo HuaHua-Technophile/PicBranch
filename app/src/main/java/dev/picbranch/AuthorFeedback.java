@@ -21,11 +21,23 @@ final class AuthorFeedback {
         return R.string.pb_fb_error;
     }
 
-    static boolean canSend(String draft){
-        return draft.length()<=2000 && !draft.trim().isEmpty();
+    // ECMAScript trim: Unicode space separators, BOM and line terminators.
+    private static boolean space(char c){
+        return Character.isSpaceChar(c) || c == 0xfeff || (c >= 9 && c <= 13);
     }
 
-    static int send(Context context,String content){
+    static String normalize(String draft){
+        int start=0,end=draft.length();
+        while(start<end && space(draft.charAt(start)))start++;
+        while(end>start && space(draft.charAt(end-1)))end--;
+        return draft.substring(start,end);
+    }
+
+    static boolean canSend(String draft){
+        return draft.length()<=2000 && !normalize(draft).isEmpty();
+    }
+
+    static int send(Context context,String content) throws IOException{
         HttpsURLConnection request=null;
         try{
             String version=context.getPackageManager().getPackageInfo(context.getPackageName(),0).versionName;
@@ -51,9 +63,9 @@ final class AuthorFeedback {
                     if(bytes.size()+read>8192)return R.string.pb_fb_error;
                     bytes.write(chunk,0,read);
                 }
-                if(new JSONObject(bytes.toString("UTF-8")).optBoolean("ok"))return R.string.pb_fb_sent;
+                if(Boolean.TRUE.equals(new JSONObject(bytes.toString("UTF-8")).opt("ok")))return R.string.pb_fb_sent;
             }
-        }catch(IOException|JSONException|PackageManager.NameNotFoundException|SecurityException ignored){
+        }catch(JSONException|PackageManager.NameNotFoundException|SecurityException ignored){
             // Never write the message or a server response to device logs.
         }finally{
             if(request!=null)request.disconnect();

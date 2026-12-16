@@ -567,6 +567,8 @@ final class SettingsPanel extends ScrollView {
         if(!value.contentEquals(singleTapValue.getText()))singleTapValue.setText(value);
     }
 
+    private static final FeedbackSession feedback = new FeedbackSession();
+
     private void showFeedback(){
         openChoice=null;openDestination=null;
         AlertDialog.Builder builder=Appearance.dialog(host).setTitle(text(R.string.pb_feedback));
@@ -591,7 +593,6 @@ final class SettingsPanel extends ScrollView {
         AlertDialog dialog=builder.setView(scroll).setNegativeButton(text(R.string.pb_fb_close),null)
                 .setPositiveButton(text(R.string.pb_fb_send),null).create();
         activeDialog=dialog;
-        dialog.setOnDismissListener(current->{if(activeDialog==dialog)activeDialog=null;});
         dialog.show();
         Appearance.styleSettingsDialog(host,dialog);
         Button send=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
@@ -600,30 +601,43 @@ final class SettingsPanel extends ScrollView {
             public void beforeTextChanged(CharSequence value,int start,int count,int after){}
             public void onTextChanged(CharSequence value,int start,int before,int count){}
             public void afterTextChanged(android.text.Editable value){
-                send.setEnabled(AuthorFeedback.canSend(value.toString()));
+                send.setEnabled(!feedback.pending() && AuthorFeedback.canSend(value.toString()));
                 state.setText(text(R.string.pb_reader_page_counter,value.length(),2000));
             }
         });
+        boolean[] submittedHere={false};
+        FeedbackSession.Listener listener=result->{
+            if(!dialog.isShowing() || host.isDestroyed() || host.isFinishing())return false;
+            if(!feedback.pending() && !submittedHere[0] && input.length()>0){
+                input.setEnabled(true);
+                send.setEnabled(AuthorFeedback.canSend(input.getText().toString()));
+                state.setText(text(R.string.pb_reader_page_counter,input.length(),2000));
+                return false;
+            }
+            if(result==R.string.pb_fb_sent && submittedHere[0]){
+                dialog.dismiss();
+                Toast.makeText(host,text(result),Toast.LENGTH_LONG).show();
+            }else{
+                if(!feedback.pending())submittedHere[0]=false;
+                input.setEnabled(!feedback.pending());
+                send.setEnabled(!feedback.pending() && AuthorFeedback.canSend(input.getText().toString()));
+                state.setText(text(result));
+            }
+            return true;
+        };
+        dialog.setOnDismissListener(current->{
+            feedback.detach(listener);
+            if(activeDialog==dialog)activeDialog=null;
+        });
+        feedback.attach(listener);
+        android.content.Context app=host.getApplicationContext();
+        android.os.Handler main=new android.os.Handler(android.os.Looper.getMainLooper());
         send.setOnClickListener(v->{
-            String content=input.getText().toString().trim();
-            if(!AuthorFeedback.canSend(content))return;
-            send.setEnabled(false);
-            input.setEnabled(false);
-            state.setText(text(R.string.pb_fb_pending));
-            new Thread(()->{
-                int result=AuthorFeedback.send(host.getApplicationContext(),content);
-                host.runOnUiThread(()->{
-                    if(!dialog.isShowing() || host.isDestroyed() || host.isFinishing())return;
-                    if(result==R.string.pb_fb_sent){
-                        dialog.dismiss();
-                        Toast.makeText(host,text(result),Toast.LENGTH_LONG).show();
-                    }else{
-                        input.setEnabled(true);
-                        send.setEnabled(true);
-                        state.setText(text(result));
-                    }
-                });
-            },"PicBranch-feedback").start();
+            if(feedback.pending())return;
+            submittedHere[0]=true;
+            if(!feedback.submit(input.getText().toString(),
+                content->AuthorFeedback.send(app,content),
+                task->new Thread(task,"PicBranch-feedback").start(),main::post))submittedHere[0]=false;
         });
     }
 
