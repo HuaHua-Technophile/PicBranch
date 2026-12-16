@@ -266,7 +266,8 @@ $interface_figures
       <small>PicBranch · v$version</small>
       <h2 id="message-title">$feedback</h2>
       <p id="message-notice">$fb_notice</p>
-      <textarea autofocus required maxlength="2000" rows="6" autocomplete="off" aria-label="$fb_hint" placeholder="$fb_hint"></textarea>
+      <textarea autofocus required maxlength="2000" id="message-body" rows="10" autocomplete="off" aria-label="$fb_hint" placeholder="$fb_hint"></textarea>
+      <div class="size-grip" role="separator" aria-orientation="horizontal" aria-controls="message-body" tabindex="0"></div>
       <div class="message-state"><span role="status"></span><small>0 / 2000</small></div>
       <div class="actions">
         <button type="button">$fb_close</button>
