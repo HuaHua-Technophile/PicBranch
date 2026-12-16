@@ -96,6 +96,31 @@ public class SettingsDeviceTest {
         return (BitmapDrawable)option.getCompoundDrawablesRelative()[0];
     }
 
+    @Test public void feedbackRequiresOnlyNonBlankTextAndSupportsCancel()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            String label=AppLanguage.text(R.string.pb_feedback);
+            String notice=AppLanguage.text(R.string.pb_fb_notice);
+            screen.onActivity(activity->clickRow(activity.getWindow().getDecorView(),label));
+            await(screen,label,()->dialog(root->text(root,notice)!=null)!=null);
+            screen.onActivity(activity->{
+                View root=dialog(window->text(window,notice)!=null);
+                assertNotNull(root);
+                android.widget.EditText draft=root.findViewById(android.R.id.edit);
+                View send=root.findViewById(android.R.id.button1);
+                assertFalse(send.isEnabled());
+                draft.setText("  ");
+                assertFalse(send.isEnabled());
+                draft.setText("PicBranch");
+                assertTrue(send.isEnabled());
+                draft.setText(new String(new char[2001]).replace((char)0,'A'));
+                assertEquals(2000,draft.length());
+                assertTrue(root.findViewById(android.R.id.button2).performClick());
+            });
+            await(screen,label,()->dialog(root->text(root,notice)!=null)==null);
+        }
+    }
+
     @Test public void applicationResetExplainsWhichSortingModesAreKept()throws Exception{
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
