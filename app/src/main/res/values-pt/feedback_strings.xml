@@ -1,0 +1,12 @@
+<resources>
+    <string name="pb_feedback">Escrever ao autor</string>
+    <string name="pb_fb_notice">Só o autor verá a mensagem. Não inclua senhas nem dados pessoais.</string>
+    <string name="pb_fb_hint">Descreva um problema ou envie uma sugestão.</string>
+    <string name="pb_fb_send">Enviar</string>
+    <string name="pb_fb_close">Fechar</string>
+    <string name="pb_fb_pending">Enviando…</string>
+    <string name="pb_fb_sent">Mensagem enviada ao autor</string>
+    <string name="pb_fb_duplicate">Já recebemos esta mensagem.</string>
+    <string name="pb_fb_limit">Muitas mensagens. Tente mais tarde.</string>
+    <string name="pb_fb_error">Falha no envio. Verifique a conexão e o texto e tente novamente.</string>
+</resources>

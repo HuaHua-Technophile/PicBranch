@@ -242,6 +242,12 @@ final class SettingsPanel extends ScrollView {
         searchable(threads,text(R.string.pb_settings_scan_threads),
                 text(R.string.pb_settings_alias_worker_threads),text(R.string.pb_settings_alias_scan_concurrency));
         textEffectCard=addTextEffect();
+        TextView authorTitle=label(host,text(R.string.pb_feedback),16,R.color.pb_text);
+        SettingsIcons.action(authorTitle,R.drawable.ic_feedback);
+        LinearLayout author=row(authorTitle);
+        author.addView(panelChevron());
+        searchable(author,text(R.string.pb_feedback),"PicBranch");
+        author.setOnClickListener(v->showFeedback());
         TextView resetTitle=label(host,text(RESET_APP),16,R.color.pb_text);
         SettingsIcons.action(resetTitle,R.drawable.ic_explorer_refresh);
         LinearLayout reset=row(resetTitle);
@@ -559,6 +565,66 @@ final class SettingsPanel extends ScrollView {
     private void updateSingleTapSummary(){
         String value=ReaderTapLayout.of(readerOptions.single()).label();
         if(!value.contentEquals(singleTapValue.getText()))singleTapValue.setText(value);
+    }
+
+    private void showFeedback(){
+        openChoice=null;openDestination=null;
+        AlertDialog.Builder builder=Appearance.dialog(host).setTitle(text(R.string.pb_feedback));
+        LinearLayout body=column(builder.getContext());
+        body.setPaddingRelative(space(22),space(8),space(22),space(8));
+        body.addView(label(host,text(R.string.pb_fb_notice),14,R.color.pb_secondary),MATCH,WRAP);
+        EditText input=new EditText(builder.getContext());
+        input.setId(android.R.id.edit);
+        input.setHint(text(R.string.pb_fb_hint));
+        input.setTextColor(Appearance.color(host,R.color.pb_text));
+        input.setHintTextColor(Appearance.color(host,R.color.pb_secondary));
+        input.setMinLines(4);input.setMaxLines(8);
+        input.setGravity(Gravity.TOP|Gravity.START);
+        input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(2000)});
+        body.addView(input,MATCH,WRAP);
+        TextView state=label(host,"",14,R.color.pb_secondary);
+        state.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        body.addView(state,MATCH,WRAP);
+        ScrollView scroll=new ScrollView(builder.getContext());
+        scroll.addView(body,MATCH,WRAP);
+        AlertDialog dialog=builder.setView(scroll).setNegativeButton(text(R.string.pb_fb_close),null)
+                .setPositiveButton(text(R.string.pb_fb_send),null).create();
+        activeDialog=dialog;
+        dialog.setOnDismissListener(current->{if(activeDialog==dialog)activeDialog=null;});
+        dialog.show();
+        Appearance.styleSettingsDialog(host,dialog);
+        Button send=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        send.setEnabled(false);
+        input.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence value,int start,int count,int after){}
+            public void onTextChanged(CharSequence value,int start,int before,int count){}
+            public void afterTextChanged(android.text.Editable value){
+                send.setEnabled(AuthorFeedback.canSend(value.toString()));
+                state.setText(text(R.string.pb_reader_page_counter,value.length(),2000));
+            }
+        });
+        send.setOnClickListener(v->{
+            String content=input.getText().toString().trim();
+            if(!AuthorFeedback.canSend(content))return;
+            send.setEnabled(false);
+            input.setEnabled(false);
+            state.setText(text(R.string.pb_fb_pending));
+            new Thread(()->{
+                int result=AuthorFeedback.send(host.getApplicationContext(),content);
+                host.runOnUiThread(()->{
+                    if(!dialog.isShowing() || host.isDestroyed() || host.isFinishing())return;
+                    if(result==R.string.pb_fb_sent){
+                        dialog.dismiss();
+                        Toast.makeText(host,text(result),Toast.LENGTH_LONG).show();
+                    }else{
+                        input.setEnabled(true);
+                        send.setEnabled(true);
+                        state.setText(text(result));
+                    }
+                });
+            },"PicBranch-feedback").start();
+        });
     }
 
     private void confirmReset(){
