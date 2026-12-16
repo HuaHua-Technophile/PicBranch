@@ -109,5 +109,14 @@
   "footer_navigation": "更多项目链接",
   "source": "源码",
   "versions": "版本记录",
-  "feedback": "反馈问题"
+  "feedback": "反馈给作者",
+  "fb_notice": "只有作者能看到这条消息。请勿填写密码或个人信息。",
+  "fb_hint": "遇到了什么问题？也可以写下建议。",
+  "fb_send": "发送",
+  "fb_close": "关闭",
+  "fb_pending": "发送中…",
+  "fb_sent": "已发送给作者",
+  "fb_duplicate": "这条消息已收到，请勿重复发送。",
+  "fb_limit": "发送过于频繁，请稍后再试。",
+  "fb_error": "发送失败，请检查网络或内容后重试。"
 }

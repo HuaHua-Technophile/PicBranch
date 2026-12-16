@@ -233,3 +233,24 @@ figcaption strong { display:block; font-size:1.12rem; margin-bottom:6px }
   .hh-choice button[aria-pressed="true"] svg, .hh-cycle svg { animation: rise .36s cubic-bezier(.2,.9,.35,1.18); }
 }
 @keyframes rise { from { opacity: .35; transform: translateY(3px) rotate(-32deg) scale(.68); } }
+
+.footer [data-message] { color:var(--accent); padding:0 }
+.footer [data-message]:hover { text-decoration:underline }
+#message {
+  width:min(32rem,94vw); max-height:90dvh; overflow:auto; color:var(--ink);
+  background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+  padding:clamp(18px,4vw,32px); box-shadow:0 20px 60px #0003;
+}
+#message::backdrop { background:#061a1c80 }
+#message h2 { font-size:1.35rem; margin:4px 0 }
+#message p { color:var(--muted); font-size:.9rem; margin:0 0 16px }
+#message textarea {
+  display:block; width:100%; padding:12px; font:inherit; color:inherit;
+  border:1px solid var(--line); background:var(--base); resize:vertical; border-radius:12px;
+}
+#message textarea::placeholder { color:var(--muted) }
+.message-state { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-top:6px; font-size:.92rem }
+.message-state small { white-space:nowrap }
+#message small { color:var(--muted) }
+#message .actions { justify-content:flex-end; margin:16px 0 0 }
+#message button:disabled { opacity:.55; cursor:default }

@@ -109,5 +109,14 @@
   "footer_navigation": "Más enlaces del proyecto",
   "source": "Código fuente",
   "versions": "Historial de versiones",
-  "feedback": "Informar de un problema"
+  "feedback": "Escribir al autor",
+  "fb_notice": "Solo el autor verá el mensaje. Omite contraseñas y datos personales.",
+  "fb_hint": "Describe un problema o comparte una sugerencia.",
+  "fb_send": "Enviar",
+  "fb_close": "Cerrar",
+  "fb_pending": "Enviando…",
+  "fb_sent": "Mensaje enviado al autor",
+  "fb_duplicate": "Ya recibimos este mensaje.",
+  "fb_limit": "Demasiados mensajes. Inténtalo más tarde.",
+  "fb_error": "Error al enviar. Revisa la conexión y el mensaje e inténtalo de nuevo."
 }

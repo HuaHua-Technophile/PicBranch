@@ -94,6 +94,7 @@ $locale_options
           <div class="actions">
             <a class="button primary" href="$preview_url"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>$preview</a>
             <a class="button button-outline" href="$stable_url">$stable</a>
+            <button type="button" class="button" data-message aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H9l-6 4zM8 9h8m-8 4h5"/></svg>$feedback</button>
           </div>
           <p class="compatibility"><span>Android 8.0+</span> <span><span class="dot" aria-hidden="true">·</span>$devices</span> <span><span class="dot" aria-hidden="true">·</span>SMB 2 / 3</span></p>
         </div>
@@ -217,6 +218,7 @@ $interface_figures
           <div class="actions">
             <a class="button primary" href="$preview_url"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>$preview</a>
             <a class="button button-outline" href="$stable_url">$stable</a>
+            <button type="button" class="button" data-message aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H9l-6 4zM8 9h8m-8 4h5"/></svg>$feedback</button>
           </div>
           <section class="development" id="development" aria-labelledby="development-title">
             <h3 id="development-title">$verify_title</h3>
@@ -252,12 +254,26 @@ $interface_figures
         <a href="${base}assets/fonts/MiSans-LICENSE.pdf" title="Copyright © 2020-2025 Beijing Xiaomi Mobile Software Co.,Ltd. All Rights Reserved.">MiSans</a>
         <a href="$repository">$source</a>
         <a href="${repository}/releases">$versions</a>
-        <a href="https://hua31.com/feedback/picbranch?lang=$lang">$feedback</a>
+        <button type="button" data-message aria-haspopup="dialog">$feedback</button>
         <a href="${repository}/issues">GitHub Issues</a>
         <a href="$readme_url" hreflang="$lang">$readme_link</a>
       </nav>
     </div>
   </footer>
   </div>
+  <dialog id="message" aria-labelledby="message-title" aria-describedby="message-notice">
+    <form data-version="$version" data-pending="$fb_pending" data-sent="$fb_sent" data-duplicate="$fb_duplicate" data-limit="$fb_limit" data-error="$fb_error">
+      <small>PicBranch · v$version</small>
+      <h2 id="message-title">$feedback</h2>
+      <p id="message-notice">$fb_notice</p>
+      <textarea autofocus required maxlength="2000" rows="6" autocomplete="off" aria-label="$fb_hint" placeholder="$fb_hint"></textarea>
+      <div class="message-state"><span role="status"></span><small>0 / 2000</small></div>
+      <div class="actions">
+        <button type="button">$fb_close</button>
+        <button type="submit" class="button primary" disabled>$fb_send</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="${base}assets/message.js?v=$style_revision"></script>
 </body>
 </html>
