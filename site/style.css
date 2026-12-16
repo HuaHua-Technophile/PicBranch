@@ -237,22 +237,22 @@ figcaption strong { display:block; font-size:1.12rem; margin-bottom:6px }
 .footer [data-message] { color:var(--accent); padding:0 }
 .footer [data-message]:hover { text-decoration:underline }
 #message {
-  width:min(32rem,94vw); max-height:90dvh; overflow:auto; color:var(--ink);
+  width:min(44rem,94vw); max-height:90dvh; overflow:auto; color:var(--ink);
   background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
-  padding:clamp(18px,4vw,32px); box-shadow:0 20px 60px #0003;
+  padding:clamp(14px,3vw,24px); box-shadow:0 20px 60px #0003;
 }
 #message::backdrop { background:#061a1c80 }
 #message h2 { font-size:1.35rem; margin:4px 0 }
 #message p { color:var(--muted); font-size:.9rem; margin:0 0 16px }
 #message textarea {
-  display:block; width:100%; padding:12px; font:inherit; color:inherit;
+  display:block; width:100%; height:clamp(168px,37dvh,360px); min-height:96px; max-height:max(180px,65dvh); padding:12px; font:inherit; color:inherit;
   border:1px solid var(--line); background:var(--base); resize:vertical; border-radius:12px;
 }
 #message textarea::placeholder { color:var(--muted) }
-.message-state { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-top:6px; font-size:.92rem }
+.message-state { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-top:-24px; font-size:.92rem; pointer-events:none }
 .message-state small { white-space:nowrap }
 #message small { color:var(--muted) }
-#message .actions { justify-content:flex-end; margin:16px 0 0 }
+#message .actions { justify-content:flex-end; margin:12px 0 0 }
 #message button:disabled { opacity:.55; cursor:default }
 #message [data-clear] { margin-inline-end:auto }
 #message-result:not(:empty) {
@@ -261,3 +261,28 @@ figcaption strong { display:block; font-size:1.12rem; margin-bottom:6px }
   padding:12px 18px; border-radius:14px; border:1px solid var(--line);
   background:var(--surface); color:var(--ink); box-shadow:0 6px 24px #0003;
 }
+
+.size-grip {
+  width: 88px;
+  height: 28px;
+  margin: 0 auto;
+  cursor: ns-resize;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  user-select: none;
+  border-radius: 8px;
+  color: var(--accent);
+}
+.size-grip::after {
+  content: '';
+  width: 42px;
+  height: 4px;
+  border-block: 2px solid currentColor;
+  border-radius: 2px;
+  opacity: .72;
+}
+.size-grip:hover::after, .size-grip:focus-visible::after { opacity: 1; }
+.size-grip:focus-visible { outline: 2px solid currentColor; }
+#message .size-grip {position:relative;z-index:1}
+#message [role=status]:not(:empty) {margin-top:24px}
