@@ -2,15 +2,20 @@
 <html lang="$lang">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>$title</title>
   <meta name="description" content="$description">
   <meta name="robots" content="index,follow,max-image-preview:large">
+  <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#10251f">
   <link rel="canonical" href="$canonical">
 $alternates
   <link rel="icon" type="image/png" href="${base}media/icon.png">
+  <link rel="stylesheet" href="${base}assets/fonts/fonts.css?v=$style_revision">
   <link rel="stylesheet" href="${base}style.css?v=$style_revision">
+  <link rel="stylesheet" href="${base}assets/dark-reader.css?v=$style_revision">
+  <script src="${base}assets/theme.js?v=$style_revision"></script>
+  <script type="module" src="${base}assets/view.js?v=$style_revision"></script>
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="PicBranch">
   <meta property="og:locale" content="$open_graph_locale">
@@ -27,7 +32,7 @@ $alternates
 <body>
   <a class="skip-link" href="#main">$skip</a>
   <header class="masthead">
-    <div class="wrap header-content">
+    <div class="header-content">
       <a class="brand" href="./">
         <img src="${base}media/icon.png" width="36" height="36" alt="">
         $brand
@@ -37,31 +42,60 @@ $alternates
         <a href="#screenshots">$screens_nav</a>
         <a href="#download">$download_title</a>
       </nav>
-      <a class="header-source" href="$repository">GitHub</a>
-    </div>
-    <nav class="language-switch" id="languages" aria-label="$website_language">
-      <ul class="wrap language-options">
+      <a class="header-source" href="$repository">GitHub ↗</a>
+      <div class="tools">
+        <details id="compact-nav">
+          <summary aria-label="$project_navigation" title="$project_navigation">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          </summary>
+          <nav class="menu" aria-label="$project_navigation">
+            <a href="#workflow">$browse_nav</a>
+            <a href="#screenshots">$screens_nav</a>
+            <a href="#download">$download_title</a>
+            <a href="$repository">GitHub ↗</a>
+          </nav>
+        </details>
+        <details id="appearance" hidden>
+          <summary>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg>
+          </summary>
+          <div class="menu"></div>
+        </details>
+        <details id="languages">
+          <summary aria-label="$website_language" title="$website_language">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+            <span>$lang</span>
+          </summary>
+          <nav class="menu" aria-label="$website_language">
+            <ul class="language-options">
 $locale_options
-      </ul>
-    </nav>
+            </ul>
+          </nav>
+        </details>
+      </div>
+    </div>
   </header>
+  <div class="panel" tabindex="0" role="region" aria-label="$title">
 
   <main id="main" tabindex="-1">
     <section class="hero" aria-labelledby="title">
       <div class="wrap hero-layout">
         <div class="hero-copy">
-          <p class="platform">$platform</p>
+          <p class="platform">$platform <span>v$version</span></p>
           <h1 id="title">$brand</h1>
           <p class="headline">$headline</p>
           <p class="intro">$intro</p>
           <div class="actions">
-            <a class="button button-gold" href="$preview_url">$preview</a>
+            <a class="button primary" href="$preview_url"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>$preview</a>
             <a class="button button-outline" href="$stable_url">$stable</a>
           </div>
           <p class="compatibility"><span>Android 8.0+</span> <span><span class="dot" aria-hidden="true">·</span>$devices</span> <span><span class="dot" aria-hidden="true">·</span>SMB 2 / 3</span></p>
         </div>
         <figure class="hero-art">
           <img src="$cover_src" width="$cover_width" height="$cover_height" fetchpriority="high" alt="$art_alt">
+          <a class="phone hero-phone" href="$home_traversal_src">
+            <img src="$home_traversal_src" width="1440" height="3200" fetchpriority="high" alt="$home_traversal_shot">
+          </a>
         </figure>
       </div>
     </section>
@@ -175,7 +209,7 @@ $interface_figures
           <h2 id="download-title">$download_title</h2>
           <p>$download_intro</p>
           <div class="actions">
-            <a class="button button-gold" href="$preview_url">$preview</a>
+            <a class="button primary" href="$preview_url"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>$preview</a>
             <a class="button button-outline" href="$stable_url">$stable</a>
           </div>
           <section class="development" id="development" aria-labelledby="development-title">
@@ -209,6 +243,7 @@ $interface_figures
         $brand
       </a>
       <nav aria-label="$footer_navigation">
+        <a href="${base}assets/fonts/MiSans-LICENSE.pdf" title="Copyright © 2020-2025 Beijing Xiaomi Mobile Software Co.,Ltd. All Rights Reserved.">MiSans</a>
         <a href="$repository">$source</a>
         <a href="${repository}/releases">$versions</a>
         <a href="${repository}/issues">$feedback</a>
@@ -216,5 +251,6 @@ $interface_figures
       </nav>
     </div>
   </footer>
+  </div>
 </body>
 </html>
