@@ -12,7 +12,7 @@
     <string name="pb_settings_album_fields">Campos do álbum</string>
     <string name="pb_settings_album_list">Lista de álbuns</string>
     <string name="pb_settings_album_thumbnails">Miniaturas de álbuns</string>
-    <string name="pb_settings_alias_adjustments">Correção de cor</string>
+    <string name="pb_settings_alias_adjustments">Correção de cor Ajustar Efeitos</string>
     <string name="pb_settings_alias_album_name">nome do álbum título de álbum</string>
     <string name="pb_settings_alias_album_title_lines">Linhas de nome linhas de título 1 linha 2 linhas 3 linhas</string>
     <string name="pb_settings_alias_album_title_size">Nome tamanho da fonte título do álbum tamanho da fonte</string>
@@ -75,7 +75,7 @@
     <string name="pb_settings_alias_reading_layout">Páginas rolagem contínua horizontal rolagem vertical contínua</string>
     <string name="pb_settings_alias_reading_progress">Lendo o progresso da última posição de currículo visualizada</string>
     <string name="pb_settings_alias_render_color_code">RGB código de cor hexadecimal transparente de fundo personalizado</string>
-    <string name="pb_settings_alias_render_quality">Qualidade de imagem das configurações de renderização</string>
+    <string name="pb_settings_alias_render_quality">Qualidade de imagem das configurações de renderização Qualidade de imagem avançada</string>
     <string name="pb_settings_alias_reset">restaurar redefinir padrões</string>
     <string name="pb_settings_alias_reset_short">Redefinir</string>
     <string name="pb_settings_alias_restore_settings">Restaurar configurações</string>

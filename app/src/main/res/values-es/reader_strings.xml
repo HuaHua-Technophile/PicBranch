@@ -39,7 +39,6 @@
     <string name="pb_reader_deleted">Foto eliminada</string>
     <string name="pb_reader_delete_confirmation_failed">"No se pudo abrir la confirmación de eliminación de Android."</string>
     <string name="pb_reader_refresh">"Actualizar"</string>
-    <string name="pb_reader_adjust">"Ajustar"</string>
     <string name="pb_reader_hide_tools">"Ocultar herramientas del visor"</string>
     <string name="pb_reader_photo_grid">Cuadrícula de fotos</string>
     <string name="pb_reader_continuous_a11y">"Visualización continua"</string>
@@ -54,8 +53,6 @@
     <string name="pb_reader_app_settings">Configuración de la aplicación</string>
     <string name="pb_reader_pause_slideshow">"Pausar presentación"</string>
     <string name="pb_reader_play_slideshow">"Iniciar presentación"</string>
-    <string name="pb_reader_advanced_quality">"Ajustes de calidad avanzados"</string>
-    <string name="pb_reader_delete_photo">"Eliminar esta foto"</string>
     <string name="pb_reader_select_photo_again">Comprueba la foto actual y elige Eliminar nuevamente</string>
     <string name="pb_reader_delete_title">"¿Eliminar el archivo original?"</string>
     <string name="pb_reader_delete_message">"Se eliminará «%1$s» de su ubicación original. Es posible que no puedas recuperarlo."</string>
@@ -65,8 +62,6 @@
     <string name="pb_reader_no_viewable_photos">No hay fotos visibles en esta fuente</string>
     <string name="pb_reader_photo_inaccessible">Esta foto fue eliminada o el acceso ha cambiado</string>
     <string name="pb_reader_photo_missing">Esta foto ya no está en la carpeta actual</string>
-    <string name="pb_reader_display">"Vista"</string>
-    <string name="pb_reader_display_and_rotate">"Visualización y rotación"</string>
     <string name="pb_reader_switch_grid">Cambiar a la cuadrícula de miniaturas</string>
     <string name="pb_reader_switch_list">Cambiar a la lista de fotos</string>
     <string name="pb_reader_photo_list">Lista de fotos</string>
@@ -85,4 +80,9 @@
         <item quantity="many">%1$d de fotos</item>
         <item quantity="other">%1$d fotos</item>
     </plurals>
+    <string name="pb_reader_send">Enviar</string>
+    <string name="pb_reader_mark">Marcar</string>
+    <string name="pb_reader_marked">Marcada</string>
+    <string name="pb_reader_rename">Renombrar</string>
+    <string name="pb_reader_effects">Efectos</string>
 </resources>

@@ -71,10 +71,12 @@ public class DisplayAdjustmentTest {
                 try (ActivityScenario<GalleryActivity> screen=open(c,key)) {
                     awaitPhoto(screen,0,0); pixels(screen,0,ORIGINAL);
                     tools(screen);
-                    screen.onActivity(a -> assertTrue(text(a.getWindow().getDecorView(),AppLanguage.text(R.string.pb_reader_adjust)).performClick()));
+                    screen.onActivity(a -> assertTrue(text(a.getWindow().getDecorView(),AppLanguage.text(R.string.pb_reader_effects)).performClick()));
                     awaitUi(screen,() -> dialog(root -> text(root,AppLanguage.text(R.string.pb_settings_invert_colors))!=null)!=null);
                     screen.onActivity(a -> {
                         View window=dialog(root -> text(root,AppLanguage.text(R.string.pb_settings_invert_colors))!=null);
+                        assertNotNull(text(window,AppLanguage.text(R.string.pb_settings_decode_sampling)));
+                        assertNotNull(text(window,AppLanguage.text(R.string.pb_settings_initial_zoom)));
                         Switch inverse=(Switch)text(window,AppLanguage.text(R.string.pb_settings_invert_colors));
                         inverse.performClick(); assertTrue(inverse.isChecked());
                     });
@@ -90,7 +92,7 @@ public class DisplayAdjustmentTest {
                     });
                     awaitUi(screen,() -> dialog(root -> text(root,AppLanguage.text(R.string.pb_settings_invert_colors))!=null)==null);
                     pixels(screen,0,INVERSE);
-                    screen.onActivity(a -> assertTrue(description(a.getWindow().getDecorView(),AppLanguage.text(R.string.pb_reader_display_and_rotate)).performClick()));
+                    screen.onActivity(a -> assertTrue(description(a.getWindow().getDecorView(),AppLanguage.text(R.string.pb_reader_tools_title)).performClick()));
                     awaitUi(screen,() -> dialog(root -> text(root,AppLanguage.text(R.string.pb_reader_rotate_right))!=null)!=null);
                     screen.onActivity(a -> {
                         View window=dialog(root -> text(root,AppLanguage.text(R.string.pb_reader_rotate_right))!=null);
@@ -109,7 +111,7 @@ public class DisplayAdjustmentTest {
                 try (ActivityScenario<GalleryActivity> reopened=open(c,key)) {
                     awaitPhoto(reopened,0,90); pixels(reopened,0,INVERSE);
                     tools(reopened);
-                    reopened.onActivity(a -> assertTrue(text(a.getWindow().getDecorView(),AppLanguage.text(R.string.pb_settings_next_image)).performClick()));
+                    reopened.onActivity(a -> GalleryDeviceTest.pageKey(a,1));
                     awaitPhoto(reopened,1,0); pixels(reopened,1,INVERSE);
                 }
                 assertArrayEquals(original,stored.get());
@@ -147,7 +149,7 @@ public class DisplayAdjustmentTest {
     private static void tools(ActivityScenario<GalleryActivity> screen) {
         GalleryDeviceTest.waitFor(screen,a -> {
             View root=a.getWindow().getDecorView();
-            if(description(root,AppLanguage.text(R.string.pb_reader_display_and_rotate))!=null)return true;
+            if(description(root,AppLanguage.text(R.string.pb_reader_tools_title))!=null)return true;
             ZoomImage image=GalleryDeviceTest.readerImage(a);
             if(image!=null)image.performClick();
             return false;

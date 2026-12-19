@@ -1,10 +1,10 @@
 package dev.picbranch.ui;
 
+import dev.picbranch.Diagnostics;
+
 import static dev.picbranch.AppLanguage.quantity;
 import static dev.picbranch.AppLanguage.text;
 
-import dev.picbranch.DefaultZoomChoice;
-import dev.picbranch.DialogChoice;
 import dev.picbranch.EffectText;
 
 import dev.picbranch.BranchActivity;
@@ -24,6 +24,7 @@ import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -132,29 +133,30 @@ public final class GalleryActivity extends BranchActivity {
         imageFeedbackPosted=false;
         syncImageFeedback();
     };
-    private AlertDialog readerDialog,renderDialog,zoomDialog,menuDialog,deleteDialog;
+    private AlertDialog readerDialog,menuDialog,deleteDialog;
     private TextView menuColorMode;
     private String windowColorPhotoId;
     private String pendingDeleteKey,pendingDeleteId;
     private boolean deleting;
-    private boolean reopenReader,reopenRender,reopenZoom;
-    private final Runnable restoreZoomOnFrame=this::restoreZoomDialog;
+    private boolean reopenReader;
     private boolean mediaPaused;
     private static final int DELETE_SYSTEM=713, DELETE_PERMISSION=714;
     private static final class Session {
         final android.util.LruCache<String,Integer> angles=new android.util.LruCache<>(128);
         final RandomReading random=new RandomReading();
+        final dev.picbranch.ReaderFiles files=new dev.picbranch.ReaderFiles();
         final PendingDelete deletion=new PendingDelete();
     }
     private Session session;
     private boolean resumeSlideshow;
     private TextView title, subhead, empty, pageCount;
-    private Button action, prior, next;
-    private Button layoutChoice, adjust;
+    private Button action;
+    private Button layoutChoice;
     private ChromeIconButton hideTools;
     private GlassPane navigation;
     private View navigationShadow;
     private ReaderFilmstrip film;
+    private LinearLayout timeline;
     private PlaybackSeekBar seek;
     private boolean listMode, toolsVisible;
     private boolean reopenAdjustment;
@@ -172,7 +174,8 @@ public final class GalleryActivity extends BranchActivity {
     private int requestedPosition=-1;
     private ProgressBar progress;
     private GlassPane topChrome;
-    private LinearLayout header, controls;
+    private LinearLayout header;
+    private ReaderPageControls controls;
     private FrameLayout root, gridPane;
     private Insets controlsInsets = Insets.NONE;
     private Boolean appliedViewerStyle;
@@ -186,6 +189,7 @@ public final class GalleryActivity extends BranchActivity {
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        Diagnostics.log(Diagnostics.Event.READER);
         uiSpacing=UiSpacing.get(this);
         key = getIntent().getStringExtra("key");
         fromExplorer = getIntent().getBooleanExtra("fromExplorer", false);
@@ -226,7 +230,6 @@ public final class GalleryActivity extends BranchActivity {
             public boolean ordered(){return ordered;}
             public boolean queueOrder(){return queuedPhotos!=null;}
             public void jump(int index,int direction){go(index,direction);}
-            public void navigationChanged(){updateReaderSteps();}
             public Catalog.AlbumTarget adjacentAlbum(int direction){
                 return catalog.adjacentSystemAlbum(key,direction,ordered?browseOrder:null,browseDescending);
             }
@@ -255,8 +258,7 @@ public final class GalleryActivity extends BranchActivity {
                 pendingDeleteKey=saved.getString("deleteKey");pendingDeleteId=saved.getString("deleteId");
             }
             resumeSlideshow=saved.getBoolean("sliding");
-            reopenReader=saved.getBoolean("readerDialog");reopenRender=saved.getBoolean("renderDialog");
-            reopenZoom=saved.getBoolean("zoomDialog");
+            reopenReader=saved.getBoolean("readerDialog");
         }else resumeSlideshow=queuedPhotos!=null;
         appliedOrientation=saved==null?null:saved.getString("orientationPref");
         requestedId=saved==null?getIntent().getStringExtra("openId"):saved.getString("pendingOpen");
@@ -279,6 +281,7 @@ public final class GalleryActivity extends BranchActivity {
         viewer = waiting != null && waiting.viewer;
         if (saved != null) { zoomId = saved.getString("zoomId"); savedZoom = saved.getFloatArray("zoom"); }
         build();
+        session.files.attach(this,this::stableSelection,this::renamed);
         if(queuedPhotos!=null)refreshQueue();
         else{
             catalog.listen(changes);
@@ -356,14 +359,18 @@ public final class GalleryActivity extends BranchActivity {
         foreground=true;playback.foreground(true);
         session.deletion.attach(result->{
             deleting=false;
-            if(!result.source().equals(key))return;
+            if(!Catalog.homeFeed(key) && !result.source().equals(key))return;
             if(result.error()!=null){
                 finishDelete(dev.picbranch.AppLanguage.error(result.error(),R.string.pb_reader_delete_failed));
                 return;
             }
             if(result.consent()==null){
-                if(result.unconfirmed()!=null)showDeleteConfirmation(result.unconfirmed());
-                else finishDelete(text(R.string.pb_reader_deleted));
+                if(result.unconfirmed()!=null)showDeleteConfirmation(result.source(),result.unconfirmed());
+                else {
+                    SelectionPlayback.deleted(result.source(),result.id());
+                    finishDelete(text(R.string.pb_reader_deleted));
+                    reloadQueue();
+                }
                 return;
             }
             pendingDeleteKey=result.source();pendingDeleteId=result.id();
@@ -612,8 +619,6 @@ public final class GalleryActivity extends BranchActivity {
         });
         layoutChoice=button(text(R.string.pb_settings_list),this::changeLayout);
         header.addView(layoutChoice);
-        adjust=button(text(R.string.pb_reader_adjust),this::adjustments);
-        header.addView(adjust);
         hideTools=new ChromeIconButton(this,R.drawable.ic_viewer_collapse,text(R.string.pb_reader_hide_tools),this::toggleTools);
         header.addView(hideTools,dp(48),dp(48));
         header.addView(action);
@@ -740,11 +745,16 @@ public final class GalleryActivity extends BranchActivity {
         seek.bind(()->{cancelTurn();playback.selectionStarted();scheduleImageFeedback();},
                 value->pageCount.setText(text(R.string.pb_reader_page_counter,value+1,rows.count)),
                 playback::direct,this::refreshChrome);
-        navigation.addView(seek,-1,dp(48));
-        prior = button(text(R.string.pb_settings_previous_image), () -> move(-1));
-        next = button(text(R.string.pb_settings_next_image), () -> move(1));
-        pageCount = glassLabel(14,R.color.pb_on_viewer);
-        controls = new ReaderPageControls(this,prior,pageCount,next);
+        timeline=new LinearLayout(this);
+        timeline.setGravity(Gravity.CENTER_VERTICAL);
+        timeline.addView(seek,new LinearLayout.LayoutParams(0,dp(48),1));
+        pageCount=glassLabel(13,R.color.pb_on_viewer);
+        pageCount.setPaddingRelative(0,0,dp(16),0);
+        timeline.addView(pageCount);
+        navigation.addView(timeline,-1,-2);
+        controls=new ReaderPageControls(this);
+        controls.bind(this::stableId,()->fileAction(true),()->confirmDelete(stableId()),
+                this::toggleMark,()->fileAction(false),this::adjustments);
         navigation.addView(controls, -1, -2);
         root.addView(topChrome,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
         root.addView(navigation,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
@@ -819,30 +829,28 @@ public final class GalleryActivity extends BranchActivity {
     private void toggleTools() { toolsVisible=!toolsVisible; refreshChrome(); applyToPages(); }
     private void adjustments() {
         if (adjustmentDialog!=null || !viewer) return;
-        adjustmentDialog=SettingsActivity.showAdjustments(this,prefs,this::applyPreferences,()->adjustmentDialog=null);
+        adjustmentDialog=RenderSettings.showReaderAdjustments(this,renderOptions,this::applyPreferences,()->adjustmentDialog=null);
     }
     private void changeLayout() {
         if (!viewer) { prefs.setGrid(listMode?"grid":"list"); applyPreferences(); return; }
         if(showing(menuDialog))return;
         Entry menuPhoto=stableSelection();
-        String deleteId=menuPhoto==null?null:menuPhoto.id;
+        String menuId=menuPhoto==null?null:menuPhoto.id;
         boolean playing=playback.playing(),home=Catalog.homeFeed(key);
         String title=text(R.string.pb_reader_tools_title);
-        menuDialog=AlbumPresentation.actions(this,title,List.of(
+        var items=new java.util.ArrayList<>(List.of(
                 new AlbumPresentation.VisualAction(R.drawable.ic_settings_reader,text(R.string.pb_settings_reader_title),this::showReaderSettings),
-                new AlbumPresentation.VisualAction(R.drawable.ic_settings_zoom,DefaultZoomChoice.title(),this::showDefaultZoom),
                 new AlbumPresentation.VisualAction(R.drawable.ic_reader_rotate_left,text(R.string.pb_reader_rotate_left),()->rotate(-90)),
                 new AlbumPresentation.VisualAction(R.drawable.ic_reader_rotate_right,text(R.string.pb_reader_rotate_right),()->rotate(90)),
                 new AlbumPresentation.VisualAction(R.drawable.ic_home_settings,text(R.string.pb_reader_app_settings),
                         ()->startActivity(new Intent(this,SettingsActivity.class))),
                 new AlbumPresentation.VisualAction(playing?R.drawable.ic_reader_pause:R.drawable.ic_reader_play,
                         text(playing?R.string.pb_reader_pause_slideshow:R.string.pb_reader_play_slideshow),
-                        ()->{playback.toggle();refreshChrome();}),
-                new AlbumPresentation.VisualAction(R.drawable.ic_settings_quality,text(R.string.pb_reader_advanced_quality),this::showRenderSettings),
-                new AlbumPresentation.VisualAction(home?R.drawable.ic_explorer_folder:R.drawable.ic_visual_delete,
-                        text(home?R.string.pb_home_open_album:R.string.pb_reader_delete_photo),
-                        ()->{if(home)openSourceAlbum(deleteId);else confirmDelete(deleteId);})
-        ),readerToolsTitle(title));
+                        ()->{playback.toggle();refreshChrome();})
+        ));
+        if(home)items.add(new AlbumPresentation.VisualAction(R.drawable.ic_explorer_folder,
+                text(R.string.pb_home_open_album),()->openSourceAlbum(menuId)));
+        menuDialog=AlbumPresentation.actions(this,title,items,readerToolsTitle(title));
         updateColorModeLabel();
         menuDialog.setOnDismissListener(dialog->{
             if(menuDialog==dialog){menuDialog=null;menuColorMode=null;}
@@ -883,23 +891,6 @@ public final class GalleryActivity extends BranchActivity {
     private void showReaderSettings(){
         if(readerDialog!=null && readerDialog.isShowing())return;
         readerDialog=ReaderSettings.show(this,readerOptions,()->{applyPreferences();playback.refreshTimer();});
-    }
-    private void showRenderSettings(){
-        if(renderDialog!=null && renderDialog.isShowing())return;
-        renderDialog=RenderSettings.show(this,renderOptions,this::applyPreferences);
-    }
-    private void showDefaultZoom(){
-        if(showing(zoomDialog))return;
-        AlertDialog dialog=DefaultZoomChoice.create(this,prefs.fit(),value->{prefs.setFit(value);applyPreferences();});
-        zoomDialog=dialog;
-        dialog.setOnDismissListener(closed->{if(zoomDialog==dialog)zoomDialog=null;});
-        DialogChoice.show(this,dialog);
-    }
-    private void restoreZoomDialog(){
-        if(!reopenZoom || destroyed || isFinishing() || !viewer)return;
-        reopenZoom=false;
-        if(!reopenAdjustment && !showing(readerDialog) && !showing(renderDialog) && !showing(adjustmentDialog)
-                && !showing(menuDialog) && !showing(deleteDialog))showDefaultZoom();
     }
     private static boolean showing(AlertDialog dialog){return dialog!=null && dialog.isShowing();}
     private int angle(String id) {
@@ -976,7 +967,6 @@ public final class GalleryActivity extends BranchActivity {
                 || !h.image.getGlobalVisibleRect(visiblePhoto))return;
         boolean newPhoto=!e.id.equals(recordedId);
         currentId=e.id;playback.selected(e,newPhoto);
-        updateReaderSteps();
         if(resumeSlideshow){resumeSlideshow=false;if(!playback.playing())playback.toggle();}
         if(!e.id.equals(recordedId)||recordedPosition!=index||recordedTotal!=rows.count){
             recordedId=e.id;recordedPosition=index;recordedTotal=rows.count;
@@ -1022,9 +1012,69 @@ public final class GalleryActivity extends BranchActivity {
         shuffleWarmTarget=PhotoRequests.preloadFull(images,photo,this,size);
     }
 
-    private void updateReaderSteps(){
-        prior.setEnabled(playback.canStep(-1));
-        next.setEnabled(playback.canStep(1));
+    @Override public boolean onKeyDown(int code,KeyEvent event){
+        if(viewer && playback!=null && (code==KeyEvent.KEYCODE_PAGE_DOWN || code==KeyEvent.KEYCODE_PAGE_UP)){
+            int step=code==KeyEvent.KEYCODE_PAGE_DOWN?1:-1;
+            if(pageTurn.active() || playback.canStep(step))move(step);
+            return true;
+        }
+        return super.onKeyDown(code,event);
+    }
+
+    private String stableId(){
+        Entry entry=stableSelection();
+        return entry==null?null:entry.id;
+    }
+
+    private HomePhotoId identity(String id){
+        if(id==null)return null;
+        return Catalog.homeFeed(key)?HomePhotoId.unpack(id):new HomePhotoId(key,id);
+    }
+
+    private void toggleMark(){
+        HomePhotoId item=identity(stableId());
+        if(item==null || fileBusy())return;
+        boolean value=!prefs.marked(item.source(),item.id());
+        prefs.mark(item.source(),item.id(),value);
+        controls.marked(value);
+    }
+
+    private boolean fileBusy(){
+        return deleting || session.deletion.busy() || pendingDeleteId!=null || session.files.busy();
+    }
+
+    private void fileAction(boolean send){
+        if(fileBusy())return;
+        playback.stop();
+        if(send)session.files.send(key);
+        else session.files.rename(key);
+    }
+
+    private void reloadQueue(){
+        if(queuedPhotos==null)return;
+        queuedPhotos=SelectionPlayback.opened(getIntent());
+        refreshQueue();
+    }
+
+    private void renamed(String oldId,String newId){
+        if(newId==null){
+            if(queuedPhotos==null)update();
+            return;
+        }
+        HomePhotoId old=identity(oldId), item=identity(newId);
+        if(old==null || item==null || !old.source().equals(item.source()))return;
+        if(oldId.equals(currentId))currentId=newId;
+        if(waiting!=null && oldId.equals(waiting.viewId)){
+            Anchor anchor=waiting;
+            resolve(new Anchor(anchor.viewer,anchor.gridId,anchor.gridIndex,anchor.offset,newId,anchor.viewIndex));
+        }
+        if(queuedPhotos!=null)reloadQueue();
+        else{
+            // Multi-source feeds need a new scan to include an updated path after rename.
+            if(Catalog.homeFeed(key) && !oldId.equals(newId))catalog.refresh(key);
+            update();
+        }
+        refreshChrome();
     }
 
     private void clearShuffleWarm(){
@@ -1071,18 +1121,21 @@ public final class GalleryActivity extends BranchActivity {
     }
 
     private void confirmDelete(String expectedId) {
-        if(deleting || session.deletion.busy() || pendingDeleteId!=null
+        if(fileBusy()
                 || deleteDialog!=null && deleteDialog.isShowing())return;
         Entry e=stableSelection();
         if(e==null || !e.id.equals(expectedId)){
             android.widget.Toast.makeText(this,text(R.string.pb_reader_select_photo_again),android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
+        HomePhotoId item=identity(e.id);
+        if(item==null || Catalog.homeFeed(item.source()))return;
         playback.stop();
-        if(key.startsWith("media.") && android.os.Build.VERSION.SDK_INT>=29){
+        Entry target=e.withIdentity(item.id());
+        if(item.source().startsWith("media.") && android.os.Build.VERSION.SDK_INT>=29){
             deleting=true;
-            session.deletion.prepare(catalog,key,e);
-        }else showDeleteConfirmation(e);
+            session.deletion.prepare(catalog,item.source(),target);
+        }else showDeleteConfirmation(item.source(),target);
     }
 
     private void openSourceAlbum(String expectedId){
@@ -1095,14 +1148,14 @@ public final class GalleryActivity extends BranchActivity {
         startActivity(new Intent(this,GalleryActivity.class).putExtra("key",photo.source()).putExtra("openId",photo.id())
                 .putExtra("label",entry.parentName).putExtra("fromExplorer",true));
     }
-    private void showDeleteConfirmation(Entry entry){
+    private void showDeleteConfirmation(String source,Entry entry){
         String warning=text(R.string.pb_reader_delete_message,entry.name);
         AlertDialog dialog=Appearance.dialog(this).setTitle(text(R.string.pb_reader_delete_title))
             .setIcon(themedDeleteIcon())
             .setMessage(deleteMessage(warning,entry.relativeFolder))
             .setNegativeButton(text(R.string.pb_action_cancel),null).setPositiveButton(text(R.string.pb_reader_delete),(d,i)->{
-                pendingDeleteKey=key;pendingDeleteId=entry.id;
-                if(key.startsWith("media.") && android.os.Build.VERSION.SDK_INT<29 &&
+                pendingDeleteKey=source;pendingDeleteId=entry.id;
+                if(source.startsWith("media.") && android.os.Build.VERSION.SDK_INT<29 &&
                     checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
                     requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE},DELETE_PERMISSION);
                 }else deleteTarget(false);
@@ -1111,7 +1164,7 @@ public final class GalleryActivity extends BranchActivity {
         Appearance.styleDialog(this,dialog);
         if(TextUtils.isEmpty(entry.relativeFolder))lookups.execute(()->{
             String path;
-            try{path=catalog.displayPath(key,entry.id);}
+            try{path=catalog.displayPath(source,entry.id);}
             catch(RuntimeException unavailable){return;}
             String suffix="/"+entry.name;
             if(!path.endsWith(suffix) || path.length()<=suffix.length())return;
@@ -1132,7 +1185,7 @@ public final class GalleryActivity extends BranchActivity {
         return icon;
     }
     private void deleteTarget(boolean finishSystem) {
-        if(deleting || pendingDeleteId==null || !key.equals(pendingDeleteKey))return;
+        if(deleting || pendingDeleteId==null || pendingDeleteKey==null || !Catalog.homeFeed(key) && !key.equals(pendingDeleteKey))return;
         deleting=true;
         session.deletion.start(catalog,pendingDeleteKey,pendingDeleteId,finishSystem);
     }
@@ -1142,10 +1195,12 @@ public final class GalleryActivity extends BranchActivity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
+        if(session!=null && session.files.result(request,result))return;
         if(request==DELETE_SYSTEM){if(result==RESULT_OK)deleteTarget(true);else finishDelete(text(R.string.pb_reader_delete_cancelled));}
     }
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] grants){
         super.onRequestPermissionsResult(request,permissions,grants);
+        if(session!=null && session.files.permissions(request,grants))return;
         if(request==DELETE_PERMISSION){if(grants.length>0 && grants[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)deleteTarget(false);else finishDelete(text(R.string.pb_reader_delete_permission_denied));}
     }
     private void stylePage(FullHolder h) {
@@ -1177,7 +1232,7 @@ public final class GalleryActivity extends BranchActivity {
     }
 
     private void update() {
-        if (destroyed) return;
+        if (destroyed || session.files.writing()) return;
         Catalog.State latest = catalog.state(key);
         if(latest==null)return;
         if(!key.startsWith("media.")){
@@ -1207,6 +1262,10 @@ public final class GalleryActivity extends BranchActivity {
         return catalog.readerPosition(key,browseParent,browseDirect,ordered?browseOrder:null,browseDescending,id);
     }
     private void applyUpdate(Catalog.State latest,int count){
+        if(session.files.writing() && queuedPhotos==null){
+            scopeRevision=Long.MIN_VALUE;
+            return;
+        }
         if (state != null && state.revision == latest.revision &&
             state.generation == latest.generation && state.count == latest.count &&
             state.scanning == latest.scanning && state.statusId == latest.statusId) return;
@@ -1304,11 +1363,6 @@ public final class GalleryActivity extends BranchActivity {
         boolean reading = displayPage || opening;
         mountReader(displayPage);
         if(displayPage && reopenReader){reopenReader=false;root.post(()->{if(!destroyed && viewer)showReaderSettings();});}
-        if(displayPage && reopenRender){reopenRender=false;root.post(()->{if(!destroyed && viewer)showRenderSettings();});}
-        if(displayPage && reopenZoom){
-            root.removeCallbacks(restoreZoomOnFrame);
-            root.post(restoreZoomOnFrame);
-        }
         if (displayPage && reopenAdjustment) {
             root.post(()->{ if(reopenAdjustment && !destroyed && !isFinishing() && viewer) {
                 reopenAdjustment=false; adjustments();
@@ -1354,14 +1408,13 @@ public final class GalleryActivity extends BranchActivity {
         topChrome.setLayer(displayPage?GlassPane.Layer.READER_CHROME:GlassPane.Layer.MEDIA_CHROME);
         topChrome.setVisibility(hidden?View.GONE:View.VISIBLE);
         action.setVisibility(displayPage?View.GONE:View.VISIBLE);
-        adjust.setVisibility(displayPage?View.VISIBLE:View.GONE);
         hideTools.setVisibility(displayPage && !hidden?View.VISIBLE:View.GONE);
-        layoutChoice.setText(displayPage?text(R.string.pb_reader_display):listMode?text(R.string.pb_settings_grid):text(R.string.pb_settings_list));
-        layoutChoice.setContentDescription(displayPage?text(R.string.pb_reader_display_and_rotate):listMode?text(R.string.pb_reader_switch_grid):text(R.string.pb_reader_switch_list));
+        layoutChoice.setText(displayPage?text(R.string.pb_reader_tools):listMode?text(R.string.pb_settings_grid):text(R.string.pb_settings_list));
+        layoutChoice.setContentDescription(displayPage?text(R.string.pb_reader_tools_title):listMode?text(R.string.pb_reader_switch_grid):text(R.string.pb_reader_switch_list));
         navigation.setVisibility(displayPage&&!hidden&&!waitingForPhoto?View.VISIBLE:View.GONE);
         positionBottomOverlays();
         grid.setContentDescription(listMode?text(R.string.pb_reader_photo_list):text(R.string.pb_reader_photo_grid));
-        seek.setVisibility(readerOptions.seek()?View.VISIBLE:View.GONE);
+        timeline.setVisibility(readerOptions.seek()?View.VISIBLE:View.GONE);
         empty.setVisibility(n == 0 || opening ? View.VISIBLE : View.GONE);
         boolean scanning = state != null && state.scanning;
         progress.setVisibility(hidden?View.GONE:scanning?View.VISIBLE:View.INVISIBLE);
@@ -1371,7 +1424,9 @@ public final class GalleryActivity extends BranchActivity {
         Entry selected = displayPage && !waitingForPhoto ? rows.peek(index) : null;
         title.setText(displayPage && selected != null ? selected.name : sourceName);
         String overview=displayPage?sourceName:quantity(R.plurals.pb_reader_photo_count,n,n);
-        subhead.setText(text(R.string.pb_reader_status_summary,overview,status));
+        subhead.setText(displayPage && !readerOptions.seek()
+                ?text(R.string.pb_reader_status_summary,text(R.string.pb_reader_page_counter,index+1,n),overview)
+                :text(R.string.pb_reader_status_summary,overview,status));
         empty.setText(opening ? text(R.string.pb_reader_photo_opening) : scanning ? text(R.string.pb_reader_finding_photos) : text(R.string.pb_reader_no_indexed_photos,status));
         action.setText(scanning ? text(R.string.pb_action_cancel) : text(R.string.pb_reader_refresh));
         action.setContentDescription(scanning ? text(R.string.pb_reader_cancel_scan) : text(R.string.pb_reader_refresh_folder));
@@ -1379,7 +1434,8 @@ public final class GalleryActivity extends BranchActivity {
             seek.setMax(Math.max(0,n-1)); seek.setProgress(index);
             pageCount.setText(n == 0 ? "" : text(R.string.pb_reader_page_counter,index+1,n));
         }
-        updateReaderSteps();
+        HomePhotoId item=identity(selected==null?null:selected.id);
+        controls.marked(item!=null && prefs.marked(item.source(),item.id()));
         updateCaption();
         updateColorModeLabel();
         scheduleImageFeedback();
@@ -1578,8 +1634,6 @@ public final class GalleryActivity extends BranchActivity {
         out.putBoolean("toolsVisible",toolsVisible);
         out.putInt("streamOffset",streamOffset);
         out.putBoolean("readerDialog",readerDialog!=null && readerDialog.isShowing());
-        out.putBoolean("renderDialog",renderDialog!=null && renderDialog.isShowing());
-        out.putBoolean("zoomDialog",reopenZoom || showing(zoomDialog));
         out.putString("deleteKey",pendingDeleteKey);out.putString("deleteId",pendingDeleteId);
         out.putBoolean("deleteInFlight",session.deletion.busy());
         out.putBoolean("sliding",resumeSlideshow || playback.playing());
@@ -1610,10 +1664,10 @@ public final class GalleryActivity extends BranchActivity {
         if(locator!=null)locator.close();
         if(root!=null)root.removeCallbacks(recordOnFrame);
         if(root!=null)root.removeCallbacks(imageFeedbackOnFrame);
-        if(root!=null)root.removeCallbacks(restoreZoomOnFrame);
+        if(session!=null)session.files.detach(this);
         clearShuffleWarm();
         if(playback!=null)playback.close();
-        for(AlertDialog dialog:new AlertDialog[]{readerDialog,renderDialog,zoomDialog,menuDialog,deleteDialog})if(dialog!=null)dialog.dismiss();
+        for(AlertDialog dialog:new AlertDialog[]{readerDialog,menuDialog,deleteDialog})if(dialog!=null)dialog.dismiss();
         if(adjustmentDialog!=null) adjustmentDialog.dismiss();
         if (catalog != null) catalog.unlisten(changes);
         if (rows != null) rows.close();
@@ -1830,7 +1884,11 @@ public final class GalleryActivity extends BranchActivity {
             PhotoRequests.full(images, photo, h.image, width, height,
                 new RequestListener<Drawable>() {
                     @Override public boolean onLoadFailed(GlideException err, Object model, Target<Drawable> target, boolean first) {
-                        if(h.imageLoad==request){h.imageFailed=true;scheduleImageFeedback();}
+                        if(h.imageLoad==request){
+                            Diagnostics.log(Diagnostics.Event.IMAGE_FAILED);
+                            h.imageFailed=true;
+                            scheduleImageFeedback();
+                        }
                         return false;
                     }
                     @Override public boolean onResourceReady(Drawable d, Object model, Target<Drawable> target, DataSource src, boolean first) {

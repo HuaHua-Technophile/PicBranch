@@ -12,7 +12,6 @@ import android.util.TypedValue;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -73,7 +72,7 @@ public final class ReadingToolsTest {
         assertEquals(150,r.centerY(),.05);
     }
 
-    @Test public void navigationKeepsCounterAndBothActionsAcrossLocales(){
+    @Test public void readerActionsKeepFullLabelsAndTouchTargetsAcrossLocales(){
         Context base=InstrumentationRegistry.getInstrumentation().getTargetContext();
         InstrumentationRegistry.getInstrumentation().runOnMainSync(()->{
             for(String tag:new String[]{"zh-Hans","en","es","pt","fr","ja","ru"}){
@@ -84,41 +83,25 @@ public final class ReadingToolsTest {
                     Context context=base.createConfigurationContext(config);
                     float density=context.getResources().getDisplayMetrics().density;
                     int target=Math.round(48*density);
-                    Button previous=new Button(context,null,android.R.attr.borderlessButtonStyle);
-                    Button next=new Button(context,null,android.R.attr.borderlessButtonStyle);
-                    previous.setAllCaps(false);
-                    next.setAllCaps(false);
-                    previous.setText(R.string.pb_settings_previous_image);
-                    next.setText(R.string.pb_settings_next_image);
-                    TextView counter=new TextView(context);
-                    counter.setTextSize(14);
-                    ReaderPageControls row=new ReaderPageControls(context,previous,counter,next);
+                    ReaderPageControls row=new ReaderPageControls(context);
+                    int[] labels={R.string.pb_reader_send,R.string.pb_reader_delete,R.string.pb_reader_mark,
+                            R.string.pb_reader_rename,R.string.pb_reader_effects};
                     for(int width:new int[]{384,320,720}){
-                        int number=width==320?Integer.MAX_VALUE:11;
-                        String expected=context.getString(R.string.pb_reader_page_counter,number,number);
-                        counter.setText(expected);
                         int pixels=Math.round(width*density);
                         row.measure(View.MeasureSpec.makeMeasureSpec(pixels,View.MeasureSpec.EXACTLY),
                                 View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
                         row.layout(0,0,pixels,row.getMeasuredHeight());
                         String scenario=tag+" "+scale+"x "+width+"dp";
-                        assertTrue(scenario,previous.getLeft()>=0 && previous.getRight()<=counter.getLeft()
-                                && counter.getRight()<=next.getLeft() && next.getRight()<=pixels);
-                        assertTrue(scenario,Math.abs(previous.getWidth()-next.getWidth())<=1);
-                        assertEquals(scenario,expected,counter.getText().toString());
-                        assertWholeText(scenario,counter);
-                        for(Button button:new Button[]{previous,next}){
-                            String full=context.getString(button==previous?R.string.pb_settings_previous_image:R.string.pb_settings_next_image);
+                        int right=0;
+                        for(int id:labels){
+                            String full=context.getString(id);
+                            TextView button=(TextView)find(row,v->v instanceof TextView t && full.contentEquals(t.getText()));
+                            assertNotNull(scenario+" "+full,button);
                             assertEquals(scenario,full,button.getContentDescription().toString());
                             assertTrue(scenario,button.getWidth()>=target && button.getHeight()>=target);
-                            if(button.length()==0){
-                                assertNotNull(scenario,button.getForeground());
-                                assertEquals(scenario,full,button.getTooltipText().toString());
-                            }else{
-                                assertEquals(scenario,full,button.getText().toString());
-                                assertWholeText(scenario,button);
-                            }
-                            if(width==720 && scale==1f)assertTrue(scenario,button.length()>0);
+                            assertTrue(scenario,button.getLeft()>=right);
+                            right=button.getRight();
+                            assertWholeText(scenario,button);
                         }
                     }
                 }
@@ -150,15 +133,15 @@ public final class ReadingToolsTest {
             Intent launch=new Intent(context,GalleryActivity.class).putExtra("key",key)
                 .putExtra("openId","id93").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             try (ActivityScenario<GalleryActivity> screen=ActivityScenario.launch(launch)) {
-                waitFor(screen,a->photo(a,93)!=null && shown(a,AppLanguage.text(R.string.pb_reader_display_and_rotate))==null);
+                waitFor(screen,a->photo(a,93)!=null && shown(a,AppLanguage.text(R.string.pb_reader_tools_title))==null);
                 screen.onActivity(a->tap(photo(a,93),.88f));
                 waitFor(screen,a->photo(a,94)!=null);
                 screen.onActivity(a->tap(photo(a,94),.5f));
-                waitFor(screen,a->shown(a,AppLanguage.text(R.string.pb_reader_display_and_rotate))!=null);
+                waitFor(screen,a->shown(a,AppLanguage.text(R.string.pb_reader_tools_title))!=null);
                 changePrefs(screen,()->{ prefs.setViewer("filmstrip"); prefs.setTapTurn(false); });
                 waitFor(screen,a->shown(a,AppLanguage.text(R.string.pb_reader_filmstrip_a11y))!=null && photo(a,94)!=null);
                 screen.onActivity(a->tap(photo(a,94),.9f));
-                waitFor(screen,a->photo(a,94)!=null && shown(a,AppLanguage.text(R.string.pb_reader_display_and_rotate))==null);
+                waitFor(screen,a->photo(a,94)!=null && shown(a,AppLanguage.text(R.string.pb_reader_tools_title))==null);
                 screen.onActivity(a->assertTrue(photo(a,94).performClick()));
                 waitFor(screen,a->{
                     RecyclerView strip=(RecyclerView)shown(a,AppLanguage.text(R.string.pb_reader_filmstrip_a11y));

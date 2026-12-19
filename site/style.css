@@ -5,7 +5,8 @@
   --edge:clamp(10px,2.4vw,48px);
   --space:clamp(32px,5.3vw,78px);
   --radius:clamp(18px,2vw,32px);
-  font: 16px/1.7 "JetBrains Mono", "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, Monaco, "DejaVu Sans Mono", "Liberation Mono", "Roboto Mono", "Droid Sans Mono", "Courier New", "MiSans", "MiSans VF", "Source Han Sans SC", "思源黑体", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", "微软雅黑", system-ui, sans-serif;
+  font: 16px/1.7 var(--hh-font);
+  --hh-font: "JetBrains Mono", "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, Monaco, "DejaVu Sans Mono", "Liberation Mono", "Roboto Mono", "Droid Sans Mono", "Courier New", "MiSans", "MiSans VF", "Source Han Sans SC", "思源黑体", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", "微软雅黑", system-ui, sans-serif;
 }
 :root[data-scheme=dark] {
   color-scheme:only dark;
@@ -13,10 +14,7 @@
   --line:#d7fbf844; --tint:#00000052; --on-accent:#091e21;
 }
 :root[data-mode=oled] { --base:#000; --surface:#000; --tint:#000 }
-:root,[data-accent="0"] { --accent:light-dark(#075746,#8ce3c1) }
-[data-accent="1"] { --accent:light-dark(#0a4882,#91cfff) }
-[data-accent="2"] { --accent:light-dark(#563284,#d4baff) }
-[data-accent="3"] { --accent:light-dark(#892e21,#ffb09b) }
+:root { --accent:var(--art-accent,light-dark(#075746,#8ce3c1)) }
 * { box-sizing:border-box }
 html,body { margin:0; overflow:hidden; background:var(--base); color:var(--ink) }
 body {
@@ -64,14 +62,7 @@ button { background:transparent; border:1px solid transparent; border-radius:10p
 #compact-nav .menu { min-width:min(240px,100%) }
 #compact-nav a,.language-options a { display:block; border-radius:9px; padding:8px 12px }
 .tools :is(button:hover,summary:hover,[open]>summary,[aria-current=page]) { background:color-mix(in srgb,var(--accent) 13%,transparent) }
-#appearance .menu { width:min(400px,100%) }
-fieldset { display:flex; flex-wrap:wrap; min-width:0; border:0; padding:4px 0 12px; margin:0; gap:4px }
-legend { font-weight:700 }
-fieldset button { flex:1; padding:5px; min-width:42px }
-button[aria-pressed=true] { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); font-weight:700 }
-button[data-accent]::before { content:""; display:block; margin:auto; background:var(--accent); width:26px; height:26px; border-radius:50% }
-button canvas { width:100%; display:block; border-radius:6px }
-button:disabled { opacity:.4; cursor:default }
+.hh-choice button[aria-pressed=true] { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); font-weight:700 }
 main,.footer { overflow-wrap:anywhere }
 main { position:relative }
 h1,h2,h3,figure,dl,dd,p { margin:0 }

@@ -22,6 +22,13 @@ public final class IsolatedRunner extends AndroidJUnitRunner {
     private static final String TARGET = "dev.picbranch.audit";
     private int displayId;
     private ActivityResult pickerResult;
+    private volatile java.util.concurrent.CompletableFuture<Intent> pendingShare;
+
+    public java.util.concurrent.CompletableFuture<Intent> captureReaderShare(){
+        requireDisplay();
+        if(pendingShare!=null)throw new IllegalStateException("Capture already armed");
+        return pendingShare=new java.util.concurrent.CompletableFuture<>();
+    }
 
     @Override public void onCreate(Bundle arguments) {
         // Guard before AndroidJUnitRunner builds tests, including @Rule and @BeforeClass.
@@ -86,6 +93,15 @@ public final class IsolatedRunner extends AndroidJUnitRunner {
 
     @Override public ActivityResult execStartActivity(Context who, IBinder thread, IBinder token,
             Activity target, Intent intent, int requestCode, Bundle options) {
+        var capture=pendingShare;
+        if(capture!=null && target instanceof dev.picbranch.ui.GalleryActivity
+                && requestCode<0 && Intent.ACTION_CHOOSER.equals(intent.getAction())
+                && target.hasWindowFocus() && TARGET.equals(target.getPackageName())
+                && target.getWindowManager().getDefaultDisplay().getDisplayId()==requireDisplay()){
+            pendingShare=null;
+            capture.complete(intent);
+            return null;
+        }
         if (pickerResult != null && target instanceof SettingsActivity && requestCode >= 0
                 && target.getWindow().getDecorView().hasWindowFocus()
                 && target.getWindowManager().getDefaultDisplay().getDisplayId() == requireDisplay()

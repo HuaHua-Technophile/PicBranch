@@ -15,13 +15,15 @@ public final class App extends Application {
 
     @Override public void onCreate() {
         super.onCreate();
+        Diagnostics.install(this);
         AppLanguage.initialize(this);
+        ReaderShareProvider.cleanExpired(this);
         sources = new Sources(this);
         Prefs preferences=new Prefs(this);
         epochs=new PhotoEpochs(this);
         homeBackground = new HomeBackground(this);
         history = new ViewingHistory(this);
-        catalog = new Catalog(sources,new Index(this),preferences::scanThreads,epochs,new ReadingProgress(this),history);
+        catalog = new Catalog(sources,new Index(this),preferences::scanThreads,epochs,new ReadingProgress(this),history,preferences);
     }
 
     @Override public void onConfigurationChanged(Configuration configuration){

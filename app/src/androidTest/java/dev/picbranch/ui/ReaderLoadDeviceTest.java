@@ -10,12 +10,10 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.TextView;
-import android.widget.ListView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
-import androidx.viewpager2.widget.ViewPager2;
 import dev.picbranch.DeviceUi;
 import dev.picbranch.DisplayPrefsRule;
 import dev.picbranch.HistoryTestData;
@@ -79,9 +77,9 @@ public final class ReaderLoadDeviceTest {
                 });
                 GalleryDeviceTest.waitFor(screen,a->{
                     int maximum=Math.round(335*a.getResources().getDisplayMetrics().density);
-                    View retry=control(a,AppLanguage.text(R.string.pb_reader_retry_photo)),next=control(a,AppLanguage.text(R.string.pb_settings_next_image));
-                    if(readerContent(a).getHeight()>maximum || retry==null || next==null)return false;
-                    View navigation=(View)next.getParent().getParent();
+                    View retry=control(a,AppLanguage.text(R.string.pb_reader_retry_photo)),send=control(a,AppLanguage.text(R.string.pb_reader_send));
+                    if(readerContent(a).getHeight()>maximum || retry==null || send==null)return false;
+                    View navigation=(View)find(a.getWindow().getDecorView(),v->v instanceof ReaderPageControls).getParent();
                     android.graphics.Rect retryBounds=new android.graphics.Rect(),barBounds=new android.graphics.Rect();
                     return retry.getGlobalVisibleRect(retryBounds) && navigation.getGlobalVisibleRect(barBounds)
                             && retryBounds.bottom<=barBounds.top;
@@ -132,10 +130,10 @@ public final class ReaderLoadDeviceTest {
                 GalleryDeviceTest.waitFor(screen,a->loaded(a,"样片 1.png") && a.hasWindowFocus());
                 screen.onActivity(a->assertTrue(GalleryDeviceTest.readerImage(a).performClick()));
                 GalleryDeviceTest.waitFor(screen,a->{
-                    View next=control(a,AppLanguage.text(R.string.pb_settings_next_image));
-                    return next!=null && next.isEnabled();
+                    View send=control(a,AppLanguage.text(R.string.pb_reader_send));
+                    return send!=null && a.hasWindowFocus();
                 });
-                screen.onActivity(a->assertTrue(control(a,AppLanguage.text(R.string.pb_settings_next_image)).performClick()));
+                screen.onActivity(a->GalleryDeviceTest.pageKey(a,1));
                 GalleryDeviceTest.waitFor(screen,a->control(a,AppLanguage.text(R.string.pb_reader_photo_loading))!=null);
                 screen.onActivity(a->{
                     assertTrue(loaded(a,"样片 1.png"));
@@ -156,7 +154,7 @@ public final class ReaderLoadDeviceTest {
         }
     }
 
-    @Test public void deletionMenuCannotOperateOnAnImageSelectedAfterOpening()throws Exception{
+    @Test public void deletePressCannotOperateOnAnImageSelectedBeforeRelease()throws Exception{
         DeviceUi.foreground();
         byte[] data=UiImageFixture.png(0xff38617e,200,240);
         UiImageFixture.install(context,key,()->new ByteArrayInputStream(data));
@@ -165,25 +163,31 @@ public final class ReaderLoadDeviceTest {
             try(ActivityScenario<GalleryActivity> screen=ActivityScenario.launch(intent())){
                 GalleryDeviceTest.waitFor(screen,a->loaded(a,"样片 1.png") && GalleryDeviceTest.readerImage(a)!=null);
                 screen.onActivity(a->assertTrue(GalleryDeviceTest.readerImage(a).performClick()));
-                GalleryDeviceTest.waitFor(screen,a->control(a,AppLanguage.text(R.string.pb_reader_display_and_rotate))!=null);
-                screen.onActivity(a->assertTrue(control(a,AppLanguage.text(R.string.pb_reader_display_and_rotate)).performClick()));
-                GalleryDeviceTest.waitFor(screen,a->dialogText(AppLanguage.text(R.string.pb_reader_delete_photo))!=null);
+                GalleryDeviceTest.waitFor(screen,a->control(a,AppLanguage.text(R.string.pb_reader_delete))!=null);
+                long down=SystemClock.uptimeMillis();
                 screen.onActivity(a->{
-                    ViewPager2 pager=(ViewPager2)find(a.getWindow().getDecorView(),v->v instanceof ViewPager2);
-                    pager.setCurrentItem(1,false);
+                    deleteTouch(a,down,MotionEvent.ACTION_DOWN);
+                    GalleryDeviceTest.pager(a).setCurrentItem(1,false);
                 });
                 GalleryDeviceTest.waitFor(screen,a->loaded(a,"样片 2.png"));
-                screen.onActivity(a->{
-                    View row=dialogText(AppLanguage.text(R.string.pb_reader_delete_photo));
-                    ListView menu=(ListView)row.getParent();
-                    int i=menu.getPositionForView(row);
-                    assertTrue(menu.performItemClick(row,i,menu.getItemIdAtPosition(i)));
-                });
-                GalleryDeviceTest.waitFor(screen,a->dialogText(AppLanguage.text(R.string.pb_reader_delete_photo))==null);
+                screen.onActivity(a->deleteTouch(a,down,MotionEvent.ACTION_UP));
                 SystemClock.sleep(180);
-                screen.onActivity(a->assertNull("菜单绑定原本的图片身份",dialogText(AppLanguage.text(R.string.pb_reader_delete_title))));
+                screen.onActivity(a->{
+                    assertNull(dialogText(AppLanguage.text(R.string.pb_reader_delete_title)));
+                    assertTrue(control(a,AppLanguage.text(R.string.pb_reader_delete)).performClick());
+                });
+                GalleryDeviceTest.waitFor(screen,a->dialogText(AppLanguage.text(R.string.pb_reader_delete_title))!=null);
+                screen.onActivity(a->assertTrue(dialogText(AppLanguage.text(R.string.pb_action_cancel)).performClick()));
+                GalleryDeviceTest.waitFor(screen,a->dialogText(AppLanguage.text(R.string.pb_reader_delete_title))==null);
             }finally{clear(index,2);}
         }
+    }
+
+    private static void deleteTouch(GalleryActivity activity,long down,int action){
+        View button=control(activity,AppLanguage.text(R.string.pb_reader_delete));
+        MotionEvent event=MotionEvent.obtain(down,SystemClock.uptimeMillis(),action,
+                button.getWidth()/2f,button.getHeight()/2f,0);
+        try{assertTrue(button.dispatchTouchEvent(event));}finally{event.recycle();}
     }
 
     private Intent intent(){

@@ -104,6 +104,7 @@ public final class Catalog {
     private long revision;
     private final IntSupplier scanThreads;
     private final PhotoEpochs epochs;
+    private final Prefs preferences;
     private final ReadingProgress reading;
     private final ViewingHistory history;
     private String currentKey;
@@ -115,7 +116,8 @@ public final class Catalog {
         for(Runnable listener:libraryListeners) listener.run();
     };
 
-    Catalog(Sources sources,Index index,IntSupplier threads,PhotoEpochs epochs,ReadingProgress reading,ViewingHistory history) {
+    Catalog(Sources sources,Index index,IntSupplier threads,PhotoEpochs epochs,ReadingProgress reading,ViewingHistory history,Prefs preferences) {
+        this.preferences=preferences;
         this.sources=sources;this.index=index;this.scanThreads=threads;this.epochs=epochs;this.reading=reading;this.history=history;
         readers=new SourceReaderPool(sources::connect,source->closer.execute(()->closeQuietly(source)));
         sources.onImportChanged(this::invalidateImport);
@@ -187,7 +189,17 @@ public final class Catalog {
     }
 
     private void scan(Run run) {
-        if(homeFeed(run.key)){scanHome(run);return;}
+        Diagnostics.log(homeFeed(run.key) ? Diagnostics.Event.HOME_SCAN :
+                MediaAlbumSource.isMedia(run.key) ? Diagnostics.Event.MEDIA_SCAN : Diagnostics.Event.SCAN);
+        try {
+            if(homeFeed(run.key))scanHome(run);
+            else scanSource(run);
+        } finally {
+            if(run.cancelled)Diagnostics.log(Diagnostics.Event.SCAN_CANCELLED);
+        }
+    }
+
+    private void scanSource(Run run) {
         int status = R.string.pb_scan_complete;
         int count = 0;
         boolean media=MediaAlbumSource.isMedia(run.key);
@@ -218,10 +230,16 @@ public final class Catalog {
             },threads);
             complete=true;
         } catch (IOException | RuntimeException e) {
+            if(!run.cancelled)Diagnostics.log(Diagnostics.Event.SCAN_FAILED,e);
             status = R.string.pb_scan_incomplete;
         } finally {
             try { if(!media)count = index.count(run.key); }
-            catch (RuntimeException ignored) { status = R.string.pb_scan_index_error;complete=false; }
+            catch (RuntimeException failure) {
+                Diagnostics.log(Diagnostics.Event.INDEX_FAILED,failure);
+                status = R.string.pb_scan_index_error;
+                complete=false;
+            }
+            if(complete && !run.cancelled)Diagnostics.log(Diagnostics.Event.SCAN_OK);
             if(!finishEnumeration(run,count,status,complete,source,token,threads))closeRunSource(run);
         }
     }
@@ -249,8 +267,11 @@ public final class Catalog {
             run.check();
             count=index.homePhotoCount(sources.homeImports(),null,null);
             complete=allRead;
-        }catch(IOException | RuntimeException unavailable){/* Keep committed, authorized pages usable. */}
+        }catch(IOException | RuntimeException unavailable){
+            if(!run.cancelled)Diagnostics.log(Diagnostics.Event.SCAN_FAILED,unavailable);
+        }
         finally{
+            if(complete && !run.cancelled)Diagnostics.log(Diagnostics.Event.SCAN_OK);
             finishHomeScan(run,count,complete,deferred);
         }
     }
@@ -272,6 +293,7 @@ public final class Catalog {
             publish(run,cachedCount,R.string.pb_scan_running,true,false);
             return true;
         }catch(IOException | RuntimeException unavailable){
+            if(!run.cancelled)Diagnostics.log(Diagnostics.Event.SCAN_FAILED,unavailable);
             return false;
         }finally{
             closeRunSource(run);
@@ -320,7 +342,10 @@ public final class Catalog {
                     index.enrichCaptureTimes(key,entry.getValue(),source,run::check,()->{
                         if(timeForUpdate(run,false))publish(run,count,R.string.pb_scan_reading_capture,false,complete,true);
                     },scanThreads.getAsInt());
-                }catch(IOException | RuntimeException unavailable){if(complete)status=R.string.pb_scan_capture_partial;}
+                }catch(IOException | RuntimeException unavailable){
+                    if(!run.cancelled)Diagnostics.log(Diagnostics.Event.METADATA_FAILED,unavailable);
+                    if(complete)status=R.string.pb_scan_capture_partial;
+                }
                 finally{
                     closeRunSource(run);
                     run.importKey=null;
@@ -378,7 +403,10 @@ public final class Catalog {
                 if(timeForUpdate(run,false))publish(run,count,R.string.pb_scan_reading_capture,false,true,true);
             },threads);
         }catch(IOException | RuntimeException failure){
-            if(!run.cancelled)status=R.string.pb_scan_capture_partial;
+            if(!run.cancelled){
+                Diagnostics.log(Diagnostics.Event.METADATA_FAILED,failure);
+                status=R.string.pb_scan_capture_partial;
+            }
         }finally{
             closeRunSource(run);
             synchronized(this){
@@ -623,7 +651,10 @@ public final class Catalog {
     String renameIndexed(String key,Entry item,String name) throws IOException {
         validateIndexed(key,item);
         String renamed=sources.renameIndexed(key,item.id,name,item.directory);
-        if(!item.directory)epochs.removed(key,item.id);
+        if(!item.directory){
+            preferences.moveMark(key,item.id,renamed);
+            epochs.removed(key,item.id);
+        }
         refresh(key);
         return renamed;
     }
@@ -787,6 +818,7 @@ public final class Catalog {
     }
 
     private void updateMovedIdentity(String key,String oldId,String newId,String target){
+        preferences.moveMark(key,oldId,newId);
         epochs.removed(key,oldId);
         reading.relocate(key,oldId,newId,target);
         history.relocate(key,oldId,newId);
@@ -941,12 +973,14 @@ public final class Catalog {
         for(var source:removed.entrySet())try{
             String affected=source.getKey();
             if(!directory){
+                preferences.mark(affected,id,false);
                 epochs.removed(affected,id);
                 reading.forgetIfCurrent(affected,id);
                 history.remove(affected,id);
                 continue;
             }
             Index.RemovedDirectory entries=source.getValue();
+            preferences.clearMarks(affected,entries.photos());
             epochs.removed(affected,entries.photos());
             Set<String> photos=new HashSet<>(entries.photos());
             reading.forgetIfRemoved(affected,photos,entries.folders());
@@ -1020,6 +1054,7 @@ public final class Catalog {
     void reconcileMediaDeletion(String key,List<String> ids) throws IOException {
         if(ids.isEmpty())return;
         Set<String> removed=new HashSet<>(ids);
+        preferences.clearMarks(key,ids);
         epochs.removed(key,ids);
         reading.forgetIfRemoved(key,removed,Set.of());
         history.remove(key,removed);

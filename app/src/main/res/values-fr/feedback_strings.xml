@@ -9,4 +9,7 @@
     <string name="pb_fb_duplicate">Ce message a déjà été reçu.</string>
     <string name="pb_fb_limit">Trop de messages. Réessayez plus tard.</string>
     <string name="pb_fb_error">Échec de l’envoi. Vérifiez votre connexion et le texte puis réessayez.</string>
+    <string name="pb_fb_attach">Joindre le journal de diagnostic des dernières 24 h</string>
+    <string name="pb_fb_space">Raccourcissez le message ou décochez le journal.</string>
+    <string name="pb_fb_empty">Journal vide. Reproduisez le problème et réessayez.</string>
 </resources>

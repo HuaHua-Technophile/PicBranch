@@ -1,5 +1,7 @@
 package dev.picbranch.ui;
 
+import dev.picbranch.Diagnostics;
+
 import android.content.Context;
 import android.widget.ImageView;
 
@@ -125,6 +127,7 @@ final class PhotoRequests {
                 }
                 callback.onDataReady(stream);
             } catch (IOException | RuntimeException e) {
+                if(!canceled)Diagnostics.log(Diagnostics.Event.IMAGE_READ_FAILED,e);
                 callback.onLoadFailed(new IOException("Unable to read image source"));
             }
         }
@@ -194,11 +197,11 @@ final class PhotoRequests {
     }
     static RequestBuilder<android.graphics.drawable.Drawable> thumbnail(RequestManager manager, Photo photo,
             boolean crop,int width,int height) {
-        return thumbnail(manager,photo,crop?ThumbnailForm.CROP:ThumbnailForm.FIT,width,height);
+        return thumbnail(manager,photo,crop?ThumbnailForm.CROP:ThumbnailForm.FIT,width,height,true);
     }
 
     static RequestBuilder<android.graphics.drawable.Drawable> listThumbnail(RequestManager manager,Photo photo){
-        return thumbnail(manager,photo,ThumbnailForm.ROW,THUMB_SIZE,THUMB_SIZE);
+        return thumbnail(manager,photo,ThumbnailForm.ROW,THUMB_SIZE,THUMB_SIZE,true);
     }
 
     private enum ThumbnailForm {
@@ -218,10 +221,11 @@ final class PhotoRequests {
     }
 
     private static RequestBuilder<android.graphics.drawable.Drawable> thumbnail(RequestManager manager,Photo photo,
-            ThumbnailForm form,int width,int height){
+            ThumbnailForm form,int width,int height,boolean reportFailure){
         RequestBuilder<android.graphics.drawable.Drawable> fresh = manager.load(photo).override(width,height)
             .diskCacheStrategy(ENCODABLE_RESOURCE).dontAnimate();
         fresh=form.configure(fresh);
+        if(reportFailure)fresh=fresh.addListener(PREVIEW_ERRORS);
         boolean raw=rendering!=null && !rendering.exif();
         if(raw)fresh=fresh.set(NativePictureDecoder.MODE,NativePictureDecoder.NATIVE|NativePictureDecoder.THUMB);
         if (photo.modified > 0) return fresh;
@@ -231,6 +235,20 @@ final class PhotoRequests {
         return fresh.thumbnail(old)
             .addListener(recordSuccess(identity,photo.generation));
     }
+
+    // A cache-only probe in full() is allowed to miss, so only attach to actual thumbnail loads.
+    private static final RequestListener<android.graphics.drawable.Drawable> PREVIEW_ERRORS =
+            new RequestListener<android.graphics.drawable.Drawable>() {
+                @Override public boolean onLoadFailed(GlideException err, Object model,
+                        Target<android.graphics.drawable.Drawable> target, boolean first) {
+                    Diagnostics.log(Diagnostics.Event.PREVIEW_FAILED);
+                    return false;
+                }
+                @Override public boolean onResourceReady(android.graphics.drawable.Drawable d, Object model,
+                        Target<android.graphics.drawable.Drawable> target, DataSource src, boolean first) {
+                    return false;
+                }
+            };
 
     private static RequestBuilder<android.graphics.drawable.Drawable> cached(RequestManager manager, Photo photo,
             String identity,int w,int h,ThumbnailForm form){
@@ -257,7 +275,7 @@ final class PhotoRequests {
         dev.picbranch.render.RenderOptions config=new dev.picbranch.render.RenderOptions(target.getContext());
         RequestBuilder<android.graphics.drawable.Drawable> fresh=fullRequest(manager,photo,size,config).listener(listener);
         boolean nativeMode=nativeMode(config);
-        RequestBuilder<android.graphics.drawable.Drawable> warm = thumbnail(manager, photo).onlyRetrieveFromCache(true);
+        RequestBuilder<android.graphics.drawable.Drawable> warm = thumbnail(manager,photo,ThumbnailForm.CROP,THUMB_SIZE,THUMB_SIZE,false).onlyRetrieveFromCache(true);
         if (photo.modified <= 0) {
             String identity = PreviewVersions.identity(photo,size[0],size[1],false)+(nativeMode?config.decodeKey():"");
             RequestBuilder<android.graphics.drawable.Drawable> historic=cached(manager,photo,identity,size[0],size[1],ThumbnailForm.FIT);

@@ -6,18 +6,14 @@ import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
-import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
-import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.viewpager2.widget.ViewPager2;
-import dev.picbranch.AppLanguage;
 import dev.picbranch.DeviceUi;
 import dev.picbranch.DisplayPrefsRule;
-import dev.picbranch.R;
 import dev.picbranch.ReadingProgress;
 import dev.picbranch.core.Cancel;
 import dev.picbranch.core.Entry;
@@ -46,10 +42,10 @@ public final class ImmersiveTapDeviceTest {
             Turn immersive=measureTurn(reader,true,fast);
             ready(reader);
             reader.onActivity(a->assertTrue(GalleryDeviceTest.readerImage(a).performClick()));
-            Turn button=measureTurn(reader,false,true);
+            Turn pageKey=measureTurn(reader,false,true);
             android.util.Log.i("ImmersiveTapTiming","immersionUpToTurnMs="+immersive.pageMs()
-                    +" immersionUpToPixelsMs="+immersive.pixelsMs()+" buttonToTurnMs="+button.pageMs()
-                    +" buttonToPixelsMs="+button.pixelsMs()+" doubleTapTimeoutMs="+ViewConfiguration.getDoubleTapTimeout());
+                    +" immersionUpToPixelsMs="+immersive.pixelsMs()+" pageKeyToTurnMs="+pageKey.pageMs()
+                    +" pageKeyToPixelsMs="+pageKey.pixelsMs()+" doubleTapTimeoutMs="+ViewConfiguration.getDoubleTapTimeout());
         }
     }
 
@@ -145,11 +141,9 @@ public final class ImmersiveTapDeviceTest {
         try{
             reader.onActivity(a->{
                 ViewPager2 pager=GalleryDeviceTest.pager(a);
-                View next=immersive?null:button(a.getWindow().getDecorView(),AppLanguage.text(R.string.pb_settings_next_image));
-                if(!immersive)assertNotNull(next);
                 start[0]=SystemClock.elapsedRealtimeNanos();
                 if(immersive)motion(image[0],down,MotionEvent.ACTION_UP,.85f);
-                else assertTrue(next.performClick());
+                else GalleryDeviceTest.pageKey(a,1);
                 if(fast)assertNotEquals("The same event starts the turn",before[0],pager.getCurrentItem());
                 else assertEquals("The baseline still waits after UP",before[0],pager.getCurrentItem());
             });
@@ -164,15 +158,6 @@ public final class ImmersiveTapDeviceTest {
         });}
     }
 
-    private static View button(View root,String text){
-        if(root.isShown() && (text.equals(root.getContentDescription())
-                || root instanceof TextView label && text.contentEquals(label.getText())))return root;
-        if(root instanceof ViewGroup group)for(int i=0;i<group.getChildCount();i++){
-            View candidate=button(group.getChildAt(i),text);
-            if(candidate!=null)return candidate;
-        }
-        return null;
-    }
 
     private static final class Fixture implements AutoCloseable {
         final Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();

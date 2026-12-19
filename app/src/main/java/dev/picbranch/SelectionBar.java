@@ -7,6 +7,7 @@ import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.util.TypedValue;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -23,7 +24,9 @@ final class SelectionBar extends LinearLayout {
     private final ChromeIconButton close;
     private final StatusText count;
     private final int labelSize;
-    private final LinearLayout actionRow;
+    private final ActionGrid actionRow;
+    private String number;
+    private String countLabel;
     private final ToolbarContentMotion contents;
     private List<Action> actions = List.of();
 
@@ -49,7 +52,7 @@ final class SelectionBar extends LinearLayout {
         addView(count, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
 
         labelSize = Math.round(count.getTextSize());
-        actionRow = new LinearLayout(host);
+        actionRow = new ActionGrid(host);
         actionRow.setVisibility(GONE);
         addView(actionRow, new LayoutParams(LayoutParams.WRAP_CONTENT, target));
     }
@@ -57,12 +60,20 @@ final class SelectionBar extends LinearLayout {
     void showCount(int size) {
         if (count.getAutoSizeTextType() == TextView.AUTO_SIZE_TEXT_TYPE_NONE) {
             count.setMaxLines(1);
-            count.setAutoSizeTextTypeUniformWithConfiguration(1, labelSize, 1, TypedValue.COMPLEX_UNIT_PX);
+            count.setAutoSizeTextTypeUniformWithConfiguration(Math.min(dp(7),labelSize), labelSize, 1, TypedValue.COMPLEX_UNIT_PX);
         }
-        updateText(AppLanguage.text(R.string.pb_selection_count, size));
+        number = Integer.toString(size);
+        String label = AppLanguage.text(R.string.pb_selection_count, size);
+        if (!label.equals(countLabel)) {
+            countLabel = label;
+            count.setContentDescription(label);
+            updateText(label);
+        }
     }
 
     void showStatus(String text) {
+        countLabel = null;
+        count.setContentDescription(null);
         if (count.getAutoSizeTextType() != TextView.AUTO_SIZE_TEXT_TYPE_NONE) {
             count.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE);
             count.setTextSize(TypedValue.COMPLEX_UNIT_PX, labelSize);
@@ -93,6 +104,14 @@ final class SelectionBar extends LinearLayout {
             contents.capture(1);
             count.motion.finish();
         }
+        // A second finger may have changed the selection before release.
+        for (int i = 0; i < kept; i++) {
+            View button = actionRow.getChildAt(i);
+            if (button.isPressed() && actions.get(i).invoke() != next.get(i).invoke()) {
+                button.cancelPendingInputEvents();
+                button.setPressed(false);
+            }
+        }
         actions = List.copyOf(next);
         if (unchanged) return;
         for (int i = previousSize - 1; i >= kept; i--) {
@@ -121,26 +140,70 @@ final class SelectionBar extends LinearLayout {
                     && count.getLineHeight() * 2 > MeasureSpec.getSize(heightSpec) ? 1 : 2;
             if (count.getMaxLines() != lines) count.setMaxLines(lines);
         }
-        int slot = target;
+        int available = MeasureSpec.getMode(widthSpec) == MeasureSpec.UNSPECIFIED
+                ? target * (actions.size() + 3)
+                : Math.max(0, MeasureSpec.getSize(widthSpec) - getPaddingStart() - getPaddingEnd());
+        int exit = Math.min(target, available / 5);
+        close.getLayoutParams().width = exit;
+        close.fitSlot(exit);
         int gap = dp(8);
-        if (MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED) {
-            int available = Math.max(0, MeasureSpec.getSize(widthSpec) - getPaddingStart() - getPaddingEnd());
-            // Keep slots stable as the selection grows. The label can shrink independently.
-            int buttons = actions.size() + 1;
-            int reserved = Math.min(available / 3, Math.round(labelSize * 5f) + gap);
-            slot = Math.min(target, (available - reserved) / buttons);
-            if (slot < target) gap = 0;
-        }
+        int reserved = Math.min(available / 3, labelSize * 5 + gap);
+        int n = actions.size();
+        // Keep room for six digits while using the rest for touch targets.
+        int compact = Math.min(reserved, dp(48));
+        if (available - exit - reserved < n * target)
+            reserved = Math.max(compact, Math.min(reserved, available - exit - n * target));
+        int room = available - exit - reserved;
+        // Use a single strip when possible. On very narrow windows wrap within the
+        // same toolbar instead of shrinking an action below the size of its glyph.
+        int rowsAllowed = MeasureSpec.getMode(heightSpec) == MeasureSpec.UNSPECIFIED
+                ? n : Math.max(1, MeasureSpec.getSize(heightSpec) / target);
+        int capacity = Math.max(1, room / dp(32));
+        int rows = Math.max(1, Math.min(rowsAllowed, (n + capacity - 1) / capacity));
+        int columns = Math.max(1, (n + rows - 1) / rows);
+        int slot = Math.min(target, room / columns);
+        if (slot < target || reserved <= dp(48)) gap = 0;
         if (count.getPaddingEnd() != gap) count.setPaddingRelative(0, 0, gap, 0);
-        close.getLayoutParams().width = slot;
-        close.fitSlot(slot);
-        actionRow.getLayoutParams().width = actions.size() * slot;
-        for (int i = 0; i < actions.size(); i++) {
-            ChromeIconButton button = (ChromeIconButton) actionRow.getChildAt(i);
-            button.getLayoutParams().width = slot;
-            button.fitSlot(slot);
+        actionRow.columns = columns;
+        actionRow.getLayoutParams().width = n == 0 ? 0 : columns * slot;
+        actionRow.getLayoutParams().height = rows * target;
+        if (countLabel != null) {
+            int space = available - exit - actionRow.getLayoutParams().width - gap;
+            float labelWidth = count.getPaint().measureText(countLabel) / count.getTextSize();
+            String visible = labelWidth * dp(11) > space ? number : countLabel;
+            if (!visible.contentEquals(count.getText())) count.setText(visible);
         }
         super.onMeasure(widthSpec, heightSpec);
+    }
+
+    private static final class ActionGrid extends ViewGroup {
+        int columns = 1;
+        ActionGrid(BranchActivity host) { super(host); }
+
+        @Override protected void onMeasure(int widthSpec, int heightSpec) {
+            int width = MeasureSpec.getSize(widthSpec);
+            int height = MeasureSpec.getSize(heightSpec);
+            int slot = width / columns;
+            int cell = height / Math.max(1, (getChildCount() + columns - 1) / columns);
+            for (int i = 0; i < getChildCount(); i++) {
+                ChromeIconButton button = (ChromeIconButton) getChildAt(i);
+                button.fitSlot(slot);
+                button.measure(MeasureSpec.makeMeasureSpec(slot, MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(cell, MeasureSpec.EXACTLY));
+            }
+            setMeasuredDimension(width, height);
+        }
+
+        @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+            for (int i = 0; i < getChildCount(); i++) {
+                View button = getChildAt(i);
+                int width = button.getMeasuredWidth(), height = button.getMeasuredHeight();
+                int column = i % columns;
+                if (getLayoutDirection() == LAYOUT_DIRECTION_RTL) column = columns - 1 - column;
+                int x = column * width, y = i / columns * height;
+                button.layout(x, y, x + width, y + height);
+            }
+        }
     }
 
     private void contentBounds(Rect rect) {
