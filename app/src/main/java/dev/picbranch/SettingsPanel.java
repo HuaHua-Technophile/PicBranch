@@ -1053,7 +1053,17 @@ final class SettingsPanel extends ScrollView {
         String[] names=Arrays.stream(values).map(label).toArray(String[]::new);
         String heading=text(title);
         LinearLayout card=inlineCard(INLINE_CARD_VERTICAL_INSET_DP);
-        RadioGroup options=InlineChoice.addHorizontal(card,heading,names,codes.indexOf(current.get().name()),previews,null);
+        // Keep the setting name anchored when long translations scroll to the selected option.
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        TextView labelView=DisplayChoiceRow.heading(card,heading);
+        labelView.setSingleLine(true);
+        labelView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        labelView.setPaddingRelative(0,0,space(8),0);
+        labelView.setMaxWidth(Math.round(getResources().getDisplayMetrics().widthPixels*.42f));
+        LinearLayout choices=column(host);
+        card.addView(choices,new LinearLayout.LayoutParams(0,-2,1));
+        RadioGroup options=InlineChoice.addHorizontal(choices,null,names,codes.indexOf(current.get().name()),previews,null);
         bindInlineChoices(options,heading,codes,names,()->current.get().name(),code->{
             E before=current.get();
             E next=Enum.valueOf(before.getDeclaringClass(),code);

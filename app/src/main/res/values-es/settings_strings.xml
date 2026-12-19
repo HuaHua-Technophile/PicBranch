@@ -146,7 +146,6 @@
     <string name="pb_settings_cover_fit">Ajuste de portada</string>
     <string name="pb_settings_cover_fit_inside">Ajustar sin recortar</string>
     <string name="pb_settings_cover_fit_inside_long">Mostrar toda la imagen sin recortar</string>
-    <string name="pb_settings_current_font_size">%1$s (actual: %2$d sp)</string>
     <string name="pb_settings_custom">personalizado</string>
     <string name="pb_settings_custom_album_source">Fuente (solo álbumes personalizados)</string>
     <string name="pb_settings_custom_background">Fondo personalizado</string>

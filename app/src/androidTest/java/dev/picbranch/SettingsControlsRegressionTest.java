@@ -112,6 +112,53 @@ public final class SettingsControlsRegressionTest {
                 && AppLanguage.text(R.string.pb_settings_app_font_size).contentEquals(view.getContentDescription()));
     }
 
+    @Test public void displaySlidersSnapToPresetsAndKeepLegacySizesUntilCommit()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            screen.onActivity(host->{
+                for(DisplayTextSize type:DisplayTextSize.values()){
+                    int[] sizes=type==DisplayTextSize.NAME?new int[]{12,14,15,18,22}:new int[]{10,11,12,15,18};
+                    int[] saved={13};
+                    var body=new android.widget.LinearLayout(host);
+                    body.setOrientation(android.widget.LinearLayout.VERTICAL);
+                    type.addTo(body,13,value->saved[0]=value);
+                    var root=(ViewGroup)host.findViewById(android.R.id.content);
+                    root.addView(body);
+                    try{
+                        int width=View.MeasureSpec.makeMeasureSpec(root.getWidth(),View.MeasureSpec.EXACTLY);
+                        body.measure(width,0);
+                        body.layout(0,0,root.getWidth(),body.getMeasuredHeight());
+                        SeekBar bar=(SeekBar)find(body,v->v instanceof SeekBar);
+                        assertEquals("13 sp",String.valueOf(androidx.core.view.ViewCompat.getStateDescription(bar)));
+                        float left=bar.getPaddingLeft(),right=bar.getWidth()-bar.getPaddingRight();
+                        long down=android.os.SystemClock.uptimeMillis();
+                        sendTouch(bar,down,MotionEvent.ACTION_DOWN,right);
+                        for(int step=0;step<5;step++){
+                            sendTouch(bar,down,MotionEvent.ACTION_MOVE,left+step*(right-left)/4);
+                            assertEquals(step+1,bar.getProgress());
+                            assertEquals(sizes[step]+" sp",String.valueOf(androidx.core.view.ViewCompat.getStateDescription(bar)));
+                            assertEquals(13,saved[0]);
+                        }
+                        sendTouch(bar,down,MotionEvent.ACTION_CANCEL,right);
+                        assertEquals("13 sp",String.valueOf(androidx.core.view.ViewCompat.getStateDescription(bar)));
+                        assertEquals(13,saved[0]);
+                        float nearest=left+(bar.getProgress()-1)*(right-left)/4;
+                        down=android.os.SystemClock.uptimeMillis();
+                        if(type==DisplayTextSize.NAME){
+                            HomeDisplayOptionsTest.setStep(bar,bar.getProgress());
+                        }else{
+                            sendTouch(bar,down,MotionEvent.ACTION_DOWN,nearest);
+                            sendTouch(bar,down,MotionEvent.ACTION_UP,nearest);
+                        }
+                        assertEquals(12,saved[0]);
+                        assertTrue(bar.onKeyDown(KeyEvent.KEYCODE_PLUS,new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_PLUS)));
+                        assertEquals(type==DisplayTextSize.NAME?14:15,saved[0]);
+                    }finally{root.removeView(body);}
+                }
+            });
+        }
+    }
+
     @Test public void searchSwitchPersistsChangesFromTheNativeCheckedListener()throws Exception{
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){

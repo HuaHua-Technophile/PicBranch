@@ -95,7 +95,10 @@ public class SettingsDeviceTest {
         assertNotNull(description,option);
         assertEquals(choice,option.getText().toString());
         View heading=text(root,AppLanguage.text(title));
-        assertSame(heading.getParent(),option.getParent().getParent());
+        View viewport=find((View)heading.getParent(),v->v instanceof android.widget.HorizontalScrollView);
+        assertNotNull(viewport);
+        assertSame(option,find(viewport,v->v==option));
+        assertNull(find(viewport,v->v==heading));
         assertEquals(LinearLayout.HORIZONTAL,((LinearLayout)heading.getParent()).getOrientation());
         assertTrue("The measured choice provides a 48 dp target",
                 option.getMeasuredHeight()>=Math.round(48*option.getResources().getDisplayMetrics().density));

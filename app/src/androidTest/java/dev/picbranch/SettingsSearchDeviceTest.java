@@ -66,8 +66,9 @@ public final class SettingsSearchDeviceTest {
                 DisplayFonts.Size savedGrid=prefs.homeFonts().thumbnails();
                 TextView nameHeading=label(dialog,"名称字号");
                 ViewGroup group=(ViewGroup)nameHeading.getParent();
-                View sizes=group.getChildAt(group.indexOfChild(nameHeading)+1);
-                radio(sizes,"18 sp").performClick();
+                android.widget.SeekBar sizes=(android.widget.SeekBar)find(group,v->v instanceof android.widget.SeekBar);
+                assertNotNull(sizes);
+                HomeDisplayOptionsTest.setStep(sizes,4);
                 assertEquals(18,prefs.homeFonts().list().title());
                 assertEquals(savedGrid,prefs.homeFonts().thumbnails());
                 assertEquals("albums",prefs.home());

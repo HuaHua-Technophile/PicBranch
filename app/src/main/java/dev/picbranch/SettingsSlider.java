@@ -4,7 +4,9 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
 import android.view.Gravity;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.MotionEvent;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
@@ -26,8 +28,14 @@ public final class SettingsSlider {
         return row(host, title, min, max, value, SettingsSlider::threadLabel, false, onCommit);
     }
 
-    static LinearLayout row(Activity host, String title, int min, int max, int value,
+    static LinearLayout row(Context host, String title, int min, int max, int value,
                             IntFunction<String> describe, boolean showValue, IntConsumer onCommit) {
+        return row(host, title, min, max, value, describe, showValue, describe, null, onCommit);
+    }
+
+    static LinearLayout row(Context host, String title, int min, int max, int value,
+                            IntFunction<String> describe, boolean showValue, IntFunction<String> hint,
+                            String legacyValue, IntConsumer onCommit) {
         int low = Math.min(min, max);
         int high = Math.max(min, max);
         if (high == low) high = low + 1;
@@ -65,8 +73,10 @@ public final class SettingsSlider {
         slider.setProgressTintList(ColorStateList.valueOf(accent));
         slider.setTickMark(host.getDrawable(R.drawable.pb_seek_tick));
         slider.setTickMarkTintList(ColorStateList.valueOf(Appearance.color(host, R.color.pb_secondary)));
-        TextView readout = showValue ? label(host, describe.apply(current)) : null;
-        ViewCompat.setStateDescription(slider, describe.apply(current));
+        String initial = legacyValue == null ? describe.apply(current) : legacyValue;
+        TextView readout = showValue ? label(host, initial) : null;
+        ViewCompat.setStateDescription(slider, initial);
+        slider.legacy = legacyValue;
         LinearLayout.LayoutParams position = new LinearLayout.LayoutParams(0, dp(host, 48), 1f);
         position.setMarginStart(UiSpacing.pxFor(host, 12));
         row.addView(slider, position);
@@ -75,31 +85,48 @@ public final class SettingsSlider {
             readout.setTextSize(12);
             readout.setImportantForAccessibility(TextView.IMPORTANT_FOR_ACCESSIBILITY_NO);
             readout.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-            int width = 0;
+            int width = (int)Math.ceil(readout.getPaint().measureText(initial));
             for (int i = low; i <= high; i++)
                 width = Math.max(width, (int)Math.ceil(readout.getPaint().measureText(describe.apply(i))));
             row.readoutWidth = width + dp(host, 2);
             row.addView(readout);
         }
 
-        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+        slider.selection = new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                update(progress);
+                if (fromUser) slider.tip.show(hint.apply(progress), slider.trackingTouch);
+                if (fromUser && !slider.trackingTouch) slider.commitProgress();
+            }
+
+            private void update(int progress) {
                 String description = describe.apply(progress);
                 if (readout != null) readout.setText(description);
                 ViewCompat.setStateDescription(slider, description);
-                if (fromUser && !slider.trackingTouch) slider.commitProgress();
             }
 
             @Override public void onStartTrackingTouch(SeekBar bar) {
                 slider.trackingTouch = true;
+                update(bar.getProgress());
+                slider.tip.show(hint.apply(bar.getProgress()), true);
             }
 
             @Override public void onStopTrackingTouch(SeekBar bar) {
                 slider.trackingTouch = false;
-                if (slider.cancelledTouch) slider.setProgress(slider.committed);
-                else slider.commitProgress();
+                if (slider.cancelledTouch) {
+                    slider.tip.hide();
+                    slider.setProgress(slider.committed);
+                    if (slider.legacy != null) {
+                        if (readout != null) readout.setText(slider.legacy);
+                        ViewCompat.setStateDescription(slider, slider.legacy);
+                    }
+                } else {
+                    slider.tip.show(hint.apply(bar.getProgress()), false);
+                    slider.commitProgress();
+                }
             }
-        });
+        };
+        slider.setOnSeekBarChangeListener(slider.selection);
         return row;
     }
 
@@ -140,6 +167,9 @@ public final class SettingsSlider {
     /** Tracks touch separately from discrete keyboard and accessibility adjustments. */
     private static final class TickedSeekBar extends SeekBar {
         private final IntConsumer commit;
+        private final SliderTip tip = new SliderTip(this);
+        private OnSeekBarChangeListener selection;
+        private String legacy;
         private int committed;
         private boolean trackingTouch, cancelledTouch;
 
@@ -151,9 +181,27 @@ public final class SettingsSlider {
 
         void commitProgress() {
             int value = getProgress();
-            if (value == committed) return;
+            if (value == committed && legacy == null) return;
+            legacy = null;
             committed = value;
             commit.accept(value);
+        }
+
+        // A legacy value may share the nearest tick without equalling the preset.
+        // SeekBar normally suppresses the callback for a request at its current position.
+        @Override public boolean performAccessibilityAction(int action, Bundle args) {
+            if (legacy != null && isEnabled() && args != null && !trackingTouch
+                    && action == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId()
+                    && args.getFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, Float.NaN) == getProgress()) {
+                selection.onProgressChanged(this, getProgress(), true);
+                return true;
+            }
+            return super.performAccessibilityAction(action, args);
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            tip.hide();
+            super.onDetachedFromWindow();
         }
 
         @Override public boolean onTouchEvent(MotionEvent event) {

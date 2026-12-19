@@ -146,7 +146,6 @@
     <string name="pb_settings_cover_fit">封面显示方式</string>
     <string name="pb_settings_cover_fit_inside">等比完整显示</string>
     <string name="pb_settings_cover_fit_inside_long">等比完整显示，不裁剪</string>
-    <string name="pb_settings_current_font_size">%1$s（当前 %2$d sp）</string>
     <string name="pb_settings_custom">自定义</string>
     <string name="pb_settings_custom_album_source">来源（仅自定义）</string>
     <string name="pb_settings_custom_background">自定义背景</string>

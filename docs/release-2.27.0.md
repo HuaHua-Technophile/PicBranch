@@ -6,8 +6,12 @@
 
 「扫描并发线程数」和「软件字号」都用圆形滑块标出当前档位。点按刻度可以切换，拖动时松手保存，取消拖动会回到原来的位置。
 
+首页和二级资源管理器的「名称字号」「详情字号」都改为五档滑轨。拖动时，每到一档，滑块上方的浮窗就显示基准字号对应的像素值。右侧保留 sp 读数，顶部示意会根据列数和列表密度调整显示。缩略图和详细信息各自保留原来的字号。
+
 ## English
 
 App font size and interface spacing each fit on one row. The font slider has five stops. The middle one follows the system font size. The pt and px readout shows the size of a 15sp settings label at the selected scale. Existing small, medium and large preferences keep their original scales. On narrow screens, swipe horizontally to see more spacing options.
 
 Both the scan thread and font size sliders show the selected stop with a round thumb. Tap a tick to switch or release after dragging to save. Cancelling a drag restores the previous position.
+
+The home and explorer display dialogs now have five-stop sliders for name and detail text. As you drag, a bubble shows the selected base size in pixels at each stop. The row still shows sp, and the preview accounts for column count and list density. Thumbnail and detail views keep their separate font sizes.
