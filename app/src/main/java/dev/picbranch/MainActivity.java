@@ -128,7 +128,7 @@ public final class MainActivity extends BranchActivity {
         frame.actions.addView(topSearch,new LinearLayout.LayoutParams(0,dp(48),1));
         topSearch.setVisibility(View.GONE);
         selectionBar=new SelectionBar(this,this::endSelection);
-        frame.actions.addView(selectionBar,new LinearLayout.LayoutParams(0,dp(48),1));
+        frame.actions.addView(selectionBar,new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1));
         selectionBar.setVisibility(View.GONE);
         multiSelect=new ChromeIconButton(this,R.drawable.ic_multiselect,getString(R.string.pb_action_multiselect),this::startSelection);
         multiSelect.setId(R.id.pb_selection_start);
