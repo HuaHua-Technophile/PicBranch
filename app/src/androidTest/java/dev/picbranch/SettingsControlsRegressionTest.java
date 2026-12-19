@@ -37,12 +37,22 @@ public final class SettingsControlsRegressionTest {
                         AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId(),progress));
                 assertEquals("Accessibility adjustment must be saved",4,prefs.scanThreads());
 
-                slider.layout(0,0,Math.max(480,slider.getWidth()),Math.max(120,slider.getHeight()));
+            });
+            // Let the framework finish its animated accessibility adjustment before a new gesture.
+            android.os.SystemClock.sleep(350);
+            screen.onActivity(host->{
+                Prefs prefs=new Prefs(host);
+                SeekBar slider=(SeekBar)find(host.getWindow().getDecorView(),view->
+                        view instanceof SeekBar && AppLanguage.text(R.string.pb_settings_scan_threads)
+                                .contentEquals(view.getContentDescription()));
+                assertTrue(slider.isLaidOut());
                 float start=slider.getWidth()-slider.getPaddingRight()-1;
                 float end=slider.getPaddingLeft()+1;
                 long down=android.os.SystemClock.uptimeMillis();
                 sendTouch(slider,down,MotionEvent.ACTION_DOWN,start);
+                int before=slider.getThumb().getBounds().centerX();
                 sendTouch(slider,down,MotionEvent.ACTION_MOVE,end);
+                assertTrue("thumb "+before+" -> "+slider.getThumb().getBounds()+" progress="+slider.getProgress(),slider.getThumb().getBounds().centerX()<before);
                 assertEquals(1,slider.getProgress());
                 assertEquals("Moving the thumb must not save mid-gesture",4,prefs.scanThreads());
                 sendTouch(slider,down,MotionEvent.ACTION_CANCEL,end);
@@ -56,6 +66,50 @@ public final class SettingsControlsRegressionTest {
                 assertEquals("Release commits the dragged value",1,prefs.scanThreads());
             });
         }
+    }
+
+    @Test public void fontSliderCancelsDragAndPersistsKeyboardAndTouch()throws Exception {
+        android.content.Context app=ApplicationProvider.getApplicationContext();
+        InterfaceFontSize previous=InterfaceFontSize.get(app);
+        InterfaceFontSize.set(app,InterfaceFontSize.MEDIUM);
+        try{
+            DeviceUi.foreground();
+            try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+                screen.onActivity(host->{
+                    SeekBar bar=fontSlider(host);
+                    assertEquals(3,bar.getProgress());
+                    float start=bar.getWidth()/2f,end=bar.getWidth()-bar.getPaddingRight();
+                    long down=android.os.SystemClock.uptimeMillis();
+                    sendTouch(bar,down,MotionEvent.ACTION_DOWN,start);
+                    sendTouch(bar,down,MotionEvent.ACTION_MOVE,end);
+                    assertEquals(5,bar.getProgress());
+                    assertEquals(InterfaceFontSize.MEDIUM,InterfaceFontSize.get(host));
+                    sendTouch(bar,down,MotionEvent.ACTION_CANCEL,end);
+                    assertEquals(3,bar.getProgress());
+                    assertEquals(InterfaceFontSize.MEDIUM,InterfaceFontSize.get(host));
+                    assertTrue(bar.onKeyDown(KeyEvent.KEYCODE_PLUS,new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_PLUS)));
+                    assertEquals(InterfaceFontSize.LARGE,InterfaceFontSize.get(host));
+                });
+            }
+            try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+                screen.onActivity(host->{
+                    SeekBar bar=fontSlider(host);
+                    assertEquals(4,bar.getProgress());
+                    long down=android.os.SystemClock.uptimeMillis();
+                    sendTouch(bar,down,MotionEvent.ACTION_DOWN,bar.getPaddingLeft());
+                    sendTouch(bar,down,MotionEvent.ACTION_UP,bar.getPaddingLeft());
+                    assertEquals(InterfaceFontSize.EXTRA_SMALL,InterfaceFontSize.get(host));
+                });
+            }
+            try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+                screen.onActivity(host->assertEquals(1,fontSlider(host).getProgress()));
+            }
+        }finally{InterfaceFontSize.set(app,previous);}
+    }
+
+    private static SeekBar fontSlider(android.app.Activity host){
+        return (SeekBar)find(host.getWindow().getDecorView(),view->view instanceof SeekBar
+                && AppLanguage.text(R.string.pb_settings_app_font_size).contentEquals(view.getContentDescription()));
     }
 
     @Test public void searchSwitchPersistsChangesFromTheNativeCheckedListener()throws Exception{

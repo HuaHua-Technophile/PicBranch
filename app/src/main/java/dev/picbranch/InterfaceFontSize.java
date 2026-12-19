@@ -1,24 +1,31 @@
 package dev.picbranch;
 
-import static dev.picbranch.AppLanguage.text;
-
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.os.Build;
+import android.util.TypedValue;
+import java.util.Locale;
 
 /** The app's text-size preference, applied on top of the Android accessibility setting. */
 public enum InterfaceFontSize {
-    SMALL(R.string.pb_settings_size_small,0.90f),
-    MEDIUM(R.string.pb_settings_size_medium,1f),
-    LARGE(R.string.pb_settings_size_large,1.15f);
+    EXTRA_SMALL(.80f), SMALL(.90f), MEDIUM(1f), LARGE(1.15f), EXTRA_LARGE(1.30f);
 
     private static final String KEY="fontSize";
-    public final int labelId;
-    public String label(){return text(labelId);}
     private final float multiplier;
 
-    InterfaceFontSize(int labelId,float multiplier){
-        this.labelId=labelId;this.multiplier=multiplier;
+    InterfaceFontSize(float multiplier){
+        this.multiplier=multiplier;
+    }
+
+    /** Reference size of a 15sp settings label under the prospective configuration. */
+    String measurement(Context context){
+        Configuration override=new Configuration();
+        override.fontScale=configurationScale(context.getApplicationContext().getResources().getConfiguration().fontScale);
+        var metrics=context.createConfigurationContext(override).getResources().getDisplayMetrics();
+        float px=TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,15,metrics);
+        float point=TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_PT,1,metrics);
+        return String.format(Locale.ROOT,"%.1fpt %dpx",px/point,Math.round(px));
     }
 
     public static InterfaceFontSize get(Context context){
