@@ -29,6 +29,8 @@ public final class SettingsCatalogNavigationTest {
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
             List<String> missing=new ArrayList<>();
+            // Hiding the viewer caption editor must not break direct links in global Settings.
+            screen.onActivity(host->new ReaderOptions(host).put("caption",false));
             for(Panel panel:Panel.values()){
                 checkPanel(screen,panel,true,missing);
                 if(panel==Panel.HOME || panel==Panel.EXPLORER)checkPanel(screen,panel,false,missing);

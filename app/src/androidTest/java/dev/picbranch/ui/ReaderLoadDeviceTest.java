@@ -68,7 +68,7 @@ public final class ReaderLoadDeviceTest {
                 });
                 unblock.countDown();
                 GalleryDeviceTest.waitFor(screen,a->control(a,AppLanguage.text(R.string.pb_reader_retry_photo))!=null
-                        && control(a,AppLanguage.text(R.string.pb_reader_hide_tools))!=null);
+                        && control(a,AppLanguage.text(R.string.pb_reader_send))!=null);
                 int[] originalHeight={0};
                 screen.onActivity(a->{
                     View content=readerContent(a);

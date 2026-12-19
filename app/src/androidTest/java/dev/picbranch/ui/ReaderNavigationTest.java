@@ -149,20 +149,20 @@ public final class ReaderNavigationTest {
         s.moveToState(Lifecycle.State.CREATED);change.run();s.moveToState(Lifecycle.State.RESUMED);
     }
 
-    @Test public void defaultZoomLivesInReaderSettingsAndRetainsInlineSelection(){
+    @Test public void defaultZoomLivesInEffectsAndRetainsInlineSelection(){
         Prefs prefs=new Prefs(context);
         String previousFit=prefs.fit();
         prefs.setFit("cover");
         try(ActivityScenario<GalleryActivity> screen=open("A0")){
             assertMark(screen,"A0");
-            openReaderSettings(screen);
+            openEffects(screen);
             waitFor(screen,a->checkedZoom(R.string.pb_settings_zoom_fill));
             waitFor(screen,a->pressSetting(R.string.pb_settings_zoom_height));
             waitFor(screen,a->checkedZoom(R.string.pb_settings_zoom_height) && "height".equals(prefs.fit()));
             waitFor(screen,a->pressSetting(R.string.pb_action_done));
             screen.recreate();
             assertMark(screen,"A0");
-            openReaderSettings(screen);
+            openEffects(screen);
             waitFor(screen,a->checkedZoom(R.string.pb_settings_zoom_height));
             waitFor(screen,a->pressSetting(R.string.pb_action_reset));
             waitFor(screen,a->checkedZoom(R.string.pb_settings_zoom_fit) && "contain".equals(prefs.fit()));
@@ -171,9 +171,8 @@ public final class ReaderNavigationTest {
         }finally{prefs.setFit(previousFit);}
     }
 
-    private static void openReaderSettings(ActivityScenario<GalleryActivity> screen){
-        press(screen,AppLanguage.text(R.string.pb_reader_tools_title));
-        dialogEntry(screen,AppLanguage.text(R.string.pb_settings_reader_title));
+    private static void openEffects(ActivityScenario<GalleryActivity> screen){
+        press(screen,AppLanguage.text(R.string.pb_reader_effects));
     }
 
     private static View setting(int id){

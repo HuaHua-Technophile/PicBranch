@@ -84,14 +84,26 @@ public final class ReadingToolsTest {
                     float density=context.getResources().getDisplayMetrics().density;
                     int target=Math.round(48*density);
                     ReaderPageControls row=new ReaderPageControls(context);
-                    int[] labels={R.string.pb_reader_send,R.string.pb_reader_delete,R.string.pb_reader_mark,
+                    int[] labels={R.string.pb_reader_delete,R.string.pb_reader_mark,
                             R.string.pb_reader_rename,R.string.pb_reader_effects};
+                    String name="20261219_旅行照片_final_20261219_014420_00007.png";
+                    String folder="Archive/旅行/山谷/2026/12/19/long-folder-name/序列/导出";
+                    ReaderHeader header=new ReaderHeader(context,()->"photo",()->{},()->{});
+                    header.show("photo",name,folder);
                     for(int width:new int[]{384,320,720}){
                         int pixels=Math.round(width*density);
                         row.measure(View.MeasureSpec.makeMeasureSpec(pixels,View.MeasureSpec.EXACTLY),
                                 View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
                         row.layout(0,0,pixels,row.getMeasuredHeight());
                         String scenario=tag+" "+scale+"x "+width+"dp";
+                        header.measure(View.MeasureSpec.makeMeasureSpec(pixels-Math.round(78*density),View.MeasureSpec.EXACTLY),
+                                View.MeasureSpec.makeMeasureSpec(Math.round(640*density),View.MeasureSpec.AT_MOST));
+                        header.layout(0,0,header.getMeasuredWidth(),header.getMeasuredHeight());
+                        for(String value:new String[]{name,folder}){
+                            TextView label=(TextView)find(header,v->v instanceof TextView t && value.contentEquals(t.getText()));
+                            assertNotNull(scenario,label);
+                            assertWholeText(scenario,label);
+                        }
                         int right=0;
                         for(int id:labels){
                             String full=context.getString(id);
@@ -116,7 +128,9 @@ public final class ReadingToolsTest {
         assertEquals(scenario,label.length(),layout.getLineEnd(layout.getLineCount()-1));
         for(int i=0;i<layout.getLineCount();i++){
             assertEquals(scenario,0,layout.getEllipsisCount(i));
-            assertTrue(scenario,layout.getLineMax(i)<=label.getWidth()-label.getCompoundPaddingLeft()-label.getCompoundPaddingRight()+1);
+            int available=label.getWidth()-label.getCompoundPaddingLeft()-label.getCompoundPaddingRight();
+            assertTrue(scenario+" line "+i+" width "+layout.getLineMax(i)+"/"+available+" text "+label.getText(),
+                    layout.getLineMax(i)<=available+1);
         }
     }
 

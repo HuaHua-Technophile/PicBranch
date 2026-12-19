@@ -36,6 +36,18 @@ import java.util.function.IntFunction;
 import java.util.function.Predicate;
 
 public final class ReaderSettings {
+    public enum Panel {
+        ALL(R.string.pb_settings_reader_title),
+        NAVIGATION(R.string.pb_reader_navigation),
+        SCREEN(R.string.pb_reader_screen),
+        SLIDESHOW(R.string.pb_settings_slideshow);
+
+        private final int titleId;
+        Panel(int titleId){this.titleId=titleId;}
+        public int titleId(){return titleId;}
+    }
+
+    private final Panel panel;
     private final Activity host;
     private final ReaderOptions p;
     private final Runnable changed;
@@ -43,13 +55,18 @@ public final class ReaderSettings {
     private ReaderCaptionView captionPreview;
     private FrameLayout captionScene;
     private TextView captionLabel;
-    private ReaderSettings(Activity a,ReaderOptions p,Runnable change) {
+    private int captionFirst,captionEnd;
+    private ReaderSettings(Activity a,ReaderOptions p,Runnable change,Panel panel) {
+        this.panel=panel;
         host=a; this.p=p; changed=change; body=new LinearLayout(a);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPaddingRelative(space(16),space(4),space(16),space(6));
     }
     public static AlertDialog show(Activity host,ReaderOptions prefs,Runnable changed) {
-        return new ReaderSettings(host,prefs,changed).open();
+        return show(host,prefs,changed,Panel.ALL);
+    }
+    public static AlertDialog show(Activity host,ReaderOptions prefs,Runnable changed,Panel panel) {
+        return new ReaderSettings(host,prefs,changed,panel).open();
     }
     public static AlertDialog singleTapChoice(Activity host,ReaderOptions prefs,Runnable changed){
         TapChoice choice=new TapChoice(host,prefs,true,changed);
@@ -60,25 +77,43 @@ public final class ReaderSettings {
     private AlertDialog open() {
         populate();
         ScrollView scroll=new ScrollView(host);scroll.addView(body);
-        AlertDialog d=Appearance.dialog(host).setTitle(text(R.string.pb_settings_reader_title)).setView(scroll)
+        AlertDialog d=Appearance.dialog(host).setTitle(text(panel.titleId())).setView(scroll)
                 .setNeutralButton(text(R.string.pb_action_reset),null).setPositiveButton(text(R.string.pb_action_done),null).create();
         d.show();
         d.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
-            p.reset();populate();scroll.scrollTo(0,0);changed.run();
+            switch(panel){
+                case ALL -> p.reset();
+                case NAVIGATION -> p.resetNavigation();
+                case SCREEN -> p.resetScreen();
+                case SLIDESHOW -> p.resetSlideshow();
+            }
+            populate();scroll.scrollTo(0,0);changed.run();
         });
         Appearance.styleSettingsDialog(host,d);return d;
     }
 
     private void populate(){
         body.removeAllViews();
-        section(text(R.string.pb_settings_page_and_display),R.drawable.ic_settings_reader);
-        DefaultZoomChoice.addTo(body,changed);
-        body.addView(newToggle(text(R.string.pb_settings_keep_screen_on),p.keepScreenOn(),p::setKeepScreenOn),-1,-2);
-        pageOptions();
-        section(text(R.string.pb_settings_touch),R.drawable.ic_settings_touch);
-        addTapChoice(true);
-        addTapChoice(false);
-        section(text(R.string.pb_settings_slideshow),R.drawable.ic_display_video);
+        if(panel==Panel.ALL){
+            section(text(R.string.pb_settings_page_and_display),R.drawable.ic_settings_reader);
+            DefaultZoomChoice.addTo(body,changed);
+        }
+        if(panel==Panel.ALL || panel==Panel.SCREEN){
+            body.addView(newToggle(text(R.string.pb_settings_keep_screen_on),p.keepScreenOn(),p::setKeepScreenOn),-1,-2);
+            if(panel==Panel.SCREEN)displayControls(body,()->{});
+        }
+        if(panel==Panel.ALL || panel==Panel.NAVIGATION){
+            pageOptions();
+            section(text(R.string.pb_settings_touch),R.drawable.ic_settings_touch);
+            addTapChoice(true);
+            addTapChoice(false);
+        }
+        if(panel==Panel.ALL)section(text(R.string.pb_settings_slideshow),R.drawable.ic_display_video);
+        if(panel==Panel.ALL || panel==Panel.SLIDESHOW)slideshowOptions();
+        if(panel==Panel.ALL || panel==Panel.SCREEN)captionOptions();
+    }
+
+    private void slideshowOptions(){
         input(text(R.string.pb_settings_seconds_per_picture),Integer.toString(p.seconds()),true,text(R.string.pb_reader_apply_interval),"300",field->{
             try{
                 int seconds=Integer.parseInt(field.getText().toString().trim());
@@ -93,11 +128,15 @@ public final class ReaderSettings {
         toggle(text(R.string.pb_settings_loop_slideshow),"slideLoop",p.flag("slideLoop",false));
         toggle(text(R.string.pb_settings_slide_progress),"slideProgress",p.flag("slideProgress",true));
         toggle(text(R.string.pb_settings_shuffle_slideshow),"slideRandom",p.flag("slideRandom",true));
+    }
+
+    private void captionOptions(){
         section(text(R.string.pb_settings_immersive_caption),R.drawable.ic_display_caption);
         body.addView(newToggle(text(R.string.pb_settings_show_immersive_info),p.caption(),enabled->{
             p.put("caption",enabled);
             updatePreview();
         }),-1,-2);
+        captionFirst=body.getChildCount();
         String[] previews=new String[8];
         updateExamples(previews);
         DialogChoice templates=choices(text(R.string.pb_settings_info_template),previews,templateIndex(),0,i->{
@@ -115,6 +154,7 @@ public final class ReaderSettings {
         });
         label(text(R.string.pb_reader_template_variables,
                 "${folder}  ${file}  ${pathname}  ${page}  ${total}  ${width}  ${height}  ${filesize}  ${sep}"),12);
+        captionEnd=body.getChildCount();
         captionLabel=label(text(R.string.pb_visual_caption_sample),12);
         captionScene=new FrameLayout(host);
         captionScene.setId(R.id.pb_visual_caption_sample);
@@ -132,7 +172,7 @@ public final class ReaderSettings {
     private void pageOptions(){
         LinearLayout filmAndProgress=new LinearLayout(host);
         filmAndProgress.setOrientation(LinearLayout.VERTICAL);
-        body.addView(filmAndProgress,-1,-2);
+        if(panel==Panel.ALL)body.addView(filmAndProgress,-1,-2);
         ReaderTransitionPreview transitionSample=new ReaderTransitionPreview(host);
         transitionSample.setId(R.id.pb_visual_transition_sample);
         String[] flows={"pages","vertical","horizontal"};
@@ -149,10 +189,7 @@ public final class ReaderSettings {
                 option.setCompoundDrawablesWithIntrinsicBounds(null,flowIllustration(flows[i]),null,null);
             }
         };
-        SettingsToggleRow.add(filmAndProgress,newToggle(text(R.string.pb_settings_bottom_filmstrip),p.film(),
-                        enabled->{p.put("film",enabled);refreshFlow.run();}),
-                newToggle(text(R.string.pb_settings_page_progress),p.seek(),
-                        enabled->{p.put("seek",enabled);refreshFlow.run();}));
+        if(panel==Panel.ALL)displayControls(filmAndProgress,refreshFlow);
         String[] boundary={"none","ask","wrap","folder"};
         InlineChoice.add(body,text(R.string.pb_settings_boundary_action),
                 new String[]{text(R.string.pb_settings_do_nothing),text(R.string.pb_settings_boundary_ask),
@@ -187,6 +224,13 @@ public final class ReaderSettings {
         body.addView(randomBack,-1,-2);
     }
 
+    private void displayControls(LinearLayout parent,Runnable refreshFlow){
+        SettingsToggleRow.add(parent,newToggle(text(R.string.pb_settings_bottom_filmstrip),p.film(),
+                        enabled->{p.put("film",enabled);refreshFlow.run();}),
+                newToggle(text(R.string.pb_settings_page_progress),p.seek(),
+                        enabled->{p.put("seek",enabled);refreshFlow.run();}));
+    }
+
     private Drawable flowIllustration(String flow){
         return SettingsIllustrations.readerFlow(host,flow,p.film(),p.seek());
     }
@@ -203,6 +247,10 @@ public final class ReaderSettings {
     private void updatePreview(){
         if(captionPreview==null)return;
         int visibility=p.caption()?View.VISIBLE:View.GONE;
+        // The full Settings panel keeps the editors addressable by search, even when hidden in the viewer.
+        if(panel==Panel.SCREEN){
+            for(int i=captionFirst;i<captionEnd;i++)body.getChildAt(i).setVisibility(visibility);
+        }
         captionScene.setVisibility(visibility);
         captionLabel.setVisibility(visibility);
         String folder="Glaciers",file="06 Malaspina Glacier.webp";

@@ -106,6 +106,20 @@ final class SettingsSearchCatalog {
             if(query.matches(renderContext))return -1;
             path+=" "+renderContext;
         }
+        // Reader shortcuts share controls with the full settings pages. Compound searches may
+        // include the reader's shortcut name alongside the control's label.
+        if(panel==Panel.READER && entry.groupId()!=0){
+            int id=entry.titleId();
+            if(id==R.string.pb_settings_default_zoom)path+=" "+text(R.string.pb_reader_effects);
+            else if(entry.groupId()==R.string.pb_settings_immersive_caption || id==R.string.pb_settings_keep_screen_on
+                    || id==R.string.pb_settings_bottom_filmstrip || id==R.string.pb_settings_page_progress)
+                path+=" "+text(R.string.pb_reader_screen);
+            else if(entry.groupId()==R.string.pb_settings_touch || entry.groupId()==R.string.pb_settings_page_and_display)
+                path+=" "+text(R.string.pb_reader_navigation);
+        }
+        if(panel==Panel.RENDER && entry.groupId()==R.string.pb_settings_initial_zoom)
+            path+=" "+text(R.string.pb_reader_effects);
+        if(entry.groupId()!=0 && query.matches(path))return -1;
         return score(query,entry.title(),entry.keywords(),path);
     }
 
@@ -219,7 +233,7 @@ final class SettingsSearchCatalog {
     }
 
     private static void addReader(Directory d){
-        d.section(R.string.pb_settings_page_and_display,text(R.string.pb_settings_alias_paging));
+        d.section(R.string.pb_settings_page_and_display,text(R.string.pb_settings_alias_paging)+" "+text(R.string.pb_reader_navigation));
         d.setting(R.string.pb_settings_default_zoom,String.join(" ",DefaultZoomChoice.labels()));
         d.setting(R.string.pb_settings_keep_screen_on,text(R.string.pb_settings_alias_keep_screen_on));
         d.setting(R.string.pb_settings_bottom_filmstrip,text(R.string.pb_settings_alias_filmstrip));
@@ -241,7 +255,7 @@ final class SettingsSearchCatalog {
         d.setting(R.string.pb_settings_loop_slideshow,text(R.string.pb_settings_alias_slideshow_loop));
         d.setting(R.string.pb_settings_slide_progress,text(R.string.pb_settings_alias_slideshow_progress));
         d.setting(R.string.pb_settings_shuffle_slideshow,text(R.string.pb_settings_alias_slideshow_shuffle));
-        d.section(R.string.pb_settings_immersive_caption,text(R.string.pb_settings_alias_caption_overlay));
+        d.section(R.string.pb_settings_immersive_caption,text(R.string.pb_settings_alias_caption_overlay)+" "+text(R.string.pb_reader_screen));
         d.setting(R.string.pb_settings_show_immersive_info,text(R.string.pb_settings_alias_picture_details));
         d.setting(R.string.pb_settings_info_template,text(R.string.pb_settings_alias_template_format));
         d.setting(R.string.pb_settings_folder_separator,text(R.string.pb_settings_alias_separator));
@@ -276,8 +290,8 @@ final class SettingsSearchCatalog {
         d.setting(R.string.pb_settings_gamma_correction,text(R.string.pb_settings_alias_gamma));
         d.setting(R.string.pb_settings_contrast,"");
         d.setting(R.string.pb_settings_saturation,"");
-        d.setting(R.string.pb_settings_flip_horizontally,text(R.string.pb_settings_alias_flip));
-        d.setting(R.string.pb_settings_flip_vertically,text(R.string.pb_settings_alias_flip));
+        d.setting(R.string.pb_settings_flip_horizontally,text(R.string.pb_settings_alias_flip)+" "+text(R.string.pb_reader_transform));
+        d.setting(R.string.pb_settings_flip_vertically,text(R.string.pb_settings_alias_flip)+" "+text(R.string.pb_reader_transform));
         d.setting(R.string.pb_settings_sepia,text(R.string.pb_settings_alias_sepia));
         for(int channel:new int[]{R.string.pb_settings_red_channel,R.string.pb_settings_green_channel,R.string.pb_settings_blue_channel})
             d.setting(channel,text(R.string.pb_settings_alias_rgb_channel));

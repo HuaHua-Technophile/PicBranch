@@ -4,4 +4,5 @@
     <item type="id" name="pb_visual_caption_sample" />
     <item type="id" name="pb_visual_color_request" />
     <item type="id" name="pb_visual_zoom_viewport" />
+    <item type="id" name="pb_reader_comparison" />
 </resources>

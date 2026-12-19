@@ -53,10 +53,21 @@ public final class RenderOptions {
     public void set(String key,String v){values.edit().putString(key,v).apply();}
 
     public void resetAdjustments() {
-        SharedPreferences.Editor edit=values.edit();
-        for(String key:new String[]{"gamma","contrast","saturation","red","green","blue","flipX","flipY","sepia"}) edit.remove(key);
-        edit.apply();
+        remove("gamma","contrast","saturation","red","green","blue","flipX","flipY","sepia");
         basic.resetImageAdjustments();
+    }
+    void resetEffects(){
+        resetAdjustments();
+        remove("fixedScale","fixedPosition","zoom","anchor");
+        basic.resetReaderFit();
+    }
+    void resetQuality(){
+        remove("background","color","transparency","exif","wide","hdr","filter","sampling");
+    }
+    private void remove(String... keys){
+        SharedPreferences.Editor edit=values.edit();
+        for(String key:keys)edit.remove(key);
+        edit.apply();
     }
     public void reset(){values.edit().clear().apply();basic.resetImageAdjustments();}
     /** Order: saturation, sepia, original hue/gray/negative/brightness, contrast, RGB gains. */

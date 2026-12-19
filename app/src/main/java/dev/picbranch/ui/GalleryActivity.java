@@ -122,8 +122,8 @@ public final class GalleryActivity extends BranchActivity {
         recordPosted=false;
         recordVisible();
     };
-    private String captionId,captionPath;
-    private long captionRevision=-1;
+    private volatile ReaderPath pathRequest;
+    private ReaderPath.Resolved resolvedPath;
     private ReaderCaptionView caption;
     private ProgressBar slideProgress;
     private ReaderImageFeedback imageFeedback;
@@ -139,6 +139,8 @@ public final class GalleryActivity extends BranchActivity {
     private String pendingDeleteKey,pendingDeleteId;
     private boolean deleting;
     private boolean reopenReader;
+    private ReaderSettings.Panel readerPanel=ReaderSettings.Panel.NAVIGATION;
+    private boolean qualityPanel;
     private boolean mediaPaused;
     private static final int DELETE_SYSTEM=713, DELETE_PERMISSION=714;
     private static final class Session {
@@ -152,7 +154,8 @@ public final class GalleryActivity extends BranchActivity {
     private TextView title, subhead, empty, pageCount;
     private Button action;
     private Button layoutChoice;
-    private ChromeIconButton hideTools;
+    private LinearLayout gridHeading;
+    private ReaderHeader readerHeader;
     private GlassPane navigation;
     private View navigationShadow;
     private ReaderFilmstrip film;
@@ -259,6 +262,10 @@ public final class GalleryActivity extends BranchActivity {
             }
             resumeSlideshow=saved.getBoolean("sliding");
             reopenReader=saved.getBoolean("readerDialog");
+            qualityPanel=saved.getBoolean("qualityPanel");
+            for(ReaderSettings.Panel panel:ReaderSettings.Panel.values()){
+                if(panel.name().equals(saved.getString("readerPanel")))readerPanel=panel;
+            }
         }else resumeSlideshow=queuedPhotos!=null;
         appliedOrientation=saved==null?null:saved.getString("orientationPref");
         requestedId=saved==null?getIntent().getStringExtra("openId"):saved.getString("pendingOpen");
@@ -604,14 +611,14 @@ public final class GalleryActivity extends BranchActivity {
         ChromeIconButton back = new ChromeIconButton(this,R.drawable.ic_explorer_back,
                 text(R.string.pb_action_back),this::onBackPressed);
         header.addView(back, dp(48), dp(48));
-        LinearLayout heading = new LinearLayout(this);
-        heading.setOrientation(LinearLayout.VERTICAL);
-        heading.setGravity(Gravity.CENTER_VERTICAL);
+        gridHeading = new LinearLayout(this);
+        gridHeading.setOrientation(LinearLayout.VERTICAL);
+        gridHeading.setGravity(Gravity.CENTER_VERTICAL);
         title = glassLabel(21,R.color.pb_text);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         subhead = glassLabel(12,R.color.pb_text);
-        heading.addView(title); heading.addView(subhead);
-        header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
+        gridHeading.addView(title); gridHeading.addView(subhead);
+        header.addView(gridHeading, new LinearLayout.LayoutParams(0, -2, 1));
         action = button(text(R.string.pb_reader_refresh), () -> {
             if(queuedPhotos!=null)refreshQueue();
             else if(state!=null && state.scanning)catalog.cancel(key);
@@ -619,8 +626,8 @@ public final class GalleryActivity extends BranchActivity {
         });
         layoutChoice=button(text(R.string.pb_settings_list),this::changeLayout);
         header.addView(layoutChoice);
-        hideTools=new ChromeIconButton(this,R.drawable.ic_viewer_collapse,text(R.string.pb_reader_hide_tools),this::toggleTools);
-        header.addView(hideTools,dp(48),dp(48));
+        readerHeader=new ReaderHeader(this,this::stableId,()->fileAction(true),this::changeLayout);
+        header.addView(readerHeader,new LinearLayout.LayoutParams(0,-2,1));
         header.addView(action);
         topChrome.addView(header, -1, -2);
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
@@ -753,7 +760,7 @@ public final class GalleryActivity extends BranchActivity {
         timeline.addView(pageCount);
         navigation.addView(timeline,-1,-2);
         controls=new ReaderPageControls(this);
-        controls.bind(this::stableId,()->fileAction(true),()->confirmDelete(stableId()),
+        controls.bind(this::stableId,()->confirmDelete(stableId()),
                 this::toggleMark,()->fileAction(false),this::adjustments);
         navigation.addView(controls, -1, -2);
         root.addView(topChrome,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
@@ -826,10 +833,24 @@ public final class GalleryActivity extends BranchActivity {
         refreshChrome();
     }
 
-    private void toggleTools() { toolsVisible=!toolsVisible; refreshChrome(); applyToPages(); }
+    private void toggleTools() {
+        toolsVisible=!toolsVisible;
+        if(toolsVisible && (resolvedPath==null || resolvedPath.caption()==null))pathRequest=null;
+        refreshChrome();
+        applyToPages();
+    }
     private void adjustments() {
         if (adjustmentDialog!=null || !viewer) return;
-        adjustmentDialog=RenderSettings.showReaderAdjustments(this,renderOptions,this::applyPreferences,()->adjustmentDialog=null);
+        playback.stop();
+        adjustmentDialog=RenderSettings.showReaderAdjustments(this,renderOptions,this::applyPreferences,
+                ()->adjustmentDialog=null,()->angle(stableId()),this::rotate);
+        updateEffectPreview();
+    }
+    private void updateEffectPreview(){
+        if(!showing(adjustmentDialog))return;
+        FullHolder holder=currentHolder();
+        if(holder!=null && holder.fullReady && holder.id!=null && holder.id.equals(stableId()))
+            RenderSettings.showPreview(adjustmentDialog,holder.image.getDrawable());
     }
     private void changeLayout() {
         if (!viewer) { prefs.setGrid(listMode?"grid":"list"); applyPreferences(); return; }
@@ -839,9 +860,11 @@ public final class GalleryActivity extends BranchActivity {
         boolean playing=playback.playing(),home=Catalog.homeFeed(key);
         String title=text(R.string.pb_reader_tools_title);
         var items=new java.util.ArrayList<>(List.of(
-                new AlbumPresentation.VisualAction(R.drawable.ic_settings_reader,text(R.string.pb_settings_reader_title),this::showReaderSettings),
-                new AlbumPresentation.VisualAction(R.drawable.ic_reader_rotate_left,text(R.string.pb_reader_rotate_left),()->rotate(-90)),
-                new AlbumPresentation.VisualAction(R.drawable.ic_reader_rotate_right,text(R.string.pb_reader_rotate_right),()->rotate(90)),
+                readerAction(R.drawable.ic_settings_touch,ReaderSettings.Panel.NAVIGATION),
+                readerAction(R.drawable.ic_display_caption,ReaderSettings.Panel.SCREEN),
+                readerAction(R.drawable.ic_display_video,ReaderSettings.Panel.SLIDESHOW),
+                new AlbumPresentation.VisualAction(R.drawable.ic_settings_quality,text(R.string.pb_settings_quality_and_background),
+                        ()->showReaderSettings(null)),
                 new AlbumPresentation.VisualAction(R.drawable.ic_home_settings,text(R.string.pb_reader_app_settings),
                         ()->startActivity(new Intent(this,SettingsActivity.class))),
                 new AlbumPresentation.VisualAction(playing?R.drawable.ic_reader_pause:R.drawable.ic_reader_play,
@@ -888,9 +911,18 @@ public final class GalleryActivity extends BranchActivity {
         String value=text(R.string.pb_visual_color_request,text(label));
         if(!value.contentEquals(menuColorMode.getText()))menuColorMode.setText(value);
     }
-    private void showReaderSettings(){
-        if(readerDialog!=null && readerDialog.isShowing())return;
-        readerDialog=ReaderSettings.show(this,readerOptions,()->{applyPreferences();playback.refreshTimer();});
+    private AlbumPresentation.VisualAction readerAction(int icon,ReaderSettings.Panel panel){
+        return new AlbumPresentation.VisualAction(icon,text(panel.titleId()),()->showReaderSettings(panel));
+    }
+    private void showReaderSettings(ReaderSettings.Panel panel){
+        if(showing(readerDialog))return;
+        qualityPanel=panel==null;
+        if(qualityPanel){
+            readerDialog=RenderSettings.showQuality(this,renderOptions,this::applyPreferences);
+        }else{
+            readerPanel=panel;
+            readerDialog=ReaderSettings.show(this,readerOptions,()->{applyPreferences();playback.refreshTimer();},panel);
+        }
     }
     private static boolean showing(AlertDialog dialog){return dialog!=null && dialog.isShowing();}
     private int angle(String id) {
@@ -901,10 +933,9 @@ public final class GalleryActivity extends BranchActivity {
         Integer local=sessionAngles.get(id); return local==null?0:local;
     }
     private void rotate(int delta) {
-        if(waiting!=null || requestedId!=null)return;
-        Entry e=rows.peek(readerIndex());
-        if (e==null) return;
-        int next=(angle(e.id)+delta+360)%360;
+        Entry e=stableSelection();
+        if(e==null)return;
+        int next=delta==0?0:ReaderTransform.rotate(angle(e.id),delta,renderOptions.flipX(),renderOptions.flipY());
         sessionAngles.put(e.id,next);
         if(prefs.rememberRotation()){
             HomePhotoId photo=Catalog.homeFeed(key)?HomePhotoId.unpack(e.id):null;
@@ -1083,6 +1114,59 @@ public final class GalleryActivity extends BranchActivity {
         shuffleWarmLoad=null;
         shuffleWarmIndex=-1;
     }
+    // Only resolve paths for visible information. A stale lookup cannot overwrite a newer page,
+    // including a rename of the same ID or a return to an earlier page while its query is pending.
+    private ReaderPath.Resolved displayPath(Entry entry){
+        if(state==null)return null;
+        HomePhotoId item=identity(entry.id);
+        if(item==null)return null;
+        boolean media=item.source().startsWith("media.");
+        boolean queue=queuedPhotos!=null && !media;
+        String album=media || queue?null:Catalog.homeFeed(key)?entry.parentName:sourceName;
+        ReaderPath request=new ReaderPath(entry.id,state.generation,entry.name,album);
+        if(request.equals(pathRequest))return resolvedPath;
+        pathRequest=request;
+        resolvedPath=null;
+        lookups.execute(()->{
+            if(pathRequest!=request)return;
+            ReaderPath.Resolved result;
+            try{
+                String relative=catalog.displayPath(item.source(),item.id());
+                var sources=App.get(this).sources();
+                // Preserve caption templates based on the album alias. Only the header
+                // uses the storage location. Opaque document IDs must never be displayed.
+                String label=queue?sources.label(item.source()):album;
+                String location=media || sources.hasPathIds(item.source())?sources.location(item.source()):label;
+                result=request.resolve(relative,label,location,media);
+            }catch(RuntimeException unavailable){result=null;}
+            ReaderPath.Resolved path=result;
+            runOnUiThread(()->{
+                if(destroyed || pathRequest!=request)return;
+                resolvedPath=path;
+                if(!viewer || state==null || waiting!=null || state.generation!=request.generation())return;
+                int index=readerIndex();
+                Entry current=rows.peek(index);
+                if(current==null || !current.id.equals(request.id()))return;
+                if(readerHeader.getVisibility()==View.VISIBLE)updateHeader(current,index);
+                else updateCaption();
+            });
+        });
+        return null;
+    }
+
+    private void updateHeader(Entry selected,int index){
+        if(selected==null){
+            readerHeader.show(null,sourceName,"");
+            return;
+        }
+        String fallback=Catalog.homeFeed(key) && selected.parentName!=null?selected.parentName:sourceName;
+        ReaderPath.Resolved path=displayPath(selected);
+        String folder=path==null || path.folder()==null?fallback:path.folder();
+        if(!readerOptions.seek())folder=text(R.string.pb_reader_status_summary,
+                text(R.string.pb_reader_page_counter,index+1,rows.count),folder);
+        readerHeader.show(selected.id,selected.name,folder);
+    }
+
     private void updateCaption() {
         if(caption==null || !viewer || waiting!=null || toolsVisible || !readerOptions.caption() || state==null){
             if(caption!=null)caption.setVisibility(View.GONE);
@@ -1092,24 +1176,13 @@ public final class GalleryActivity extends BranchActivity {
         int index=readerIndex();Entry e=rows.peek(index);
         if(e==null){caption.setVisibility(View.GONE);return;}
         String format=readerOptions.template();
-        if(format.contains("${pathname}") && (!e.id.equals(captionId)||captionRevision!=state.generation)){
-            String want=e.id;long version=state.generation;captionId=want;captionRevision=version;captionPath=null;
-            String label=Catalog.homeFeed(key)?e.parentName:sourceName;
-            lookups.execute(()->{
-                String result;try{result=catalog.displayPath(key,want);}catch(RuntimeException unavailable){result="";}
-                String path=result;
-                runOnUiThread(()->{if(!destroyed && want.equals(captionId) && captionRevision==version){
-                    captionPath=path.isEmpty()?null:key.startsWith("media.") || Catalog.SYSTEM_FEED.equals(key)
-                            || label==null?path:label+"/"+path;
-                    updateCaption();
-                }});
-            });
-        }
+        ReaderPath.Resolved resolved=format.contains("${pathname}")?displayPath(e):null;
+        String path=resolved==null?null:resolved.caption();
         RecyclerView.ViewHolder holder=readerList().findViewHolderForAdapterPosition(index);
         FullHolder h=holder instanceof FullHolder?(FullHolder)holder:null;
         int w=h!=null && e.id.equals(h.id)?h.pixelW:0, height=h!=null&&e.id.equals(h.id)?h.pixelH:0;
         caption.show(ReaderCaption.content(format,readerOptions.separator(),e.parentName==null?sourceName:e.parentName,
-            e.name,e.id.equals(captionId)?captionPath:null,index+1,rows.count,w,height,e.size));
+            e.name,path,index+1,rows.count,w,height,e.size));
     }
     private Entry stableSelection(){
         if(!viewer || waiting!=null || requestedId!=null || moving || pageTurn.active())return null;
@@ -1362,7 +1435,7 @@ public final class GalleryActivity extends BranchActivity {
                 || mediaCatalogueUnavailable());
         boolean reading = displayPage || opening;
         mountReader(displayPage);
-        if(displayPage && reopenReader){reopenReader=false;root.post(()->{if(!destroyed && viewer)showReaderSettings();});}
+        if(displayPage && reopenReader){reopenReader=false;root.post(()->{if(!destroyed && viewer)showReaderSettings(qualityPanel?null:readerPanel);});}
         if (displayPage && reopenAdjustment) {
             root.post(()->{ if(reopenAdjustment && !destroyed && !isFinishing() && viewer) {
                 reopenAdjustment=false; adjustments();
@@ -1408,9 +1481,11 @@ public final class GalleryActivity extends BranchActivity {
         topChrome.setLayer(displayPage?GlassPane.Layer.READER_CHROME:GlassPane.Layer.MEDIA_CHROME);
         topChrome.setVisibility(hidden?View.GONE:View.VISIBLE);
         action.setVisibility(displayPage?View.GONE:View.VISIBLE);
-        hideTools.setVisibility(displayPage && !hidden?View.VISIBLE:View.GONE);
-        layoutChoice.setText(displayPage?text(R.string.pb_reader_tools):listMode?text(R.string.pb_settings_grid):text(R.string.pb_settings_list));
-        layoutChoice.setContentDescription(displayPage?text(R.string.pb_reader_tools_title):listMode?text(R.string.pb_reader_switch_grid):text(R.string.pb_reader_switch_list));
+        gridHeading.setVisibility(displayPage?View.GONE:View.VISIBLE);
+        layoutChoice.setVisibility(displayPage?View.GONE:View.VISIBLE);
+        readerHeader.setVisibility(displayPage && !hidden?View.VISIBLE:View.GONE);
+        layoutChoice.setText(listMode?text(R.string.pb_settings_grid):text(R.string.pb_settings_list));
+        layoutChoice.setContentDescription(listMode?text(R.string.pb_reader_switch_grid):text(R.string.pb_reader_switch_list));
         navigation.setVisibility(displayPage&&!hidden&&!waitingForPhoto?View.VISIBLE:View.GONE);
         positionBottomOverlays();
         grid.setContentDescription(listMode?text(R.string.pb_reader_photo_list):text(R.string.pb_reader_photo_grid));
@@ -1422,11 +1497,12 @@ public final class GalleryActivity extends BranchActivity {
         int index = readerIndex();
         film.display(displayPage && !hidden && !waitingForPhoto && readerOptions.film(),index);
         Entry selected = displayPage && !waitingForPhoto ? rows.peek(index) : null;
-        title.setText(displayPage && selected != null ? selected.name : sourceName);
-        String overview=displayPage?sourceName:quantity(R.plurals.pb_reader_photo_count,n,n);
-        subhead.setText(displayPage && !readerOptions.seek()
-                ?text(R.string.pb_reader_status_summary,text(R.string.pb_reader_page_counter,index+1,n),overview)
-                :text(R.string.pb_reader_status_summary,overview,status));
+        if(displayPage && !hidden)updateHeader(selected,index);
+        updateEffectPreview();
+        if(!displayPage){
+            title.setText(sourceName);
+            subhead.setText(text(R.string.pb_reader_status_summary,quantity(R.plurals.pb_reader_photo_count,n,n),status));
+        }
         empty.setText(opening ? text(R.string.pb_reader_photo_opening) : scanning ? text(R.string.pb_reader_finding_photos) : text(R.string.pb_reader_no_indexed_photos,status));
         action.setText(scanning ? text(R.string.pb_action_cancel) : text(R.string.pb_reader_refresh));
         action.setContentDescription(scanning ? text(R.string.pb_reader_cancel_scan) : text(R.string.pb_reader_refresh_folder));
@@ -1633,7 +1709,9 @@ public final class GalleryActivity extends BranchActivity {
         (waiting!=null?waiting:capture()).save(out);
         out.putBoolean("toolsVisible",toolsVisible);
         out.putInt("streamOffset",streamOffset);
-        out.putBoolean("readerDialog",readerDialog!=null && readerDialog.isShowing());
+        out.putBoolean("readerDialog",reopenReader || showing(readerDialog));
+        out.putString("readerPanel",readerPanel.name());
+        out.putBoolean("qualityPanel",qualityPanel);
         out.putString("deleteKey",pendingDeleteKey);out.putString("deleteId",pendingDeleteId);
         out.putBoolean("deleteInFlight",session.deletion.busy());
         out.putBoolean("sliding",resumeSlideshow || playback.playing());
@@ -1896,7 +1974,7 @@ public final class GalleryActivity extends BranchActivity {
                             h.imageFailed=false;
                             h.fullReady=true;
                             h.image.post(()->{if(!destroyed && h.imageLoad==request){
-                                stylePage(h);scheduleVisibleRecord();
+                                stylePage(h);updateEffectPreview();scheduleVisibleRecord();
                             }});
                             scheduleImageFeedback();
                         }
@@ -1905,8 +1983,9 @@ public final class GalleryActivity extends BranchActivity {
                 });
         }
         @Override public void onViewAttachedToWindow(FullHolder h) {
-            if(longPage)h.resizeStreamPage(h.image.getDrawable(),angle(h.id));
-            else resetInactiveTransform(h.itemView);
+            // A cached holder may have missed global display changes while detached.
+            stylePage(h);
+            if(!longPage)resetInactiveTransform(h.itemView);
             int scrollState=longPage?stream.getScrollState():pager.getScrollState();
             h.image.readerMotion(scrollState!=RecyclerView.SCROLL_STATE_IDLE);
             scheduleVisibleRecord();

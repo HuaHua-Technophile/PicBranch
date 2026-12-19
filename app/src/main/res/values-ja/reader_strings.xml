@@ -39,12 +39,10 @@
     <string name="pb_reader_deleted">写真が削除されました</string>
     <string name="pb_reader_delete_confirmation_failed">"Androidの削除確認を開けませんでした。"</string>
     <string name="pb_reader_refresh">"更新"</string>
-    <string name="pb_reader_hide_tools">"ビューアのツールを非表示"</string>
     <string name="pb_reader_photo_grid">フォトグリッド</string>
     <string name="pb_reader_continuous_a11y">"連続表示"</string>
     <string name="pb_reader_retry_photo">"画像を読み込めませんでした · 再試行"</string>
     <string name="pb_reader_slideshow_progress">"スライドショーの進行状況"</string>
-    <string name="pb_reader_tools">"ツール"</string>
     <string name="pb_reader_show_tools">"ビューアのツールを表示"</string>
     <string name="pb_reader_photo_progress">"アルバム内の位置"</string>
     <string name="pb_reader_tools_title">"ビューアのツール"</string>
@@ -83,4 +81,12 @@
     <string name="pb_reader_marked">マーク済み</string>
     <string name="pb_reader_rename">名前変更</string>
     <string name="pb_reader_effects">効果</string>
+    <string name="pb_reader_navigation">ページ送りとジェスチャー</string>
+    <string name="pb_reader_screen">画面と情報</string>
+    <string name="pb_reader_transform">回転と反転</string>
+    <string name="pb_reader_transform_scope">回転はこの画像だけに、反転はすべての画像に適用されます。</string>
+    <string name="pb_reader_turn_left">左に90°</string>
+    <string name="pb_reader_turn_right">右に90°</string>
+    <string name="pb_reader_flip_x">左右反転</string>
+    <string name="pb_reader_flip_y">上下反転</string>
 </resources>
