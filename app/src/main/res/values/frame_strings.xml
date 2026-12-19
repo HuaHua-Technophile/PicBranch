@@ -1,0 +1,49 @@
+<resources>
+    <string-array name="frame_tabs">
+        <item>Frame</item>
+        <item>Camera watermark</item>
+        <item>Caption frame</item>
+        <item>Film</item>
+    </string-array>
+    <string-array name="frame_edges">
+        <item>Bottom</item>
+        <item>Right</item>
+        <item>Top</item>
+        <item>Left</item>
+    </string-array>
+    <string-array name="frame_align">
+        <item>Align left</item>
+        <item>Center</item>
+        <item>Align right</item>
+    </string-array>
+    <string name="frame_original">Original</string>
+    <string name="frame_text">Custom text</string>
+    <string name="frame_model">Camera</string>
+    <string name="frame_params">Lens settings</string>
+    <string name="frame_time">Time</string>
+    <string name="frame_coords">Coordinates</string>
+    <string name="frame_size">Text size</string>
+    <string name="frame_alpha">Opacity</string>
+    <string name="frame_width">Border width</string>
+    <string-array name="frame_colors">
+        <item>White</item>
+        <item>Black</item>
+        <item>Ivory</item>
+        <item>Slate</item>
+        <item>Navy</item>
+        <item>Light blue</item>
+        <item>Ochre</item>
+        <item>Dark green</item>
+        <item>Sage</item>
+        <item>Rose</item>
+        <item>Teal gradient</item>
+        <item>Sky gradient</item>
+        <item>Red gradient</item>
+        <item>Yellow gradient</item>
+        <item>Light blur</item>
+        <item>Dark blur</item>
+    </string-array>
+    <string name="frame_limit">Frames above 16 MP or 8192 px per side scale down proportionally</string>
+    <string name="frame_signature">Handwritten signature</string>
+    <string name="frame_image">Watermark image</string>
+</resources>

@@ -56,7 +56,9 @@ Añade Earth Atlas con el botón + de Álbumes personalizados y ordena por nombr
 
 <p align="center">Álbumes personalizados · Visor · Configuración</p>
 
-Capturas de un Redmi K80 Pro con tema claro. Pulsa una captura para abrir el original (1440 × 3200). [Carpetas e imágenes del álbum de ejemplo](docs/demo-album.md) · [Captura de carpetas en Detalles](https://huahua-technophile.github.io/PicBranch/media/l10n/es/explorer-details.webp?v=2.24.0) · [Captura de una ruta anidada](https://huahua-technophile.github.io/PicBranch/media/l10n/es/deep-path.webp?v=2.24.0) · [Vistas del historial](https://huahua-technophile.github.io/PicBranch/media/l10n/es/history-groups.webp?v=2.22.1) · [Opciones de contraste del texto](https://huahua-technophile.github.io/PicBranch/media/l10n/es/text-effects.webp?v=2.30.0) · [Demostración del progreso de eliminación (app de prueba aislada)](https://huahua-technophile.github.io/PicBranch/media/l10n/es/delete-progress.webp?v=2.22.1) · [Visor con las herramientas abiertas](https://huahua-technophile.github.io/PicBranch/media/l10n/es/reader-tools.webp?v=2.31.0) · [Efectos de imagen](https://huahua-technophile.github.io/PicBranch/media/l10n/es/reader-effects.webp?v=2.31.0) · [Menú de herramientas del visor](https://huahua-technophile.github.io/PicBranch/media/l10n/es/reader-settings.webp?v=2.31.0) · [Captura de una carpeta vacía](https://huahua-technophile.github.io/PicBranch/media/l10n/es/empty-album.webp?v=2.22.1) · [Captura de la reproducción de vídeo](https://huahua-technophile.github.io/PicBranch/media/l10n/es/video-shadow.webp?v=2.23.0) · [Transición aleatoria (álbum de prueba)](https://huahua-technophile.github.io/PicBranch/media/l10n/es/reader-shuffle.webp?v=2.22.3) · [Vista previa del vídeo](https://huahua-technophile.github.io/PicBranch/media/l10n/es/video-example.webp?v=2.27.1) · [Historial al mezclar](https://huahua-technophile.github.io/PicBranch/media/l10n/es/shuffle-history.webp?v=2.23.1)
+Capturas de un Redmi K80 Pro con tema claro. Pulsa una captura para abrir el original (1440 × 3200). [Carpetas e imágenes del álbum de ejemplo](docs/demo-album.md) · [Captura de carpetas en Detalles](https://huahua-technophile.github.io/PicBranch/media/l10n/es/explorer-details.webp?v=2.24.0) · [Captura de una ruta anidada](https://huahua-technophile.github.io/PicBranch/media/l10n/es/deep-path.webp?v=2.24.0) · [Vistas del historial](https://huahua-technophile.github.io/PicBranch/media/l10n/es/history-groups.webp?v=2.22.1) · [Opciones de contraste del texto](https://huahua-technophile.github.io/PicBranch/media/l10n/es/text-effects.webp?v=2.30.0) · [Demostración del progreso de eliminación (app de prueba aislada)](https://huahua-technophile.github.io/PicBranch/media/l10n/es/delete-progress.webp?v=2.22.1) · [Visor con las herramientas abiertas](https://huahua-technophile.github.io/PicBranch/media/l10n/es/reader-tools.webp?v=2.31.0) · [Efectos de imagen](https://huahua-technophile.github.io/PicBranch/media/l10n/es/reader-effects.webp?v=2.31.0) · [Menú de herramientas del visor](https://huahua-technophile.github.io/PicBranch/media/l10n/es/reader-settings.webp?v=2.32.0) · [Editor y recorte de fotos](https://huahua-technophile.github.io/PicBranch/media/l10n/es/editor.webp?v=2.32.0) · [Captura de una carpeta vacía](https://huahua-technophile.github.io/PicBranch/media/l10n/es/empty-album.webp?v=2.22.1) · [Captura de la reproducción de vídeo](https://huahua-technophile.github.io/PicBranch/media/l10n/es/video-shadow.webp?v=2.23.0) · [Transición aleatoria (álbum de prueba)](https://huahua-technophile.github.io/PicBranch/media/l10n/es/reader-shuffle.webp?v=2.22.3) · [Vista previa del vídeo](https://huahua-technophile.github.io/PicBranch/media/l10n/es/video-example.webp?v=2.27.1) · [Historial al mezclar](https://huahua-technophile.github.io/PicBranch/media/l10n/es/shuffle-history.webp?v=2.23.1)
+
+Abre el menú superior derecho del visor y toca «Editar foto». Puedes recortar la foto, ajustar los colores, aplicar filtros o añadir anotaciones. Al guardar, se crea una copia y se conserva el original.
 
 [Tema y colores de acento](https://huahua-technophile.github.io/PicBranch/media/l10n/es/appearance-choices.webp?v=2.22.1) · [Interfaz y rendimiento](https://huahua-technophile.github.io/PicBranch/media/l10n/es/interface-choices.webp?v=2.30.0) · [Opciones de idioma](https://huahua-technophile.github.io/PicBranch/media/l10n/es/language.webp?v=2.30.0) · [Comentarios y registro de diagnóstico](https://huahua-technophile.github.io/PicBranch/media/l10n/es/feedback.webp?v=2.28.0)
 
@@ -107,10 +109,10 @@ En **Lectura y navegación**, elige una plantilla con la ruta y oculta las herra
 
 ## 📦 Instalación y verificación
 
-Requiere Android 8.0 o posterior. Descarga el APK y su archivo `.sha256` de la misma página. Comprueba la suma SHA-256 antes de instalar. La versión estable 2.31.0 (código de versión 77) conserva el certificado de firma para actualizar una instalación estable anterior. La versión de prueba y la estable pueden coexistir y guardan por separado la configuración y el historial. [Novedades 2.31.0 (chino e inglés)](docs/release-2.31.0.md)
+Requiere Android 8.0 o posterior. Descarga el APK y su archivo `.sha256` de la misma página. Comprueba la suma SHA-256 antes de instalar. La versión estable 2.32.0 (código de versión 78) conserva el certificado de firma para actualizar una instalación estable anterior. La versión de prueba y la estable pueden coexistir y guardan por separado la configuración y el historial. [Novedades 2.32.0 (chino e inglés)](docs/release-2.32.0.md)
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.31.0.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.32.0.apk
 ```
 
 ### 🛠️ Compilación desde el código fuente
@@ -127,7 +129,7 @@ En Windows, usa este comando.
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-El script de Windows genera el APK de depuración en `dist/PicBranch-2.31.0-debug.apk`.
+El script de Windows genera el APK de depuración en `dist/PicBranch-2.32.0-debug.apk`.
 
 ## 🧪 Prueba la versión de desarrollo
 

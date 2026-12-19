@@ -1,0 +1,4 @@
+<resources>
+    <string name="crop_ratio">Aspect</string>
+    <string name="crop_reverse">Hold to rotate right</string>
+</resources>

@@ -1,0 +1,231 @@
+<resources>
+    <string-array name="tone_groups">
+        <item>Tono</item>
+        <item>Balance de blancos</item>
+        <item>Color</item>
+        <item>Detalle</item>
+        <item>Efectos</item>
+        <item>Ruido</item>
+        <item>Reducción de ruido</item>
+        <item>Dispersión</item>
+        <item>División de tonos</item>
+        <item>HSL</item>
+        <item>Curvas</item>
+    </string-array>
+    <string-array name="tone_filters">
+        <item>Favoritos</item>
+        <item>Personalizado</item>
+        <item>General</item>
+        <item>Popular</item>
+        <item>Película</item>
+        <item>Cine</item>
+        <item>Retrato</item>
+        <item>Maestro</item>
+        <item>Ambiente</item>
+        <item>Clásico</item>
+        <item>Textura</item>
+        <item>Viajes</item>
+    </string-array>
+    <string-array name="tone_labels">
+        <item>Luz</item>
+        <item>Exposición</item>
+        <item>Brillo</item>
+        <item>Contraste</item>
+        <item>Iluminaciones</item>
+        <item>Sombras</item>
+        <item>Blancos</item>
+        <item>Negros</item>
+        <item>Temperatura</item>
+        <item>Matiz</item>
+        <item>Saturación</item>
+        <item>Intensidad</item>
+        <item>Nitidez</item>
+        <item>Claridad</item>
+        <item>Desvanecer</item>
+        <item>Viñeta</item>
+        <item>Grano</item>
+        <item>Tamaño</item>
+        <item>Rugosidad</item>
+        <item>Iluminaciones</item>
+        <item>Luminancia</item>
+        <item>Color</item>
+        <item>Intensidad</item>
+        <item>Tamaño</item>
+        <item>Tono</item>
+        <item>Tono de luces</item>
+        <item>Saturación de luces</item>
+        <item>Tono de sombras</item>
+        <item>Saturación de sombras</item>
+        <item>Tono</item>
+        <item>Saturación</item>
+        <item>Luminosidad</item>
+        <item>Intensidad</item>
+        <item>Original</item>
+        <item>Importar .cube</item>
+        <item>Restablecer</item>
+        <item>Rojo</item>
+        <item>Naranja</item>
+        <item>Amarillo</item>
+        <item>Verde</item>
+        <item>Cian</item>
+        <item>Azul</item>
+        <item>Violeta</item>
+        <item>Magenta</item>
+        <item>No se pudo importar esta LUT 3D</item>
+        <item>Eliminar</item>
+    </string-array>
+    <string-array name="tone_names">
+        <item>Negro suave</item>
+        <item>Blanco suave</item>
+        <item>Besson</item>
+        <item>Rojo chino</item>
+        <item>Marrón desierto</item>
+        <item>Flores</item>
+        <item>Aguada</item>
+        <item>Cine coreano</item>
+        <item>Kioto</item>
+        <item>Le Mans</item>
+        <item>Té verde</item>
+        <item>Monzón</item>
+        <item>Montañas</item>
+        <item>Callejón</item>
+        <item>Retro</item>
+        <item>Relax</item>
+        <item>Inversión</item>
+        <item>Costa</item>
+        <item>Carmesí</item>
+        <item>Tinta</item>
+        <item>Ocio</item>
+        <item>Hielo negro</item>
+        <item>Blanco y negro</item>
+        <item>Delicia</item>
+        <item>Quitar neblina</item>
+        <item>Cuento</item>
+        <item>Cian y naranja</item>
+        <item>Japón</item>
+        <item>Textura</item>
+        <item>Natural</item>
+        <item>Rubor</item>
+        <item>Color selectivo</item>
+        <item>Encuentro</item>
+        <item>Soda</item>
+        <item>Vivo</item>
+        <item>Sol cálido</item>
+        <item>Mono azul</item>
+        <item>Mono</item>
+        <item>Mono HC</item>
+        <item>Natural</item>
+        <item>Sepia</item>
+        <item>Vibrante</item>
+        <item>Niebla</item>
+        <item>Embriaguez</item>
+        <item>Viejo sueño</item>
+        <item>Primera vista</item>
+        <item>Sueño ligero</item>
+        <item>Miel</item>
+        <item>Arte</item>
+        <item>BBP</item>
+        <item>Oro negro</item>
+        <item>Central</item>
+        <item>Clásico</item>
+        <item>Ciberpunk</item>
+        <item>Polvo</item>
+        <item>Encuentro</item>
+        <item>Fantasía</item>
+        <item>Viento</item>
+        <item>Película</item>
+        <item>Flores</item>
+        <item>Gris</item>
+        <item>Cielo</item>
+        <item>Latino</item>
+        <item>Perdido</item>
+        <item>Moriyama</item>
+        <item>Misterio</item>
+        <item>Nórdico</item>
+        <item>Retrato selectivo</item>
+        <item>Mong Kok</item>
+        <item>Noche azul</item>
+        <item>Calma</item>
+        <item>Romance</item>
+        <item>Roma</item>
+        <item>Puerto</item>
+        <item>Provenza</item>
+        <item>Verano</item>
+        <item>T&amp;O</item>
+        <item>Oeste</item>
+        <item>Maravilla</item>
+        <item>Agave</item>
+        <item>Akita</item>
+        <item>Otoño</item>
+        <item>Negro y rojo</item>
+        <item>Sueño azul</item>
+        <item>Blues</item>
+        <item>Brillante</item>
+        <item>Café</item>
+        <item>Humo frío</item>
+        <item>Anime</item>
+        <item>Azul gris</item>
+        <item>Cian amarillo</item>
+        <item>Oscuro chic</item>
+        <item>Bosque</item>
+        <item>Francés</item>
+        <item>Azul fresco</item>
+        <item>Comida fresca</item>
+        <item>Jengibre</item>
+        <item>Gris oro</item>
+        <item>Campos</item>
+        <item>Colinas</item>
+        <item>Humanidad</item>
+        <item>Hielo</item>
+        <item>Kamakura</item>
+        <item>Azul Klein</item>
+        <item>Latte</item>
+        <item>Mango</item>
+        <item>Verde lechoso</item>
+        <item>Morandi</item>
+        <item>Marino</item>
+        <item>Negativo</item>
+        <item>Pradera</item>
+        <item>Perla</item>
+        <item>Pleno verano</item>
+        <item>Instantánea</item>
+        <item>Positivo</item>
+        <item>Violeta</item>
+        <item>Verano fresco</item>
+        <item>Rosa retro</item>
+        <item>Inicio de verano</item>
+        <item>Azul pálido</item>
+        <item>Nubes</item>
+        <item>Ocaso</item>
+        <item>Sol dorado</item>
+        <item>Hierba tierna</item>
+        <item>Cian cálido</item>
+        <item>Naranja cálido</item>
+        <item>Campanas</item>
+        <item>Invierno</item>
+        <item>Juventud</item>
+        <item>Cian claro</item>
+        <item>Radiante</item>
+        <item>Crema</item>
+        <item>Nítido</item>
+        <item>Blanco frío</item>
+        <item>Fresco</item>
+        <item>Gris</item>
+        <item>Primavera</item>
+        <item>Color selectivo</item>
+        <item>Vacaciones</item>
+        <item>Aire</item>
+        <item>Menta</item>
+        <item>Bruma</item>
+        <item>Mojito</item>
+        <item>Natural</item>
+        <item>Neutro</item>
+        <item>Óleo</item>
+        <item>Melocotón</item>
+        <item>Origen</item>
+        <item>Vegetación</item>
+        <item>Blanco puro</item>
+        <item>Oscuro</item>
+        <item>Charlotte</item>
+    </string-array>
+</resources>

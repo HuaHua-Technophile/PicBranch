@@ -1,0 +1,4 @@
+<resources>
+    <string name="crop_ratio">比率</string>
+    <string name="crop_reverse">長押しで右に回転</string>
+</resources>

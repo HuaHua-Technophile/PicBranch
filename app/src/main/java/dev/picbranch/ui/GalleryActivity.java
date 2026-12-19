@@ -871,6 +871,8 @@ public final class GalleryActivity extends BranchActivity {
                         text(playing?R.string.pb_reader_pause_slideshow:R.string.pb_reader_play_slideshow),
                         ()->{playback.toggle();refreshChrome();})
         ));
+        if(menuPhoto!=null && menuPhoto.isImage())items.add(0,new AlbumPresentation.VisualAction(
+                R.drawable.ic_selection_edit,text(R.string.ed_edit),()->editPhoto(menuId)));
         if(home)items.add(new AlbumPresentation.VisualAction(R.drawable.ic_explorer_folder,
                 text(R.string.pb_home_open_album),()->openSourceAlbum(menuId)));
         menuDialog=AlbumPresentation.actions(this,title,items,readerToolsTitle(title));
@@ -1191,6 +1193,17 @@ public final class GalleryActivity extends BranchActivity {
         Entry entry=rows.peek(readerIndex());
         FullHolder holder=currentHolder();
         return entry!=null && holder!=null && entry.id.equals(holder.id)?entry:null;
+    }
+
+    private void editPhoto(String expectedId){
+        Entry photo=stableSelection();
+        HomePhotoId item=photo==null?null:identity(photo.id);
+        if(fileBusy() || item==null || !photo.isImage() || !photo.id.equals(expectedId)){
+            android.widget.Toast.makeText(this,text(R.string.pb_reader_select_photo_again),android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        playback.stop();
+        startActivity(new Intent(this,EditorActivity.class).putExtra("key",item.source()).putExtra("id",item.id()));
     }
 
     private void confirmDelete(String expectedId) {

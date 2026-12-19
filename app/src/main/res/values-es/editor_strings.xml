@@ -1,0 +1,34 @@
+<resources>
+    <string name="ed_edit">Editar foto</string>
+    <string name="ed_save">Guardar</string>
+    <string name="ed_crop">Recortar</string>
+    <string name="ed_filter">Filtros</string>
+    <string name="ed_adjust">Ajustar</string>
+    <string name="ed_mark">Marcar</string>
+    <string name="ed_frame">Marcos</string>
+    <string name="ed_draw">Dibujo</string>
+    <string name="ed_mosaic">Mosaico</string>
+    <string name="ed_text">Texto</string>
+    <string name="ed_sticker">Pegatinas</string>
+    <string name="ed_watermark">Marca de agua</string>
+    <string name="ed_undo">Deshacer</string>
+    <string name="ed_redo">Rehacer</string>
+    <string name="ed_compare">Comparar</string>
+    <string name="ed_discard">¿Descartar cambios?</string>
+    <string name="ed_original">Original</string>
+    <string name="ed_copy">Guardar copia</string>
+    <string name="ed_notice">Imagen fija sin metadatos. Se conserva el original.</string>
+    <string name="ed_done">Copia guardada</string>
+    <string name="ed_failed">Comprueba el acceso o reduce el tamaño.</string>
+    <string name="ed_reset">Restablecer</string>
+    <string name="ed_mirror">Reflejar</string>
+    <string name="ed_rotate">Girar</string>
+    <string name="ed_angle">Enderezar</string>
+    <string name="ed_horizontal">Horizontal</string>
+    <string name="ed_vertical">Vertical</string>
+    <string name="ed_warp">Transformación libre</string>
+    <string name="ed_free">Libre</string>
+    <string name="ed_full">Pantalla completa</string>
+    <string name="ed_landscape">Apaisado</string>
+    <string name="ed_movie">Cine</string>
+</resources>

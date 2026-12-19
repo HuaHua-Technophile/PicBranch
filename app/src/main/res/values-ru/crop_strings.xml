@@ -1,0 +1,4 @@
+<resources>
+    <string name="crop_ratio">Пропорции</string>
+    <string name="crop_reverse">Удерживайте для поворота вправо</string>
+</resources>

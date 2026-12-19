@@ -1,0 +1,34 @@
+<resources>
+    <string name="ed_edit">画像を編集</string>
+    <string name="ed_save">保存</string>
+    <string name="ed_crop">切り抜き</string>
+    <string name="ed_filter">フィルター</string>
+    <string name="ed_adjust">調整</string>
+    <string name="ed_mark">マークアップ</string>
+    <string name="ed_frame">フレーム</string>
+    <string name="ed_draw">描画</string>
+    <string name="ed_mosaic">モザイク</string>
+    <string name="ed_text">文字</string>
+    <string name="ed_sticker">ステッカー</string>
+    <string name="ed_watermark">透かし</string>
+    <string name="ed_undo">元に戻す</string>
+    <string name="ed_redo">やり直す</string>
+    <string name="ed_compare">比較</string>
+    <string name="ed_discard">変更を破棄しますか？</string>
+    <string name="ed_original">元のサイズ</string>
+    <string name="ed_copy">コピーを保存</string>
+    <string name="ed_notice">メタデータなしの静止画を保存します。元の画像は変わりません。</string>
+    <string name="ed_done">コピーを保存しました</string>
+    <string name="ed_failed">権限を確認するか、サイズを小さくしてください。</string>
+    <string name="ed_reset">リセット</string>
+    <string name="ed_mirror">反転</string>
+    <string name="ed_rotate">回転</string>
+    <string name="ed_angle">傾き補正</string>
+    <string name="ed_horizontal">水平</string>
+    <string name="ed_vertical">垂直</string>
+    <string name="ed_warp">自由変形</string>
+    <string name="ed_free">自由</string>
+    <string name="ed_full">全画面</string>
+    <string name="ed_landscape">横向き</string>
+    <string name="ed_movie">映画</string>
+</resources>

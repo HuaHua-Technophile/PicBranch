@@ -1,0 +1,34 @@
+<resources>
+    <string name="ed_edit">Edit photo</string>
+    <string name="ed_save">Save</string>
+    <string name="ed_crop">Crop</string>
+    <string name="ed_filter">Filters</string>
+    <string name="ed_adjust">Adjust</string>
+    <string name="ed_mark">Markup</string>
+    <string name="ed_frame">Frames</string>
+    <string name="ed_draw">Draw</string>
+    <string name="ed_mosaic">Mosaic</string>
+    <string name="ed_text">Text</string>
+    <string name="ed_sticker">Stickers</string>
+    <string name="ed_watermark">Watermark</string>
+    <string name="ed_undo">Undo</string>
+    <string name="ed_redo">Redo</string>
+    <string name="ed_compare">Compare</string>
+    <string name="ed_discard">Discard your edits?</string>
+    <string name="ed_original">Original</string>
+    <string name="ed_copy">Save a copy</string>
+    <string name="ed_notice">Exports a still image without metadata. Original stays intact.</string>
+    <string name="ed_done">Copy saved</string>
+    <string name="ed_failed">Check access or try a smaller size.</string>
+    <string name="ed_reset">Reset</string>
+    <string name="ed_mirror">Flip</string>
+    <string name="ed_rotate">Rotate</string>
+    <string name="ed_angle">Straighten</string>
+    <string name="ed_horizontal">Horizontal</string>
+    <string name="ed_vertical">Vertical</string>
+    <string name="ed_warp">Free transform</string>
+    <string name="ed_free">Free</string>
+    <string name="ed_full">Full screen</string>
+    <string name="ed_landscape">Landscape</string>
+    <string name="ed_movie">Cinema</string>
+</resources>

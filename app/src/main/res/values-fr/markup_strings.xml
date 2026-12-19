@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="markup_drawing">Dessin</string>
+    <string name="markup_mosaic">Mosaïque</string>
+    <string name="markup_size">Taille</string>
+    <string name="markup_angle">Angle</string>
+    <string name="markup_alpha">Opacité</string>
+    <string name="markup_eraser">Gomme</string>
+    <string name="markup_type">Saisir du texte</string>
+    <string name="markup_move">Glisser pour déplacer</string>
+    <string name="markup_bold">Gras</string>
+    <string-array name="markup_pens">
+        <item>Pinceau</item>
+        <item>Marqueur</item>
+        <item>Ligne</item>
+        <item>Flèche</item>
+        <item>Rectangle</item>
+        <item>Ellipse</item>
+        <item>Rectangle plein</item>
+        <item>Ellipse pleine</item>
+    </string-array>
+    <string-array name="markup_patterns">
+        <item>Carrés</item>
+        <item>Hexagones</item>
+        <item>Aiguilles</item>
+        <item>Polygones</item>
+        <item>Flou gaussien</item>
+        <item>Points</item>
+        <item>Cœurs</item>
+        <item>Kiwi</item>
+        <item>Pastèque</item>
+        <item>Fleurs</item>
+        <item>Étoiles</item>
+        <item>Noir</item>
+    </string-array>
+    <string-array name="markup_styles">
+        <item>Simple</item>
+        <item>Cadre</item>
+        <item>Arrondi</item>
+        <item>Ovale</item>
+        <item>Bulle</item>
+        <item>Signature</item>
+        <item>Répéter</item>
+    </string-array>
+    <string-array name="markup_colors">
+        <item>Rouge</item>
+        <item>Orange</item>
+        <item>Jaune</item>
+        <item>Vert</item>
+        <item>Cyan</item>
+        <item>Bleu</item>
+        <item>Violet</item>
+        <item>Rose</item>
+        <item>Blanc</item>
+        <item>Noir</item>
+    </string-array>
+    <string name="markup_import">Importer une image comme autocollant</string>
+</resources>

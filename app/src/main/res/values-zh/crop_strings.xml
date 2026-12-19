@@ -1,0 +1,4 @@
+<resources>
+    <string name="crop_ratio">画幅</string>
+    <string name="crop_reverse">长按向右旋转</string>
+</resources>

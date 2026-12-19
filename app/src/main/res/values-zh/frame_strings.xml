@@ -1,0 +1,49 @@
+<resources>
+    <string-array name="frame_tabs">
+        <item>相框</item>
+        <item>相机水印</item>
+        <item>画框</item>
+        <item>胶片</item>
+    </string-array>
+    <string-array name="frame_edges">
+        <item>底部</item>
+        <item>右侧</item>
+        <item>顶部</item>
+        <item>左侧</item>
+    </string-array>
+    <string-array name="frame_align">
+        <item>左对齐</item>
+        <item>居中</item>
+        <item>右对齐</item>
+    </string-array>
+    <string name="frame_original">原始</string>
+    <string name="frame_text">自定义文字</string>
+    <string name="frame_model">机型</string>
+    <string name="frame_params">镜头参数</string>
+    <string name="frame_time">时间</string>
+    <string name="frame_coords">经纬度</string>
+    <string name="frame_size">内容大小</string>
+    <string name="frame_alpha">透明度</string>
+    <string name="frame_width">边框宽度</string>
+    <string-array name="frame_colors">
+        <item>白色</item>
+        <item>黑色</item>
+        <item>本白</item>
+        <item>灰蓝</item>
+        <item>暗蓝</item>
+        <item>浅蓝</item>
+        <item>暗黄</item>
+        <item>暗绿</item>
+        <item>豆绿</item>
+        <item>暗粉</item>
+        <item>孔雀蓝渐变</item>
+        <item>晴朗蓝渐变</item>
+        <item>火红渐变</item>
+        <item>渐变黄</item>
+        <item>浅色模糊</item>
+        <item>深色模糊</item>
+    </string-array>
+    <string name="frame_limit">画框超出 1600 万像素或长边 8192 px 时等比缩小</string>
+    <string name="frame_signature">手写签名</string>
+    <string name="frame_image">水印图像</string>
+</resources>

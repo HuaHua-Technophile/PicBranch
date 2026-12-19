@@ -1,0 +1,231 @@
+<resources>
+    <string-array name="tone_groups">
+        <item>Tom</item>
+        <item>Balanço de branco</item>
+        <item>Cor</item>
+        <item>Detalhes</item>
+        <item>Efeitos</item>
+        <item>Ruído</item>
+        <item>Redução de ruído</item>
+        <item>Dispersão</item>
+        <item>Tonalização dividida</item>
+        <item>HSL</item>
+        <item>Curvas</item>
+    </string-array>
+    <string-array name="tone_filters">
+        <item>Favoritos</item>
+        <item>Personalizado</item>
+        <item>Geral</item>
+        <item>Popular</item>
+        <item>Filme</item>
+        <item>Cinema</item>
+        <item>Retrato</item>
+        <item>Mestre</item>
+        <item>Ambiente</item>
+        <item>Clássico</item>
+        <item>Textura</item>
+        <item>Viagem</item>
+    </string-array>
+    <string-array name="tone_labels">
+        <item>Luz</item>
+        <item>Exposição</item>
+        <item>Brilho</item>
+        <item>Contraste</item>
+        <item>Realces</item>
+        <item>Sombras</item>
+        <item>Brancos</item>
+        <item>Pretos</item>
+        <item>Temperatura</item>
+        <item>Matiz</item>
+        <item>Saturação</item>
+        <item>Vivacidade</item>
+        <item>Nitidez</item>
+        <item>Claridade</item>
+        <item>Desbotar</item>
+        <item>Vinheta</item>
+        <item>Grão</item>
+        <item>Tamanho</item>
+        <item>Aspereza</item>
+        <item>Realces</item>
+        <item>Luminância</item>
+        <item>Cor</item>
+        <item>Força</item>
+        <item>Tamanho</item>
+        <item>Matiz</item>
+        <item>Matiz dos realces</item>
+        <item>Saturação dos realces</item>
+        <item>Matiz das sombras</item>
+        <item>Saturação das sombras</item>
+        <item>Matiz</item>
+        <item>Saturação</item>
+        <item>Luminosidade</item>
+        <item>Intensidade</item>
+        <item>Original</item>
+        <item>Importar .cube</item>
+        <item>Redefinir</item>
+        <item>Vermelho</item>
+        <item>Laranja</item>
+        <item>Amarelo</item>
+        <item>Verde</item>
+        <item>Ciano</item>
+        <item>Azul</item>
+        <item>Roxo</item>
+        <item>Magenta</item>
+        <item>Não foi possível importar esta LUT 3D</item>
+        <item>Excluir</item>
+    </string-array>
+    <string-array name="tone_names">
+        <item>Preto suave</item>
+        <item>Branco suave</item>
+        <item>Besson</item>
+        <item>Vermelho chinês</item>
+        <item>Deserto</item>
+        <item>Flores</item>
+        <item>Aguada</item>
+        <item>Filme coreano</item>
+        <item>Quioto</item>
+        <item>Le Mans</item>
+        <item>Chá verde</item>
+        <item>Monção</item>
+        <item>Montanhas</item>
+        <item>Beco</item>
+        <item>Retrô</item>
+        <item>Relaxar</item>
+        <item>Inversão</item>
+        <item>Costa</item>
+        <item>Carmesim</item>
+        <item>Tinta</item>
+        <item>Lazer</item>
+        <item>Gelo negro</item>
+        <item>Preto e branco</item>
+        <item>Delícia</item>
+        <item>Remover névoa</item>
+        <item>Conto</item>
+        <item>Ciano e laranja</item>
+        <item>Japão</item>
+        <item>Textura</item>
+        <item>Natural</item>
+        <item>Rubor</item>
+        <item>Cor seletiva</item>
+        <item>Encontro</item>
+        <item>Soda</item>
+        <item>Vivo</item>
+        <item>Sol quente</item>
+        <item>Mono azul</item>
+        <item>Mono</item>
+        <item>Mono HC</item>
+        <item>Natural</item>
+        <item>Sépia</item>
+        <item>Vibrante</item>
+        <item>Névoa</item>
+        <item>Embriaguez</item>
+        <item>Velho sonho</item>
+        <item>Primeiro olhar</item>
+        <item>Sono leve</item>
+        <item>Mel</item>
+        <item>Arte</item>
+        <item>BBP</item>
+        <item>Ouro negro</item>
+        <item>Central</item>
+        <item>Clássico</item>
+        <item>Cyberpunk</item>
+        <item>Poeira</item>
+        <item>Encontro</item>
+        <item>Fantasia</item>
+        <item>Vento</item>
+        <item>Filme</item>
+        <item>Flores</item>
+        <item>Cinza</item>
+        <item>Céu</item>
+        <item>Latino</item>
+        <item>Perdido</item>
+        <item>Moriyama</item>
+        <item>Mistério</item>
+        <item>Nórdico</item>
+        <item>Retrato seletivo</item>
+        <item>Mong Kok</item>
+        <item>Noite azul</item>
+        <item>Calma</item>
+        <item>Romance</item>
+        <item>Roma</item>
+        <item>Porto</item>
+        <item>Provença</item>
+        <item>Verão</item>
+        <item>T&amp;O</item>
+        <item>Oeste</item>
+        <item>Maravilha</item>
+        <item>Agave</item>
+        <item>Akita</item>
+        <item>Outono</item>
+        <item>Preto e vermelho</item>
+        <item>Sonho azul</item>
+        <item>Blues</item>
+        <item>Brilhante</item>
+        <item>Café</item>
+        <item>Fumaça fria</item>
+        <item>Anime</item>
+        <item>Azul acinzentado</item>
+        <item>Ciano amarelo</item>
+        <item>Chique escuro</item>
+        <item>Floresta</item>
+        <item>Francês</item>
+        <item>Azul fresco</item>
+        <item>Comida fresca</item>
+        <item>Gengibre</item>
+        <item>Ouro cinza</item>
+        <item>Campos</item>
+        <item>Colinas</item>
+        <item>Humanidade</item>
+        <item>Gelo</item>
+        <item>Kamakura</item>
+        <item>Azul Klein</item>
+        <item>Latte</item>
+        <item>Manga</item>
+        <item>Verde leitoso</item>
+        <item>Morandi</item>
+        <item>Marinho</item>
+        <item>Negativo</item>
+        <item>Prado</item>
+        <item>Pérola</item>
+        <item>Pleno verão</item>
+        <item>Instantâneo</item>
+        <item>Positivo</item>
+        <item>Violeta</item>
+        <item>Verão fresco</item>
+        <item>Rosa retrô</item>
+        <item>Início do verão</item>
+        <item>Azul claro</item>
+        <item>Nuvens</item>
+        <item>Poente</item>
+        <item>Sol dourado</item>
+        <item>Grama</item>
+        <item>Ciano quente</item>
+        <item>Laranja quente</item>
+        <item>Sinos</item>
+        <item>Inverno</item>
+        <item>Juventude</item>
+        <item>Ciano claro</item>
+        <item>Radiante</item>
+        <item>Creme</item>
+        <item>Nítido</item>
+        <item>Branco frio</item>
+        <item>Fresco</item>
+        <item>Cinza</item>
+        <item>Primavera</item>
+        <item>Cor seletiva</item>
+        <item>Férias</item>
+        <item>Ar</item>
+        <item>Menta</item>
+        <item>Bruma</item>
+        <item>Mojito</item>
+        <item>Natural</item>
+        <item>Neutro</item>
+        <item>Óleo</item>
+        <item>Pêssego</item>
+        <item>Origem</item>
+        <item>Folhagem</item>
+        <item>Branco puro</item>
+        <item>Escuro</item>
+        <item>Charlotte</item>
+    </string-array>
+</resources>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="markup_drawing">Dibujo</string>
+    <string name="markup_mosaic">Mosaico</string>
+    <string name="markup_size">Tamaño</string>
+    <string name="markup_angle">Ángulo</string>
+    <string name="markup_alpha">Opacidad</string>
+    <string name="markup_eraser">Goma</string>
+    <string name="markup_type">Escribe texto</string>
+    <string name="markup_move">Arrastra para mover</string>
+    <string name="markup_bold">Negrita</string>
+    <string-array name="markup_pens">
+        <item>Pincel</item>
+        <item>Marcador</item>
+        <item>Línea</item>
+        <item>Flecha</item>
+        <item>Rectángulo</item>
+        <item>Elipse</item>
+        <item>Rectángulo relleno</item>
+        <item>Elipse rellena</item>
+    </string-array>
+    <string-array name="markup_patterns">
+        <item>Cuadrados</item>
+        <item>Hexágonos</item>
+        <item>Agujas</item>
+        <item>Polígonos</item>
+        <item>Desenfoque gaussiano</item>
+        <item>Puntos</item>
+        <item>Corazones</item>
+        <item>Kiwi</item>
+        <item>Sandía</item>
+        <item>Flores</item>
+        <item>Estrellas</item>
+        <item>Negro</item>
+    </string-array>
+    <string-array name="markup_styles">
+        <item>Simple</item>
+        <item>Marco</item>
+        <item>Redondo</item>
+        <item>Óvalo</item>
+        <item>Bocadillo</item>
+        <item>Firma</item>
+        <item>Mosaico</item>
+    </string-array>
+    <string-array name="markup_colors">
+        <item>Rojo</item>
+        <item>Naranja</item>
+        <item>Amarillo</item>
+        <item>Verde</item>
+        <item>Cian</item>
+        <item>Azul</item>
+        <item>Violeta</item>
+        <item>Rosa</item>
+        <item>Blanco</item>
+        <item>Negro</item>
+    </string-array>
+    <string name="markup_import">Importar imagen como pegatina</string>
+</resources>

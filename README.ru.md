@@ -53,7 +53,9 @@
 
 <p align="center">Пользовательские альбомы · Просмотр · Настройки</p>
 
-Снимки с Redmi K80 Pro со светлой темой. Нажмите на снимок, чтобы открыть оригинал (1440 × 3200). [Структура и источники фотографий демонстрационного альбома](docs/demo-album.md) · [Снимок списка папок с подробностями](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer-details.webp?v=2.24.0) · [Снимок вложенного пути](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/deep-path.webp?v=2.24.0) · [Режимы истории просмотра](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/history-groups.webp?v=2.22.1) · [Режим и сила контраста текста](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/text-effects.webp?v=2.30.0) · [Демонстрация хода удаления (изолированное тестовое приложение)](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/delete-progress.webp?v=2.22.1) · [Просмотр с открытой панелью инструментов](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-tools.webp?v=2.31.0) · [Эффекты просмотра](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-effects.webp?v=2.31.0) · [Меню инструментов просмотра](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-settings.webp?v=2.31.0) · [Снимок пустой папки](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/empty-album.webp?v=2.22.1) · [Снимок воспроизведения видео](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/video-shadow.webp?v=2.23.0) · [Случайный переход (тестовый альбом)](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-shuffle.webp?v=2.22.3) · [Предпросмотр видеоэлемента](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/video-example.webp?v=2.27.1) · [История случайного порядка](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/shuffle-history.webp?v=2.23.1)
+Снимки с Redmi K80 Pro со светлой темой. Нажмите на снимок, чтобы открыть оригинал (1440 × 3200). [Структура и источники фотографий демонстрационного альбома](docs/demo-album.md) · [Снимок списка папок с подробностями](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer-details.webp?v=2.24.0) · [Снимок вложенного пути](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/deep-path.webp?v=2.24.0) · [Режимы истории просмотра](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/history-groups.webp?v=2.22.1) · [Режим и сила контраста текста](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/text-effects.webp?v=2.30.0) · [Демонстрация хода удаления (изолированное тестовое приложение)](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/delete-progress.webp?v=2.22.1) · [Просмотр с открытой панелью инструментов](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-tools.webp?v=2.31.0) · [Эффекты просмотра](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-effects.webp?v=2.31.0) · [Меню инструментов просмотра](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-settings.webp?v=2.32.0) · [Редактор и обрезка фото](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/editor.webp?v=2.32.0) · [Снимок пустой папки](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/empty-album.webp?v=2.22.1) · [Снимок воспроизведения видео](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/video-shadow.webp?v=2.23.0) · [Случайный переход (тестовый альбом)](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-shuffle.webp?v=2.22.3) · [Предпросмотр видеоэлемента](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/video-example.webp?v=2.27.1) · [История случайного порядка](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/shuffle-history.webp?v=2.23.1)
+
+Откройте меню в правом верхнем углу окна просмотра и выберите «Изменить фото». Можно обрезать снимок, настроить цвета, применить фильтр или добавить пометки. При сохранении создаётся копия, исходное фото остаётся без изменений.
 
 [Тема и акцентные цвета](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/appearance-choices.webp?v=2.22.1) · [Интерфейс и производительность](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/interface-choices.webp?v=2.30.0) · [Выбор языка](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/language.webp?v=2.30.0) · [Обратная связь и журнал диагностики](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/feedback.webp?v=2.28.0)
 
@@ -101,10 +103,10 @@
 Требуется Android 8.0 или новее. Скачайте APK и соответствующий файл `.sha256`, сравните контрольную сумму SHA‑256 и установите приложение. Стабильная версия 2.22.4 (код версии 61) обновляется поверх установленной, а у тестовой версии отдельные настройки и история просмотра. При удалении фотографии из PicBranch удаляется исходный файл в месте хранения.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.31.0.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.32.0.apk
 ```
 
-[Открыть стабильную версию 2.31.0](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Что нового в 2.31.0](docs/release-2.31.0.md)
+[Открыть стабильную версию 2.32.0](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Что нового в 2.32.0](docs/release-2.32.0.md)
 
 ## 🧪 Тестовая версия и материалы проекта
 
@@ -129,7 +131,7 @@ Get-FileHash -Algorithm SHA256 .\PicBranch-2.31.0.apk
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-Скрипт для Windows сохраняет отладочный APK в `dist/PicBranch-2.31.0-debug.apk`.
+Скрипт для Windows сохраняет отладочный APK в `dist/PicBranch-2.32.0-debug.apk`.
 
 [Архитектура (на китайском)](docs/architecture.md) · [Проверка сборки (на китайском)](docs/verification.md) · [CI для Android](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 
