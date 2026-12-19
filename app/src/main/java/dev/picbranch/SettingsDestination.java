@@ -15,6 +15,7 @@ import android.widget.TextView;
 import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import dev.picbranch.render.AdjustmentSlider;
 import dev.picbranch.render.BackgroundChoices;
 import java.util.function.Predicate;
 
@@ -87,6 +88,11 @@ final class SettingsDestination {
 
     private static void revealTarget(View target){
         if(!target.isShown() || target.getWidth()==0 || target.getHeight()==0)return;
+        if(target.getParent() instanceof AdjustmentSlider slider){
+            slider.requestRectangleOnScreen(new Rect(0,0,slider.getWidth(),slider.getHeight()),true);
+            emphasize(slider);
+            return;
+        }
         if(target.getParent() instanceof SettingsEditorRow editor){
             editor.requestRectangleOnScreen(new Rect(0,0,editor.getWidth(),editor.getHeight()),true);
             emphasize(editor);

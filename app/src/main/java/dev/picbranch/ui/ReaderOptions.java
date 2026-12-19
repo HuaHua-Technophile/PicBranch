@@ -23,6 +23,20 @@ public final class ReaderOptions {
     public void put(String key,boolean value) { store.edit().putBoolean(key,value).apply(); }
     public void put(String key,int value) { store.edit().putInt(key,value).apply(); }
     public void reset(){store.edit().clear().apply();legacy.resetReadingControls();}
+    void resetNavigation(){
+        legacy.resetReaderTap();
+        remove("flow","boundary","transition","random","single","double");
+    }
+    void resetScreen(){
+        legacy.resetReaderDisplay();
+        remove(ALLOW_SCREEN_TIMEOUT,"film","seek","caption","template","sep","custom");
+    }
+    void resetSlideshow(){remove("seconds","slideLoop","slideProgress","slideRandom");}
+    private void remove(String... keys){
+        SharedPreferences.Editor edit=store.edit();
+        for(String key:keys)edit.remove(key);
+        edit.apply();
+    }
     public boolean film() { return flag("film",legacy.viewer().equals("filmstrip")); }
     public boolean seek() { return flag("seek",legacy.viewer().equals("seek")); }
     void inheritNavigation() { store.edit().remove("film").remove("seek").apply(); }

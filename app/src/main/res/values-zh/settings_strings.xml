@@ -40,7 +40,7 @@
     <string name="pb_settings_alias_flip">镜像</string>
     <string name="pb_settings_alias_folder_index">位置索引</string>
     <string name="pb_settings_alias_font_general">字体大小 文字大小 缩略图字号 网格字号 详细信息字号 列表字号</string>
-    <string name="pb_settings_alias_gamma">Gamma 伽马</string>
+    <string name="pb_settings_alias_gamma">Gamma 伽马 伽马补偿</string>
     <string name="pb_settings_alias_gestures">左右翻页 左侧前翻 左侧后翻 上下翻页 中央工具 切换工具栏 缩放 下一张 上一张 无操作</string>
     <string name="pb_settings_alias_global_font_size">全局字号</string>
     <string name="pb_settings_alias_global_margins">全局边距</string>

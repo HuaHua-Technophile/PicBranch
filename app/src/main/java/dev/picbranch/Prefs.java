@@ -209,6 +209,9 @@ public final class Prefs {
     private static void removeHomeFieldPreference(SharedPreferences.Editor edit,String key){
         edit.remove(key).remove(homeModeKey(key,true)).remove(homeModeKey(key,false));
     }
+    public void resetReaderTap(){settings.edit().remove("tapTurn").apply();}
+    public void resetReaderDisplay(){settings.edit().remove("viewer").apply();}
+    public void resetReaderFit(){settings.edit().remove("fit").apply();}
     public void resetReadingControls(){settings.edit().remove("viewer").remove("fit").remove("tapTurn").apply();}
     public void resetImageAdjustments(){
         settings.edit().remove("negative").remove("monochrome").remove("hue").remove("brightness").apply();

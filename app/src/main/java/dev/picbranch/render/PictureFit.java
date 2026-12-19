@@ -1,8 +1,19 @@
 package dev.picbranch.render;
 
+import android.graphics.Matrix;
+
 /** Shared scale rules for the picture viewer and its zoom illustrations. */
 public final class PictureFit {
     private PictureFit(){}
+
+    /** Rotate the decoded image first, then scale and mirror on the displayed axes. */
+    public static void transform(Matrix matrix,float sourceWidth,float sourceHeight,int degrees,
+                                 float sx,float sy,float cx,float cy){
+        matrix.setTranslate(-sourceWidth*.5f,-sourceHeight*.5f);
+        matrix.postRotate(degrees);
+        matrix.postScale(sx,sy);
+        matrix.postTranslate(cx,cy);
+    }
 
     public static float scale(String fit,float sx,float sy,boolean horizontal){
         return switch(fit){

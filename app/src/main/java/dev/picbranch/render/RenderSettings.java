@@ -15,6 +15,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.*;
 import dev.picbranch.R;
+import dev.picbranch.DefaultZoomChoice;
 import dev.picbranch.InlineChoice;
 import dev.picbranch.SettingsDefaults;
 import dev.picbranch.SettingsIllustrations;
@@ -24,27 +25,48 @@ import dev.picbranch.SettingsToggleRow;
 import dev.picbranch.UiSpacing;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
 
 public final class RenderSettings {
-    private enum Panel { RENDER, TONES, READER }
+    private enum Panel { RENDER, TONES, READER, QUALITY }
     private RenderSettings() {}
-    public static AlertDialog showReaderAdjustments(Activity a,RenderOptions p,Runnable changed,Runnable dismissed){
-        return panel(a,p,changed,dismissed,Panel.READER);
+
+    /** Rotation applies to the current photo. A zero command restores its original orientation. */
+    public static AlertDialog showReaderAdjustments(Activity a,RenderOptions p,Runnable changed,Runnable dismissed,
+                                                     IntSupplier rotation,IntConsumer rotate){
+        return panel(a,p,changed,dismissed,Panel.READER,rotation,rotate);
     }
-    public static AlertDialog show(Activity a,RenderOptions p,Runnable changed){return panel(a,p,changed,()->{},Panel.RENDER);}
+    public static void showPreview(AlertDialog dialog,Drawable photo){
+        RenderAdjustmentSample sample=dialog.findViewById(R.id.pb_reader_comparison);
+        if(sample!=null)sample.showPhoto(photo);
+    }
+
+    public static AlertDialog showQuality(Activity a,RenderOptions p,Runnable changed){
+        return panel(a,p,changed,()->{},Panel.QUALITY,()->0,null);
+    }
+    public static AlertDialog show(Activity a,RenderOptions p,Runnable changed){
+        return panel(a,p,changed,()->{},Panel.RENDER,()->0,null);
+    }
     public static AlertDialog showAdjustments(Activity a,RenderOptions p,Runnable changed,Runnable dismissed){
-        return panel(a,p,changed,dismissed,Panel.TONES);
+        return panel(a,p,changed,dismissed,Panel.TONES,()->0,null);
     }
-    private static AlertDialog panel(Activity a,RenderOptions p,Runnable changed,Runnable dismissed,Panel panel) {
+    private static AlertDialog panel(Activity a,RenderOptions p,Runnable changed,Runnable dismissed,Panel panel,
+                                     IntSupplier rotation,IntConsumer rotate) {
         ScrollView scroll=new ScrollView(a);
         LinearLayout column=new LinearLayout(a);column.setOrientation(LinearLayout.VERTICAL);
         UiSpacing spacing=UiSpacing.get(a);
         int gap=spacing.px(a,16);column.setPaddingRelative(gap,spacing.px(a,4),gap,spacing.px(a,6));
         scroll.addView(column);
-        RenderAdjustmentSample sample=new RenderAdjustmentSample(a,p);
-        Runnable refresh=()->{sample.refresh();changed.run();};
+        RenderAdjustmentSample sample=new RenderAdjustmentSample(a,p,rotation);
+        sample.setId(R.id.pb_reader_comparison);
+        Runnable refresh=()->{
+            sample.refresh();
+            View viewport=column.findViewById(R.id.pb_visual_zoom_viewport);
+            if(viewport!=null)viewport.invalidate();
+            changed.run();
+        };
         var configuration=a.getResources().getConfiguration();
-        boolean pinSample=panel!=Panel.RENDER && configuration.screenHeightDp>=490 && configuration.fontScale<=1.3f;
+        boolean pinSample=(panel==Panel.READER || panel==Panel.TONES) && configuration.screenHeightDp>=490 && configuration.fontScale<=1.3f;
         View content=scroll;
         if(pinSample){
             LinearLayout anchored=new LinearLayout(a);
@@ -56,31 +78,43 @@ public final class RenderSettings {
         }
         Runnable populate=new Runnable(){ public void run(){
             column.removeAllViews();
-            if(panel==Panel.RENDER){
-                addRendering(a,column,p,changed,refresh);
+            if(panel==Panel.QUALITY || panel==Panel.RENDER){
+                addQuality(a,column,p,changed,panel==Panel.QUALITY?changed:refresh);
+                if(panel==Panel.QUALITY)return;
+                addZoom(a,column,p,changed,false,rotation);
                 section(a,column,text(R.string.pb_settings_image_adjustments),R.drawable.ic_settings_image_adjustments);
             }
             if(!pinSample)column.addView(sample,-1,-2);
+            if(panel==Panel.READER){
+                section(a,column,text(R.string.pb_reader_transform),R.drawable.ic_reader_rotate_right);
+                TextView scope=labelView(a,text(R.string.pb_reader_transform_scope));
+                scope.setTextSize(12);
+                scope.setTextColor(Appearance.color(a,R.color.pb_secondary));
+                column.addView(scope,-1,-2);
+                transforms(a,column,p,refresh,rotate);
+                section(a,column,text(R.string.pb_settings_image_adjustments),R.drawable.ic_settings_image_adjustments);
+            }else{
+                SettingsToggleRow.add(column,newToggle(a,text(R.string.pb_settings_flip_horizontally),p.flipX(),v->{p.set("flipX",v);refresh.run();}),
+                        newToggle(a,text(R.string.pb_settings_flip_vertically),p.flipY(),v->{p.set("flipY",v);refresh.run();}));
+            }
             SettingsToggleRow.add(column,newToggle(a,text(R.string.pb_settings_invert_colors),p.basic.negative(),v->{p.basic.setNegative(v);refresh.run();}),
-                    newToggle(a,text(R.string.pb_settings_black_and_white),p.basic.monochrome(),v->{p.basic.setMonochrome(v);refresh.run();}));
+                    newToggle(a,text(R.string.pb_settings_black_and_white),p.basic.monochrome(),v->{p.basic.setMonochrome(v);refresh.run();}),
+                    newToggle(a,text(R.string.pb_settings_sepia),p.flag("sepia"),v->{p.set("sepia",v);refresh.run();}));
             slider(a,column,text(R.string.pb_settings_hue),"°",-180,180,p.basic.hue(),v->{p.basic.setHue(v);refresh.run();});
             slider(a,column,text(R.string.pb_settings_brightness),"%",-100,100,p.basic.brightness(),v->{p.basic.setBrightness(v);refresh.run();});
             slider(a,column,text(R.string.pb_settings_gamma_correction),"%",20,300,p.gamma(),v->{p.set("gamma",v);refresh.run();});
             numeric(a,column,p,"contrast",text(R.string.pb_settings_contrast),refresh);numeric(a,column,p,"saturation",text(R.string.pb_settings_saturation),refresh);
-            SettingsToggleRow.add(column,newToggle(a,text(R.string.pb_settings_flip_horizontally),p.flipX(),v->{p.set("flipX",v);refresh.run();}),
-                    newToggle(a,text(R.string.pb_settings_flip_vertically),p.flipY(),v->{p.set("flipY",v);refresh.run();}));
-            toggle(a,column,text(R.string.pb_settings_sepia),p.flag("sepia"),v->{p.set("sepia",v);refresh.run();});
             numeric(a,column,p,"red",text(R.string.pb_settings_red_channel),refresh);numeric(a,column,p,"green",text(R.string.pb_settings_green_channel),refresh);
             numeric(a,column,p,"blue",text(R.string.pb_settings_blue_channel),refresh);
             if(panel==Panel.READER){
-                section(a,column,text(R.string.pb_settings_render_settings),R.drawable.ic_settings_quality);
-                addRendering(a,column,p,changed,refresh);
+                addZoom(a,column,p,refresh,true,rotation);
             }
             sample.refresh();
         }};
         populate.run();
         int title=switch(panel){
             case READER -> R.string.pb_reader_effects;
+            case QUALITY -> R.string.pb_settings_quality_and_background;
             case RENDER -> R.string.pb_settings_render_settings;
             case TONES -> R.string.pb_settings_image_adjustments;
         };
@@ -88,7 +122,12 @@ public final class RenderSettings {
                 .setPositiveButton(text(R.string.pb_action_done),null).setNeutralButton(SettingsDefaults.label(),null).create();
         dialog.setOnDismissListener(ignored->dismissed.run());dialog.show();
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
-            if(panel==Panel.TONES)p.resetAdjustments();else p.reset();
+            switch(panel){
+                case READER -> {rotate.accept(0);p.resetEffects();}
+                case QUALITY -> p.resetQuality();
+                case TONES -> p.resetAdjustments();
+                case RENDER -> p.reset();
+            }
             populate.run();scroll.scrollTo(0,0);changed.run();
         });
         Appearance.styleSettingsDialog(a,dialog);
@@ -98,7 +137,62 @@ public final class RenderSettings {
         dialog.getWindow().setLayout(width,windowHeight>0?(int)(windowHeight*.68f):ViewGroup.LayoutParams.WRAP_CONTENT);
         return dialog;
     }
-    private static void addRendering(Activity a,LinearLayout column,RenderOptions p,Runnable changed,Runnable refresh){
+    private static void transforms(Activity a,LinearLayout column,RenderOptions p,Runnable refresh,IntConsumer rotate){
+        HorizontalScrollView strip=new HorizontalScrollView(a);
+        strip.setFillViewport(true);
+        LinearLayout row=new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBaselineAligned(false);
+        strip.addView(row,-2,-2);
+        column.addView(strip,-1,-2);
+        turnButton(a,row,R.string.pb_reader_turn_left,R.string.pb_reader_rotate_left,
+                R.drawable.ic_reader_rotate_left,()->{rotate.accept(-90);refresh.run();});
+        turnButton(a,row,R.string.pb_reader_turn_right,R.string.pb_reader_rotate_right,
+                R.drawable.ic_reader_rotate_right,()->{rotate.accept(90);refresh.run();});
+        flipButton(a,row,R.string.pb_reader_flip_x,R.string.pb_settings_flip_horizontally,R.drawable.ic_reader_flip_horizontal,
+                p.flipX(),v->{p.set("flipX",v);refresh.run();});
+        flipButton(a,row,R.string.pb_reader_flip_y,R.string.pb_settings_flip_vertically,R.drawable.ic_reader_flip_vertical,
+                p.flipY(),v->{p.set("flipY",v);refresh.run();});
+    }
+
+    private static void turnButton(Activity a,LinearLayout row,int label,int description,int icon,Runnable action){
+        Button button=new Button(a,null,android.R.attr.borderlessButtonStyle);
+        transformButton(a,row,button,label,icon);
+        button.setContentDescription(text(description));
+        button.setOnClickListener(v->action.run());
+    }
+
+    private static void flipButton(Activity a,LinearLayout row,int label,int description,int icon,boolean initial,Consumer<Boolean> change){
+        CheckBox button=new CheckBox(a,null,android.R.attr.borderlessButtonStyle);
+        button.setButtonDrawable(null);
+        transformButton(a,row,button,label,icon);
+        button.setContentDescription(text(description));
+        button.setChecked(initial);
+        button.setOnCheckedChangeListener((b,on)->change.accept(on));
+    }
+
+    private static void transformButton(Activity a,LinearLayout row,Button button,int label,int icon){
+        button.setAllCaps(false);
+        button.setSingleLine(true);
+        button.setTextSize(12);
+        button.setText(text(label));
+        button.setGravity(Gravity.CENTER);
+        button.setMinHeight(dp(a,52));
+        button.setMinWidth(dp(a,48));
+        button.setMinimumWidth(dp(a,48));
+        button.setPadding(dp(a,4),dp(a,5),dp(a,4),dp(a,5));
+        var tint=new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_checked},{}},
+                new int[]{Appearance.color(a,R.color.pb_accent),Appearance.color(a,R.color.pb_text)});
+        button.setTextColor(tint);
+        Drawable drawable=a.getDrawable(icon).mutate();
+        drawable.setTintList(tint);
+        drawable.setBounds(0,0,dp(a,22),dp(a,22));
+        button.setCompoundDrawables(null,drawable,null,null);
+        button.setCompoundDrawablePadding(dp(a,3));
+        row.addView(button,new LinearLayout.LayoutParams(-2,-2,1));
+    }
+
+    private static void addQuality(Activity a,LinearLayout column,RenderOptions p,Runnable changed,Runnable refresh){
         GradientDrawable customSwatch=solidSwatch(a,p.color());
         BackgroundChoices background=new BackgroundChoices(a,text(R.string.pb_settings_viewer_background),p::background,v->p.set("background",v),
                 p::color,v->p.set("color",v),()->{customSwatch.setColor(p.color());refresh.run();});
@@ -113,14 +207,18 @@ public final class RenderSettings {
         }else column.addView(wide);
         RenderChoices.FILTER.addTo(column,p,refresh);
         RenderChoices.SAMPLING.addTo(column,p,refresh);
+    }
+
+    private static void addZoom(Activity a,LinearLayout column,RenderOptions p,Runnable changed,boolean includeFit,IntSupplier rotation){
         section(a,column,text(R.string.pb_settings_initial_zoom),R.drawable.ic_settings_zoom);
+        if(includeFit)DefaultZoomChoice.addTo(column,changed);
         LinearLayout scale=dependentOptions(a,p.fixedScale()),position=dependentOptions(a,p.fixedPosition());
-        LinearLayout example=dependentOptions(a,p.fixedScale()||p.fixedPosition());
+        LinearLayout example=dependentOptions(a,includeFit||p.fixedScale()||p.fixedPosition());
         example.setOrientation(LinearLayout.VERTICAL);
-        ZoomViewportPreview viewport=new ZoomViewportPreview(a,p);
+        ZoomViewportPreview viewport=new ZoomViewportPreview(a,p,rotation);
         viewport.setId(R.id.pb_visual_zoom_viewport);
         Runnable zoomChanged=()->{
-            example.setVisibility(p.fixedScale()||p.fixedPosition()?View.VISIBLE:View.GONE);
+            example.setVisibility(includeFit||p.fixedScale()||p.fixedPosition()?View.VISIBLE:View.GONE);
             viewport.invalidate();
             changed.run();
         };
@@ -195,12 +293,6 @@ public final class RenderSettings {
         return newToggle(a,title,initial,on->{options.setVisibility(on?View.VISIBLE:View.GONE);change.accept(on);});
     }
     private static void slider(Activity a,LinearLayout l,String title,String unit,int lo,int hi,int value,IntConsumer change){
-        LinearLayout r=new LinearLayout(a);r.setGravity(Gravity.CENTER_VERTICAL);
-        r.addView(labelView(a,title),new LinearLayout.LayoutParams(0,-2,1));TextView n=labelView(a,value+unit);r.addView(n);l.addView(r);
-        SeekBar s=new SeekBar(a);s.setContentDescription(title);s.setMax(hi-lo);s.setProgress(value-lo);
-        l.addView(s,-1,dp(a,48));s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-            public void onProgressChanged(SeekBar bar,int pos,boolean user){n.setText((pos+lo)+unit);change.accept(pos+lo);}
-            public void onStartTrackingTouch(SeekBar bar){}public void onStopTrackingTouch(SeekBar bar){}
-        });
+        l.addView(new AdjustmentSlider(a,title,unit,lo,hi,value,change),-1,-2);
     }
 }

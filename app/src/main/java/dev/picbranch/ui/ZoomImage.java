@@ -284,10 +284,8 @@ final class ZoomImage extends ImageView {
         centerX=PictureFit.constrainOffset(centerX,w,getWidth(),anchored);
         centerY=PictureFit.constrainOffset(centerY,h,getHeight(),anchored);
         Drawable d=getDrawable();
-        transform.setTranslate(-d.getIntrinsicWidth()*.5f,-d.getIntrinsicHeight()*.5f);
-        transform.postRotate(angle);
-        transform.postScale(flipX?-sx:sx,flipY?-sy:sy);
-        transform.postTranslate(getWidth()*.5f+centerX*w,getHeight()*.5f+centerY*h);
+        PictureFit.transform(transform,d.getIntrinsicWidth(),d.getIntrinsicHeight(),angle,
+                flipX?-sx:sx,flipY?-sy:sy,getWidth()*.5f+centerX*w,getHeight()*.5f+centerY*h);
         setImageMatrix(transform);
     }
     @Override public void setImageDrawable(Drawable drawable) {

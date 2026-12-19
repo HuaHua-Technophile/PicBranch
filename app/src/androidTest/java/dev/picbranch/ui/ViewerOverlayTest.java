@@ -118,7 +118,7 @@ public final class ViewerOverlayTest {
                     if(list==null)continue;
                     for(int i=0;i<list.getChildCount();i++){
                         int position=list.getFirstVisiblePosition()+i;
-                        if(AppLanguage.text(R.string.pb_settings_reader_title).equals(list.getItemAtPosition(position)))
+                        if(AppLanguage.text(R.string.pb_reader_screen).equals(list.getItemAtPosition(position)))
                             return list.performItemClick(list.getChildAt(i),position,list.getItemIdAtPosition(position));
                     }
                 }
@@ -176,7 +176,7 @@ public final class ViewerOverlayTest {
             }
             screen.onActivity(a->{
                 assertEquals(2,GalleryDeviceTest.pager(a).getCurrentItem());
-                assertTrue(visible(a,AppLanguage.text(R.string.pb_reader_hide_tools)).performClick());
+                assertTrue(actualPhoto(a,false).performLongClick());
             });
             assertHidden(screen);
         }
@@ -198,7 +198,7 @@ public final class ViewerOverlayTest {
             Rect[] bands=new Rect[2];
             Rect[] distantBand={null};
             screen.onActivity(activity->{
-                bars[0]=containingGlass(visible(activity,AppLanguage.text(R.string.pb_reader_hide_tools)));
+                bars[0]=containingGlass(visible(activity,AppLanguage.text(R.string.pb_reader_send)));
                 bars[1]=containingGlass(visible(activity,AppLanguage.text(R.string.pb_reader_photo_progress)));
                 shadow[0]=activity.findViewById(R.id.pb_reader_bottom_shadow);
                 assertNotNull(shadow[0]);
@@ -237,7 +237,10 @@ public final class ViewerOverlayTest {
             InstrumentationRegistry.getInstrumentation().sendStatus(0,report);
             assertTrue(readings,top>=.5 && bottom>=.5);
             assertEquals("The bottom shadow stops before the distant part of the photo",distant,outside,.1);
-            screen.onActivity(activity->assertTrue(visible(activity,AppLanguage.text(R.string.pb_reader_hide_tools)).performClick()));
+            screen.onActivity(activity->{
+                ((ViewGroup)bars[0].getParent()).getChildAt(0).setVisibility(View.VISIBLE);
+                assertTrue(actualPhoto(activity,false).performClick());
+            });
             GalleryDeviceTest.waitFor(screen,activity->!shadow[0].isShown());
         }
     }
@@ -341,7 +344,7 @@ public final class ViewerOverlayTest {
                 view->view instanceof EffectText label && label.isShown() && name.contentEquals(label.getText()));
     }
 
-    @Test public void nativePhotoActionAndCollapseWorkWithTapGesturesDisabled()throws Exception{
+    @Test public void nativePhotoActionTogglesToolsWhenTapGesturesDisabled()throws Exception{
         options.put("flow","pages");
         options.put("single","none");
         options.put("double","none");
@@ -360,16 +363,18 @@ public final class ViewerOverlayTest {
                 assertTrue(image.performAccessibilityAction(click,null));
             });
             GalleryDeviceTest.waitFor(screen,a->{
-                View collapse=visible(a,AppLanguage.text(R.string.pb_reader_hide_tools));
-                return collapse!=null && collapse.isLaidOut() && collapse.getWidth()>0;
+                View send=visible(a,AppLanguage.text(R.string.pb_reader_send));
+                return send!=null && send.isLaidOut() && send.getWidth()>0;
             });
             screen.onActivity(a->{
-                View collapse=visible(a,AppLanguage.text(R.string.pb_reader_hide_tools));
+                View send=visible(a,AppLanguage.text(R.string.pb_reader_send));
                 int target=Math.round(48*a.getResources().getDisplayMetrics().density);
                 Rect visibleBounds=new Rect();
-                assertTrue(collapse.getGlobalVisibleRect(visibleBounds));
+                assertTrue(send.getGlobalVisibleRect(visibleBounds));
                 assertTrue(visibleBounds.width()>=target && visibleBounds.height()>=target);
-                assertTrue(collapse.performClick());
+                assertSame(containingGlass(send),containingGlass(visible(a,AppLanguage.text(R.string.pb_reader_tools_title))));
+                assertNotSame(containingGlass(send),containingGlass(visible(a,AppLanguage.text(R.string.pb_reader_delete))));
+                assertTrue(actualPhoto(a,false).performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK,null));
             });
             assertHidden(screen);stable(screen,before,false);
         }
@@ -404,16 +409,14 @@ public final class ViewerOverlayTest {
                 ready(screen,true);
                 Geometry before=measure(screen,true);
                 reveal(screen);
-                screen.onActivity(a->assertTrue(visible(a,AppLanguage.text(R.string.pb_reader_tools_title)).performClick()));
+                screen.onActivity(a->assertTrue(visible(a,AppLanguage.text(R.string.pb_reader_effects)).performClick()));
                 GalleryDeviceTest.waitFor(screen,a->{
                     for(View root:WindowInspector.getGlobalWindowViews()){
-                        ListView list=(ListView)find(root,v->v instanceof ListView && v.isShown());
-                        if(list==null)continue;
-                        for(int i=0;i<list.getCount();i++){
-                            if(!AppLanguage.text(R.string.pb_reader_rotate_right).equals(list.getItemAtPosition(i)))continue;
-                            View row=list.getChildAt(i-list.getFirstVisiblePosition());
-                            return row!=null && list.performItemClick(row,i,list.getItemIdAtPosition(i));
-                        }
+                        View turn=find(root,v->v.isShown() && AppLanguage.text(R.string.pb_reader_rotate_right).equals(v.getContentDescription()));
+                        if(turn==null)continue;
+                        assertTrue(turn.performClick());
+                        View done=find(root,v->v instanceof TextView t && AppLanguage.text(R.string.pb_action_done).contentEquals(t.getText()));
+                        return done!=null && done.performClick();
                     }
                     return false;
                 });
@@ -514,7 +517,7 @@ public final class ViewerOverlayTest {
     private static void assertHidden(ActivityScenario<GalleryActivity> screen){
         screen.onActivity(a->{
             assertNull("收起胶片带时应释放缩略图列表",filmstrip(a).getAdapter());
-            for(String control:new String[]{AppLanguage.text(R.string.pb_reader_filmstrip_a11y),AppLanguage.text(R.string.pb_reader_photo_progress),AppLanguage.text(R.string.pb_reader_send),AppLanguage.text(R.string.pb_reader_effects),AppLanguage.text(R.string.pb_reader_tools_title),AppLanguage.text(R.string.pb_reader_hide_tools)})
+            for(String control:new String[]{AppLanguage.text(R.string.pb_reader_filmstrip_a11y),AppLanguage.text(R.string.pb_reader_photo_progress),AppLanguage.text(R.string.pb_reader_send),AppLanguage.text(R.string.pb_reader_effects),AppLanguage.text(R.string.pb_reader_tools_title)})
                 assertNull("首次打开应收起 "+control,visible(a,control));
         });
     }

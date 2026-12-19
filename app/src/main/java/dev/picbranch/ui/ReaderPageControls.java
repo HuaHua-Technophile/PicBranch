@@ -27,16 +27,15 @@ final class ReaderPageControls extends HorizontalScrollView {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setBaselineAligned(false);
         addView(row,LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
-        action(R.string.pb_reader_send,R.drawable.ic_reader_send);
         action(R.string.pb_reader_delete,R.drawable.ic_visual_delete);
         mark=action(R.string.pb_reader_mark,R.drawable.ic_reader_mark);
         action(R.string.pb_reader_rename,R.drawable.ic_visual_rename);
         action(R.string.pb_reader_effects,R.drawable.ic_settings_image_adjustments);
     }
 
-    void bind(Supplier<String> selected,Runnable send,Runnable delete,Runnable toggle,Runnable rename,Runnable effects){
+    void bind(Supplier<String> selected,Runnable delete,Runnable toggle,Runnable rename,Runnable effects){
         this.selected=selected;
-        Runnable[] actions={send,delete,toggle,rename,effects};
+        Runnable[] actions={delete,toggle,rename,effects};
         for(int i=0;i<actions.length;i++){
             Runnable action=actions[i];
             row.getChildAt(i).setOnClickListener(v->action.run());

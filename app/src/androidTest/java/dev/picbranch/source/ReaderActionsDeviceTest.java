@@ -67,6 +67,9 @@ public final class ReaderActionsDeviceTest {
                             && fixture.id.contentEquals(i.getContentDescription()==null?"":i.getContentDescription()));
                     return a.hasWindowFocus() && image!=null && image.performClick();
                 });
+                await(screen,"source path instead of album alias",a->find(a.getWindow().getDecorView(),
+                        v->v.isShown() && v instanceof TextView t && t.getText().toString()
+                                .endsWith("127.0.0.1:18447/"+fixture.share))!=null);
                 click(screen,R.string.pb_reader_mark);
                 assertTrue(prefs.marked(key,fixture.id));
                 var share=runner.captureReaderShare();
@@ -149,7 +152,8 @@ public final class ReaderActionsDeviceTest {
     private void click(ActivityScenario<GalleryActivity> screen,int label){
         await(screen,text(label),a->{
             if(!a.hasWindowFocus())return false;
-            View action=find(a.getWindow().getDecorView(),v->v instanceof TextView t && text(label).contentEquals(t.getText()));
+            View action=find(a.getWindow().getDecorView(),v->v.isClickable() && (text(label).equals(v.getContentDescription())
+                    || v instanceof TextView t && text(label).contentEquals(t.getText())));
             return action!=null && action.performClick();
         });
     }

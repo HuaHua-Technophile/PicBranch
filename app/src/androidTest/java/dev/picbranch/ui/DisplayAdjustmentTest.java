@@ -16,7 +16,6 @@ import android.view.PixelCopy;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
-import android.widget.ListView;
 import android.widget.Switch;
 import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
@@ -63,6 +62,7 @@ public class DisplayAdjustmentTest {
         byte[] original=UiImageFixture.png(ORIGINAL,320,192);
         AtomicReference<byte[]> stored=new AtomicReference<>(original.clone());
         try (Index db=new Index(c)) {
+            new ReaderOptions(c).put("seek",true);
             p.setRememberRotation(true); p.setViewer("immersive"); p.setFit("contain");
             p.setNegative(false); p.setMonochrome(false); p.setHue(0); p.setBrightness(0);
             try {
@@ -71,11 +71,12 @@ public class DisplayAdjustmentTest {
                 try (ActivityScenario<GalleryActivity> screen=open(c,key)) {
                     awaitPhoto(screen,0,0); pixels(screen,0,ORIGINAL);
                     tools(screen);
+                    GalleryDeviceTest.waitFor(screen,a->text(a.getWindow().getDecorView(),"调色验证/a")!=null);
                     screen.onActivity(a -> assertTrue(text(a.getWindow().getDecorView(),AppLanguage.text(R.string.pb_reader_effects)).performClick()));
                     awaitUi(screen,() -> dialog(root -> text(root,AppLanguage.text(R.string.pb_settings_invert_colors))!=null)!=null);
                     screen.onActivity(a -> {
                         View window=dialog(root -> text(root,AppLanguage.text(R.string.pb_settings_invert_colors))!=null);
-                        assertNotNull(text(window,AppLanguage.text(R.string.pb_settings_decode_sampling)));
+                        assertNull(text(window,AppLanguage.text(R.string.pb_settings_decode_sampling)));
                         assertNotNull(text(window,AppLanguage.text(R.string.pb_settings_initial_zoom)));
                         Switch inverse=(Switch)text(window,AppLanguage.text(R.string.pb_settings_invert_colors));
                         inverse.performClick(); assertTrue(inverse.isChecked());
@@ -92,17 +93,12 @@ public class DisplayAdjustmentTest {
                     });
                     awaitUi(screen,() -> dialog(root -> text(root,AppLanguage.text(R.string.pb_settings_invert_colors))!=null)==null);
                     pixels(screen,0,INVERSE);
-                    screen.onActivity(a -> assertTrue(description(a.getWindow().getDecorView(),AppLanguage.text(R.string.pb_reader_tools_title)).performClick()));
-                    awaitUi(screen,() -> dialog(root -> text(root,AppLanguage.text(R.string.pb_reader_rotate_right))!=null)!=null);
+                    screen.onActivity(a -> assertTrue(text(a.getWindow().getDecorView(),AppLanguage.text(R.string.pb_reader_effects)).performClick()));
+                    awaitUi(screen,() -> dialog(root -> text(root,AppLanguage.text(R.string.pb_reader_turn_right))!=null)!=null);
                     screen.onActivity(a -> {
-                        View window=dialog(root -> text(root,AppLanguage.text(R.string.pb_reader_rotate_right))!=null);
-                        ListView menu=(ListView)find(window,v -> v instanceof ListView);
-                        for (int i=0;i<menu.getCount();i++) if (AppLanguage.text(R.string.pb_reader_rotate_right).equals(menu.getItemAtPosition(i))) {
-                            assertTrue(menu.performItemClick(menu.getChildAt(i-menu.getFirstVisiblePosition()),
-                                    i,menu.getItemIdAtPosition(i)));
-                            return;
-                        }
-                        fail("未找到旋转命令");
+                        View window=dialog(root -> text(root,AppLanguage.text(R.string.pb_reader_turn_right))!=null);
+                        assertTrue(text(window,AppLanguage.text(R.string.pb_reader_turn_right)).performClick());
+                        assertTrue(text(window,AppLanguage.text(R.string.pb_action_done)).performClick());
                     });
                     awaitPhoto(screen,0,90);
                     assertEquals(90,p.rotation(key,FIRST));
@@ -113,6 +109,8 @@ public class DisplayAdjustmentTest {
                     tools(reopened);
                     reopened.onActivity(a -> GalleryDeviceTest.pageKey(a,1));
                     awaitPhoto(reopened,1,0); pixels(reopened,1,INVERSE);
+                    tools(reopened);
+                    GalleryDeviceTest.waitFor(reopened,a->text(a.getWindow().getDecorView(),"调色验证/b")!=null);
                 }
                 assertArrayEquals(original,stored.get());
                 Bitmap unchanged=BitmapFactory.decodeByteArray(stored.get(),0,stored.get().length);

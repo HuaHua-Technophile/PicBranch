@@ -39,12 +39,10 @@
     <string name="pb_reader_deleted">Фото удалено</string>
     <string name="pb_reader_delete_confirmation_failed">"Не удалось открыть системное подтверждение удаления."</string>
     <string name="pb_reader_refresh">"Обновить"</string>
-    <string name="pb_reader_hide_tools">"Скрыть инструменты просмотра"</string>
     <string name="pb_reader_photo_grid">Фотосетка</string>
     <string name="pb_reader_continuous_a11y">"Непрерывный просмотр"</string>
     <string name="pb_reader_retry_photo">"Не удалось загрузить изображение · Повторить"</string>
     <string name="pb_reader_slideshow_progress">"Ход слайд-шоу"</string>
-    <string name="pb_reader_tools">"Инструменты"</string>
     <string name="pb_reader_show_tools">"Показать инструменты просмотра"</string>
     <string name="pb_reader_photo_progress">"Позиция в альбоме"</string>
     <string name="pb_reader_tools_title">"Инструменты просмотра"</string>
@@ -86,4 +84,12 @@
     <string name="pb_reader_marked">Отмечено</string>
     <string name="pb_reader_rename">Переименовать</string>
     <string name="pb_reader_effects">Эффекты</string>
+    <string name="pb_reader_navigation">Листание и жесты</string>
+    <string name="pb_reader_screen">Экран и информация</string>
+    <string name="pb_reader_transform">Поворот и отражение</string>
+    <string name="pb_reader_transform_scope">Поворот действует только на это фото, отражение — на все фото.</string>
+    <string name="pb_reader_turn_left">Влево 90°</string>
+    <string name="pb_reader_turn_right">Вправо 90°</string>
+    <string name="pb_reader_flip_x">По горизонтали</string>
+    <string name="pb_reader_flip_y">По вертикали</string>
 </resources>

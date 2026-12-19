@@ -529,8 +529,8 @@ public class SettingsDeviceTest {
                 Switch inverse=(Switch)text(root,"负片"), gray=(Switch)text(root,"黑白");
                 inverse.performClick(); gray.performClick();
                 assertTrue("负片开关",inverse.isChecked()); assertTrue("黑白开关",gray.isChecked());
-                ((SeekBar)find(root,v -> "色调".equals(v.getContentDescription()))).setProgress(270);
-                ((SeekBar)find(root,v -> "亮度".equals(v.getContentDescription()))).setProgress(125);
+                ((SeekBar)find(root,v -> "色调".equals(v.getContentDescription()))).setProgress(90);
+                ((SeekBar)find(root,v -> "亮度".equals(v.getContentDescription()))).setProgress(25);
                 assertTrue(p.negative()); assertTrue(p.monochrome());
                 assertEquals(90,p.hue()); assertEquals(25,p.brightness());
             });

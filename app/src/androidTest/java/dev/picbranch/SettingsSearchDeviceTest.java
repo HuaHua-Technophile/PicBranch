@@ -87,6 +87,16 @@ public final class SettingsSearchDeviceTest {
         SettingsSearchCatalog catalog=new SettingsSearchCatalog();
         assertTrue(catalog.results(new SearchQuery("默认缩放")).stream().anyMatch(row->
                 row.panel()==SettingsSearchCatalog.Panel.READER && row.titleId()==R.string.pb_settings_default_zoom));
+        for(int title:new int[]{R.string.pb_reader_navigation,R.string.pb_reader_screen}){
+            assertTrue(catalog.results(new SearchQuery(AppLanguage.text(title))).stream().anyMatch(row->
+                    row.panel()==SettingsSearchCatalog.Panel.READER));
+        }
+        assertTrue(catalog.results(new SearchQuery("屏幕与信息 胶片带")).stream().anyMatch(row->
+                row.titleId()==R.string.pb_settings_bottom_filmstrip));
+        assertTrue(catalog.results(new SearchQuery("翻页与手势 双击")).stream().anyMatch(row->
+                row.titleId()==R.string.pb_settings_double_tap));
+        assertTrue(catalog.results(new SearchQuery("看图效果 默认缩放")).stream().anyMatch(row->
+                row.titleId()==R.string.pb_settings_default_zoom));
         for(String query:List.of("调节","看图效果")){
             assertTrue(query,catalog.results(new SearchQuery(query)).stream().anyMatch(row->
                     row.panel()==SettingsSearchCatalog.Panel.ADJUSTMENTS && row.panelLink()));
