@@ -1,14 +1,14 @@
 :root {
-  color-scheme: light;
+  color-scheme: only light;
   --ink:#112826; --muted:#294641; --base:#dfefe9; --surface:#f7fcfa;
   --line:#1c423734; --tint:#ffffff52; --on-accent:white;
   --edge:clamp(10px,2.4vw,48px);
   --space:clamp(32px,5.3vw,78px);
   --radius:clamp(18px,2vw,32px);
-  font: 16px/1.7 "JetBrains Mono", MiSans, "MiSans VF", system-ui, sans-serif;
+  font: 16px/1.7 "JetBrains Mono", "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, Monaco, "DejaVu Sans Mono", "Liberation Mono", "Roboto Mono", "Droid Sans Mono", "Courier New", "MiSans", "MiSans VF", "Source Han Sans SC", "思源黑体", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", "微软雅黑", system-ui, sans-serif;
 }
 :root[data-scheme=dark] {
-  color-scheme:dark;
+  color-scheme:only dark;
   --ink:#fbffff; --muted:#dbecea; --base:#101f24; --surface:#142428;
   --line:#d7fbf844; --tint:#00000052; --on-accent:#091e21;
 }

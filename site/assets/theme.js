@@ -22,7 +22,7 @@
     const mode = root.dataset.mode;
     const scheme = mode === 'light' ? 'light' : 'dark';
     if (root.dataset.scheme !== scheme) root.dataset.scheme = scheme;
-    document.querySelector('meta[name=color-scheme]').content = scheme;
+    document.querySelector('meta[name=color-scheme]').content = scheme === 'light' ? 'only light' : 'dark';
     document.querySelector('meta[name=theme-color]').content = mode === 'oled' ? '#000000' : mode === 'dark' ? '#101f24' : '#e1efe9';
   }
   new MutationObserver(resolve).observe(root, {attributes:true, attributeFilter:['data-mode']});
