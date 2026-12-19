@@ -1,0 +1,4 @@
+<resources>
+    <string name="pb_reader_share_failed">Не удалось отправить фото. Проверьте доступ, свободное место и лимит 512 МБ.</string>
+    <string name="pb_reader_share_cancelled">Отправка отменена. Откройте фото и повторите попытку.</string>
+</resources>

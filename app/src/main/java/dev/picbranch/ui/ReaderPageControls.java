@@ -2,90 +2,98 @@ package dev.picbranch.ui;
 
 import android.content.Context;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.RotateDrawable;
-import android.text.Layout;
+import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.widget.Button;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
-import android.widget.TextView;
+import dev.picbranch.Appearance;
 import dev.picbranch.R;
-import dev.picbranch.UiSpacing;
+import java.util.function.Supplier;
 
-/** Reserve the counter before splitting the remaining width between page actions. */
-final class ReaderPageControls extends LinearLayout {
-    private final Button previous,next;
-    private final TextView counter;
-    private final int target;
-    private boolean compact;
+/** Distribute extra width across all actions. Keep every action readable and reachable at larger font scales. */
+final class ReaderPageControls extends HorizontalScrollView {
+    private final LinearLayout row;
+    private final Button mark;
+    private Supplier<String> selected;
+    private boolean marked;
 
-    ReaderPageControls(Context context,Button previous,TextView counter,Button next){
+    ReaderPageControls(Context context){
         super(context);
-        this.previous=previous;
-        this.next=next;
-        this.counter=counter;
-        target=Math.round(48*getResources().getDisplayMetrics().density);
-        int inset=UiSpacing.pxFor(context,8);
-        setPadding(inset,0,inset,0);
-        setGravity(Gravity.CENTER_VERTICAL);
-        setBaselineAligned(false);
-        for(Button button:new Button[]{previous,next}){
-            button.setContentDescription(button.getText());
-            button.setMinimumHeight(target);
-            button.setSingleLine(false);
-            button.setEllipsize(null);
-            button.setGravity(Gravity.CENTER);
-        }
-        counter.setGravity(Gravity.CENTER);
-        counter.setSingleLine(false);
-        counter.setEllipsize(null);
-        addView(previous,new LayoutParams(0,LayoutParams.WRAP_CONTENT,1));
-        addView(counter,LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
-        addView(next,new LayoutParams(0,LayoutParams.WRAP_CONTENT,1));
+        setFillViewport(true);
+        setHorizontalScrollBarEnabled(false);
+        row=new LinearLayout(context);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBaselineAligned(false);
+        addView(row,LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
+        action(R.string.pb_reader_send,R.drawable.ic_reader_send);
+        action(R.string.pb_reader_delete,R.drawable.ic_visual_delete);
+        mark=action(R.string.pb_reader_mark,R.drawable.ic_reader_mark);
+        action(R.string.pb_reader_rename,R.drawable.ic_visual_rename);
+        action(R.string.pb_reader_effects,R.drawable.ic_settings_image_adjustments);
     }
 
-    @Override protected void onMeasure(int width,int height){
-        if(MeasureSpec.getMode(width)==MeasureSpec.EXACTLY){
-            int available=MeasureSpec.getSize(width)-getPaddingLeft()-getPaddingRight();
-            int limit=Math.max(0,available-2*target);
-            if(counter.getMaxWidth()!=limit)counter.setMaxWidth(limit);
-            int counterWidth=(int)Math.ceil(Layout.getDesiredWidth(counter.getText(),counter.getPaint()));
-            int slot=(available-Math.min(limit,counterWidth))/2;
-            boolean icons=!fits(previous,slot) || !fits(next,slot);
-            if(icons!=compact){
-                compact=icons;
-                showAction(previous,false);
-                showAction(next,true);
+    void bind(Supplier<String> selected,Runnable send,Runnable delete,Runnable toggle,Runnable rename,Runnable effects){
+        this.selected=selected;
+        Runnable[] actions={send,delete,toggle,rename,effects};
+        for(int i=0;i<actions.length;i++){
+            Runnable action=actions[i];
+            row.getChildAt(i).setOnClickListener(v->action.run());
+        }
+    }
+
+    void marked(boolean value){
+        if(marked==value)return;
+        marked=value;
+        mark.setSelected(value);
+        style(mark,value?R.string.pb_reader_marked:R.string.pb_reader_mark,
+                value?R.drawable.ic_reader_marked:R.drawable.ic_reader_mark);
+    }
+
+    private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
+
+    private Button action(int label,int icon){
+        Button button=new Button(getContext(),null,android.R.attr.borderlessButtonStyle){
+            private String downId;
+            private boolean touch;
+            @Override public boolean dispatchTouchEvent(MotionEvent event){
+                if(event.getActionMasked()==MotionEvent.ACTION_DOWN && selected!=null){
+                    touch=true;
+                    downId=selected.get();
+                }
+                boolean handled=super.dispatchTouchEvent(event);
+                if(event.getActionMasked()==MotionEvent.ACTION_CANCEL)touch=false;
+                if(event.getActionMasked()==MotionEvent.ACTION_UP)post(()->touch=false);
+                return handled;
             }
-        }
-        super.onMeasure(width,height);
-    }
-
-    // All supported labels have one or two words. Wrap at the space, never mid-word.
-    private static boolean fits(Button button,int slot){
-        CharSequence label=button.getContentDescription();
-        int space=android.text.TextUtils.indexOf(label,' ');
-        int room=slot-button.getPaddingLeft()-button.getPaddingRight();
-        return (space<0 || button.getPaint().measureText(label,0,space)<=room)
-                && button.getPaint().measureText(label,space+1,label.length())<=room;
-    }
-
-    private void showAction(Button button,boolean forward){
-        Drawable arrow=null;
-        if(compact){
-            arrow=getContext().getDrawable(R.drawable.ic_explorer_back).mutate();
-            arrow.setTintList(button.getTextColors());
-            if(forward){
-                RotateDrawable rotated=new RotateDrawable();
-                rotated.setDrawable(arrow);
-                rotated.setFromDegrees(180);
-                rotated.setToDegrees(180);
-                rotated.setLevel(10000);
-                arrow=rotated;
+            @Override public boolean performClick(){
+                if(touch && (downId==null || !downId.equals(selected.get())))return false;
+                return super.performClick();
             }
-        }
-        button.setForegroundGravity(Gravity.CENTER);
-        button.setForeground(arrow);
-        button.setTooltipText(compact?button.getContentDescription():null);
-        button.setText(compact?null:button.getContentDescription());
+        };
+        button.setAllCaps(false);
+        button.setSingleLine(true);
+        button.setTextSize(TypedValue.COMPLEX_UNIT_SP,12);
+        button.setMinWidth(dp(48));
+        button.setMinimumWidth(dp(48));
+        button.setMinHeight(dp(60));
+        button.setGravity(Gravity.CENTER);
+        button.setPadding(dp(5),dp(7),dp(5),dp(7));
+        button.setCompoundDrawablePadding(dp(3));
+        style(button,label,icon);
+        row.addView(button,new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT,1));
+        return button;
+    }
+
+    private void style(Button button,int label,int icon){
+        int color=Appearance.color(getContext(),button.isSelected()?R.color.pb_accent:R.color.pb_on_viewer);
+        Drawable drawable=getContext().getDrawable(icon).mutate();
+        drawable.setTint(color);
+        drawable.setBounds(0,0,dp(23),dp(23));
+        button.setCompoundDrawables(null,drawable,null,null);
+        button.setTextColor(color);
+        button.setText(label);
+        button.setContentDescription(button.getText());
     }
 }

@@ -52,7 +52,7 @@ public final class Prefs {
     }
 
     static final String HOME_NAVIGATION_LABELS="homeNavigationLabels";
-    private final SharedPreferences settings, rotations;
+    private final SharedPreferences settings, rotations, imageMarks;
     private int lastHue = Integer.MIN_VALUE, lastBrightness;
     private boolean lastNegative, lastMonochrome;
     private ColorFilter lastFilter;
@@ -60,6 +60,7 @@ public final class Prefs {
     public Prefs(Context context) {
         Context app = context.getApplicationContext();
         settings = app.getSharedPreferences("display-preferences",Context.MODE_PRIVATE);
+        imageMarks = app.getSharedPreferences("image-marks",Context.MODE_PRIVATE);
         rotations = app.getSharedPreferences("image-rotations",Context.MODE_PRIVATE);
     }
 
@@ -208,7 +209,7 @@ public final class Prefs {
     private static void removeHomeFieldPreference(SharedPreferences.Editor edit,String key){
         edit.remove(key).remove(homeModeKey(key,true)).remove(homeModeKey(key,false));
     }
-    public void resetReadingControls(){settings.edit().remove("viewer").remove("tapTurn").apply();}
+    public void resetReadingControls(){settings.edit().remove("viewer").remove("fit").remove("tapTurn").apply();}
     public void resetImageAdjustments(){
         settings.edit().remove("negative").remove("monochrome").remove("hue").remove("brightness").apply();
     }
@@ -251,21 +252,39 @@ public final class Prefs {
         return lastFilter;
     }
 
+    public boolean marked(String source,String id){
+        return imageMarks.contains(imageKey(source,id));
+    }
+    public void mark(String source,String id,boolean on){
+        String key=imageKey(source,id);
+        if(on)imageMarks.edit().putBoolean(key,true).apply();
+        else imageMarks.edit().remove(key).apply();
+    }
+    void clearMarks(String source,java.util.Collection<String> ids){
+        SharedPreferences.Editor edit=imageMarks.edit();
+        for(String id:ids)edit.remove(imageKey(source,id));
+        edit.apply();
+    }
+    void moveMark(String source,String oldId,String newId){
+        if(oldId.equals(newId) || !marked(source,oldId))return;
+        imageMarks.edit().remove(imageKey(source,oldId)).putBoolean(imageKey(source,newId),true).apply();
+    }
+
     public int rotation(String sourceKey,String imageId) {
         if (!rememberRotation()) return 0;
-        return rotations.getInt(rotationKey(sourceKey,imageId),0);
+        return rotations.getInt(imageKey(sourceKey,imageId),0);
     }
     public void setRotation(String sourceKey,String imageId,int degrees) {
         if (degrees % 90 != 0) throw new IllegalArgumentException("Expected a quarter turn");
         if (!rememberRotation()) return;
         int angle = Math.floorMod(degrees,360);
-        String key = rotationKey(sourceKey,imageId);
+        String key = imageKey(sourceKey,imageId);
         SharedPreferences.Editor edit=rotations.edit();
         if (angle==0) edit.remove(key);
         else edit.putInt(key,angle);
         edit.apply();
     }
-    private static String rotationKey(String source,String id) {
+    private static String imageKey(String source,String id) {
         try {
             MessageDigest hash=MessageDigest.getInstance("SHA-256");
             byte[] part=source.getBytes(StandardCharsets.UTF_8);

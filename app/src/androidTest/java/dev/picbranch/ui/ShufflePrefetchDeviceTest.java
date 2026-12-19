@@ -4,16 +4,12 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.SystemClock;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
-import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
-import dev.picbranch.AppLanguage;
 import dev.picbranch.DeviceUi;
 import dev.picbranch.DisplayPrefsRule;
-import dev.picbranch.R;
 import dev.picbranch.ReadingProgress;
 import dev.picbranch.core.Cancel;
 import dev.picbranch.core.Entry;
@@ -97,10 +93,8 @@ public final class ShufflePrefetchDeviceTest {
                             return true;
                         };
                         root.getViewTreeObserver().addOnPreDrawListener(listener[0]);
-                        View next=find(root,AppLanguage.text(R.string.pb_settings_next_image));
-                        assertNotNull(next);
                         tap[0]=SystemClock.elapsedRealtimeNanos();
-                        assertTrue(next.performClick());
+                        GalleryDeviceTest.pageKey(a,1);
                     });
                     assertTrue("The new photo is drawn",visible.await(5,TimeUnit.SECONDS));
                     GalleryDeviceTest.waitFor(screen,a->marks.get(key)!=null && before!=marks.get(key).position);
@@ -121,13 +115,4 @@ public final class ShufflePrefetchDeviceTest {
         }
     }
 
-    private static View find(View view,String label){
-        if(view.isShown() && (label.contentEquals(String.valueOf(view.getContentDescription()))
-                || view instanceof TextView title && label.contentEquals(title.getText())))return view;
-        if(view instanceof ViewGroup group)for(int i=0;i<group.getChildCount();i++){
-            View match=find(group.getChildAt(i),label);
-            if(match!=null)return match;
-        }
-        return null;
-    }
 }

@@ -65,12 +65,12 @@ public final class DisplaySettingsIconsDeviceTest {
                     settings.search("");
                 }
                 headingIcon(root,AppLanguage.text(R.string.pb_settings_custom_background));
-                startIcon((TextView)SettingsDestination.find(root,DefaultZoomChoice.title()),DefaultZoomChoice.title());
+                assertNull(SettingsDestination.find(root,DefaultZoomChoice.title()));
 
                 AlertDialog reading=ReaderSettings.show(host,new ReaderOptions(host),()->{});
                 try{
                     View settingsRoot=reading.getWindow().getDecorView();
-                    for(int title:new int[]{R.string.pb_settings_page_and_display,R.string.pb_settings_touch,
+                    for(int title:new int[]{R.string.pb_settings_default_zoom,R.string.pb_settings_page_and_display,R.string.pb_settings_touch,
                             R.string.pb_settings_slideshow,R.string.pb_settings_immersive_caption}){
                         headingIcon(settingsRoot,AppLanguage.text(title));
                     }

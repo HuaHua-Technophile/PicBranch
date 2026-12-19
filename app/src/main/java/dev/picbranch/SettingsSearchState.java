@@ -167,6 +167,7 @@ final class SettingsSearchState {
     }
 
     private Detail reader(int title){
+        if(title==R.string.pb_settings_default_zoom)return value(DefaultZoomChoice.label(prefs.fit()));
         if(title==R.string.pb_settings_reading_layout)return value(switch(reader.flow()){
             case "vertical" -> text(R.string.pb_settings_flow_vertical);
             case "horizontal" -> text(R.string.pb_settings_flow_horizontal);

@@ -116,7 +116,6 @@ final class SettingsPanel extends ScrollView {
     private ScrollPosition beforeSearch;
     private ScrollPosition restoredSearchScroll;
     private ScrollPosition queryScroll;
-    private static final String DEFAULT_ZOOM_CHOICE="defaultZoom";
     private static final String SINGLE_TAP_CHOICE="singleTap";
     private String openChoice;
     private String openDestination;
@@ -208,7 +207,6 @@ final class SettingsPanel extends ScrollView {
                 prefs::setExplorerGrid,explorerDisplay::thumbnailColumns,explorerDisplay::density);
         section(text(R.string.pb_settings_viewer),R.drawable.ic_home_photos);
         panel(Panel.READER,restore);
-        defaultZoom(restore);
         inlineStrip(text(R.string.pb_settings_orientation),new String[]{"auto","landscape","portrait"},new String[]{text(R.string.pb_settings_orientation_auto),text(R.string.pb_settings_landscape),text(R.string.pb_settings_portrait)},
                 prefs::orientation,prefs::setOrientation,
                 new int[]{R.drawable.ic_orientation_follow,R.drawable.ic_orientation_landscape,R.drawable.ic_orientation_portrait},
@@ -1178,19 +1176,6 @@ final class SettingsPanel extends ScrollView {
         if(SINGLE_TAP_CHOICE.equals(restore))reopen=line;
     }
 
-    private void defaultZoom(String restore){
-        String name=DefaultZoomChoice.title();
-        TextView title=label(host,name,16,R.color.pb_text);
-        SettingsIcons.action(title,R.drawable.ic_settings_zoom);
-        TextView current=subtitle(DefaultZoomChoice.label(prefs.fit()));
-        LinearLayout line=summaryRow(title,current);
-        searchable(line,name,DefaultZoomChoice.labels());
-        line.setOnClickListener(v->showChoice(DEFAULT_ZOOM_CHOICE,DefaultZoomChoice.create(host,prefs.fit(),value->{
-            prefs.setFit(value);
-            current.setText(DefaultZoomChoice.label(value));
-        })));
-        if(DEFAULT_ZOOM_CHOICE.equals(restore))reopen=line;
-    }
     private void showChoice(String name,AlertDialog dialog){
         openChoice=name;openDestination=null;activeDialog=dialog;
         dialog.setOnDismissListener(closed->{

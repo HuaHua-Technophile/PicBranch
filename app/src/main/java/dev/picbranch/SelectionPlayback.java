@@ -43,6 +43,32 @@ public final class SelectionPlayback {
         public String packedId() { return identity().packed(); }
     }
 
+    public static synchronized void deleted(String source,String id){
+        replace(new HomePhotoId(source,id),null);
+    }
+
+    static synchronized void renamed(String source,Entry original,String newId,String name){
+        replace(new HomePhotoId(source,original.id),new Track(source,original.renamed(newId,name)));
+    }
+
+    private static void replace(HomePhotoId target,Track replacement){
+        if(pending.containsKey(target)){
+            List<Track> changed=replaceTracks(List.copyOf(pending.values()),target,replacement);
+            pending.clear();
+            for(Track item:changed)pending.put(item.identity(),item);
+        }
+        snapshots.replaceAll((token,tracks)->replaceTracks(tracks,target,replacement));
+    }
+
+    static List<Track> replaceTracks(List<Track> tracks,HomePhotoId target,Track replacement){
+        List<Track> updated=new ArrayList<>(tracks.size());
+        for(Track item:tracks){
+            if(!target.equals(item.identity()))updated.add(item);
+            else if(replacement!=null)updated.add(replacement);
+        }
+        return List.copyOf(updated);
+    }
+
     public static boolean canQueue(List<Entry> entries) {
         return !entries.isEmpty() && entries.stream().allMatch(entry ->
                 entry != null && entry.id != null && !entry.id.isEmpty() && (entry.isImage() || entry.isVideo()));

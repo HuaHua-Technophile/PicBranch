@@ -111,7 +111,7 @@ public final class ViewerOverlayTest {
             ready(screen,false);
             screen.onActivity(a->assertTrue(keepsScreenOn(a)));
             reveal(screen);
-            screen.onActivity(a->assertTrue(visible(a,AppLanguage.text(R.string.pb_reader_display_and_rotate)).performClick()));
+            screen.onActivity(a->assertTrue(visible(a,AppLanguage.text(R.string.pb_reader_tools_title)).performClick()));
             GalleryDeviceTest.waitFor(screen,a->{
                 for(View root:WindowInspector.getGlobalWindowViews()){
                     ListView list=(ListView)find(root,v->v instanceof ListView && v.isShown());
@@ -165,7 +165,7 @@ public final class ViewerOverlayTest {
             long down=SystemClock.uptimeMillis();
             screen.onActivity(a->readerTouch(GalleryDeviceTest.pager(a),down,android.view.MotionEvent.ACTION_DOWN,.5f));
             try{
-                GalleryDeviceTest.waitFor(screen,a->visible(a,AppLanguage.text(R.string.pb_reader_display_and_rotate))!=null);
+                GalleryDeviceTest.waitFor(screen,a->visible(a,AppLanguage.text(R.string.pb_reader_tools_title))!=null);
             }finally{
                 screen.onActivity(a->{
                     View pager=GalleryDeviceTest.pager(a);
@@ -404,7 +404,7 @@ public final class ViewerOverlayTest {
                 ready(screen,true);
                 Geometry before=measure(screen,true);
                 reveal(screen);
-                screen.onActivity(a->assertTrue(visible(a,AppLanguage.text(R.string.pb_reader_display_and_rotate)).performClick()));
+                screen.onActivity(a->assertTrue(visible(a,AppLanguage.text(R.string.pb_reader_tools_title)).performClick()));
                 GalleryDeviceTest.waitFor(screen,a->{
                     for(View root:WindowInspector.getGlobalWindowViews()){
                         ListView list=(ListView)find(root,v->v instanceof ListView && v.isShown());
@@ -496,10 +496,17 @@ public final class ViewerOverlayTest {
     private static void reveal(ActivityScenario<GalleryActivity> screen){
         GalleryDeviceTest.waitFor(screen,a->GalleryDeviceTest.readerImage(a)!=null && GalleryDeviceTest.readerImage(a).performClick());
         GalleryDeviceTest.waitFor(screen,a->visible(a,AppLanguage.text(R.string.pb_reader_filmstrip_a11y))!=null && visible(a,AppLanguage.text(R.string.pb_reader_photo_progress))!=null
-                && visible(a,AppLanguage.text(R.string.pb_settings_previous_image))!=null && visible(a,AppLanguage.text(R.string.pb_settings_next_image))!=null && visible(a,AppLanguage.text(R.string.pb_reader_display_and_rotate))!=null);
+                && visible(a,AppLanguage.text(R.string.pb_reader_send))!=null && visible(a,AppLanguage.text(R.string.pb_reader_effects))!=null && visible(a,AppLanguage.text(R.string.pb_reader_tools_title))!=null);
         GalleryDeviceTest.waitFor(screen,a->{
             RecyclerView.ViewHolder selected=filmstrip(a).findViewHolderForAdapterPosition(2);
             return selected!=null && selected.itemView.isSelected();
+        });
+        screen.onActivity(a->{
+            assertNull(visible(a,AppLanguage.text(R.string.pb_settings_previous_image)));
+            assertNull(visible(a,AppLanguage.text(R.string.pb_settings_next_image)));
+            assertNotNull(visible(a,AppLanguage.text(R.string.pb_reader_delete)));
+            assertNotNull(visible(a,AppLanguage.text(R.string.pb_reader_mark)));
+            assertNotNull(visible(a,AppLanguage.text(R.string.pb_reader_rename)));
         });
         // Include the platform's show-system-bars inset animation in the comparison.
         SystemClock.sleep(430);
@@ -507,7 +514,7 @@ public final class ViewerOverlayTest {
     private static void assertHidden(ActivityScenario<GalleryActivity> screen){
         screen.onActivity(a->{
             assertNull("收起胶片带时应释放缩略图列表",filmstrip(a).getAdapter());
-            for(String control:new String[]{AppLanguage.text(R.string.pb_reader_filmstrip_a11y),AppLanguage.text(R.string.pb_reader_photo_progress),AppLanguage.text(R.string.pb_settings_previous_image),AppLanguage.text(R.string.pb_settings_next_image),AppLanguage.text(R.string.pb_reader_display_and_rotate),AppLanguage.text(R.string.pb_reader_hide_tools)})
+            for(String control:new String[]{AppLanguage.text(R.string.pb_reader_filmstrip_a11y),AppLanguage.text(R.string.pb_reader_photo_progress),AppLanguage.text(R.string.pb_reader_send),AppLanguage.text(R.string.pb_reader_effects),AppLanguage.text(R.string.pb_reader_tools_title),AppLanguage.text(R.string.pb_reader_hide_tools)})
                 assertNull("首次打开应收起 "+control,visible(a,control));
         });
     }
