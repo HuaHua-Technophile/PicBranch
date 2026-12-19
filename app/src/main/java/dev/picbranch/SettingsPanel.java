@@ -583,9 +583,19 @@ final class SettingsPanel extends ScrollView {
         input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(2000)});
         body.addView(input,MATCH,WRAP);
+        android.widget.CheckBox attach=new android.widget.CheckBox(builder.getContext());
+        attach.setText(text(R.string.pb_fb_attach));
+        attach.setTextColor(Appearance.color(host,R.color.pb_text));
+        attach.setMinHeight(dp(host,48));
+        body.addView(attach,MATCH,WRAP);
+        TextView preview=label(host,"",13,R.color.pb_secondary);
+        preview.setTypeface(Typeface.MONOSPACE);
+        preview.setTextDirection(View.TEXT_DIRECTION_LTR);
+        preview.setVisibility(View.GONE);
         TextView state=label(host,"",14,R.color.pb_secondary);
         state.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         body.addView(state,MATCH,WRAP);
+        body.addView(preview,MATCH,WRAP);
         ScrollView scroll=new ScrollView(builder.getContext());
         scroll.addView(body,MATCH,WRAP);
         AlertDialog dialog=builder.setView(scroll).setNegativeButton(text(R.string.pb_fb_close),null)
@@ -594,22 +604,42 @@ final class SettingsPanel extends ScrollView {
         dialog.show();
         Appearance.styleSettingsDialog(host,dialog);
         Button send=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        class Draft {
+            String events="",content="";
+            void update(){
+                String value=input.getText().toString();
+                boolean include=attach.isChecked();
+                content=AuthorFeedback.compose(value,include,events,Build.VERSION.SDK_INT);
+                preview.setVisibility(include?View.VISIBLE:View.GONE);
+                if(include){
+                    preview.setText(events.isEmpty()?text(R.string.pb_fb_empty):
+                            content.isEmpty()?text(R.string.pb_fb_space):
+                            content.substring(AuthorFeedback.normalize(value).length()).trim());
+                }
+                send.setEnabled(!feedback.pending() && AuthorFeedback.canSend(content));
+                state.setText(text(R.string.pb_reader_page_counter,include && !content.isEmpty()?content.length():value.length(),2000));
+            }
+        }
+        Draft draft=new Draft();
         send.setEnabled(false);
+        attach.setOnCheckedChangeListener((button,checked)->{
+            draft.events=checked?Diagnostics.snapshot():"";
+            draft.update();
+        });
         input.addTextChangedListener(new android.text.TextWatcher(){
             public void beforeTextChanged(CharSequence value,int start,int count,int after){}
             public void onTextChanged(CharSequence value,int start,int before,int count){}
             public void afterTextChanged(android.text.Editable value){
-                send.setEnabled(!feedback.pending() && AuthorFeedback.canSend(value.toString()));
-                state.setText(text(R.string.pb_reader_page_counter,value.length(),2000));
+                draft.update();
             }
         });
         boolean[] submittedHere={false};
         FeedbackSession.Listener listener=result->{
             if(!dialog.isShowing() || host.isDestroyed() || host.isFinishing())return false;
-            if(!feedback.pending() && !submittedHere[0] && input.length()>0){
+            attach.setEnabled(!feedback.pending());
+            if(!feedback.pending() && !submittedHere[0] && (input.length()>0 || attach.isChecked())){
                 input.setEnabled(true);
-                send.setEnabled(AuthorFeedback.canSend(input.getText().toString()));
-                state.setText(text(R.string.pb_reader_page_counter,input.length(),2000));
+                draft.update();
                 return false;
             }
             if(result==R.string.pb_fb_sent && submittedHere[0]){
@@ -618,7 +648,7 @@ final class SettingsPanel extends ScrollView {
             }else{
                 if(!feedback.pending())submittedHere[0]=false;
                 input.setEnabled(!feedback.pending());
-                send.setEnabled(!feedback.pending() && AuthorFeedback.canSend(input.getText().toString()));
+                send.setEnabled(!feedback.pending() && AuthorFeedback.canSend(draft.content));
                 state.setText(text(result));
             }
             return true;
@@ -633,7 +663,7 @@ final class SettingsPanel extends ScrollView {
         send.setOnClickListener(v->{
             if(feedback.pending())return;
             submittedHere[0]=true;
-            if(!feedback.submit(input.getText().toString(),
+            if(!feedback.submit(draft.content,
                 content->AuthorFeedback.send(app,content),
                 task->new Thread(task,"PicBranch-feedback").start(),main::post))submittedHere[0]=false;
         });

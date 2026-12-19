@@ -62,11 +62,12 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
         return check;
     }
 
-    private static final int HEADER=0, FIELD=1, WITH_SUPPLEMENT=2, WITH_TITLE_LINES=4;
+    private static final int FOOTER=8, HEADER=0, FIELD=1, WITH_SUPPLEMENT=2, WITH_TITLE_LINES=4;
     static final int TITLE_LINES_LABEL=R.string.pb_settings_thumbnail_name_lines;
     private final Activity host;
     private final LinearLayout header;
     private View leading;
+    private final LinearLayout footer;
     private final List<F> order;
     private final Function<F,FieldText> text;
     private final Function<F,Supplement> supplement;
@@ -87,6 +88,8 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
         this.header=new LinearLayout(host);
         this.header.setOrientation(LinearLayout.VERTICAL);
         this.header.addView(header,new LinearLayout.LayoutParams(-1,-2));
+        footer=new LinearLayout(host);
+        footer.setLayoutParams(new LayoutParams(-1,-2));
         this.order=new ArrayList<>(order);
         this.text=text;
         this.supplement=supplement;
@@ -100,15 +103,21 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
         setFocusableInTouchMode(true);
         this.header.setLayoutParams(new LayoutParams(-1,-2));
         rows=new Adapter<>(){
-            @Override public int getItemCount(){return 1+DisplayFieldOptions.this.order.size();}
+            @Override public int getItemCount(){return 2+DisplayFieldOptions.this.order.size();}
             @Override public int getItemViewType(int index){
                 if(index==0)return HEADER;
+                if(index==getItemCount()-1)return FOOTER;
                 F field=fieldAt(index);
                 return FIELD | (supplement.apply(field)==null?0:WITH_SUPPLEMENT)
                         | (field==titleField?WITH_TITLE_LINES:0);
             }
-            @Override public long getItemId(int index){return index==0?Long.MAX_VALUE:fieldAt(index).ordinal();}
+            @Override public long getItemId(int index){
+                if(index==0)return Long.MAX_VALUE;
+                if(index==getItemCount()-1)return Long.MAX_VALUE-1;
+                return fieldAt(index).ordinal();
+            }
             @Override public ViewHolder onCreateViewHolder(ViewGroup parent,int type){
+                if(type==FOOTER)return new ViewHolder(footer){};
                 if(type==HEADER)return new ViewHolder(DisplayFieldOptions.this.header){};
                 FieldRow row=new FieldRow(DisplayFieldOptions.this.host,(type&WITH_SUPPLEMENT)!=0,
                         (type&WITH_TITLE_LINES)!=0?titleLines:null);
@@ -117,8 +126,7 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
                 return row;
             }
             @Override public void onBindViewHolder(ViewHolder holder,int index){
-                if(index>0){
-                    FieldRow row=(FieldRow)holder;
+                if(holder instanceof FieldRow row){
                     bind(row,fieldAt(index));
                     if(row.lines!=null)row.lines.bind(titleLines.current().getAsInt());
                 }
@@ -173,7 +181,10 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
 
     private F fieldAt(int position){return order.get(position-1);}
 
-    void leadingContent(View view){
+    void scrollContent(View view,View preview){
+        // Keep the footer row stable across resizes. Empty, it measures to zero height.
+        footer.removeAllViews();
+        if(preview!=null)footer.addView(preview,new LinearLayout.LayoutParams(-1,-2));
         if(leading!=null)header.removeView(leading);
         leading=view;
         if(view!=null){

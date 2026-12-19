@@ -31,7 +31,7 @@ TRAVERSAL_SCREENS = ("folders", "explorer", "subtree")
 INTERFACE_SCREENS = ("library", "reader", "settings")
 SCREENS = TRAVERSAL_SCREENS + INTERFACE_SCREENS
 SUPPLEMENTAL_SCREENS = ("explorer-details", "deep-path", "history-groups", "text-effects", "delete-progress",
-                        "appearance-choices", "interface-choices", "language", "home-traversal", "system-traversal",
+                        "appearance-choices", "interface-choices", "language", "feedback", "home-traversal", "system-traversal",
                         "home-settings", "sort-choices", "home-selection", "explorer-selection", "reader-tools", "reader-settings", "reader-shuffle", "shuffle-history", "empty-album", "video-shadow", "video-example")
 COVER = "media/cover.jpg"
 COVER_WIDTH = 1084
@@ -114,6 +114,7 @@ def render_page(template, locale, copy, version, style_revision, directory_art, 
         "delete_progress_src": base + images["delete-progress"],
         "appearance_choices_src": base + images["appearance-choices"],
         "interface_choices_src": base + images["interface-choices"],
+        "feedback_log_src": base + images["feedback"],
         "language_choices_src": base + images["language"],
         "home_traversal_src": base + images["home-traversal"],
         "system_traversal_src": base + images["system-traversal"],

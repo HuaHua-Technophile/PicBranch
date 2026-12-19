@@ -31,7 +31,7 @@ function paintArtwork() {
     const ctx = sky.getContext("2d");
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, sky.width, sky.height);
-  } else drawArtwork(sky, Number(root.dataset.artwork || 0), night());
+  } else drawArtwork(sky, Number(root.dataset.artwork || 0), night(), root.dataset.artColor ?? "-1");
   positionArtwork();
 }
 function night() {
@@ -209,6 +209,6 @@ function changeTheme() {
   clearTimeout(settle);
   refresh();
 }
-new MutationObserver(changeTheme).observe(root, { attributes: true, attributeFilter: ["data-mode", "data-scheme", "data-artwork"] });
+new MutationObserver(changeTheme).observe(root, { attributes: true, attributeFilter: ["data-mode", "data-scheme", "data-artwork", "data-art-color"] });
 for (const media of [reduce, opaque, contrast]) media.addEventListener("change", renew);
 void refresh();

@@ -20,6 +20,7 @@
 $alternates
   <link rel="icon" type="image/png" href="${base}media/icon.png">
   <link rel="stylesheet" href="${base}style.css?v=$style_revision">
+  <link rel="stylesheet" href="${base}assets/art.css?v=$style_revision">
   <script type="module" src="${base}assets/view.js?v=$style_revision"></script>
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="PicBranch">
@@ -66,12 +67,7 @@ $alternates
             <a href="$repository">GitHub ↗</a>
           </nav>
         </details>
-        <details id="appearance" hidden>
-          <summary>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c3 0 1-3 1-4 0-2 2-2 4-2 6 0 5-12-5-12Z"/><circle cx="7" cy="12" r="1"/><circle cx="10" cy="8" r="1"/><circle cx="15" cy="8" r="1"/></svg>
-          </summary>
-          <div class="menu"></div>
-        </details>
+        <span id="art-menu"></span>
         <details id="languages">
           <summary aria-label="$website_language" title="$website_language">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
@@ -195,7 +191,8 @@ $traversal_figures
 $interface_figures
         </div>
         <p class="credits"><a href="$history_groups_src">$history_groups_shot</a> · <a href="$text_effects_src">$text_effects_shot</a></p>
-        <p class="credits"><a href="$appearance_choices_src">$appearance_choices_shot</a> · <a href="$interface_choices_src">$interface_choices_shot</a> · <a href="$language_choices_src">$language_choices_shot</a></p>
+        <p class="credits"><a href="$appearance_choices_src">$appearance_choices_shot</a> · <a href="$interface_choices_src">$interface_choices_shot</a> · <a href="$language_choices_src">$language_choices_shot</a> · <a href="$feedback_log_src">$feedback_log_shot</a></p>
+        <p>$feedback_log_help</p>
         <p class="credits"><a href="$home_traversal_src">$home_traversal_shot</a> · <a href="$system_traversal_src">$system_traversal_shot</a> · <a href="$home_settings_src">$home_settings_shot</a> · <a href="$sort_choices_src">$sort_choices_shot</a> · <a href="$empty_album_src">$empty_album_shot</a></p>
         <p>$selection_intro</p>
         <p class="credits"><a href="$home_selection_src">$home_selection_shot</a> · <a href="$explorer_selection_src">$explorer_selection_shot</a></p>

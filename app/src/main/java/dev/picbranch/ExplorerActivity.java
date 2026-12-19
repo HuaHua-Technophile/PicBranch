@@ -173,7 +173,9 @@ public final class ExplorerActivity extends BranchActivity {
     private Anchor anchor(){return searching?searchAnchor:folder().anchor(recursiveListing());}
 
     @Override protected void onCreate(Bundle saved){
-        super.onCreate(saved);key=getIntent().getStringExtra("key");
+        super.onCreate(saved);
+        Diagnostics.log(Diagnostics.Event.BROWSE);
+        key=getIntent().getStringExtra("key");
         uiSpacing=UiSpacing.get(this);
         if(key==null){finish();return;}
         String label=getIntent().getStringExtra("label");
@@ -647,6 +649,7 @@ public final class ExplorerActivity extends BranchActivity {
                 }});
             }catch(RuntimeException err){
                 if(obsolete(version,signal))return;
+                Diagnostics.log(Diagnostics.Event.DIRECTORY_FAILED,err);
                 runOnUiThread(()->{if(active && !obsolete(version,signal)){
                     showReadFailure();
                 }});

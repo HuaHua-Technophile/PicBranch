@@ -213,6 +213,46 @@ public final class DisplaySettingsIconsDeviceTest {
         }
     }
 
+    @Test public void columnChangesKeepOptionsAbovePreviewAndStationary()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            for(int entry=0;entry<4;entry++){
+                int route=entry;
+                AlertDialog[] dialog={null};
+                screen.onActivity(host->dialog[0]=switch(route){
+                    case 0 -> HomeDisplayOptions.show(host,new Prefs(host),true,()->{},true);
+                    case 1,2 -> ExplorerDisplayOptions.editHomeFeed(host,route==1,()->{},null).dialog();
+                    default -> ExplorerDisplayOptions.show(host,true,null,true);
+                });
+                try{
+                    int[] anchor={-1};
+                    for(int count:new int[]{2,3,4,2}){
+                        String label=count+" 列";
+                        awaitLayout(screen,dialog[0],label,root->laidOut(SettingsDestination.find(root,label)));
+                        screen.onActivity(host->SettingsDestination.find(
+                                dialog[0].getWindow().getDecorView(),label).performClick());
+                        awaitLayout(screen,dialog[0],label,root->laidOut(sample(root)) && visibleTiles(sample(root))==count);
+                        screen.onActivity(host->{
+                            View root=dialog[0].getWindow().getDecorView();
+                            View choice=SettingsDestination.find(root,"2 列");
+                            int[] at=new int[2],preview=new int[2];
+                            choice.getLocationOnScreen(at);
+                            sample(root).getLocationOnScreen(preview);
+                            if(anchor[0]<0)anchor[0]=at[1];
+                            assertEquals("route "+route+" "+label,anchor[0],at[1]);
+                            View fields=fieldList(root);
+                            fields.getLocationOnScreen(at);
+                            assertTrue(preview[1]>=at[1]+fields.getHeight());
+                            View action=dialog[0].getButton(AlertDialog.BUTTON_POSITIVE);
+                            action.getLocationOnScreen(at);
+                            assertTrue(at[1]>=preview[1]+sample(root).getHeight());
+                        });
+                    }
+                }finally{screen.onActivity(host->dialog[0].dismiss());}
+            }
+        }
+    }
+
     @Test public void shortDialogsKeepTheirPreviewAndLastEditorReachable()throws Exception{
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
@@ -226,19 +266,31 @@ public final class DisplaySettingsIconsDeviceTest {
                 try{
                     awaitLayout(screen,dialog[0],"矮窗口预览和设置列表可以滚动",root->{
                         DisplayFieldOptions<?> fields=fieldList(root);
-                        return laidOut(sample(root)) && laidOut(fields) && fields.getHeight()>=dp(fields,72)
+                        return laidOut(fields) && fields.getHeight()>=dp(fields,72)
                                 && fields.canScrollVertically(1);
                     });
                     screen.onActivity(host->{
                         var fields=fieldList(dialog[0].getWindow().getDecorView());
-                        assertSame("矮窗口把示意放进同一设置列表",sample(fields),sample(dialog[0].getWindow().getDecorView()));
                         fields.scrollToPosition(fields.getAdapter().getItemCount()-1);
                     });
-                    awaitLayout(screen,dialog[0],"可以滚到最后一个展示字段",root->{
+                    awaitLayout(screen,dialog[0],"可以滚到展示字段下方的预览",root->{
                         var fields=fieldList(root);
                         var layout=(LinearLayoutManager)fields.getLayoutManager();
-                        return layout.findLastVisibleItemPosition()==fields.getAdapter().getItemCount()-1
+                        return laidOut(sample(fields)) && layout.findLastVisibleItemPosition()==fields.getAdapter().getItemCount()-1
                                 && fields.canScrollVertically(-1);
+                    });
+                    screen.onActivity(host->dialog[0].getWindow().setLayout(-1,dp(host.getWindow().getDecorView(),640)));
+                    awaitLayout(screen,dialog[0],"放大窗口后预览固定在列表外",root->
+                            laidOut(sample(root)) && sample(fieldList(root))==null);
+                    screen.onActivity(host->dialog[0].getWindow().setLayout(-1,dp(host.getWindow().getDecorView(),265)));
+                    awaitLayout(screen,dialog[0],"缩回矮窗口",root->fieldList(root).getHeight()<dp(root,265));
+                    screen.onActivity(host->{
+                        var fields=fieldList(dialog[0].getWindow().getDecorView());
+                        fields.scrollToPosition(fields.getAdapter().getItemCount()-2);
+                    });
+                    awaitLayout(screen,dialog[0],"末字段仍可编辑",root->{
+                        var fields=fieldList(root);
+                        return fields.findViewHolderForAdapterPosition(fields.getAdapter().getItemCount()-2)!=null;
                     });
                 }finally{screen.onActivity(host->dialog[0].dismiss());}
             }
@@ -462,7 +514,7 @@ public final class DisplaySettingsIconsDeviceTest {
     }
 
     private static void awaitPreviewShadow(ActivityScenario<SettingsActivity> screen,AlertDialog dialog,float radiusDp){
-        awaitLayout(screen,dialog,"顶部示意预览阴影 "+radiusDp+"dp",root->{
+        awaitLayout(screen,dialog,"底部示意预览阴影 "+radiusDp+"dp",root->{
             ThumbnailTitle title=previewTitle(root);
             return laidOut(title)
                     && Math.abs(title.getShadowRadius()-radiusDp*title.getResources().getDisplayMetrics().density)<.05f;
@@ -503,10 +555,10 @@ public final class DisplaySettingsIconsDeviceTest {
                 assertEquals(grid?0:1,modes.selectedIndex());
                 DisplaySample<?> sample=sample(root);
                 assertTrue(laidOut(sample));
-                assertNull("顶部预览没有附加背景",sample.getBackground());
+                assertNull("底部预览没有附加背景",sample.getBackground());
                 DisplayModePanel panel=(DisplayModePanel)find(root,view->view instanceof DisplayModePanel);
                 View header=panel.getChildAt(0);
-                assertSame(sample,sample(header));
+                assertSame(sample,sample(panel.getChildAt(panel.getChildCount()-1)));
                 assertDisplayInsets(host,dialog[0],panel,sample);
 
                 int index=0;
