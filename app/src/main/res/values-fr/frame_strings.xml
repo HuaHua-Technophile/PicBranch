@@ -1,0 +1,49 @@
+<resources>
+    <string-array name="frame_tabs">
+        <item>Cadre</item>
+        <item>Filigrane photo</item>
+        <item>Cadre légendé</item>
+        <item>Pellicule</item>
+    </string-array>
+    <string-array name="frame_edges">
+        <item>Bas</item>
+        <item>Droite</item>
+        <item>Haut</item>
+        <item>Gauche</item>
+    </string-array>
+    <string-array name="frame_align">
+        <item>Aligner à gauche</item>
+        <item>Centrer</item>
+        <item>Aligner à droite</item>
+    </string-array>
+    <string name="frame_original">Original</string>
+    <string name="frame_text">Texte personnalisé</string>
+    <string name="frame_model">Appareil</string>
+    <string name="frame_params">Réglages de prise de vue</string>
+    <string name="frame_time">Heure</string>
+    <string name="frame_coords">Coordonnées</string>
+    <string name="frame_size">Taille du texte</string>
+    <string name="frame_alpha">Opacité</string>
+    <string name="frame_width">Bordure</string>
+    <string-array name="frame_colors">
+        <item>Blanc</item>
+        <item>Noir</item>
+        <item>Ivoire</item>
+        <item>Ardoise</item>
+        <item>Bleu marine</item>
+        <item>Bleu clair</item>
+        <item>Ocre</item>
+        <item>Vert foncé</item>
+        <item>Sauge</item>
+        <item>Rose</item>
+        <item>Dégradé turquoise</item>
+        <item>Dégradé ciel</item>
+        <item>Dégradé rouge</item>
+        <item>Dégradé jaune</item>
+        <item>Flou clair</item>
+        <item>Flou foncé</item>
+    </string-array>
+    <string name="frame_limit">Réduction proportionnelle au-delà de 16 Mpx ou 8192 px par côté</string>
+    <string name="frame_signature">Signature manuscrite</string>
+    <string name="frame_image">Image en filigrane</string>
+</resources>

@@ -1,0 +1,34 @@
+<resources>
+    <string name="ed_edit">编辑图片</string>
+    <string name="ed_save">保存</string>
+    <string name="ed_crop">裁切</string>
+    <string name="ed_filter">滤镜</string>
+    <string name="ed_adjust">调节</string>
+    <string name="ed_mark">标记</string>
+    <string name="ed_frame">水印画框</string>
+    <string name="ed_draw">涂鸦</string>
+    <string name="ed_mosaic">马赛克</string>
+    <string name="ed_text">文字</string>
+    <string name="ed_sticker">贴纸</string>
+    <string name="ed_watermark">水印</string>
+    <string name="ed_undo">撤销</string>
+    <string name="ed_redo">重做</string>
+    <string name="ed_compare">对比</string>
+    <string name="ed_discard">放弃本次修改？</string>
+    <string name="ed_original">原始</string>
+    <string name="ed_copy">另存新图</string>
+    <string name="ed_notice">仅导出静态图片，不保留原始元数据，原图不变。</string>
+    <string name="ed_done">已另存新图</string>
+    <string name="ed_failed">处理失败，请检查访问权限或尝试较小尺寸。</string>
+    <string name="ed_reset">还原</string>
+    <string name="ed_mirror">镜像</string>
+    <string name="ed_rotate">旋转</string>
+    <string name="ed_angle">校正</string>
+    <string name="ed_horizontal">水平</string>
+    <string name="ed_vertical">垂直</string>
+    <string name="ed_warp">自由变换</string>
+    <string name="ed_free">自由</string>
+    <string name="ed_full">全屏</string>
+    <string name="ed_landscape">横向全屏</string>
+    <string name="ed_movie">电影</string>
+</resources>

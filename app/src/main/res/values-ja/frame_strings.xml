@@ -1,0 +1,49 @@
+<resources>
+    <string-array name="frame_tabs">
+        <item>フレーム</item>
+        <item>カメラ透かし</item>
+        <item>文字入りフレーム</item>
+        <item>フィルム</item>
+    </string-array>
+    <string-array name="frame_edges">
+        <item>下</item>
+        <item>右</item>
+        <item>上</item>
+        <item>左</item>
+    </string-array>
+    <string-array name="frame_align">
+        <item>左揃え</item>
+        <item>中央揃え</item>
+        <item>右揃え</item>
+    </string-array>
+    <string name="frame_original">元の比率</string>
+    <string name="frame_text">カスタムテキスト</string>
+    <string name="frame_model">機種</string>
+    <string name="frame_params">撮影設定</string>
+    <string name="frame_time">時刻</string>
+    <string name="frame_coords">緯度経度</string>
+    <string name="frame_size">文字サイズ</string>
+    <string name="frame_alpha">不透明度</string>
+    <string name="frame_width">枠の太さ</string>
+    <string-array name="frame_colors">
+        <item>白</item>
+        <item>黒</item>
+        <item>アイボリー</item>
+        <item>青灰色</item>
+        <item>紺色</item>
+        <item>水色</item>
+        <item>黄土色</item>
+        <item>深緑</item>
+        <item>薄緑</item>
+        <item>ローズ</item>
+        <item>青緑グラデーション</item>
+        <item>空色グラデーション</item>
+        <item>赤グラデーション</item>
+        <item>黄グラデーション</item>
+        <item>明るいぼかし</item>
+        <item>暗いぼかし</item>
+    </string-array>
+    <string name="frame_limit">1600万画素または長辺8192 pxを超える場合は等比縮小</string>
+    <string name="frame_signature">手書き署名</string>
+    <string name="frame_image">透かし画像</string>
+</resources>

@@ -1,0 +1,34 @@
+<resources>
+    <string name="ed_edit">Изменить фото</string>
+    <string name="ed_save">Сохранить</string>
+    <string name="ed_crop">Обрезка</string>
+    <string name="ed_filter">Фильтры</string>
+    <string name="ed_adjust">Настройка</string>
+    <string name="ed_mark">Разметка</string>
+    <string name="ed_frame">Рамки</string>
+    <string name="ed_draw">Рисунок</string>
+    <string name="ed_mosaic">Мозаика</string>
+    <string name="ed_text">Текст</string>
+    <string name="ed_sticker">Стикеры</string>
+    <string name="ed_watermark">Водяной знак</string>
+    <string name="ed_undo">Отменить</string>
+    <string name="ed_redo">Повторить</string>
+    <string name="ed_compare">Сравнить</string>
+    <string name="ed_discard">Отменить изменения?</string>
+    <string name="ed_original">Оригинал</string>
+    <string name="ed_copy">Сохранить копию</string>
+    <string name="ed_notice">Статичное фото без метаданных. Оригинал сохранится.</string>
+    <string name="ed_done">Копия сохранена</string>
+    <string name="ed_failed">Проверьте доступ или уменьшите размер.</string>
+    <string name="ed_reset">Сброс</string>
+    <string name="ed_mirror">Отразить</string>
+    <string name="ed_rotate">Повернуть</string>
+    <string name="ed_angle">Выравнивание</string>
+    <string name="ed_horizontal">Горизонталь</string>
+    <string name="ed_vertical">Вертикаль</string>
+    <string name="ed_warp">Трансформация</string>
+    <string name="ed_free">Свободно</string>
+    <string name="ed_full">Во весь экран</string>
+    <string name="ed_landscape">Альбомная</string>
+    <string name="ed_movie">Кино</string>
+</resources>

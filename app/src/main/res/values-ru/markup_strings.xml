@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="markup_drawing">Рисование</string>
+    <string name="markup_mosaic">Мозаика</string>
+    <string name="markup_size">Размер</string>
+    <string name="markup_angle">Угол</string>
+    <string name="markup_alpha">Непрозрачность</string>
+    <string name="markup_eraser">Ластик</string>
+    <string name="markup_type">Введите текст</string>
+    <string name="markup_move">Перетащите</string>
+    <string name="markup_bold">Жирный</string>
+    <string-array name="markup_pens">
+        <item>Кисть</item>
+        <item>Маркер</item>
+        <item>Линия</item>
+        <item>Стрелка</item>
+        <item>Прямоугольник</item>
+        <item>Эллипс</item>
+        <item>Закрашенный прямоугольник</item>
+        <item>Закрашенный эллипс</item>
+    </string-array>
+    <string-array name="markup_patterns">
+        <item>Квадраты</item>
+        <item>Шестиугольники</item>
+        <item>Иголки</item>
+        <item>Многоугольники</item>
+        <item>Размытие по Гауссу</item>
+        <item>Точки</item>
+        <item>Сердца</item>
+        <item>Киви</item>
+        <item>Арбуз</item>
+        <item>Цветы</item>
+        <item>Звёзды</item>
+        <item>Чёрный</item>
+    </string-array>
+    <string-array name="markup_styles">
+        <item>Текст</item>
+        <item>Рамка</item>
+        <item>Скругление</item>
+        <item>Овал</item>
+        <item>Реплика</item>
+        <item>Подпись</item>
+        <item>Плитка</item>
+    </string-array>
+    <string-array name="markup_colors">
+        <item>Красный</item>
+        <item>Оранжевый</item>
+        <item>Жёлтый</item>
+        <item>Зелёный</item>
+        <item>Голубой</item>
+        <item>Синий</item>
+        <item>Фиолетовый</item>
+        <item>Розовый</item>
+        <item>Белый</item>
+        <item>Чёрный</item>
+    </string-array>
+    <string name="markup_import">Импортировать изображение как стикер</string>
+</resources>

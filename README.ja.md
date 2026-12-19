@@ -53,7 +53,9 @@
 
 <p align="center">カスタムアルバム · ビューアー · 設定</p>
 
-Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（1440 × 3200）で確認できます。[サンプルアルバムの構成と画像の出典](docs/demo-album.md) · [フォルダーの詳細表示](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer-details.webp?v=2.24.0) · [階層が深いパスの表示](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/deep-path.webp?v=2.24.0) · [閲覧履歴の表示切り替え](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/history-groups.webp?v=2.22.1) · [文字の背景効果と強さ](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/text-effects.webp?v=2.30.0) · [削除進捗のデモ（分離したテストアプリ）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/delete-progress.webp?v=2.22.1) · [ツールバーを表示したビューアー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-tools.webp?v=2.31.0) · [写真の表示効果](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-effects.webp?v=2.31.0) · [閲覧ツールのメニュー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-settings.webp?v=2.31.0) · [空のフォルダーの実機画像](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/empty-album.webp?v=2.22.1) · [動画再生の実機画像](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/video-shadow.webp?v=2.23.0) · [ランダム切替の効果（テスト用アルバム）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-shuffle.webp?v=2.22.3) · [動画項目のプレビュー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/video-example.webp?v=2.27.1) · [ランダム順の履歴](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/shuffle-history.webp?v=2.23.1)
+Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（1440 × 3200）で確認できます。[サンプルアルバムの構成と画像の出典](docs/demo-album.md) · [フォルダーの詳細表示](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer-details.webp?v=2.24.0) · [階層が深いパスの表示](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/deep-path.webp?v=2.24.0) · [閲覧履歴の表示切り替え](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/history-groups.webp?v=2.22.1) · [文字の背景効果と強さ](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/text-effects.webp?v=2.30.0) · [削除進捗のデモ（分離したテストアプリ）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/delete-progress.webp?v=2.22.1) · [ツールバーを表示したビューアー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-tools.webp?v=2.31.0) · [写真の表示効果](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-effects.webp?v=2.31.0) · [閲覧ツールのメニュー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-settings.webp?v=2.32.0) · [画像編集と切り抜き](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/editor.webp?v=2.32.0) · [空のフォルダーの実機画像](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/empty-album.webp?v=2.22.1) · [動画再生の実機画像](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/video-shadow.webp?v=2.23.0) · [ランダム切替の効果（テスト用アルバム）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-shuffle.webp?v=2.22.3) · [動画項目のプレビュー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/video-example.webp?v=2.27.1) · [ランダム順の履歴](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/shuffle-history.webp?v=2.23.1)
+
+ビューアーの右上にあるメニューから「画像を編集」を選びます。写真の切り抜きや色の調整、フィルターの適用、注釈の追加ができます。編集結果はコピーとして保存され、元の写真はそのまま残ります。
 
 [テーマとアクセントカラー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/appearance-choices.webp?v=2.22.1) · [インターフェースとパフォーマンス](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/interface-choices.webp?v=2.30.0) · [言語の選択肢](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/language.webp?v=2.30.0) · [フィードバックと診断ログ](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/feedback.webp?v=2.28.0)
 
@@ -101,10 +103,10 @@ Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（
 Android 8.0 以上に対応しています。APK と対応する `.sha256` ファイルをダウンロードし、SHA‑256 チェックサムを照合してからインストールしてください。安定版 2.22.4（バージョンコード 61）は上書き更新でき、テスト版は別の設定と閲覧履歴を持ちます。 写真を削除すると、保存先にある元のファイルが削除されます。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.31.0.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.32.0.apk
 ```
 
-[安定版 2.31.0 を見る](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [2.31.0 の更新内容](docs/release-2.31.0.md)
+[安定版 2.32.0 を見る](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [2.32.0 の更新内容](docs/release-2.32.0.md)
 
 ## 🧪 テスト版と開発資料
 
@@ -129,7 +131,7 @@ JDK 17、Android SDK Platform 37.0、Build Tools 37.0.0 を用意してくださ
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-Windows のスクリプトはデバッグ用 APK を `dist/PicBranch-2.31.0-debug.apk` に出力します。
+Windows のスクリプトはデバッグ用 APK を `dist/PicBranch-2.32.0-debug.apk` に出力します。
 
 [アーキテクチャ（中国語）](docs/architecture.md) · [検証手順（中国語）](docs/verification.md) · [Android CI](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 

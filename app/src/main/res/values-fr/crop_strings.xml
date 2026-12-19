@@ -1,0 +1,4 @@
+<resources>
+    <string name="crop_ratio">Format</string>
+    <string name="crop_reverse">Maintenir pour tourner à droite</string>
+</resources>

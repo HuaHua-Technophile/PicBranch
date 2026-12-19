@@ -1,0 +1,49 @@
+<resources>
+    <string-array name="frame_tabs">
+        <item>Marco</item>
+        <item>Marca de cámara</item>
+        <item>Marco con texto</item>
+        <item>Película</item>
+    </string-array>
+    <string-array name="frame_edges">
+        <item>Abajo</item>
+        <item>Derecha</item>
+        <item>Arriba</item>
+        <item>Izquierda</item>
+    </string-array>
+    <string-array name="frame_align">
+        <item>Alinear a la izquierda</item>
+        <item>Centrar</item>
+        <item>Alinear a la derecha</item>
+    </string-array>
+    <string name="frame_original">Original</string>
+    <string name="frame_text">Texto personalizado</string>
+    <string name="frame_model">Cámara</string>
+    <string name="frame_params">Parámetros del objetivo</string>
+    <string name="frame_time">Hora</string>
+    <string name="frame_coords">Coordenadas</string>
+    <string name="frame_size">Tamaño del texto</string>
+    <string name="frame_alpha">Opacidad</string>
+    <string name="frame_width">Ancho del borde</string>
+    <string-array name="frame_colors">
+        <item>Blanco</item>
+        <item>Negro</item>
+        <item>Marfil</item>
+        <item>Pizarra</item>
+        <item>Azul marino</item>
+        <item>Azul claro</item>
+        <item>Ocre</item>
+        <item>Verde oscuro</item>
+        <item>Salvia</item>
+        <item>Rosa</item>
+        <item>Degradado turquesa</item>
+        <item>Degradado celeste</item>
+        <item>Degradado rojo</item>
+        <item>Degradado amarillo</item>
+        <item>Desenfoque claro</item>
+        <item>Desenfoque oscuro</item>
+    </string-array>
+    <string name="frame_limit">Los marcos de más de 16 MP u 8192 px por lado se reducen proporcionalmente</string>
+    <string name="frame_signature">Firma manuscrita</string>
+    <string name="frame_image">Imagen de marca de agua</string>
+</resources>

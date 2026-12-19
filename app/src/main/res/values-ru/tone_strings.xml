@@ -1,0 +1,231 @@
+<resources>
+    <string-array name="tone_groups">
+        <item>Тон</item>
+        <item>Баланс белого</item>
+        <item>Цвет</item>
+        <item>Детали</item>
+        <item>Эффекты</item>
+        <item>Шум</item>
+        <item>Шумоподавление</item>
+        <item>Дисперсия</item>
+        <item>Раздельное тонирование</item>
+        <item>HSL</item>
+        <item>Кривые</item>
+    </string-array>
+    <string-array name="tone_filters">
+        <item>Избранное</item>
+        <item>Свои</item>
+        <item>Общие</item>
+        <item>Популярные</item>
+        <item>Плёнка</item>
+        <item>Кино</item>
+        <item>Портрет</item>
+        <item>Мастер</item>
+        <item>Атмосфера</item>
+        <item>Классика</item>
+        <item>Текстура</item>
+        <item>Путешествия</item>
+    </string-array>
+    <string-array name="tone_labels">
+        <item>Свет</item>
+        <item>Экспозиция</item>
+        <item>Яркость</item>
+        <item>Контраст</item>
+        <item>Светлые области</item>
+        <item>Тени</item>
+        <item>Белые</item>
+        <item>Чёрные</item>
+        <item>Температура</item>
+        <item>Оттенок</item>
+        <item>Насыщенность</item>
+        <item>Сочность</item>
+        <item>Резкость</item>
+        <item>Чёткость</item>
+        <item>Выцветание</item>
+        <item>Виньетка</item>
+        <item>Зерно</item>
+        <item>Размер</item>
+        <item>Шероховатость</item>
+        <item>Светлые области</item>
+        <item>Яркостный шум</item>
+        <item>Цветной шум</item>
+        <item>Сила</item>
+        <item>Размер</item>
+        <item>Тон</item>
+        <item>Тон света</item>
+        <item>Насыщенность света</item>
+        <item>Тон теней</item>
+        <item>Насыщенность теней</item>
+        <item>Тон</item>
+        <item>Насыщенность</item>
+        <item>Светлота</item>
+        <item>Интенсивность</item>
+        <item>Оригинал</item>
+        <item>Импорт .cube</item>
+        <item>Сброс</item>
+        <item>Красный</item>
+        <item>Оранжевый</item>
+        <item>Жёлтый</item>
+        <item>Зелёный</item>
+        <item>Голубой</item>
+        <item>Синий</item>
+        <item>Фиолетовый</item>
+        <item>Пурпурный</item>
+        <item>Не удалось импортировать 3D LUT</item>
+        <item>Удалить</item>
+    </string-array>
+    <string-array name="tone_names">
+        <item>Мягкий чёрный</item>
+        <item>Мягкий белый</item>
+        <item>Бессон</item>
+        <item>Китайский красный</item>
+        <item>Пустыня</item>
+        <item>Цветение</item>
+        <item>Акварель</item>
+        <item>Корейская плёнка</item>
+        <item>Киото</item>
+        <item>Ле-Ман</item>
+        <item>Зелёный чай</item>
+        <item>Муссон</item>
+        <item>Горы</item>
+        <item>Переулок</item>
+        <item>Ретро</item>
+        <item>Отдых</item>
+        <item>Инверсия</item>
+        <item>Побережье</item>
+        <item>Багряный</item>
+        <item>Тушь</item>
+        <item>Досуг</item>
+        <item>Чёрный лёд</item>
+        <item>Чёрно-белый</item>
+        <item>Вкус</item>
+        <item>Удаление дымки</item>
+        <item>Сказка</item>
+        <item>Бирюза и апельсин</item>
+        <item>Япония</item>
+        <item>Текстура</item>
+        <item>Природа</item>
+        <item>Румянец</item>
+        <item>Выбор цвета</item>
+        <item>Встреча</item>
+        <item>Газировка</item>
+        <item>Живой</item>
+        <item>Тёплый свет</item>
+        <item>Синий моно</item>
+        <item>Моно</item>
+        <item>Моно HC</item>
+        <item>Естественный</item>
+        <item>Сепия</item>
+        <item>Яркий</item>
+        <item>Туман</item>
+        <item>Хмель</item>
+        <item>Старый сон</item>
+        <item>Первый взгляд</item>
+        <item>Дрёма</item>
+        <item>Мёд</item>
+        <item>Арт</item>
+        <item>BBP</item>
+        <item>Чёрное золото</item>
+        <item>Центр</item>
+        <item>Классика</item>
+        <item>Киберпанк</item>
+        <item>Пыль</item>
+        <item>Встреча</item>
+        <item>Фантазия</item>
+        <item>Ветер</item>
+        <item>Плёнка</item>
+        <item>Цветы</item>
+        <item>Серый</item>
+        <item>Небо</item>
+        <item>Латина</item>
+        <item>Потеря</item>
+        <item>Морияма</item>
+        <item>Тайна</item>
+        <item>Север</item>
+        <item>Цвет портрета</item>
+        <item>Монгкок</item>
+        <item>Синяя ночь</item>
+        <item>Тишина</item>
+        <item>Романтика</item>
+        <item>Рим</item>
+        <item>Порт</item>
+        <item>Прованс</item>
+        <item>Лето</item>
+        <item>T&amp;O</item>
+        <item>Вестерн</item>
+        <item>Чудо</item>
+        <item>Агава</item>
+        <item>Акита</item>
+        <item>Осень</item>
+        <item>Красное и чёрное</item>
+        <item>Синий сон</item>
+        <item>Блюз</item>
+        <item>Яркий</item>
+        <item>Кофе</item>
+        <item>Дым</item>
+        <item>Аниме</item>
+        <item>Серо-синий</item>
+        <item>Жёлтая бирюза</item>
+        <item>Тёмный шик</item>
+        <item>Лес</item>
+        <item>Франция</item>
+        <item>Свежий синий</item>
+        <item>Еда</item>
+        <item>Имбирь</item>
+        <item>Серое золото</item>
+        <item>Поля</item>
+        <item>Холмы</item>
+        <item>Люди</item>
+        <item>Лёд</item>
+        <item>Камакура</item>
+        <item>Синий Кляйна</item>
+        <item>Латте</item>
+        <item>Манго</item>
+        <item>Молочный зелёный</item>
+        <item>Моранди</item>
+        <item>Морской</item>
+        <item>Негатив</item>
+        <item>Луг</item>
+        <item>Жемчуг</item>
+        <item>Середина лета</item>
+        <item>Момент</item>
+        <item>Позитив</item>
+        <item>Фиолетовый</item>
+        <item>Прохладное лето</item>
+        <item>Ретро-розовый</item>
+        <item>Начало лета</item>
+        <item>Голубой</item>
+        <item>Облака</item>
+        <item>Закат</item>
+        <item>Золотой закат</item>
+        <item>Трава</item>
+        <item>Тёплая бирюза</item>
+        <item>Апельсин</item>
+        <item>Колокольчик</item>
+        <item>Зима</item>
+        <item>Юность</item>
+        <item>Бирюза</item>
+        <item>Сияние</item>
+        <item>Крем</item>
+        <item>Чёткий</item>
+        <item>Холодный белый</item>
+        <item>Свежесть</item>
+        <item>Серый</item>
+        <item>Весна</item>
+        <item>Выбор цвета</item>
+        <item>Каникулы</item>
+        <item>Воздух</item>
+        <item>Мята</item>
+        <item>Дымка</item>
+        <item>Мохито</item>
+        <item>Естественный</item>
+        <item>Нейтральный</item>
+        <item>Масло</item>
+        <item>Персик</item>
+        <item>Источник</item>
+        <item>Зелень</item>
+        <item>Чистый белый</item>
+        <item>Тёмный</item>
+        <item>Шарлотта</item>
+    </string-array>
+</resources>

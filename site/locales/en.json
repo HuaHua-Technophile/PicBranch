@@ -86,6 +86,8 @@
   "reader_intro": "Tap the center of the photo to show or hide the controls. The top bar shows the filename, folder path and Send button. Open the menu to adjust gestures, screen information, slideshows and image quality.",
   "reader_tools_shot": "Viewer with tools open",
   "reader_effects_shot": "Photo effects",
+  "editor_shot": "Photo editor and crop tools",
+  "editor_intro": "Open the menu at the top right of the viewer and tap “Edit photo”. Crop the photo, adjust colors, apply a filter or add annotations. Saving creates a copy and leaves the original unchanged.",
   "reader_settings_shot": "Viewer tools menu",
   "reader_shuffle_shot": "Shuffle transition (test album)",
   "shuffle_history_shot": "Shuffle history settings",

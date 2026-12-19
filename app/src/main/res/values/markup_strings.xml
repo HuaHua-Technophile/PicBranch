@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="markup_drawing">Draw</string>
+    <string name="markup_mosaic">Mosaic</string>
+    <string name="markup_size">Size</string>
+    <string name="markup_angle">Angle</string>
+    <string name="markup_alpha">Opacity</string>
+    <string name="markup_eraser">Eraser</string>
+    <string name="markup_type">Enter text</string>
+    <string name="markup_move">Drag to move</string>
+    <string name="markup_bold">Bold</string>
+    <string-array name="markup_pens">
+        <item>Brush</item>
+        <item>Marker</item>
+        <item>Line</item>
+        <item>Arrow</item>
+        <item>Rectangle</item>
+        <item>Ellipse</item>
+        <item>Solid rectangle</item>
+        <item>Solid ellipse</item>
+    </string-array>
+    <string-array name="markup_patterns">
+        <item>Squares</item>
+        <item>Hexagons</item>
+        <item>Colored pins</item>
+        <item>Polygons</item>
+        <item>Gaussian blur</item>
+        <item>Dots</item>
+        <item>Hearts</item>
+        <item>Kiwi</item>
+        <item>Watermelon</item>
+        <item>Flowers</item>
+        <item>Stars</item>
+        <item>Blackout</item>
+    </string-array>
+    <string-array name="markup_styles">
+        <item>Plain</item>
+        <item>Box</item>
+        <item>Rounded</item>
+        <item>Oval</item>
+        <item>Speech</item>
+        <item>Signature</item>
+        <item>Tile</item>
+    </string-array>
+    <string-array name="markup_colors">
+        <item>Red</item>
+        <item>Orange</item>
+        <item>Yellow</item>
+        <item>Green</item>
+        <item>Cyan</item>
+        <item>Blue</item>
+        <item>Purple</item>
+        <item>Pink</item>
+        <item>White</item>
+        <item>Black</item>
+    </string-array>
+    <string name="markup_import">Import image as sticker</string>
+</resources>

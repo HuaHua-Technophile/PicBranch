@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="markup_drawing">落書き</string>
+    <string name="markup_mosaic">モザイク</string>
+    <string name="markup_size">サイズ</string>
+    <string name="markup_angle">角度</string>
+    <string name="markup_alpha">不透明度</string>
+    <string name="markup_eraser">消しゴム</string>
+    <string name="markup_type">文字を入力</string>
+    <string name="markup_move">ドラッグして移動</string>
+    <string name="markup_bold">太字</string>
+    <string-array name="markup_pens">
+        <item>ブラシ</item>
+        <item>マーカー</item>
+        <item>直線</item>
+        <item>矢印</item>
+        <item>四角</item>
+        <item>楕円</item>
+        <item>塗りつぶし四角</item>
+        <item>塗りつぶし楕円</item>
+    </string-array>
+    <string-array name="markup_patterns">
+        <item>格子</item>
+        <item>六角形</item>
+        <item>色針</item>
+        <item>多角形</item>
+        <item>ガウスぼかし</item>
+        <item>水玉</item>
+        <item>ハート</item>
+        <item>キウイ</item>
+        <item>スイカ</item>
+        <item>花</item>
+        <item>星</item>
+        <item>黒塗り</item>
+    </string-array>
+    <string-array name="markup_styles">
+        <item>標準</item>
+        <item>四角</item>
+        <item>角丸</item>
+        <item>楕円</item>
+        <item>吹き出し</item>
+        <item>署名</item>
+        <item>繰り返し</item>
+    </string-array>
+    <string-array name="markup_colors">
+        <item>赤</item>
+        <item>オレンジ</item>
+        <item>黄</item>
+        <item>緑</item>
+        <item>シアン</item>
+        <item>青</item>
+        <item>紫</item>
+        <item>ピンク</item>
+        <item>白</item>
+        <item>黒</item>
+    </string-array>
+    <string name="markup_import">画像をステッカーとして読み込む</string>
+</resources>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="markup_drawing">Desenho</string>
+    <string name="markup_mosaic">Mosaico</string>
+    <string name="markup_size">Tamanho</string>
+    <string name="markup_angle">Ângulo</string>
+    <string name="markup_alpha">Opacidade</string>
+    <string name="markup_eraser">Borracha</string>
+    <string name="markup_type">Digite o texto</string>
+    <string name="markup_move">Arraste para mover</string>
+    <string name="markup_bold">Negrito</string>
+    <string-array name="markup_pens">
+        <item>Pincel</item>
+        <item>Marcador</item>
+        <item>Linha</item>
+        <item>Seta</item>
+        <item>Retângulo</item>
+        <item>Elipse</item>
+        <item>Retângulo cheio</item>
+        <item>Elipse cheia</item>
+    </string-array>
+    <string-array name="markup_patterns">
+        <item>Quadrados</item>
+        <item>Hexágonos</item>
+        <item>Agulhas</item>
+        <item>Polígonos</item>
+        <item>Desfoque gaussiano</item>
+        <item>Pontos</item>
+        <item>Corações</item>
+        <item>Kiwi</item>
+        <item>Melancia</item>
+        <item>Flores</item>
+        <item>Estrelas</item>
+        <item>Preto</item>
+    </string-array>
+    <string-array name="markup_styles">
+        <item>Simples</item>
+        <item>Caixa</item>
+        <item>Arredondado</item>
+        <item>Oval</item>
+        <item>Balão</item>
+        <item>Assinatura</item>
+        <item>Repetir</item>
+    </string-array>
+    <string-array name="markup_colors">
+        <item>Vermelho</item>
+        <item>Laranja</item>
+        <item>Amarelo</item>
+        <item>Verde</item>
+        <item>Ciano</item>
+        <item>Azul</item>
+        <item>Roxo</item>
+        <item>Rosa</item>
+        <item>Branco</item>
+        <item>Preto</item>
+    </string-array>
+    <string name="markup_import">Importar imagem como adesivo</string>
+</resources>

@@ -1,0 +1,49 @@
+<resources>
+    <string-array name="frame_tabs">
+        <item>Рамка</item>
+        <item>Водяной знак</item>
+        <item>Рамка с подписью</item>
+        <item>Плёнка</item>
+    </string-array>
+    <string-array name="frame_edges">
+        <item>Снизу</item>
+        <item>Справа</item>
+        <item>Сверху</item>
+        <item>Слева</item>
+    </string-array>
+    <string-array name="frame_align">
+        <item>По левому краю</item>
+        <item>По центру</item>
+        <item>По правому краю</item>
+    </string-array>
+    <string name="frame_original">Исходное</string>
+    <string name="frame_text">Свой текст</string>
+    <string name="frame_model">Камера</string>
+    <string name="frame_params">Параметры съёмки</string>
+    <string name="frame_time">Время</string>
+    <string name="frame_coords">Координаты</string>
+    <string name="frame_size">Размер текста</string>
+    <string name="frame_alpha">Непрозрачность</string>
+    <string name="frame_width">Ширина рамки</string>
+    <string-array name="frame_colors">
+        <item>Белый</item>
+        <item>Чёрный</item>
+        <item>Слоновая кость</item>
+        <item>Серый</item>
+        <item>Тёмно-синий</item>
+        <item>Голубой</item>
+        <item>Охра</item>
+        <item>Тёмно-зелёный</item>
+        <item>Шалфей</item>
+        <item>Розовый</item>
+        <item>Бирюзовый градиент</item>
+        <item>Голубой градиент</item>
+        <item>Красный градиент</item>
+        <item>Жёлтый градиент</item>
+        <item>Светлое размытие</item>
+        <item>Тёмное размытие</item>
+    </string-array>
+    <string name="frame_limit">Свыше 16 Мп или 8192 пикс. по стороне размер уменьшается пропорционально</string>
+    <string name="frame_signature">Рукописная подпись</string>
+    <string name="frame_image">Изображение для водяного знака</string>
+</resources>

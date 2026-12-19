@@ -1,0 +1,231 @@
+<resources>
+    <string-array name="tone_groups">
+        <item>Tone</item>
+        <item>White balance</item>
+        <item>Color</item>
+        <item>Detail</item>
+        <item>Effects</item>
+        <item>Noise</item>
+        <item>Denoise</item>
+        <item>Dispersion</item>
+        <item>Split toning</item>
+        <item>HSL</item>
+        <item>Curves</item>
+    </string-array>
+    <string-array name="tone_filters">
+        <item>Favorites</item>
+        <item>Custom</item>
+        <item>General</item>
+        <item>Popular</item>
+        <item>Film</item>
+        <item>Cinema</item>
+        <item>Portrait</item>
+        <item>Master</item>
+        <item>Atmosphere</item>
+        <item>Classic</item>
+        <item>Texture</item>
+        <item>Travel</item>
+    </string-array>
+    <string-array name="tone_labels">
+        <item>Light</item>
+        <item>Exposure</item>
+        <item>Brightness</item>
+        <item>Contrast</item>
+        <item>Highlights</item>
+        <item>Shadows</item>
+        <item>Whites</item>
+        <item>Blacks</item>
+        <item>Temperature</item>
+        <item>Tint</item>
+        <item>Saturation</item>
+        <item>Vibrance</item>
+        <item>Sharpen</item>
+        <item>Clarity</item>
+        <item>Fade</item>
+        <item>Vignette</item>
+        <item>Grain</item>
+        <item>Size</item>
+        <item>Roughness</item>
+        <item>Highlights</item>
+        <item>Luminance</item>
+        <item>Color</item>
+        <item>Strength</item>
+        <item>Size</item>
+        <item>Hue</item>
+        <item>Highlight hue</item>
+        <item>Highlight saturation</item>
+        <item>Shadow hue</item>
+        <item>Shadow saturation</item>
+        <item>Hue</item>
+        <item>Saturation</item>
+        <item>Lightness</item>
+        <item>Intensity</item>
+        <item>Original</item>
+        <item>Import .cube</item>
+        <item>Reset</item>
+        <item>Red</item>
+        <item>Orange</item>
+        <item>Yellow</item>
+        <item>Green</item>
+        <item>Cyan</item>
+        <item>Blue</item>
+        <item>Purple</item>
+        <item>Magenta</item>
+        <item>Could not import this 3D LUT</item>
+        <item>Delete</item>
+    </string-array>
+    <string-array name="tone_names">
+        <item>Soft black</item>
+        <item>Soft white</item>
+        <item>Besson</item>
+        <item>China red</item>
+        <item>Desert brown</item>
+        <item>Bloom</item>
+        <item>Ink wash</item>
+        <item>Korean film</item>
+        <item>Kyoto</item>
+        <item>Le Mans</item>
+        <item>Green tea</item>
+        <item>Monsoon</item>
+        <item>Distant hills</item>
+        <item>Old alley</item>
+        <item>Retro</item>
+        <item>Relax</item>
+        <item>Reversal</item>
+        <item>Seaside</item>
+        <item>Crimson</item>
+        <item>Ink</item>
+        <item>Leisure</item>
+        <item>Black ice</item>
+        <item>Black and white</item>
+        <item>Delicious</item>
+        <item>Dehaze</item>
+        <item>Fairy tale</item>
+        <item>Teal and orange</item>
+        <item>Japan</item>
+        <item>Texture</item>
+        <item>Natural</item>
+        <item>Blush</item>
+        <item>Color pop</item>
+        <item>First sight</item>
+        <item>Soda</item>
+        <item>Vivid</item>
+        <item>Warm sun</item>
+        <item>Mono blue</item>
+        <item>Mono</item>
+        <item>Mono HC</item>
+        <item>Natural</item>
+        <item>Sepia</item>
+        <item>Vibrant</item>
+        <item>Mist</item>
+        <item>Tipsy</item>
+        <item>Old dream</item>
+        <item>First sight</item>
+        <item>Light sleep</item>
+        <item>Honey</item>
+        <item>Art</item>
+        <item>BBP</item>
+        <item>Black gold</item>
+        <item>Central</item>
+        <item>Classic</item>
+        <item>Cyberpunk</item>
+        <item>Dust</item>
+        <item>Encounter</item>
+        <item>Fantasy</item>
+        <item>Wind song</item>
+        <item>Film</item>
+        <item>Flowers</item>
+        <item>Gray</item>
+        <item>Sky love</item>
+        <item>Latin</item>
+        <item>Lost</item>
+        <item>Moriyama</item>
+        <item>Mystery</item>
+        <item>Nordic</item>
+        <item>Portrait pop</item>
+        <item>Mong Kok</item>
+        <item>Blue night</item>
+        <item>Quiet</item>
+        <item>Romance</item>
+        <item>Rome</item>
+        <item>Sea town</item>
+        <item>Provence</item>
+        <item>Summer</item>
+        <item>T&amp;O</item>
+        <item>Western</item>
+        <item>Wonder</item>
+        <item>Agave</item>
+        <item>Akita</item>
+        <item>Autumn</item>
+        <item>Black and red</item>
+        <item>Blue dream</item>
+        <item>Blues</item>
+        <item>Bright</item>
+        <item>Coffee</item>
+        <item>Cold smoke</item>
+        <item>Anime</item>
+        <item>Blue gray</item>
+        <item>Teal yellow</item>
+        <item>Dark chic</item>
+        <item>Forest</item>
+        <item>French</item>
+        <item>Fresh blue</item>
+        <item>Fresh food</item>
+        <item>Ginger tea</item>
+        <item>Gray gold</item>
+        <item>Sunny fields</item>
+        <item>Hills</item>
+        <item>Humanity</item>
+        <item>Ice</item>
+        <item>Kamakura</item>
+        <item>Klein blue</item>
+        <item>Latte</item>
+        <item>Mango</item>
+        <item>Milky green</item>
+        <item>Morandi</item>
+        <item>Navy</item>
+        <item>Negative</item>
+        <item>Prairie</item>
+        <item>Pearl</item>
+        <item>Midsummer</item>
+        <item>Instant</item>
+        <item>Positive</item>
+        <item>Purple</item>
+        <item>Cool summer</item>
+        <item>Retro pink</item>
+        <item>Early summer</item>
+        <item>Pale blue</item>
+        <item>Summer clouds</item>
+        <item>Sunset</item>
+        <item>Golden sunset</item>
+        <item>Young grass</item>
+        <item>Warm teal</item>
+        <item>Warm orange</item>
+        <item>Wind chime</item>
+        <item>Winter</item>
+        <item>Youth</item>
+        <item>Light cyan</item>
+        <item>Radiant</item>
+        <item>Cream</item>
+        <item>Clear</item>
+        <item>Cool white</item>
+        <item>Fresh</item>
+        <item>Gray</item>
+        <item>Spring</item>
+        <item>Color pop</item>
+        <item>Holiday</item>
+        <item>Air</item>
+        <item>Mint</item>
+        <item>Spray</item>
+        <item>Mojito</item>
+        <item>Natural</item>
+        <item>Neutral</item>
+        <item>Oil painting</item>
+        <item>Peach</item>
+        <item>Original tone</item>
+        <item>Greenery</item>
+        <item>Pure white</item>
+        <item>Dark</item>
+        <item>Charlotte</item>
+    </string-array>
+</resources>

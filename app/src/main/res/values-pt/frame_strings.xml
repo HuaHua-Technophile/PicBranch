@@ -1,0 +1,49 @@
+<resources>
+    <string-array name="frame_tabs">
+        <item>Moldura</item>
+        <item>Marca da câmera</item>
+        <item>Moldura com texto</item>
+        <item>Filme</item>
+    </string-array>
+    <string-array name="frame_edges">
+        <item>Abaixo</item>
+        <item>Direita</item>
+        <item>Acima</item>
+        <item>Esquerda</item>
+    </string-array>
+    <string-array name="frame_align">
+        <item>Alinhar à esquerda</item>
+        <item>Centralizar</item>
+        <item>Alinhar à direita</item>
+    </string-array>
+    <string name="frame_original">Original</string>
+    <string name="frame_text">Texto personalizado</string>
+    <string name="frame_model">Câmera</string>
+    <string name="frame_params">Ajustes da lente</string>
+    <string name="frame_time">Hora</string>
+    <string name="frame_coords">Coordenadas</string>
+    <string name="frame_size">Tamanho do texto</string>
+    <string name="frame_alpha">Opacidade</string>
+    <string name="frame_width">Largura da borda</string>
+    <string-array name="frame_colors">
+        <item>Branco</item>
+        <item>Preto</item>
+        <item>Marfim</item>
+        <item>Ardósia</item>
+        <item>Azul-marinho</item>
+        <item>Azul-claro</item>
+        <item>Ocre</item>
+        <item>Verde-escuro</item>
+        <item>Sálvia</item>
+        <item>Rosa</item>
+        <item>Gradiente turquesa</item>
+        <item>Gradiente celeste</item>
+        <item>Gradiente vermelho</item>
+        <item>Gradiente amarelo</item>
+        <item>Desfoque claro</item>
+        <item>Desfoque escuro</item>
+    </string-array>
+    <string name="frame_limit">Redução proporcional acima de 16 MP ou 8192 px por lado</string>
+    <string name="frame_signature">Assinatura à mão</string>
+    <string name="frame_image">Imagem da marca</string>
+</resources>

@@ -86,6 +86,8 @@
   "reader_intro": "Toca el centro de la foto para mostrar u ocultar los controles. La barra superior muestra el nombre, la ruta y el botón de envío. El menú agrupa los gestos, la pantalla, la presentación y la calidad de imagen.",
   "reader_tools_shot": "Visor con las herramientas abiertas",
   "reader_effects_shot": "Efectos de imagen",
+  "editor_shot": "Editor y recorte de fotos",
+  "editor_intro": "Abre el menú superior derecho del visor y toca «Editar foto». Puedes recortar la foto, ajustar los colores, aplicar filtros o añadir anotaciones. Al guardar, se crea una copia y se conserva el original.",
   "reader_settings_shot": "Menú de herramientas del visor",
   "reader_shuffle_shot": "Transición aleatoria (álbum de prueba)",
   "shuffle_history_shot": "Historial al mezclar",

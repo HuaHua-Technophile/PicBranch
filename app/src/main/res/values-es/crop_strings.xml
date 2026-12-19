@@ -1,0 +1,4 @@
+<resources>
+    <string name="crop_ratio">Proporción</string>
+    <string name="crop_reverse">Mantén pulsado para girar a la derecha</string>
+</resources>

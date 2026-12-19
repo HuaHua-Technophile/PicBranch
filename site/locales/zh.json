@@ -86,6 +86,8 @@
   "reader_intro": "点一下图片中央即可展开或收起工具。顶栏显示文件名、所在路径和发送按钮。点右上角的更多按钮，可设置翻页与手势、屏幕与信息、幻灯片、画质与背景。",
   "reader_tools_shot": "展开看图工具栏实拍",
   "reader_effects_shot": "看图效果实拍",
+  "editor_shot": "编辑图片与裁切",
+  "editor_intro": "看图时，点右上角的更多按钮，选「编辑图片」。可以裁切照片、调整颜色，也能加滤镜或标注。保存时会生成副本，原图保持不变。",
   "reader_settings_shot": "看图工具菜单",
   "reader_shuffle_shot": "随机切换动效（隔离样片）",
   "shuffle_history_shot": "随机翻页历史示意",
