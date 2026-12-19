@@ -7,7 +7,7 @@
 | 位置 | 范围与理由 |
 | --- | --- |
 | 首页的系统相册和自定义相册 | 相册缩略图上的标题、位置、张数等可见文字，以及设置里相同的缩略图示意。照片亮暗经常变化，白字配深色阴影或描边能够突出字形边界。没有封面的相册使用占位底色与主题字色。 [首页实拍](media/text-effects-home.webp) |
-| 二级资源管理器 | 文件名、大小、日期、路径等在真实照片缩略图上的叠字和顶部示意采用同一效果。列表模式及放在图片下方的说明按各自实际底色处理。 [资源管理器实拍](media/explorer-caption-outline-grid.webp) |
+| 二级资源管理器 | 文件名、大小、日期、路径等在真实照片缩略图上的叠字和底部预览采用同一效果。列表模式及放在图片下方的说明按各自实际底色处理。 [资源管理器实拍](media/explorer-caption-outline-grid.webp) |
 | 看图页面 | 沉浸文字直接叠在照片上，使用白字和所选的阴影或描边，长文件夹名、文件名和路径可在一行内缩短。 [看图实拍](media/l10n/zh/reader.webp?v=2.22.2) |
 
 照片文字使用选定档位的标称强度。末行渐隐沿用已有的可见范围，轮廓和字面一起淡出。标题、元数据和位置的排序或行数由原有设置决定。 [相册缩略图](../app/src/main/java/dev/picbranch/ShelfAlbums.java) · [首页设置示意](../app/src/main/java/dev/picbranch/HomeDisplayOptions.java) · [资源管理器叠字](../app/src/main/java/dev/picbranch/ExplorerCaption.java) · [末行绘制](../app/src/main/java/dev/picbranch/ThumbnailTitle.java)

@@ -157,7 +157,7 @@
     <string name="pb_settings_detail_font_size">详情字号</string>
     <string name="pb_settings_details">详细信息</string>
     <string name="pb_settings_display_action">显示设置</string>
-    <string name="pb_settings_display_font_hint">选项为基准字号。实际大小见顶部示意。</string>
+    <string name="pb_settings_display_font_hint">选项为基准字号。实际大小见底部预览。</string>
     <string name="pb_settings_do_nothing">无操作</string>
     <string name="pb_settings_double_tap">双击操作</string>
     <string name="pb_settings_exif_orientation">按 EXIF 方向显示</string>
