@@ -7,7 +7,7 @@ import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
-import android.widget.HorizontalScrollView;
+import android.util.TypedValue;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.DrawableRes;
@@ -22,7 +22,7 @@ final class SelectionBar extends LinearLayout {
     private final int target;
     private final ChromeIconButton close;
     private final StatusText count;
-    private final HorizontalScrollView actionScroll;
+    private final int labelSize;
     private final LinearLayout actionRow;
     private final ToolbarContentMotion contents;
     private List<Action> actions = List.of();
@@ -48,22 +48,30 @@ final class SelectionBar extends LinearLayout {
         count.setPaddingRelative(0, 0, dp(8), 0);
         addView(count, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
 
-        actionScroll = new HorizontalScrollView(host);
-        actionScroll.setHorizontalFadingEdgeEnabled(true);
-        actionScroll.setFadingEdgeLength(dp(12));
-        actionScroll.setHorizontalScrollBarEnabled(false);
-        actionScroll.setDescendantFocusability(FOCUS_AFTER_DESCENDANTS);
-        actionScroll.setVisibility(GONE);
+        labelSize = Math.round(count.getTextSize());
         actionRow = new LinearLayout(host);
-        actionScroll.addView(actionRow, new HorizontalScrollView.LayoutParams(LayoutParams.WRAP_CONTENT, target));
-        addView(actionScroll, new LayoutParams(LayoutParams.WRAP_CONTENT, target));
+        actionRow.setVisibility(GONE);
+        addView(actionRow, new LayoutParams(LayoutParams.WRAP_CONTENT, target));
     }
 
     void showCount(int size) {
-        showStatus(AppLanguage.text(R.string.pb_selection_count, size));
+        if (count.getAutoSizeTextType() == TextView.AUTO_SIZE_TEXT_TYPE_NONE) {
+            count.setMaxLines(1);
+            count.setAutoSizeTextTypeUniformWithConfiguration(1, labelSize, 1, TypedValue.COMPLEX_UNIT_PX);
+        }
+        updateText(AppLanguage.text(R.string.pb_selection_count, size));
     }
 
     void showStatus(String text) {
+        if (count.getAutoSizeTextType() != TextView.AUTO_SIZE_TEXT_TYPE_NONE) {
+            count.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE);
+            count.setTextSize(TypedValue.COMPLEX_UNIT_PX, labelSize);
+            count.setMaxLines(2);
+        }
+        updateText(text);
+    }
+
+    private void updateText(String text) {
         if (text.contentEquals(count.getText())) return;
         if (!contents.awaitingLayout()) count.motion.capture(1);
         count.setText(text);
@@ -92,7 +100,7 @@ final class SelectionBar extends LinearLayout {
             actionRow.removeViewAt(i);
         }
 
-        actionScroll.setVisibility(actions.isEmpty() ? GONE : VISIBLE);
+        actionRow.setVisibility(actions.isEmpty() ? GONE : VISIBLE);
         View restoreFocus = close;
         for (int i = kept; i < actions.size(); i++) {
             int index = i;
@@ -104,23 +112,34 @@ final class SelectionBar extends LinearLayout {
             actionRow.addView(button, target, target);
             if (action.label() == focusedLabel) restoreFocus = button;
         }
-        if (kept == 0) actionScroll.scrollTo(0, 0);
         if (focusedLabel != 0 && !isInTouchMode()) restoreFocus.requestFocus();
     }
 
     @Override protected void onMeasure(int widthSpec, int heightSpec) {
-        int lines = MeasureSpec.getMode(heightSpec) == MeasureSpec.EXACTLY
-                && count.getLineHeight() * 2 > MeasureSpec.getSize(heightSpec) ? 1 : 2;
-        if (count.getMaxLines() != lines) count.setMaxLines(lines);
-        int width = LayoutParams.WRAP_CONTENT;
-        if (MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED) {
-            int remaining = Math.max(0, MeasureSpec.getSize(widthSpec) - target - getPaddingStart() - getPaddingEnd());
-            int countWidth = (int) Math.ceil(count.getPaint().measureText(AppLanguage.text(R.string.pb_selection_count, 999)))
-                    + count.getPaddingEnd();
-            int spaceForActions = Math.min(remaining, Math.max(target, remaining - countWidth));
-            width = Math.min(actions.size() * target, spaceForActions);
+        if (count.getAutoSizeTextType() == TextView.AUTO_SIZE_TEXT_TYPE_NONE) {
+            int lines = MeasureSpec.getMode(heightSpec) == MeasureSpec.EXACTLY
+                    && count.getLineHeight() * 2 > MeasureSpec.getSize(heightSpec) ? 1 : 2;
+            if (count.getMaxLines() != lines) count.setMaxLines(lines);
         }
-        actionScroll.getLayoutParams().width = width;
+        int slot = target;
+        int gap = dp(8);
+        if (MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED) {
+            int available = Math.max(0, MeasureSpec.getSize(widthSpec) - getPaddingStart() - getPaddingEnd());
+            // Keep slots stable as the selection grows. The label can shrink independently.
+            int buttons = actions.size() + 1;
+            int reserved = Math.min(available / 3, Math.round(labelSize * 5f) + gap);
+            slot = Math.min(target, (available - reserved) / buttons);
+            if (slot < target) gap = 0;
+        }
+        if (count.getPaddingEnd() != gap) count.setPaddingRelative(0, 0, gap, 0);
+        close.getLayoutParams().width = slot;
+        close.fitSlot(slot);
+        actionRow.getLayoutParams().width = actions.size() * slot;
+        for (int i = 0; i < actions.size(); i++) {
+            ChromeIconButton button = (ChromeIconButton) actionRow.getChildAt(i);
+            button.getLayoutParams().width = slot;
+            button.fitSlot(slot);
+        }
         super.onMeasure(widthSpec, heightSpec);
     }
 

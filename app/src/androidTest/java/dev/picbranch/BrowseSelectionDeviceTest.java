@@ -103,6 +103,38 @@ public final class BrowseSelectionDeviceTest {
         assertEquals("The virtual display name changed", displayName, display.getName());
     }
 
+    @Test public void selectionFitsWithoutScrolling() throws Exception {
+        try (VirtualActivity<MainActivity> screen = launchHome()) {
+            screen.onActivity(activity -> {
+                SelectionBar bar = new SelectionBar(activity, () -> {});
+                SelectionBar.Action action = new SelectionBar.Action(R.drawable.ic_explorer_close,
+                        R.string.pb_action_exit_multiselect, () -> {});
+                float density = activity.getResources().getDisplayMetrics().density;
+                for (int n : new int[]{6, 1, 0, 5}) {
+                    bar.showActions(java.util.Collections.nCopies(n, action));
+                    for (int dp : new int[]{320, 180, 600}) {
+                        bar.showCount(123456);
+                        int width = Math.round(dp * density);
+                        int height = Math.round(48 * density);
+                        bar.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+                        bar.layout(0, 0, width, height);
+                        android.widget.LinearLayout row = (android.widget.LinearLayout) bar.getChildAt(2);
+                        assertEquals(n, row.getChildCount());
+                        assertFalse(row.canScrollHorizontally(1));
+                        assertTrue(bar.getChildAt(1).getWidth() > 0);
+                        for (int i = 0; i < n; i++) {
+                            View icon = row.getChildAt(i);
+                            assertTrue(icon.getWidth() > 0);
+                            assertTrue(row.getLeft() + icon.getLeft() >= 0);
+                            assertTrue(row.getLeft() + icon.getRight() <= width);
+                        }
+                    }
+                }
+            });
+        }
+    }
+
     @Test public void homeSelectionKeepsTheOutgoingToolbarAndHandlesRapidReversal() throws Exception {
         Assume.assumeTrue("The system has enabled animations", ValueAnimator.areAnimatorsEnabled());
         try (VirtualActivity<MainActivity> screen = launchHome()) {
