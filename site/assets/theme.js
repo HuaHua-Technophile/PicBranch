@@ -4,22 +4,23 @@
   system.addEventListener('change', () => {
     if (root.dataset.followSystem) root.dataset.mode = system.matches ? 'dark' : 'light';
   });
-  const defaults = { artwork: '2', accent: '0' };
-  const choices = { mode: ['light','dark','oled'], artwork: ['2','0','1','3'], accent: ['0','1','2','3'] };
-
-  for (const [key, options] of Object.entries(choices)) {
-    let value;
-    try { value = localStorage.getItem('picbranch-' + key); } catch {}
-    if (!options.includes(value)) {
-      if (key === 'mode') {
-        root.dataset.followSystem = 'true';
-        value = system.matches ? 'dark' : 'light';
-      } else {
-        value = defaults[key];
-      }
+  let mode;
+  try {
+    mode = localStorage.getItem('picbranch-mode');
+    // The first four scenes retain their IDs. Map pine, blue, violet and clay once.
+    if (localStorage.getItem('picbranch-palette-v1') === null) {
+      const art = localStorage.getItem('picbranch-artwork');
+      const accent = localStorage.getItem('picbranch-accent');
+      if (art && /^[0-3]$/.test(art)) localStorage.setItem('journal-art', art);
+      if (accent && /^[0-3]$/.test(accent)) localStorage.setItem('art-accent', ['2','1','7','5'][accent]);
+      localStorage.setItem('picbranch-palette-v1', '1');
     }
-    root.dataset[key] = value;
+  } catch { /* storage is optional */ }
+  if (!['light','dark','oled'].includes(mode)) {
+    root.dataset.followSystem = 'true';
+    mode = system.matches ? 'dark' : 'light';
   }
+  root.dataset.mode = mode;
 
   function resolve() {
     const mode = root.dataset.mode;

@@ -55,7 +55,9 @@
 
 Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（1440 × 3200）で確認できます。[サンプルアルバムの構成と画像の出典](docs/demo-album.md) · [フォルダーの詳細表示](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer-details.webp?v=2.24.0) · [階層が深いパスの表示](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/deep-path.webp?v=2.24.0) · [閲覧履歴の表示切り替え](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/history-groups.webp?v=2.22.1) · [文字の背景効果と強さ](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/text-effects.webp?v=2.22.1) · [削除進捗のデモ（分離したテストアプリ）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/delete-progress.webp?v=2.22.1) · [ツールバーを表示したビューアー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-tools.webp?v=2.24.0) · [画面を点灯したままにする設定](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-settings.webp?v=2.23.0) · [空のフォルダーの実機画像](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/empty-album.webp?v=2.22.1) · [動画再生の実機画像](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/video-shadow.webp?v=2.23.0) · [ランダム切替の効果（テスト用アルバム）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-shuffle.webp?v=2.22.3) · [動画項目のプレビュー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/video-example.webp?v=2.27.1) · [ランダム順の履歴](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/shuffle-history.webp?v=2.23.1)
 
-[テーマとアクセントカラー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/appearance-choices.webp?v=2.22.1) · [インターフェースとパフォーマンス](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/interface-choices.webp?v=2.23.0) · [言語の選択肢](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/language.webp?v=2.22.1)
+[テーマとアクセントカラー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/appearance-choices.webp?v=2.22.1) · [インターフェースとパフォーマンス](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/interface-choices.webp?v=2.23.0) · [言語の選択肢](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/language.webp?v=2.22.1) · [フィードバックと診断ログ](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/feedback.webp?v=2.28.0)
+
+設定 → 作者に連絡で診断ログにチェックを入れると、送信内容を確認できます。ログだけでも、再現手順を添えても送信できます。
 
 システムアルバムとカスタムアルバムでは、上部バーの左側にある「すべての写真」が最初に選ばれています。右側のフォルダーアイコンでアルバム表示に切り替えられます。どちらの上部バーからも「アルバムを並べ替え」と「表示設定」を直接開けます。アルバム、閲覧履歴、設定では、角の丸いフローティングバーを共用します。スマートフォンの縦画面では左右の余白の間いっぱいに広がり、横画面やタブレットでは幅を抑えて中央に配置されます。どちらのアルバム画面でも、2つの切り替えグループは同じ幅です。Redmi K80 Pro の縦画面で間隔を「標準」にすると、アルバムとファイルブラウザーの上部バーの左右にそれぞれ 8 dp の余白が入ります。 [カスタムアルバムのすべての写真](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-traversal.webp?v=2.22.1) · [システムアルバムのすべての写真](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/system-traversal.webp?v=2.22.4) · [ホームの表示設定](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-settings.webp?v=2.27.1) · [並べ替えのアイコン](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/sort-choices.webp?v=2.24.0)
 
@@ -99,10 +101,10 @@ Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（
 Android 8.0 以上に対応しています。APK と対応する `.sha256` ファイルをダウンロードし、SHA‑256 チェックサムを照合してからインストールしてください。安定版 2.22.4（バージョンコード 61）は上書き更新でき、テスト版は別の設定と閲覧履歴を持ちます。 写真を削除すると、保存先にある元のファイルが削除されます。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.27.1.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.28.0.apk
 ```
 
-[安定版 2.27.1 を見る](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [2.27.1 の更新内容](docs/release-2.27.1.md)
+[安定版 2.28.0 を見る](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [2.28.0 の更新内容](docs/release-2.28.0.md)
 
 ## 🧪 テスト版と開発資料
 
@@ -127,7 +129,7 @@ JDK 17、Android SDK Platform 37.0、Build Tools 37.0.0 を用意してくださ
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-Windows のスクリプトはデバッグ用 APK を `dist/PicBranch-2.27.1-debug.apk` に出力します。
+Windows のスクリプトはデバッグ用 APK を `dist/PicBranch-2.28.0-debug.apk` に出力します。
 
 [アーキテクチャ（中国語）](docs/architecture.md) · [検証手順（中国語）](docs/verification.md) · [Android CI](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 
