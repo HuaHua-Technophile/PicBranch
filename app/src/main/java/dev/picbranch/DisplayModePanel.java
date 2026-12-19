@@ -12,7 +12,7 @@ import android.widget.TextView;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
-/** Keeps the mode buttons and their live sample above the scrollable settings. */
+/** Pins the mode switch above the editors and their live sample below them. */
 final class DisplayModePanel extends LinearLayout {
     private final FrameLayout sample,controls;
     private final LinearLayout header;
@@ -20,7 +20,7 @@ final class DisplayModePanel extends LinearLayout {
     private final boolean compact,shortWindow;
     private final int minimumPinnedHeight;
     private DisplayFieldOptions<?> fields;
-    private boolean scrollingHeader;
+    private boolean scrollingEnds;
 
     DisplayModePanel(Context context,boolean grid,Consumer<Boolean> onMode){
         super(context);
@@ -28,33 +28,25 @@ final class DisplayModePanel extends LinearLayout {
         var configuration=context.getResources().getConfiguration();
         compact=configuration.screenHeightDp<490;
         shortWindow=configuration.screenHeightDp>0 && configuration.screenHeightDp<370;
-        minimumPinnedHeight=Math.round(250*getResources().getDisplayMetrics().density);
-        boolean sideBySide=compact&&configuration.screenWidthDp>=420;
+        minimumPinnedHeight=Math.round((compact?270:360)*getResources().getDisplayMetrics().density);
         UiSpacing spacing=UiSpacing.get(context);
         header=new LinearLayout(context);
-        header.setOrientation(sideBySide?HORIZONTAL:VERTICAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setOrientation(VERTICAL);
         int side=spacing.px(context,DisplayChoiceRow.HORIZONTAL_INSET_DP);
-        header.setPadding(0,0,0,spacing.px(context,5));
+        header.setPaddingRelative(side,0,side,spacing.px(context,7));
         addView(header,-1,-2);
-        LinearLayout choices=new LinearLayout(context);
-        choices.setOrientation(VERTICAL);
-        header.addView(choices,new LayoutParams(sideBySide?0:-1,-2,sideBySide?1:0));
-        choices.setPaddingRelative(side,0,sideBySide?0:side,spacing.px(context,2));
         var thumbnails=InlineChoice.segment(context,text(R.string.pb_settings_thumbnails));
         var details=InlineChoice.segment(context,text(R.string.pb_settings_details));
         SettingsIcons.centeredAction(thumbnails,R.drawable.ic_home_grid);
         SettingsIcons.centeredAction(details,R.drawable.ic_home_list);
         modes=new SegmentedChoice(context,true,i->onMode.accept(i==0),thumbnails,details);
         modes.select(grid?0:1,false);
-        choices.addView(modes,-1,-2);
+        header.addView(modes,-1,-2);
         sample=new FrameLayout(context);
-        LayoutParams space=new LayoutParams(sideBySide?0:-1,-2,sideBySide?1:0);
-        space.setMarginStart(sideBySide?spacing.px(context,8):side);
-        space.setMarginEnd(side);
-        header.addView(sample,space);
+        sample.setPaddingRelative(side,spacing.px(context,5),side,0);
         controls=new FrameLayout(context);
         addView(controls,new LayoutParams(-1,0,1));
+        addView(sample,-1,-2);
     }
 
     boolean compact(){return compact;}
@@ -66,14 +58,16 @@ final class DisplayModePanel extends LinearLayout {
     @Override protected void onMeasure(int widthSpec,int heightSpec){
         boolean tight=shortWindow || MeasureSpec.getMode(heightSpec)!=MeasureSpec.UNSPECIFIED
                 && MeasureSpec.getSize(heightSpec)<minimumPinnedHeight;
-        if(fields!=null && tight!=scrollingHeader){
-            scrollingHeader=tight;
+        if(fields!=null && tight!=scrollingEnds){
+            scrollingEnds=tight;
             if(tight){
                 removeView(header);
-                fields.leadingContent(header);
+                removeView(sample);
+                fields.scrollContent(header,sample);
             }else{
-                fields.leadingContent(null);
+                fields.scrollContent(null,null);
                 addView(header,0,new LayoutParams(-1,-2));
+                addView(sample,-1,-2);
             }
         }
         super.onMeasure(widthSpec,heightSpec);
@@ -86,10 +80,10 @@ final class DisplayModePanel extends LinearLayout {
     }
 
     void showControls(DisplayFieldOptions<?> view){
-        if(scrollingHeader)fields.leadingContent(null);
+        if(scrollingEnds)fields.scrollContent(null,null);
         controls.removeAllViews();
         fields=view;
-        if(scrollingHeader)fields.leadingContent(header);
+        if(scrollingEnds)fields.scrollContent(header,sample);
         controls.addView(view,-1,-1);
     }
 
