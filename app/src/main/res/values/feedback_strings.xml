@@ -9,4 +9,7 @@
     <string name="pb_fb_duplicate">This message was already received.</string>
     <string name="pb_fb_limit">Too many messages. Try again later.</string>
     <string name="pb_fb_error">Couldn’t send. Check your connection and message, then try again.</string>
+    <string name="pb_fb_attach">Include diagnostic log (last 24 hours)</string>
+    <string name="pb_fb_space">Shorten your message or uncheck the log to send.</string>
+    <string name="pb_fb_empty">No events yet. Reproduce the issue and try again.</string>
 </resources>

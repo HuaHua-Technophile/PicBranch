@@ -126,6 +126,76 @@ public class SettingsDeviceTest {
         }
     }
 
+    @Test public void feedbackLogIsOptionalPreviewableAndResetOnClose()throws Exception{
+        var runner=(IsolatedRunner)androidx.test.platform.app.InstrumentationRegistry.getInstrumentation();
+        int display=runner.requireDisplay();
+        Context app=runner.getTargetContext();
+        String original=Appearance.mode(app);
+        boolean capture="true".equals(androidx.test.platform.app.InstrumentationRegistry.getArguments()
+                .getString("captureFeedback"));
+        if(capture)Appearance.mode(app,"light");
+        try{
+            DeviceUi.foreground();
+            try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+                String label=AppLanguage.text(R.string.pb_feedback);
+                String attach=AppLanguage.text(R.string.pb_fb_attach);
+                Predicate<View> focused=root->root.hasWindowFocus() && root.getDisplay().getDisplayId()==display
+                        && text(root,attach)!=null;
+                Predicate<View> log=view->view instanceof TextView tv && tv.isShown()
+                        && tv.getText().toString().contains("Android API");
+                await(screen,label,()->dialog(root->root.hasWindowFocus() && text(root,label)!=null)!=null);
+                screen.onActivity(a->{
+                    assertEquals(display,a.getWindow().getDecorView().getDisplay().getDisplayId());
+                    assertTrue(a.hasWindowFocus());
+                    clickRow(a.getWindow().getDecorView(),label);
+                });
+                await(screen,label,()->dialog(focused)!=null);
+                screen.onActivity(a->{
+                    View root=dialog(focused);
+                    assertFalse(((android.widget.CheckBox)text(root,attach)).isChecked());
+                    assertNull(find(root,log));
+                    assertFalse(root.findViewById(android.R.id.button1).isEnabled());
+                    text(root,attach).performClick();
+                });
+                await(screen,attach,()->find(dialog(focused),log)!=null);
+                if(capture){
+                    SystemClock.sleep(550);
+                    android.os.Bundle status=new android.os.Bundle();
+                    status.putString("feedbackPreview",AppLanguage.locale().getLanguage());
+                    runner.sendStatus(2,status);
+                    SystemClock.sleep(1300);
+                }
+                screen.onActivity(a->{
+                    View root=dialog(focused);
+                    View send=root.findViewById(android.R.id.button1);
+                    assertTrue(send.isEnabled());
+                    android.widget.EditText draft=root.findViewById(android.R.id.edit);
+                    draft.setText(new String(new char[2000]).replace((char)0,'A'));
+                    assertFalse(send.isEnabled());
+                    text(root,attach).performClick();
+                    assertNull(find(root,log));
+                    assertTrue(send.isEnabled());
+                    assertEquals(2000,draft.length());
+                    draft.setText("");
+                    assertFalse(send.isEnabled());
+                    text(root,attach).performClick();
+                    assertTrue(root.findViewById(android.R.id.button2).performClick());
+                });
+                await(screen,label,()->dialog(focused)==null && dialog(root->root.hasWindowFocus()
+                        && text(root,label)!=null)!=null);
+                screen.onActivity(a->clickRow(a.getWindow().getDecorView(),label));
+                await(screen,label,()->dialog(focused)!=null);
+                screen.onActivity(a->{
+                    View root=dialog(focused);
+                    assertFalse(((android.widget.CheckBox)text(root,attach)).isChecked());
+                    assertNull(find(root,log));
+                    assertTrue(root.findViewById(android.R.id.button2).performClick());
+                });
+            }
+        }finally{
+            if(capture)Appearance.mode(app,original);
+        }
+    }
     @Test public void applicationResetExplainsWhichSortingModesAreKept()throws Exception{
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){

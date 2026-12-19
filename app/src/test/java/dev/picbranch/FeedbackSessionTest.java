@@ -14,6 +14,25 @@ public final class FeedbackSessionTest {
     private final List<Integer> receipts=new ArrayList<>();
     private final FeedbackSession.Listener listener=receipts::add;
 
+    @Test public void sendsOnlyTheReviewedSnapshotEvenAfterDismissal(){
+        String reviewed=AuthorFeedback.compose(" 测试 ",true,"START\nSCAN_FAILED IO",35);
+        List<String> delivered=new ArrayList<>();
+        session.attach(listener);
+        assertTrue(session.submit(reviewed,s->{
+            delivered.add(s);
+            return R.string.pb_fb_sent;
+        },worker::add,main::add));
+        session.detach(listener);
+        worker.remove().run();
+        main.remove().run();
+        assertEquals(Arrays.asList("测试\n\n[PicBranch / Android API 35 / UTC]\nSTART\nSCAN_FAILED IO"),delivered);
+        assertTrue(session.submit(AuthorFeedback.compose("text",false,"CRASH",35),s->{
+            delivered.add(s);
+            return R.string.pb_fb_sent;
+        },Runnable::run,Runnable::run));
+        assertEquals("text",delivered.get(1));
+    }
+
     @Test public void trimsExactlyLikeTheWebForm(){
         String spaces="\t\n\r\u000b\f\u00a0\ufeff\u3000\u2028\u2029\u2007";
         assertFalse(AuthorFeedback.canSend(spaces));

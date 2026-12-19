@@ -37,6 +37,21 @@ final class AuthorFeedback {
         return draft.length()<=2000 && !normalize(draft).isEmpty();
     }
 
+    // Keep the exact preview and the payload together. Never shorten the user's text.
+    static String compose(String draft, boolean attach, String events, int api){
+        if(!attach)return draft;
+        String body=normalize(draft);
+        String prefix=(body.isEmpty()?"":body+"\n\n")+"[PicBranch / Android API "+api+" / UTC]\n";
+        String lines=events.trim();
+        int start=0;
+        while(prefix.length()+lines.length()-start>2000){
+            int next=lines.indexOf('\n',start);
+            if(next<0)return "";
+            start=next+1;
+        }
+        return lines.isEmpty()?"":prefix+lines.substring(start);
+    }
+
     static int send(Context context,String content) throws IOException{
         HttpsURLConnection request=null;
         try{

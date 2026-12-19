@@ -1,5 +1,7 @@
 package dev.picbranch.ui;
 
+import dev.picbranch.Diagnostics;
+
 import static dev.picbranch.AppLanguage.text;
 
 import android.app.AlertDialog;
@@ -86,6 +88,7 @@ public final class VideoActivity extends BranchActivity {
 
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
+        Diagnostics.log(Diagnostics.Event.VIDEO);
         uiSpacing=UiSpacing.get(this);
         source=getIntent().getStringExtra("source");
         id=getIntent().getStringExtra("videoId");
@@ -293,7 +296,12 @@ public final class VideoActivity extends BranchActivity {
                 main.post(()->accept(version,next));
             } catch(IOException | RuntimeException error){
                 if(player!=null)new OpenVideo(player,network).close();
-                main.post(()->{if(visible && version==generation)showError();});
+                main.post(()->{
+                    if(visible && version==generation){
+                        Diagnostics.log(Diagnostics.Event.VIDEO_OPEN_FAILED,error);
+                        showError();
+                    }
+                });
             }
         });
     }
@@ -526,6 +534,7 @@ public final class VideoActivity extends BranchActivity {
     }
 
     private void showError(){
+        Diagnostics.log(Diagnostics.Event.PLAYBACK_FAILED);
         discard();
         status.setText(text(R.string.pb_reader_video_failed));
         feedback.setVisibility(View.VISIBLE);
