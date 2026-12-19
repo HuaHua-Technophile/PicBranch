@@ -103,6 +103,66 @@ public final class BrowseSelectionDeviceTest {
         assertEquals("The virtual display name changed", displayName, display.getName());
     }
 
+    @Test public void selectionFitsWithoutScrolling() throws Exception {
+        try (VirtualActivity<MainActivity> screen = launchHome()) {
+            screen.onActivity(activity -> {
+                SelectionBar bar = new SelectionBar(activity, () -> {});
+                ViewGroup root = activity.findViewById(android.R.id.content);
+                root.addView(bar);
+                int[] icons = {R.drawable.ic_visual_delete, R.drawable.ic_selection_move,
+                        R.drawable.ic_visual_rename, R.drawable.ic_reader_play, R.drawable.ic_selection_info,
+                        R.drawable.ic_selection_queue, R.drawable.ic_home_photos, R.drawable.ic_display_caption};
+                int[] clicked = {-1};
+                List<SelectionBar.Action> actions = new ArrayList<>();
+                for (int icon : icons) actions.add(new SelectionBar.Action(icon,
+                        R.string.pb_explorer_file_details, () -> clicked[0] = icon));
+                float density = activity.getResources().getDisplayMetrics().density;
+                int target = Math.round(48 * density);
+                for (int n : new int[]{8, 6, 1, 0, 5}) {
+                    bar.showActions(actions.subList(0, n));
+                    for (int dp : new int[]{320, 180, 384, 600}) {
+                        for (boolean fixed : new boolean[]{true,false}) {
+                            bar.showCount(123456);
+                            int width = Math.round(dp * density);
+                            bar.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                                    View.MeasureSpec.makeMeasureSpec(fixed ? target : 6 * target,
+                                            fixed ? View.MeasureSpec.EXACTLY : View.MeasureSpec.AT_MOST));
+                            bar.layout(0, 0, width, bar.getMeasuredHeight());
+                            ViewGroup row = (ViewGroup) bar.getChildAt(2);
+                            assertEquals(n, row.getChildCount());
+                            assertFalse(row.canScrollHorizontally(1));
+                            assertFalse(row.canScrollHorizontally(-1));
+                            TextView count = (TextView)bar.getChildAt(1);
+                            assertTrue(count.getWidth() > 0);
+                            assertEquals(AppLanguage.text(R.string.pb_selection_count,123456),count.getContentDescription());
+                            assertEquals(0, count.getLayout().getEllipsisCount(0));
+                            assertTrue(count.getLeft() >= bar.getChildAt(0).getRight());
+                            if (n>0) assertTrue(count.getRight() <= row.getLeft());
+                            for (int i = 0; i < n; i++) {
+                                View icon = row.getChildAt(i);
+                                assertTrue(icon.getWidth() > 0);
+                                if (!fixed) assertTrue(icon.getWidth() >= Math.round(32*density));
+                                assertTrue(row.getLeft() + icon.getLeft() >= 0);
+                                assertTrue(row.getLeft() + icon.getRight() <= width);
+                                assertTrue(row.getTop() + icon.getBottom() <= bar.getHeight());
+                                assertEquals(target,icon.getHeight());
+                                clicked[0] = -1;
+                                assertTrue(icon.performClick());
+                                assertEquals(icons[i],clicked[0]);
+                                for(int before=0;before<i;before++){
+                                    View other=row.getChildAt(before);
+                                    assertFalse(Rect.intersects(new Rect(icon.getLeft(),icon.getTop(),icon.getRight(),icon.getBottom()),
+                                            new Rect(other.getLeft(),other.getTop(),other.getRight(),other.getBottom())));
+                                }
+                            }
+                        }
+                    }
+                }
+                root.removeView(bar);
+            });
+        }
+    }
+
     @Test public void homeSelectionKeepsTheOutgoingToolbarAndHandlesRapidReversal() throws Exception {
         Assume.assumeTrue("The system has enabled animations", ValueAnimator.areAnimatorsEnabled());
         try (VirtualActivity<MainActivity> screen = launchHome()) {

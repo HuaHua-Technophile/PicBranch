@@ -12,7 +12,7 @@
     <string name="pb_settings_album_fields">Champs des albums</string>
     <string name="pb_settings_album_list">Liste des albums</string>
     <string name="pb_settings_album_thumbnails">Miniatures d\'albums</string>
-    <string name="pb_settings_alias_adjustments">Correction des couleurs</string>
+    <string name="pb_settings_alias_adjustments">Correction des couleurs Ajuster Effets</string>
     <string name="pb_settings_alias_album_name">nom d’album titre</string>
     <string name="pb_settings_alias_album_title_lines">Lignes de nom Lignes de titre 1 ligne 2 lignes 3 lignes</string>
     <string name="pb_settings_alias_album_title_size">Taille de la police du nom Taille de la police du titre de l’album</string>
@@ -75,7 +75,7 @@
     <string name="pb_settings_alias_reading_layout">Pages défilement continu horizontal défilement continu vertical</string>
     <string name="pb_settings_alias_reading_progress">Progression de la lecture dernière position de reprise consultée</string>
     <string name="pb_settings_alias_render_color_code">RGB fond personnalisé code couleur hexadécimal transparent</string>
-    <string name="pb_settings_alias_render_quality">Paramètres de rendu, qualité d\'image</string>
+    <string name="pb_settings_alias_render_quality">Paramètres de rendu, qualité d\'image Qualité d’image avancée</string>
     <string name="pb_settings_alias_reset">restaurer réinitialiser défaut</string>
     <string name="pb_settings_alias_reset_short">Réinitialiser</string>
     <string name="pb_settings_alias_restore_settings">Restaurer les paramètres</string>

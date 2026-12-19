@@ -39,7 +39,6 @@
     <string name="pb_reader_deleted">"图片已删除"</string>
     <string name="pb_reader_delete_confirmation_failed">"无法启动系统删除确认"</string>
     <string name="pb_reader_refresh">"刷新"</string>
-    <string name="pb_reader_adjust">"调节"</string>
     <string name="pb_reader_hide_tools">"隐藏看图工具"</string>
     <string name="pb_reader_photo_grid">"图片网格"</string>
     <string name="pb_reader_continuous_a11y">"连续阅读"</string>
@@ -54,8 +53,6 @@
     <string name="pb_reader_app_settings">"应用设置"</string>
     <string name="pb_reader_pause_slideshow">"暂停幻灯片"</string>
     <string name="pb_reader_play_slideshow">"播放幻灯片"</string>
-    <string name="pb_reader_advanced_quality">"高级画质"</string>
-    <string name="pb_reader_delete_photo">"删除这张图片"</string>
     <string name="pb_reader_select_photo_again">"请确认当前图片后重新选择删除"</string>
     <string name="pb_reader_delete_title">"删除原文件？"</string>
     <string name="pb_reader_delete_message">"将从原位置删除「%1$s」。删除后可能无法恢复。"</string>
@@ -65,8 +62,6 @@
     <string name="pb_reader_no_viewable_photos">"该来源当前没有可查看的图片"</string>
     <string name="pb_reader_photo_inaccessible">"该图片已移除或访问权限已变更"</string>
     <string name="pb_reader_photo_missing">"当前目录已找不到该图片"</string>
-    <string name="pb_reader_display">"显示"</string>
-    <string name="pb_reader_display_and_rotate">"显示与旋转"</string>
     <string name="pb_reader_switch_grid">"切换为缩略图网格"</string>
     <string name="pb_reader_switch_list">切换为图片列表</string>
     <string name="pb_reader_photo_list">"图片列表"</string>
@@ -83,4 +78,9 @@
     <plurals name="pb_reader_photo_count">
         <item quantity="other">%1$d 张图片</item>
     </plurals>
+    <string name="pb_reader_send">发送</string>
+    <string name="pb_reader_mark">标记</string>
+    <string name="pb_reader_marked">已标记</string>
+    <string name="pb_reader_rename">重命名</string>
+    <string name="pb_reader_effects">看图效果</string>
 </resources>

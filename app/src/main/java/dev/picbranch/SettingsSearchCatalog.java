@@ -220,6 +220,7 @@ final class SettingsSearchCatalog {
 
     private static void addReader(Directory d){
         d.section(R.string.pb_settings_page_and_display,text(R.string.pb_settings_alias_paging));
+        d.setting(R.string.pb_settings_default_zoom,String.join(" ",DefaultZoomChoice.labels()));
         d.setting(R.string.pb_settings_keep_screen_on,text(R.string.pb_settings_alias_keep_screen_on));
         d.setting(R.string.pb_settings_bottom_filmstrip,text(R.string.pb_settings_alias_filmstrip));
         d.setting(R.string.pb_settings_page_progress,text(R.string.pb_settings_alias_page_progress));

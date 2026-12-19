@@ -1,0 +1,4 @@
+<resources>
+    <string name="pb_reader_share_failed">Envoi impossible. Vérifiez les autorisations, la place disponible et la limite de 512 Mo.</string>
+    <string name="pb_reader_share_cancelled">Envoi annulé. Rouvrez la photo et réessayez.</string>
+</resources>

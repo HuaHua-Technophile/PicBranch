@@ -12,7 +12,7 @@
     <string name="pb_settings_album_fields">Данные альбомов</string>
     <string name="pb_settings_album_list">Список альбомов</string>
     <string name="pb_settings_album_thumbnails">Миниатюры альбомов</string>
-    <string name="pb_settings_alias_adjustments">Цветокоррекция</string>
+    <string name="pb_settings_alias_adjustments">Цветокоррекция Настроить Эффекты</string>
     <string name="pb_settings_alias_album_name">название альбома заголовок</string>
     <string name="pb_settings_alias_album_title_lines">Строки имени Строки заголовка 1 строка 2 строки 3 строки</string>
     <string name="pb_settings_alias_album_title_size">Размер шрифта имени Размер шрифта названия альбома</string>
@@ -75,7 +75,7 @@
     <string name="pb_settings_alias_reading_layout">Страницы горизонтальная непрерывная прокрутка вертикальная непрерывная прокрутка</string>
     <string name="pb_settings_alias_reading_progress">Прогресс чтения последней просмотренной позиции резюме</string>
     <string name="pb_settings_alias_render_color_code">RGB пользовательский фоновый прозрачный шестнадцатеричный код цвета</string>
-    <string name="pb_settings_alias_render_quality">Настройки рендеринга качество изображения</string>
+    <string name="pb_settings_alias_render_quality">Настройки рендеринга качество изображения Дополнительные настройки качества</string>
     <string name="pb_settings_alias_reset">сброс восстановить по умолчанию</string>
     <string name="pb_settings_alias_reset_short">Сброс</string>
     <string name="pb_settings_alias_restore_settings">Восстановить настройки</string>

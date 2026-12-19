@@ -1,0 +1,4 @@
+<resources>
+    <string name="pb_reader_share_failed">送信できません。権限、空き容量、512 MB の上限を確認してください。</string>
+    <string name="pb_reader_share_cancelled">送信をキャンセルしました。画像を開き直して再試行してください。</string>
+</resources>

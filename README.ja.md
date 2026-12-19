@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/banner.webp?v=2.24.0"><img src="docs/media/l10n/ja/banner.webp?v=2.24.0" width="1200" alt="PicBranch 2.24.0 のバナー。フォルダーをまとめて閲覧する画面と写真ビューアー"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/banner.webp?v=2.29.0"><img src="docs/media/l10n/ja/banner.webp?v=2.29.0" width="1200" alt="PicBranch 2.29.0 のバナー。フォルダーをまとめて閲覧する画面と写真ビューアー"></a>
 </p>
 
 <p align="center">
@@ -48,20 +48,20 @@
 <p align="center">
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/library.webp?v=2.24.0"><img src="docs/media/l10n/ja/library.webp?v=2.24.0" width="30%" alt="カスタムアルバム画面"></a>
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader.webp?v=2.23.0"><img src="docs/media/l10n/ja/reader.webp?v=2.23.0" width="30%" alt="01 Lakes/Wetlands/Channels/11 Sundarbans.webp のパスと 11/11 を表示した没入ビューアー"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/settings.webp?v=2.27.1"><img src="docs/media/l10n/ja/settings.webp?v=2.27.1" width="30%" alt="ファイルブラウザーのグリッド間隔設定とサムネイルのプレビュー"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/settings.webp?v=2.30.0"><img src="docs/media/l10n/ja/settings.webp?v=2.30.0" width="30%" alt="ファイルブラウザーのグリッド間隔設定とサムネイルのプレビュー"></a>
 </p>
 
 <p align="center">カスタムアルバム · ビューアー · 設定</p>
 
-Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（1440 × 3200）で確認できます。[サンプルアルバムの構成と画像の出典](docs/demo-album.md) · [フォルダーの詳細表示](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer-details.webp?v=2.24.0) · [階層が深いパスの表示](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/deep-path.webp?v=2.24.0) · [閲覧履歴の表示切り替え](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/history-groups.webp?v=2.22.1) · [文字の背景効果と強さ](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/text-effects.webp?v=2.22.1) · [削除進捗のデモ（分離したテストアプリ）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/delete-progress.webp?v=2.22.1) · [ツールバーを表示したビューアー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-tools.webp?v=2.24.0) · [画面を点灯したままにする設定](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-settings.webp?v=2.23.0) · [空のフォルダーの実機画像](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/empty-album.webp?v=2.22.1) · [動画再生の実機画像](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/video-shadow.webp?v=2.23.0) · [ランダム切替の効果（テスト用アルバム）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-shuffle.webp?v=2.22.3) · [動画項目のプレビュー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/video-example.webp?v=2.27.1) · [ランダム順の履歴](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/shuffle-history.webp?v=2.23.1)
+Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（1440 × 3200）で確認できます。[サンプルアルバムの構成と画像の出典](docs/demo-album.md) · [フォルダーの詳細表示](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer-details.webp?v=2.24.0) · [階層が深いパスの表示](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/deep-path.webp?v=2.24.0) · [閲覧履歴の表示切り替え](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/history-groups.webp?v=2.22.1) · [文字の背景効果と強さ](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/text-effects.webp?v=2.30.0) · [削除進捗のデモ（分離したテストアプリ）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/delete-progress.webp?v=2.22.1) · [ツールバーを表示したビューアー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-tools.webp?v=2.29.0) · [写真の表示効果](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-effects.webp?v=2.29.0) · [デフォルトのズームと画面の点灯設定](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-settings.webp?v=2.29.0) · [空のフォルダーの実機画像](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/empty-album.webp?v=2.22.1) · [動画再生の実機画像](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/video-shadow.webp?v=2.23.0) · [ランダム切替の効果（テスト用アルバム）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-shuffle.webp?v=2.22.3) · [動画項目のプレビュー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/video-example.webp?v=2.27.1) · [ランダム順の履歴](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/shuffle-history.webp?v=2.23.1)
 
-[テーマとアクセントカラー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/appearance-choices.webp?v=2.22.1) · [インターフェースとパフォーマンス](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/interface-choices.webp?v=2.23.0) · [言語の選択肢](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/language.webp?v=2.22.1) · [フィードバックと診断ログ](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/feedback.webp?v=2.28.0)
+[テーマとアクセントカラー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/appearance-choices.webp?v=2.22.1) · [インターフェースとパフォーマンス](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/interface-choices.webp?v=2.30.0) · [言語の選択肢](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/language.webp?v=2.30.0) · [フィードバックと診断ログ](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/feedback.webp?v=2.28.0)
 
 設定 → 作者に連絡で診断ログにチェックを入れると、送信内容を確認できます。ログだけでも、再現手順を添えても送信できます。
 
-システムアルバムとカスタムアルバムでは、上部バーの左側にある「すべての写真」が最初に選ばれています。右側のフォルダーアイコンでアルバム表示に切り替えられます。どちらの上部バーからも「アルバムを並べ替え」と「表示設定」を直接開けます。アルバム、閲覧履歴、設定では、角の丸いフローティングバーを共用します。スマートフォンの縦画面では左右の余白の間いっぱいに広がり、横画面やタブレットでは幅を抑えて中央に配置されます。どちらのアルバム画面でも、2つの切り替えグループは同じ幅です。Redmi K80 Pro の縦画面で間隔を「標準」にすると、アルバムとファイルブラウザーの上部バーの左右にそれぞれ 8 dp の余白が入ります。 [カスタムアルバムのすべての写真](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-traversal.webp?v=2.22.1) · [システムアルバムのすべての写真](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/system-traversal.webp?v=2.22.4) · [ホームの表示設定](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-settings.webp?v=2.27.1) · [並べ替えのアイコン](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/sort-choices.webp?v=2.24.0)
+システムアルバムとカスタムアルバムでは、上部バーの左側にある「すべての写真」が最初に選ばれています。右側のフォルダーアイコンでアルバム表示に切り替えられます。どちらの上部バーからも「アルバムを並べ替え」と「表示設定」を直接開けます。アルバム、閲覧履歴、設定では、角の丸いフローティングバーを共用します。スマートフォンの縦画面では左右の余白の間いっぱいに広がり、横画面やタブレットでは幅を抑えて中央に配置されます。どちらのアルバム画面でも、2つの切り替えグループは同じ幅です。Redmi K80 Pro の縦画面で間隔を「標準」にすると、アルバムとファイルブラウザーの上部バーの左右にそれぞれ 8 dp の余白が入ります。 [カスタムアルバムのすべての写真](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-traversal.webp?v=2.22.1) · [システムアルバムのすべての写真](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/system-traversal.webp?v=2.22.4) · [ホームの表示設定](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-settings.webp?v=2.30.0) · [並べ替えのアイコン](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/sort-choices.webp?v=2.24.0)
 
-アルバムのホーム画面でもファイルブラウザーでも、「複数選択」は上部バーの1行目にある「検索」のすぐ左です。このボタンをタップするか、項目を長押しすると選択を開始できます。項目をタップすると選択と解除を切り替えられます。上部に選択件数が表示されます。1 件だけ選択すると、その項目で使える操作が上部バーにアイコンで表示されます。複数選択の開始時と終了時には、上部バーの文字とアイコンがアニメーションで切り替わります。選択件数と操作は選択内容に応じて更新されます。ファイルブラウザーでは、削除権限がある項目をまとめて削除できます。一括で名前を変更するときは、接頭辞と連番を確認でき、元の拡張子は保持されます。書き込み可能な Android のローカルフォルダーや SMB 共有では、同じソース内の別のフォルダーにファイルを移動またはコピーできます。Android 11 以降では、許可されたシステムメディアの名前を変更し、同じ種類のメディアを同じストレージボリューム上の既存のアルバムに移動またはコピーできます。写真や動画を再生キューに追加すると、種類ごとに再生できます。画面が狭い場合は操作アイコンを横にスワイプしてください。閉じるボタンか Android の戻る操作で終了します。 [ホーム画面での複数選択](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-selection.webp?v=2.25.0) · [ファイルブラウザーでの複数選択](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer-selection.webp?v=2.25.0)
+アルバムのホーム画面でもファイルブラウザーでも、「複数選択」は上部バーの1行目にある「検索」のすぐ左です。このボタンをタップするか、項目を長押しすると選択を開始できます。項目をタップすると選択と解除を切り替えられます。上部に選択件数が表示されます。1 件だけ選択すると、その項目で使える操作が上部バーにアイコンで表示されます。複数選択の開始時と終了時には、上部バーの文字とアイコンがアニメーションで切り替わります。選択件数と操作は選択内容に応じて更新されます。ファイルブラウザーでは、削除権限がある項目をまとめて削除できます。一括で名前を変更するときは、接頭辞と連番を確認でき、元の拡張子は保持されます。書き込み可能な Android のローカルフォルダーや SMB 共有では、同じソース内の別のフォルダーにファイルを移動またはコピーできます。Android 11 以降では、許可されたシステムメディアの名前を変更し、同じ種類のメディアを同じストレージボリューム上の既存のアルバムに移動またはコピーできます。写真や動画を再生キューに追加すると、種類ごとに再生できます。画面が狭い場合はボタンの間隔が狭まり、必要に応じて操作アイコンが複数行に並びます。横にスクロールする必要はありません。閉じるボタンか Android の戻る操作で終了します。 [ホーム画面での複数選択](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-selection.webp?v=2.29.1) · [ファイルブラウザーでの複数選択](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer-selection.webp?v=2.29.1)
 
 ## 🗂️ アルバムと写真の保存先
 
@@ -101,10 +101,10 @@ Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（
 Android 8.0 以上に対応しています。APK と対応する `.sha256` ファイルをダウンロードし、SHA‑256 チェックサムを照合してからインストールしてください。安定版 2.22.4（バージョンコード 61）は上書き更新でき、テスト版は別の設定と閲覧履歴を持ちます。 写真を削除すると、保存先にある元のファイルが削除されます。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.28.0.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.30.0.apk
 ```
 
-[安定版 2.28.0 を見る](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [2.28.0 の更新内容](docs/release-2.28.0.md)
+[安定版 2.30.0 を見る](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [2.30.0 の更新内容](docs/release-2.30.0.md)
 
 ## 🧪 テスト版と開発資料
 
@@ -129,7 +129,7 @@ JDK 17、Android SDK Platform 37.0、Build Tools 37.0.0 を用意してくださ
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-Windows のスクリプトはデバッグ用 APK を `dist/PicBranch-2.28.0-debug.apk` に出力します。
+Windows のスクリプトはデバッグ用 APK を `dist/PicBranch-2.30.0-debug.apk` に出力します。
 
 [アーキテクチャ（中国語）](docs/architecture.md) · [検証手順（中国語）](docs/verification.md) · [Android CI](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 

@@ -29,7 +29,8 @@ final class SliderTip {
             bubble.setSingleLine(true);
             bubble.setTextSize(14);
             bubble.setTextColor(Appearance.color(context,R.color.pb_surface));
-            bubble.setPadding(dp(12),margin,dp(12),margin);
+            bubble.setIncludeFontPadding(false);
+            bubble.setPadding(dp(10),dp(3),dp(10),dp(3));
             GradientDrawable background=new GradientDrawable();
             background.setColor(Appearance.color(context,R.color.pb_text));
             background.setCornerRadius(dp(16));
@@ -44,8 +45,11 @@ final class SliderTip {
         if(slider.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL)fraction=1-fraction;
         int center=location[0]+slider.getPaddingLeft()+Math.round(track*fraction);
         int left=Math.max(margin,Math.min(center-w/2,root.getWidth()-w-margin));
-        int top=location[1]-h;
-        if(top<margin)top=location[1]+slider.getHeight();
+        // Fit between adjacent 48dp rows, just outside the active thumb.
+        int centerY=location[1]+slider.getHeight()/2;
+        int clearance=slider.getThumb().getIntrinsicHeight()/2+dp(3);
+        int top=centerY-clearance-h;
+        if(top<margin)top=centerY+clearance;
         top=Math.max(margin,Math.min(top,root.getHeight()-h-margin));
         bubble.layout(left,top,left+w,top+h);
         if(owner==null){

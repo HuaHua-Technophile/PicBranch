@@ -12,7 +12,7 @@
     <string name="pb_settings_album_fields">アルバムの表示項目</string>
     <string name="pb_settings_album_list">アルバムリスト</string>
     <string name="pb_settings_album_thumbnails">アルバムのサムネイル</string>
-    <string name="pb_settings_alias_adjustments">色補正</string>
+    <string name="pb_settings_alias_adjustments">色補正 調整 効果</string>
     <string name="pb_settings_alias_album_name">アルバム名 タイトル</string>
     <string name="pb_settings_alias_album_title_lines">名前行 タイトル行 1行 2行 3行</string>
     <string name="pb_settings_alias_album_title_size">名前の文字サイズ アルバムタイトルの文字サイズ</string>
@@ -75,7 +75,7 @@
     <string name="pb_settings_alias_reading_layout">ページ横連続スクロール 縦連続スクロール</string>
     <string name="pb_settings_alias_reading_progress">読み取りの進行状況 最後に閲覧した再開位置</string>
     <string name="pb_settings_alias_render_color_code">RGB カスタム背景の透明な 16 進カラー コード</string>
-    <string name="pb_settings_alias_render_quality">レンダリング設定の画質</string>
+    <string name="pb_settings_alias_render_quality">レンダリング設定の画質 画質の詳細設定</string>
     <string name="pb_settings_alias_reset">初期化 リセット 既定値</string>
     <string name="pb_settings_alias_reset_short">リセット</string>
     <string name="pb_settings_alias_restore_settings">設定を復元する</string>

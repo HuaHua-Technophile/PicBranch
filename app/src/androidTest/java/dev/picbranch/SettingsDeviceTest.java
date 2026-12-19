@@ -503,11 +503,20 @@ public class SettingsDeviceTest {
                 seekTo(threadBars[0],3);
                 assertEquals(3,new Prefs(a).scanThreads());
             });
-            choose(screen,"默认缩放","填满并裁切");
+            screen.onActivity(a->clickRow(a.getWindow().getDecorView(),AppLanguage.text(R.string.pb_settings_reader_title)));
+            await(screen,"默认缩放",()->dialog(v->text(v,"默认缩放")!=null)!=null);
+            screen.onActivity(a->{
+                View root=dialog(v->text(v,"默认缩放")!=null);
+                RadioButton fill=option(root,"填满并裁切");
+                fill.performClick();
+                assertTrue(fill.isChecked());
+                assertTrue(text(root,"完成").performClick());
+            });
+            await(screen,"关闭阅读与导航",()->dialog(v->text(v,"默认缩放")!=null)==null);
             screen.recreate();
             screen.onActivity(a -> {
                 View root=a.getWindow().getDecorView();
-                assertEquals(3,threadSlider(root).getProgress()); assertNotNull(text(root,"填满并裁切"));
+                assertEquals(3,threadSlider(root).getProgress()); assertNull(text(root,"默认缩放"));
                 assertEquals(3,new Prefs(a).scanThreads()); assertEquals("cover",new Prefs(a).fit());
                 clickRow(root,"图像调整");
             });

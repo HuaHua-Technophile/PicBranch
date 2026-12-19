@@ -82,6 +82,19 @@ public final class SettingsSearchDeviceTest {
         }
     }
 
+    @Test public void readerLabelsStillResolveAfterRegrouping() throws Exception {
+        DeviceUi.foreground();
+        SettingsSearchCatalog catalog=new SettingsSearchCatalog();
+        assertTrue(catalog.results(new SearchQuery("默认缩放")).stream().anyMatch(row->
+                row.panel()==SettingsSearchCatalog.Panel.READER && row.titleId()==R.string.pb_settings_default_zoom));
+        for(String query:List.of("调节","看图效果")){
+            assertTrue(query,catalog.results(new SearchQuery(query)).stream().anyMatch(row->
+                    row.panel()==SettingsSearchCatalog.Panel.ADJUSTMENTS && row.panelLink()));
+        }
+        assertTrue(catalog.results(new SearchQuery("高级画质")).stream().anyMatch(row->
+                row.panel()==SettingsSearchCatalog.Panel.RENDER && row.panelLink()));
+    }
+
     @Test public void readerSearchOpensTheActualControlAndShowsAnEmptyResult()throws Exception{
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){

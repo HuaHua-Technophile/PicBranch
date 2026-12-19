@@ -104,6 +104,7 @@ public final class Catalog {
     private long revision;
     private final IntSupplier scanThreads;
     private final PhotoEpochs epochs;
+    private final Prefs preferences;
     private final ReadingProgress reading;
     private final ViewingHistory history;
     private String currentKey;
@@ -115,7 +116,8 @@ public final class Catalog {
         for(Runnable listener:libraryListeners) listener.run();
     };
 
-    Catalog(Sources sources,Index index,IntSupplier threads,PhotoEpochs epochs,ReadingProgress reading,ViewingHistory history) {
+    Catalog(Sources sources,Index index,IntSupplier threads,PhotoEpochs epochs,ReadingProgress reading,ViewingHistory history,Prefs preferences) {
+        this.preferences=preferences;
         this.sources=sources;this.index=index;this.scanThreads=threads;this.epochs=epochs;this.reading=reading;this.history=history;
         readers=new SourceReaderPool(sources::connect,source->closer.execute(()->closeQuietly(source)));
         sources.onImportChanged(this::invalidateImport);
@@ -649,7 +651,10 @@ public final class Catalog {
     String renameIndexed(String key,Entry item,String name) throws IOException {
         validateIndexed(key,item);
         String renamed=sources.renameIndexed(key,item.id,name,item.directory);
-        if(!item.directory)epochs.removed(key,item.id);
+        if(!item.directory){
+            preferences.moveMark(key,item.id,renamed);
+            epochs.removed(key,item.id);
+        }
         refresh(key);
         return renamed;
     }
@@ -813,6 +818,7 @@ public final class Catalog {
     }
 
     private void updateMovedIdentity(String key,String oldId,String newId,String target){
+        preferences.moveMark(key,oldId,newId);
         epochs.removed(key,oldId);
         reading.relocate(key,oldId,newId,target);
         history.relocate(key,oldId,newId);
@@ -967,12 +973,14 @@ public final class Catalog {
         for(var source:removed.entrySet())try{
             String affected=source.getKey();
             if(!directory){
+                preferences.mark(affected,id,false);
                 epochs.removed(affected,id);
                 reading.forgetIfCurrent(affected,id);
                 history.remove(affected,id);
                 continue;
             }
             Index.RemovedDirectory entries=source.getValue();
+            preferences.clearMarks(affected,entries.photos());
             epochs.removed(affected,entries.photos());
             Set<String> photos=new HashSet<>(entries.photos());
             reading.forgetIfRemoved(affected,photos,entries.folders());
@@ -1046,6 +1054,7 @@ public final class Catalog {
     void reconcileMediaDeletion(String key,List<String> ids) throws IOException {
         if(ids.isEmpty())return;
         Set<String> removed=new HashSet<>(ids);
+        preferences.clearMarks(key,ids);
         epochs.removed(key,ids);
         reading.forgetIfRemoved(key,removed,Set.of());
         history.remove(key,removed);

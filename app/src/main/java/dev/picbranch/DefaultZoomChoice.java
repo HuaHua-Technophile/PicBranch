@@ -2,10 +2,8 @@ package dev.picbranch;
 
 import static dev.picbranch.AppLanguage.text;
 
-import android.app.Activity;
-import android.app.AlertDialog;
+import android.widget.LinearLayout;
 import java.util.Arrays;
-import java.util.function.Consumer;
 
 /** The reader and Settings use the same fit choices and illustrations. */
 public final class DefaultZoomChoice {
@@ -14,9 +12,11 @@ public final class DefaultZoomChoice {
 
     private DefaultZoomChoice(){}
 
-    public static AlertDialog create(Activity host,String current,Consumer<String> save){
-        return DialogChoice.create(host,title(),labels(),indexOf(current),0,
-                next->save.accept(Prefs.FIT[next]),i->SettingsIllustrations.zoom(host,Prefs.FIT[i]));
+    public static void addTo(LinearLayout body,Runnable changed){
+        var host=body.getContext();
+        Prefs prefs=new Prefs(host);
+        InlineChoice.addIllustrated(body,title(),R.drawable.ic_settings_zoom,labels(),indexOf(prefs.fit()),i->SettingsIllustrations.zoom(host,Prefs.FIT[i]),
+                next->{prefs.setFit(Prefs.FIT[next]);changed.run();});
     }
 
     static String[] labels(){return Arrays.stream(LABELS).mapToObj(id->text(id)).toArray(String[]::new);}

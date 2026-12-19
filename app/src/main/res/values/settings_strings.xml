@@ -12,7 +12,7 @@
     <string name="pb_settings_album_fields">Album fields</string>
     <string name="pb_settings_album_list">Album list</string>
     <string name="pb_settings_album_thumbnails">Album thumbnails</string>
-    <string name="pb_settings_alias_adjustments">Color correction</string>
+    <string name="pb_settings_alias_adjustments">Color correction Adjust Effects</string>
     <string name="pb_settings_alias_album_name">Album name album title</string>
     <string name="pb_settings_alias_album_title_lines">Name lines title lines 1 line 2 lines 3 lines</string>
     <string name="pb_settings_alias_album_title_size">Name font size album title font size</string>
@@ -75,7 +75,7 @@
     <string name="pb_settings_alias_reading_layout">Pages horizontal continuous scrolling vertical continuous scrolling</string>
     <string name="pb_settings_alias_reading_progress">Reading progress last viewed resume position</string>
     <string name="pb_settings_alias_render_color_code">RGB custom background transparent hex color code</string>
-    <string name="pb_settings_alias_render_quality">Rendering settings image quality</string>
+    <string name="pb_settings_alias_render_quality">Rendering settings image quality Advanced image quality</string>
     <string name="pb_settings_alias_reset">Restore settings reset restore defaults</string>
     <string name="pb_settings_alias_reset_short">Reset</string>
     <string name="pb_settings_alias_restore_settings">Restore settings</string>

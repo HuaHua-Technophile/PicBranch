@@ -101,6 +101,7 @@ final class ToolbarContentMotion {
         float leaving = eased(progress / .70f);
         if (leaving < 1f) {
             int save = canvas.save();
+            canvas.clipRect(region);
             canvas.clipRect(oldRegion);
             image.setAlpha(Math.round(255 * (1f - leaving)));
             outgoing.set(oldRegion);
