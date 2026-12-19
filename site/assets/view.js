@@ -17,6 +17,7 @@ summary.title = summary.ariaLabel = words[0];
 const menu = appearance.querySelector('.menu');
 const buttons = [];
 function change(key, value) {
+  if (key === 'mode') delete root.dataset.followSystem;
   root.dataset[key] = value;
   if (key === 'mode') renderTheme();
   try { localStorage.setItem('picbranch-' + key, value); } catch {}
@@ -64,6 +65,7 @@ function renderTheme() {
   cycle.title = cycle.ariaLabel = current.title + ' → ' + next.title;
   cycle.onclick = () => next.click();
 }
+new MutationObserver(renderTheme).observe(root, {attributeFilter: ['data-mode']});
 renderTheme();
 choice.hidden = false;
 group(words[4], 'accent', words.slice(7,11), ['0','1','2','3']);
@@ -71,6 +73,9 @@ group(words[5], 'artwork', words.slice(11), ['2','0','1','3']);
 const reset = document.createElement('button');
 reset.textContent = words[6];
 reset.onclick = () => {
+  try { localStorage.removeItem('picbranch-mode'); } catch {}
+  root.dataset.followSystem = 'true';
+  root.dataset.mode = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   change('artwork','2');
   change('accent','0');
 };
