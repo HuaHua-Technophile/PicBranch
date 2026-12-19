@@ -7,6 +7,9 @@ import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.RadioButton;
+import android.widget.SeekBar;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.os.Bundle;
 import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
@@ -47,6 +50,9 @@ public final class InterfacePresentationDeviceTest {
                 assertEquals(context.getResources().getConfiguration().fontScale,medium[0],.001f);
                 float large=pickFont(screen,InterfaceFontSize.LARGE,medium[0]);
                 float small=pickFont(screen,InterfaceFontSize.SMALL,medium[0]);
+                float smallest=pickFont(screen,InterfaceFontSize.EXTRA_SMALL,medium[0]);
+                float largest=pickFont(screen,InterfaceFontSize.EXTRA_LARGE,medium[0]);
+                assertTrue(smallest<small && largest>=large);
                 float restored=pickFont(screen,InterfaceFontSize.MEDIUM,medium[0]);
                 assertTrue(small<medium[1]);
                 assertTrue(large>=medium[1]);
@@ -96,7 +102,15 @@ public final class InterfacePresentationDeviceTest {
     }
 
     private static float pickFont(ActivityScenario<SettingsActivity> screen,InterfaceFontSize value,float systemScale){
-        choose(screen,"软件字号",value.label());
+        screen.onActivity(a->{
+            SettingsPanel panel=type(root(a),SettingsPanel.class);
+            panel.search("软件字号");
+            SeekBar slider=(SeekBar)find(panel,v->v instanceof SeekBar && "软件字号".contentEquals(v.getContentDescription()));
+            assertNotNull(slider);
+            Bundle args=new Bundle();
+            args.putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE,value.ordinal()+1);
+            assertTrue(slider.performAccessibilityAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId(),args));
+        });
         await(screen,a->InterfaceFontSize.get(a)==value && Math.abs(a.getResources().getConfiguration().fontScale
                 -value.configurationScale(systemScale))<.001f && fontLabel(a)!=null);
         float[] result={0};

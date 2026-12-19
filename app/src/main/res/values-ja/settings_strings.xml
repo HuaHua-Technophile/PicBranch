@@ -146,7 +146,6 @@
     <string name="pb_settings_cover_fit">表紙画像の収め方</string>
     <string name="pb_settings_cover_fit_inside">画像全体を表示</string>
     <string name="pb_settings_cover_fit_inside_long">トリミングせず画像全体を表示</string>
-    <string name="pb_settings_current_font_size">%1$s (現在: %2$d sp)</string>
     <string name="pb_settings_custom">カスタム</string>
     <string name="pb_settings_custom_album_source">ソース (カスタム アルバムのみ)</string>
     <string name="pb_settings_custom_background">カスタム背景</string>

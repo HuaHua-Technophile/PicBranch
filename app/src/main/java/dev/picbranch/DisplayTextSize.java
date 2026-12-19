@@ -2,7 +2,9 @@ package dev.picbranch;
 
 import static dev.picbranch.AppLanguage.text;
 
+import android.util.TypedValue;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import java.util.function.IntConsumer;
 
 /** Five shared choices for the standard list typography. */
@@ -27,19 +29,19 @@ enum DisplayTextSize {
     }
 
     void addTo(LinearLayout body,int current,IntConsumer onChoose){
-        int selected=-1;
-        String[] labels=new String[presets.length];
-        for(int i=0;i<presets.length;i++){
-            labels[i]=text(R.string.pb_settings_font_base_current_suffix,presets[i]);
-            if(presets[i]==current)selected=i;
+        int nearest=0;
+        for(int i=1;i<presets.length;i++){
+            if(Math.abs(presets[i]-current)<Math.abs(presets[nearest]-current))nearest=i;
         }
-        var heading=DisplayChoiceRow.panelHeading(body,selected<0?text(R.string.pb_settings_current_font_size,label(),current):label(),
-                R.drawable.ic_display_text_size);
-        if(selected<0)heading.setContentDescription(label());
-        DisplayChoiceRow.add(body,labels,selected,null,index->{
-            heading.setText(label());
-            heading.setContentDescription(null);
-            onChoose.accept(presets[index]);
-        });
+        // Older versions allowed intermediate values. Keep the exact value until a real selection.
+        String legacy=presets[nearest]==current?null:text(R.string.pb_settings_font_base_current_suffix,current);
+        var metrics=body.getResources().getDisplayMetrics();
+        LinearLayout row=SettingsSlider.row(body.getContext(),label(),1,presets.length,nearest+1,
+                step->text(R.string.pb_settings_font_base_current_suffix,presets[step-1]),true,
+                step->Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,presets[step-1],metrics))+" px",
+                legacy,step->onChoose.accept(presets[step-1]));
+        row.setPadding(0,0,0,0);
+        SettingsIcons.heading((TextView)row.getChildAt(0),R.drawable.ic_display_text_size);
+        body.addView(row,-1,-2);
     }
 }

@@ -223,9 +223,7 @@ final class SettingsPanel extends ScrollView {
         panel(Panel.RENDER,restore);
         section(text(R.string.pb_settings_interface_and_performance),R.drawable.ic_settings_performance);
         addFontChoices();
-        interfaceChoice(R.string.pb_settings_app_font_size,InterfaceFontSize.values(),InterfaceFontSize::label,()->InterfaceFontSize.get(host),
-                size->InterfaceFontSize.set(host,size),InterfaceChoicePreview.fontSizes(host),
-                text(R.string.pb_settings_alias_global_font_size),text(R.string.pb_settings_alias_app_font_size),text(R.string.pb_settings_alias_text_size));
+        addFontSizeSlider();
         UiSpacing[] spacings=UiSpacing.values();
         interfaceChoice(R.string.pb_settings_interface_spacing,spacings,UiSpacing::label,()->UiSpacing.get(host),
                 option->UiSpacing.set(host,option),index->InterfaceChoicePreview.spacing(host,spacings[index]),
@@ -1059,6 +1057,23 @@ final class SettingsPanel extends ScrollView {
         searchable(card,title,choiceKeywords(names,aliases));
     }
 
+    private void addFontSizeSlider(){
+        InterfaceFontSize[] sizes=InterfaceFontSize.values();
+        String title=text(R.string.pb_settings_app_font_size);
+        String[] labels=Arrays.stream(sizes).map(size->size.measurement(host)).toArray(String[]::new);
+        LinearLayout row=SettingsSlider.row(host,title,1,sizes.length,InterfaceFontSize.get(host).ordinal()+1,
+                level->labels[level-1],true,level->{
+                    InterfaceFontSize.set(host,sizes[level-1]);
+                    rebuildForChoice();
+                });
+        rowBackground(row);
+        body.addView(row);
+        inlineUpdates.add(()->SettingsSlider.sync(row,InterfaceFontSize.get(host).ordinal()+1));
+        searchable(row,title,text(R.string.pb_settings_alias_global_font_size),text(R.string.pb_settings_alias_app_font_size),
+                text(R.string.pb_settings_alias_text_size),text(R.string.pb_settings_size_small),
+                text(R.string.pb_settings_size_medium),text(R.string.pb_settings_size_large));
+    }
+
     private <E extends Enum<E>> void interfaceChoice(int title,E[] values,Function<E,String> label,
                                                     Supplier<E> current,Consumer<E> save,
                                                     IntFunction<Drawable> previews,String... aliases){
@@ -1066,9 +1081,17 @@ final class SettingsPanel extends ScrollView {
         String[] names=Arrays.stream(values).map(label).toArray(String[]::new);
         String heading=text(title);
         LinearLayout card=inlineCard(INLINE_CARD_VERTICAL_INSET_DP);
-        // The option strip can scroll to the saved choice without hiding its title.
-        DisplayChoiceRow.heading(card,heading);
-        RadioGroup options=InlineChoice.addHorizontal(card,null,names,codes.indexOf(current.get().name()),previews,null);
+        // Keep the setting name anchored when long translations scroll to the selected option.
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        TextView labelView=DisplayChoiceRow.heading(card,heading);
+        labelView.setSingleLine(true);
+        labelView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        labelView.setPaddingRelative(0,0,space(8),0);
+        labelView.setMaxWidth(Math.round(getResources().getDisplayMetrics().widthPixels*.42f));
+        LinearLayout choices=column(host);
+        card.addView(choices,new LinearLayout.LayoutParams(0,-2,1));
+        RadioGroup options=InlineChoice.addHorizontal(choices,null,names,codes.indexOf(current.get().name()),previews,null);
         bindInlineChoices(options,heading,codes,names,()->current.get().name(),code->{
             E before=current.get();
             E next=Enum.valueOf(before.getDeclaringClass(),code);

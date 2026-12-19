@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pb_visual_font_sample">Aa</string>
     <string name="pb_visual_reset_group">Will reset</string>
     <string name="pb_visual_keep_group">Will keep</string>
     <string name="pb_visual_reset_home_sort">This includes how albums are sorted on the home screen.</string>

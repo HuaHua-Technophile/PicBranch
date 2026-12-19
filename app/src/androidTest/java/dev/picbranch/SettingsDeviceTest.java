@@ -49,12 +49,17 @@ public class SettingsDeviceTest {
                 assertAnimatedChoice(root,R.string.pb_settings_explorer_view,AppLanguage.text(R.string.pb_settings_file_list));
                 assertAnimatedChoice(root,R.string.pb_settings_orientation,AppLanguage.text(R.string.pb_settings_landscape));
                 assertAnimatedChoice(root,R.string.pb_settings_app_font,AppLanguage.text(R.string.pb_settings_font_serif));
-                assertAnimatedChoice(root,R.string.pb_settings_app_font_size,InterfaceFontSize.values()[0].label());
                 assertAnimatedChoice(root,R.string.pb_settings_interface_spacing,UiSpacing.values()[0].label());
-                assertDistinctPreviews(root,R.string.pb_settings_app_font_size,InterfaceFontSize.SMALL.label(),InterfaceFontSize.LARGE.label());
                 assertDistinctPreviews(root,R.string.pb_settings_interface_spacing,UiSpacing.SUPER_COMPACT.label(),UiSpacing.ROOMY.label());
-                assertHeadingOutsideOptionScroll(root,R.string.pb_settings_app_font_size);
-                assertHeadingOutsideOptionScroll(root,R.string.pb_settings_interface_spacing);
+                TextView title=text(root,AppLanguage.text(R.string.pb_settings_app_font_size));
+                LinearLayout row=(LinearLayout)title.getParent();
+                SeekBar size=slider(row);
+                assertEquals(LinearLayout.HORIZONTAL,row.getOrientation());
+                assertEquals(1,size.getMin());
+                assertEquals(5,size.getMax());
+                assertEquals(InterfaceFontSize.get(activity).ordinal()+1,size.getProgress());
+                assertNotNull(text(row,InterfaceFontSize.get(activity).measurement(activity)));
+                assertVisibleThumb(size);
                 assertScanThreadSlider(root,new Prefs(activity).scanThreads());
                 assertAnimatedChoice(root,R.string.pb_language_title,"English");
             });
@@ -76,13 +81,12 @@ public class SettingsDeviceTest {
         assertFalse("The samples must show visibly different layouts",firstPreview.getBitmap().sameAs(lastPreview.getBitmap()));
     }
 
-    private static void assertHeadingOutsideOptionScroll(View root,int title){
-        View heading=text(root,AppLanguage.text(title));
-        assertNotNull(heading);
-        for(android.view.ViewParent parent=heading.getParent();parent!=null;parent=parent.getParent()){
-            assertFalse("A settings title must remain visible when choices scroll",
-                    parent instanceof android.widget.HorizontalScrollView);
-        }
+    private static void assertVisibleThumb(SeekBar slider){
+        assertNotNull(slider.getThumb());
+        assertTrue(slider.getThumb().getIntrinsicWidth()>slider.getTickMark().getIntrinsicWidth());
+        assertEquals(slider.getThumb().getIntrinsicWidth(),2*slider.getThumbOffset());
+        assertTrue(slider.getPaddingLeft()>=slider.getThumbOffset());
+        assertTrue(slider.getPaddingRight()>=slider.getThumbOffset());
     }
 
     private static BitmapDrawable choicePreview(View root,int title,String choice){
@@ -90,6 +94,12 @@ public class SettingsDeviceTest {
         RadioButton option=(RadioButton)find(root,view->view instanceof RadioButton && description.contentEquals(String.valueOf(view.getContentDescription())));
         assertNotNull(description,option);
         assertEquals(choice,option.getText().toString());
+        View heading=text(root,AppLanguage.text(title));
+        View viewport=find((View)heading.getParent(),v->v instanceof android.widget.HorizontalScrollView);
+        assertNotNull(viewport);
+        assertSame(option,find(viewport,v->v==option));
+        assertNull(find(viewport,v->v==heading));
+        assertEquals(LinearLayout.HORIZONTAL,((LinearLayout)heading.getParent()).getOrientation());
         assertTrue("The measured choice provides a 48 dp target",
                 option.getMeasuredHeight()>=Math.round(48*option.getResources().getDisplayMetrics().density));
         assertTrue(option.getCompoundDrawablesRelative()[0] instanceof BitmapDrawable);
@@ -702,6 +712,7 @@ public class SettingsDeviceTest {
         assertEquals(4,slider.getMax());
         assertEquals(threads,slider.getProgress());
         assertNotNull("滑轨带刻度",slider.getTickMark());
+        assertVisibleThumb(slider);
     }
     /** Taps the centre of a discrete slot; a bare ACTION_UP commits it exactly like a finger does. */
     private static void seekTo(SeekBar bar,int value) {

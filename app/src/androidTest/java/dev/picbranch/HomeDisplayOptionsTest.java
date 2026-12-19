@@ -18,6 +18,7 @@ import android.view.inspector.WindowInspector;
 import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.ListView;
+import android.widget.SeekBar;
 import android.widget.RadioButton;
 import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
@@ -243,31 +244,31 @@ public final class HomeDisplayOptionsTest {
             AlertDialog[] panel=new AlertDialog[1];
             home.onActivity(a->panel[0]=HomeDisplayOptions.show(a,new Prefs(a),()->{}));
             await(home,"首页字号预设",a->{
-                RadioButton option=previewOption(panel[0],"22 sp");
+                SeekBar option=sizeSlider(panel[0],DisplayTextSize.NAME);
                 return option!=null && option.isLaidOut();
             });
             int explorerTitle=new ExplorerDisplay(InstrumentationRegistry.getInstrumentation().getTargetContext()).titleSp();
             home.onActivity(a->{
                 checkTextPresets(panel[0]);
                 Prefs prefs=new Prefs(a);
-                previewOption(panel[0],"22 sp").performClick();
-                previewOption(panel[0],"10 sp").performClick();
+                setStep(sizeSlider(panel[0],DisplayTextSize.NAME),5);
+                setStep(sizeSlider(panel[0],DisplayTextSize.DETAIL),1);
                 assertEquals(new DisplayFonts.Size(22,10),prefs.homeFonts().thumbnails());
                 assertEquals(DisplayFonts.DEFAULT.list(),prefs.homeFonts().list());
                 chooseDisplayMode(panel[0],R.string.pb_settings_details);
                 assertNull(previewOption(panel[0],"2 列"));
             });
-            await(home,"首页列表字号预设",a->previewOption(panel[0],"12 sp")!=null);
+            await(home,"首页列表字号预设",a->sizeSlider(panel[0],DisplayTextSize.NAME)!=null);
             home.onActivity(a->{
                 Prefs prefs=new Prefs(a);
-                previewOption(panel[0],"12 sp").performClick();
+                setStep(sizeSlider(panel[0],DisplayTextSize.NAME),1);
                 assertEquals(new DisplayFonts.Size(12,12),prefs.homeFonts().list());
                 assertEquals(new DisplayFonts.Size(22,10),prefs.homeFonts().thumbnails());
                 assertEquals(explorerTitle,new ExplorerDisplay(a).titleSp());
                 panel[0].dismiss();
                 panel[0]=ExplorerDisplayOptions.show(a,null);
             });
-            await(home,"二级字号预设",a->previewOption(panel[0],"22 sp")!=null);
+            await(home,"二级字号预设",a->sizeSlider(panel[0],DisplayTextSize.NAME)!=null);
             home.onActivity(a->chooseDisplayMode(panel[0],R.string.pb_settings_details));
             await(home,"二级列表密度选项",a->previewOption(panel[0],"宽松")!=null);
             for(DisplayDensity density:DisplayDensity.values()){
@@ -278,7 +279,7 @@ public final class HomeDisplayOptionsTest {
                     assertTrue(option.isChecked());
                 });
                 await(home,"字号行完成布局",a->{
-                    RadioButton preset=previewOption(panel[0],"22 sp");
+                    SeekBar preset=sizeSlider(panel[0],DisplayTextSize.NAME);
                     return preset.isLaidOut() && !preset.isLayoutRequested();
                 });
                 home.onActivity(a->{
@@ -298,31 +299,27 @@ public final class HomeDisplayOptionsTest {
     }
 
     private static void checkTextPresets(AlertDialog panel){
-        assertPresetOrder(panel,"22 sp",List.of("12 sp","14 sp","15 sp","18 sp","22 sp"));
-        assertPresetOrder(panel,"11 sp",List.of("10 sp","11 sp","12 sp","15 sp","18 sp"));
-        assertNull(find(panel.getWindow().getDecorView(),v->v instanceof android.widget.SeekBar));
+        for(DisplayTextSize type:DisplayTextSize.values()){
+            SeekBar bar=sizeSlider(panel,type);
+            assertNotNull(bar);
+            assertEquals(1,bar.getMin());
+            assertEquals(5,bar.getMax());
+            assertNotNull(bar.getThumb());
+            assertNotNull(bar.getTickMark());
+            assertEquals(Math.round(48*bar.getResources().getDisplayMetrics().density),bar.getHeight());
+        }
     }
 
-    private static void assertPresetOrder(AlertDialog panel,String uniqueLabel,List<String> expected){
-        RadioButton option=previewOption(panel,uniqueLabel);
-        assertNotNull(option);
-        ViewGroup group=(ViewGroup)option.getParent();
-        assertEquals(expected.size(),group.getChildCount());
-        float density=option.getResources().getDisplayMetrics().density;
-        for(int i=0;i<expected.size();i++){
-            RadioButton preset=(RadioButton)group.getChildAt(i);
-            assertEquals(expected.get(i),preset.getText().toString());
-            assertEquals(Math.round(48*density),preset.getMinHeight());
-            assertEquals(Math.round(48*density),preset.getHeight());
-            assertEquals(1,preset.getLineCount());
-            assertEquals(0,preset.getLayout().getEllipsisCount(0));
-            assertTrue(Math.abs(option.getWidth()-preset.getWidth())<=1);
-            assertTrue(preset.getBackground() instanceof android.graphics.drawable.InsetDrawable);
-            Rect padding=new Rect();
-            preset.getBackground().getPadding(padding);
-            assertEquals(Math.round(8*density),padding.top);
-            assertEquals(Math.round(8*density),padding.bottom);
-        }
+    private static SeekBar sizeSlider(AlertDialog panel,DisplayTextSize type){
+        return (SeekBar)find(panel.getWindow().getDecorView(),v->v instanceof SeekBar
+                && type.label().contentEquals(v.getContentDescription()));
+    }
+
+    static void setStep(SeekBar bar,int step){
+        android.os.Bundle args=new android.os.Bundle();
+        args.putFloat(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE,step);
+        assertTrue(bar.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId(),args));
+        assertEquals(step,bar.getProgress());
     }
 
     private static Bitmap preview(AlertDialog dialog,String label){

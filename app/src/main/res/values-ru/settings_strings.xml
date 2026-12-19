@@ -146,7 +146,6 @@
     <string name="pb_settings_cover_fit">Подгонка обложки</string>
     <string name="pb_settings_cover_fit_inside">Вписать без обрезки</string>
     <string name="pb_settings_cover_fit_inside_long">Вписать всё изображение без обрезки</string>
-    <string name="pb_settings_current_font_size">%1$s (текущий: %2$d sp)</string>
     <string name="pb_settings_custom">Пользовательский</string>
     <string name="pb_settings_custom_album_source">Источник (только пользовательские альбомы)</string>
     <string name="pb_settings_custom_background">Пользовательский фон</string>
