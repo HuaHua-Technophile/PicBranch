@@ -174,6 +174,7 @@ final class ExplorerMutation {
                             completed.add(entry);
                             if(!entry.directory)presentation.carryCover(source,entry.id,null);
                         }catch(IOException | RuntimeException itemError){
+                            Diagnostics.log(Diagnostics.Event.FILE_OP_FAILED,itemError);
                             if(error==null){failure=entry;error=itemError;}
                         }
                     }
@@ -182,6 +183,7 @@ final class ExplorerMutation {
                 }
             }
         }catch(IOException | RuntimeException batchError){
+            Diagnostics.log(Diagnostics.Event.FILE_OP_FAILED,batchError);
             if(error==null)error=batchError;
             if(operation==Batch.DELETE){
                 boolean indexPending=batchError instanceof LocalizedIOException localized
@@ -240,6 +242,7 @@ final class ExplorerMutation {
                 else presentation.carryCover(source,entry.id,renamed);
             }
         }catch(IOException | RuntimeException failure){
+            Diagnostics.log(Diagnostics.Event.FILE_OP_FAILED,failure);
             error=failure;
         }
         return new Result(entry.id,name,null,consent,deleted,error);

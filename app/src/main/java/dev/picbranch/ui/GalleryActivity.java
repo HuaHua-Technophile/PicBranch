@@ -1,5 +1,7 @@
 package dev.picbranch.ui;
 
+import dev.picbranch.Diagnostics;
+
 import static dev.picbranch.AppLanguage.quantity;
 import static dev.picbranch.AppLanguage.text;
 
@@ -186,6 +188,7 @@ public final class GalleryActivity extends BranchActivity {
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        Diagnostics.log(Diagnostics.Event.READER);
         uiSpacing=UiSpacing.get(this);
         key = getIntent().getStringExtra("key");
         fromExplorer = getIntent().getBooleanExtra("fromExplorer", false);
@@ -1830,7 +1833,11 @@ public final class GalleryActivity extends BranchActivity {
             PhotoRequests.full(images, photo, h.image, width, height,
                 new RequestListener<Drawable>() {
                     @Override public boolean onLoadFailed(GlideException err, Object model, Target<Drawable> target, boolean first) {
-                        if(h.imageLoad==request){h.imageFailed=true;scheduleImageFeedback();}
+                        if(h.imageLoad==request){
+                            Diagnostics.log(Diagnostics.Event.IMAGE_FAILED);
+                            h.imageFailed=true;
+                            scheduleImageFeedback();
+                        }
                         return false;
                     }
                     @Override public boolean onResourceReady(Drawable d, Object model, Target<Drawable> target, DataSource src, boolean first) {

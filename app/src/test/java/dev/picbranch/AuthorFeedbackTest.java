@@ -17,4 +17,20 @@ public final class AuthorFeedbackTest {
         assertEquals(R.string.pb_fb_error,AuthorFeedback.failureMessage(503));
         assertEquals(R.string.pb_fb_error,AuthorFeedback.failureMessage(400));
     }
+
+    @Test public void logsRequireExplicitConsentAndCanStandAlone(){
+        String events="start\nscan failed\n";
+        assertEquals("  draft",AuthorFeedback.compose("  draft",false,events,35));
+        assertEquals("[PicBranch / Android API 35 / UTC]\nstart\nscan failed",
+                AuthorFeedback.compose("　",true,events,35));
+        assertFalse(AuthorFeedback.canSend(AuthorFeedback.compose("draft",true,"",35)));
+    }
+
+    @Test public void keepNewestCompleteLinesWithoutCuttingTheMessage(){
+        String body="文".repeat(1950);
+        String result=AuthorFeedback.compose(body,true,"old ".repeat(15)+"\nnew",35);
+        assertEquals(body+"\n\n[PicBranch / Android API 35 / UTC]\nnew",result);
+        assertTrue(AuthorFeedback.canSend(result));
+        assertEquals("",AuthorFeedback.compose("a".repeat(2000),true,"new",35));
+    }
 }

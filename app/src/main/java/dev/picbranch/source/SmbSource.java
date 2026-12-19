@@ -1,5 +1,7 @@
 package dev.picbranch.source;
 
+import dev.picbranch.Diagnostics;
+
 import dev.picbranch.core.LocalizedIOException;
 
 import dev.picbranch.R;
@@ -104,6 +106,7 @@ final class SmbSource implements Source {
     private IOException failure(Exception e) { return failure(e,false); }
 
     private IOException failure(Exception e,boolean disconnected) {
+        Diagnostics.log(disconnected ? Diagnostics.Event.SMB_CONNECT_FAILED : Diagnostics.Event.SMB_IO_FAILED,e);
         if (e instanceof SMBApiException) {
             // Numeric status identifies authentication and permission failures without exposing paths or identities.
             long status = ((SMBApiException) e).getStatusCode();

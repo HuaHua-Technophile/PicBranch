@@ -9,4 +9,7 @@
     <string name="pb_fb_duplicate">Ya recibimos este mensaje.</string>
     <string name="pb_fb_limit">Demasiados mensajes. Inténtalo más tarde.</string>
     <string name="pb_fb_error">Error al enviar. Revisa la conexión y el mensaje e inténtalo de nuevo.</string>
+    <string name="pb_fb_attach">Adjuntar registro de diagnóstico (últimas 24 h)</string>
+    <string name="pb_fb_space">Acorta el mensaje o desmarca el registro.</string>
+    <string name="pb_fb_empty">No hay registros. Reproduce el problema y vuelve a intentarlo.</string>
 </resources>

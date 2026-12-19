@@ -4,6 +4,12 @@
 
 [下载最新版（测试版）](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev) · [下载稳定版](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [交互原型](../design/reader/index.html)
 
+## 反馈问题
+
+在「设置 → 反馈给作者」中勾选「附上最近 24 小时的诊断日志」，就能[预览将要发送的日志](media/l10n/zh/feedback.webp?v=2.28.0)。可以只发日志，也可以写明当时打开的来源、做过的操作和看到的结果。请勿填写账号、密码或私人文件路径。
+
+图枝最多记录最近 24 小时内的 64 条事件。重新打开反馈窗口时，日志默认不勾选。正文与日志共用 2000 字，文字越长，能附上的记录越少。发送失败时请留在窗口中重试，关闭窗口会丢弃草稿。
+
 ## 应用语言
 
 打开底栏的「设置」并滚动到底部。在「应用语言」直接选择「系统」、简体中文、English、Español、Português、Français、日本語或 Русский。「系统」会跟随 Android 语言，也可以在 Android 13 及以上的应用详情里设置图枝的语言。 [简体中文界面](media/l10n/zh/language.webp?v=2.22.1) · [英语界面](media/l10n/en/language.webp?v=2.22.1) · [日语界面](media/l10n/ja/language.webp?v=2.22.1)

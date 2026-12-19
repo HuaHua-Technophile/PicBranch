@@ -15,6 +15,7 @@ public final class App extends Application {
 
     @Override public void onCreate() {
         super.onCreate();
+        Diagnostics.install(this);
         AppLanguage.initialize(this);
         sources = new Sources(this);
         Prefs preferences=new Prefs(this);

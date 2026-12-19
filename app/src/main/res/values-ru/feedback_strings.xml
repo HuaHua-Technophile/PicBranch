@@ -9,4 +9,7 @@
     <string name="pb_fb_duplicate">Это сообщение уже получено.</string>
     <string name="pb_fb_limit">Слишком много сообщений. Повторите позже.</string>
     <string name="pb_fb_error">Не удалось отправить. Проверьте подключение и текст и повторите попытку.</string>
+    <string name="pb_fb_attach">Прикрепить журнал диагностики за 24 часа</string>
+    <string name="pb_fb_space">Сократите сообщение или снимите флажок.</string>
+    <string name="pb_fb_empty">Журнал пуст. Воспроизведите проблему и повторите попытку.</string>
 </resources>
