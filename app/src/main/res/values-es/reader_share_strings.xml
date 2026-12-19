@@ -1,0 +1,4 @@
+<resources>
+    <string name="pb_reader_share_failed">No se pudo enviar. Comprueba los permisos, el espacio y el límite de 512 MB.</string>
+    <string name="pb_reader_share_cancelled">Envío cancelado. Vuelve a abrir la imagen e inténtalo de nuevo.</string>
+</resources>

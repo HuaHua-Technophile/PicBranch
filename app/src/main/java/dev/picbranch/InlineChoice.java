@@ -91,8 +91,18 @@ public final class InlineChoice {
 
     private static RadioGroup add(LinearLayout body,String title,String[] labels,int selected,
                                   IntFunction<Drawable> previews,IntConsumer change,Layout layout,View action){
+        return add(body,title,labels,selected,previews,change,layout,action,0);
+    }
+
+    static RadioGroup addIllustrated(LinearLayout body,String title,int icon,String[] labels,int selected,
+                                     IntFunction<Drawable> previews,IntConsumer change){
+        return add(body,title,labels,selected,previews,change,Layout.GRID,null,icon);
+    }
+
+    private static RadioGroup add(LinearLayout body,String title,String[] labels,int selected,
+                                  IntFunction<Drawable> previews,IntConsumer change,Layout layout,View action,int icon){
         boolean singleRow=layout==Layout.STRIP;
-        if(title!=null && !singleRow)DisplayChoiceRow.heading(body,title);
+        if(title!=null && !singleRow)DisplayChoiceRow.heading(body,title,icon);
         Context context=body.getContext();
         ChoiceGrid group=new ChoiceGrid(context,layout);
         int horizontal=UiSpacing.pxFor(context,layout==Layout.COMPACT_GRID?2:action!=null?3:6);

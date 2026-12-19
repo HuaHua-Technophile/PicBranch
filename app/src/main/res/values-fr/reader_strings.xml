@@ -39,7 +39,6 @@
     <string name="pb_reader_deleted">Photo supprimée</string>
     <string name="pb_reader_delete_confirmation_failed">"Impossible d’ouvrir la confirmation de suppression d’Android."</string>
     <string name="pb_reader_refresh">"Actualiser"</string>
-    <string name="pb_reader_adjust">"Ajuster"</string>
     <string name="pb_reader_hide_tools">"Masquer les outils de la visionneuse"</string>
     <string name="pb_reader_photo_grid">Grille de photos</string>
     <string name="pb_reader_continuous_a11y">"Affichage continu"</string>
@@ -54,8 +53,6 @@
     <string name="pb_reader_app_settings">Paramètres de l\'application</string>
     <string name="pb_reader_pause_slideshow">"Mettre le diaporama en pause"</string>
     <string name="pb_reader_play_slideshow">"Lancer le diaporama"</string>
-    <string name="pb_reader_advanced_quality">"Qualité d’image avancée"</string>
-    <string name="pb_reader_delete_photo">"Supprimer cette photo"</string>
     <string name="pb_reader_select_photo_again">Vérifiez la photo actuelle et choisissez à nouveau Supprimer</string>
     <string name="pb_reader_delete_title">"Supprimer le fichier d’origine ?"</string>
     <string name="pb_reader_delete_message">"Le fichier « %1$s » sera supprimé de son emplacement d’origine. Cette action peut être irréversible."</string>
@@ -65,8 +62,6 @@
     <string name="pb_reader_no_viewable_photos">Il n\'y a aucune photo visible dans cette source</string>
     <string name="pb_reader_photo_inaccessible">Cette photo a été supprimée ou l\'accès a été modifié</string>
     <string name="pb_reader_photo_missing">Cette photo n\'est plus dans le dossier actuel</string>
-    <string name="pb_reader_display">"Affichage"</string>
-    <string name="pb_reader_display_and_rotate">"Affichage et rotation"</string>
     <string name="pb_reader_switch_grid">Passer à la grille de vignettes</string>
     <string name="pb_reader_switch_list">Passer à la liste des photos</string>
     <string name="pb_reader_photo_list">Liste de photos</string>
@@ -85,4 +80,9 @@
         <item quantity="many">%1$d de photos</item>
         <item quantity="other">%1$d photos</item>
     </plurals>
+    <string name="pb_reader_send">Envoyer</string>
+    <string name="pb_reader_mark">Marquer</string>
+    <string name="pb_reader_marked">Marquée</string>
+    <string name="pb_reader_rename">Renommer</string>
+    <string name="pb_reader_effects">Effets</string>
 </resources>

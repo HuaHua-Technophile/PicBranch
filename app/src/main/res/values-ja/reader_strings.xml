@@ -39,7 +39,6 @@
     <string name="pb_reader_deleted">写真が削除されました</string>
     <string name="pb_reader_delete_confirmation_failed">"Androidの削除確認を開けませんでした。"</string>
     <string name="pb_reader_refresh">"更新"</string>
-    <string name="pb_reader_adjust">"調整"</string>
     <string name="pb_reader_hide_tools">"ビューアのツールを非表示"</string>
     <string name="pb_reader_photo_grid">フォトグリッド</string>
     <string name="pb_reader_continuous_a11y">"連続表示"</string>
@@ -54,8 +53,6 @@
     <string name="pb_reader_app_settings">アプリの設定</string>
     <string name="pb_reader_pause_slideshow">"スライドショーを一時停止"</string>
     <string name="pb_reader_play_slideshow">"スライドショーを開始"</string>
-    <string name="pb_reader_advanced_quality">"画質の詳細設定"</string>
-    <string name="pb_reader_delete_photo">"この写真を削除"</string>
     <string name="pb_reader_select_photo_again">現在の写真を確認し、もう一度削除を選択してください</string>
     <string name="pb_reader_delete_title">"元のファイルを削除しますか？"</string>
     <string name="pb_reader_delete_message">"「%1$s」を元の場所から削除します。復元できない場合があります。"</string>
@@ -65,8 +62,6 @@
     <string name="pb_reader_no_viewable_photos">このソースには表示できる写真がありません</string>
     <string name="pb_reader_photo_inaccessible">この写真は削除されたか、アクセス権が変更されました</string>
     <string name="pb_reader_photo_missing">この写真は現在のフォルダーにありません</string>
-    <string name="pb_reader_display">"表示"</string>
-    <string name="pb_reader_display_and_rotate">"表示と回転"</string>
     <string name="pb_reader_switch_grid">サムネイルグリッドに切り替える</string>
     <string name="pb_reader_switch_list">写真一覧に切り替える</string>
     <string name="pb_reader_photo_list">写真一覧</string>
@@ -83,4 +78,9 @@
     <plurals name="pb_reader_photo_count">
         <item quantity="other">写真 %1$d 枚</item>
     </plurals>
+    <string name="pb_reader_send">送信</string>
+    <string name="pb_reader_mark">マーク</string>
+    <string name="pb_reader_marked">マーク済み</string>
+    <string name="pb_reader_rename">名前変更</string>
+    <string name="pb_reader_effects">効果</string>
 </resources>

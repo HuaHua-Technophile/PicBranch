@@ -3,6 +3,7 @@ package dev.picbranch.ui;
 import static dev.picbranch.AppLanguage.text;
 
 import dev.picbranch.Appearance;
+import dev.picbranch.DefaultZoomChoice;
 import dev.picbranch.UiSpacing;
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -71,6 +72,7 @@ public final class ReaderSettings {
     private void populate(){
         body.removeAllViews();
         section(text(R.string.pb_settings_page_and_display),R.drawable.ic_settings_reader);
+        DefaultZoomChoice.addTo(body,changed);
         body.addView(newToggle(text(R.string.pb_settings_keep_screen_on),p.keepScreenOn(),p::setKeepScreenOn),-1,-2);
         pageOptions();
         section(text(R.string.pb_settings_touch),R.drawable.ic_settings_touch);

@@ -154,6 +154,12 @@ public class GalleryDeviceTest {
         return (RecyclerView)find(a.getWindow().getDecorView(), v -> AppLanguage.text(R.string.pb_reader_photo_grid).contentEquals(
             v.getContentDescription() == null ? "" : v.getContentDescription()));
     }
+    static void pageKey(GalleryActivity activity,int direction){
+        int code=direction<0?android.view.KeyEvent.KEYCODE_PAGE_UP:android.view.KeyEvent.KEYCODE_PAGE_DOWN;
+        assertTrue(activity.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN,code)));
+        activity.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP,code));
+    }
+
     static ViewPager2 pager(GalleryActivity a) {
         return (ViewPager2)find(a.getWindow().getDecorView(), v -> v instanceof ViewPager2);
     }
@@ -179,7 +185,8 @@ public class GalleryDeviceTest {
         return null;
     }
     static void waitFor(ActivityScenario<GalleryActivity> scenario, Predicate<GalleryActivity> check) {
-        long until = SystemClock.uptimeMillis() + 8000;
+        long until = SystemClock.uptimeMillis() + Integer.parseInt(
+                androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("readerWaitMs","8000"));
         boolean[] passed = {false};
         while (SystemClock.uptimeMillis() < until) {
             scenario.onActivity(a -> passed[0] = check.test(a));
