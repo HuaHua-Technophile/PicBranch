@@ -1,0 +1,12 @@
+<resources>
+    <string-array name="crop_corners">
+        <item>En haut à gauche</item>
+        <item>En haut à droite</item>
+        <item>En bas à droite</item>
+        <item>En bas à gauche</item>
+    </string-array>
+    <string name="crop_next_corner">Coin suivant</string>
+    <string name="crop_left">Déplacer à gauche</string>
+    <string name="crop_right">Déplacer à droite</string>
+    <string name="crop_position">%1$s · X %2$d%% · Y %3$d%%</string>
+</resources>

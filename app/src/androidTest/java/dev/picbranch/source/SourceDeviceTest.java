@@ -75,6 +75,30 @@ public class SourceDeviceTest {
         return fixture;
     }
 
+    @Test @SdkSuppress(minSdkVersion=29)
+    public void opaqueWebDavIdsDoNotBecomeFilesystemPathsAndFailureIsNotEmpty()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String authority=context.getPackageName()+".davfixture";
+        String root="source:3/remote",child="opaque:17/A%2FB";
+        var provider=provider(context,authority,(uri,cursor)->{
+            assertEquals(root,DocumentsContract.getDocumentId(uri));
+            cursor.addRow(new Object[]{child,"cloud.jpg","image/jpeg",null,null});
+            Bundle extras=new Bundle();
+            extras.putString(DocumentsContract.EXTRA_ERROR,"offline");
+            cursor.setExtras(extras);
+        });
+        var seen=new ArrayList<Entry>();
+        try(var source=new LocalSource(ContentResolver.wrap(provider),DocumentsContract.buildTreeDocumentUri(authority,root))){
+            assertEquals(root,source.root());
+            assertThrows(IOException.class,()->source.list(root,seen::add,()->{}));
+            assertEquals(1,seen.size());
+            assertEquals(child,seen.get(0).id);
+            assertEquals(-1,seen.get(0).size);
+            assertThrows(IOException.class,()->source.checkMoveFolder(root));
+            assertThrows(IOException.class,()->source.checkCopyFolder(root));
+        }
+    }
+
     @Test @SdkSuppress(minSdkVersion = 29)
     public void partialProviderStillPublishesLaterSiblingsAndHonorsCancel() throws Exception {
         Context context = ApplicationProvider.getApplicationContext();

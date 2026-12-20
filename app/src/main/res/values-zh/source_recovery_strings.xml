@@ -1,0 +1,9 @@
+<resources>
+    <string name="pb_remove_retention">历史、收藏和阅读进度会留在本机。重新添加后会重新加载预览。</string>
+    <string name="pb_remove_partial">已移除 %1$d/%2$d 本画册。请检查目录授权后重试其余画册。</string>
+    <string name="pb_recovery_title">EXIF 写入中断</string>
+    <string name="pb_recovery_explain">未能确认 %1$s 的写入结果。要将修改前的原图恢复到系统相册吗？恢复会新增一张图片，可能包含位置数据，当前文件保持不变。</string>
+    <string name="pb_recovery_export">恢复原图</string>
+    <string name="pb_recovery_done">修改前的原图已恢复到系统相册</string>
+    <string name="pb_recovery_failed">恢复失败，应用内的备份已保留。</string>
+</resources>

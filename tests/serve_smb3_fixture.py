@@ -20,6 +20,11 @@ def fixture_server(work):
         raise RuntimeError("This fixture expects the PyPI release scapy==2.7.0")
     original = Path(scapy.__file__).parent / "layers" / "smbserver.py"
     source = original.read_text(encoding="utf-8")
+    # Python 3.15 removed Path.is_reserved(). Preserve the Windows reserved-name check.
+    if os.name == "nt" and not hasattr(Path, "is_reserved"):
+        if source.count("path.is_reserved()") != 1 or not hasattr(os.path, "isreserved"):
+            raise RuntimeError("Unexpected Scapy reserved-name check")
+        source = source.replace("path.is_reserved()", "__import__('os').path.isreserved(path)")
     # MS-SMB2 3.3.5.4: include the signing capabilities response when the
     # matching request context was processed. Scope this to a temporary copy.
     marker = "                ]\n        else:\n            # SMB1"

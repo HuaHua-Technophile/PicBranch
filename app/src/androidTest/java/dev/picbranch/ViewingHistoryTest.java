@@ -120,6 +120,56 @@ public final class ViewingHistoryTest {
         }finally{app.deleteSharedPreferences(file);}
     }
 
+    @Test public void folderRenameUsesPathBoundariesAndKeepsFeedIdentity(){
+        Context app=ApplicationProvider.getApplicationContext();
+        String file="history-folder-"+UUID.randomUUID();
+        Context isolated=new ContextWrapper(app){
+            @Override public Context getApplicationContext(){return this;}
+            @Override public SharedPreferences getSharedPreferences(String name,int mode){
+                return app.getSharedPreferences(file,mode);
+            }
+        };
+        try{
+            ViewingHistory history=new ViewingHistory(isolated);
+            ReadingProgress progress=new ReadingProgress(isolated);
+            String id="A/B/1.jpg";
+            Entry picture=new Entry(id,"1.jpg","image/jpeg",false,100,500);
+            history.record("one","Album",picture,7);
+            history.record("one","Album",picture.withIdentity("AB/1.jpg"),7);
+            history.record("two","Album",picture,8);
+            progress.record("one",id,1,3,"A/B",true);
+            progress.record(Catalog.CUSTOM_FEED,new dev.picbranch.core.HomePhotoId("one",id).packed(),1,7);
+            progress.record(Catalog.FAVORITES,new dev.picbranch.core.HomePhotoId("two",id).packed(),2,5);
+            progress.renamedFolder("one","A","Z");
+            history.renamedFolder("one","A","Z");
+            var saved=new ViewingHistory(isolated).recent();
+            assertEquals(id,saved.get(0).picture().id);
+            assertEquals("AB/1.jpg",saved.get(1).picture().id);
+            assertEquals("Z/B/1.jpg",saved.get(2).picture().id);
+            var marks=new ReadingProgress(isolated);
+            assertEquals("Z/B/1.jpg",marks.get("one").id);
+            assertEquals("Z/B",marks.get("one").folder);
+            assertTrue(marks.get("one").direct);
+            assertEquals("Z/B/1.jpg",dev.picbranch.core.HomePhotoId.unpack(marks.get(Catalog.CUSTOM_FEED).id).id());
+            assertEquals(id,dev.picbranch.core.HomePhotoId.unpack(marks.get(Catalog.FAVORITES).id).id());
+            marks.renamed("one","Z/B/1.jpg","Z/B/2.jpg");
+            assertEquals("Z/B/2.jpg",dev.picbranch.core.HomePhotoId.unpack(marks.get(Catalog.CUSTOM_FEED).id).id());
+        }finally{app.deleteSharedPreferences(file);}
+    }
+
+    @Test public void captureInvalidationUsesShareAndExactImportPrefix(){
+        String area="smb/host/445/photos";
+        var grants=java.util.List.of(
+                new dev.picbranch.source.Sources.HomeImport("smb.root",area,"","root"),
+                new dev.picbranch.source.Sources.HomeImport("smb.child",area,"A/","child"),
+                new dev.picbranch.source.Sources.HomeImport("smb.neighbor",area,"AB/","neighbor"),
+                new dev.picbranch.source.Sources.HomeImport("smb.case",area,"a/","case"),
+                new dev.picbranch.source.Sources.HomeImport("smb.other",area+"2","A/","other"));
+        var expected=java.util.Map.of("smb.root","A/image.jpg","smb.child","image.jpg");
+        assertEquals(expected,Catalog.captureAliases("smb.root","A/image.jpg",grants));
+        assertEquals(expected,Catalog.captureAliases("smb.child","image.jpg",grants));
+    }
+
     private static JSONArray row(String id,long time){
         return new JSONArray().put("test-album").put(id).put(id+".jpg").put("image/jpeg")
                 .put(1L).put(0L).put("测试相册").put(0L).put(time);

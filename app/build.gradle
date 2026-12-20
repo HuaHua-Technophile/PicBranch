@@ -10,8 +10,8 @@ android {
         applicationId 'dev.picbranch'
         minSdk 26
         targetSdk 35
-        versionCode 83
-        versionName '2.37.0'
+        versionCode 84
+        versionName '2.38.0'
         manifestPlaceholders = [picbranchLabel: '@string/pb_app_name']
         testInstrumentationRunner 'dev.picbranch.IsolatedRunner'
     }
@@ -49,4 +49,12 @@ dependencies {
     androidTestImplementation 'androidx.test.ext:junit:1.3.0'
     androidTestImplementation 'androidx.test:runner:1.7.0'
     androidTestImplementation 'androidx.test:rules:1.7.0'
+}
+
+// Pin the application classpaths, without locking host-specific SDK and lint tool artifacts.
+configurations.configureEach {
+    if (name in ['releaseRuntimeClasspath','previewRuntimeClasspath','debugRuntimeClasspath',
+                 'releaseCompileClasspath','previewCompileClasspath','debugCompileClasspath']) {
+        resolutionStrategy.activateDependencyLocking()
+    }
 }

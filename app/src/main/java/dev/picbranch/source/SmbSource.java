@@ -49,7 +49,6 @@ final class SmbSource implements Source {
     private DiskShare share;
     private boolean closed;
     private volatile boolean unavailable;
-    private boolean deleteOnOpenSupported=true;
 
     SmbSource(SmbEndpoint endpoint, SmbConfig config) {
         this.endpoint = endpoint;
@@ -142,9 +141,10 @@ final class SmbSource implements Source {
     }
 
     @Override public void list(String id, Sink sink, Cancel cancel) throws IOException {
-        list(id,sink,cancel,false);
+        list(id,sink,cancel,null);
     }
-    private void list(String id,Sink sink,Cancel cancel,boolean deleting) throws IOException {
+    private void list(String id,Sink sink,Cancel cancel,Entry deletingFolder) throws IOException {
+        boolean deleting=deletingFolder!=null;
         cancel.check();
         String remote = endpoint.remote(id);
         boolean incomplete = false;
@@ -152,8 +152,7 @@ final class SmbSource implements Source {
         if(deleting)access.add(AccessMask.FILE_READ_ATTRIBUTES);
         try (Directory dir = share().openDirectory(remote,access,null,SMB2ShareAccess.ALL,SMB2CreateDisposition.FILE_OPEN,
                 deleting?EnumSet.of(SMB2CreateOptions.FILE_OPEN_REPARSE_POINT):null)) {
-            if(deleting && reparse(dir.getFileInformation(FileBasicInformation.class).getFileAttributes()))
-                throw new LocalizedIOException(R.string.pb_source_smb_link_delete);
+            if(deleting)checkSelectedEntry(dir,deletingFolder);
             for (FileIdBothDirectoryInformation item : dir) {
                 cancel.check();
                 String name = item.getFileName();
@@ -261,7 +260,7 @@ final class SmbSource implements Source {
         if(entry.directory){
             try(DiskEntry directory=openMutable(entry.id,true,true)){checkSelectedEntry(directory,entry);}
             catch(RuntimeException problem){throw failure(problem);}
-            deleteFolder(entry.id);
+            deleteTree(entry);
         }else deleteOnClose(entry.id,false,entry);
     }
 
@@ -432,9 +431,19 @@ final class SmbSource implements Source {
         FileBasicInformation current=handle.getFileInformation(FileBasicInformation.class);
         if(reparse(current.getFileAttributes()))
             throw new LocalizedIOException(R.string.pb_source_provider_denied);
-        if(handle instanceof File item && (entry.modified>0 && entry.modified!=current.getLastWriteTime().toEpochMillis()
-                || entry.size>=0 && entry.size!=item.getLength()))
-                throw new LocalizedIOException(R.string.pb_source_selected_item_changed);
+        if(entry.directory && entry.created>0 && entry.created!=current.getCreationTime().toEpochMillis())
+            throw new LocalizedIOException(R.string.pb_source_selected_item_changed);
+        if(handle instanceof File item)requireSameFile(entry,item.getLength(),
+                current.getLastWriteTime().toEpochMillis(),current.getCreationTime().toEpochMillis(),
+                current.getChangeTime().toEpochMillis());
+    }
+
+    static void requireSameFile(Entry entry,long size,long modified,long created,long changed)throws IOException{
+        // Readers can change last access time. Creation and change times can expose a same-size
+        // replacement even when a sync tool preserved the original modification timestamp.
+        if(entry.modified>0 && entry.modified!=modified || entry.size>=0 && entry.size!=size
+                || entry.created>0 && entry.created!=created || entry.changed>0 && entry.changed!=changed)
+            throw new LocalizedIOException(R.string.pb_source_selected_item_changed);
     }
 
     static String moveParent(String id){return id.substring(0,Math.max(0,id.lastIndexOf('/')));}
@@ -463,19 +472,24 @@ final class SmbSource implements Source {
 
     @Override public void deleteFolder(String id) throws IOException {
         if(id.isEmpty())throw new LocalizedIOException(R.string.pb_source_smb_root_delete);
+        deleteTree(new Entry(id,"","",true,-1,-1));
+    }
+
+    private void deleteTree(Entry rootItem)throws IOException{
         java.util.ArrayDeque<Entry> todo=new java.util.ArrayDeque<>(), reverse=new java.util.ArrayDeque<>();
-        todo.add(new Entry(id,"","",true,-1,-1));
+        todo.add(rootItem);
         while(!todo.isEmpty()){
             Entry item=todo.removeFirst();
             reverse.addFirst(item);
-            if(item.directory)list(item.id,todo::addLast,()->{},true);
+            if(item.directory){
+                checkMutableFolder(moveParent(item.id));
+                list(item.id,todo::addLast,()->{},item);
+            }
         }
         deleteListedEntries(reverse,item->{
-            if(!item.directory){
-                deleteDescendantFile(item.id);
-                return;
-            }
-            deleteOnClose(item.id,true);
+            // A listed path may have been replaced. Never request FILE_DELETE_ON_CLOSE at open.
+            checkMutableFolder(moveParent(item.id));
+            deleteOnClose(item.id,item.directory,item);
         });
     }
 
@@ -491,29 +505,6 @@ final class SmbSource implements Source {
                 if(!completedAny && !(failure instanceof SourceUnavailableException))throw failure;
                 throw new LocalizedIOException(R.string.pb_source_smb_delete_uncertain,failure);
             }
-        }
-    }
-
-    private void deleteDescendantFile(String id)throws IOException {
-        if(!deleteOnOpenSupported){deleteFile(id);return;}
-        String path=endpoint.remote(id);
-        File handle;
-        try{
-            // Set delete-on-close in CREATE to save a SET_INFO round trip per file.
-            handle=share().openFile(path,EnumSet.of(AccessMask.DELETE),null,SMB2ShareAccess.ALL,
-                    SMB2CreateDisposition.FILE_OPEN,EnumSet.of(SMB2CreateOptions.FILE_OPEN_REPARSE_POINT,
-                    SMB2CreateOptions.FILE_DELETE_ON_CLOSE));
-        }catch(SMBApiException rejected){
-            long status=rejected.getStatusCode();
-            if(status!=NtStatus.STATUS_NOT_SUPPORTED.getValue() && status!=NtStatus.STATUS_INVALID_PARAMETER.getValue()
-                    && status!=NtStatus.STATUS_NOT_IMPLEMENTED.getValue())throw failure(rejected);
-            deleteOnOpenSupported=false;
-            deleteFile(id);
-            return;
-        }catch(RuntimeException error){throw failure(error);}
-        // Any uncertainty after an accepted CREATE must reach the caller as a partial failure.
-        try{handle.close();}catch(RuntimeException error){
-            throw new LocalizedIOException(R.string.pb_source_smb_delete_uncertain,failure(error));
         }
     }
 

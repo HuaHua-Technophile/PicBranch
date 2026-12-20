@@ -26,8 +26,23 @@ public final class PhotoEpochs {
         return source+"."+Base64.encodeToString(hashed,Base64.URL_SAFE|Base64.NO_WRAP|Base64.NO_PADDING);
     }
     public long get(String source,String id){
-        if(!versions.contains("has."+source))return 0;
-        return versions.getLong(fileKey(source,id),0);
+        long generation=versions.getLong("source."+source,0);
+        long file=versions.contains("has."+source)?versions.getLong(fileKey(source,id),0):0;
+        return (generation<<32) | (file&0xffffffffL);
+    }
+    /** Reimporting the same source must not surface cached pixels from its previous grant. */
+    public boolean retireSource(String source){
+        String name="source."+source;
+        synchronized(PhotoEpochs.class){
+            return versions.edit().putLong(name,versions.getLong(name,0)+1).commit();
+        }
+    }
+    /** An explicit rescan is a cache boundary even if the provider exposes no change stamp. */
+    public void refreshPixels(String source){
+        String name="source."+source;
+        synchronized(PhotoEpochs.class){
+            versions.edit().putLong(name,versions.getLong(name,0)+1).apply();
+        }
     }
     public void removed(String source,String id){removed(source,List.of(id));}
     public synchronized void removed(String source,Collection<String> ids){

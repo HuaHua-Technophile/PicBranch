@@ -77,6 +77,7 @@ public final class MainActivity extends BranchActivity {
     private int tab=HomeNavigation.SYSTEM;
     private int returnTab=HomeNavigation.SYSTEM;
     private SettingsPanel settings;
+    private Bundle pendingSettings;
     private View activePage;
 
     @Override public void onCreate(Bundle state) {
@@ -138,16 +139,18 @@ public final class MainActivity extends BranchActivity {
         albumActions=new AlbumToolbarMotion.Actions(scopeModes,albumModes,albumSort,displayMode,multiSelect,addConnection);
         headerMotion=new HeaderActionMotion(frame.actions,new View[]{scopeModes,albumModes,albumSort,displayMode},
                 addConnection,multiSelect,historyActions,searchButton);
-        settings=new SettingsPanel(this,state==null?null:state.getBundle("home.settings"),shelf::presentationChanged);
-        frame.content.addView(settings,-1,-1);
+        pendingSettings=state==null?null:state.getBundle("home.settings");
         navigation=new HomeNavigation(this);frame.addDock(navigation);
         RecyclerView.OnScrollListener scroll=new RecyclerView.OnScrollListener(){
+            @Override public void onScrollStateChanged(RecyclerView view,int state){
+                if(settings!=null)return;
+                if(state==RecyclerView.SCROLL_STATE_IDLE)scrolling.remove(view);
+                else scrolling.add(view);
+                scheduleSettings();
+            }
             @Override public void onScrolled(RecyclerView view,int dx,int dy){if(!searching && !selection.active())navigation.scroll(view,dy);}
         };
         shelf.listen(scroll);history.listen(scroll);
-        settings.setOnScrollChangeListener((v,x,y,oldX,oldY)->{
-            if(!searching && tab==HomeNavigation.SETTINGS && !settings.restoringScroll())navigation.scroll(settings,y-oldY);
-        });
         frame.header.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
             if(b-t!=ob-ot)panelInsets();
         });
@@ -164,10 +167,25 @@ public final class MainActivity extends BranchActivity {
         askingForPhotos=state!=null && state.getBoolean("library.request");
         if(savedLibraryPromptNeeded())frame.post(()->requestLibraryAccess(false));
     }
+    // Avoid constructing every settings row and attaching its listeners to the album launch.
+    private SettingsPanel settingsPage(){
+        if(settings!=null)return settings;
+        settings=new SettingsPanel(this,pendingSettings,shelf::presentationChanged);
+        pendingSettings=null;
+        settings.setVisibility(View.GONE);
+        frame.content.addView(settings,-1,-1);
+        settings.insets(frame.topInset(),frame.bottomInset(navigation));
+        settings.setOnScrollChangeListener((v,x,y,oldX,oldY)->{
+            if(!searching && tab==HomeNavigation.SETTINGS && !settings.restoringScroll())navigation.scroll(settings,y-oldY);
+        });
+        return settings;
+    }
+
     private void panelInsets(){
         int top=frame.topInset();
         int bottom=frame.bottomInset(navigation);
-        shelf.insets(top,bottom);history.insets(top,bottom);settings.insets(top,bottom);
+        shelf.insets(top,bottom);history.insets(top,bottom);
+        if(settings!=null)settings.insets(top,bottom);
     }
     private void swipeTab(int step){
         int next=HomeNavigation.adjacent(tab,step);
@@ -186,8 +204,9 @@ public final class MainActivity extends BranchActivity {
         tab=value;
         boolean albums=value==HomeNavigation.SYSTEM || value==HomeNavigation.CUSTOM;
         if(albums)shelf.select(value==HomeNavigation.SYSTEM);
-        activePage=albums?shelf:value==HomeNavigation.HISTORY?history:settings;
+        activePage=albums?shelf:value==HomeNavigation.HISTORY?history:settingsPage();
         for(View page:new View[]{shelf,history,settings}){
+            if(page==null)continue;
             page.animate().cancel();
             page.setAlpha(1);page.setTranslationX(0);
             page.setVisibility(page==activePage?View.VISIBLE:View.GONE);
@@ -363,10 +382,45 @@ public final class MainActivity extends BranchActivity {
         if((tab==HomeNavigation.SYSTEM || favorites) && invalidated)endSelection();
     }
 
+    // Never inflate the settings controls in the middle of a swipe or after a pause.
+    private boolean resumed,touching;
+    private final java.util.Set<RecyclerView> scrolling=new java.util.HashSet<>();
+    private boolean readyToWarm(){
+        return settings==null && resumed && !touching && scrolling.isEmpty() &&
+                !searching && !selection.active() && !isFinishing() && !isDestroyed();
+    }
+    private final android.os.MessageQueue.IdleHandler warmIdle=()->{
+        if(readyToWarm() && hasWindowFocus() && frame.isAttachedToWindow())settingsPage();
+        return false;
+    };
+    private final Runnable warmSettings=()->{
+        if(readyToWarm() && !getSystemService(android.app.ActivityManager.class).isLowRamDevice())
+            android.os.Looper.myQueue().addIdleHandler(warmIdle);
+    };
+    private void scheduleSettings(){
+        if(frame==null)return;
+        frame.removeCallbacks(warmSettings);
+        android.os.Looper.myQueue().removeIdleHandler(warmIdle);
+        if(readyToWarm())frame.postDelayed(warmSettings,650);
+    }
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent event){
+        if(settings==null){
+            int action=event.getActionMasked();
+            if(action==android.view.MotionEvent.ACTION_DOWN || action==android.view.MotionEvent.ACTION_CANCEL
+                    || action==android.view.MotionEvent.ACTION_UP){
+                touching=action==android.view.MotionEvent.ACTION_DOWN;
+                scheduleSettings();
+            }
+        }
+        return super.dispatchTouchEvent(event);
+    }
+
     @Override protected void onResume() {
         super.onResume();
         refreshSelectionAccess();
         shelf.resume();
+        resumed=true;
+        scheduleSettings();
         homePhotoDeletion.mutation.receiver(this::homePhotoDeleteFinished);
         navigation.refreshLabels();
         navigation.reveal();
@@ -374,6 +428,9 @@ public final class MainActivity extends BranchActivity {
     }
     @Override protected void onPause() {
         homePhotoDeletion.mutation.receiver(null);
+        resumed=touching=false;
+        scrolling.clear();
+        scheduleSettings();
         shelf.pause();
         super.onPause();
     }
@@ -444,9 +501,11 @@ public final class MainActivity extends BranchActivity {
         out.putInt("home.settingsReturn",returnTab);
         out.putBundle("home.history",history.save());
         if(searching)out.putString("home.search",topSearch.query());
-        Bundle settingsState=new Bundle();
-        settings.save(settingsState);
-        out.putBundle("home.settings",settingsState);
+        if(settings!=null){
+            Bundle settingsState=new Bundle();
+            settings.save(settingsState);
+            out.putBundle("home.settings",settingsState);
+        }else if(pendingSettings!=null)out.putBundle("home.settings",pendingSettings);
         out.putBoolean("library.request",askingForPhotos);
         out.putBoolean("library.deletePending",albumDeletePending);
         if(homePhotoDeletion.pending!=null)out.putBundle("library.pendingFileChange",homePhotoDeletion.pending.save());
@@ -528,7 +587,7 @@ public final class MainActivity extends BranchActivity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request,result,data);
-        settings.activityResult(request,result,data);
+        if(settings!=null || pendingSettings!=null)settingsPage().activityResult(request,result,data);
         if(request==DELETE_ALBUM){
             albumDeletePending=false;
             if(result==RESULT_OK){endSelection();sources.invalidateSystemAlbums();shelf.systemDeleteCompleted();}

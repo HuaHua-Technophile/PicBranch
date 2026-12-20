@@ -1,0 +1,9 @@
+<resources>
+    <string name="pb_remove_retention">History, favorites and reading positions stay on this device. Reimporting refreshes previews.</string>
+    <string name="pb_remove_partial">Removed %1$d of %2$d albums. Check folder access and retry the remaining albums.</string>
+    <string name="pb_recovery_title">Interrupted EXIF edit</string>
+    <string name="pb_recovery_explain">The edit on %1$s could not be verified. Recover the original as a new image in the system gallery? It may include location data. The current file will stay unchanged.</string>
+    <string name="pb_recovery_export">Recover image</string>
+    <string name="pb_recovery_done">Original recovered in the system gallery</string>
+    <string name="pb_recovery_failed">Recovery failed. The private backup was kept.</string>
+</resources>

@@ -57,7 +57,9 @@ public final class ViewingHistory {
                 try {
                     Entry picture=new Entry(row.getString(1),row.getString(2),row.optString(3,"image/*"),
                             false,row.getLong(4),row.getLong(5),null,null,-1,-1,row.optLong(9,-1));
-                    visits.add(new Visit(row.getString(0),row.getString(6),picture,row.getLong(7),row.getLong(8)));
+                    String source=row.getString(0);
+                    if(source.startsWith("media."))picture=picture.asSystemMedia();
+                    visits.add(new Visit(source,row.getString(6),picture,row.getLong(7),row.getLong(8)));
                 } catch(JSONException malformed) { /* Leave the remaining history readable. */ }
             }
         } catch(JSONException malformed) { /* A fresh history starts empty. */ }
@@ -127,6 +129,26 @@ public final class ViewingHistory {
         }
         if(changed)save();
     }
+    synchronized void renamedFolder(String key,String from,String to){
+        if(from.isEmpty() || from.equals(to))return;
+        boolean changed=false;
+        Set<String> seen=new java.util.HashSet<>();
+        for(int i=0;i<visits.size();){
+            Visit v=visits.get(i);
+            if(v.source.equals(key)){
+                String id=v.picture.id;
+                if(id.startsWith(from+"/")){
+                    id=to+id.substring(from.length());
+                    visits.set(i,new Visit(key,v.album,v.picture.withIdentity(id),v.generation,v.time));
+                    changed=true;
+                }
+                if(!seen.add(id)){visits.remove(i);changed=true;continue;}
+            }
+            i++;
+        }
+        if(changed)save();
+    }
+
     private void save(){
         JSONArray entries=new JSONArray();
         for(Visit v:visits){

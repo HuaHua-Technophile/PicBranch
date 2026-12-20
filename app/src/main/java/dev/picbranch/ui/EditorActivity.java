@@ -87,7 +87,9 @@ public final class EditorActivity extends BranchActivity {
                 if(MeasureSpec.getMode(heightSpec)!=MeasureSpec.EXACTLY)return;
                 int room=MeasureSpec.getSize(heightSpec)-getPaddingTop()-getPaddingBottom()
                         -header.getMeasuredHeight()-nav.getMeasuredHeight();
-                int limit=Math.max(0,Math.min(room,Math.max(dp(60),room-dp(96))));
+                // Split the last few rows of space instead of giving every pixel to controls.
+                int limit=Math.max(0,Math.min(room/2,dp(60)));
+                limit=Math.max(limit,room-dp(96));
                 if(tools.getMeasuredHeight()>limit){
                     params.height=limit;
                     super.onMeasure(widthSpec,heightSpec);
@@ -490,7 +492,7 @@ public final class EditorActivity extends BranchActivity {
         worker.execute(()->{
             try {
                 Bitmap output=EditorSource.render(source.decode(getApplicationContext(),edge),steps);
-                try {verifyAccess();EditorSource.publish(getApplicationContext(),output,format==3,quality(format));}
+                try {verifyAccess();EditorExport.publish(getApplicationContext(),output,format==3,quality(format));}
                 finally {output.recycle();}
                 runOnUiThread(()->{if(!isDestroyed()){message(R.string.ed_done);setResult(RESULT_OK);finish();}});
             }catch(Exception | OutOfMemoryError e){

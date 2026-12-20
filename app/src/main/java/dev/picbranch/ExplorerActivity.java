@@ -57,6 +57,7 @@ public final class ExplorerActivity extends BranchActivity {
     private final GridThumbnailSpacing thumbnailEdges=new GridThumbnailSpacing();
     private final ExplorerListSpacing listSpacing=new ExplorerListSpacing();
     private final BrowseSelection selection=new BrowseSelection();
+    private ExplorerSelectionState pendingSelection;
     private final LinkedHashMap<String,Entry> selectedEntries=new LinkedHashMap<>();
     private Catalog catalog;
     private Prefs prefs;
@@ -309,6 +310,8 @@ public final class ExplorerActivity extends BranchActivity {
         addDeleteFeedback(root,scene);
         setContentView(root);
         if(searching)navigation.openSearch(searchHint(),searchQuery,false);
+        if(saved!=null && mayRestoreSelection())
+            pendingSelection=ExplorerSelectionState.read(saved,key,folder().id,searchQuery,recursiveListing(),includeVideos);
         newWindow();chrome();
         if(fromShelf){
             navigation.albumContent(albumContent);
@@ -430,8 +433,18 @@ public final class ExplorerActivity extends BranchActivity {
 
     private static String selectionKey(String id,boolean directory){return (directory?"folder:":"file:")+id;}
 
+    private boolean mayRestoreSelection(){
+        if(pickingCover || !mutationsAvailable() || preparingBatchConsent)return false;
+        if(!MediaAlbumSource.isMedia(key))return App.get(this).sources().canShowImport(key);
+        // A partial grant may have switched files even with the same permission tier.
+        Sources sources=App.get(this).sources();
+        return sources.libraryAccess()==Sources.LibraryAccess.FULL
+                && (!includeVideos || sources.videoAccess()==Sources.LibraryAccess.FULL);
+    }
+
     private void startSelection(){
         if(pickingCover || rows.size()==0 || selection.active())return;
+        pendingSelection=null;
         selection.start();
         adapter.selectionChanged(true);
         selectionChrome();
@@ -439,6 +452,7 @@ public final class ExplorerActivity extends BranchActivity {
 
     private void toggleSelection(Entry entry){
         if(pickingCover || deletionTargets(entry) || !mutationsAvailable())return;
+        pendingSelection=null;
         String selectedKey=selectionKey(entry.id,entry.directory);
         selection.toggle(selectedKey);
         if(selection.contains(selectedKey))selectedEntries.put(selectedKey,entry);
@@ -448,6 +462,7 @@ public final class ExplorerActivity extends BranchActivity {
     }
 
     private void clearSelection(){
+        pendingSelection=null;
         if(!selection.active())return;
         preparingBatchConsent=false;
         selection.clear();
@@ -551,6 +566,8 @@ public final class ExplorerActivity extends BranchActivity {
             Bundle draft=displaySession.saveIfOpen();
             if(draft!=null)out.putBundle(DISPLAY_DRAFT,draft);
         }
+        if(selection.active() && mayRestoreSelection())
+            ExplorerSelectionState.save(out,key,folder().id,searchQuery,recursiveListing(),includeVideos,selectedEntries.values());
         out.putString("pendingId",pendingId);out.putString("pendingName",pendingName);
         out.putStringArrayList("pendingBatchIds",pendingBatchIds);
         if(pendingChange!=null)out.putBundle("pendingSelectionChange",pendingChange.save());
@@ -601,6 +618,8 @@ public final class ExplorerActivity extends BranchActivity {
         boolean grouped=traversing && prefs.customTimeline();
         boolean freshStart=!grouped && !resolved && anchor==null && position==0;
         Catalog.State scan=catalog.state(key);
+        ExplorerSelectionState checkpoint=pendingSelection!=null && scan!=null && !scan.scanning
+                && mayRestoreSelection()?pendingSelection:null;
         boolean checkEmpty=scan!=null && scan.complete && traversing && query.isEmpty();
         loader.getQueue().clear();
         loader.execute(()->{
@@ -641,11 +660,30 @@ public final class ExplorerActivity extends BranchActivity {
                 }
                 int restoredPosition=restore,pageStart=first;
                 List<Entry> loadedEntries=entries;
+                List<Entry> restored=checkpoint==null?List.of():checkpoint.resolve((id,folder)->{
+                    if(obsolete(version,signal))return null;
+                    for(Entry item:loadedEntries)if(item.directory==folder && id.equals(item.id))return item;
+                    int place=position(scope,flat,videos,selected,reverse,id,folder,query,signal);
+                    if(place<0 || place>=total || obsolete(version,signal))return null;
+                    List<Entry> one=page(scope,flat,videos,selected,reverse,place,1,query,signal);
+                    return one.isEmpty()?null:one.get(0);
+                });
                 boolean noImages=checkEmpty && total==0;
                 runOnUiThread(()->{
                     if(!active || obsolete(version,signal))return;
                     readFailed=false;emptyScanRevision=noImages?scan.revision:Long.MIN_VALUE;
                     resolved=true;boolean unchanged=adapter.replace(total,pageStart,loadedEntries,days);
+                    if(checkpoint!=null && checkpoint==pendingSelection && scan==catalog.state(key)){
+                        pendingSelection=null;
+                        if(!selection.active() && !restored.isEmpty() && mayRestoreSelection()){
+                            for(Entry item:restored){
+                                String identity=selectionKey(item.id,item.directory);
+                                selection.toggle(identity);
+                                selectedEntries.put(identity,item);
+                            }
+                            adapter.selectionChanged(true);
+                        }
+                    }
                     if(total==0 && (scan==null || !scan.scanning))clearSelection();
                     rows.resumeReads();
                     deletedFromWindow.clear();
@@ -741,7 +779,7 @@ public final class ExplorerActivity extends BranchActivity {
     private void locationChanged(){clearSelection();newWindow();chrome();readDirectory();}
     private void refreshScan(){
         Catalog.State state=catalog.state(key);
-        if(state!=null && state.scanning)catalog.cancel(key);else catalog.refresh(key);
+        if(state!=null && state.scanning)catalog.cancel(key);else catalog.refreshOriginals(key);
     }
     private void sortMenu(){
         if(sortDialog!=null && sortDialog.isShowing())return;

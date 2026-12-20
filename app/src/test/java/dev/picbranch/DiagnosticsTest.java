@@ -6,6 +6,19 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public final class DiagnosticsTest {
+    @Test public void previousAnrPreservesNewLaunchAndIsNotDuplicated(){
+        var journal=new Diagnostics.Journal();
+        journal.add(new Diagnostics.Entry(90000,Diagnostics.Event.START,Diagnostics.Reason.NONE));
+        journal.priorExit(89990,90000,Diagnostics.Event.PRIOR_ANR);
+        journal.priorExit(89990,90000,Diagnostics.Event.PRIOR_ANR);
+        journal.priorExit(1,90000,Diagnostics.Event.PRIOR_LOW_MEMORY);
+        journal.priorExit(90001,90000,Diagnostics.Event.PRIOR_ANR);
+        var recent=journal.recent(90000);
+        assertEquals(2,recent.length);
+        assertEquals(Diagnostics.Event.PRIOR_ANR,recent[0].event());
+        assertEquals(Diagnostics.Event.START,recent[1].event());
+    }
+
     @Test public void onlyCodesReachStorageAndPreview() throws IOException {
         Diagnostics.Journal history = new Diagnostics.Journal();
         Throwable failure = new FileNotFoundException("smb://user:password@host/secret.jpg");

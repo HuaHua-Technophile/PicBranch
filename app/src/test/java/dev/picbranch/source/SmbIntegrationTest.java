@@ -81,6 +81,7 @@ public class SmbIntegrationTest {
 
     @Test public void manifestCancellationAndTransportLoss() throws Exception {
         Gate network = new Gate();
+        long disconnected;
         try (SmbSource source = openFixture(network)) {
             source.verifyRoot();
             compareManifest(source);
@@ -89,11 +90,13 @@ public class SmbIntegrationTest {
                     entry -> stop.set(true), () -> {
                         if (stop.get()) throw new InterruptedIOException();
                     }));
+            disconnected=System.nanoTime();
             network.disconnect();
             assertThrows(SourceUnavailableException.class, () -> source.list(source.root(), entry -> {}, () -> {}));
         }
         try (Source reopened = openFixture(new Gate())) {
             compareManifest(reopened);
+            System.out.println("SMB disconnect to verified 3-image manifest (ms)="+(System.nanoTime()-disconnected)/1_000_000);
         }
         try(SmbSource invalid=openFixture(new Gate(),env("BASE","")+"/a/同名.jpg")){
             assertThrows(IOException.class,invalid::verifyRoot);

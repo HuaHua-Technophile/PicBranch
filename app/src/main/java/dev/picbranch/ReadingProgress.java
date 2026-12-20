@@ -3,6 +3,7 @@ package dev.picbranch;
 import android.content.Context;
 import android.content.SharedPreferences;
 import java.util.Set;
+import dev.picbranch.core.HomePhotoId;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -61,13 +62,41 @@ public final class ReadingProgress {
             Mark mark=get(key);
             if(mark!=null && oldId.equals(mark.id))
                 record(key,newId,mark.position,mark.total,mark.folder,mark.direct);
+            renameFeedMarks(key,oldId,newId,false);
         }
     }
+    /** Only call for sources with verified path IDs, never opaque provider IDs. */
+    void renamedFolder(String key,String from,String to){
+        if(from.isEmpty() || from.equals(to))return;
+        synchronized(records){
+            Mark mark=get(key);
+            if(mark!=null && mark.id.startsWith(from+"/")){
+                String scope=mark.folder;
+                if(scope!=null && (scope.equals(from) || scope.startsWith(from+"/")))
+                    scope=to+scope.substring(from.length());
+                record(key,to+mark.id.substring(from.length()),mark.position,mark.total,scope,mark.direct);
+            }
+            renameFeedMarks(key,from,to,true);
+        }
+    }
+
+    private void renameFeedMarks(String key,String from,String to,boolean directory){
+        for(String feed:java.util.List.of(Catalog.CUSTOM_FEED,Catalog.FAVORITES,Catalog.SYSTEM_FEED)){
+            Mark mark=get(feed);
+            HomePhotoId photo=mark==null?null:HomePhotoId.unpack(mark.id);
+            if(photo==null || !photo.source().equals(key))continue;
+            if(directory?!photo.id().startsWith(from+"/"):!photo.id().equals(from))continue;
+            String next=new HomePhotoId(key,to+photo.id().substring(from.length())).packed();
+            record(feed,next,mark.position,mark.total,mark.folder,mark.direct);
+        }
+    }
+
     void relocate(String key,String oldId,String newId,String destination){
         synchronized(records){
             Mark mark=get(key);
             if(mark!=null && oldId.equals(mark.id))
                 record(key,newId,mark.position,mark.total,mark.folder==null && !mark.direct?null:destination,mark.direct);
+            if(!oldId.equals(newId))renameFeedMarks(key,oldId,newId,false);
         }
     }
     void forgetIfRemoved(String key,Set<String> photos,Set<String> folders){

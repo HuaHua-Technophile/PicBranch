@@ -53,3 +53,7 @@ Earth Atlas 用十一张 NASA 公开影像演示目录浏览。四个一级目�
 首页和资源管理器的多选画面由测试代码长按首张、再点第二张得到。自定义相册的时间轴示例开启了「自定义画册遍历时包含收藏」。滚动日期浮签示例关闭了分组标题，按修改时间排序。收藏、排序和时间轴的初始状态由测试包预设。
 
 [自定义相册时间轴](media/l10n/zh/custom-dates.webp?v=2.33.0) · [滚动日期浮签](media/l10n/zh/scroll-date.webp?v=2.33.0) · [收藏页](media/l10n/zh/favorites.webp?v=2.33.0)
+
+### 2.38.0 实机演示
+
+[裁切角点](media/l10n/zh/editor.webp?v=2.38.0)使用 Earth Atlas 的 Sundarbans 样片，键盘已选中左上角。[移除画册](media/l10n/zh/remove-import.webp?v=2.38.0)展示隔离包中的确认框，没有移除个人画册。[EXIF 中断恢复](media/l10n/zh/recovery.webp?v=2.38.0)使用预置的测试恢复标记。图中的时间是样片标记生成时间，未对手机执行断电操作。

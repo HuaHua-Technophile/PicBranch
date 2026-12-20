@@ -42,6 +42,7 @@ import java.io.IOException;
 import dev.picbranch.AppLanguage;
 import java.text.NumberFormat;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -77,6 +78,9 @@ public final class VideoActivity extends BranchActivity {
     private UiSpacing uiSpacing;
     private AlertDialog speedDialog;
     private OpenVideo video;
+    // A SurfaceView permits only one producer. Do not attach a new player until
+    // the previous native release has returned. Never block the UI thread.
+    private CompletableFuture<Void> released=CompletableFuture.completedFuture(null);
     private Future<?> opening;
     private boolean visible,prepared,wantsPlay=true,started;
     private int generation,rate=NORMAL_RATE,appliedRate=NORMAL_RATE;
@@ -93,8 +97,16 @@ public final class VideoActivity extends BranchActivity {
         source=getIntent().getStringExtra("source");
         id=getIntent().getStringExtra("videoId");
         if(SelectionPlayback.requested(getIntent())){
-            queuedVideos=SelectionPlayback.opened(getIntent());
+            queuedVideos=SelectionPlayback.opened(getIntent(),state);
             queueIndex=state==null?SelectionPlayback.start(getIntent()):state.getInt("queueIndex");
+            String expected=state==null?null:state.getString("queueItem");
+            // An earlier item may have been removed. Never resume its timestamp on a different video.
+            if(expected!=null){
+                queueIndex=-1;
+                for(int i=0;i<queuedVideos.size();i++){
+                    if(expected.equals(queuedVideos.get(i).packedId())){queueIndex=i;break;}
+                }
+            }
             if(queueIndex<0 || queueIndex>=queuedVideos.size()
                     || queuedVideos.stream().anyMatch(track->!track.entry().isVideo())){
                 android.widget.Toast.makeText(this,text(R.string.pb_selection_queue_empty),android.widget.Toast.LENGTH_SHORT).show();
@@ -122,7 +134,7 @@ public final class VideoActivity extends BranchActivity {
         LinearLayout header=row();
         header.addView(new ChromeIconButton(this,R.drawable.ic_explorer_back,text(R.string.pb_action_back),this::finish),dp(48),dp(48));
         title=label(18,R.color.pb_text);
-        title.setText(queuedVideos.isEmpty()?getIntent().getStringExtra("name"):queuedVideos.get(queueIndex).entry().name);
+        // Defer filenames until the current source has granted access to the descriptor.
         title.setMaxLines(2);
         title.setEllipsize(TextUtils.TruncateAt.END);
         header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
@@ -226,6 +238,7 @@ public final class VideoActivity extends BranchActivity {
 
     @Override protected void onStop(){
         visible=false;
+        if(title!=null)title.setText("");
         samplePosition();
         if(started && video!=null)try {video.player.pause();}catch(IllegalStateException ignored){}
         if(speedDialog!=null){speedDialog.dismiss();speedDialog=null;}
@@ -239,6 +252,11 @@ public final class VideoActivity extends BranchActivity {
         state.putInt("rate",rate);
         state.putBoolean("playing",wantsPlay);
         state.putInt("queueIndex",queueIndex);
+        if(queueIndex>=0 && queueIndex<queuedVideos.size()){
+            String item=queuedVideos.get(queueIndex).packedId();
+            if(item.length()<=24000)state.putString("queueItem",item);
+        }
+        SelectionPlayback.save(getIntent(),state);
         super.onSaveInstanceState(state);
     }
 
@@ -257,7 +275,7 @@ public final class VideoActivity extends BranchActivity {
         wantsPlay=true;
         queueIndex++;
         setQueuedIdentity();
-        title.setText(queuedVideos.get(queueIndex).entry().name);
+        title.setText("");
         queueNext.setVisibility(hasNext()?View.VISIBLE:View.GONE);
         showTime(0);
         loadCurrent();
@@ -280,7 +298,7 @@ public final class VideoActivity extends BranchActivity {
         play.setVisibility(View.GONE);
         seek.setVisibility(View.GONE);
         seek.setEnabled(false);
-        opening=IO.submit(()->{
+        opening=released.thenRunAsync(()->{
             MediaPlayer player=null;
             MediaDataSource network=null;
             try {
@@ -303,7 +321,7 @@ public final class VideoActivity extends BranchActivity {
                     }
                 });
             }
-        });
+        },IO);
     }
 
     private void accept(int version,OpenVideo next){
@@ -312,6 +330,7 @@ public final class VideoActivity extends BranchActivity {
             return;
         }
         video=next;
+        title.setText(queuedVideos.isEmpty()?getIntent().getStringExtra("name"):queuedVideos.get(queueIndex).entry().name);
         appliedRate=NORMAL_RATE;
         MediaPlayer player=next.player;
         if(surface.getHolder().getSurface().isValid())player.setDisplay(surface.getHolder());
@@ -529,7 +548,10 @@ public final class VideoActivity extends BranchActivity {
             prior.player.setOnSeekCompleteListener(null);
             prior.player.setOnCompletionListener(null);
             prior.player.setOnErrorListener(null);
-            IO.execute(prior::close);
+            released=CompletableFuture.runAsync(prior::close,IO).exceptionally(failure->{
+                Diagnostics.log(Diagnostics.Event.PLAYBACK_FAILED,failure);
+                return null;
+            });
         }
     }
 

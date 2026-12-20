@@ -75,6 +75,7 @@ public final class Catalog {
     private static final class Run {
         final String key;
         final long generation;
+        boolean recheckCapture;
         volatile boolean cancelled;
         volatile String importKey;
         final AtomicReference<Source> source=new AtomicReference<>();
@@ -142,14 +143,33 @@ public final class Catalog {
         refresh(key);
     }
 
+    /** Match the same identities as the aggregate feed. Only invalidate metadata here:
+     * neither grant access nor propagate a write or a bookmark to a different account. */
+    static Map<String,String> captureAliases(String source,String id,List<Sources.HomeImport> grants){
+        Map<String,String> affected=new HashMap<>();
+        affected.put(source,id);
+        for(var original:grants){
+            if(!source.equals(original.key()))continue;
+            String path=original.prefix()+id;
+            for(var alias:grants){
+                if(original.area().equals(alias.area()) && path.startsWith(alias.prefix())
+                        && path.length()>alias.prefix().length())
+                    affected.put(alias.key(),path.substring(alias.prefix().length()));
+            }
+            break;
+        }
+        return affected;
+    }
+
     /** A same-length EXIF edit may leave the provider timestamp unchanged. */
     public void exifChanged(String source,String id){
         writer.execute(()->{
-            Set<String> affected=new HashSet<>();
-            affected.add(source);
-            for(var alias:sources.otherSafRoots(source,id,false))affected.add(alias.key());
+            Map<String,String> targets=captureAliases(source,id,
+                    source.startsWith("smb.")?sources.homeImports():List.of());
+            for(var alias:sources.otherSafRoots(source,id,false))targets.put(alias.key(),id);
+            Set<String> affected=targets.keySet();
             for(String key:affected){
-                try{index.invalidateCapture(key,id);}
+                try{index.invalidateCapture(key,targets.get(key));}
                 catch(android.database.sqlite.SQLiteException failure){
                     synchronized(this){indexReviews.add(key);}
                 }
@@ -161,7 +181,15 @@ public final class Catalog {
         });
     }
 
-    public synchronized void refresh(String key) {
+    public void refreshOriginals(String key){
+        // Do not invalidate unrelated albums or discard warm previews on normal navigation.
+        if(!homeFeed(key))epochs.refreshPixels(key);
+        refresh(key,!homeFeed(key) && !MediaAlbumSource.isMedia(key));
+    }
+
+    public void refresh(String key){refresh(key,false);}
+
+    private synchronized void refresh(String key,boolean recheckCapture) {
         if(indexedDeletes.containsKey(key)){indexReviews.add(key);return;}
         indexReviews.remove(key);
         captureReviews.remove(key);
@@ -170,6 +198,7 @@ public final class Catalog {
         // A new connection sees current credentials and recovers after a transport loss.
         retireReader();
         Run run = new Run(key, ++generation);
+        run.recheckCapture=recheckCapture;
         currentKey=key;
         active = run;
         runs.put(key, run);
@@ -426,7 +455,7 @@ public final class Catalog {
             }
             index.enrichCaptureTimes(run.key,token,source,run::check,()->{
                 if(timeForUpdate(run,false))publish(run,count,R.string.pb_scan_reading_capture,false,true,true);
-            },threads);
+            },threads,run.recheckCapture);
         }catch(IOException | RuntimeException failure){
             if(!run.cancelled){
                 Diagnostics.log(Diagnostics.Event.METADATA_FAILED,failure);
@@ -725,7 +754,14 @@ public final class Catalog {
     }
     IntentSender renameMedia(String key,String id,String name,boolean approved) throws IOException {
         IntentSender request=sources.renameMedia(key,id,name,approved);
-        if(request==null)main.post(updateMedia);
+        if(request==null){
+            // Providers may disambiguate a name. Never guess the new label after a successful write.
+            try{
+                Entry updated=sources.explorerMedia(key,id.contains("/video/")).lookup(id);
+                if(updated!=null)history.relocate(key,id,id,updated.name);
+            }catch(IOException | RuntimeException unavailable){Diagnostics.log(Diagnostics.Event.FILE_OP_FAILED,unavailable);}
+            main.post(updateMedia);
+        }
         return request;
     }
     String renameIndexed(String key,Entry item,String name) throws IOException {
@@ -735,6 +771,12 @@ public final class Catalog {
             updateRenamedIdentity(key,item.id,renamed,name);
             for(var alias:sources.otherSafRoots(key,item.id,false))
                 updateRenamedIdentity(alias.key(),item.id,renamed,name);
+        }else if(!item.id.equals(renamed) && sources.hasPathIds(key)){
+            carryFolderRecords(key,item.id,renamed);
+            for(var alias:sources.otherSafRoots(key,item.id,true)){
+                // A grant rooted inside the renamed directory may no longer authorize the new path.
+                if(!alias.insideDeletedDirectory())carryFolderRecords(alias.key(),item.id,renamed);
+            }
         }
         refresh(key);
         return renamed;
@@ -896,6 +938,16 @@ public final class Catalog {
             updateMovedIdentity(key,entry.id,moved,target);
             for(var alias:oldAliases)if(targetAliases.contains(alias))updateMovedIdentity(alias.key(),entry.id,moved,target);
         }catch(RuntimeException unavailable){Log.w("PicBranch","Could not update the saved state for a moved file");}
+    }
+
+    private void carryFolderRecords(String key,String from,String to){
+        reading.renamedFolder(key,from,to);
+        history.renamedFolder(key,from,to);
+        for(HomePhotoId mark:preferences.favorites()){
+            if(mark.source().equals(key) && mark.id().startsWith(from+"/"))
+                preferences.moveMark(key,mark.id(),to+mark.id().substring(from.length()));
+        }
+        epochs.refreshPixels(key);
     }
 
     private void updateRenamedIdentity(String key,String oldId,String newId,String name){

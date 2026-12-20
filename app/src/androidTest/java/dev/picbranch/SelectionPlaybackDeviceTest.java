@@ -39,6 +39,30 @@ import org.junit.runner.RunWith;
 public final class SelectionPlaybackDeviceTest {
     @Rule public final DisplayPrefsRule displayPrefs = new DisplayPrefsRule(true);
 
+    @Test public void boundedQueueRestoreSurvivesProcessCacheLoss(){
+        Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        String key="local."+UUID.randomUUID();
+        List<SelectionPlayback.Track> tracks=SelectionPlayback.tracks(key,List.of(
+                new Entry("opaque:17","one.png","image/png",false,123,456),
+                new Entry("opaque:09","two.png","image/png",false,789,101)));
+        var intent=SelectionPlayback.playbackIntent(app,tracks,1);
+        var saved=new android.os.Bundle();
+        SelectionPlayback.save(intent,saved);
+        for(int i=0;i<9;i++)SelectionPlayback.playbackIntent(app,tracks,0);
+        assertTrue(SelectionPlayback.opened(intent).isEmpty());
+        var restored=SelectionPlayback.opened(intent,saved);
+        assertEquals(2,restored.size());
+        assertEquals("opaque:17",restored.get(0).entry().id);
+        assertEquals("opaque:09",restored.get(SelectionPlayback.start(intent)).entry().id);
+        assertEquals(101,restored.get(1).entry().modified);
+        assertTrue("Unregistered source must stay inaccessible",SelectionPlayback.readable(app,restored).isEmpty());
+        SelectionPlayback.deleted(key,"opaque:17");
+        assertEquals(1,SelectionPlayback.opened(intent,saved).size());
+        var tooLarge=new android.os.Bundle();
+        SelectionPlayback.save(SelectionPlayback.playbackIntent(app,java.util.Collections.nCopies(129,tracks.get(0)),0),tooLarge);
+        assertTrue(tooLarge.isEmpty());
+    }
+
     @Test @SdkSuppress(minSdkVersion=34)
     public void autoPlaysOnlySelectedPhotosInSelectionOrder() throws Exception {
         DeviceUi.foreground();
@@ -150,9 +174,11 @@ public final class SelectionPlaybackDeviceTest {
             var intent = SelectionPlayback.playbackIntent(context,SelectionPlayback.tracks(source,entries),0)
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
             try (ActivityScenario<VideoActivity> player = ActivityScenario.launch(intent)) {
-                awaitVideo(player,titles.get(0),R.string.pb_reader_video_pause);
-                awaitVideo(player,titles.get(1),R.string.pb_reader_video_pause);
-                awaitVideo(player,titles.get(1),R.string.pb_reader_video_replay);
+                long deadline=SystemClock.uptimeMillis()+Long.parseLong(InstrumentationRegistry.getArguments()
+                        .getString("videoBudgetMs","12000"));
+                awaitVideo(player,titles.get(0),R.string.pb_reader_video_pause,deadline);
+                awaitVideo(player,titles.get(1),R.string.pb_reader_video_pause,deadline);
+                awaitVideo(player,titles.get(1),R.string.pb_reader_video_replay,deadline);
             }
         } finally {
             if (adopted) instrument.getUiAutomation().dropShellPermissionIdentity();
@@ -160,11 +186,10 @@ public final class SelectionPlaybackDeviceTest {
         }
     }
 
-    private static void awaitVideo(ActivityScenario<VideoActivity> player,String title,int action) {
+    private static void awaitVideo(ActivityScenario<VideoActivity> player,String title,int action,long deadline) {
         String label = AppLanguage.text(action);
         var visible = new java.util.concurrent.atomic.AtomicBoolean();
-        long until = SystemClock.uptimeMillis()+12000;
-        while (SystemClock.uptimeMillis()<until) {
+        while (SystemClock.uptimeMillis()<deadline) {
             player.onActivity(activity -> {
                 View root = activity.getWindow().getDecorView();
                 visible.set(contains(root,view->view instanceof TextView text && title.contentEquals(text.getText()))

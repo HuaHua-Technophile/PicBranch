@@ -32,6 +32,6 @@ public class ScanThreadsDeviceTest {
     }
     private static synchronized void report(String text){
         Bundle bundle=new Bundle();bundle.putString(Instrumentation.REPORT_KEY_STREAMRESULT,"\n"+text+"\n");
-        InstrumentationRegistry.getInstrumentation().sendStatus(0,bundle);
+        InstrumentationRegistry.getInstrumentation().sendStatus(2,bundle);
     }
 }

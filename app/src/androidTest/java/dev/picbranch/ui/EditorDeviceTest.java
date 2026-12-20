@@ -44,7 +44,7 @@ public final class EditorDeviceTest {
         Bitmap sample=Bitmap.createBitmap(132,88,Bitmap.Config.ARGB_8888);
         sample.eraseColor(Color.BLUE);
         for(boolean png:new boolean[]{true,false}){
-            var uri=EditorSource.publish(context,sample,png,90);
+            var uri=EditorExport.publish(context,sample,png,90);
             try {
                 assertEquals(png?"image/png":"image/jpeg",resolver.getType(uri));
                 try(InputStream stream=resolver.openInputStream(uri)){
@@ -107,6 +107,53 @@ public final class EditorDeviceTest {
         }finally{connector.set(pool,previous);}
     }
 
+    @Test public void damagedInputIsRejectedBeforeExport()throws Exception{
+        for(byte[] bytes:new byte[][]{new byte[0],{(byte)0xff,(byte)0xd8,0,0},
+                {(byte)0x89,80,78,71,13,10,26,10}}){
+            assertThrows(IOException.class,()->EditorSource.read(new ByteArrayInputStream(bytes)));
+        }
+        assertThrows(IOException.class,()->EditorSource.read(new InputStream(){
+            @Override public int read()throws IOException{throw new IOException("offline");}
+        }));
+    }
+
+    @Test public void cropCornersSupportKeysAndAccessibility()throws Exception{
+        withEditor(scenario->{
+            long until=SystemClock.uptimeMillis()+5000;
+            boolean[] ready={false};
+            while(!ready[0] && SystemClock.uptimeMillis()<until){
+                scenario.onActivity(a->ready[0]=a.hasWindowFocus() && a.current()!=null
+                        && a.stage.getChildCount()>1 && a.stage.getChildAt(1).getWidth()>0);
+                SystemClock.sleep(40);
+            }
+            assertTrue("Crop controls unavailable",ready[0]);
+            scenario.onActivity(a->{
+                CropTools crop=(CropTools)a.stage.getChildAt(1);
+                assertTrue(crop.isFocusable());
+                assertFalse(a.hasDraft.getAsBoolean());
+                assertTrue(crop.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_DPAD_RIGHT)));
+                assertTrue(a.hasDraft.getAsBoolean());
+                assertTrue(find(a.getWindow().getDecorView(),a.getString(R.string.ed_undo)).performClick());
+                assertFalse(a.hasDraft.getAsBoolean());
+                var node=crop.createAccessibilityNodeInfo();
+                int click=android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK;
+                assertTrue(crop.performAccessibilityAction(click,null));
+                var left=node.getActionList().stream().filter(action->
+                        a.getString(R.string.crop_left).equals(action.getLabel())).findFirst().get();
+                assertTrue(crop.performAccessibilityAction(left.getId(),null));
+                assertTrue(a.hasDraft.getAsBoolean());
+                for(int i=0;i<3;i++)assertTrue(crop.performAccessibilityAction(click,null));
+                assertTrue(androidx.core.view.ViewCompat.getStateDescription(crop).toString()
+                        .contains(a.getResources().getStringArray(R.array.crop_corners)[0]));
+                assertTrue(find(a.getWindow().getDecorView(),a.getString(R.string.ed_warp)).performClick());
+                assertTrue(crop.performAccessibilityAction(click,null));
+                assertTrue(crop.performAccessibilityAction(left.getId(),null));
+            });
+            click(scenario,android.R.string.cancel);
+            scenario.onActivity(a->assertEquals(720,a.current().getWidth()));
+        });
+    }
+
     @Test public void cropPreviewSurvivesShortWindow() throws Exception {
         withEditor(scenario->{
             long until=SystemClock.uptimeMillis()+5000;
@@ -119,7 +166,7 @@ public final class EditorDeviceTest {
             scenario.onActivity(a->{
                 View area=(View)a.stage.getParent();
                 View root=(View)area.getParent();
-                for(int height:new int[]{320,280,640}){
+                for(int height:new int[]{320,280,176,640}){
                     int w=a.dp(640)+root.getPaddingLeft()+root.getPaddingRight();
                     int h=a.dp(height)+root.getPaddingTop()+root.getPaddingBottom();
                     for(int pass=0;pass<2;pass++){
@@ -128,7 +175,7 @@ public final class EditorDeviceTest {
                         root.layout(0,0,w,h);
                     }
                     String msg="window="+height+"dp, preview="+area.getHeight()+"px, stage="+a.stage.getHeight()+"px";
-                    assertTrue(msg,area.getHeight()>=a.dp(80));
+                    assertTrue(msg,area.getHeight()>=a.dp(height<200?24:80));
                     assertTrue(msg,a.stage.getHeight()>0 && a.stage.getHeight()<=area.getHeight());
                     assertTrue(msg,a.panel.getHeight()>0);
                     View tools=(View)a.panel.getParent().getParent();

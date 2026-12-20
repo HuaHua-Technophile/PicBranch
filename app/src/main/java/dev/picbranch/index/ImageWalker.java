@@ -51,6 +51,11 @@ final class ImageWalker {
     }
     static void walk(Source source,Cancel cancel,Sink image,Sink folder,Sink otherFiles,RootListed rootListed,
                      int threads) throws IOException {
+        walk(source,cancel,image,folder,otherFiles,rootListed,threads,CHILD_IDLE_NANOS);
+    }
+
+    static void walk(Source source,Cancel cancel,Sink image,Sink folder,Sink otherFiles,RootListed rootListed,
+                     int threads,long idleNanos) throws IOException {
         if(threads<1||threads>4)throw new IllegalArgumentException("扫描并行度必须为 1–4");
         ImageWalker walker=new ImageWalker(source,cancel,image,folder,otherFiles);
         // A root-only album should stream immediately without starting a worker pool.
@@ -59,7 +64,7 @@ final class ImageWalker {
         catch(IOException|RuntimeException failure){throw new IndexWriteFailed(failure);}
         if(threads==1){
             while(!walker.pending.isEmpty())walker.scanDirect(walker.pending.removeFirst());
-        }else if(!walker.pending.isEmpty())walker.scanParallel(threads);
+        }else if(!walker.pending.isEmpty())walker.scanParallel(threads,idleNanos);
         cancel.check();
         if(walker.incomplete)throw new LocalizedIOException(R.string.pb_source_scan_partial);
     }
@@ -87,18 +92,26 @@ final class ImageWalker {
     }
 
     private static final Object END=new Object();
+    // Bound the head-of-line stall without changing breadth-first commit order.
+    private static final long CHILD_IDLE_NANOS=TimeUnit.SECONDS.toNanos(45);
     private final class Listing implements Runnable {
         final Entry directory;
         final ArrayBlockingQueue<Object> stream=new ArrayBlockingQueue<>(64);
         Future<?> future;
+        volatile boolean expired,started;
         Listing(Entry directory){this.directory=directory;}
         void send(Object value) throws InterruptedIOException {
+            if(expired)throw new InterruptedIOException();
             try {stream.put(value);}
             catch(InterruptedException stop){Thread.currentThread().interrupt();throw new InterruptedIOException("扫描已取消");}
         }
         @Override public void run(){
             try{
-                source.list(directory.id,this::send,cancel);
+                started=true;
+                source.list(directory.id,this::send,()->{
+                    if(expired || Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+                    cancel.check();
+                });
                 send(END);
             }catch(IOException|RuntimeException failure){
                 if(!Thread.currentThread().isInterrupted()){
@@ -106,7 +119,8 @@ final class ImageWalker {
                 }
             }
         }
-        void drain() throws IOException {
+        void drain(long idleNanos) throws IOException {
+            long waiting=System.nanoTime();
             while(true){
                 cancel.check();
                 Object result;
@@ -116,6 +130,14 @@ final class ImageWalker {
                         if(future.isDone()&&stream.isEmpty()){
                             future.get();
                             throw new InterruptedIOException("目录读取已停止");
+                        }
+                        if(System.nanoTime()-waiting>=idleNanos){
+                            // A partial scan may publish accessible siblings, but never runs stale-row cleanup.
+                            expired=true;
+                            future.cancel(true);
+                            if(!started)throw new LocalizedIOException(R.string.pb_source_scan_partial);
+                            incomplete=true;
+                            return;
                         }
                         continue;
                     }
@@ -129,10 +151,11 @@ final class ImageWalker {
                 if(result instanceof IOException){failed((IOException)result);return;}
                 if(result instanceof RuntimeException)throw (RuntimeException)result;
                 accept(directory,(Entry)result);
+                waiting=System.nanoTime();
             }
         }
     }
-    private void scanParallel(int threads) throws IOException {
+    private void scanParallel(int threads,long idleNanos) throws IOException {
         ExecutorService readers=Executors.newFixedThreadPool(threads,r->{
             Thread t=new Thread(r,"PicBranch-directory-reader");t.setDaemon(true);return t;
         });
@@ -140,12 +163,14 @@ final class ImageWalker {
         try{
             while(!pending.isEmpty()||!active.isEmpty()){
                 cancel.check();
-                while(active.size()<threads && !pending.isEmpty()){
+                // A worker that finishes a small sibling can fetch the next one while
+                // an earlier directory is still listing. Buffer at most two waves.
+                while(active.size()<2*threads && !pending.isEmpty()){
                     Listing listing=new Listing(pending.removeFirst());
                     listing.future=readers.submit(listing);
                     active.addLast(listing);
                 }
-                active.removeFirst().drain();
+                active.removeFirst().drain(idleNanos);
             }
         }finally{readers.shutdownNow();}
     }

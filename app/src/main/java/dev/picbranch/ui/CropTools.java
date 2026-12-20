@@ -1,7 +1,10 @@
 package dev.picbranch.ui;
 
 import android.graphics.*;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
 import android.view.View;
 import android.widget.*;
 import dev.picbranch.R;
@@ -26,7 +29,67 @@ final class CropTools extends View {
     private final int[] values=new int[3];
     private boolean touching;
     private final int[] labels={R.string.crop_ratio,R.string.ed_rotate,R.string.ed_horizontal,R.string.ed_vertical,R.string.ed_warp};
-    private CropTools(EditorActivity host){super(host);this.host=host;setContentDescription(host.getString(R.string.ed_crop));}
+    private int corner;
+    private final String[] corners;
+
+    private CropTools(EditorActivity host){
+        super(host);
+        this.host=host;
+        corners=getResources().getStringArray(R.array.crop_corners);
+        setFocusable(true);
+        setClickable(true);
+        setContentDescription(host.getString(R.string.ed_crop));
+        ViewCompat.replaceAccessibilityAction(this,AccessibilityActionCompat.ACTION_CLICK,
+                host.getString(R.string.crop_next_corner),(view,args)->performClick());
+        moveAction(R.string.crop_left,-1,0);
+        moveAction(R.string.crop_right,1,0);
+        moveAction(R.string.pb_settings_move_up,0,-1);
+        moveAction(R.string.pb_settings_move_down,0,1);
+    }
+
+    private void moveAction(int label,int dx,int dy){
+        ViewCompat.addAccessibilityAction(this,host.getString(label),(view,args)->nudge(dx,dy));
+    }
+
+    private float cornerX(){return free?points[corner]:box.left+UNIT[corner]*box.width();}
+    private float cornerY(){return free?points[corner+1]:box.top+UNIT[corner+1]*box.height();}
+
+    private void describeCorner(){
+        ViewCompat.setStateDescription(this,host.getString(R.string.crop_position,
+                corners[corner/2],Math.round(100*cornerX()),Math.round(100*cornerY())));
+    }
+
+    @Override public boolean performClick(){
+        if(touching)return false;
+        corner=(corner+2)%8;
+        describeCorner();
+        invalidate();
+        super.performClick();
+        return true;
+    }
+
+    @Override public boolean onKeyDown(int key,KeyEvent event){
+        // At a hard edge hand the key back to focus navigation.
+        return switch(key){
+            case KeyEvent.KEYCODE_DPAD_LEFT -> nudge(-1,0);
+            case KeyEvent.KEYCODE_DPAD_RIGHT -> nudge(1,0);
+            case KeyEvent.KEYCODE_DPAD_UP -> nudge(0,-1);
+            case KeyEvent.KEYCODE_DPAD_DOWN -> nudge(0,1);
+            default -> super.onKeyDown(key,event);
+        };
+    }
+
+    private boolean nudge(int dx,int dy){
+        if(touching || getWidth()==0 || getHeight()==0)return false;
+        before.set(box);
+        System.arraycopy(points,0,old,0,8);
+        float step=.01f;
+        adjustCorner(corner,cornerX()+dx*step,cornerY()+dy*step,true,dy!=0);
+        if(before.equals(box) && java.util.Arrays.equals(points,old))return false;
+        refresh();
+        remember();
+        return true;
+    }
     static void open(EditorActivity host){new CropTools(host).build();}
     private void build(){
         host.stage.addView(this,-1,-1);
@@ -200,6 +263,7 @@ final class CropTools extends View {
         refresh();
     }
     private void refresh(){
+        describeCorner();
         slider.setProgress(values[mode]+100);
         value.setVisibility(slider.getVisibility()==VISIBLE && values[mode]!=0 ? VISIBLE:INVISIBLE);
         value.setText(mode==0?String.format(java.util.Locale.getDefault(),"%.2f°",values[0]*.45f):String.valueOf(values[mode]));
@@ -362,6 +426,11 @@ final class CropTools extends View {
     }
     @Override protected void onDraw(Canvas canvas){
         int w=getWidth(),h=getHeight();
+        if(isFocused() || isAccessibilityFocused()){
+            ink.setColor(AMBER);
+            ink.setStyle(Paint.Style.FILL);
+            canvas.drawCircle(cornerX()*w,cornerY()*h,host.dp(14),ink);
+        }
         ink.setStyle(Paint.Style.STROKE);ink.setStrokeWidth(host.dp(1));ink.setColor(Color.WHITE);
         if(free){
             for(int i=0;i<8;i+=2){
@@ -395,6 +464,27 @@ final class CropTools extends View {
         return true;
     }
     private static float clamp(float n,float low,float high){return Math.max(low,Math.min(high,n));}
+    // The touch handle and the accessible cursor share the same crop constraints.
+    private void adjustCorner(int index,float a,float b,boolean discrete,boolean vertical){
+        if(free){
+            float u=points[index],v=points[index+1];
+            points[index]=clamp(a,UNIT[index]*.51f,UNIT[index]*.51f+.49f);
+            points[index+1]=clamp(b,UNIT[index+1]*.51f,UNIT[index+1]*.51f+.49f);
+            if(!convex(points)){points[index]=u;points[index+1]=v;}
+            return;
+        }
+        boolean left=UNIT[index]==0,top=UNIT[index+1]==0;
+        float u=left?before.right:before.left,v=top?before.bottom:before.top;
+        float maxW=left?u:1-u,maxH=top?v:1-v;
+        float w=clamp(left?u-a:a-u,.04f,maxW),h=clamp(top?v-b:b-v,.04f,maxH);
+        if(ratio>0){
+            float r=ratio*getHeight()/getWidth();
+            float desired=discrete?(vertical?h*r:w):Math.max(w,h*r);
+            w=Math.min(Math.min(maxW,maxH*r),Math.max(desired,Math.max(.04f,.04f*r)));
+            h=w/r;
+        }
+        box.set(left?u-w:u,top?v-h:v,left?u:u+w,top?v:v+h);
+    }
     @Override public boolean onTouchEvent(MotionEvent e){
         float a=e.getX()/getWidth(),b=e.getY()/getHeight();
         switch(e.getActionMasked()){
@@ -409,30 +499,17 @@ final class CropTools extends View {
                 }
             }
             case MotionEvent.ACTION_MOVE -> {
-                if(free){
-                    if(handle<0)return true;
-                    float u=points[handle],v=points[handle+1];points[handle]=clamp(a,UNIT[handle]*.51f,UNIT[handle]*.51f+.49f);
-                    points[handle+1]=clamp(b,UNIT[handle+1]*.51f,UNIT[handle+1]*.51f+.49f);
-                    if(!convex(points)){points[handle]=u;points[handle+1]=v;}
-                }else if(handle<0){
+                if(handle>=0){
+                    corner=handle;
+                    adjustCorner(handle,a,b,false,false);
+                }else if(!free){
                     box.offsetTo(clamp(before.left+a-x,0,1-before.width()),clamp(before.top+b-y,0,1-before.height()));
-                }else{
-                    boolean left=UNIT[handle]==0,top=UNIT[handle+1]==0;
-                    float u=left?before.right:before.left,v=top?before.bottom:before.top;
-                    float maxW=left?u:1-u,maxH=top?v:1-v;
-                    float w=clamp(left?u-a:a-u,.04f,maxW),h=clamp(top?v-b:b-v,.04f,maxH);
-                    if(ratio>0){
-                        float r=ratio*getHeight()/getWidth();
-                        w=Math.min(Math.min(maxW,maxH*r),Math.max(w,h*r));h=w/r;
-                    }
-                    box.set(left?u-w:u,top?v-h:v,left?u:u+w,top?v:v+h);
                 }
                 invalidate();
             }
-            case MotionEvent.ACTION_UP -> {touching=false;performClick();refresh();remember();}
-            case MotionEvent.ACTION_CANCEL -> {touching=false;box.set(before);System.arraycopy(old,0,points,0,8);invalidate();}
+            case MotionEvent.ACTION_UP -> {touching=false;super.performClick();refresh();remember();}
+            case MotionEvent.ACTION_CANCEL -> {touching=false;box.set(before);System.arraycopy(old,0,points,0,8);describeCorner();invalidate();}
         }
         return true;
     }
-    @Override public boolean performClick(){super.performClick();return true;}
 }

@@ -297,7 +297,14 @@ final class LocalSource implements Source {
                 identity.attributes=attributes;
                 byte[] buffer=new byte[64*1024];
                 int read;
-                while((read=input.read(buffer))!=-1)output.write(buffer,0,read);
+                long total=0;
+                while((read=input.read(buffer))!=-1){
+                    if(read==0 || Thread.currentThread().isInterrupted() || file.size>=0 && total+read>file.size)
+                        throw new LocalizedIOException(R.string.pb_source_copy_failed);
+                    output.write(buffer,0,read);
+                    total+=read;
+                }
+                if(file.size>=0 && total!=file.size)throw new LocalizedIOException(R.string.pb_source_copy_failed);
             }
         }
     }
@@ -321,9 +328,9 @@ final class LocalSource implements Source {
 
     private DocumentSnapshot checkSelectedDocument(Uri item,Entry file,int flag) throws IOException {
         String[] columns={Document.COLUMN_MIME_TYPE,Document.COLUMN_FLAGS,Document.COLUMN_DISPLAY_NAME,
-                Document.COLUMN_SIZE,Document.COLUMN_LAST_MODIFIED};
+                Document.COLUMN_SIZE,Document.COLUMN_LAST_MODIFIED,Document.COLUMN_DOCUMENT_ID};
         try(Cursor row=resolver.query(item,columns,null,null,null)){
-            if(row==null || !row.moveToFirst() || row.isNull(0) || Document.MIME_TYPE_DIR.equals(row.getString(0))!=file.directory
+            if(row==null || row.getCount()!=1 || !row.moveToFirst() || !file.id.equals(row.getString(5)) || row.isNull(0) || Document.MIME_TYPE_DIR.equals(row.getString(0))!=file.directory
                     || flag!=0 && (row.getInt(1)&flag)==0)
                 throw new LocalizedIOException(R.string.pb_source_provider_denied);
             if(!file.name.equals(row.getString(2)) || !file.directory && (

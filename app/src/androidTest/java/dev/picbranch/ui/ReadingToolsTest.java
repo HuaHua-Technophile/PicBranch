@@ -43,6 +43,37 @@ import static org.junit.Assert.*;
 @RunWith(AndroidJUnit4.class)
 public final class ReadingToolsTest {
     @org.junit.Rule public final dev.picbranch.DisplayPrefsRule displayPrefs = new dev.picbranch.DisplayPrefsRule();
+    @Test public void legacyReaderOptionsOverrideAndResetStayScoped(){
+        Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Prefs old=new Prefs(app);
+        old.setViewer("seek");
+        old.setTapTurn(false);
+        ReaderOptions options=new ReaderOptions(app);
+        assertTrue(options.seek());
+        assertFalse(options.film());
+        assertEquals("tools",options.single());
+        options.put("film",true);
+        options.put("seek",false);
+        options.put("single","sides");
+        options.put("seconds",21);
+        options.setKeepScreenOn(false);
+        options=new ReaderOptions(app);
+        assertTrue(options.film());
+        assertFalse(options.seek());
+        assertEquals("sides",options.single());
+        assertFalse(options.keepScreenOn());
+        options.resetNavigation();
+        assertTrue(new Prefs(app).tapTurn());
+        assertFalse(options.keepScreenOn());
+        assertTrue(options.film());
+        assertEquals(21,options.seconds());
+        options.resetScreen();
+        assertTrue(new ReaderOptions(app).keepScreenOn());
+        assertEquals(21,options.seconds());
+        options.resetSlideshow();
+        assertEquals(5,new ReaderOptions(app).seconds());
+    }
+
     @Test public void fourTransformsAndSourceDimensions() throws Exception {
         Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
         byte[] file=UiImageFixture.png(0xff559977,480,240);

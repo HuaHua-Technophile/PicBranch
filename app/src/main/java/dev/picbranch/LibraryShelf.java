@@ -26,6 +26,7 @@ import dev.picbranch.core.Entry;
 import dev.picbranch.core.HomePhotoId;
 import dev.picbranch.source.Sources;
 import dev.picbranch.source.SystemAlbum;
+import dev.picbranch.ui.PhotoExifRecovery;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -121,7 +122,8 @@ final class LibraryShelf extends LinearLayout {
     private final TextView partialMediaStatus,noMediaStatus;
     private final FrameLayout permissionArea;
     private final HomePhotoFeed photos;
-    private AlertDialog sortDialog;
+    private AlertDialog sortDialog,recoveryDialog;
+    private boolean recoveryCheck;
     private final Runnable mediaChanges=this::mediaChanged;
     private final Runnable scanChanges=this::queueScanUpdate;
     private final Runnable updateCounts=this::readScanChanges;
@@ -482,6 +484,7 @@ final class LibraryShelf extends LinearLayout {
         Set<String> keys=Set.copyOf(albumKeys(albums));
         String description=single?text(R.string.pb_home_remove_album_description,albums.get(0).title()):
                 text(R.string.pb_selection_remove_imports_confirmation,albums.size());
+        description+="\n\n"+text(R.string.pb_remove_retention);
         String title=text(single?R.string.pb_home_remove_album_title:R.string.pb_selection_remove_imports);
         String confirm=text(single?R.string.pb_home_remove_album:R.string.pb_selection_remove_imports);
         View explanation=new BrowseVisual.Diagram(host).row(R.drawable.ic_visual_unlink,0,description).scroll();
@@ -490,12 +493,16 @@ final class LibraryShelf extends LinearLayout {
                 .setPositiveButton(confirm,(d,w)->{
                     host.endSelection();
                     io.execute(()->{
-                        for(String key:keys)sources.forget(key);
+                        Set<String> removed=new java.util.HashSet<>();
+                        for(String key:keys)if(sources.forget(key))removed.add(key);
                         host.runOnUiThread(()->{
+                            if(removed.size()!=keys.size())
+                                Toast.makeText(host.getApplicationContext(),text(R.string.pb_remove_partial,
+                                        removed.size(),keys.size()),Toast.LENGTH_LONG).show();
                             if(!active)return;
                             photos.customSourcesChanged();
                             List<Album> shown=adapter.importedAlbums(),remaining=new ArrayList<>(shown);
-                            if(remaining.removeIf(item->keys.contains(item.key)))adapter.updateImported(shown,remaining);
+                            if(remaining.removeIf(item->removed.contains(item.key)))adapter.updateImported(shown,remaining);
                             loadForAccess(false);
                         });
                     });
@@ -584,9 +591,42 @@ final class LibraryShelf extends LinearLayout {
             });
         });
     }
+    private void checkInterruptedEdit(){
+        if(recoveryCheck || recoveryDialog!=null)return;
+        recoveryCheck=true;
+        io.execute(()->{
+            PhotoExifRecovery pending=PhotoExifRecovery.pending(host);
+            host.runOnUiThread(()->{
+                recoveryCheck=false;
+                if(pending==null || !active || host.isFinishing() || host.isDestroyed())return;
+                String date=java.text.DateFormat.getDateTimeInstance().format(new java.util.Date(pending.timestamp()));
+                recoveryDialog=Appearance.dialog(host).setTitle(text(R.string.pb_recovery_title))
+                        .setMessage(text(R.string.pb_recovery_explain,date))
+                        .setNegativeButton(text(R.string.pb_action_cancel),null)
+                        .setPositiveButton(text(R.string.pb_recovery_export),(dialog,which)->{
+                            recoveryCheck=true;
+                            io.execute(()->{
+                                int result;
+                                try{pending.export(host);result=R.string.pb_recovery_done;}
+                                catch(java.io.IOException | RuntimeException failure){result=R.string.pb_recovery_failed;}
+                                int message=result;
+                                host.runOnUiThread(()->{
+                                    recoveryCheck=false;
+                                    Toast.makeText(host.getApplicationContext(),text(message),Toast.LENGTH_LONG).show();
+                                });
+                            });
+                        }).create();
+                recoveryDialog.setOnDismissListener(d->recoveryDialog=null);
+                recoveryDialog.show();
+                Appearance.styleDialog(host,recoveryDialog);
+            });
+        });
+    }
+
     void resume() {
         active=true;
         catalog.listenLibrary(mediaChanges);
+        checkInterruptedEdit();
         catalog.listen(scanChanges);
         photos.permissionsChanged();
         presentationChanged();
@@ -609,7 +649,10 @@ final class LibraryShelf extends LinearLayout {
         photos.systemPhotosChanged();
         loadForAccess(false);
     }
-    void close(){photos.close();}
+    void close(){
+        if(recoveryDialog!=null)recoveryDialog.dismiss();
+        photos.close();
+    }
 
     private void mediaChanged(){
         photos.systemPhotosChanged();

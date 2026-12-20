@@ -96,6 +96,49 @@ public class FolderNavigationTest {
         }finally{photo.delete();context.deleteDatabase(db);}
     }
 
+    @Test public void manualRefreshRechecksOnlyOneAlbumAndPreservesUnreadableDates()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="manual-capture-"+UUID.randomUUID()+".db";
+        File photo=File.createTempFile("manual-capture-",".jpg",context.getCacheDir());
+        AtomicInteger opens=new AtomicInteger();
+        boolean[] truncated={false};
+        try(Index index=new Index(context,db)){
+            long taken=writeCapturePhoto(photo);
+            Source folder=new Source(){
+                public String root(){return "root";}
+                public boolean supportsPhotoMetadata(){return true;}
+                public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                    sink.accept(new Entry("stable","sample.jpg","image/jpeg",false,photo.length(),500));
+                }
+                public InputStream open(String id)throws IOException{
+                    opens.incrementAndGet();
+                    return truncated[0]?new java.io.ByteArrayInputStream(new byte[0]):new FileInputStream(photo);
+                }
+                public void close(){}
+            };
+            for(String source:List.of("one","two"))index.scan(source,folder,()->{},()->{});
+            assertEquals(2,opens.get());
+            var charset=java.nio.charset.StandardCharsets.ISO_8859_1;
+            String original=new String(java.nio.file.Files.readAllBytes(photo.toPath()),charset);
+            String edited=original.replace("2024:03:01 12:30:30","2024:03:01 12:30:31");
+            java.nio.file.Files.write(photo.toPath(),edited.getBytes(charset));
+            index.scan("one",folder,()->{},()->{});
+            assertEquals(2,opens.get());
+            String token=index.scanEntries("one",folder,()->{},()->{},1);
+            truncated[0]=true;
+            index.enrichCaptureTimes("one",token,folder,()->{},()->{},1,true);
+            assertEquals(3,opens.get());
+            assertEquals(taken,index.albumStats("one").taken());
+            truncated[0]=false;
+            index.enrichCaptureTimes("one",token,folder,()->{},()->{},2,true);
+            assertEquals(4,opens.get());
+            assertEquals(taken+1000,index.albumStats("one").taken());
+            assertEquals(taken,index.albumStats("two").taken());
+            index.scan("one",folder,()->{},()->{});
+            assertEquals(4,opens.get());
+        }finally{photo.delete();context.deleteDatabase(db);}
+    }
+
     @Test public void interruptedExifStreamRetriesAfterTheSourceRecovers() throws Exception {
         Context context=ApplicationProvider.getApplicationContext();
         String name="capture-read-retry-"+UUID.randomUUID()+".db";
