@@ -1,0 +1,26 @@
+<resources>
+    <string name="pb_reader_exif_info">Photo information</string>
+    <string name="pb_reader_more">More</string>
+    <string name="pb_exif_edit">Edit EXIF</string>
+    <string name="pb_exif_empty">No EXIF data found</string>
+    <string name="pb_exif_read">Unable to read this image</string>
+    <string name="pb_exif_failed">Could not save the copy. Reopen the photo and try again.</string>
+    <string name="pb_exif_readonly">Read only. Saving requires a supported JPEG, PNG or WebP file and write access.</string>
+    <string name="pb_exif_note">The original stays unchanged. Clear a field to remove it from the copy. Use printable ASCII text only.</string>
+    <string name="pb_exif_invalid">Use up to 1024 printable ASCII characters</string>
+    <string name="pb_exif_date">Date taken</string>
+    <string name="pb_exif_make">Camera maker</string>
+    <string name="pb_exif_model">Camera model</string>
+    <string name="pb_exif_lens">Lens model</string>
+    <string name="pb_exif_artist">Author</string>
+    <string name="pb_exif_copyright">Copyright</string>
+    <string name="pb_exif_description">Description</string>
+    <string name="pb_exif_exposure">Exposure time</string>
+    <string name="pb_exif_aperture">Aperture</string>
+    <string name="pb_exif_focal">Focal length</string>
+    <string name="pb_exif_lat">Latitude</string>
+    <string name="pb_exif_lon">Longitude</string>
+    <string name="pb_exif_alt">Altitude</string>
+    <string name="pb_reader_short_favorite">@string/pb_reader_mark</string>
+    <string name="pb_reader_short_rename">@string/pb_reader_rename</string>
+</resources>

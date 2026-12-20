@@ -1,0 +1,26 @@
+<resources>
+    <string name="pb_reader_exif_info">Informações da foto</string>
+    <string name="pb_reader_more">Mais</string>
+    <string name="pb_exif_edit">Editar EXIF</string>
+    <string name="pb_exif_empty">Sem dados EXIF</string>
+    <string name="pb_exif_read">Não foi possível ler a imagem</string>
+    <string name="pb_exif_failed">Falha ao salvar a cópia. Reabra a foto.</string>
+    <string name="pb_exif_readonly">Somente leitura. Requer JPEG, PNG ou WebP compatível e permissão de escrita.</string>
+    <string name="pb_exif_note">O original não muda. Limpe um campo para removê-lo da cópia. Apenas ASCII imprimível.</string>
+    <string name="pb_exif_invalid">Até 1024 caracteres ASCII imprimíveis</string>
+    <string name="pb_exif_date">Data da captura</string>
+    <string name="pb_exif_make">Fabricante</string>
+    <string name="pb_exif_model">Modelo da câmera</string>
+    <string name="pb_exif_lens">Lente</string>
+    <string name="pb_exif_artist">Autor</string>
+    <string name="pb_exif_copyright">Direitos autorais</string>
+    <string name="pb_exif_description">Descrição</string>
+    <string name="pb_exif_exposure">Exposição</string>
+    <string name="pb_exif_aperture">Abertura</string>
+    <string name="pb_exif_focal">Distância focal</string>
+    <string name="pb_exif_lat">Latitude</string>
+    <string name="pb_exif_lon">Longitude</string>
+    <string name="pb_exif_alt">Altitude</string>
+    <string name="pb_reader_short_favorite">@string/pb_reader_mark</string>
+    <string name="pb_reader_short_rename">@string/pb_reader_rename</string>
+</resources>

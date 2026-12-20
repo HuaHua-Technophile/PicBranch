@@ -198,7 +198,7 @@ public final class ViewerOverlayTest {
             Rect[] bands=new Rect[2];
             Rect[] distantBand={null};
             screen.onActivity(activity->{
-                bars[0]=containingGlass(visible(activity,AppLanguage.text(R.string.pb_reader_send)));
+                bars[0]=containingGlass(visible(activity,AppLanguage.text(R.string.pb_reader_exif_info)));
                 bars[1]=containingGlass(visible(activity,AppLanguage.text(R.string.pb_reader_photo_progress)));
                 shadow[0]=activity.findViewById(R.id.pb_reader_bottom_shadow);
                 assertNotNull(shadow[0]);
@@ -373,7 +373,11 @@ public final class ViewerOverlayTest {
                 assertTrue(send.getGlobalVisibleRect(visibleBounds));
                 assertTrue(visibleBounds.width()>=target && visibleBounds.height()>=target);
                 assertSame(containingGlass(send),containingGlass(visible(a,AppLanguage.text(R.string.pb_reader_tools_title))));
-                assertNotSame(containingGlass(send),containingGlass(visible(a,AppLanguage.text(R.string.pb_reader_delete))));
+                assertSame(containingGlass(send),containingGlass(visible(a,AppLanguage.text(R.string.pb_reader_delete))));
+                View info=visible(a,AppLanguage.text(R.string.pb_reader_exif_info));
+                assertNotNull(info);
+                assertTrue(info.getParent() instanceof ReaderHeader);
+                assertNotSame(containingGlass(send),containingGlass(info));
                 assertTrue(actualPhoto(a,false).performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK,null));
             });
             assertHidden(screen);stable(screen,before,false);
@@ -517,7 +521,7 @@ public final class ViewerOverlayTest {
     private static void assertHidden(ActivityScenario<GalleryActivity> screen){
         screen.onActivity(a->{
             assertNull("收起胶片带时应释放缩略图列表",filmstrip(a).getAdapter());
-            for(String control:new String[]{AppLanguage.text(R.string.pb_reader_filmstrip_a11y),AppLanguage.text(R.string.pb_reader_photo_progress),AppLanguage.text(R.string.pb_reader_send),AppLanguage.text(R.string.pb_reader_effects),AppLanguage.text(R.string.pb_reader_tools_title)})
+            for(String control:new String[]{AppLanguage.text(R.string.pb_reader_filmstrip_a11y),AppLanguage.text(R.string.pb_reader_photo_progress),AppLanguage.text(R.string.pb_reader_exif_info),AppLanguage.text(R.string.pb_reader_send),AppLanguage.text(R.string.pb_reader_effects),AppLanguage.text(R.string.pb_reader_tools_title)})
                 assertNull("首次打开应收起 "+control,visible(a,control));
         });
     }

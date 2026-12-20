@@ -1,0 +1,26 @@
+<resources>
+    <string name="pb_reader_exif_info">Информация о фото</string>
+    <string name="pb_reader_more">Ещё</string>
+    <string name="pb_exif_edit">Изменить EXIF</string>
+    <string name="pb_exif_empty">Нет данных EXIF</string>
+    <string name="pb_exif_read">Не удалось прочитать изображение</string>
+    <string name="pb_exif_failed">Не удалось сохранить копию. Откройте фото заново.</string>
+    <string name="pb_exif_readonly">Только чтение. Нужен совместимый JPEG, PNG или WebP и право записи.</string>
+    <string name="pb_exif_note">Оригинал не изменится. Очистите поле, чтобы убрать его из копии. Только печатные символы ASCII.</string>
+    <string name="pb_exif_invalid">До 1024 печатных символов ASCII</string>
+    <string name="pb_exif_date">Дата съёмки</string>
+    <string name="pb_exif_make">Производитель</string>
+    <string name="pb_exif_model">Модель камеры</string>
+    <string name="pb_exif_lens">Объектив</string>
+    <string name="pb_exif_artist">Автор</string>
+    <string name="pb_exif_copyright">Авторские права</string>
+    <string name="pb_exif_description">Описание</string>
+    <string name="pb_exif_exposure">Выдержка</string>
+    <string name="pb_exif_aperture">Диафрагма</string>
+    <string name="pb_exif_focal">Фокусное расстояние</string>
+    <string name="pb_exif_lat">Широта</string>
+    <string name="pb_exif_lon">Долгота</string>
+    <string name="pb_exif_alt">Высота</string>
+    <string name="pb_reader_short_favorite">Избранное</string>
+    <string name="pb_reader_short_rename">Имя</string>
+</resources>

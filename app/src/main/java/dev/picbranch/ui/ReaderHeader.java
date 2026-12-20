@@ -19,12 +19,13 @@ import java.util.function.Supplier;
 /** The reader's part of the top bar, after Back. Keep actions fixed even for a very deep path. */
 final class ReaderHeader extends LinearLayout {
     private final ScrollView details;
+    private final ChromeIconButton info;
     private final EffectText name,folder;
     private final Supplier<String> selected;
     private String photoId,pressedId;
     private boolean touching;
 
-    ReaderHeader(Context context,Supplier<String> selected,Runnable send,Runnable tools){
+    ReaderHeader(Context context,Supplier<String> selected,Runnable showInfo){
         super(context);
         this.selected=selected;
         setGravity(Gravity.CENTER_VERTICAL);
@@ -47,14 +48,13 @@ final class ReaderHeader extends LinearLayout {
         labels.addView(folder,-1,-2);
         details.addView(labels,-1,-2);
         addView(details,new LayoutParams(0,LayoutParams.WRAP_CONTENT,1));
-        addView(new ChromeIconButton(context,R.drawable.ic_reader_send,text(R.string.pb_reader_send),()->{
-            if(!touching || pressedId!=null && pressedId.equals(selected.get()))send.run();
-        }),dp(48),dp(48));
-        addView(new ChromeIconButton(context,R.drawable.ic_explorer_more,text(R.string.pb_reader_tools_title),tools),
-                dp(48),dp(48));
+        info=new ChromeIconButton(context,R.drawable.ic_selection_info,text(R.string.pb_reader_exif_info),()->{
+            if(!touching || pressedId!=null && pressedId.equals(selected.get()))showInfo.run();
+        });
+        addView(info,dp(48),dp(48));
     }
 
-    // An automatic page turn between down and click must never send the next picture.
+    // An automatic page turn between down and click must never open details for the next picture.
     @Override public boolean dispatchTouchEvent(MotionEvent event){
         int action=event.getActionMasked();
         if(action==MotionEvent.ACTION_DOWN){
@@ -67,7 +67,8 @@ final class ReaderHeader extends LinearLayout {
         return handled;
     }
 
-    void show(String id,String filename,String path){
+    void show(String id,String filename,String path,boolean image){
+        info.setVisibility(image?VISIBLE:GONE);
         if(!Objects.equals(photoId,id)){
             photoId=id;
             details.scrollTo(0,0);

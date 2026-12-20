@@ -408,6 +408,10 @@ public final class GalleryActivity extends BranchActivity {
         }
         applyPreferences();
     }
+    @Override protected void onStop(){
+        if(exifDialog!=null)exifDialog.dismiss();
+        super.onStop();
+    }
     @Override protected void onPause() {
         foreground=false;
         clearShuffleWarm();
@@ -626,7 +630,7 @@ public final class GalleryActivity extends BranchActivity {
         });
         layoutChoice=button(text(R.string.pb_settings_list),this::changeLayout);
         header.addView(layoutChoice);
-        readerHeader=new ReaderHeader(this,this::stableId,()->fileAction(true),this::changeLayout);
+        readerHeader=new ReaderHeader(this,this::stableId,this::showPhotoExif);
         header.addView(readerHeader,new LinearLayout.LayoutParams(0,-2,1));
         header.addView(action);
         topChrome.addView(header, -1, -2);
@@ -760,8 +764,8 @@ public final class GalleryActivity extends BranchActivity {
         timeline.addView(pageCount);
         navigation.addView(timeline,-1,-2);
         controls=new ReaderPageControls(this);
-        controls.bind(this::stableId,()->confirmDelete(stableId()),
-                this::toggleMark,()->fileAction(false),this::adjustments);
+        controls.bind(this::stableId,()->fileAction(true),()->confirmDelete(stableId()),
+                this::toggleMark,()->fileAction(false),this::adjustments,this::changeLayout);
         navigation.addView(controls, -1, -2);
         root.addView(topChrome,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
         root.addView(navigation,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
@@ -1165,7 +1169,7 @@ public final class GalleryActivity extends BranchActivity {
 
     private void updateHeader(Entry selected,int index){
         if(selected==null){
-            readerHeader.show(null,sourceName,"");
+            readerHeader.show(null,sourceName,"",false);
             return;
         }
         String fallback=Catalog.homeFeed(key) && selected.parentName!=null?selected.parentName:sourceName;
@@ -1173,7 +1177,7 @@ public final class GalleryActivity extends BranchActivity {
         String folder=path==null || path.folder()==null?fallback:path.folder();
         if(!readerOptions.seek())folder=text(R.string.pb_reader_status_summary,
                 text(R.string.pb_reader_page_counter,index+1,rows.count),folder);
-        readerHeader.show(selected.id,selected.name,folder);
+        readerHeader.show(selected.id,selected.name,folder,selected.isImage());
     }
 
     private void updateCaption() {
@@ -1200,6 +1204,19 @@ public final class GalleryActivity extends BranchActivity {
         Entry entry=rows.peek(readerIndex());
         FullHolder holder=currentHolder();
         return entry!=null && holder!=null && entry.id.equals(holder.id)?entry:null;
+    }
+
+    private PhotoExifDialog exifDialog;
+
+    private void showPhotoExif(){
+        Entry photo=stableSelection();
+        if(photo==null || !photo.isImage() || fileBusy())return;
+        HomePhotoId item=queuedPhotos==null?identity(photo.id):HomePhotoId.unpack(photo.id);
+        if(item==null)return;
+        playback.stop();
+        if(exifDialog!=null)return;
+        exifDialog=new PhotoExifDialog(this,item,photo.name,lookups,
+                ()->!fileBusy() && photo.id.equals(stableId()),()->exifDialog=null);
     }
 
     private void editPhoto(String expectedId){

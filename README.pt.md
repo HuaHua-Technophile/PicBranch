@@ -58,9 +58,11 @@ Os álbuns personalizados abrem com as subpastas incluídas. Toque na estrela pa
 
 <p align="center">Álbuns personalizados · Visualizador · Configurações</p>
 
-Capturas de um Redmi K80 Pro com tema claro. Toque em uma captura para abrir o original (1440 × 3200). [Pastas e créditos do álbum de exemplo](docs/demo-album.md) · [Captura das pastas em Detalhes](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/explorer-details.webp?v=2.24.0) · [Captura de um caminho aninhado](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/deep-path.webp?v=2.24.0) · [Modos do histórico](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/history-groups.webp?v=2.22.1) · [Opções de contraste do texto](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/text-effects.webp?v=2.34.0) · [Demonstração do progresso da exclusão (app de teste isolado)](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/delete-progress.webp?v=2.22.1) · [Visualizador com as ferramentas abertas](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader-tools.webp?v=2.33.0) · [Efeitos de imagem](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader-effects.webp?v=2.31.0) · [Menu de ferramentas do visualizador](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader-settings.webp?v=2.32.0) · [Editor e recorte de fotos](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/editor.webp?v=2.32.0) · [Captura de uma pasta vazia](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/empty-album.webp?v=2.22.1) · [Captura da reprodução de vídeo](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/video-shadow.webp?v=2.23.0) · [Transição aleatória (álbum de teste)](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader-shuffle.webp?v=2.22.3) · [Prévia do item de vídeo](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/video-example.webp?v=2.27.1) · [Histórico da ordem aleatória](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/shuffle-history.webp?v=2.23.1)
+Capturas de um Redmi K80 Pro com tema claro. Toque em uma captura para abrir o original (1440 × 3200). [Pastas e créditos do álbum de exemplo](docs/demo-album.md) · [Captura das pastas em Detalhes](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/explorer-details.webp?v=2.24.0) · [Captura de um caminho aninhado](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/deep-path.webp?v=2.24.0) · [Modos do histórico](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/history-groups.webp?v=2.22.1) · [Opções de contraste do texto](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/text-effects.webp?v=2.34.0) · [Demonstração do progresso da exclusão (app de teste isolado)](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/delete-progress.webp?v=2.22.1) · [Visualizador com as ferramentas abertas](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader-tools.webp?v=2.35.0) · [Informações da foto (demonstração EXIF)](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader-exif.webp?v=2.35.0) · [Efeitos de imagem](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader-effects.webp?v=2.35.0) · [Menu de ferramentas do visualizador](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader-settings.webp?v=2.35.0) · [Editor e recorte de fotos](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/editor.webp?v=2.32.0) · [Captura de uma pasta vazia](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/empty-album.webp?v=2.22.1) · [Captura da reprodução de vídeo](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/video-shadow.webp?v=2.23.0) · [Transição aleatória (álbum de teste)](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader-shuffle.webp?v=2.22.3) · [Prévia do item de vídeo](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/video-example.webp?v=2.27.1) · [Histórico da ordem aleatória](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/shuffle-history.webp?v=2.23.1)
 
-Abra o menu no canto superior direito do visualizador e toque em “Editar foto”. Você pode cortar a foto, ajustar as cores, aplicar filtros ou fazer anotações. Ao salvar, o app cria uma cópia e mantém o original intacto.
+Toque em ⓘ ao lado do nome do arquivo para ver detalhes, editar o EXIF e salvar uma cópia. Enviar e Mais ficam nas extremidades da barra inferior.
+
+Abra o menu no canto inferior direito do visualizador e toque em “Editar foto”. Você pode cortar a foto, ajustar as cores, aplicar filtros ou fazer anotações. Ao salvar, o app cria uma cópia e mantém o original intacto.
 
 [Tema e cores de destaque](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/appearance-choices.webp?v=2.22.1) · [Interface e desempenho](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/interface-choices.webp?v=2.34.0) · [Opções de idioma](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/language.webp?v=2.34.0) · [Feedback e registro de diagnóstico](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/feedback.webp?v=2.28.0)
 
@@ -111,10 +113,10 @@ Em **Leitura e navegação**, escolha um modelo com o caminho e feche as ferrame
 
 ## 📦 Instalação e verificação
 
-Requer Android 8.0 ou posterior. Baixe o APK e o arquivo `.sha256` correspondente na mesma página. Confira a soma SHA-256 antes de instalar. A versão estável 2.34.0 (código de versão 80) mantém o certificado de assinatura para atualizar uma versão estável anterior. As versões de teste e estável podem coexistir e guardam configurações e histórico próprios. [Novidades 2.34.0 (chinês e inglês)](docs/release-2.34.0.md)
+Requer Android 8.0 ou posterior. Baixe o APK e o arquivo `.sha256` correspondente na mesma página. Confira a soma SHA-256 antes de instalar. A versão estável 2.35.0 (código de versão 81) mantém o certificado de assinatura para atualizar uma versão estável anterior. As versões de teste e estável podem coexistir e guardam configurações e histórico próprios. [Novidades 2.35.0 (chinês e inglês)](docs/release-2.35.0.md)
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.34.0.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.35.0.apk
 ```
 
 ### 🛠️ Compilação a partir do código-fonte
@@ -131,7 +133,7 @@ No Windows, use este comando.
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-O script do Windows gera o APK de depuração em `dist/PicBranch-2.34.0-debug.apk`.
+O script do Windows gera o APK de depuração em `dist/PicBranch-2.35.0-debug.apk`.
 
 ## 🧪 Experimente a versão de desenvolvimento
 

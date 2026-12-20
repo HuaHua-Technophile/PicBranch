@@ -84,12 +84,15 @@ public final class ReadingToolsTest {
                     float density=context.getResources().getDisplayMetrics().density;
                     int target=Math.round(48*density);
                     ReaderPageControls row=new ReaderPageControls(context);
-                    int[] labels={R.string.pb_reader_delete,R.string.pb_reader_mark,
-                            R.string.pb_reader_rename,R.string.pb_reader_effects};
+                    int[] labels={R.string.pb_reader_send,R.string.pb_reader_delete,R.string.pb_reader_mark,
+                            R.string.pb_reader_rename,R.string.pb_reader_effects,R.string.pb_reader_more};
                     String name="20261219_旅行照片_final_20261219_014420_00007.png";
                     String folder="Archive/旅行/山谷/2026/12/19/long-folder-name/序列/导出";
-                    ReaderHeader header=new ReaderHeader(context,()->"photo",()->{},()->{});
-                    header.show("photo",name,folder);
+                    ReaderHeader header=new ReaderHeader(context,()->"photo",()->{});
+                    header.show("photo",name,folder,true);
+                    View info=header.getChildAt(1);
+                    assertEquals(AppLanguage.text(R.string.pb_reader_exif_info),info.getContentDescription());
+                    assertEquals(2,header.getChildCount());
                     for(int width:new int[]{384,320,720}){
                         int pixels=Math.round(width*density);
                         row.measure(View.MeasureSpec.makeMeasureSpec(pixels,View.MeasureSpec.EXACTLY),
@@ -104,18 +107,29 @@ public final class ReadingToolsTest {
                             assertNotNull(scenario,label);
                             assertWholeText(scenario,label);
                         }
+                        assertTrue(scenario,info.getWidth()>=target && info.getHeight()>=target);
                         int right=0;
                         for(int id:labels){
-                            String full=context.getString(id);
+                            String full=context.getString(id==R.string.pb_reader_mark?R.string.pb_reader_short_favorite:
+                                    id==R.string.pb_reader_rename?R.string.pb_reader_short_rename:id);
                             TextView button=(TextView)find(row,v->v instanceof TextView t && full.contentEquals(t.getText()));
                             assertNotNull(scenario+" "+full,button);
-                            assertEquals(scenario,full,button.getContentDescription().toString());
+                            int description=id==R.string.pb_reader_more?R.string.pb_reader_tools_title:id;
+                            assertEquals(scenario,context.getString(description),button.getContentDescription().toString());
                             assertTrue(scenario,button.getWidth()>=target && button.getHeight()>=target);
-                            assertTrue(scenario,button.getLeft()>=right);
-                            right=button.getRight();
+                            if(id==R.string.pb_reader_send)assertEquals(scenario,0,button.getLeft());
+                            else if(id==R.string.pb_reader_more)assertEquals(scenario,pixels,button.getRight());
+                            else{
+                                assertTrue(scenario,button.getLeft()>=right);
+                                right=button.getRight();
+                            }
                             assertWholeText(scenario,button);
                         }
                     }
+                    header.show("movie","clip.mp4",folder,false);
+                    assertEquals(View.GONE,info.getVisibility());
+                    header.show("photo",name,folder,true);
+                    assertEquals(View.VISIBLE,info.getVisibility());
                 }
             }
         });

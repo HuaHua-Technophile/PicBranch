@@ -1,0 +1,26 @@
+<resources>
+    <string name="pb_reader_exif_info">图片信息</string>
+    <string name="pb_reader_more">更多</string>
+    <string name="pb_exif_edit">编辑 EXIF</string>
+    <string name="pb_exif_empty">未找到 EXIF 信息</string>
+    <string name="pb_exif_read">无法读取这张图片</string>
+    <string name="pb_exif_failed">副本保存失败，请重新打开图片后再试。</string>
+    <string name="pb_exif_readonly">当前只读。另存需要支持的 JPEG、PNG 或 WebP 文件及写入权限。</string>
+    <string name="pb_exif_note">原图保持不变。清空字段可从副本中删除该项。文字仅支持半角英文字母、数字、空格和英文符号。</string>
+    <string name="pb_exif_invalid">最多 1024 个可打印 ASCII 字符</string>
+    <string name="pb_exif_date">拍摄时间</string>
+    <string name="pb_exif_make">相机品牌</string>
+    <string name="pb_exif_model">相机型号</string>
+    <string name="pb_exif_lens">镜头型号</string>
+    <string name="pb_exif_artist">作者</string>
+    <string name="pb_exif_copyright">版权</string>
+    <string name="pb_exif_description">图片描述</string>
+    <string name="pb_exif_exposure">曝光时间</string>
+    <string name="pb_exif_aperture">光圈</string>
+    <string name="pb_exif_focal">焦距</string>
+    <string name="pb_exif_lat">纬度</string>
+    <string name="pb_exif_lon">经度</string>
+    <string name="pb_exif_alt">海拔</string>
+    <string name="pb_reader_short_favorite">@string/pb_reader_mark</string>
+    <string name="pb_reader_short_rename">@string/pb_reader_rename</string>
+</resources>
