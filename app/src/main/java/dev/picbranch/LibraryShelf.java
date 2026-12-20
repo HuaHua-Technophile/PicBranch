@@ -78,6 +78,7 @@ final class LibraryShelf extends LinearLayout {
         }
         long sortValue(BrowseOrder order){return stats==null?-1:stats.value(order);}
         String countLabel(){
+            if(Catalog.FAVORITES.equals(key))return Integer.toString(count);
             if(videoCount==0)return AppLanguage.quantity(R.plurals.pb_home_photo_count,count,count);
             String clips=AppLanguage.quantity(R.plurals.pb_home_video_count,videoCount,videoCount);
             return count==0?clips:text(R.string.pb_home_count_with_video,AppLanguage.quantity(R.plurals.pb_home_photo_count_mixed,count,count),clips);
@@ -126,7 +127,7 @@ final class LibraryShelf extends LinearLayout {
     private final Runnable updateCounts=this::readScanChanges;
     private boolean scanUpdatePending, scanUpdateRunning, scanUpdateAgain;
     private volatile int version;
-    private boolean albumsNeedAccessCheck;
+    private boolean albumsNeedAccessCheck,showFavorites;
     private boolean active,pageVisible,showingHidden,askingDelete,loadedWithVideos,listStats,rebuildingAccess;
     private final String[] anchorKey=new String[2];
     private final int[] anchorTop=new int[2],fallbackPosition=new int[2];
@@ -144,6 +145,7 @@ final class LibraryShelf extends LinearLayout {
         prefs=new Prefs(host);
         progress=new ReadingProgress(host);
         presentation=new AlbumPresentation(host);
+        showFavorites=state!=null && state.getBoolean("shelf.favorites");
         showingHidden=state!=null && state.getBoolean("shelf.showHidden");
         setOrientation(VERTICAL);
         manageAccess=permissionButton(GlassPane.Layer.CONTROL);
@@ -164,7 +166,8 @@ final class LibraryShelf extends LinearLayout {
         layout=new MediaGridLayoutManager(host,2);
         adapter=new ShelfAlbums(host,prefs,progress,new ShelfAlbums.Actions(){
             @Override public void browse(Album album) {
-                if(album.readable)host.openAlbum(album.key,album.title());
+                if(Catalog.FAVORITES.equals(album.key))setFavorites(true);
+                else if(album.readable)host.openAlbum(album.key,album.title());
                 else Toast.makeText(host,text(R.string.pb_source_folder_permissions),Toast.LENGTH_LONG).show();
             }
             @Override public void select(Album album){host.toggleSelection(album.key);}
@@ -274,9 +277,27 @@ final class LibraryShelf extends LinearLayout {
         presentationChanged();
     }
 
-    boolean traversal(){return prefs.homeTraversal(section==0);}
+    boolean hasFavoriteMedia(){return section==1 && (showFavorites || traversal() && prefs.includeFavorites());}
+    boolean favoritesOpen(){return section==1 && showFavorites;}
+    boolean traversal(){return favoritesOpen() || prefs.homeTraversal(section==0);}
+    void favoritesChanged(){
+        photos.favoritesChanged();
+        if(traversal())updateListVisibility();else reload();
+    }
+    void setFavorites(boolean open){
+        if(open==showFavorites)return;
+        host.closeSearch();
+        host.endSelection();
+        rememberAnchor();
+        showFavorites=open;
+        version++;
+        presentationChanged();
+        loadForAccess(false);
+        host.favoritesNavigationChanged();
+    }
 
     void traversal(boolean value){
+        if(favoritesOpen()){setFavorites(false);if(!value)return;}
         if(traversal()==value)return;
         host.endSelection();
         rememberAnchor();
@@ -305,9 +326,12 @@ final class LibraryShelf extends LinearLayout {
         if(traversal())return photos.selectionActions(keys,(source,items)->deleteHomePhotos(keys,source,items));
         List<Album> selected=adapter.selectedAlbums(keys);
         if(selected.size()!=keys.size())return List.of();
+        List<SelectionBar.Action> actions=new ArrayList<>();
+        if(selected.stream().allMatch(album->album.readable))
+            actions.add(FavoriteSelection.albums(host,prefs,albumKeys(selected),()->host.selectionMatches(keys)));
         if(selected.size()==1){
             Album album=selected.get(0);
-            List<SelectionBar.Action> actions=albumActions(album,keys);
+            actions.addAll(0,albumActions(album,keys));
             ReadingProgress.Mark mark=progress.get(album.key);
             if(album.readable && mark!=null)
                 actions.add(0,new SelectionBar.Action(R.drawable.ic_home_recent,R.string.pb_home_resume_reading,()->{
@@ -316,10 +340,11 @@ final class LibraryShelf extends LinearLayout {
                 }));
             return actions;
         }
-        if(section!=0)
-            return List.of(new SelectionBar.Action(R.drawable.ic_visual_unlink,R.string.pb_selection_remove_imports,
+        if(section!=0){
+            actions.add(0,new SelectionBar.Action(R.drawable.ic_visual_unlink,R.string.pb_selection_remove_imports,
                     ()->removeImports(selected)));
-        List<SelectionBar.Action> actions=new ArrayList<>();
+            return actions;
+        }
         if(android.os.Build.VERSION.SDK_INT>=30 && sources.libraryAccess()==Sources.LibraryAccess.FULL
                 && selected.stream().allMatch(album->album.readable && album.count>0))
             actions.add(new SelectionBar.Action(R.drawable.ic_visual_delete,R.string.pb_home_delete_album_photos,
@@ -387,7 +412,8 @@ final class LibraryShelf extends LinearLayout {
         boolean traverse=traversal();
         host.showHomeScope(traverse);
         host.showHomeMode(traverse?prefs.homeFeedGrid(section==0):"albums".equals(prefs.home()));
-        AlbumPresentation.Order order=traverse?photos.order(section==0):presentation.shelfOrder(section==0);
+        AlbumPresentation.Order order=favoritesOpen()?new AlbumPresentation.Order(
+                presentation.order(Catalog.FAVORITES),presentation.descending(Catalog.FAVORITES)):traverse?photos.order(section==0):presentation.shelfOrder(section==0);
         host.showHomeSort(order.field().label(),order.descending());
     }
     void showSort(){
@@ -618,7 +644,7 @@ final class LibraryShelf extends LinearLayout {
         boolean traverse=traversal();
         list.setVisibility(traverse?GONE:rebuildingAccess && (section==0 || !adapter.loaded())?INVISIBLE:VISIBLE);
         photos.show(section==0,traverse,active && pageVisible,
-                section!=0 || mediaAccess()!=Sources.LibraryAccess.NONE);
+                section!=0 || mediaAccess()!=Sources.LibraryAccess.NONE,favoritesOpen());
     }
 
     private Sources.LibraryAccess mediaAccess(){return traversal()?sources.libraryAccess():sources.explorerLibraryAccess();}
@@ -665,6 +691,7 @@ final class LibraryShelf extends LinearLayout {
     }
     void save(Bundle state) {
         rememberAnchor();
+        state.putBoolean("shelf.favorites",showFavorites);
         photos.save(state);
         state.putBoolean("shelf.showHidden",showingHidden);
         for(int i=0;i<2;i++){
@@ -770,12 +797,17 @@ final class LibraryShelf extends LinearLayout {
                             revision,presentation.title(key,null,null),stats,sources.importedTypeLabel(key)));
                 }
             }catch(RuntimeException failure){importFailed=true;}
+            int favoriteCount=0;
+            try{favoriteCount=catalog.explorerCount(Catalog.FAVORITES,null,true,true);}
+            catch(RuntimeException unavailable){importFailed=true;}
+            int count=favoriteCount;
             boolean retrySystem=systemFailed,retryImport=importFailed;
             int hiddenCount=hidden;
             host.runOnUiThread(()->{
                 if(!active || version!=request)return;
                 rememberAnchor();
                 adapter.hiddenAlbums(hiddenCount,showHidden);
+                adapter.favorites(count);
                 adapter.replace(system,imported,retrySystem,retryImport);
                 rebuildingAccess=false;
                 updateListVisibility();

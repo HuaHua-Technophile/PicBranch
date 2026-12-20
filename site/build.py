@@ -30,7 +30,7 @@ LOCALES = {
 TRAVERSAL_SCREENS = ("folders", "explorer", "subtree")
 INTERFACE_SCREENS = ("library", "reader", "settings")
 SCREENS = TRAVERSAL_SCREENS + INTERFACE_SCREENS
-SUPPLEMENTAL_SCREENS = ("explorer-details", "deep-path", "history-groups", "text-effects", "delete-progress",
+SUPPLEMENTAL_SCREENS = ("custom-dates", "scroll-date", "favorites", "explorer-details", "deep-path", "history-groups", "text-effects", "delete-progress",
                         "appearance-choices", "interface-choices", "language", "feedback", "home-traversal", "system-traversal",
                         "home-settings", "sort-choices", "home-selection", "explorer-selection", "reader-tools", "reader-effects", "reader-settings", "editor", "reader-shuffle", "shuffle-history", "empty-album", "video-shadow", "video-example")
 COVER = "media/cover.jpg"
@@ -118,6 +118,9 @@ def render_page(template, locale, copy, version, style_revision, directory_art, 
         "language_choices_src": base + images["language"],
         "home_traversal_src": base + images["home-traversal"],
         "system_traversal_src": base + images["system-traversal"],
+        "custom_dates_src": base + images["custom-dates"],
+        "scroll_date_src": base + images["scroll-date"],
+        "favorites_src": base + images["favorites"],
         "home_selection_src": base + images["home-selection"],
         "explorer_selection_src": base + images["explorer-selection"],
         "home_settings_src": base + images["home-settings"],

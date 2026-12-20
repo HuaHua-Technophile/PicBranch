@@ -77,8 +77,8 @@
         <item quantity="other">写真 %1$d 枚</item>
     </plurals>
     <string name="pb_reader_send">送信</string>
-    <string name="pb_reader_mark">マーク</string>
-    <string name="pb_reader_marked">マーク済み</string>
+    <string name="pb_reader_mark">お気に入り</string>
+    <string name="pb_reader_marked">登録済み</string>
     <string name="pb_reader_rename">名前変更</string>
     <string name="pb_reader_effects">効果</string>
     <string name="pb_reader_navigation">ページ送りとジェスチャー</string>
@@ -89,4 +89,6 @@
     <string name="pb_reader_turn_right">右に90°</string>
     <string name="pb_reader_flip_x">左右反転</string>
     <string name="pb_reader_flip_y">上下反転</string>
+    <string name="pb_reader_unmark">お気に入りから削除</string>
+    <string name="pb_reader_mark_scope">現在の索引にある項目（サブフォルダを含む）（%1$d 件）</string>
 </resources>

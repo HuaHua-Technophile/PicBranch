@@ -22,9 +22,9 @@ Earth Atlas 用十一张 NASA 公开影像演示目录浏览。四个一级目�
 2. **同层跨文件夹。** 在根目录的遍历结果打开 `02 Lake Baikal`，左滑到下一张 `03 Namib Dunes`，从 `01 Lakes` 进入同层的 `02 Dunes`。
 3. **不同层跨文件夹。** 在 `03 Mountains` 的遍历结果打开 `05 Himalayas`，左滑到下一张 `06 Malaspina Glacier`，从当前目录进入其下的 `Glaciers`。
 
-整册按名称升序时，从 `Wetlands` 的 `10 Lena Delta` 左滑到下一张，即可到达 `01 Lakes/Wetlands/Channels/11 Sundarbans.webp`，它是第 11/11 张。请在「阅读与导航」的沉浸文字中选择包含「路径」的模板。收起工具栏后，可查看图片所在目录和序号。使用资源管理器的文件夹视图打开图片时，默认浏览当前目录内的图片。 [看图页中的来源路径](media/l10n/zh/reader.webp?v=2.23.0) · [展开看图工具栏](media/l10n/zh/reader-tools.webp?v=2.31.0)
+整册按名称升序时，从 `Wetlands` 的 `10 Lena Delta` 左滑到下一张，即可到达 `01 Lakes/Wetlands/Channels/11 Sundarbans.webp`，它是第 11/11 张。请在「阅读与导航」的沉浸文字中选择包含「路径」的模板。收起工具栏后，可查看图片所在目录和序号。使用资源管理器的文件夹视图打开图片时，默认浏览当前目录内的图片。 [看图页中的来源路径](media/l10n/zh/reader.webp?v=2.23.0) · [展开看图工具栏](media/l10n/zh/reader-tools.webp?v=2.33.0)
 
-在自定义相册和资源管理器中，长按公开样片条目后再单点另一项。也可先点顶栏第一行放大镜左侧的「多选」，再依次点两个条目。顶栏显示已选两项。 [首页多选](media/l10n/zh/home-selection.webp?v=2.25.0) · [资源管理器多选](media/l10n/zh/explorer-selection.webp?v=2.25.0)
+在自定义相册和资源管理器中，长按公开样片条目后再单点另一项。也可先点顶栏第一行放大镜左侧的「多选」，再依次点两个条目。顶栏显示已选两项。 [首页多选](media/l10n/zh/home-selection.webp?v=2.33.0) · [资源管理器多选](media/l10n/zh/explorer-selection.webp?v=2.33.0)
 
 ## 图片出处
 
@@ -43,3 +43,11 @@ Earth Atlas 用十一张 NASA 公开影像演示目录浏览。四个一级目�
 | `04 From Orbit/09 Dunes by the Atlantic` | [Namib Desert near the Atlantic coast](https://images.nasa.gov/details/iss073e0511487) |
 
 各影像的贡献者见原始来源页。 [NASA 影像使用指南](https://www.nasa.gov/nasa-brand-center/images-and-media/)
+
+## 2.33.0 时间轴和收藏
+
+本版用红米 K80 Pro 的隔离测试包拍摄，七种语言各九张。样片来自 Earth Atlas 的 11 张公开图片。测试包在自己的媒体库里设置演示日期，预选 8 张收藏。滚动演示循环使用这些样片，生成 60 条记录，方便展示跨日滚动。图片上的日期用于演示分组，不代表原图拍摄日期。
+
+首页和资源管理器的多选画面由测试代码长按首张、再点第二张得到。自定义相册的时间轴示例开启了「自定义画册遍历时包含收藏」。滚动日期浮签示例关闭了分组标题，按修改时间排序。收藏、排序和时间轴的初始状态由测试包预设。
+
+[自定义相册时间轴](media/l10n/zh/custom-dates.webp?v=2.33.0) · [滚动日期浮签](media/l10n/zh/scroll-date.webp?v=2.33.0) · [收藏页](media/l10n/zh/favorites.webp?v=2.33.0)

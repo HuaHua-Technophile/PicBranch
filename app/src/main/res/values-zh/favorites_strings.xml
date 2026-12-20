@@ -1,0 +1,5 @@
+<resources>
+    <string name="pb_favorites">收藏</string>
+    <string name="pb_include_favorites">自定义画册遍历时包含收藏</string>
+    <string name="pb_empty_favorites">暂无收藏</string>
+</resources>

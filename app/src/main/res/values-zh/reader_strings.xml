@@ -77,8 +77,8 @@
         <item quantity="other">%1$d 张图片</item>
     </plurals>
     <string name="pb_reader_send">发送</string>
-    <string name="pb_reader_mark">标记</string>
-    <string name="pb_reader_marked">已标记</string>
+    <string name="pb_reader_mark">收藏</string>
+    <string name="pb_reader_marked">已收藏</string>
     <string name="pb_reader_rename">重命名</string>
     <string name="pb_reader_effects">看图效果</string>
     <string name="pb_reader_navigation">翻页与手势</string>
@@ -89,4 +89,6 @@
     <string name="pb_reader_turn_right">右转 90°</string>
     <string name="pb_reader_flip_x">水平翻转</string>
     <string name="pb_reader_flip_y">垂直翻转</string>
+    <string name="pb_reader_unmark">取消收藏</string>
+    <string name="pb_reader_mark_scope">当前已索引的图片和视频（含子文件夹），共 %1$d 项</string>
 </resources>

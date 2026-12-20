@@ -1070,6 +1070,13 @@ public final class GalleryActivity extends BranchActivity {
         boolean value=!prefs.marked(item.source(),item.id());
         prefs.mark(item.source(),item.id(),value);
         controls.marked(value);
+        if(!value && queuedPhotos==null && (Catalog.FAVORITES.equals(key)
+                || Catalog.CUSTOM_FEED.equals(key) && item.source().startsWith("media."))){
+            // This action removes the current row. Stay at its ordinal, or the previous
+            // photo at the end, instead of reporting the removed ID as inaccessible.
+            waiting=new Anchor(true,null,readerIndex(),0,null,readerIndex());
+            catalog.favoritesChanged();
+        }
     }
 
     private boolean fileBusy(){

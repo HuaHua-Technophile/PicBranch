@@ -10,7 +10,7 @@ import java.util.List;
 
 /** Hands off the visible shelf actions between two windows in the same task. */
 final class AlbumEntry {
-    private static final String FROM_SHELF="dev.picbranch.fromShelf";
+    static final String FROM_SHELF="dev.picbranch.fromShelf";
     private static final String ACTIONS="dev.picbranch.shelfActions";
     private static long sequence;
     private static long waitingId;

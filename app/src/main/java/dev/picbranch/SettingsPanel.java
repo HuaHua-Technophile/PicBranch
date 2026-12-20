@@ -228,6 +228,9 @@ final class SettingsPanel extends ScrollView {
         interfaceChoice(R.string.pb_settings_interface_spacing,spacings,UiSpacing::label,()->UiSpacing.get(host),
                 option->UiSpacing.set(host,option),index->InterfaceChoicePreview.spacing(host,spacings[index]),
                 text(R.string.pb_settings_alias_page_margins),text(R.string.pb_settings_alias_global_margins),text(R.string.pb_settings_alias_density),text(R.string.pb_settings_alias_padding),text(R.string.pb_settings_alias_comfortable),text(R.string.pb_settings_alias_wide_spacing));
+        Switch favorites=toggle(text(R.string.pb_include_favorites),prefs.includeFavorites(),
+                prefs::setIncludeFavorites,text(R.string.pb_favorites));
+        inlineUpdates.add(()->favorites.setChecked(prefs.includeFavorites()));
         Switch dockLabels=toggle(text(R.string.pb_settings_home_navigation_labels),prefs.homeNavigationLabels(),
                 prefs::setHomeNavigationLabels,text(R.string.pb_settings_alias_home_navigation_labels));
         inlineUpdates.add(()->dockLabels.setChecked(prefs.homeNavigationLabels()));

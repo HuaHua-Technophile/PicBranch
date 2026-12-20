@@ -55,6 +55,15 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private final java.text.DateFormat dateFormat;
     private final UiSpacing uiSpacing;
     private List<LibraryShelf.Album> system=Collections.emptyList(), imported=Collections.emptyList();
+    private LibraryShelf.Album favorites;
+    void favorites(int count){
+        favorites=new LibraryShelf.Album(Catalog.FAVORITES,host.getString(R.string.pb_favorites),"",count,null,0);
+    }
+    private List<LibraryShelf.Album> withFavorites(List<LibraryShelf.Album> items){
+        var rows=new ArrayList<>(sorted(items,presentation.shelfOrder(false)));
+        if(favorites!=null)rows.add(0,favorites);
+        return rows;
+    }
     private List<LibraryShelf.Album> visibleSystem=Collections.emptyList(),visibleImported=Collections.emptyList();
     private List<LibraryShelf.Album> matches=Collections.emptyList();
     private SearchQuery query=new SearchQuery("");
@@ -118,7 +127,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         if(imported!=previous)return;
         List<LibraryShelf.Album> old=albums();
         imported=next;
-        visibleImported=sorted(next,presentation.shelfOrder(false));
+        visibleImported=withFavorites(next);
         if(showSystem)return;
         updateMatches();
         List<LibraryShelf.Album> updated=albums();
@@ -145,7 +154,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
     void resort(){
         visibleSystem=sorted(system,presentation.shelfOrder(true));
-        visibleImported=sorted(imported,presentation.shelfOrder(false));
+        visibleImported=withFavorites(imported);
         updateMatches();
         notifyDataSetChanged();
     }
@@ -207,6 +216,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private boolean hasHiddenAction(){return showSystem && !filtering() && (hiddenCount>0 || showingHidden);}
     @Override public int getItemCount(){
         if(!loaded || showSystem && systemAccessRequired && visibleSystem.isEmpty())return 0;
+        if(!showSystem && !filtering() && imported.isEmpty() && favorites!=null)return 2;
         return (hasHiddenAction()?1:0)+Math.max(albums().size(),1);
     }
 
@@ -401,12 +411,12 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             markPosition.topMargin=markInset;
             (tiled?card:listThumbnail).addView(selectionMark,markPosition);
             card.setOnLongClickListener(v->{
-                if(!stillBound())return false;
+                if(!stillBound() || Catalog.FAVORITES.equals(album.key))return false;
                 actions.select(album);
                 return true;
             });
             card.setOnClickListener(v->{
-                if(!stillBound())return;
+                if(!stillBound() || selecting && Catalog.FAVORITES.equals(album.key))return;
                 if(selecting)actions.select(album);
                 else actions.browse(album);
             });
@@ -487,9 +497,9 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             else{
                 AlbumCover.clear(host,cover);
                 cover.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-                if(!a.readable || !tiled)cover.setColorFilter(color(R.color.pb_accent));
+                if(!a.readable || !tiled || Catalog.FAVORITES.equals(a.key))cover.setColorFilter(color(R.color.pb_accent));
                 else cover.clearColorFilter();
-                cover.setImageResource(!a.readable?R.drawable.ic_visual_lock:tiled?R.drawable.ic_branch
+                cover.setImageResource(Catalog.FAVORITES.equals(a.key)?R.drawable.ic_reader_marked:!a.readable?R.drawable.ic_visual_lock:tiled?R.drawable.ic_branch
                         :a.videoCount>0?android.R.drawable.ic_media_play:R.drawable.ic_home_folder);
             }
             if(tiled){

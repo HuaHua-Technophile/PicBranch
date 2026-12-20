@@ -17,7 +17,7 @@
   "workflow_title": "Keep your photos organized your way",
   "workflow_intro": "Leave your travel photos in their original folders. Open one folder at a time to find a shot, or start from the album root to browse the whole trip.",
   "albums_title": "Open an album",
-  "albums_body": "Browse Android’s system albums once you grant access. Use Custom albums to add a local folder or an SMB 2/3 share. System and custom albums open with All Photos selected on the left of the top bar. Tap the folder icon on the right to browse by album. Both toolbars provide direct access to Sort albums and Display settings. Albums, Viewing History, and Settings share a rounded floating toolbar. It fills the area between the side margins in phone portrait and is narrower and centered in landscape and on tablets. The two switch groups on each album screen have matching widths. On a Redmi K80 Pro in portrait with standard spacing, the album and file browser toolbars have an 8 dp margin on each side.",
+  "albums_body": "Browse Android’s system albums once you grant access. Use Custom albums to add a local folder or an SMB 2/3 share. System and custom albums open with All Photos selected on the left of the top bar. Tap the folder icon on the right to browse by album. Both toolbars provide direct access to Sort albums and Display settings. Albums, Viewing History, and Settings share a rounded floating toolbar. It fills the area between the side margins in phone portrait and is narrower and centered in landscape and on tablets. The two switch groups on each album screen have matching widths. On a Redmi K80 Pro in portrait with standard spacing, the album and file browser toolbars have an 8 dp margin on each side. Custom albums open with subfolders included. Tap the star to favorite multiple selected items.",
   "folders_title": "Browse a folder or include its subfolders",
   "folders_body": "Thumbnail and Details views show photo previews for subfolders in custom albums. Choose a small folder icon or a text badge on a translucent background. The explorer uses a rounded floating toolbar. In narrow windows, the first row brings its buttons closer together, including display settings, sorting, and refresh. The second row shows only the path and item count. Swipe long paths horizontally and tap any ancestor to jump to it. An accent color marks the current folder.",
   "resume_title": "Pick up where you left off",
@@ -50,8 +50,8 @@
     ],
     "library": [
       "Custom albums",
-      "Choose an album to open.",
-      "PicBranch Custom albums in English with six sample albums"
+      "Favorites stays at the top of the folder view.",
+      "Favorites with eight sample images in Custom albums"
     ],
     "reader": [
       "Photo viewer",
@@ -75,12 +75,15 @@
   "feedback_log_help": "In Settings → Message the author, check the diagnostic log to preview it. Send it alone or add steps to reproduce the issue.",
   "language_choices_shot": "Language choices",
   "selection_intro": "On the albums home screen and in the file browser, Select multiple sits immediately to the left of Search in the first row. Tap it or touch and hold an item to start selecting. Tap items to select or deselect them. The toolbar shows how many you selected. When one item is selected, its available actions appear as icons in the toolbar. The toolbar text and icons transition when you enter or leave selection mode. The count and available actions follow your selection. In the file browser, use Delete on selected entries you have permission to delete. Batch rename previews the prefix and numbering and preserves each original extension. In writable Android local folders or SMB shares, move or copy files to another folder in the same source. Android 11 and later also support renaming authorized system media and moving or copying media of the same type to an existing album on the same storage volume. Add selected photos or videos to the playback queue to play each media type separately. On narrow screens, the toolbar reduces button spacing and wraps actions onto extra rows as needed. No sideways scrolling is required. Tap Close or use Android Back to exit.",
+  "custom_dates_shot": "Custom albums by date",
+  "scroll_date_shot": "Date while scrolling",
+  "favorites_shot": "Favorites",
   "home_selection_shot": "Multi-select on the home screen",
   "explorer_selection_shot": "Multi-select in the file browser",
   "home_traversal_shot": "All photos in custom albums",
-  "system_traversal_shot": "All photos in system albums",
+  "system_traversal_shot": "Timeline demo",
   "home_settings_shot": "First-level display options",
-  "sort_choices_shot": "Sort icons",
+  "sort_choices_shot": "Sorting and timeline",
   "demo_credits": "Explore the demo album and NASA photo credits",
   "reader_title": "Browse the way you like",
   "reader_intro": "Tap the center of the photo to show or hide the controls. The top bar shows the filename, folder path and Send button. Open the menu to adjust gestures, screen information, slideshows and image quality.",

@@ -11,6 +11,7 @@ import android.util.Log;
 import dev.picbranch.core.Entry;
 import dev.picbranch.core.AlbumStats;
 import dev.picbranch.core.BrowseOrder;
+import dev.picbranch.core.PhotoTimeline;
 import dev.picbranch.core.HomePhotoId;
 import dev.picbranch.core.Source;
 import dev.picbranch.core.SourceUnavailableException;
@@ -42,10 +43,11 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /** Owns directory scans and separate capture-time enrichment across Activity recreation. */
 public final class Catalog {
-    public static final String SYSTEM_FEED="homefeed.system", CUSTOM_FEED="homefeed.custom";
+    public static final String SYSTEM_FEED="homefeed.system", CUSTOM_FEED="homefeed.custom", FAVORITES="homefeed.favorites";
     public static final String HOME_SEARCH="homeFeedSearch";
 
-    public static boolean homeFeed(String key){return SYSTEM_FEED.equals(key) || CUSTOM_FEED.equals(key);}
+    private static boolean customFeed(String key){return CUSTOM_FEED.equals(key) || FAVORITES.equals(key);}
+    public static boolean homeFeed(String key){return SYSTEM_FEED.equals(key) || customFeed(key);}
 
     public static final class State {
         public final int count;
@@ -112,6 +114,7 @@ public final class Catalog {
         synchronized(this){
             if(MediaAlbumSource.isMedia(currentKey) || SYSTEM_FEED.equals(currentKey))refresh(currentKey);
             else updateFeedRevision(SYSTEM_FEED);
+            favoritesMediaChanged();
         }
         for(Runnable listener:libraryListeners) listener.run();
     };
@@ -166,8 +169,10 @@ public final class Catalog {
 
     synchronized void invalidateImport(String key){
         cancel(key);
-        Run home=runs.get(CUSTOM_FEED);
-        if(home!=null && key.equals(home.importKey))stop(home);
+        for(String feed:List.of(CUSTOM_FEED,FAVORITES)){
+            Run home=runs.get(feed);
+            if(home!=null && key.equals(home.importKey))stop(home);
+        }
         readers.retireSource(key);
     }
 
@@ -256,7 +261,7 @@ public final class Catalog {
                 return;
             }
             List<Sources.HomeImport> imports=sources.homeImports();
-            count=index.homePhotoCount(imports,null,null);
+            count=homeCount(run.key,null,null);
             final int cachedCount=count;
             publish(run,cachedCount,R.string.pb_scan_running,true,false);
             boolean allRead=true;
@@ -265,7 +270,8 @@ public final class Catalog {
                 if(!scanHomeImport(run,entry.key(),cachedCount,deferred))allRead=false;
             }
             run.check();
-            count=index.homePhotoCount(sources.homeImports(),null,null);
+            if(FAVORITES.equals(run.key) || preferences.includeFavorites())resolveLegacyFavorites(run);
+            count=homeCount(run.key,null,null);
             complete=allRead;
         }catch(IOException | RuntimeException unavailable){
             if(!run.cancelled)Diagnostics.log(Diagnostics.Event.SCAN_FAILED,unavailable);
@@ -508,6 +514,7 @@ public final class Catalog {
     }
     List<Entry> explorerPage(String key,String parent,boolean flat,boolean includeVideos,BrowseOrder order,boolean desc,
                              int offset,int limit,String query,CancellationSignal signal){
+        if(customFeed(key))return index.homePhotos(sources.homeImports(),order,desc,query,offset,limit,signal,favorites(key,true,signal));
         if(homeFeed(key))return homePage(key,order,desc,offset,limit,query,signal);
         if(!MediaAlbumSource.isMedia(key))return index.explorerPage(key,parent,flat,includeVideos,order,desc,offset,limit,query,signal);
         try{return sources.explorerMedia(key,includeVideos).page(offset,limit,order,desc,query,signal);}
@@ -523,6 +530,7 @@ public final class Catalog {
         return explorerCount(key,parent,flat,includeVideos,query,null);
     }
     int explorerCount(String key,String parent,boolean flat,boolean includeVideos,String query,CancellationSignal signal){
+        if(customFeed(key))return index.homePhotoCount(sources.homeImports(),query,signal,favorites(key,true,signal));
         if(homeFeed(key))return homeCount(key,query,signal);
         if(!MediaAlbumSource.isMedia(key))return index.explorerCount(key,parent,flat,includeVideos,query,signal);
         try{return sources.explorerMedia(key,includeVideos).count(query,signal);}
@@ -539,6 +547,10 @@ public final class Catalog {
     int explorerPosition(String key,String parent,boolean flat,boolean includeVideos,BrowseOrder order,boolean desc,
                          String id,boolean directory,String query,CancellationSignal signal){
         if(id==null)return -1;
+        if(customFeed(key)){
+            HomePhotoId photo=HomePhotoId.unpack(id);
+            return directory || photo==null?-1:index.homePhotoPosition(sources.homeImports(),order,desc,query,photo,signal,favorites(key,true,signal));
+        }
         if(homeFeed(key))return directory?-1:homePosition(key,order,desc,id,query,signal);
         if(!MediaAlbumSource.isMedia(key))return index.explorerPosition(key,parent,flat,includeVideos,order,desc,id,directory,query,signal);
         if(directory)return -1;
@@ -550,15 +562,64 @@ public final class Catalog {
         return new java.io.UncheckedIOException(failure);
     }
 
+    private void resolveLegacyFavorites(Run run)throws IOException{
+        var keys=preferences.legacyMarks();
+        if(keys.isEmpty())return;
+        for(int offset=0;!keys.isEmpty();offset+=256){
+            run.check();
+            List<Entry> page=homePage(SYSTEM_FEED,BrowseOrder.DEFAULT,false,offset,256,null,null);
+            for(Entry item:page)preferences.resolveMark(keys,HomePhotoId.unpack(item.id));
+            if(page.size()<256)break;
+        }
+        for(var root:sources.homeImports()){
+            for(int offset=0;!keys.isEmpty();offset+=256){
+                run.check();
+                List<Entry> page=index.homePhotos(List.of(root),BrowseOrder.DEFAULT,false,null,offset,256,null);
+                for(Entry item:page)preferences.resolveMark(keys,HomePhotoId.unpack(item.id));
+                if(page.size()<256)break;
+            }
+        }
+    }
+
+    private Index.FavoriteScope favorites(String key,boolean videos,CancellationSignal signal){
+        boolean only=FAVORITES.equals(key);
+        if(!only && !preferences.includeFavorites())return null;
+        var local=new java.util.ArrayList<HomePhotoId>();
+        var wanted=new java.util.HashSet<String>();
+        boolean photos=sources.libraryAccess()!=Sources.LibraryAccess.NONE;
+        boolean clips=videos && sources.videoAccess()!=Sources.LibraryAccess.NONE;
+        for(HomePhotoId item:preferences.favorites()){
+            if(!MediaAlbumSource.isMedia(item.source()))local.add(item);
+            else if(item.id().contains("/video/")?clips:photos)wanted.add(item.packed());
+        }
+        List<Entry> media=List.of();
+        if(!wanted.isEmpty()){
+            try{media=sources.favoriteMedia(clips).favorites(wanted,signal);}
+            catch(IOException | SecurityException changed){if(signal!=null)signal.throwIfCanceled();}
+        }
+        if(!only && media.isEmpty() && (!videos || local.isEmpty()))return null;
+        return new Index.FavoriteScope(only,videos,local,media);
+    }
+
+    PhotoTimeline homeTimeline(String key,BrowseOrder order,boolean descending,String query,CancellationSignal signal){
+        if(!customFeed(key))throw new IllegalArgumentException("Expected a custom feed");
+        return index.homeTimeline(sources.homeImports(),order,descending,query,signal,favorites(key,true,signal));
+    }
+
+    PhotoTimeline timeline(String key,String scope,boolean videos,BrowseOrder order,boolean desc,String query,CancellationSignal signal){
+        if(!sources.canShowImport(key))return PhotoTimeline.NONE;
+        return index.timeline(key,scope,videos,order,desc,query,signal);
+    }
+
     public List<Entry> homePage(String key,BrowseOrder order,boolean desc,int offset,int limit,String query,CancellationSignal signal){
-        if(CUSTOM_FEED.equals(key))return index.homePhotos(sources.homeImports(),order,desc,query,offset,limit,signal);
+        if(customFeed(key))return index.homePhotos(sources.homeImports(),order,desc,query,offset,limit,signal,favorites(key,false,signal));
         if(!SYSTEM_FEED.equals(key) || sources.libraryAccess()==Sources.LibraryAccess.NONE)return List.of();
         try{return sources.homeSystemPhotos().page(offset,limit,order,desc,query,signal);}
         catch(IOException unavailable){throw mediaExplorerFailure(unavailable,signal);}
     }
 
     public int homeCount(String key,String query,CancellationSignal signal){
-        if(CUSTOM_FEED.equals(key))return index.homePhotoCount(sources.homeImports(),query,signal);
+        if(customFeed(key))return index.homePhotoCount(sources.homeImports(),query,signal,favorites(key,false,signal));
         if(!SYSTEM_FEED.equals(key) || sources.libraryAccess()==Sources.LibraryAccess.NONE)return 0;
         try{return sources.homeSystemPhotos().count(query,signal);}
         catch(IOException unavailable){throw mediaExplorerFailure(unavailable,signal);}
@@ -567,7 +628,7 @@ public final class Catalog {
     public int homePosition(String key,BrowseOrder order,boolean desc,String id,String query,CancellationSignal signal){
         HomePhotoId photo=HomePhotoId.unpack(id);
         if(photo==null)return -1;
-        if(CUSTOM_FEED.equals(key))return index.homePhotoPosition(sources.homeImports(),order,desc,query,photo,signal);
+        if(customFeed(key))return index.homePhotoPosition(sources.homeImports(),order,desc,query,photo,signal,favorites(key,false,signal));
         if(!SYSTEM_FEED.equals(key) || sources.libraryAccess()==Sources.LibraryAccess.NONE)return -1;
         try{return sources.homeSystemPhotos().position(id,order,desc,query,signal);}
         catch(IOException unavailable){throw mediaExplorerFailure(unavailable,signal);}
@@ -576,7 +637,7 @@ public final class Catalog {
     /** An overlapping imported root may win after the next scan batch. */
     public boolean sameHomePhoto(String key,String before,String now){
         if(Objects.equals(before,now))return true;
-        if(!CUSTOM_FEED.equals(key))return false;
+        if(!customFeed(key))return false;
         HomePhotoId old=HomePhotoId.unpack(before),current=HomePhotoId.unpack(now);
         if(old==null || current==null)return false;
         Sources.HomeImport oldRoot=null,currentRoot=null;
@@ -1021,8 +1082,16 @@ public final class Catalog {
             if(currentKey!=null && affected.contains(currentKey))retireReader();
             sources.invalidateSystemAlbums();
             updateFeedRevision(CUSTOM_FEED);
+            updateFeedRevision(FAVORITES);
             notifyListeners();
         }
+    }
+
+    public synchronized void favoritesChanged(){favoritesMediaChanged();}
+
+    private void favoritesMediaChanged(){
+        updateFeedRevision(FAVORITES);
+        if(preferences.includeFavorites())updateFeedRevision(CUSTOM_FEED);
     }
 
     private void updateFeedRevision(String key){
@@ -1065,6 +1134,7 @@ public final class Catalog {
             retireReader();
             sources.invalidateSystemAlbums();
             updateFeedRevision(SYSTEM_FEED);
+            favoritesMediaChanged();
             task=writer.submit(()->{
                 int count=indexedCount(key);
                 synchronized(this){
@@ -1109,9 +1179,10 @@ public final class Catalog {
     public InputStream open(String key, String id) throws IOException {
         if(homeFeed(key)){
             HomePhotoId photo=HomePhotoId.unpack(id);
-            if(photo==null || (SYSTEM_FEED.equals(key)
-                    ?!MediaAlbumSource.isMedia(photo.source()) || sources.libraryAccess()==Sources.LibraryAccess.NONE
-                    :!sources.canReadHomeImport(photo.source())))
+            if(photo==null || (MediaAlbumSource.isMedia(photo.source())
+                    ?(photo.id().contains("/video/")?sources.videoAccess():sources.libraryAccess())==Sources.LibraryAccess.NONE || !SYSTEM_FEED.equals(key)
+                        && (!FAVORITES.equals(key) && !preferences.includeFavorites() || !preferences.marked(photo.source(),photo.id()))
+                    :SYSTEM_FEED.equals(key) || !sources.canReadHomeImport(photo.source())))
                 throw new LocalizedIOException(R.string.pb_source_photo_no_access);
             return readers.open(photo.source(),photo.id());
         }

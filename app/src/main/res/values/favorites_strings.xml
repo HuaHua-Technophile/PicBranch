@@ -1,0 +1,6 @@
+<resources>
+    <item name="pb_home_favorites_feed" type="id" />
+    <string name="pb_favorites">Favorites</string>
+    <string name="pb_include_favorites">Include favorites when browsing all custom albums</string>
+    <string name="pb_empty_favorites">No favorites yet</string>
+</resources>

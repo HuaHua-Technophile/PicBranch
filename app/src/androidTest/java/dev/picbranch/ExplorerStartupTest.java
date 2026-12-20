@@ -65,6 +65,34 @@ public final class ExplorerStartupTest {
     private static final String MIME_TEXT="text/plain";
     @Rule public DisplayPrefsRule displayPrefs=new DisplayPrefsRule();
 
+    @Test public void shelfOpensDescendantPhotosAndRestoresTheChosenScope()throws Exception{
+        DeviceUi.foreground();
+        try(Fixture fixture=new Fixture()){
+            fixture.provider.releaseSubtree.countDown();
+            fixture.provider.releaseRemaining.countDown();
+            Intent intent=new Intent(fixture.appContext,ExplorerActivity.class)
+                    .putExtra("key",fixture.key(PREVIEWS)).putExtra(AlbumEntry.FROM_SHELF,true)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try(ActivityScenario<ExplorerActivity> screen=ActivityScenario.launch(intent)){
+                Predicate<ExplorerActivity> photos=a->a.findViewById(R.id.pb_explorer_scope).isSelected()
+                        && row(a,"封面样片.png")!=null && row(a,PICTURE_FOLDER)==null;
+                Predicate<ExplorerActivity> folders=a->a.findViewById(R.id.pb_explorer_folder_mode).isSelected()
+                        && row(a,PICTURE_FOLDER)!=null && row(a,EMPTY_FOLDER)!=null && row(a,"封面样片.png")==null;
+                await(screen,"从自定义画册进入后直接显示两级子目录中的照片",photos);
+                screen.recreate();
+                await(screen,"重建后仍显示子目录照片",photos);
+                screen.onActivity(a->assertTrue(a.findViewById(R.id.pb_explorer_folder_mode).performClick()));
+                await(screen,"手动切回文件夹显示根目录",folders);
+                screen.recreate();
+                await(screen,"重建保留手动选择的文件夹模式",folders);
+                screen.onActivity(a->assertTrue(a.findViewById(R.id.pb_explorer_scope).performClick()));
+                await(screen,"再次遍历全部照片",photos);
+                screen.onActivity(ExplorerActivity::onBackPressed);
+                await(screen,"从手动打开的遍历页返回文件夹",folders);
+            }
+        }
+    }
+
     @Test public void folderOnlyRootAppearsBeforeItsFirstSubtreeReturns()throws Exception {
         DeviceUi.foreground();
         try(Fixture fixture=new Fixture(); ActivityScenario<ExplorerActivity> screen=fixture.launch(TREE)){
@@ -427,7 +455,7 @@ public final class ExplorerStartupTest {
 
     private static View row(ExplorerActivity activity,String name){
         return find(activity.getWindow().getDecorView(),view->view.isShown()
-                && String.valueOf(view.getContentDescription()).startsWith(name+"，"));
+                && String.valueOf(view.getContentDescription()).startsWith(name+AppLanguage.text(R.string.pb_explorer_accessibility_separator)));
     }
 
     private static boolean photoPreview(View row){

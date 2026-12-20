@@ -59,6 +59,8 @@ public final class AlbumEntryDeviceTest {
                 screen.onActivity(home->home.openAlbum(sample.key("root-folders"),"Atlas"));
                 await(()->trace.fullWidthDrawn);
                 ins.runOnMainSync(()->{
+                    assertTrue(trace.explorer.findViewById(R.id.pb_explorer_scope).isSelected());
+                    assertFalse(trace.explorer.findViewById(R.id.pb_explorer_folder_mode).isSelected());
                     List<Drawn> frames=List.copyOf(trace.frames);
                     Drawn first=frames.get(0),last=frames.get(frames.size()-1);
                     assertEquals("Search keeps the exact location and slot",shelf[0],first.search());

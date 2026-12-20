@@ -98,6 +98,72 @@ public final class ExplorerNavigationTest {
         });
     }
 
+    @Test public void customTimelineFollowsSubtreeAndKeepsHeadersOutOfMediaPositions() throws Exception {
+        Prefs prefs=new Prefs(ctx);
+        prefs.setCustomTimeline(true);
+        prefs.setExplorerGrid("grid");
+        new AlbumPresentation(ctx).sort(key,BrowseOrder.MODIFIED,false);
+        byte[] png=UiImageFixture.png(0xff408560,120,80);
+        UiImageFixture.install(ctx,key,new AtomicReference<>(png));
+        long first=1700000000000L,last=first+3*86400000L;
+        try(Index db=new Index(ctx)){
+            db.scan(key,new Source(){
+                public String root(){return "root";}
+                public void list(String dir,Sink sink,Cancel cancel) throws IOException{
+                    if(dir.equals(root())){
+                        sink.accept(new Entry("branch","Branch","",true,0,0));
+                        sink.accept(file("outside","outside.png",png.length));
+                    }else if(dir.equals("branch")){
+                        sink.accept(new Entry("nested","Nested","",true,0,0));
+                        sink.accept(new Entry("a","a.png","image/png",false,png.length,first));
+                        sink.accept(new Entry("b","b.png","image/png",false,png.length,first));
+                    }else sink.accept(new Entry("c","c.png","image/png",false,png.length,last));
+                }
+                public InputStream open(String id){return new java.io.ByteArrayInputStream(png);}
+                public void close(){}
+            },()->{},()->{});
+            try{
+                PhotoTimeline filtered=App.get(ctx).catalog().timeline(key,"branch",false,BrowseOrder.MODIFIED,false,"c.png",null);
+                assertEquals(1,filtered.count);
+                assertEquals(last,filtered.date(0));
+                DeviceUi.foreground();
+                try(ActivityScenario<ExplorerActivity> screen=ActivityScenario.launch(new Intent(ctx,ExplorerActivity.class)
+                        .putExtra("key",key).putExtra("label","Atlas").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))){
+                    await(screen,"目录模式不插日期标题",a->recycler(a).getAdapter().getItemCount()==2 && action(a,"Branch")!=null);
+                    screen.onActivity(a->assertTrue(action(a,"Branch").performClick()));
+                    await(screen,"进入子目录",a->action(a,"Nested")!=null);
+                    screen.onActivity(a->assertTrue(a.findViewById(R.id.pb_explorer_scope).performClick()));
+                    Predicate<ExplorerActivity> grouped=a->{
+                        RecyclerView list=recycler(a);
+                        var days=((ExplorerRows)list.getAdapter()).timeline();
+                        return list.getAdapter().getItemCount()==5 && days.count==3 && days.headers()==2
+                                && days.header(0) && days.header(3) && days.date(0)==first && days.date(3)==last
+                                && days.media(4)==2 && action(a,"outside.png")==null && action(a,"a.png")!=null;
+                    };
+                    await(screen,"按修改时间分两天显示本目录和下级三张图",grouped);
+                    screen.onActivity(a->{
+                        RecyclerView list=recycler(a);
+                        View title=list.findViewHolderForAdapterPosition(0).itemView;
+                        assertTrue(ViewCompat.isAccessibilityHeading(title));
+                        assertFalse(title.isClickable());
+                        assertEquals(((GridLayoutManager)list.getLayoutManager()).getSpanCount(),
+                                ((GridLayoutManager.LayoutParams)title.getLayoutParams()).getSpanSize());
+                        assertTrue(a.findViewById(R.id.pb_explorer_list_mode).performClick());
+                    });
+                    await(screen,"详情列表保留分组",a->grouped.test(a) && ((GridLayoutManager)recycler(a).getLayoutManager()).getSpanCount()==1);
+                    screen.recreate();
+                    await(screen,"重建保留当前范围和日期",grouped);
+                    screen.onActivity(ExplorerActivity::onBackPressed);
+                    await(screen,"返回目录后移除日期标题",a->action(a,"Nested")!=null && recycler(a).getAdapter().getItemCount()==3);
+                }
+            }finally{
+                db.clear(key);
+                ctx.getSharedPreferences("album-presentation",Context.MODE_PRIVATE).edit()
+                        .remove("order."+key).remove("desc."+key).apply();
+            }
+        }
+    }
+
     @Test public void folderAndViewerBackPreserveLocationAndDeepPagesSurviveLayoutSwitch() throws Exception {
         Prefs prefs=new Prefs(ctx);
         prefs.setGrid("list");
@@ -1455,7 +1521,7 @@ public final class ExplorerNavigationTest {
     private static View action(android.app.Activity a,String label){
         return find(a.getWindow().getDecorView(),v->{
             String actual=String.valueOf(v.getContentDescription());
-            return v.isShown() && (actual.equals(label) || actual.startsWith(label+"，"));
+            return v.isShown() && (actual.equals(label) || actual.startsWith(label+AppLanguage.text(R.string.pb_explorer_accessibility_separator)));
         });
     }
     private static View find(View v,Predicate<View> test){

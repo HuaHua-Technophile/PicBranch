@@ -1,0 +1,58 @@
+package dev.picbranch;
+
+import dev.picbranch.core.BrowseOrder;
+import dev.picbranch.core.PhotoTimeline;
+import java.time.Instant;
+import java.time.ZoneId;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public final class PhotoTimelineTest {
+    @Test public void onlyModifiedOrderUsesModificationDatesUnconditionally(){
+        for(BrowseOrder order:BrowseOrder.values()){
+            assertEquals(order==BrowseOrder.MODIFIED?200:100,PhotoTimeline.timestamp(order,100,200));
+            assertEquals(200,PhotoTimeline.timestamp(order,-1,200));
+        }
+        assertEquals(-1,PhotoTimeline.timestamp(BrowseOrder.MODIFIED,100,-1));
+    }
+
+    @Test public void localMidnightAndUnknownDatesSplitAdjacentRuns(){
+        var builder=new PhotoTimeline.Builder(ZoneId.of("Asia/Shanghai"));
+        long midnight=Instant.parse("2026-01-10T16:00:00Z").toEpochMilli();
+        for(long time:new long[]{midnight-1,midnight,midnight+1,-1,0,midnight})builder.add(time);
+        var days=builder.build();
+        assertEquals(4,days.headers());
+        assertEquals(midnight-1,days.date(0));
+        assertEquals(midnight,days.date(2));
+        assertEquals(-1,days.date(5));
+        assertEquals(midnight,days.date(8));
+        assertFalse(days.sameHeaders(PhotoTimeline.NONE));
+    }
+
+    @Test public void detailsAndThumbnailColumnsResetAfterHeadersAcrossPageBoundaries(){
+        var builder=new PhotoTimeline.Builder(ZoneId.of("UTC"));
+        for(int i=0;i<1024;i++)builder.add((i/63+1)*86400000L);
+        var days=builder.build();
+        for(int columns=1;columns<=8;columns++){
+            int row=0;
+            for(int media=0;media<days.count;media++){
+                assertEquals(row,days.row(media,true));
+                if(media%63==0){
+                    assertTrue(days.header(row));
+                    assertEquals(media,days.media(row));
+                    assertEquals(columns,days.span(row,columns));
+                    assertEquals(0,days.column(row,columns));
+                    row++;
+                }
+                assertFalse(days.header(row));
+                assertEquals(1,days.span(row,columns));
+                assertEquals(media%63%columns,days.column(row,columns));
+                assertEquals(row,days.row(media,false));
+                assertEquals(media,days.media(row++));
+                assertEquals(media,PhotoTimeline.NONE.row(media,false));
+                assertEquals(media,PhotoTimeline.NONE.media(media));
+            }
+            assertEquals(days.count+days.headers(),row);
+        }
+    }
+}

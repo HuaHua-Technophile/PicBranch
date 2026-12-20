@@ -330,14 +330,15 @@ public final class Sources {
         return provider!=null && provider.applicationInfo.uid==context.getApplicationInfo().uid;
     }
 
-    public MediaAlbumSource homeSystemPhotos()throws IOException{
-        if(libraryAccess()==LibraryAccess.NONE)throw new LocalizedIOException(R.string.pb_source_album_access);
+    public MediaAlbumSource homeSystemPhotos()throws IOException{return favoriteMedia(false);}
+    public MediaAlbumSource favoriteMedia(boolean videos)throws IOException{
+        if(libraryAccess()==LibraryAccess.NONE && (!videos || videoAccess()==LibraryAccess.NONE))throw new LocalizedIOException(R.string.pb_source_album_access);
         observeMedia();
         List<String> hidden=new ArrayList<>();
         for(var option:context.getSharedPreferences("album-presentation",Context.MODE_PRIVATE).getAll().entrySet())
             if(option.getKey().startsWith("hide.media.") && Boolean.TRUE.equals(option.getValue()))
                 hidden.add(option.getKey().substring(5));
-        return MediaAlbumSource.library(context.getContentResolver(),hidden);
+        return new MediaAlbumSource(context.getContentResolver(),hidden,videos);
     }
 
     /** Type for the custom album list. A document provider may hide the actual storage protocol. */

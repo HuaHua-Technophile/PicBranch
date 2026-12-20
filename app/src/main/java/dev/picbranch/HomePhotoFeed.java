@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.core.Entry;
+import dev.picbranch.core.PhotoTimeline;
 import dev.picbranch.core.HomePhotoId;
 import dev.picbranch.source.Sources;
 import dev.picbranch.ui.GalleryActivity;
@@ -41,7 +42,8 @@ final class HomePhotoFeed extends FrameLayout {
     private final ExplorerDisplay display;
     private final UiSpacing spacing;
     private final ExecutorService reader=Executors.newSingleThreadExecutor();
-    private final Pane system,custom;
+    private final Pane system,custom,favorites;
+    private boolean included;
     private Pane selected;
     private AlertDialog sortDialog;
     private Sources.LibraryAccess previousAccess=Sources.LibraryAccess.NONE;
@@ -57,20 +59,25 @@ final class HomePhotoFeed extends FrameLayout {
         presentation=new AlbumPresentation(host);
         display=new ExplorerDisplay(host);
         spacing=UiSpacing.get(host);
-        system=new Pane(true,state);
-        custom=new Pane(false,state);
+        system=new Pane(Catalog.SYSTEM_FEED,state);
+        custom=new Pane(Catalog.CUSTOM_FEED,state);
+        favorites=new Pane(Catalog.FAVORITES,state);
+        favorites.setVisibility(GONE);
+        addView(favorites,-1,-1);
         selected=system;
         addView(system,-1,-1);
         addView(custom,-1,-1);
         setVisibility(GONE);
     }
 
-    void show(boolean systemTab,boolean visible,boolean active,boolean permission){
-        Pane next=systemTab?system:custom;
+    void show(boolean systemTab,boolean visible,boolean active,boolean permission,boolean showingFavorites){
+        if(included!=prefs.includeFavorites()){included=prefs.includeFavorites();custom.stop(true);}
+        Pane next=systemTab?system:showingFavorites?favorites:custom;
         if(selected!=next || !visible)selected.stop(false);
         selected=next;
         system.setVisibility(systemTab?VISIBLE:GONE);
-        custom.setVisibility(systemTab?GONE:VISIBLE);
+        custom.setVisibility(next==custom?VISIBLE:GONE);
+        favorites.setVisibility(next==favorites?VISIBLE:GONE);
         setVisibility(visible && permission?VISIBLE:GONE);
         if(visible && permission && active){
             if(!systemTab && !selected.active)customSourcesChanged();
@@ -82,6 +89,7 @@ final class HomePhotoFeed extends FrameLayout {
         var access=sources.libraryAccess();
         // A partial grant can change even when Android still reports PARTIAL on resume.
         if(access!=Sources.LibraryAccess.FULL || previousAccess!=access)systemPhotosChanged();
+        favoritesChanged();
         previousAccess=access;
         customSourcesChanged();
     }
@@ -90,6 +98,7 @@ final class HomePhotoFeed extends FrameLayout {
         var imports=sources.homeReadableKeys();
         if(!previousImports.equals(imports)){
             custom.stop(true);
+            favorites.stop(true);
             var removed=new java.util.HashSet<>(previousImports);
             removed.removeAll(imports);
             for(String key:removed)catalog.invalidateImport(key);
@@ -100,9 +109,13 @@ final class HomePhotoFeed extends FrameLayout {
 
     List<String> readableImports(){return previousImports;}
 
-    void systemPhotosChanged(){system.stop(true);}
+    void favoritesChanged(){
+        favorites.stop(true);
+        if(included)custom.stop(true);
+    }
+    void systemPhotosChanged(){system.stop(true);favoritesChanged();}
 
-    void presentationChanged(){system.configure();custom.configure();}
+    void presentationChanged(){system.configure();custom.configure();favorites.configure();}
 
     void search(String value){selected.search(value.trim());}
 
@@ -133,6 +146,7 @@ final class HomePhotoFeed extends FrameLayout {
                     .map(item->item.withIdentity(HomePhotoId.unpack(item.id).id())).collect(Collectors.toList());
             actions.addAll(0,fileActions.actions(first.source(),originals,()->host.selectionMatches(keys),host::changeHomePhotos));
         }
+        FavoriteSelection.add(actions,host,prefs,pane.key,items,()->host.selectionMatches(keys),host::finishFavorites);
         if(SelectionPlayback.canQueue(items))actions.add(new SelectionBar.Action(R.drawable.ic_selection_queue,
                 R.string.pb_selection_add_queue,()->{
                     if(host.selectionMatches(keys)){
@@ -158,21 +172,22 @@ final class HomePhotoFeed extends FrameLayout {
         return first.source();
     }
 
-    void insets(int top,int bottom){system.insets(top,bottom);custom.insets(top,bottom);}
+    void insets(int top,int bottom){system.insets(top,bottom);custom.insets(top,bottom);favorites.insets(top,bottom);}
 
     void listen(RecyclerView.OnScrollListener listener){
         system.list.addOnScrollListener(listener);
         custom.list.addOnScrollListener(listener);
+        favorites.list.addOnScrollListener(listener);
     }
 
-    void save(Bundle state){system.save(state);custom.save(state);}
+    void save(Bundle state){system.save(state);custom.save(state);favorites.save(state);}
 
     void pause(){
         selected.stop(false);
         if(sortDialog!=null){sortDialog.dismiss();sortDialog=null;}
     }
 
-    void close(){fileActions.close();pause();system.close();custom.close();reader.shutdownNow();}
+    void close(){fileActions.close();pause();system.close();custom.close();favorites.close();reader.shutdownNow();}
 
     AlbumPresentation.Order order(boolean systemTab){
         String key=systemTab?Catalog.SYSTEM_FEED:Catalog.CUSTOM_FEED;
@@ -183,24 +198,29 @@ final class HomePhotoFeed extends FrameLayout {
         if(sortDialog!=null && sortDialog.isShowing())return;
         Pane pane=selected;
         var order=presentation.order(pane.key);
+        boolean wasGrouped=prefs.timeline(pane.systemTab);
+        boolean wasDescending=presentation.descending(pane.key);
         List<BrowseOrder> fields=List.of(BrowseOrder.TAKEN,BrowseOrder.NAME,BrowseOrder.MODIFIED,BrowseOrder.SIZE);
         sortDialog=SortDialog.showInline(host,text(R.string.pb_sort_title),fields.stream().map(BrowseOrder::label).collect(Collectors.toList()),
-                fields,fields.indexOf(order),presentation.descending(pane.key),(index,descending)->{
+                fields,fields.indexOf(order),wasDescending,prefs,pane.systemTab,(index,descending)->{
                     presentation.sort(pane.key,fields.get(index),descending);
                     if(selected==pane)host.showHomeSort(fields.get(index).label(),descending);
-                    pane.orderChanged();
+                    boolean headersOnly=wasGrouped!=prefs.timeline(pane.systemTab)
+                            && fields.get(index)==order && descending==wasDescending;
+                    pane.orderChanged(headersOnly);
                 });
     }
 
-    private record Anchor(String id,int position,int offset){
-        private static final Anchor START=new Anchor(null,0,0);
+    private record Anchor(String id,int position,int offset,boolean header){
+        private static final Anchor START=new Anchor(null,0,0,true);
 
         static Anchor restore(Bundle state,String key){
-            return new Anchor(state.getString(key+".anchor"),state.getInt(key+".position"),state.getInt(key+".offset"));
+            return new Anchor(state.getString(key+".anchor"),state.getInt(key+".position"),state.getInt(key+".offset"),state.getBoolean(key+".header",true));
         }
 
         void save(Bundle state,String key){
             state.putString(key+".anchor",id);
+            state.putBoolean(key+".header",header);
             state.putInt(key+".position",position);
             state.putInt(key+".offset",offset);
         }
@@ -227,10 +247,10 @@ final class HomePhotoFeed extends FrameLayout {
         private Anchor browseAnchor=Anchor.START,searchAnchor=Anchor.START;
         private long revision=Long.MIN_VALUE;
 
-        Pane(boolean systemTab,Bundle state){
+        Pane(String key,Bundle state){
             super(host);
-            this.systemTab=systemTab;
-            key=systemTab?Catalog.SYSTEM_FEED:Catalog.CUSTOM_FEED;
+            this.systemTab=Catalog.SYSTEM_FEED.equals(key);
+            this.key=key;
             grid=prefs.homeFeedGrid(systemTab);
             if(state!=null){
                 browseAnchor=Anchor.restore(state,key);
@@ -238,7 +258,7 @@ final class HomePhotoFeed extends FrameLayout {
                 if(!anchoredQuery.isEmpty())searchAnchor=Anchor.restore(state,key+".search");
             }
             list=new RecyclerView(host);
-            list.setId(systemTab?R.id.pb_home_system_feed:R.id.pb_home_custom_feed);
+            list.setId(systemTab?R.id.pb_home_system_feed:Catalog.FAVORITES.equals(key)?R.id.pb_home_favorites_feed:R.id.pb_home_custom_feed);
             list.setClipToPadding(false);
             list.setItemAnimator(null);
             layout=new MediaGridLayoutManager(host,1);
@@ -250,6 +270,7 @@ final class HomePhotoFeed extends FrameLayout {
                 return stateNow==null?0:stateNow.generation;
             },!grid,false,this::open,this::toggleSelection,
                     entry->host.selectionContains(entry.id));
+            adapter.bindTimeline(layout);
             list.setAdapter(adapter);
             list.addOnScrollListener(new RecyclerView.OnScrollListener(){
                 @Override public void onScrollStateChanged(RecyclerView view,int state){
@@ -291,7 +312,7 @@ final class HomePhotoFeed extends FrameLayout {
                 adapter.listMode(!grid);
                 if(window!=null && window.size()>0){
                     Anchor anchor=currentAnchor();
-                    layout.scrollToPositionWithOffset(Math.min(anchor.position(),window.size()-1),anchor.offset());
+                    layout.scrollToPositionWithOffset(adapter.timeline().row(Math.min(anchor.position(),window.size()-1),anchor.header()),anchor.offset());
                 }
             }
             list.setContentDescription(text(grid?R.string.pb_explorer_grid_description:R.string.pb_explorer_list_description));
@@ -337,8 +358,9 @@ final class HomePhotoFeed extends FrameLayout {
             BrowseOrder order=presentation.order(key);
             boolean descending=presentation.descending(key);
             window=new PageWindow((first,limit,signal)->catalog.explorerPage(key,null,true,false,order,descending,first,limit,filter,signal),
-                    (first,size)->adapter.notifyItemRangeChanged(first,size));
+                    adapter::pageChanged);
             adapter.window(window,true);
+            adapter.scrollDates(order);
         }
 
         void search(String value){
@@ -354,9 +376,13 @@ final class HomePhotoFeed extends FrameLayout {
             if(active)read();
         }
 
-        void orderChanged(){
+        void orderChanged(boolean headersOnly){
             list.stopScroll();
-            setCurrentAnchor(Anchor.START);
+            if(headersOnly){
+                remember();
+                Anchor anchor=currentAnchor();
+                setCurrentAnchor(new Anchor(anchor.id(),anchor.position(),anchor.offset(),true));
+            }else setCurrentAnchor(Anchor.START);
             newWindow();
             if(active)read();
         }
@@ -386,7 +412,11 @@ final class HomePhotoFeed extends FrameLayout {
             boolean descending=presentation.descending(key);
             reader.execute(()->{
                 try{
-                    int total=catalog.explorerCount(key,null,true,false,filter,signal);
+                    boolean grouped=prefs.timeline(systemTab) && (!systemTab || sources.libraryAccess()!=Sources.LibraryAccess.NONE);
+                    PhotoTimeline days=!grouped?PhotoTimeline.NONE:systemTab
+                            ?sources.homeSystemPhotos().timeline(order,descending,filter,signal)
+                            :catalog.homeTimeline(key,order,descending,filter,signal);
+                    int total=grouped?days.count:catalog.explorerCount(key,null,true,false,filter,signal);
                     int next=total==0?0:Math.min(anchor.position(),total-1);
                     if(total>0 && anchor.id()!=null){
                         int located=catalog.explorerPosition(key,null,true,false,order,descending,anchor.id(),false,filter,signal);
@@ -398,16 +428,17 @@ final class HomePhotoFeed extends FrameLayout {
                     int restore=next;
                     host.runOnUiThread(()->{
                         if(!active || loading!=signal)return;
-                        boolean same=adapter.replace(total,first,page);
+                        adapter.scrollDates(order);
+                        boolean same=adapter.replace(total,first,page,days);
                         if(total>0 && !same && idle && scroll==scrollRevision
                                 && list.getScrollState()==RecyclerView.SCROLL_STATE_IDLE)
-                            layout.scrollToPositionWithOffset(restore,anchor.offset());
+                            layout.scrollToPositionWithOffset(days.row(restore,anchor.header()),anchor.offset());
                         showMessage(false);
                         finishRead();
                     });
                 }catch(OperationCanceledException cancelled){
                     host.runOnUiThread(()->{if(active && loading==signal)finishRead();});
-                }catch(RuntimeException failure){
+                }catch(java.io.IOException | RuntimeException failure){
                     host.runOnUiThread(()->{if(active && loading==signal){showMessage(true);finishRead();}});
                 }
             });
@@ -423,12 +454,12 @@ final class HomePhotoFeed extends FrameLayout {
             Catalog.State state=catalog.state(key);
             showScanStatus(failed?null:state);
             if(window.size()>0 && !failed){message.setVisibility(GONE);return;}
-            boolean add=!failed && !systemTab && sources.keys().isEmpty();
+            boolean add=!failed && Catalog.CUSTOM_FEED.equals(key) && !included && sources.keys().isEmpty();
             boolean incomplete=!failed && !add && state!=null && !state.complete && !state.scanning;
             boolean refresh=incomplete && !state.capturePending;
             int label=failed?R.string.pb_explorer_retry:add?R.string.pb_home_add_source:
                     incomplete?BrowseVisual.scanLabel(state):state==null || state.scanning?R.string.pb_explorer_loading:
-                    query.isEmpty()?R.string.pb_home_feed_empty:R.string.pb_explorer_no_results;
+                    !query.isEmpty()?R.string.pb_explorer_no_results:Catalog.FAVORITES.equals(key)?R.string.pb_empty_favorites:R.string.pb_home_feed_empty;
             int icon=failed?R.drawable.ic_explorer_refresh:add?R.drawable.ic_visual_folder_add:
                     incomplete?BrowseVisual.scanIcon(state):state==null || state.scanning?0:
                     query.isEmpty()?R.drawable.ic_home_folder:R.drawable.ic_search;
@@ -442,6 +473,20 @@ final class HomePhotoFeed extends FrameLayout {
 
         private void showScanStatus(Catalog.State state){
             int label=BrowseVisual.scanLabel(state);
+            if(Catalog.FAVORITES.equals(key) && (label==0 || window.size()==0)){
+                scanStatus.setText(text(R.string.pb_favorites));
+                scanStatus.setContentDescription(text(R.string.pb_favorites)+" · "+text(R.string.pb_action_back));
+                scanStatus.setMinHeight(Math.round(48*getResources().getDisplayMetrics().density));
+                scanStatus.setGravity(Gravity.CENTER_VERTICAL);
+                BrowseVisual.icon(scanStatus,R.drawable.ic_explorer_back);
+                scanStatus.setOnClickListener(v->host.onBackPressed());
+                scanStatus.setFocusable(true);
+                scanStatus.setTooltipText(text(R.string.pb_action_back));
+                scanStatus.setVisibility(VISIBLE);
+                syncListPadding();
+                return;
+            }
+            scanStatus.setContentDescription(null);
             if(label==0 || window.size()==0){
                 scanStatus.setVisibility(GONE);
                 syncListPadding();
@@ -469,8 +514,10 @@ final class HomePhotoFeed extends FrameLayout {
             int position=layout.findFirstVisibleItemPosition();
             View first=layout.findViewByPosition(position);
             if(first==null)return;
-            Entry entry=window.peek(position);
-            setCurrentAnchor(new Anchor(entry==null?null:entry.id,position,layout.getDecoratedTop(first)-list.getPaddingTop()));
+            int media=adapter.timeline().media(position);
+            Entry entry=window.peek(media);
+            setCurrentAnchor(new Anchor(entry==null?null:entry.id,media,layout.getDecoratedTop(first)-list.getPaddingTop(),
+                    adapter.timeline().header(position) || position==0 && adapter.timeline().headers()==0));
         }
 
         private Anchor currentAnchor(){return query.isEmpty()?browseAnchor:searchAnchor;}
@@ -513,9 +560,15 @@ final class HomePhotoFeed extends FrameLayout {
         }
 
         private void open(Entry entry){
-            if(!active || !entry.isImage())return;
+            if(!active)return;
+            if(entry.isVideo()){
+                HomePhotoId item=HomePhotoId.unpack(entry.id);
+                if(item!=null)host.startActivity(dev.picbranch.ui.VideoActivity.openIntent(host,item.source(),entry.withIdentity(item.id())));
+                return;
+            }
+            if(!entry.isImage())return;
             host.startActivity(new Intent(host,GalleryActivity.class).putExtra("key",key)
-                    .putExtra("label",text(R.string.pb_home_all_photos)).putExtra("openId",entry.id)
+                    .putExtra("label",text(Catalog.FAVORITES.equals(key)?R.string.pb_favorites:R.string.pb_home_all_photos)).putExtra("openId",entry.id)
                     .putExtra("fromExplorer",true).putExtra(AlbumPresentation.SORT,presentation.order(key).name())
                     .putExtra(AlbumPresentation.DESC,presentation.descending(key)).putExtra(Catalog.HOME_SEARCH,query));
         }

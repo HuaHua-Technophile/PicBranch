@@ -7,6 +7,9 @@ import android.graphics.Rect;
 import android.os.SystemClock;
 import android.text.Layout;
 import android.view.View;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.widget.Switch;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.EditorInfo;
@@ -234,6 +237,74 @@ public final class SettingsDialogSpacingDeviceTest {
                 await(screen,host->!shown[0].isShowing());
                 assertArrayEquals(new int[]{orders.indexOf(BrowseOrder.TAKEN),1},applied);
             }finally{screen.onActivity(host->shown[0].dismiss());}
+        }
+    }
+
+    @Test public void timelineSwitchTracksSortAndOnlyPersistsOnApply()throws Exception{
+        verifyTimelineSwitch(true);
+    }
+
+    @Test public void customTimelineSwitchIsIndependentAndOnlyPersistsOnApply()throws Exception{
+        verifyTimelineSwitch(false);
+    }
+
+    private void verifyTimelineSwitch(boolean systemTab)throws Exception{
+        DeviceUi.foreground();
+        Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        SharedPreferences display=context.getSharedPreferences("display-preferences",Context.MODE_PRIVATE);
+        String key=systemTab?"systemTimeline":"customTimeline";
+        boolean existed=display.contains(key),previous=new Prefs(context).timeline(systemTab);
+        boolean other=new Prefs(context).timeline(!systemTab);
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            display.edit().remove(key).apply();
+            assertFalse(new Prefs(context).timeline(systemTab));
+            AlertDialog[] shown={null};
+            Switch[] toggle={null};
+            List<BrowseOrder> orders=List.of(BrowseOrder.TAKEN,BrowseOrder.NAME,BrowseOrder.MODIFIED,BrowseOrder.SIZE);
+            await(screen,host->host.getWindow().getDecorView().isLaidOut());
+            for(int pass=0;pass<3;pass++){
+                final int step=pass;
+                screen.onActivity(host->shown[0]=SortDialog.showInline(host,"Sort",
+                        orders.stream().map(BrowseOrder::label).toList(),orders,0,true,new Prefs(host),systemTab,(i,desc)->{}));
+                try{
+                    await(screen,host->ready(shown[0]));
+                    screen.onActivity(host->{
+                        View root=shown[0].getWindow().getDecorView();
+                        Switch control=toggle[0]=(Switch)find(root,v->v instanceof Switch);
+                        assertNotNull(control);
+                        assertEquals(step==2,control.isChecked());
+                        assertTrue(control.getText().toString().contains(BrowseOrder.TAKEN.label()));
+                        assertIllustratedSortOption(root,BrowseOrder.MODIFIED.label()).performClick();
+                        assertTrue(control.getText().toString().contains(BrowseOrder.MODIFIED.label()));
+                        if(step==0){
+                            assertTrue(control.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK,null));
+                            assertTrue(control.isChecked());
+                            shown[0].getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+                        }else if(step==1){
+                            long now=SystemClock.uptimeMillis();
+                            for(int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP}){
+                                MotionEvent event=MotionEvent.obtain(now,now,action,control.getWidth()/2f,control.getHeight()/2f,0);
+                                try{assertTrue(control.dispatchTouchEvent(event));}finally{event.recycle();}
+                            }
+                        }else{
+                            for(int action:new int[]{KeyEvent.ACTION_DOWN,KeyEvent.ACTION_UP})
+                                control.dispatchKeyEvent(new KeyEvent(action,KeyEvent.KEYCODE_ENTER));
+                            assertFalse(control.isChecked());
+                            assertTrue(new Prefs(host).timeline(systemTab));
+                        }
+                    });
+                    if(step>0){
+                        await(screen,host->toggle[0].isChecked()==(step==1));
+                        screen.onActivity(host->shown[0].getButton(AlertDialog.BUTTON_POSITIVE).performClick());
+                    }
+                    await(screen,host->!shown[0].isShowing());
+                    assertEquals(step==1,new Prefs(context).timeline(systemTab));
+                    assertEquals(other,new Prefs(context).timeline(!systemTab));
+                }finally{screen.onActivity(host->shown[0].dismiss());}
+            }
+        }finally{
+            if(existed)display.edit().putBoolean(key,previous).apply();
+            else display.edit().remove(key).apply();
         }
     }
 

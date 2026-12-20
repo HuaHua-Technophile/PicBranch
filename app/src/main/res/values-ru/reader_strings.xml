@@ -80,8 +80,8 @@
         <item quantity="other">%1$d фото</item>
     </plurals>
     <string name="pb_reader_send">Отправить</string>
-    <string name="pb_reader_mark">Отметить</string>
-    <string name="pb_reader_marked">Отмечено</string>
+    <string name="pb_reader_mark">В избранное</string>
+    <string name="pb_reader_marked">В избранном</string>
     <string name="pb_reader_rename">Переименовать</string>
     <string name="pb_reader_effects">Эффекты</string>
     <string name="pb_reader_navigation">Листание и жесты</string>
@@ -92,4 +92,6 @@
     <string name="pb_reader_turn_right">Вправо 90°</string>
     <string name="pb_reader_flip_x">По горизонтали</string>
     <string name="pb_reader_flip_y">По вертикали</string>
+    <string name="pb_reader_unmark">Убрать из избранного</string>
+    <string name="pb_reader_mark_scope">Проиндексированные файлы с учётом подпапок (%1$d)</string>
 </resources>
