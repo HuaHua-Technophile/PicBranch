@@ -209,6 +209,7 @@ public final class MainActivity extends BranchActivity {
     @Override public void onBackPressed(){
         if(selection.active())endSelection();
         else if(searching)closeSearch();
+        else if(tab==HomeNavigation.CUSTOM && shelf.favoritesOpen())shelf.setFavorites(false);
         else if(tab==HomeNavigation.SETTINGS)selectTab(returnTab);
         else super.onBackPressed();
     }
@@ -226,7 +227,7 @@ public final class MainActivity extends BranchActivity {
         };
         topSearch.open(hint,input,focus);
     }
-    private void closeSearch(){
+    void closeSearch(){
         if(!searching)return;
         boolean restoreFocus=topSearch.hasFocus() && !topSearch.isInTouchMode();
         topSearch.close();
@@ -246,7 +247,7 @@ public final class MainActivity extends BranchActivity {
     }
     private void updateBack(){
         setWindowBackPriority(searching || selection.active()?BackPriority.OVERLAY:
-                tab==HomeNavigation.SETTINGS?BackPriority.PAGE:BackPriority.NONE);
+                tab==HomeNavigation.SETTINGS || tab==HomeNavigation.CUSTOM && shelf.favoritesOpen()?BackPriority.PAGE:BackPriority.NONE);
     }
 
     private void startSelection(){
@@ -266,6 +267,11 @@ public final class MainActivity extends BranchActivity {
         if(tab==HomeNavigation.CUSTOM && selection.removeImports(removed)){
             if(selection.count()==0)endSelection();else updateSelection();
         }
+    }
+
+    void finishFavorites(){
+        endSelection();
+        shelf.favoritesChanged();
     }
 
     void endSelection(){
@@ -351,9 +357,10 @@ public final class MainActivity extends BranchActivity {
 
     private void refreshSelectionAccess() {
         // Keep the baseline current on every tab. Imported albums have independent grants.
-        boolean videos=tab==HomeNavigation.SYSTEM && !shelf.traversal() && sources.showSystemVideos();
+        boolean favorites=tab==HomeNavigation.CUSTOM && shelf.hasFavoriteMedia();
+        boolean videos=favorites || tab==HomeNavigation.SYSTEM && !shelf.traversal() && sources.showSystemVideos();
         boolean invalidated=selection.refreshMediaAccess(sources.libraryAccess(),sources.videoAccess(),videos);
-        if(tab==HomeNavigation.SYSTEM && invalidated)endSelection();
+        if((tab==HomeNavigation.SYSTEM || favorites) && invalidated)endSelection();
     }
 
     @Override protected void onResume() {
@@ -749,9 +756,12 @@ public final class MainActivity extends BranchActivity {
         albumModes.option(1).setTooltipText(label);
     }
 
+    void favoritesNavigationChanged(){updateHeaderTitle();updateBack();}
+
     private void updateHeaderTitle(){
         String title=getString(tab==HomeNavigation.SETTINGS?R.string.pb_home_settings:
-                tab==HomeNavigation.HISTORY?R.string.pb_home_history:R.string.pb_app_name);
+                tab==HomeNavigation.HISTORY?R.string.pb_home_history:
+                tab==HomeNavigation.CUSTOM && shelf.favoritesOpen()?R.string.pb_favorites:R.string.pb_app_name);
         frame.title(title,tab==HomeNavigation.SYSTEM || tab==HomeNavigation.CUSTOM);
     }
     void styleIcon(ImageButton button,boolean selected,int ink) {

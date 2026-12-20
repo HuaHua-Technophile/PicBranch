@@ -15,7 +15,7 @@ import static org.junit.Assert.assertTrue;
 public final class DisplayPrefsRule implements TestRule {
     private static final Object GATE=new Object();
     private static final String[] KEYS={"home","grid","explorerGrid","viewer","fit","orientation","tapTurn","scanThreads",
-            "homeTraverseSystem","homeTraverseCustom","homeFeedGridSystem","homeFeedGridCustom",
+            "systemTimeline","customTimeline","includeFavorites","homeTraverseSystem","homeTraverseCustom","homeFeedGridSystem","homeFeedGridCustom",
             "rememberRotation","negative","monochrome","hue","brightness","homeShowLast","homeShowName",
             "homeShowLocation","homeShowCount","homeCrop","homeColumns","homeShape","homeBackdrop","homeBackdropColor",
             "homeFieldOrder","homeListDensity","homeThumbnailSpacing","homeTitleSp","homeDetailSp","homeThumbnailTitleLines",
@@ -62,6 +62,7 @@ public final class DisplayPrefsRule implements TestRule {
                         for(String key:HOME_PROFILE_KEYS)defaults.remove(key);
                         assertTrue("未能预置测试显示设置",defaults
                                 .putString("home","albums").putString("grid","grid")
+                                .putBoolean("systemTimeline",false).putBoolean("customTimeline",false).putBoolean("includeFavorites",false)
                                 .putBoolean("homeTraverseSystem",false).putBoolean("homeTraverseCustom",false)
                                 .remove("homeFeedGridSystem").remove("homeFeedGridCustom")
                                 .remove("explorerGrid")

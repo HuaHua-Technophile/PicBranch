@@ -27,6 +27,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import dev.picbranch.core.Entry;
+import dev.picbranch.core.PhotoTimeline;
 import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.source.MediaAlbumSource;
 import dev.picbranch.source.Sources;
@@ -64,7 +65,7 @@ public final class ExplorerActivity extends BranchActivity {
     private AlbumPresentation presentation;
     private BrowseOrder order;
     private boolean descending,pickingCover,traversing,includeVideos,readFailed,searching;
-    private boolean fromShelf,returningHome;
+    private boolean fromShelf,returningHome,enteredInTraversal;
     private String searchQuery="";
     private Anchor searchAnchor=new Anchor();
     private int thumbnailColumns;
@@ -152,19 +153,20 @@ public final class ExplorerActivity extends BranchActivity {
     private static final class Anchor {
         int position,offset;
         String item;
-        boolean folder;
+        boolean folder,header=true;
         Anchor(){}
         Anchor(Bundle state){if(state!=null)read(state);}
         Anchor(Anchor source){
-            position=source.position;offset=source.offset;item=source.item;folder=source.folder;
+            position=source.position;offset=source.offset;item=source.item;folder=source.folder;header=source.header;
         }
         void read(Bundle state){
             position=state.getInt("position");offset=state.getInt("offset");
             item=state.getString("anchor");folder=state.getBoolean("folder");
+            header=state.getBoolean("header",true);
         }
         Bundle save(){
             Bundle state=new Bundle();state.putInt("position",position);state.putInt("offset",offset);
-            state.putString("anchor",item);state.putBoolean("folder",folder);return state;
+            state.putString("anchor",item);state.putBoolean("folder",folder);state.putBoolean("header",header);return state;
         }
     }
     private Folder folder(){return trail.get(trail.size()-1);}
@@ -183,7 +185,10 @@ public final class ExplorerActivity extends BranchActivity {
         fromShelf=!pickingCover && AlbumEntry.fromShelf(getIntent());
         if(fromShelf)AlbumEntry.windowMotion(this);
         coverFolder=getIntent().getStringExtra(AlbumPresentation.COVER_FOLDER);
-        if(saved!=null){
+        if(saved==null){
+            enteredInTraversal=fromShelf && showScopes();
+            traversing=enteredInTraversal;
+        }else{
             ArrayList<Bundle> folders=saved.getParcelableArrayList("trail");
             if(folders!=null)for(Bundle f:folders){
                 if(f.getBoolean("flat") && !trail.isEmpty()){
@@ -192,6 +197,7 @@ public final class ExplorerActivity extends BranchActivity {
                 }else trail.add(new Folder(f));
             }
             traversing=showScopes() && saved.getBoolean("traversing",traversing);
+            enteredInTraversal=traversing && fromShelf && saved.getBoolean("enteredInTraversal");
             searching=saved.getBoolean("searching");
             if(searching){
                 searchQuery=normalizeQuery(saved.getString("searchQuery"));
@@ -283,6 +289,7 @@ public final class ExplorerActivity extends BranchActivity {
             return state==null?0:state.generation;
         },listMode,pickingCover,this::enter,this::toggleSelection,
                 entry->selection.contains(selectionKey(entry.id,entry.directory)));
+        adapter.bindTimeline(layout);
         syncDisplay();
         files.setAdapter(adapter);
         files.addOnScrollListener(new RecyclerView.OnScrollListener(){
@@ -329,9 +336,9 @@ public final class ExplorerActivity extends BranchActivity {
                 runOnUiThread(()->{if(active && !obsolete(version,signal))showReadFailure();});
                 throw failure;
             }
-        },
-                (first,size)->adapter.notifyItemRangeChanged(first,size));
+        },adapter::pageChanged);
         pendingAnchor=true;adapter.window(rows,traversing);
+        adapter.scrollDates(traversing?order:null);
     }
     private void cancelDirectoryRead(){
         if(directoryQuery!=null){directoryQuery.cancel();directoryQuery=null;}
@@ -531,10 +538,12 @@ public final class ExplorerActivity extends BranchActivity {
         cancelDirectoryRead();if(rows!=null)rows.close();loader.shutdownNow();super.onDestroy();
     }
     private void remember(){
-        if(pendingAnchor || rows==null)return;
+        if(pendingAnchor || rows==null || files.hasPendingAdapterUpdates())return;
         int i=layout.findFirstVisibleItemPosition();if(i<0)return;View v=layout.findViewByPosition(i);
-        Anchor anchor=anchor();anchor.position=i;anchor.offset=v==null?0:layout.getDecoratedTop(v)-files.getPaddingTop();
-        Entry item=rows.peek(i);anchor.item=item==null?null:item.id;anchor.folder=item!=null && item.directory;
+        PhotoTimeline days=adapter.timeline();
+        Anchor anchor=anchor();anchor.position=days.media(i);anchor.offset=v==null?0:layout.getDecoratedTop(v)-files.getPaddingTop();
+        anchor.header=days.header(i) || (i==0 && days.headers()==0);
+        Entry item=rows.peek(anchor.position);anchor.item=item==null?null:item.id;anchor.folder=item!=null && item.directory;
     }
     @Override protected void onSaveInstanceState(Bundle out){
         if(rows!=null)remember();ArrayList<Bundle> state=new ArrayList<>();for(Folder f:trail)state.add(f.save());
@@ -547,6 +556,7 @@ public final class ExplorerActivity extends BranchActivity {
         if(pendingChange!=null)out.putBundle("pendingSelectionChange",pendingChange.save());
         out.putBoolean("preparingBatchConsent",preparingBatchConsent);
         out.putParcelableArrayList("trail",state);out.putBoolean("traversing",traversing);
+        out.putBoolean("enteredInTraversal",enteredInTraversal);
         out.putBoolean("searching",searching);
         if(searching){
             String input=normalizeQuery(navigation.query());
@@ -588,7 +598,8 @@ public final class ExplorerActivity extends BranchActivity {
         CancellationSignal signal=new CancellationSignal();
         directoryQuery=signal;
         BrowseOrder selected=order;boolean reverse=descending;
-        boolean freshStart=!resolved && anchor==null && position==0;
+        boolean grouped=traversing && prefs.customTimeline();
+        boolean freshStart=!grouped && !resolved && anchor==null && position==0;
         Catalog.State scan=catalog.state(key);
         boolean checkEmpty=scan!=null && scan.complete && traversing && query.isEmpty();
         loader.getQueue().clear();
@@ -599,7 +610,9 @@ public final class ExplorerActivity extends BranchActivity {
                 List<Entry> entries=freshStart?page(scope,flat,videos,selected,reverse,0,PageWindow.BLOCK,query,signal)
                         :Collections.emptyList();
                 if(obsolete(version,signal))return;
-                int total=freshStart && entries.size()<PageWindow.BLOCK?entries.size():count(scope,flat,videos,query,signal);
+                PhotoTimeline days=grouped?catalog.timeline(key,scope,videos,selected,reverse,query,signal):PhotoTimeline.NONE;
+                int total=grouped?days.count
+                        :freshStart && entries.size()<PageWindow.BLOCK?entries.size():count(scope,flat,videos,query,signal);
                 if(obsolete(version,signal))return;
                 int restore=Math.max(0,Math.min(Math.max(0,total-1),position));
                 int first=restore/PageWindow.BLOCK*PageWindow.BLOCK;
@@ -632,7 +645,7 @@ public final class ExplorerActivity extends BranchActivity {
                 runOnUiThread(()->{
                     if(!active || obsolete(version,signal))return;
                     readFailed=false;emptyScanRevision=noImages?scan.revision:Long.MIN_VALUE;
-                    resolved=true;boolean unchanged=adapter.replace(total,pageStart,loadedEntries);
+                    resolved=true;boolean unchanged=adapter.replace(total,pageStart,loadedEntries,days);
                     if(total==0 && (scan==null || !scan.scanning))clearSelection();
                     rows.resumeReads();
                     deletedFromWindow.clear();
@@ -684,7 +697,7 @@ public final class ExplorerActivity extends BranchActivity {
         Anchor anchor=anchor();anchor.position=pos;anchor.offset=offset;
         // Recovering an old input focus in this layout can scroll away from the saved file.
         files.setPreserveFocusAfterLayout(false);
-        layout.scrollToPositionWithOffset(pos,offset);
+        layout.scrollToPositionWithOffset(adapter.timeline().row(pos,anchor.header),offset);
         files.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener(){
             @Override public boolean onPreDraw(){
                 if(files.getViewTreeObserver().isAlive())files.getViewTreeObserver().removeOnPreDrawListener(this);
@@ -716,6 +729,8 @@ public final class ExplorerActivity extends BranchActivity {
     }
     private void setTraversal(boolean next){
         if(!showScopes() || traversing==next)return;
+        // Only an explicit transition from folders to traversal has a folder page to return to.
+        enteredInTraversal=false;
         remember();clearSearch();traversing=next;locationChanged();
     }
     private void jumpTo(int target){
@@ -730,6 +745,7 @@ public final class ExplorerActivity extends BranchActivity {
     }
     private void sortMenu(){
         if(sortDialog!=null && sortDialog.isShowing())return;
+        boolean grouped=traversing && prefs.customTimeline();
         ArrayList<BrowseOrder> choices=new ArrayList<>(Arrays.asList(BrowseOrder.TAKEN,BrowseOrder.NAME,BrowseOrder.MODIFIED));
         if(MediaAlbumSource.isMedia(key))choices.add(BrowseOrder.ADDED);
         if(key.startsWith("smb."))choices.addAll(Arrays.asList(BrowseOrder.CREATED,BrowseOrder.ACCESSED,BrowseOrder.CHANGED));
@@ -738,8 +754,10 @@ public final class ExplorerActivity extends BranchActivity {
         List<String> labels=new ArrayList<>();
         for(BrowseOrder choice:choices)labels.add(choice==BrowseOrder.SIZE && !recursiveListing() && !MediaAlbumSource.isMedia(key)
                 ?AppLanguage.text(R.string.pb_explorer_sort_tree_size):choice.label());
-        sortDialog=SortDialog.showInline(this,AppLanguage.text(R.string.pb_sort_title),labels,choices,choices.indexOf(order),descending,(index,reverse)->{
+        sortDialog=SortDialog.showInline(this,AppLanguage.text(R.string.pb_sort_title),labels,choices,choices.indexOf(order),descending,
+                traversing?prefs:null,false,(index,reverse)->{
             remember();
+            if(traversing && !grouped && prefs.customTimeline())anchor().header=true;
             order=choices.get(index);descending=reverse;presentation.sort(key,order,descending);
             locationChanged();
         });
@@ -800,6 +818,7 @@ public final class ExplorerActivity extends BranchActivity {
                 actions.add(new SelectionBar.Action(R.drawable.ic_visual_delete,R.string.pb_action_delete,()->deleteSelection(entries)));
             actions.addAll(entries.size()==1?Math.min(1,actions.size()):0,
                     fileActions.actions(key,entries,()->selectionMatches(entries),this::beginSelectionChange));
+            FavoriteSelection.add(actions,this,prefs,key,entries,()->selectionMatches(entries),this::exitSelection);
             if(SelectionPlayback.canQueue(entries))actions.add(new SelectionBar.Action(R.drawable.ic_selection_queue,
                     R.string.pb_selection_add_queue,()->{
                         if(selectionMatches(entries)){
@@ -1141,7 +1160,7 @@ public final class ExplorerActivity extends BranchActivity {
         if(returningHome)return;
         if(selection.active()){exitSelection();return;}
         if(searching){finishSearch();return;}
-        if(traversing){setTraversal(false);return;}
+        if(traversing && !enteredInTraversal){setTraversal(false);return;}
         if(trail.size()<=1){
             if(fromShelf){returningHome=true;navigation.leaveAlbum(this::finish);}
             else finish();

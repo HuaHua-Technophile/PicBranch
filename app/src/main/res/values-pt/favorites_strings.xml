@@ -1,0 +1,5 @@
+<resources>
+    <string name="pb_favorites">Favoritos</string>
+    <string name="pb_include_favorites">Incluir favoritos ao navegar por todos os álbuns personalizados</string>
+    <string name="pb_empty_favorites">Ainda não há favoritos</string>
+</resources>

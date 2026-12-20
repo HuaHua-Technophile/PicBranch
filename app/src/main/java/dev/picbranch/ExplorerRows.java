@@ -15,10 +15,12 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.recyclerview.widget.GridLayoutManager;
 import dev.picbranch.ExplorerDisplay.Field;
 import dev.picbranch.ExplorerDisplay.FieldLayout;
 import dev.picbranch.ExplorerDisplay.FolderMarker;
 import dev.picbranch.core.Entry;
+import dev.picbranch.core.PhotoTimeline;
 import dev.picbranch.index.Index.FolderPreview;
 import dev.picbranch.ui.AlbumCover;
 import dev.picbranch.ui.PageWindow;
@@ -29,7 +31,24 @@ import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 
 /** Renders the current directory window and dispatches actions by bound file identity. */
-final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
+final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+    private static final int HEADER=2;
+    private PhotoTimeline timeline=PhotoTimeline.NONE;
+    private java.text.DateFormat headerDate;
+    PhotoTimeline timeline(){return timeline;}
+
+    void bindTimeline(GridLayoutManager layout){
+        var spans=new GridLayoutManager.SpanSizeLookup(){
+            @Override public int getSpanSize(int position){
+                return timeline.span(position,layout.getSpanCount());
+            }
+            @Override public int getSpanIndex(int position,int columns){
+                return timeline.column(position,columns);
+            }
+        };
+        spans.setSpanGroupIndexCacheEnabled(true);
+        layout.setSpanSizeLookup(spans);
+    }
     private final Activity host;
     private final String source;
     private final AlbumPresentation presentation;
@@ -44,6 +63,8 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     private final ExplorerFolderPreviews folderPreviews;
     private RecyclerView recycler;
     private PageWindow window;
+    private final ScrollDate scrollDate=new ScrollDate(position->window==null?null:window.peek(timeline.media(position)));
+    void scrollDates(dev.picbranch.core.BrowseOrder order){scrollDate.order(order);}
     private Entry deleting;
     private List<Entry> deleted=List.of();
     private long renderedGeneration=Long.MIN_VALUE;
@@ -82,6 +103,8 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     }
 
     void window(PageWindow window,boolean showLocations){
+        timeline=PhotoTimeline.NONE;
+        scrollDate.reset();
         this.window=window;
         this.showLocations=showLocations;
         renderedGeneration=Long.MIN_VALUE;
@@ -89,18 +112,34 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
     }
 
     boolean replace(int total,int first,List<Entry> primed){
+        return replace(total,first,primed,PhotoTimeline.NONE);
+    }
+
+    void pageChanged(int first,int size){
+        if(size<=0)return;
+        scrollDate.pageChanged();
+        int start=timeline.row(first,false);
+        notifyItemRangeChanged(start,timeline.row(first+size-1,false)+1-start);
+    }
+
+    boolean replace(int total,int first,List<Entry> primed,PhotoTimeline next){
+        boolean sameDates=timeline.sameHeaders(next);
+        timeline=next;
         long currentGeneration=generation.getAsLong();
         // A new generation can change a thumbnail even when the source provides no modified time.
-        boolean unchanged=currentGeneration==renderedGeneration && window.matchesPrimed(total,first,primed);
+        boolean unchanged=sameDates && currentGeneration==renderedGeneration && window.matchesPrimed(total,first,primed);
         renderedGeneration=currentGeneration;
         window.replace(total,first,primed);
-        if(!unchanged)notifyDataSetChanged();
-        else{
+        if(!unchanged){
+            headerDate=null;
+            notifyDataSetChanged();
+            scrollDate.pageChanged();
+        }else{
             // Neighboring pages may have changed. Invalidate their holders, without restarting
             // every thumbnail in the page whose exact data is already on screen.
-            if(first>0)notifyItemRangeChanged(0,first);
+            if(first>0)pageChanged(0,first);
             int end=first+primed.size();
-            if(end<total)notifyItemRangeChanged(end,total-end);
+            if(end<total)pageChanged(end,total-end);
         }
         return unchanged;
     }
@@ -132,17 +171,38 @@ final class ExplorerRows extends RecyclerView.Adapter<ExplorerRows.Holder> {
         if(styleChanged || (listMode?densityChanged:linesChanged))notifyDataSetChanged();
     }
 
-    @Override public int getItemCount(){return window==null?0:window.size();}
-    @Override public int getItemViewType(int position){return listMode?1:0;}
-    @Override public Holder onCreateViewHolder(ViewGroup parent,int type){return new Holder(new Tile(type==1));}
-    @Override public void onBindViewHolder(Holder holder,int position){holder.bind(window.get(position));}
-    @Override public void onAttachedToRecyclerView(RecyclerView recycler){this.recycler=recycler;}
-    @Override public void onDetachedFromRecyclerView(RecyclerView recycler){this.recycler=null;}
-    @Override public void onViewAttachedToWindow(Holder holder){
+    @Override public int getItemCount(){return window==null?0:window.size()+timeline.headers();}
+    @Override public int getItemViewType(int position){return timeline.header(position)?HEADER:listMode?1:0;}
+    @Override public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent,int type){
+        if(type!=HEADER)return new Holder(new Tile(type==1));
+        TextView title=new TextView(host);
+        title.setTextColor(Appearance.color(host,R.color.pb_text));
+        title.setTextSize(16);
+        title.setTypeface(title.getTypeface(),android.graphics.Typeface.BOLD);
+        int inset=uiSpacing.px(host,16);
+        title.setPaddingRelative(inset,inset,inset,uiSpacing.px(host,8));
+        title.setLayoutParams(new RecyclerView.LayoutParams(-1,-2));
+        androidx.core.view.ViewCompat.setAccessibilityHeading(title,true);
+        return new RecyclerView.ViewHolder(title){};
+    }
+    @Override public void onBindViewHolder(RecyclerView.ViewHolder row,int position){
+        if(row instanceof Holder holder)holder.bind(window.get(timeline.media(position)));
+        else{
+            if(headerDate==null)headerDate=DisplayDates.date(java.text.DateFormat.LONG);
+            long time=timeline.date(position);
+            ((TextView)row.itemView).setText(time<=0?AppLanguage.text(R.string.pb_timeline_unknown):
+                    headerDate.format(new java.util.Date(time)));
+        }
+    }
+    @Override public void onAttachedToRecyclerView(RecyclerView recycler){this.recycler=recycler;scrollDate.attach(recycler);}
+    @Override public void onDetachedFromRecyclerView(RecyclerView recycler){scrollDate.detach();this.recycler=null;}
+    @Override public void onViewAttachedToWindow(RecyclerView.ViewHolder row){
+        if(!(row instanceof Holder holder))return;
         holder.updateSelection(false);
         holder.bindFolderPreview();
     }
-    @Override public void onViewRecycled(Holder holder){
+    @Override public void onViewRecycled(RecyclerView.ViewHolder row){
+        if(!(row instanceof Holder holder))return;
         holder.bound=null;
         holder.resetImage();
     }

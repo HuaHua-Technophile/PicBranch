@@ -78,8 +78,8 @@
         <item quantity="other">%1$d photos</item>
     </plurals>
     <string name="pb_reader_send">Send</string>
-    <string name="pb_reader_mark">Mark</string>
-    <string name="pb_reader_marked">Marked</string>
+    <string name="pb_reader_mark">Favorite</string>
+    <string name="pb_reader_marked">Favorited</string>
     <string name="pb_reader_rename">Rename</string>
     <string name="pb_reader_effects">Effects</string>
     <string name="pb_reader_navigation">Pages and gestures</string>
@@ -90,4 +90,6 @@
     <string name="pb_reader_turn_right">Right 90°</string>
     <string name="pb_reader_flip_x">Flip horizontally</string>
     <string name="pb_reader_flip_y">Flip vertically</string>
+    <string name="pb_reader_unmark">Remove from favorites</string>
+    <string name="pb_reader_mark_scope">Currently indexed media including subfolders (%1$d)</string>
 </resources>

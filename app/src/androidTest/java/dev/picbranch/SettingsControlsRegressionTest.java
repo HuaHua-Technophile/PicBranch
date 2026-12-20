@@ -159,6 +159,54 @@ public final class SettingsControlsRegressionTest {
         }
     }
 
+    @Test public void favoritesSearchSwitchPersistsAndCancelsTouch()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            screen.onActivity(host->{
+                assertFalse(new Prefs(host).includeFavorites());
+                SettingsPanel panel=(SettingsPanel)find(host.getWindow().getDecorView(),v->v instanceof SettingsPanel);
+                panel.search(AppLanguage.text(R.string.pb_favorites));
+            });
+            screen.onActivity(host->{
+                Switch toggle=favoritesSwitch(host);
+                assertFalse(toggle.isChecked());
+                assertTrue(toggle.getWidth()>0);
+                float x=toggle.getWidth()/2f;
+                long down=android.os.SystemClock.uptimeMillis();
+                sendTouch(toggle,down,MotionEvent.ACTION_DOWN,x);
+                sendTouch(toggle,down,MotionEvent.ACTION_CANCEL,x);
+                assertFalse(toggle.isChecked());
+                assertFalse(new Prefs(host).includeFavorites());
+                down=android.os.SystemClock.uptimeMillis();
+                sendTouch(toggle,down,MotionEvent.ACTION_DOWN,x);
+                sendTouch(toggle,down,MotionEvent.ACTION_UP,x);
+            });
+            screen.onActivity(host->{
+                Switch toggle=favoritesSwitch(host);
+                assertTrue(toggle.isChecked());
+                assertTrue(new Prefs(host).includeFavorites());
+                for(int action:new int[]{KeyEvent.ACTION_DOWN,KeyEvent.ACTION_UP})
+                    toggle.dispatchKeyEvent(new KeyEvent(action,KeyEvent.KEYCODE_ENTER));
+                assertFalse(toggle.isChecked());
+                assertFalse(new Prefs(host).includeFavorites());
+                assertTrue(toggle.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK,null));
+                assertTrue(new Prefs(host).includeFavorites());
+            });
+            screen.recreate();
+            screen.onActivity(host->{
+                assertTrue(favoritesSwitch(host).isChecked());
+                assertTrue(new Prefs(host).includeFavorites());
+            });
+        }
+    }
+
+    private static Switch favoritesSwitch(SettingsActivity host){
+        String name=AppLanguage.text(R.string.pb_include_favorites);
+        Switch toggle=(Switch)find(host.getWindow().getDecorView(),v->v instanceof Switch s && name.contentEquals(s.getText()));
+        assertNotNull(toggle);
+        return toggle;
+    }
+
     @Test public void searchSwitchPersistsChangesFromTheNativeCheckedListener()throws Exception{
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
@@ -198,7 +246,7 @@ public final class SettingsControlsRegressionTest {
         }
     }
 
-    private static void sendTouch(SeekBar slider,long down,int action,float x){
+    private static void sendTouch(View slider,long down,int action,float x){
         MotionEvent event=MotionEvent.obtain(down,android.os.SystemClock.uptimeMillis(),action,x,slider.getHeight()/2f,0);
         try{
             slider.onTouchEvent(event);

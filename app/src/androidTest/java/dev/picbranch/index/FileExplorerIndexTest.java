@@ -7,6 +7,7 @@ import android.os.OperationCanceledException;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import dev.picbranch.core.BrowseOrder;
+import dev.picbranch.core.PhotoTimeline;
 import dev.picbranch.core.Cancel;
 import dev.picbranch.core.Entry;
 import dev.picbranch.core.HomePhotoId;
@@ -81,6 +82,38 @@ public final class FileExplorerIndexTest {
             assertEquals(1,index.homePhotoPosition(separate,BrowseOrder.NAME,false,"湖",otherVolume,null));
             assertEquals(-1,index.homePhotoPosition(separate,BrowseOrder.NAME,false,"",new HomePhotoId("local.b","opaque-shared"),null));
             assertEquals(1,index.homePhotoCount(List.of(a),"",null));
+            HomePhotoId system=new HomePhotoId("media.camera","content://media/external/images/media/456");
+            Entry camera=new Entry(system.packed(),"O'Brien.jpg","image/jpeg",false,12,350).withTaken(172800000L);
+            var shared=new HomePhotoId("local.b","opaque-shared");
+            var marked=List.of(shared,new HomePhotoId("local.a","clip"));
+            var only=new Index.FavoriteScope(true,true,marked,List.of(camera));
+            assertEquals(3,index.homePhotoCount(all,null,null,only));
+            assertEquals(1,index.homePhotoCount(List.of(),null,null,only));
+            assertEquals(0,index.homePhotoCount(List.of(),null,null,new Index.FavoriteScope(true,true,marked,List.of())));
+            assertEquals(1,index.homePhotoCount(all,"Brien",null,only));
+            assertEquals(0,index.homePhotoPosition(all,BrowseOrder.MODIFIED,true,null,system,null,only));
+            assertEquals(List.of(shared.packed()),ids(index.homePhotos(all,BrowseOrder.MODIFIED,true,null,1,1,null,only)));
+            var merged=new Index.FavoriteScope(false,true,marked,List.of(camera));
+            assertEquals(6,index.homePhotoCount(all,null,null,merged));
+            assertEquals(2,index.homePhotoPosition(all,BrowseOrder.MODIFIED,true,null,system,null,merged));
+            assertEquals(5,index.homePhotoCount(all,null,null,new Index.FavoriteScope(false,false,marked,List.of(camera))));
+            // Independent expected sequence comes from the public, paged explorer path.
+            for(var order:List.of(BrowseOrder.TAKEN,BrowseOrder.MODIFIED,BrowseOrder.NAME,BrowseOrder.SIZE)){
+                for(boolean descending:List.of(true,false)){
+                    for(var scope:List.of(only,merged)){
+                        var visible=index.homePhotos(all,order,descending,null,0,100,null,scope);
+                        var days=index.homeTimeline(all,order,descending,null,null,scope);
+                        assertTimeline(visible,days,order);
+                    }
+                    for(String parent:new String[]{null,"opaque-folder"}){
+                        var visible=index.explorerPage("local.a",parent,true,true,order,descending,0,100,"",null);
+                        var days=index.timeline("local.a",parent,true,order,descending,"",null);
+                        assertTimeline(visible,days,order);
+                    }
+                }
+            }
+            assertEquals(1,index.homeTimeline(all,BrowseOrder.NAME,true,"Brien",null,only).count);
+            assertEquals(0,index.timeline("local.a","opaque-folder",true,BrowseOrder.TAKEN,true,"absent",null).count);
             var removed=index.removeAfterDelete("local.a","opaque-shared",false,List.of(new SafRoot("local.b","root",false)));
             assertEquals(Set.of("local.a","local.b"),removed.keySet());
             assertEquals(List.of("opaque-shared"),removed.get("local.b").photos());
@@ -90,6 +123,13 @@ public final class FileExplorerIndexTest {
             assertEquals(3,index.homePhotoCount(all,"",null));
             assertEquals(1,index.homePhotoCount(all,"湖",null));
         }finally{context.deleteDatabase(db);}
+    }
+
+    private static void assertTimeline(List<Entry> visible,PhotoTimeline days,BrowseOrder order){
+        var expected=new PhotoTimeline.Builder(java.time.ZoneId.systemDefault());
+        for(Entry item:visible)expected.add(order==BrowseOrder.MODIFIED || item.taken<=0?item.modified:item.taken);
+        assertEquals(visible.size(),days.count);
+        assertTrue(expected.build().sameHeaders(days));
     }
 
     @Test public void folderDeletionUsesEachSafRootsOwnParentEdges()throws Exception{

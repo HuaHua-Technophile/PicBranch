@@ -10,6 +10,7 @@ import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import dev.picbranch.core.BrowseOrder;
+import dev.picbranch.core.PhotoTimeline;
 import java.util.List;
 import java.util.function.BiConsumer;
 
@@ -18,6 +19,11 @@ final class SortDialog {
 
     static AlertDialog showInline(Activity host,String title,List<String> labels,List<BrowseOrder> orders,int selected,boolean descending,
                                   BiConsumer<Integer,Boolean> apply){
+        return showInline(host,title,labels,orders,selected,descending,null,false,apply);
+    }
+
+    static AlertDialog showInline(Activity host,String title,List<String> labels,List<BrowseOrder> orders,int selected,boolean descending,
+                                  Prefs prefs,boolean systemTab,BiConsumer<Integer,Boolean> apply){
         AlertDialog.Builder builder=Appearance.dialog(host).setTitle(title);
         LinearLayout content=new LinearLayout(builder.getContext());
         content.setOrientation(LinearLayout.VERTICAL);
@@ -62,9 +68,13 @@ final class SortDialog {
         direction.addView(asc,new RadioGroup.LayoutParams(0,-2,1));
         direction.addView(desc,new RadioGroup.LayoutParams(0,-2,1));
         direction.check(descending?desc.getId():asc.getId());
+        android.widget.Switch timeline=prefs==null?null:SettingsSwitch.row(builder.getContext(),"",0);
+        if(timeline!=null)timeline.setChecked(prefs.timeline(systemTab));
         Runnable updateDirection=()->{
             int index=fields.indexOfChild(fields.findViewById(fields.getCheckedRadioButtonId()));
             BrowseOrder order=index>=0?orders.get(index):BrowseOrder.DEFAULT;
+            if(timeline!=null)timeline.setText(AppLanguage.text(R.string.pb_timeline_headers,
+                    PhotoTimeline.basis(order).label()));
             int ascendingLabel=R.string.pb_sort_ascending,descendingLabel=R.string.pb_sort_descending;
             if(order==BrowseOrder.NAME){
                 ascendingLabel=R.string.pb_sort_name_ascending;
@@ -82,6 +92,7 @@ final class SortDialog {
         updateDirection.run();
         fields.setOnCheckedChangeListener((group,id)->updateDirection.run());
         content.addView(direction);
+        if(timeline!=null)content.addView(timeline,-1,-2);
 
         ScrollView scroll=new ScrollView(builder.getContext());
         scroll.addView(content,-1,-2);
@@ -89,11 +100,18 @@ final class SortDialog {
                 .setNeutralButton(SettingsDefaults.label(),null)
                 .setPositiveButton(AppLanguage.text(R.string.pb_action_apply),(choice,button)->{
                     int index=fields.indexOfChild(fields.findViewById(fields.getCheckedRadioButtonId()));
-                    if(index>=0 && index<orders.size())apply.accept(index,desc.isChecked());
+                    if(index>=0 && index<orders.size()){
+                        if(timeline!=null){
+                            if(systemTab)prefs.setSystemTimeline(timeline.isChecked());
+                            else prefs.setCustomTimeline(timeline.isChecked());
+                        }
+                        apply.accept(index,desc.isChecked());
+                    }
                 }).show();
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
             fields.check(fields.getChildAt(orders.indexOf(BrowseOrder.TAKEN)).getId());
             direction.check(desc.getId());
+            if(timeline!=null)timeline.setChecked(false);
             scroll.scrollTo(0,0);
         });
         Appearance.styleSettingsDialog(host,dialog);

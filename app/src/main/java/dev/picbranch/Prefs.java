@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import dev.picbranch.core.HomePhotoId;
+
 import static dev.picbranch.AppLanguage.text;
 
 import android.content.Context;
@@ -73,6 +75,11 @@ public final class Prefs {
     void setHomeTraversal(boolean system,boolean traversal){
         settings.edit().putBoolean(system?"homeTraverseSystem":"homeTraverseCustom",traversal).apply();
     }
+    boolean customTimeline(){return settings.getBoolean("customTimeline",false);}
+    void setCustomTimeline(boolean enabled){settings.edit().putBoolean("customTimeline",enabled).apply();}
+    boolean timeline(boolean system){return system?systemTimeline():customTimeline();}
+    boolean systemTimeline(){return settings.getBoolean("systemTimeline",false);}
+    void setSystemTimeline(boolean enabled){settings.edit().putBoolean("systemTimeline",enabled).apply();}
     boolean homeFeedGrid(boolean system){return settings.getBoolean(system?"homeFeedGridSystem":"homeFeedGridCustom",true);}
     void setHomeFeedGrid(boolean system,boolean grid){
         settings.edit().putBoolean(system?"homeFeedGridSystem":"homeFeedGridCustom",grid).apply();
@@ -255,13 +262,49 @@ public final class Prefs {
         return lastFilter;
     }
 
+    boolean includeFavorites(){return settings.getBoolean("includeFavorites",false);}
+    void setIncludeFavorites(boolean value){settings.edit().putBoolean("includeFavorites",value).apply();}
+
+    List<HomePhotoId> favorites(){
+        List<HomePhotoId> result=new java.util.ArrayList<>();
+        for(Object value:imageMarks.getAll().values()){
+            if(value instanceof String token){
+                HomePhotoId photo=HomePhotoId.unpack(token);
+                if(photo!=null)result.add(photo);
+            }
+        }
+        return result;
+    }
+
+    // Older versions retained only a digest. Resolve it against readable source IDs,
+    // leaving offline marks intact until the source is available again.
+    java.util.Set<String> legacyMarks(){
+        var keys=new java.util.HashSet<String>();
+        imageMarks.getAll().forEach((key,value)->{if(Boolean.TRUE.equals(value))keys.add(key);});
+        return keys;
+    }
+    void resolveMark(java.util.Set<String> keys,HomePhotoId photo){
+        if(photo==null)return;
+        String key=imageKey(photo.source(),photo.id());
+        if(keys.remove(key) && imageMarks.contains(key))mark(photo.source(),photo.id(),true);
+    }
+
     public boolean marked(String source,String id){
         return imageMarks.contains(imageKey(source,id));
     }
     public void mark(String source,String id,boolean on){
         String key=imageKey(source,id);
-        if(on)imageMarks.edit().putBoolean(key,true).apply();
+        if(on)imageMarks.edit().putString(key,new HomePhotoId(source,id).packed()).apply();
         else imageMarks.edit().remove(key).apply();
+    }
+    void markAll(List<HomePhotoId> items,boolean on){
+        SharedPreferences.Editor edit=imageMarks.edit();
+        for(HomePhotoId item:items){
+            String key=imageKey(item.source(),item.id());
+            if(on)edit.putString(key,item.packed());
+            else edit.remove(key);
+        }
+        edit.apply();
     }
     void clearMarks(String source,java.util.Collection<String> ids){
         SharedPreferences.Editor edit=imageMarks.edit();
@@ -270,7 +313,7 @@ public final class Prefs {
     }
     void moveMark(String source,String oldId,String newId){
         if(oldId.equals(newId) || !marked(source,oldId))return;
-        imageMarks.edit().remove(imageKey(source,oldId)).putBoolean(imageKey(source,newId),true).apply();
+        imageMarks.edit().remove(imageKey(source,oldId)).putString(imageKey(source,newId),new HomePhotoId(source,newId).packed()).apply();
     }
 
     public int rotation(String sourceKey,String imageId) {

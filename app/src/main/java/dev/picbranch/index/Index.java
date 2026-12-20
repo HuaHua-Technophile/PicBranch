@@ -11,6 +11,7 @@ import android.util.LruCache;
 import android.webkit.MimeTypeMap;
 import dev.picbranch.core.Cancel;
 import dev.picbranch.core.BrowseOrder;
+import dev.picbranch.core.PhotoTimeline;
 import dev.picbranch.core.AlbumStats;
 import dev.picbranch.core.Entry;
 import dev.picbranch.core.HomePhotoId;
@@ -464,9 +465,13 @@ public final class Index extends SQLiteOpenHelper {
 
     public List<Entry> homePhotos(List<HomeImport> imports,BrowseOrder order,boolean descending,String query,
                                  int offset,int limit,CancellationSignal signal){
+        return homePhotos(imports,order,descending,query,offset,limit,signal,null);
+    }
+    public List<Entry> homePhotos(List<HomeImport> imports,BrowseOrder order,boolean descending,String query,
+                                 int offset,int limit,CancellationSignal signal,FavoriteScope scope){
         if(offset<0 || limit<0)throw new IllegalArgumentException("Invalid page");
-        if(imports.isEmpty() || limit==0)return List.of();
-        if(imports.size()==1){
+        if((scope==null && imports.isEmpty()) || limit==0)return List.of();
+        if(scope==null && imports.size()==1){
             HomeImport source=imports.get(0);
             List<Entry> page=explorerPage(source.key(),null,true,false,order,descending,offset,limit,query,signal);
             List<Entry> result=new ArrayList<>(page.size());
@@ -479,7 +484,7 @@ public final class Index extends SQLiteOpenHelper {
         List<Entry> page=new ArrayList<>(Math.min(96,limit));
         Map<String,List<Integer>> positions=new HashMap<>();
         Map<String,String> labels=new HashMap<>();
-        try(Cursor cursor=rawBrowseQuery(homeFeed(imports,pattern)+columns,
+        try(Cursor cursor=rawBrowseQuery(homeFeed(imports,pattern,scope)+columns,
                 new String[]{pattern==null?"":pattern,Integer.toString(limit),Integer.toString(offset)},signal)){
             while(cursor.moveToNext()){
                 String source=cursor.getString(0);
@@ -496,7 +501,7 @@ public final class Index extends SQLiteOpenHelper {
             List<Integer> slots=group.getValue();
             List<Entry> local=new ArrayList<>(slots.size());
             for(int slot:slots)local.add(page.get(slot));
-            addLocations(source,"",local,signal);
+            if(!source.startsWith("media."))addLocations(source,"",local,signal);
             for(int i=0;i<slots.size();i++)page.set(slots.get(i),homeEntry(source,label,local.get(i)));
         }
         return page;
@@ -509,10 +514,13 @@ public final class Index extends SQLiteOpenHelper {
     }
 
     public int homePhotoCount(List<HomeImport> imports,String query,CancellationSignal signal){
-        if(imports.isEmpty())return 0;
-        if(imports.size()==1)return explorerCount(imports.get(0).key(),null,true,false,query,signal);
+        return homePhotoCount(imports,query,signal,null);
+    }
+    public int homePhotoCount(List<HomeImport> imports,String query,CancellationSignal signal,FavoriteScope scope){
+        if((scope==null && imports.isEmpty()))return 0;
+        if(scope==null && imports.size()==1)return explorerCount(imports.get(0).key(),null,true,false,query,signal);
         String pattern=NameSearch.likePattern(query);
-        try(Cursor c=rawBrowseQuery(homeFeed(imports,pattern)+"SELECT count(*) FROM feed",
+        try(Cursor c=rawBrowseQuery(homeFeed(imports,pattern,scope)+"SELECT count(*) FROM feed",
                 pattern==null?null:new String[]{pattern},signal)){
             c.moveToFirst();return c.getInt(0);
         }
@@ -520,27 +528,72 @@ public final class Index extends SQLiteOpenHelper {
 
     public int homePhotoPosition(List<HomeImport> imports,BrowseOrder order,boolean descending,String query,
                                  HomePhotoId photo,CancellationSignal signal){
+        return homePhotoPosition(imports,order,descending,query,photo,signal,null);
+    }
+    public int homePhotoPosition(List<HomeImport> imports,BrowseOrder order,boolean descending,String query,
+                                 HomePhotoId photo,CancellationSignal signal,FavoriteScope scope){
         HomeImport source=null;
         for(HomeImport candidate:imports)if(candidate.key().equals(photo.source())){source=candidate;break;}
-        if(source==null)return -1;
-        if(imports.size()==1)return explorerPosition(source.key(),null,true,false,order,descending,photo.id(),false,query,signal);
+        if(source==null && scope==null)return -1;
+        if(scope==null && imports.size()==1)return explorerPosition(source.key(),null,true,false,order,descending,photo.id(),false,query,signal);
         String pattern=NameSearch.likePattern(query);
-        String path=source.prefix()+photo.id();
-        try(Cursor c=rawBrowseQuery(homeFeed(imports,pattern)+"SELECT source,id,area,path FROM feed ORDER BY "+homeOrder(order,descending),
+        String path=source==null?null:source.prefix()+photo.id();
+        try(Cursor c=rawBrowseQuery(homeFeed(imports,pattern,scope)+"SELECT source,id,area,path FROM feed ORDER BY "+homeOrder(order,descending),
                 pattern==null?null:new String[]{pattern},signal)){
             while(c.moveToNext()){
                 if(signal!=null && (c.getPosition()&63)==0)signal.throwIfCanceled();
-                if(source.area().equals(c.getString(2)) && path.equals(c.getString(3)))return c.getPosition();
+                if(photo.source().equals(c.getString(0)) && photo.id().equals(c.getString(1))
+                        || source!=null && source.area().equals(c.getString(2)) && path.equals(c.getString(3)))return c.getPosition();
             }
         }
         return -1;
+    }
+
+    /** Use the exact feed union, search, alias rules and tie-breakers of the displayed
+     * page. Only one timestamp per row crosses the cursor, never a full Entry list. */
+    public PhotoTimeline homeTimeline(List<HomeImport> imports,BrowseOrder order,boolean descending,
+                                      String query,CancellationSignal signal,FavoriteScope scope){
+        if(scope==null && imports.isEmpty())return PhotoTimeline.NONE;
+        if(scope==null && imports.size()==1)
+            return timeline(imports.get(0).key(),null,false,order,descending,query,signal);
+        String pattern=NameSearch.likePattern(query);
+        String sql=homeFeed(imports,pattern,scope)+"SELECT "+PhotoTimeline.basis(order).column
+                +" FROM feed ORDER BY "+homeOrder(order,descending);
+        return readTimeline(sql,pattern==null?null:new String[]{pattern},signal);
+    }
+
+    public PhotoTimeline timeline(String key,String parent,boolean videos,BrowseOrder order,boolean desc,
+                                  String query,CancellationSignal signal){
+        String pattern=NameSearch.likePattern(query);
+        if(order==BrowseOrder.ADDED)order=BrowseOrder.DEFAULT;
+        // The recursive projection already falls back to modified for missing captures and videos.
+        String sql=browseQuery(parent,Scope.RECURSIVE,order,extraFiles(true,videos),pattern==null?0:3,false)
+                +"SELECT "+PhotoTimeline.basis(order).column+" FROM items ORDER BY "+order.indexSql(desc);
+        String[] args=parent==null && pattern==null?new String[]{key}:withSearch(pattern,key,parentKey(parent));
+        return readTimeline(sql,args,signal);
+    }
+
+    private PhotoTimeline readTimeline(String sql,String[] args,CancellationSignal signal){
+        PhotoTimeline.Builder days=new PhotoTimeline.Builder(java.time.ZoneId.systemDefault());
+        try(Cursor rows=rawBrowseQuery(sql,args,signal)){
+            while(rows.moveToNext()){
+                if(signal!=null && (rows.getPosition()&63)==0)signal.throwIfCanceled();
+                days.add(rows.getLong(0));
+            }
+        }
+        if(signal!=null)signal.throwIfCanceled();
+        return days.build();
     }
 
     private static String homeOrder(BrowseOrder order,boolean descending){
         return (order==BrowseOrder.ADDED?BrowseOrder.DEFAULT:order).indexSql(descending)+",source";
     }
 
-    private static String homeFeed(List<HomeImport> imports,String pattern){
+    public record FavoriteScope(boolean only,boolean videos,List<HomePhotoId> marks,List<Entry> media) {}
+
+    private static String quote(String value){return DatabaseUtils.sqlEscapeString(value==null?"":value);}
+
+    private static String homeFeed(List<HomeImport> imports,String pattern,FavoriteScope scope){
         // Quoted values keep even very large source sets within SQLite's bind variable limit.
         var grants=new StringJoiner(",","WITH grants(source,area,prefix,label) AS (VALUES ","), ");
         Set<String> areas=new HashSet<>();
@@ -557,11 +610,42 @@ public final class Index extends SQLiteOpenHelper {
         String excludeAliases=canOverlap?" AND NOT EXISTS (SELECT 1 FROM grants h CROSS JOIN images j "
                 +"ON j.source=h.source AND j.id=substr("+path+",length(h.prefix)+1) "
                 +"WHERE h.area=g.area AND h.source<g.source AND substr("+path+",1,length(h.prefix))=h.prefix"
-                +photoVisibility("j.")+nameFilter("j.name",search)+")":"";
-        return grants+"feed AS (SELECT i.source,g.label,g.area,"+path+" path,i.id,i.name,i.mime,i.bytes,i.modified,"
+                +photoVisibility("j.")+nameFilter("j.name",search)
+                +(scope!=null && scope.only()?" AND (j.source,j.id) IN (SELECT source,id FROM marked)":"")+")":"";
+        if(imports.isEmpty())grants.add("(NULL,NULL,NULL,NULL)");
+        String base=grants+(scope==null?"feed":"base")+" AS (SELECT i.source,g.label,g.area,"+path+" path,i.id,i.name,i.mime,i.bytes,i.modified,"
                 +" i.created,i.accessed,i.changed,i.slot,0 dir,"+photoTime("i.")+" taken,i.taken capture "
                 +"FROM grants g CROSS JOIN images i ON i.source=g.source WHERE 1"+photoVisibility("i.")
                 +nameFilter("i.name",search)+excludeAliases+") ";
+        if(scope==null)return base;
+
+        // Keep the live MediaStore rows in this single statement. Never persist media
+        // metadata in the imported-source index or use it after a grant change.
+        var marked=new StringJoiner(",",", marked(source,id) AS (VALUES ",")");
+        for(HomePhotoId photo:scope.marks())marked.add("("+quote(photo.source())+","+quote(photo.id())+")");
+        if(scope.marks().isEmpty())marked.add("(NULL,NULL)");
+        String photos="SELECT * FROM base";
+        if(scope.only())photos+=" WHERE (source,id) IN (SELECT source,id FROM marked)";
+        if(scope.videos())photos+=" UNION ALL SELECT files.source,g.label,g.area,g.prefix||files.id,files.id,"
+                +"files.name,files.mime,files.bytes,files.modified,files.created,files.accessed,files.changed,"
+                +"files.slot,0,files.modified,-1 FROM marked m JOIN grants g ON g.source=m.source "
+                +"JOIN files ON files.source=m.source AND files.id=m.id WHERE files.video=1"+FILES_VISIBLE
+                +nameFilter("files.name",search)
+                +(canOverlap?" AND NOT EXISTS (SELECT 1 FROM marked n JOIN grants h ON n.source=h.source "
+                        +"JOIN files v ON v.source=n.source AND v.id=n.id WHERE h.area=g.area AND h.source<g.source "
+                        +"AND h.prefix||v.id=g.prefix||files.id AND v.video=1"+FILES_VISIBLE.replace("files.","v.")+")":"");
+        if(scope.media().isEmpty())return base+marked+", feed AS ("+photos+") ";
+        var media=new StringJoiner(",",", media(source,label,area,path,id,name,mime,bytes,modified,created,"
+                +"accessed,changed,slot,dir,taken,capture) AS (VALUES ",")");
+        for(Entry entry:scope.media()){
+            HomePhotoId photo=HomePhotoId.unpack(entry.id);
+            String source=quote(photo.source()),id=quote(photo.id());
+            media.add("("+source+","+quote(entry.parentName)+","+source+","+id+","+id+","+quote(entry.name)
+                    +","+quote(entry.mime)+","+entry.size+","+entry.modified+",-1,-1,-1,0,0,"
+                    +(entry.taken>0?entry.taken:entry.modified)+","+entry.taken+")");
+        }
+        return base+marked+media+", feed AS ("+photos+" UNION ALL SELECT * FROM media WHERE 1"
+                +nameFilter("name",search)+") ";
     }
     private List<Entry> browse(String key,String parent,Scope scope,BrowseOrder order,boolean desc,int offset,int limit){
         return browse(key,parent,scope,order,desc,offset,limit,ExtraFiles.PHOTOS,null,null);

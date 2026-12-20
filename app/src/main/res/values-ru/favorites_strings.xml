@@ -1,0 +1,5 @@
+<resources>
+    <string name="pb_favorites">Избранное</string>
+    <string name="pb_include_favorites">Показывать избранное при просмотре всех своих альбомов</string>
+    <string name="pb_empty_favorites">В избранном пока ничего нет</string>
+</resources>

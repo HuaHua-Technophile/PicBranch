@@ -21,6 +21,7 @@ import android.provider.MediaStore;
 import dev.picbranch.core.Cancel;
 import dev.picbranch.core.AlbumStats;
 import dev.picbranch.core.BrowseOrder;
+import dev.picbranch.core.PhotoTimeline;
 import dev.picbranch.core.Entry;
 import dev.picbranch.core.HomePhotoId;
 import dev.picbranch.core.NameSearch;
@@ -78,16 +79,16 @@ public final class MediaAlbumSource implements Source {
     }
 
     static MediaAlbumSource library(ContentResolver resolver,List<String> hidden)throws IOException{
-        return new MediaAlbumSource(resolver,hidden);
+        return new MediaAlbumSource(resolver,hidden,false);
     }
 
-    private MediaAlbumSource(ContentResolver resolver,List<String> hidden)throws IOException{
+    MediaAlbumSource(ContentResolver resolver,List<String> hidden,boolean videos)throws IOException{
         this.resolver=resolver;
-        includeVideos=false;
+        includeVideos=videos;
         library=true;
         volume="external";
         bucket=directory="";
-        collection=MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+        collection=videos?MediaStore.Files.getContentUri("external"):MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
         hiddenAlbums=new ArrayList<>(hidden.size());
         for(String key:hidden){
             try{hiddenAlbums.add(new MediaAlbumSource(resolver,key));}
@@ -131,7 +132,7 @@ public final class MediaAlbumSource implements Source {
             }
             if(vol.isEmpty())vol="external";
             String album=key(vol,str(c,6),dir);
-            Entry photo=entry(c,vol,false);
+            Entry photo=entry(c,vol,includeVideos);
             String label=name(relative);
             return photo.withIdentity(new HomePhotoId(album,photo.id).packed())
                     .inDirectory(null,label.isEmpty()?null:label)
@@ -405,6 +406,33 @@ public final class MediaAlbumSource implements Source {
         }catch(RuntimeException changed){throw queryFailure(changed,R.string.pb_source_album_changed,signal);}
         return list;
     }
+    /** Reuse the exact feed filter, ordering and capture fallback without materializing entries. */
+    public PhotoTimeline timeline(BrowseOrder sort,boolean desc,String search,CancellationSignal signal)throws IOException{
+        String pattern=NameSearch.likePattern(search);
+        PhotoTimeline.Builder days=new PhotoTimeline.Builder(java.time.ZoneId.systemDefault());
+        Cursor timestamps;
+        try{
+            timestamps=query(new String[]{MODIFIED,"datetaken"},null,null,0,-1,order(sort,desc),pattern,signal);
+        }catch(IOException unsupported){
+            check(signal);
+            if(sort!=BrowseOrder.TAKEN)throw unsupported;
+            visitInCaptureOrder(desc,pattern,signal,(row,index)->{
+                days.add(captureTime(row,5));
+                return true;
+            });
+            return days.build();
+        }
+        try(Cursor c=timestamps){
+            while(c.moveToNext()){
+                if((c.getPosition()&63)==0)check(signal);
+                long taken=timestamp(c,1,1);
+                days.add(PhotoTimeline.timestamp(sort,taken,timestamp(c,0,1000)));
+            }
+            check(signal);
+            return days.build();
+        }catch(RuntimeException changed){throw queryFailure(changed,R.string.pb_source_album_changed,signal);}
+    }
+
     private interface PhotoVisitor { boolean visit(Cursor row,int index); }
     private void visitInCaptureOrder(boolean desc,String pattern,CancellationSignal signal,PhotoVisitor visitor)throws IOException{
         // Merge the two dated streams if a media provider only accepts column names in ORDER BY.
@@ -507,6 +535,32 @@ public final class MediaAlbumSource implements Source {
             });
             return found[0];
         }catch(RuntimeException changed){throw queryFailure(changed,R.string.pb_source_album_changed,cancellation);}
+    }
+
+    /** Filter by row number in bounded batches, then match the full volume and album identity. */
+    public List<Entry> favorites(java.util.Set<String> wanted,CancellationSignal signal) throws IOException {
+        if(!library || wanted.isEmpty())return List.of();
+        var ids=new java.util.LinkedHashSet<Long>();
+        for(String token:wanted){
+            HomePhotoId item=HomePhotoId.unpack(token);
+            if(item==null)continue;
+            try{ids.add(ContentUris.parseId(Uri.parse(item.id())));}
+            catch(NumberFormatException | UnsupportedOperationException malformed){ /* stale identity */ }
+        }
+        List<Entry> result=new ArrayList<>();
+        var iterator=ids.iterator();
+        while(iterator.hasNext()){
+            check(signal);
+            var batch=new java.util.StringJoiner(",",ID+" IN (",")");
+            for(int i=0;i<300 && iterator.hasNext();i++)batch.add(Long.toString(iterator.next()));
+            try(Cursor rows=query(photoColumns(),batch.toString(),null,0,-1,ID+" DESC",null,signal)){
+                while(rows.moveToNext()){
+                    Entry photo=entry(rows);
+                    if(wanted.contains(photo.id))result.add(photo);
+                }
+            }
+        }
+        return result;
     }
 
     private int libraryPosition(String id,BrowseOrder sort,boolean desc,String pattern,CancellationSignal signal)throws IOException{

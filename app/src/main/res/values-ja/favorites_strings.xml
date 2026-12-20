@@ -1,0 +1,5 @@
+<resources>
+    <string name="pb_favorites">お気に入り</string>
+    <string name="pb_include_favorites">カスタムアルバムの一括表示にお気に入りを含める</string>
+    <string name="pb_empty_favorites">お気に入りはありません</string>
+</resources>

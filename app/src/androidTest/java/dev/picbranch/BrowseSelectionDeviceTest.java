@@ -103,6 +103,113 @@ public final class BrowseSelectionDeviceTest {
         assertEquals("The virtual display name changed", displayName, display.getName());
     }
 
+    @Test public void scrollDateTracksVisibleRowsWithoutHeadersAndFades() throws Exception {
+        try(VirtualActivity<MainActivity> screen=launchHome()){
+            RecyclerView[] views={null};
+            ScrollDate[] dates={null};
+            long capture=1700000000000L,modified=capture+4*86400000L;
+            var field=ScrollDate.class.getDeclaredField("chip");
+            field.setAccessible(true);
+            screen.onActivity(activity->{
+                RecyclerView list=views[0]=new RecyclerView(activity);
+                list.setLayoutManager(new MediaGridLayoutManager(activity,1));
+                list.setAdapter(new RecyclerView.Adapter<RecyclerView.ViewHolder>(){
+                    @Override public int getItemCount(){return 80;}
+                    @Override public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent,int type){
+                        TextView label=new TextView(activity);
+                        label.setLayoutParams(new RecyclerView.LayoutParams(-1,200));
+                        return new RecyclerView.ViewHolder(label){};
+                    }
+                    @Override public void onBindViewHolder(RecyclerView.ViewHolder row,int position){}
+                });
+                ((ViewGroup)activity.findViewById(android.R.id.content)).addView(list,-1,-1);
+                dates[0]=new ScrollDate(position->new Entry("a","a.jpg","image/jpeg",false,1,modified)
+                        .withTaken(capture+position*86400000L));
+                dates[0].attach(list);
+            });
+            await(screen,a->views[0].canScrollVertically(1));
+            screen.onActivity(activity->{
+                RecyclerView list=views[0];
+                dates[0].order(BrowseOrder.NAME);
+                list.scrollBy(0,40);
+                assertNull(chip(field,dates[0]));
+                dates[0].order(BrowseOrder.TAKEN);
+                list.scrollBy(0,30);
+                var format=DisplayDates.date(java.text.DateFormat.MEDIUM);
+                TextView label=chip(field,dates[0]);
+                // ViewOverlay has no normal parent chain for View.isShown().
+                assertNotNull(label.getParent());
+                assertTrue(label.getWidth()>0 && label.getHeight()>0 && label.getAlpha()>0);
+                assertEquals(format.format(new java.util.Date(capture)),label.getText().toString());
+                list.scrollBy(0,200);
+                assertEquals(format.format(new java.util.Date(capture+86400000L)),label.getText().toString());
+                dates[0].order(BrowseOrder.MODIFIED);
+                assertNull(label.getParent());
+                list.scrollBy(0,30);
+                assertEquals(format.format(new java.util.Date(modified)),label.getText().toString());
+                assertFalse(label.isClickable());
+                assertTrue(label.getLeft()>list.getWidth()/2);
+            });
+            await(screen,a->chip(field,dates[0]).getParent()==null);
+            screen.onActivity(a->dates[0].detach());
+        }
+    }
+
+    private static TextView chip(java.lang.reflect.Field field,ScrollDate dates){
+        try{return (TextView)field.get(dates);}
+        catch(IllegalAccessException e){throw new AssertionError(e);}
+    }
+
+    @Test public void permanentFavoritesOpenAndBackPreservesFolderMode() throws Exception {
+        try(VirtualActivity<MainActivity> screen=launchHome()){
+            screen.onActivity(activity->activity.selectTab(HomeNavigation.CUSTOM));
+            await(screen,activity->row(activity,Catalog.FAVORITES)!=null);
+            screen.onActivity(activity->{
+                View folder=row(activity,Catalog.FAVORITES);
+                assertFalse(folder.performLongClick());
+                assertFalse(shown(activity,R.id.pb_selection_count));
+                assertTrue(folder.performClick());
+            });
+            await(screen,activity->shown(activity,R.id.pb_home_favorites_feed));
+            screen.onActivity(MainActivity::onBackPressed);
+            await(screen,activity->!shown(activity,R.id.pb_home_favorites_feed)
+                    && row(activity,Catalog.FAVORITES)!=null && row(activity,Catalog.FAVORITES).isShown());
+            screen.onActivity(activity->assertFalse(new Prefs(activity).homeTraversal(false)));
+        }
+    }
+
+    @Test public void mixedFavoritesPreserveExistingMarksAndCancelStaleSelection() throws Exception {
+        String source="selection-"+UUID.randomUUID();
+        Prefs prefs=new Prefs(instrumentation.getTargetContext());
+        var first=new dev.picbranch.core.HomePhotoId(source,"first");
+        var second=new dev.picbranch.core.HomePhotoId(source+"2","first");
+        var photos=List.of(first,second);
+        var entries=List.of(new Entry(first.packed(),"a.png","image/png",false,1,1),
+                new Entry(second.packed(),"b.png","image/png",false,1,1));
+        try(VirtualActivity<MainActivity> screen=launchHome()){
+            screen.onActivity(activity->{
+                prefs.mark(source,"first",true);
+                var actions=new ArrayList<SelectionBar.Action>();
+                var valid=new AtomicBoolean(false);
+                Runnable build=()->{
+                    actions.clear();
+                    FavoriteSelection.add(actions,activity,prefs,Catalog.CUSTOM_FEED,entries,valid::get,()->{});
+                };
+                build.run();
+                assertEquals(R.string.pb_reader_mark,actions.get(0).label());
+                actions.get(0).invoke().run();
+                assertFalse(prefs.marked(second.source(),second.id()));
+                valid.set(true);
+                actions.get(0).invoke().run();
+                assertTrue(new Prefs(activity).favorites().containsAll(photos));
+                build.run();
+                assertEquals(R.string.pb_reader_unmark,actions.get(0).label());
+                actions.get(0).invoke().run();
+                for(var item:photos)assertFalse(prefs.marked(item.source(),item.id()));
+            });
+        }finally{prefs.markAll(photos,false);}
+    }
+
     @Test public void selectionFitsWithoutScrolling() throws Exception {
         try (VirtualActivity<MainActivity> screen = launchHome()) {
             screen.onActivity(activity -> {
@@ -291,6 +398,17 @@ public final class BrowseSelectionDeviceTest {
                     VirtualActivity<ExplorerActivity> screen = home.openExplorer(key)) {
                 await(screen, activity -> entry(activity, "Atlas Lakes") != null
                         && entry(activity, "Atlas Dunes.png") != null && shown(activity, R.id.pb_selection_start));
+                Prefs prefs=new Prefs(context);
+                screen.onActivity(activity -> {
+                    assertTrue(entry(activity,"Atlas Dunes.png").performLongClick());
+                    assertTrue(selectionAction(activity,R.string.pb_reader_mark).performClick());
+                    assertTrue(prefs.marked(key,"dunes"));
+                    assertFalse(prefs.marked(key,"coast"));
+                    assertFalse(shown(activity,R.id.pb_selection_count));
+                    assertTrue(entry(activity,"Atlas Dunes.png").performLongClick());
+                    assertTrue(selectionAction(activity,R.string.pb_reader_unmark).performClick());
+                    assertFalse(prefs.marked(key,"dunes"));
+                });
                 screen.onActivity(activity -> {
                     assertSelectionBesideSearch(activity);
                     assertTrue(entry(activity, "Atlas Lakes").performLongClick());
@@ -300,6 +418,7 @@ public final class BrowseSelectionDeviceTest {
                 screen.onActivity(activity -> {
                     assertTrue(entry(activity, "Atlas Dunes.png").performClick());
                     assertCount(activity, 2);
+                    assertNotNull(selectionAction(activity,R.string.pb_reader_mark));
                     assertTrue(activity.findViewById(R.id.pb_selection_exit).performClick());
                     assertTrue(activity.findViewById(R.id.pb_toolbar_search).performClick());
                     EditText input = activity.findViewById(R.id.pb_search_input);
@@ -394,6 +513,7 @@ public final class BrowseSelectionDeviceTest {
                     assertTrue(entry(activity, coast).performClick());
                     assertCount(activity, 2);
                     assertNotNull(selectionAction(activity,R.string.pb_action_delete));
+                    assertNotNull(selectionAction(activity,R.string.pb_reader_mark));
                     assertNull(selectionAction(activity,R.string.pb_selection_open_photo));
                     assertTrue(row.performClick());
                     assertCount(activity, 1);

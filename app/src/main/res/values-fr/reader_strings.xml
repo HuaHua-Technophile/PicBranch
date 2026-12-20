@@ -79,8 +79,8 @@
         <item quantity="other">%1$d photos</item>
     </plurals>
     <string name="pb_reader_send">Envoyer</string>
-    <string name="pb_reader_mark">Marquer</string>
-    <string name="pb_reader_marked">Marquée</string>
+    <string name="pb_reader_mark">Ajouter aux favoris</string>
+    <string name="pb_reader_marked">En favoris</string>
     <string name="pb_reader_rename">Renommer</string>
     <string name="pb_reader_effects">Effets</string>
     <string name="pb_reader_navigation">Pages et gestes</string>
@@ -91,4 +91,6 @@
     <string name="pb_reader_turn_right">Droite 90°</string>
     <string name="pb_reader_flip_x">Miroir horiz.</string>
     <string name="pb_reader_flip_y">Miroir vert.</string>
+    <string name="pb_reader_unmark">Retirer des favoris</string>
+    <string name="pb_reader_mark_scope">Éléments indexés, sous-dossiers compris (%1$d éléments)</string>
 </resources>

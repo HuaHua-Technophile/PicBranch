@@ -179,4 +179,6 @@
     <string name="pb_sort_name_descending">Décroissant (Z–A)</string>
     <string name="pb_sort_smallest_first">Croissant (du plus petit au plus grand)</string>
     <string name="pb_sort_largest_first">Décroissant (du plus grand au plus petit)</string>
+    <string name="pb_timeline_headers">Titres de la chronologie (%1$s)</string>
+    <string name="pb_timeline_unknown">Date inconnue</string>
 </resources>
