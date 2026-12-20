@@ -389,6 +389,12 @@ final class SettingsPanel extends ScrollView {
             block.addView(path,MATCH,WRAP);
             searchUpdates.add(()->{
                 String subtitle=resultPath(entry);
+                // An open display dialog may have just moved the caption below the photo.
+                if(entry.titleId()==R.string.pb_settings_thumbnail_shade && entry.panel()==Panel.EXPLORER){
+                    boolean enabled=explorerDisplay.thumbnailOverlay();
+                    toggle.setEnabled(enabled);
+                    if(!enabled)subtitle+=" · "+text(R.string.pb_settings_thumbnail_overlay);
+                }
                 path.setText(subtitle);
                 toggle.setContentDescription(text(R.string.pb_settings_control_desc,entry.title(),subtitle));
                 toggle.setChecked(binding.read().getAsBoolean());
@@ -1065,10 +1071,8 @@ final class SettingsPanel extends ScrollView {
         String title=text(R.string.pb_settings_app_font_size);
         String[] labels=Arrays.stream(sizes).map(size->size.measurement(host)).toArray(String[]::new);
         LinearLayout row=SettingsSlider.row(host,title,1,sizes.length,InterfaceFontSize.get(host).ordinal()+1,
-                level->labels[level-1],true,level->{
-                    InterfaceFontSize.set(host,sizes[level-1]);
-                    rebuildForChoice();
-                });
+                level->labels[level-1],null,level->InterfaceFontSize.set(host,sizes[level-1]));
+        SettingsSlider.onSettled(row,this::rebuildForChoice);
         rowBackground(row);
         body.addView(row);
         inlineUpdates.add(()->SettingsSlider.sync(row,InterfaceFontSize.get(host).ordinal()+1));
@@ -1139,7 +1143,7 @@ final class SettingsPanel extends ScrollView {
     }
 
     private void rebuildForChoice(){
-        if(choiceRebuildRequested)return;
+        if(choiceRebuildRequested || host.isFinishing() || host.isDestroyed())return;
         choiceRebuildRequested=true;
         host.recreate();
     }

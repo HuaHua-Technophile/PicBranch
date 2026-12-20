@@ -53,11 +53,15 @@ public final class SettingsControlsRegressionTest {
                 int before=slider.getThumb().getBounds().centerX();
                 sendTouch(slider,down,MotionEvent.ACTION_MOVE,end);
                 assertTrue("thumb "+before+" -> "+slider.getThumb().getBounds()+" progress="+slider.getProgress(),slider.getThumb().getBounds().centerX()<before);
+                // The semantic position has moved, but the visible thumb starts at the previous stop.
+                if(android.animation.ValueAnimator.areAnimatorsEnabled())assertThumbAt(slider,slider.getWidth()-slider.getPaddingRight());
                 assertEquals(1,slider.getProgress());
+                assertEquals(AppLanguage.text(R.string.pb_settings_threads_one),readout(slider));
                 assertEquals("Moving the thumb must not save mid-gesture",4,prefs.scanThreads());
                 sendTouch(slider,down,MotionEvent.ACTION_CANCEL,end);
                 assertEquals("A cancelled drag restores the saved value",4,slider.getProgress());
                 assertEquals(4,prefs.scanThreads());
+                assertEquals(AppLanguage.text(R.string.pb_settings_threads_four),readout(slider));
 
                 down=android.os.SystemClock.uptimeMillis();
                 sendTouch(slider,down,MotionEvent.ACTION_DOWN,start);
@@ -65,7 +69,24 @@ public final class SettingsControlsRegressionTest {
                 sendTouch(slider,down,MotionEvent.ACTION_UP,end);
                 assertEquals("Release commits the dragged value",1,prefs.scanThreads());
             });
+            android.os.SystemClock.sleep(350);
+            screen.onActivity(host->{
+                SeekBar slider=(SeekBar)find(host.getWindow().getDecorView(),view->
+                        view instanceof SeekBar && AppLanguage.text(R.string.pb_settings_scan_threads)
+                                .contentEquals(view.getContentDescription()));
+                assertThumbAt(slider,slider.getPaddingLeft());
+            });
         }
+    }
+
+    private static void assertThumbAt(SeekBar slider,int x){
+        var pixels=android.graphics.Bitmap.createBitmap(slider.getWidth(),slider.getHeight(),android.graphics.Bitmap.Config.ARGB_8888);
+        try{
+            slider.draw(new android.graphics.Canvas(pixels));
+            // Sample inside the thumb, above both the track and the tick.
+            int y=slider.getHeight()/2-slider.getThumbOffset()/2;
+            assertEquals("Visible thumb at x="+x,Appearance.color(slider.getContext(),R.color.pb_accent),pixels.getPixel(x,y));
+        }finally{pixels.recycle();}
     }
 
     @Test public void fontSliderCancelsDragAndPersistsKeyboardAndTouch()throws Exception {
@@ -78,14 +99,17 @@ public final class SettingsControlsRegressionTest {
                 screen.onActivity(host->{
                     SeekBar bar=fontSlider(host);
                     assertEquals(3,bar.getProgress());
+                    assertEquals("15 sp",readout(bar));
                     float start=bar.getWidth()/2f,end=bar.getWidth()-bar.getPaddingRight();
                     long down=android.os.SystemClock.uptimeMillis();
                     sendTouch(bar,down,MotionEvent.ACTION_DOWN,start);
                     sendTouch(bar,down,MotionEvent.ACTION_MOVE,end);
                     assertEquals(5,bar.getProgress());
+                    assertEquals(InterfaceFontSize.EXTRA_LARGE.measurement(host),readout(bar));
                     assertEquals(InterfaceFontSize.MEDIUM,InterfaceFontSize.get(host));
                     sendTouch(bar,down,MotionEvent.ACTION_CANCEL,end);
                     assertEquals(3,bar.getProgress());
+                    assertEquals("15 sp",readout(bar));
                     assertEquals(InterfaceFontSize.MEDIUM,InterfaceFontSize.get(host));
                     assertTrue(bar.onKeyDown(KeyEvent.KEYCODE_PLUS,new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_PLUS)));
                     assertEquals(InterfaceFontSize.LARGE,InterfaceFontSize.get(host));
@@ -105,6 +129,14 @@ public final class SettingsControlsRegressionTest {
                 screen.onActivity(host->assertEquals(1,fontSlider(host).getProgress()));
             }
         }finally{InterfaceFontSize.set(app,previous);}
+    }
+
+    private static String readout(SeekBar slider){
+        ViewGroup row=(ViewGroup)slider.getParent();
+        android.widget.TextView label=(android.widget.TextView)row.getChildAt(2);
+        assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO,label.getImportantForAccessibility());
+        assertEquals(label.getText().toString(),String.valueOf(androidx.core.view.ViewCompat.getStateDescription(slider)));
+        return label.getText().toString();
     }
 
     private static SeekBar fontSlider(android.app.Activity host){
@@ -136,7 +168,7 @@ public final class SettingsControlsRegressionTest {
                         for(int step=0;step<5;step++){
                             sendTouch(bar,down,MotionEvent.ACTION_MOVE,left+step*(right-left)/4);
                             assertEquals(step+1,bar.getProgress());
-                            assertEquals(sizes[step]+" sp",String.valueOf(androidx.core.view.ViewCompat.getStateDescription(bar)));
+                            assertEquals(sizes[step]+" sp",readout(bar));
                             assertEquals(13,saved[0]);
                         }
                         sendTouch(bar,down,MotionEvent.ACTION_CANCEL,right);

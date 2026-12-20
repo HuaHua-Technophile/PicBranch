@@ -68,7 +68,7 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private Entry deleting;
     private List<Entry> deleted=List.of();
     private long renderedGeneration=Long.MIN_VALUE;
-    private boolean listMode,showLocations,selecting,thumbnailOverlay=ExplorerDisplay.OVERLAY_DEFAULT;
+    private boolean listMode,showLocations,selecting,thumbnailShade,thumbnailOverlay=ExplorerDisplay.OVERLAY_DEFAULT;
     private FieldPresentation thumbnailFields=new FieldPresentation(ExplorerDisplay.DEFAULT_FIELD_LAYOUT);
     private FieldPresentation detailFields=new FieldPresentation(ExplorerDisplay.DEFAULT_FIELD_LAYOUT);
     private DisplayFonts fonts=DisplayFonts.DEFAULT;
@@ -155,11 +155,11 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         var nextDetails=new FieldPresentation(display.fieldLayout(false));
         DisplayFonts nextFonts=display.fonts();
         int lines=display.thumbnailTitleLines();
-        boolean overlay=display.thumbnailOverlay();
+        boolean overlay=display.thumbnailOverlay(),shade=display.thumbnailShade();
         FolderMarker nextMarker=Catalog.homeFeed(source)?FolderMarker.ICON:display.folderMarker();
         boolean fieldsChanged=listMode?!detailFields.equals(nextDetails):!thumbnailFields.equals(nextThumbnails);
         boolean styleChanged=fieldsChanged || !fonts.forMode(!listMode).equals(nextFonts.forMode(!listMode))
-                || thumbnailRatio!=ratio || thumbnailSpacing!=spacing || thumbnailOverlay!=overlay || folderMarker!=nextMarker;
+                || thumbnailRatio!=ratio || thumbnailSpacing!=spacing || thumbnailOverlay!=overlay || thumbnailShade!=shade || folderMarker!=nextMarker;
         boolean linesChanged=titleLines!=lines;
         boolean densityChanged=this.density!=density;
         fonts=nextFonts;
@@ -167,7 +167,7 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         if(!styleChanged && !linesChanged && !densityChanged)return;
         titleLines=lines;
         folderMarker=nextMarker;
-        this.density=density;thumbnailRatio=ratio;thumbnailSpacing=spacing;thumbnailOverlay=overlay;
+        this.density=density;thumbnailRatio=ratio;thumbnailSpacing=spacing;thumbnailOverlay=overlay;thumbnailShade=shade;
         if(styleChanged || (listMode?densityChanged:linesChanged))notifyDataSetChanged();
     }
 
@@ -406,6 +406,7 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 thumbnail.addView(labels,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
                 videoBadge.bringToFront();
             }else{
+                labels.setShaded(false);
                 labels.setTone(false,false);
                 labels.setDetailLimit(Integer.MAX_VALUE);
                 tile.addView(labels,-1,-2);
@@ -420,6 +421,7 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 folderBadge.setVisibility(folder && overPhoto?View.VISIBLE:View.GONE);
             }
             if(!appliedOverlay)return;
+            labels.setShaded(overPhoto && thumbnailShade);
             if(photoCaption!=null && photoCaption==overPhoto)return;
             photoCaption=overPhoto;
             labels.setTone(overPhoto,true);
@@ -439,6 +441,7 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 if(appliedSpacing!=thumbnailSpacing)layoutGrid(tile);
                 thumbnail.ratio(ratio);
                 if(appliedOverlay!=thumbnailOverlay)placeLabels(tile,thumbnailOverlay);
+                else if(appliedOverlay)updatePreviewTone();
                 labels.setTitleLines(titleLines);
             }
             Entry previous=bound;

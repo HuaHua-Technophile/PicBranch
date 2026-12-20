@@ -2,7 +2,6 @@ package dev.picbranch;
 
 import static dev.picbranch.AppLanguage.text;
 
-import android.util.TypedValue;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.function.IntConsumer;
@@ -35,10 +34,8 @@ enum DisplayTextSize {
         }
         // Older versions allowed intermediate values. Keep the exact value until a real selection.
         String legacy=presets[nearest]==current?null:text(R.string.pb_settings_font_base_current_suffix,current);
-        var metrics=body.getResources().getDisplayMetrics();
         LinearLayout row=SettingsSlider.row(body.getContext(),label(),1,presets.length,nearest+1,
-                step->text(R.string.pb_settings_font_base_current_suffix,presets[step-1]),true,
-                step->Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,presets[step-1],metrics))+" px",
+                step->text(R.string.pb_settings_font_base_current_suffix,presets[step-1]),
                 legacy,step->onChoose.accept(presets[step-1]));
         row.setPadding(0,0,0,0);
         SettingsIcons.heading((TextView)row.getChildAt(0),R.drawable.ic_display_text_size);

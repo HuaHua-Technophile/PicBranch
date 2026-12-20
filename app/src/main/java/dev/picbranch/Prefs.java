@@ -101,6 +101,8 @@ public final class Prefs {
     public boolean homeShowName(){return homeShows(HomeField.NAME);}
     public boolean homeShowLocation(){return homeShows(HomeField.LOCATION);}
     public boolean homeShowCount(){return homeShows(HomeField.COUNT);}
+    boolean homeShade(){return settings.getBoolean("homeShade",false);}
+    void setHomeShade(boolean enabled){settings.edit().putBoolean("homeShade",enabled).apply();}
     public boolean homeCrop(){return settings.getBoolean("homeCrop",true);}
     int homeColumns(){return Math.max(2,Math.min(4,settings.getInt("homeColumns",2)));}
     ThumbnailRatio homeShape(){return ThumbnailRatio.fromLabel(settings.getString("homeShape",null));}
@@ -204,7 +206,7 @@ public final class Prefs {
     void resetHomeDisplay(){
         synchronized(HOME_FIELDS_LOCK){
             SharedPreferences.Editor edit=settings.edit().remove("home").remove(HOME_FIELD_MODES_MIGRATED);
-            for(String key:new String[]{"homeColumns","homeShape","homeListDensity","homeCrop",
+            for(String key:new String[]{"homeColumns","homeShape","homeListDensity","homeCrop","homeShade",
                     "homeBackdrop","homeBackdropColor","homeThumbnailSpacing","homeTitleSp","homeDetailSp",
                     "homeThumbnailTitleLines","homeTitleSpGrid","homeDetailSpGrid","homeTitleSpList","homeDetailSpList"})edit.remove(key);
             for(HomeField field:HomeField.values())removeHomeFieldPreference(edit,field.key);

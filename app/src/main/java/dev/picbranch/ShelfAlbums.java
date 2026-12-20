@@ -67,7 +67,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private List<LibraryShelf.Album> visibleSystem=Collections.emptyList(),visibleImported=Collections.emptyList();
     private List<LibraryShelf.Album> matches=Collections.emptyList();
     private SearchQuery query=new SearchQuery("");
-    private boolean loaded, showSystem=true, grid, crop;
+    private boolean loaded, showSystem=true, grid, crop, shade;
     private ThumbnailRatio shape;
     private CaptionFields cardFields,listFields;
     private DisplayDensity density;
@@ -105,6 +105,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         fill=prefs.homeBackdrop();
         fillColor=prefs.homeBackdropColor();
         crop=prefs.homeCrop();
+        shade=prefs.homeShade();
         notifyDataSetChanged();
     }
     private CaptionFields captionFields(boolean grid){
@@ -332,7 +333,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         final boolean tiled;
         final ImageView cover;
         final EffectText title,location,count,status;
-        final LinearLayout fields;
+        final ThumbnailCaption fields;
         private final ListRowThumbnail listThumbnail;
         private final EnumMap<HomeField,TextView> listDetails=new EnumMap<>(HomeField.class);
         private List<HomeField> appliedOrder=Collections.emptyList();
@@ -377,8 +378,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             status.setId(R.id.pb_visual_album_access_status);
             status.setSingleLine(false);
             status.setMaxLines(2);
-            fields=new LinearLayout(host);
-            fields.setOrientation(LinearLayout.VERTICAL);
+            fields=new ThumbnailCaption(host);
             fields.setClipChildren(!tiled);
             fields.setPadding(space(10),space(7),space(8),space(7));
             fields.addView(status);
@@ -510,6 +510,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
         private void styleCoverCaption(){
             boolean photo=expectingCover && cover.getDrawable()!=null;
+            fields.setShaded(photo && shade);
             if(captionOnPhoto!=null && captionOnPhoto==photo)return;
             captionOnPhoto=photo;
             EffectText.Surface effect=photo?EffectText.Surface.PHOTO:null;
@@ -550,7 +551,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                     itemView.setElevation(0);
                     itemView.invalidateOutline();
                 }else CompactShadow.lift(itemView,radiusDp);
-                fields.setPaddingRelative(space(narrow?6:11),space(narrow?3:7),space(narrow?6:11),space(narrow?4:9));
+                fields.setPaddingRelative(space(narrow?6:11),space(narrow?3:7),space(narrow?6:11),space(ThumbnailCaption.albumBottomDp(narrow)));
             }else{
                 int inset=space(density.insetDp);
                 itemView.setPaddingRelative(0,0,space(8),0);

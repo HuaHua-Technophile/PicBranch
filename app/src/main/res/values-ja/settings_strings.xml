@@ -174,7 +174,7 @@
     <string name="pb_settings_flow_vertical">垂直スクロール</string>
     <string name="pb_settings_folder_separator">フォルダー区切り文字</string>
     <string name="pb_settings_follow_system">システムに従う</string>
-    <string name="pb_settings_font_base_current_suffix">%1$dsp</string>
+    <string name="pb_settings_font_base_current_suffix">%1$d sp</string>
     <string name="pb_settings_font_import_failed">フォントをインポートできませんでした。最大 32 MiB の有効なフォントを選択します。</string>
     <string name="pb_settings_font_import_success">インポートされたフォント</string>
     <string name="pb_settings_font_imported">輸入品</string>
@@ -332,6 +332,7 @@
     <string name="pb_settings_threads_two">2スレッド</string>
     <string name="pb_settings_thumbnail_grid">サムネイルグリッド</string>
     <string name="pb_settings_thumbnail_name_lines">サムネイル名の行数</string>
+    <string name="pb_settings_thumbnail_shade">文字背景のグラデーション</string>
     <string name="pb_settings_thumbnail_overlay">サムネイルに文字を重ねる</string>
     <string name="pb_settings_thumbnail_text_effect">サムネイル文字の効果</string>
     <string name="pb_settings_thumbnail_text_strength">効果の強さ</string>

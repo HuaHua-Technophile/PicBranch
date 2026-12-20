@@ -51,7 +51,7 @@ final class ExplorerDisplayOptions {
     private DisplayDensity density;
     private ThumbnailSpacing spacing;
     private FolderMarker folderMarker;
-    private boolean grid,modeChosen,includeVideos,overlay;
+    private boolean grid,modeChosen,includeVideos,overlay,shade;
 
     private ExplorerDisplayOptions(BranchActivity host,boolean showLocations,boolean previewVideoScope,
                                    boolean showFolderExample,Boolean initialGrid,Boolean homeSystem){
@@ -74,7 +74,7 @@ final class ExplorerDisplayOptions {
         spacing=display.savedSpacing();
         folderMarker=display.folderMarker();
         includeVideos=display.includeVideos();
-        overlay=display.thumbnailOverlay();
+        overlay=display.thumbnailOverlay();shade=display.thumbnailShade();
     }
 
     static AlertDialog show(BranchActivity host,Runnable onChanged){
@@ -120,7 +120,7 @@ final class ExplorerDisplayOptions {
         state.putString("ratio",thumbnailRatio.label);state.putString("density",density.name());
         if(spacing!=null)state.putString("spacing",spacing.name());
         if(homeSystem==null)state.putString("folderMarker",folderMarker.name());
-        state.putBoolean("videos",includeVideos);state.putBoolean("overlay",overlay);
+        state.putBoolean("videos",includeVideos);state.putBoolean("overlay",overlay);state.putBoolean("shade",shade);
         state.putParcelable("scroll",panel.saveScroll());
         return state;
     }
@@ -139,7 +139,7 @@ final class ExplorerDisplayOptions {
         density=DisplayDensity.fromName(state.getString("density",density.name()));
         spacing=ThumbnailSpacing.saved(state.getString("spacing"));
         if(homeSystem==null)folderMarker=FolderMarker.fromName(state.getString("folderMarker",folderMarker.name()));
-        includeVideos=state.getBoolean("videos",includeVideos);overlay=state.getBoolean("overlay",overlay);
+        includeVideos=state.getBoolean("videos",includeVideos);overlay=state.getBoolean("overlay",overlay);shade=state.getBoolean("shade",shade);
     }
 
     private static void saveFields(Bundle state,String mode,FieldLayout layout){
@@ -174,10 +174,10 @@ final class ExplorerDisplayOptions {
                             && fonts.equals(display.fonts()) && includeVideos==display.includeVideos()
                             && thumbnailColumns==display.thumbnailColumns() && titleLines==display.thumbnailTitleLines()
                             && density==display.density() && thumbnailRatio==display.thumbnailRatio()
-                            && overlay==display.thumbnailOverlay() && spacing==display.savedSpacing()
+                            && overlay==display.thumbnailOverlay() && shade==display.thumbnailShade() && spacing==display.savedSpacing()
                             && (homeSystem!=null || folderMarker==display.folderMarker()))return;
                     display.save(thumbnailFields,detailFields,fonts,includeVideos,thumbnailColumns,density,
-                            thumbnailRatio,overlay,spacing,titleLines,homeSystem==null?folderMarker:null);
+                            thumbnailRatio,overlay,spacing,titleLines,homeSystem==null?folderMarker:null,shade);
                     if(homeSystem==null)prefs.setExplorerGrid(nextGrid?"grid":"list");
                     else prefs.setHomeFeedGrid(homeSystem,nextGrid);
                     if(onChanged!=null)onChanged.run();
@@ -195,7 +195,7 @@ final class ExplorerDisplayOptions {
                 includeVideos=ExplorerDisplay.VIDEOS_DEFAULT;
                 folderMarker=FolderMarker.ICON;
             }
-            overlay=ExplorerDisplay.OVERLAY_DEFAULT;
+            overlay=ExplorerDisplay.OVERLAY_DEFAULT;shade=false;
             rebuild();
             Toast.makeText(host,AppLanguage.text(R.string.pb_explorer_reset_draft),Toast.LENGTH_SHORT).show();
         });
@@ -275,10 +275,16 @@ final class ExplorerDisplayOptions {
     }
 
     private void thumbnailTextOptions(LinearLayout content){
+        Switch backing=SettingsSwitch.row(host,AppLanguage.text(R.string.pb_settings_thumbnail_shade),R.drawable.ic_display_caption);
+        backing.setChecked(shade);
+        backing.setOnCheckedChangeListener((button,value)->{shade=value;updatePreview();});
+        backing.setVisibility(overlay?View.VISIBLE:View.GONE);
         switchRow(content,AppLanguage.text(R.string.pb_settings_thumbnail_overlay),R.drawable.ic_display_caption,overlay,value->{
             overlay=value;
+            backing.setVisibility(value?View.VISIBLE:View.GONE);
             updatePreview();
         });
+        content.addView(backing,-1,-2);
         Button global=new Button(host,null,android.R.attr.borderlessButtonStyle);
         global.setText(AppLanguage.text(R.string.pb_settings_open_global_text_effect));
         global.setTextColor(host.ink(R.color.pb_accent));
@@ -338,6 +344,7 @@ final class ExplorerDisplayOptions {
             labels.setTitleLines(titleLines);
             labels.setDetailSize(detailSize);
             labels.setTone(grid&&overlay,grid&&overlay);
+            labels.setShaded(grid && overlay && shade);
             labels.setDetailLimit(grid&&overlay?2:Integer.MAX_VALUE);
             labels.bind(layout.order(),title,field->shownInPreview(field)
                     ?metadata.label(field,entry,entry.relativeFolder,grid):ExplorerMetadata.Label.plain(""));

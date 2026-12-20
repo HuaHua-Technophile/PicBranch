@@ -332,6 +332,7 @@
     <string name="pb_settings_threads_two">2 threads</string>
     <string name="pb_settings_thumbnail_grid">Thumbnail grid</string>
     <string name="pb_settings_thumbnail_name_lines">Thumbnail name lines</string>
+    <string name="pb_settings_thumbnail_shade">Gradient behind text</string>
     <string name="pb_settings_thumbnail_overlay">Overlay text on thumbnails</string>
     <string name="pb_settings_thumbnail_text_effect">Thumbnail text effect</string>
     <string name="pb_settings_thumbnail_text_strength">Effect strength</string>

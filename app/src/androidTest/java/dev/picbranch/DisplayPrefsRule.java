@@ -17,7 +17,7 @@ public final class DisplayPrefsRule implements TestRule {
     private static final String[] KEYS={"home","grid","explorerGrid","viewer","fit","orientation","tapTurn","scanThreads",
             "systemTimeline","customTimeline","includeFavorites","homeTraverseSystem","homeTraverseCustom","homeFeedGridSystem","homeFeedGridCustom",
             "rememberRotation","negative","monochrome","hue","brightness","homeShowLast","homeShowName",
-            "homeShowLocation","homeShowCount","homeCrop","homeColumns","homeShape","homeBackdrop","homeBackdropColor",
+            "homeShowLocation","homeShowCount","homeCrop","homeShade","homeColumns","homeShape","homeBackdrop","homeBackdropColor",
             "homeFieldOrder","homeListDensity","homeThumbnailSpacing","homeTitleSp","homeDetailSp","homeThumbnailTitleLines",
             "homeTitleSpGrid","homeDetailSpGrid","homeTitleSpList","homeDetailSpList",
             "homeShowSource","homeShowRecent","homeShowModified"};
@@ -72,7 +72,7 @@ public final class DisplayPrefsRule implements TestRule {
                                 .remove("homeTitleSp").remove("homeDetailSp").remove("homeThumbnailTitleLines")
                                 .remove("homeTitleSpGrid").remove("homeDetailSpGrid").remove("homeTitleSpList").remove("homeDetailSpList")
                                 .remove("homeShowRecent").remove("homeShowModified")
-                                .putBoolean("homeCrop",true).putInt("homeColumns",2).putString("homeShape","1:1")
+                                .remove("homeShade").putBoolean("homeCrop",true).putInt("homeColumns",2).putString("homeShape","1:1")
                                 .putString("homeBackdrop","theme").putInt("homeBackdropColor",0xff000000)
                                 .putString("viewer","immersive").putString("fit","contain")
                                 .putString("orientation","auto").putBoolean("tapTurn",true)

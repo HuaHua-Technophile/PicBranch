@@ -222,7 +222,7 @@ final class DisplaySample<T extends View> extends ViewGroup {
             boolean narrow=columns>=3;
             int horizontal=space(home?(narrow?6:11):overlay?6:2);
             int top=space(home?(narrow?3:7):overlay?4:5);
-            int bottom=space(home?(narrow?4:9):overlay?5:0);
+            int bottom=space(home?ThumbnailCaption.albumBottomDp(narrow):overlay?5:0);
             labels.setPaddingRelative(horizontal,top,horizontal,bottom);
         }
 

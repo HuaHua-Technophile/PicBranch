@@ -192,6 +192,7 @@ final class SettingsSearchCatalog {
 
     private static void addHome(Directory d){
         addDisplayOptions(d);
+        d.setting(R.string.pb_settings_thumbnail_shade,Mode.GRID,text(R.string.pb_settings_alias_thumbnail_overlay));
         d.setting(COVER_FIT,Mode.GRID,text(R.string.pb_settings_alias_cover_fit));
         d.item(COVER_FILL,COVER_FILL,COVER_FIT,Mode.GRID,text(R.string.pb_settings_alias_cover_fill),
                 text(R.string.pb_settings_cover_fill_available));
@@ -221,6 +222,8 @@ final class SettingsSearchCatalog {
                 .collect(Collectors.joining(" "));
         d.setting(R.string.pb_explorer_folder_marker,text(R.string.pb_file_kind_folder)+" "+markers);
         d.setting(R.string.pb_settings_thumbnail_overlay,Mode.GRID,text(R.string.pb_settings_alias_thumbnail_overlay));
+        d.item(R.string.pb_settings_thumbnail_shade,R.string.pb_settings_thumbnail_shade,R.string.pb_settings_thumbnail_overlay,
+                Mode.GRID,text(R.string.pb_settings_alias_thumbnail_overlay),null);
         d.setting(R.string.pb_settings_include_videos,text(R.string.pb_settings_alias_include_videos));
         d.section(EXPLORER_FIELDS,text(R.string.pb_settings_alias_fields));
         d.item(DisplayFieldOptions.TITLE_LINES_LABEL,DisplayFieldOptions.TITLE_LINES_LABEL,EXPLORER_FIELDS,Mode.GRID,
