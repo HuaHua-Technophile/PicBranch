@@ -1078,11 +1078,11 @@ function En(e, t = Cn, n) {
 	if (!t || e._n) return e;
 	let r = (...n) => {
 		r._d && Gi(-1);
-		let i = Tn(t), a = Hi.length, o;
+		let i = Tn(t), a = Vi.length, o;
 		try {
 			o = e(...n);
 		} finally {
-			for (let e = Hi.length; e > a; e--) Ui();
+			for (let e = Vi.length; e > a; e--) Ui();
 			Tn(i), r._d && Gi(1);
 		}
 		return o;
@@ -1285,7 +1285,7 @@ var Yn = /* @__PURE__ */ Symbol("_leaveCb");
 function Xn(e) {
 	let t = e[0];
 	if (e.length > 1) {
-		for (let n of e) if (n.type !== Bi) {
+		for (let n of e) if (n.type !== X) {
 			t = n;
 			break;
 		}
@@ -1323,7 +1323,7 @@ function $n(e) {
 		let t = d(e.children) && ti(e.children, !1);
 		return t ? $n(t) : void 0;
 	}
-	if (e.type !== Bi) return e;
+	if (e.type !== X) return e;
 }
 // @__NO_SIDE_EFFECTS__
 function er(e, t) {
@@ -1785,7 +1785,7 @@ function ei(e) {
 			}) : e(f, null)), y = t.props ? c : ni(c);
 		}
 	} catch (t) {
-		Hi.length = 0, an(t, e, 1), v = $i(Bi);
+		Vi.length = 0, an(t, e, 1), v = $i(X);
 	}
 	let b = v;
 	if (y && g !== !1) {
@@ -1799,7 +1799,7 @@ function ti(e, t = !0) {
 	for (let t = 0; t < e.length; t++) {
 		let r = e[t];
 		if (Yi(r)) {
-			if (r.type !== Bi || r.children === "v-if") {
+			if (r.type !== X || r.children === "v-if") {
 				if (n) return;
 				n = r;
 			}
@@ -2010,10 +2010,10 @@ function Di(e, i) {
 			case zi:
 				y(e, t, r, i);
 				break;
-			case Bi:
+			case X:
 				b(e, t, r, i);
 				break;
-			case Vi:
+			case Bi:
 				e ?? x(t, r, i, s);
 				break;
 			case Y:
@@ -2119,7 +2119,7 @@ function Di(e, i) {
 		let s = e.component = ma(e, r, i);
 		if (sr(e) && (s.ctx.renderer = _e), Sa(s, !1, o), s.asyncDep) {
 			if (i && i.registerDep(s, re, o, a), !e.el) {
-				let r = s.subTree = $i(Bi);
+				let r = s.subTree = $i(X);
 				b(null, r, t, n), e.placeholder = r.el;
 			}
 		} else re(s, e, t, n, i, a, o);
@@ -2258,7 +2258,7 @@ function Di(e, i) {
 			o(a, t, n);
 			for (let e = 0; e < u.length; e++) le(u[e], t, n, r);
 			o(e.anchor, t, n);
-		} else if (c === Vi) S(e, t, n);
+		} else if (c === Bi) S(e, t, n);
 		else if (r !== 2 && d & 1 && l) {
 			if (r === 0) l.persisted && !a[Yn] ? o(a, t, n) : (l.beforeEnter(a), o(a, t, n), J(() => l.enter(a), i));
 			else {
@@ -2295,7 +2295,7 @@ function Di(e, i) {
 			fe(n, r);
 			return;
 		}
-		if (t === Vi) {
+		if (t === Bi) {
 			C(e), i && !i.persisted && i.afterLeave && i.afterLeave();
 			return;
 		}
@@ -2359,7 +2359,7 @@ function ji(e, t, n = !1) {
 	let r = e.children, i = t.children;
 	if (d(r) && d(i)) for (let e = 0; e < r.length; e++) {
 		let t = r[e], a = i[e];
-		a.shapeFlag & 1 && !a.dynamicChildren && ((a.patchFlag <= 0 || a.patchFlag === 32) && (a = i[e] = sa(i[e]), a.el = t.el), !n && a.patchFlag !== -2 && ji(t, a)), a.type === zi && (a.patchFlag === -1 && (a = i[e] = sa(a)), a.el = t.el), a.type === Bi && !a.el && (a.el = t.el);
+		a.shapeFlag & 1 && !a.dynamicChildren && ((a.patchFlag <= 0 || a.patchFlag === 32) && (a = i[e] = sa(i[e]), a.el = t.el), !n && a.patchFlag !== -2 && ji(t, a)), a.type === zi && (a.patchFlag === -1 && (a = i[e] = sa(a)), a.el = t.el), a.type === X && !a.el && (a.el = t.el);
 	}
 }
 function Mi(e) {
@@ -2396,19 +2396,19 @@ var Ii = (e) => e.__isSuspense, Li = /* @__PURE__ */ Symbol("_deferredEnter");
 function Ri(e, t) {
 	t && t.pendingBranch ? d(e) ? t.effects.push(...e) : t.effects.push(e) : gn(e);
 }
-var Y = /* @__PURE__ */ Symbol.for("v-fgt"), zi = /* @__PURE__ */ Symbol.for("v-txt"), Bi = /* @__PURE__ */ Symbol.for("v-cmt"), Vi = /* @__PURE__ */ Symbol.for("v-stc"), Hi = [], X = null;
-function Z(e = !1) {
-	Hi.push(X = e ? null : []);
+var Y = /* @__PURE__ */ Symbol.for("v-fgt"), zi = /* @__PURE__ */ Symbol.for("v-txt"), X = /* @__PURE__ */ Symbol.for("v-cmt"), Bi = /* @__PURE__ */ Symbol.for("v-stc"), Vi = [], Z = null;
+function Hi(e = !1) {
+	Vi.push(Z = e ? null : []);
 }
 function Ui() {
-	Hi.pop(), X = Hi[Hi.length - 1] || null;
+	Vi.pop(), Z = Vi[Vi.length - 1] || null;
 }
 var Wi = 1;
 function Gi(e, t = !1) {
-	Wi += e, e < 0 && X && t && (X.hasOnce = !0);
+	Wi += e, e < 0 && Z && t && (Z.hasOnce = !0);
 }
 function Ki(e) {
-	return e.dynamicChildren = Wi > 0 ? X || n : null, Ui(), Wi > 0 && X && X.push(e), e;
+	return e.dynamicChildren = Wi > 0 ? Z || n : null, Ui(), Wi > 0 && Z && Z.push(e), e;
 }
 function qi(e, t, n, r, i, a) {
 	return Ki(Q(e, t, n, r, i, a, !0));
@@ -2458,13 +2458,13 @@ function Q(e, t = null, n = null, r = 0, i = null, a = e === Y ? 0 : 1, o = !1, 
 		appContext: null,
 		ctx: Cn
 	};
-	return s ? (ca(c, n), a & 128 && e.normalize(c)) : n && (c.shapeFlag |= g(n) ? 8 : 16), Wi > 0 && !o && X && (c.patchFlag > 0 || a & 6) && c.patchFlag !== 32 && X.push(c), c;
+	return s ? (ca(c, n), a & 128 && e.normalize(c)) : n && (c.shapeFlag |= g(n) ? 8 : 16), Wi > 0 && !o && Z && (c.patchFlag > 0 || a & 6) && c.patchFlag !== 32 && Z.push(c), c;
 }
 var $i = ea;
 function ea(e, t = null, n = null, r = 0, i = null, a = !1) {
-	if (e && e !== wr || (e = Bi), Yi(e)) {
+	if (e && e !== wr || (e = X), Yi(e)) {
 		let r = na(e, t, !0);
-		return n && ca(r, n), Wi > 0 && !a && X && (r.shapeFlag & 6 ? X[X.indexOf(e)] = r : X.push(r)), r.patchFlag = -2, r;
+		return n && ca(r, n), Wi > 0 && !a && Z && (r.shapeFlag & 6 ? Z[Z.indexOf(e)] = r : Z.push(r)), r.patchFlag = -2, r;
 	}
 	if (Aa(e) && (e = e.__vccOpts), t) {
 		t = ta(t);
@@ -2516,14 +2516,14 @@ function ra(e = " ", t = 0) {
 	return $i(zi, null, e, t);
 }
 function ia(e, t) {
-	let n = $i(Vi, null, e);
+	let n = $i(Bi, null, e);
 	return n.staticCount = t, n;
 }
 function aa(e = "", t = !1) {
-	return t ? (Z(), Ji(Bi, null, e)) : $i(Bi, null, e);
+	return t ? (Hi(), Ji(X, null, e)) : $i(X, null, e);
 }
 function oa(e) {
-	return e == null || typeof e == "boolean" ? $i(Bi) : d(e) ? $i(Y, null, e.slice()) : Yi(e) ? sa(e) : $i(zi, null, String(e));
+	return e == null || typeof e == "boolean" ? $i(X) : d(e) ? $i(Y, null, e.slice()) : Yi(e) ? sa(e) : $i(zi, null, String(e));
 }
 function sa(e) {
 	return e.el === null && e.patchFlag !== -1 || e.memo ? e : na(e);
@@ -3548,12 +3548,16 @@ var Fo = [
 	"title",
 	"aria-label",
 	"aria-expanded"
-], Io = ["aria-label"], Lo = { class: "art-head" }, Ro = ["aria-label"], zo = { class: "art-colors" }, Bo = ["aria-pressed"], Vo = { class: "art-swatches" }, Ho = [
+], Io = ["aria-label"], Lo = { class: "art-head" }, Ro = ["aria-label"], zo = { class: "art-colors" }, Bo = [
+	"title",
+	"aria-label",
+	"aria-pressed"
+], Vo = { class: "art-swatches" }, Ho = [
 	"aria-label",
 	"title",
 	"aria-pressed",
 	"onClick"
-], Uo = { class: "art-follow" }, Wo = ["checked"], Go = { class: "art-head" }, Ko = { key: 0 }, qo = { key: 0 }, Jo = {
+], Uo = { class: "art-head art-background-head" }, Wo = { key: 0 }, Go = ["title"], Ko = ["checked", "aria-label"], qo = { key: 0 }, Jo = {
 	key: 1,
 	class: "art-gallery"
 }, Yo = ["aria-pressed", "onClick"], Xo = /* @__PURE__ */ er({
@@ -3635,13 +3639,41 @@ var Fo = [
 			ru: "Шёлк|Фарфор|Туман|Орбиты|Сияние|Закат|Звёзды|Луг|Дюны|Селадон|Дождь|Льдины|Кувшинки|Неон|Бамбук|Облака|Горные сосны|Медузы|Сэйгайха|Аэростаты".split("|")
 		}, u = ja(() => r[c.value.split("-")[0]] || r.en), d = matchMedia("(prefers-color-scheme: dark)"), f = /* @__PURE__ */ U(!1), p = /* @__PURE__ */ U(!1), m = /* @__PURE__ */ U(!1), h = /* @__PURE__ */ U(), g = /* @__PURE__ */ U(), _ = /* @__PURE__ */ U(!!i("art-follow", 2, 1)), v = ja(() => {
 			let e = {
-				zh: ["跟随系统主题色", "背景跟随主题色"],
-				en: ["Use system accent", "Tint background with theme color"],
-				ja: ["システムのアクセントカラーを使う", "背景にテーマカラーを反映"],
-				es: ["Usar el color del sistema", "Teñir el fondo con el color del tema"],
-				pt: ["Usar a cor do sistema", "Aplicar a cor do tema ao fundo"],
-				fr: ["Utiliser la couleur du système", "Teinter le fond avec la couleur du thème"],
-				ru: ["Цвет системы", "Окрашивать фон в цвет темы"]
+				zh: [
+					"跟随系统主题色",
+					"背景跟随主题色",
+					"跟随主题色"
+				],
+				en: [
+					"Use system accent",
+					"Tint background with theme color",
+					"Match theme"
+				],
+				ja: [
+					"システムのアクセントカラーを使う",
+					"背景にテーマカラーを反映",
+					"テーマ色に連動"
+				],
+				es: [
+					"Usar el color del sistema",
+					"Teñir el fondo con el color del tema",
+					"Color del tema"
+				],
+				pt: [
+					"Usar a cor do sistema",
+					"Aplicar a cor do tema ao fundo",
+					"Cor do tema"
+				],
+				fr: [
+					"Utiliser la couleur du système",
+					"Teinter le fond avec la couleur du thème",
+					"Couleur du thème"
+				],
+				ru: [
+					"Цвет системы",
+					"Окрашивать фон в цвет темы",
+					"В цвет темы"
+				]
 			};
 			return e[c.value.split("-")[0]] || e.en;
 		}), y = /* @__PURE__ */ U(""), b = /* @__PURE__ */ U("-1"), x = /* @__PURE__ */ U("");
@@ -3680,14 +3712,14 @@ var Fo = [
 			x.value = "", s.value = e, a("art-accent", e), C(), window.dispatchEvent(new Event("art-color"));
 		}
 		function D(e) {
-			o.value = e, n.dataset.artwork = String(e), a("journal-art", e), window.dispatchEvent(new Event("art-background")), fn(N);
+			o.value = e, n.dataset.artwork = String(e), a("journal-art", e), window.dispatchEvent(new Event("art-background")), fn(ne);
 		}
 		function O(e) {
 			x.value = e.detail || "", s.value = -1, a("art-accent", -1), C();
 		}
 		window.addEventListener("custom-accent", O);
 		function k() {
-			if (N(), p.value) return;
+			if (ne(), p.value) return;
 			let e = String(f.value) + ":" + b.value;
 			h.value?.querySelectorAll("canvas").forEach((t, n) => {
 				t.dataset.variant !== e && (No(t, n, f.value, b.value), t.dataset.variant = e);
@@ -3696,7 +3728,7 @@ var Fo = [
 		function A() {
 			if (!m.value || !h.value || !g.value) return;
 			let e = g.value.getBoundingClientRect(), t = h.value;
-			t.style.left = Math.max(8, Math.min(innerWidth - t.offsetWidth - 8, e.right - t.offsetWidth + 24)) + "px", t.style.top = Math.max(8, Math.min(innerHeight - t.offsetHeight - 8, e.bottom + 10)) + "px";
+			t.style.left = Math.max(4, Math.min(innerWidth - t.offsetWidth - 4, e.right - t.offsetWidth + 24)) + "px", t.style.top = Math.max(8, Math.min(innerHeight - t.offsetHeight - 8, e.bottom + 10)) + "px";
 		}
 		let j = matchMedia("(prefers-reduced-motion: reduce)"), ee = [{
 			opacity: 0,
@@ -3704,42 +3736,50 @@ var Fo = [
 		}, {
 			opacity: 1,
 			transform: "none"
-		}], te = !1;
-		async function M() {
+		}], te, M = !1;
+		async function N() {
 			let e = h.value;
-			e?.open && !te && (te = !0, j.matches || await e.animate(ee, {
-				duration: 145,
-				direction: "reverse",
-				easing: "ease-in"
-			}).finished.catch(() => {}), e.close(), te = !1);
+			if (e?.open && !M) {
+				if (M = !0, e.classList.add("art-closing"), !j.matches) {
+					let { opacity: t, transform: n } = getComputedStyle(e);
+					te?.cancel(), await e.animate([{
+						opacity: t,
+						transform: n
+					}, ee[0]], {
+						duration: 145,
+						easing: "ease-in"
+					}).finished.catch(() => {});
+				}
+				e.close(), e.classList.remove("art-closing"), M = !1;
+			}
 		}
-		function N() {
+		function ne() {
 			let e = h.value;
 			if (e?.open) for (let t of e.querySelectorAll(".art-marker")) {
 				let e = t.parentElement?.querySelector("[aria-pressed=true] canvas, [aria-pressed=true] i");
 				t.hidden = !e, e && (t.style.width = e.offsetWidth + "px", t.style.height = e.offsetHeight + "px", t.style.transform = "translate(" + e.offsetLeft + "px," + e.offsetTop + "px)");
 			}
 		}
-		let ne = new ResizeObserver(N);
-		function re() {
-			m.value = !1, ne.disconnect();
+		let re = new ResizeObserver(ne);
+		function ie() {
+			h.value?.open || (m.value = !1, re.disconnect());
 		}
-		async function ie() {
+		async function ae() {
 			m.value = !0, await fn();
 			let e = h.value;
-			e.showModal(), e.scrollTop = 0, C(), A(), k(), N(), ne.observe(e), j.matches || e.animate(ee, {
+			e.showModal(), e.scrollTop = 0, C(), A(), k(), ne(), re.observe(e), j.matches || (te = e.animate(ee, {
 				duration: 230,
 				easing: "cubic-bezier(.2,.8,.25,1)"
-			});
+			}));
 		}
-		function ae(e) {
+		function se(e) {
 			if (!h.value || e.target !== h.value) return;
 			let t = h.value.getBoundingClientRect();
-			(e.clientX < t.left || e.clientX > t.right || e.clientY < t.top || e.clientY > t.bottom) && M();
+			(e.clientX < t.left || e.clientX > t.right || e.clientY < t.top || e.clientY > t.bottom) && N();
 		}
 		n.dataset.artwork = String(o.value), C();
-		let se = new MutationObserver(C);
-		return se.observe(n, {
+		let ce = new MutationObserver(C);
+		return ce.observe(n, {
 			attributes: !0,
 			attributeFilter: [
 				"data-mode",
@@ -3748,8 +3788,8 @@ var Fo = [
 				"data-darkreader-scheme"
 			]
 		}), d.addEventListener("change", C), window.addEventListener("focus", C), document.addEventListener("visibilitychange", C), window.addEventListener("resize", A), vr(() => {
-			window.removeEventListener("custom-accent", O), ne.disconnect(), window.removeEventListener("focus", C), document.removeEventListener("visibilitychange", C), se.disconnect(), d.removeEventListener("change", C), window.removeEventListener("resize", A);
-		}), (e, t) => (Z(), qi(Y, null, [Q("button", {
+			window.removeEventListener("custom-accent", O), re.disconnect(), window.removeEventListener("focus", C), document.removeEventListener("visibilitychange", C), ce.disconnect(), d.removeEventListener("change", C), window.removeEventListener("resize", A);
+		}), (e, t) => (Hi(), qi(Y, null, [Q("button", {
 			ref_key: "trigger",
 			ref: g,
 			type: "button",
@@ -3758,17 +3798,17 @@ var Fo = [
 			"aria-label": u.value[0],
 			"aria-haspopup": "dialog",
 			"aria-expanded": m.value,
-			onClick: ie
-		}, [...t[3] ||= [ia("<svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" aria-hidden=\"true\"><path d=\"M12 2a10 10 0 1 0 0 20c2 0 2.8-1.4 1.8-3.2-1.2-2.2.3-3.8 2.3-3.8H18c2.7 0 4-1.7 4-4 0-5-5-9-10-9Z\"></path><g stroke=\"none\"><circle cx=\"7\" cy=\"10\" r=\"1.6\" fill=\"#22b99e\"></circle><circle cx=\"11\" cy=\"6.8\" r=\"1.6\" fill=\"#629eff\"></circle><circle cx=\"16\" cy=\"8\" r=\"1.6\" fill=\"#ff7595\"></circle><circle cx=\"7.7\" cy=\"15\" r=\"1.6\" fill=\"#f7af38\"></circle></g></svg>", 1)]], 8, Fo), (Z(), Ji(Kn, { to: "body" }, [Q("dialog", {
+			onClick: ae
+		}, [...t[3] ||= [ia("<svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" aria-hidden=\"true\"><path d=\"M12 2a10 10 0 1 0 0 20c2 0 2.8-1.4 1.8-3.2-1.2-2.2.3-3.8 2.3-3.8H18c2.7 0 4-1.7 4-4 0-5-5-9-10-9Z\"></path><g stroke=\"none\"><circle cx=\"7\" cy=\"10\" r=\"1.6\" fill=\"#22b99e\"></circle><circle cx=\"11\" cy=\"6.8\" r=\"1.6\" fill=\"#629eff\"></circle><circle cx=\"16\" cy=\"8\" r=\"1.6\" fill=\"#ff7595\"></circle><circle cx=\"7.7\" cy=\"15\" r=\"1.6\" fill=\"#f7af38\"></circle></g></svg>", 1)]], 8, Fo), (Hi(), Ji(Kn, { to: "body" }, [Q("dialog", {
 			class: de(["art-popup", { "art-dim": f.value }]),
 			ref_key: "popup",
 			ref: h,
 			translate: "no",
 			"aria-label": u.value[0],
-			onClick: ae,
-			onCancel: xo(M, ["prevent"]),
-			onClose: re
-		}, [m.value ? (Z(), qi(Y, { key: 0 }, [
+			onClick: se,
+			onCancel: xo(N, ["prevent"]),
+			onClose: ie
+		}, [m.value ? (Hi(), qi(Y, { key: 0 }, [
 			Q("div", Lo, [
 				Q("strong", null, Se(u.value[0]), 1),
 				Q("button", {
@@ -3780,17 +3820,19 @@ var Fo = [
 					type: "button",
 					class: "art-close",
 					"aria-label": u.value[3],
-					onClick: t[0] ||= (e) => M()
+					onClick: t[0] ||= (e) => N()
 				}, "×", 8, Ro)
 			]),
 			Q("div", zo, [
 				Q("button", {
 					type: "button",
 					class: "art-system",
+					title: v.value[0],
+					"aria-label": v.value[0],
 					"aria-pressed": !x.value && s.value < 0,
 					onClick: t[1] ||= (e) => E(-1)
-				}, [Q("i", { style: oe({ "--swatch": y.value }) }, null, 4), ra(Se(v.value[0]), 1)], 8, Bo),
-				Q("div", Vo, [(Z(!0), qi(Y, null, Tr(Kt(jo), (e, n) => (Z(), qi("button", {
+				}, [Q("i", { style: oe({ "--swatch": y.value }) }, "AUTO", 4)], 8, Bo),
+				Q("div", Vo, [(Hi(!0), qi(Y, null, Tr(Kt(jo), (e, n) => (Hi(), qi("button", {
 					key: n,
 					type: "button",
 					style: oe({ "--swatch": e[Number(f.value)] }),
@@ -3804,16 +3846,23 @@ var Fo = [
 					class: "art-marker"
 				}, null, -1)
 			]),
-			Q("label", Uo, [Q("input", {
-				type: "checkbox",
-				checked: _.value,
-				onChange: t[2] ||= (e) => w(!_.value)
-			}, null, 40, Wo), ra(Se(v.value[1]), 1)]),
-			Q("div", Go, [Q("strong", null, Se(u.value[1]), 1), p.value ? aa("v-if", !0) : (Z(), qi("small", Ko, Se(o.value + 1) + " / " + Se(Kt(ko).length), 1))]),
-			p.value ? (Z(), qi("p", qo, Se(u.value[4]), 1)) : (Z(), qi("div", Jo, [t[7] ||= Q("b", {
+			Q("div", Uo, [
+				Q("strong", null, Se(u.value[1]), 1),
+				p.value ? aa("v-if", !0) : (Hi(), qi("small", Wo, Se(o.value + 1) + "/" + Se(Kt(ko).length), 1)),
+				Q("label", {
+					class: "art-follow",
+					title: v.value[1]
+				}, [Q("input", {
+					type: "checkbox",
+					checked: _.value,
+					"aria-label": v.value[1],
+					onChange: t[2] ||= (e) => w(!_.value)
+				}, null, 40, Ko), ra(" " + Se(v.value[2]), 1)], 8, Go)
+			]),
+			p.value ? (Hi(), qi("p", qo, Se(u.value[4]), 1)) : (Hi(), qi("div", Jo, [t[7] ||= Q("b", {
 				"aria-hidden": "true",
 				class: "art-marker"
-			}, null, -1), (Z(!0), qi(Y, null, Tr(Kt(ko), (e, n) => (Z(), qi("button", {
+			}, null, -1), (Hi(!0), qi(Y, null, Tr(Kt(ko), (e, n) => (Hi(), qi("button", {
 				key: n,
 				type: "button",
 				"aria-pressed": o.value === n,
