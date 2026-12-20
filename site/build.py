@@ -32,7 +32,7 @@ INTERFACE_SCREENS = ("library", "reader", "settings")
 SCREENS = TRAVERSAL_SCREENS + INTERFACE_SCREENS
 SUPPLEMENTAL_SCREENS = ("custom-dates", "scroll-date", "favorites", "explorer-details", "deep-path", "history-groups", "text-effects", "delete-progress",
                         "appearance-choices", "interface-choices", "language", "feedback", "home-traversal", "system-traversal",
-                        "home-settings", "sort-choices", "home-selection", "explorer-selection", "reader-tools", "reader-exif", "reader-effects", "reader-settings", "editor", "reader-shuffle", "shuffle-history", "empty-album", "video-shadow", "video-example")
+                        "home-settings", "sort-choices", "home-selection", "explorer-selection", "reader-tools", "reader-exif", "reader-exif-edit", "reader-effects", "reader-settings", "editor", "reader-shuffle", "shuffle-history", "empty-album", "video-shadow", "video-example")
 COVER = "media/cover.jpg"
 COVER_WIDTH = 1084
 COVER_HEIGHT = 887
@@ -125,6 +125,7 @@ def render_page(template, locale, copy, version, style_revision, directory_art, 
         "explorer_selection_src": base + images["explorer-selection"],
         "home_settings_src": base + images["home-settings"],
         "sort_choices_src": base + images["sort-choices"],
+        "reader_exif_edit_src": base + images["reader-exif-edit"],
         "reader_exif_src": base + images["reader-exif"],
         "reader_tools_src": base + images["reader-tools"],
         "reader_effects_src": base + images["reader-effects"],

@@ -227,6 +227,10 @@ public final class Index extends SQLiteOpenHelper {
     }
     public boolean isComplete(String key) { return state(key,"complete",null)!=0; }
 
+    public void invalidateCapture(String source,String id){
+        getWritableDatabase().execSQL("UPDATE images SET taken=-2 WHERE source=? AND id=?",new Object[]{source,id});
+    }
+
     public String pendingCaptureToken(String key){
         try(Cursor c=rawBrowseQuery("SELECT token FROM roots WHERE source=?1 AND complete=1"
                 +" AND EXISTS (SELECT 1 FROM images WHERE source=?1 AND taken=-2)",new String[]{key},null)){

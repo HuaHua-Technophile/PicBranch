@@ -390,6 +390,27 @@ final class SmbSource implements Source {
         }
     }
 
+    void replaceExif(String id,java.io.File backup,java.io.File edited)throws IOException{
+        checkMutableFolder(moveParent(id));
+        boolean verified=false;
+        try(File handle=share().openFile(endpoint.remote(id),EnumSet.of(AccessMask.FILE_READ_DATA,
+                AccessMask.FILE_WRITE_DATA,AccessMask.FILE_READ_ATTRIBUTES),null,EnumSet.noneOf(SMB2ShareAccess.class),
+                SMB2CreateDisposition.FILE_OPEN,EnumSet.of(SMB2CreateOptions.FILE_NON_DIRECTORY_FILE,
+                        SMB2CreateOptions.FILE_OPEN_REPARSE_POINT))){
+            if(reparse(handle.getFileInformation(FileBasicInformation.class).getFileAttributes()))throw new IOException();
+            ExifTarget.update(new ExifTarget.Handle(){
+                public long length()throws IOException{return handle.getLength();}
+                public int read(byte[] b,long p,int n)throws IOException{return handle.read(b,p,0,n);}
+                public long write(byte[] b,long p,int n)throws IOException{return handle.write(b,p,0,n);}
+                public void finish(long size)throws IOException{handle.setLength(size);handle.flush();}
+            },backup,edited);
+            verified=true;
+        }catch(RuntimeException error){
+            if(verified)throw new ExifTarget.Uncertain(error);
+            throw failure(error);
+        }
+    }
+
     private static void transferCopy(File source,File target)throws IOException {
         byte[] buffer=new byte[64*1024];
         long total=source.getLength(),offset=0;

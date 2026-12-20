@@ -330,6 +330,19 @@ final class LocalSource implements Source {
         }
     }
 
+    Uri exifUri(String id)throws IOException{
+        if(!"com.android.externalstorage.documents".equals(tree.getAuthority())
+                || id.equals(root()) || !Sources.externalStorageContains(root(),id,false))throw new IOException();
+        Uri target=document(id);
+        String[] columns={Document.COLUMN_DOCUMENT_ID,Document.COLUMN_FLAGS,Document.COLUMN_MIME_TYPE};
+        try(Cursor row=resolver.query(target,columns,null,null,null)){
+            if(row==null || row.getCount()!=1 || !row.moveToFirst() || !id.equals(row.getString(0))
+                    || (row.getInt(1)&Document.FLAG_SUPPORTS_WRITE)==0
+                    || Document.MIME_TYPE_DIR.equals(row.getString(2)))throw new IOException();
+        }
+        return target;
+    }
+
     private Uri document(String id){return DocumentsContract.buildDocumentUriUsingTree(tree,id);}
 
     static String moveParent(String root,Entry file)throws IOException {

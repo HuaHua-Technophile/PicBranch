@@ -4,9 +4,9 @@
     <string name="pb_exif_edit">编辑 EXIF</string>
     <string name="pb_exif_empty">未找到 EXIF 信息</string>
     <string name="pb_exif_read">无法读取这张图片</string>
-    <string name="pb_exif_failed">副本保存失败，请重新打开图片后再试。</string>
-    <string name="pb_exif_readonly">当前只读。另存需要支持的 JPEG、PNG 或 WebP 文件及写入权限。</string>
-    <string name="pb_exif_note">原图保持不变。清空字段可从副本中删除该项。文字仅支持半角英文字母、数字、空格和英文符号。</string>
+    <string name="pb_exif_failed">未能更新原图。请检查写入权限，重新打开图片后再试。</string>
+    <string name="pb_exif_readonly">仅支持编辑可写的 JPEG、PNG 和 WebP 原图。</string>
+    <string name="pb_exif_note">保存会直接修改这张原图，清空字段会删除该项。文字仅支持半角英文字母、数字、空格和英文符号。</string>
     <string name="pb_exif_invalid">最多 1024 个可打印 ASCII 字符</string>
     <string name="pb_exif_date">拍摄时间</string>
     <string name="pb_exif_make">相机品牌</string>
@@ -23,4 +23,8 @@
     <string name="pb_exif_alt">海拔</string>
     <string name="pb_reader_short_favorite">@string/pb_reader_mark</string>
     <string name="pb_reader_short_rename">@string/pb_reader_rename</string>
+    <string name="pb_exif_save">保存到原图</string>
+    <string name="pb_exif_saved">已更新原图的 EXIF</string>
+    <string name="pb_exif_recovery">无法确认原图是否已恢复。请检查原图，保留应用数据中的恢复文件。</string>
+    <string name="pb_exif_location">系统隐藏了位置信息。为保留原图定位，点「编辑 EXIF」后请允许访问照片位置。</string>
 </resources>
