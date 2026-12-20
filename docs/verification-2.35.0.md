@@ -1,0 +1,13 @@
+# PicBranch 2.35.0 reader checks
+
+Base eb35133, code 81. Redmi K80 Pro (miro), Android 17, user 0, Escrcpy 4.1 virtual display 46, light theme, 1440 × 3200 at 600 dpi, font scale 1.0. Production app and user albums excluded from testing. Local generated images and the 11 public Earth Atlas WebPs, no network source. No performance comparison.
+
+| # | Area | Audit | Countercheck | Decision | Change | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| 12,13,14 | Actions | French More clipped at 384 dp | Horizontal scrolling made it reachable but hard to find | Pin Send and More and shorten long captions, keep accessible names | Yes | ReaderPageControls.java, ReadingToolsTest.readerActionsKeepFullLabelsAndTouchTargetsAcrossLocales, 7 locales × 3 widths × 2 font scales |
+| 14,19 | Editing | Dynamically inserted fields could block the IME. A transient pause lost the form | Initial dialog contains no editor. Release sensitive state when stopped | Clear IME flag, release on dismiss, discard on stop | Yes | PhotoExifDialog.edit, GalleryActivity.onStop. Input via instrumentation, physical keyboard and IME not tested |
+| 38,41,51 | Export | Stale selection, lost access or source changes could affect edits | Only private snapshots are rewritten. The second read checks access and content hash | Export a new MediaStore item, keep original unchanged | Yes | PhotoExif.snapshot, saveCopy and PhotoExifFlowTest.editFromReaderAndVerifyCopy. No live revocation, SMB or cloud failure test |
+| 43,52 | Fidelity | Header edits can affect image data | Bounds alone cannot establish equal pixels | Compare decoded pixels before and after | Yes | PhotoExifDeviceTest.privateRoundTripPreservesImageAndRejectsUnsafeTags, generated JPEG, PNG and WebP. No guarantee for proprietary tags, motion, HDR or location data |
+| 50,55 | Screens | Old top actions in gallery examples | Immersive screenshot has no bars | Replace four affected scenes per locale | Yes | docs/media/l10n, reader-tools, reader-exif, reader-settings and reader-effects. EXIF example uses a demonstration copy with added credit and description. 28 full frames and localized links checked |
+
+Final checks (planned / executed / passed / failed / skipped) were 113 / 113 / 113 / 0 / 0 JVM tests and 4 / 4 / 4 / 0 / 0 device tests on the repository debug pair. The fourth test is ViewerOverlayTest.nativePhotoActionTogglesToolsWhenTapGesturesDisabled. Gradle debug, Android test APK, unit test and lint tasks succeeded. Lint reported 142 warnings and no errors. A separate isolated screenshot build used the same reader version before bringing in the concurrent settings changes. Timed-out capture attempts were discarded. No system share target was invoked.

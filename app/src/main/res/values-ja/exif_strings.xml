@@ -1,0 +1,26 @@
+<resources>
+    <string name="pb_reader_exif_info">写真の情報</string>
+    <string name="pb_reader_more">その他</string>
+    <string name="pb_exif_edit">EXIF を編集</string>
+    <string name="pb_exif_empty">EXIF 情報なし</string>
+    <string name="pb_exif_read">画像を読み込めません</string>
+    <string name="pb_exif_failed">コピーを保存できません。写真を開き直してください。</string>
+    <string name="pb_exif_readonly">読み取り専用。対応する JPEG、PNG、WebP と書き込み権限が必要です。</string>
+    <string name="pb_exif_note">元の画像は変更されません。空欄にするとコピーから削除されます。印字可能な ASCII 文字のみ。</string>
+    <string name="pb_exif_invalid">印字可能な ASCII 文字で 1024 字以内</string>
+    <string name="pb_exif_date">撮影日時</string>
+    <string name="pb_exif_make">メーカー</string>
+    <string name="pb_exif_model">カメラ機種</string>
+    <string name="pb_exif_lens">レンズ型番</string>
+    <string name="pb_exif_artist">撮影者</string>
+    <string name="pb_exif_copyright">著作権</string>
+    <string name="pb_exif_description">説明</string>
+    <string name="pb_exif_exposure">露出時間</string>
+    <string name="pb_exif_aperture">絞り</string>
+    <string name="pb_exif_focal">焦点距離</string>
+    <string name="pb_exif_lat">緯度</string>
+    <string name="pb_exif_lon">経度</string>
+    <string name="pb_exif_alt">標高</string>
+    <string name="pb_reader_short_favorite">@string/pb_reader_mark</string>
+    <string name="pb_reader_short_rename">@string/pb_reader_rename</string>
+</resources>

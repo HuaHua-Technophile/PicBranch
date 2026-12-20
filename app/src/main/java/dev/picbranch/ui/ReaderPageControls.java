@@ -13,28 +13,38 @@ import dev.picbranch.R;
 import java.util.function.Supplier;
 
 /** Distribute extra width across all actions. Keep every action readable and reachable at larger font scales. */
-final class ReaderPageControls extends HorizontalScrollView {
+final class ReaderPageControls extends LinearLayout {
     private final LinearLayout row;
-    private final Button mark;
+    private final Button sendButton,mark,moreButton;
     private Supplier<String> selected;
     private boolean marked;
 
     ReaderPageControls(Context context){
         super(context);
-        setFillViewport(true);
-        setHorizontalScrollBarEnabled(false);
+        setBaselineAligned(false);
+        setGravity(Gravity.CENTER_VERTICAL);
+        HorizontalScrollView middle=new HorizontalScrollView(context);
+        middle.setFillViewport(true);
+        middle.setHorizontalScrollBarEnabled(false);
         row=new LinearLayout(context);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setBaselineAligned(false);
-        addView(row,LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
+        middle.addView(row,LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
+        sendButton=action(R.string.pb_reader_send,R.drawable.ic_reader_send);
+        addView(middle,new LayoutParams(0,LayoutParams.WRAP_CONTENT,1));
         action(R.string.pb_reader_delete,R.drawable.ic_visual_delete);
         mark=action(R.string.pb_reader_mark,R.drawable.ic_reader_mark);
         action(R.string.pb_reader_rename,R.drawable.ic_visual_rename);
         action(R.string.pb_reader_effects,R.drawable.ic_settings_image_adjustments);
+        moreButton=action(R.string.pb_reader_more,R.drawable.ic_explorer_more);
+        moreButton.setContentDescription(context.getString(R.string.pb_reader_tools_title));
     }
 
-    void bind(Supplier<String> selected,Runnable delete,Runnable toggle,Runnable rename,Runnable effects){
+    void bind(Supplier<String> selected,Runnable send,Runnable delete,Runnable toggle,
+              Runnable rename,Runnable effects,Runnable tools){
         this.selected=selected;
+        sendButton.setOnClickListener(v->send.run());
+        moreButton.setOnClickListener(v->tools.run());
         Runnable[] actions={delete,toggle,rename,effects};
         for(int i=0;i<actions.length;i++){
             Runnable action=actions[i];
@@ -81,7 +91,9 @@ final class ReaderPageControls extends HorizontalScrollView {
         button.setPadding(dp(5),dp(7),dp(5),dp(7));
         button.setCompoundDrawablePadding(dp(3));
         style(button,label,icon);
-        row.addView(button,new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT,1));
+        if(label==R.string.pb_reader_send || label==R.string.pb_reader_more)
+            addView(button,LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
+        else row.addView(button,new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT,1));
         return button;
     }
 
@@ -92,7 +104,10 @@ final class ReaderPageControls extends HorizontalScrollView {
         drawable.setBounds(0,0,dp(23),dp(23));
         button.setCompoundDrawables(null,drawable,null,null);
         button.setTextColor(color);
-        button.setText(label);
-        button.setContentDescription(button.getText());
+        int caption=label;
+        if(label==R.string.pb_reader_mark)caption=R.string.pb_reader_short_favorite;
+        if(label==R.string.pb_reader_rename)caption=R.string.pb_reader_short_rename;
+        button.setText(caption);
+        button.setContentDescription(getContext().getString(label));
     }
 }
