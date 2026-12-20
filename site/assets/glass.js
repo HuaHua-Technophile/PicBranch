@@ -191,7 +191,11 @@ function renew() {
   clearTimeout(settle);
   settle = setTimeout(refresh, 180);
 }
-window.addEventListener("resize", renew);
+window.addEventListener("resize", () => {
+  artwork.layout();
+  positionArtwork();
+  renew();
+});
 document.addEventListener("visibilitychange", renew);
 function changeTheme() {
   clearTimeout(settle);

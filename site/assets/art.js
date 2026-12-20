@@ -3549,32 +3549,38 @@ function Fo(e, t) {
 		let a = t ? Math.max(0, t.scrollHeight - t.clientHeight) : 0, o = t ? Math.max(0, t.scrollWidth - t.clientWidth) : 0, s = i ? 0 : a || o, c = t ? a ? t.scrollTop : Math.abs(t.scrollLeft) : 0, l = s ? Math.max(0, Math.min(1, c / s)) : 0, u = Math.min(Math.max(0, n - r), s * .14) * l, d = Math.max(0, r - n), f = Math.min(d, n * .14, s * .06), p = d / 2 + (l - .5) * f;
 		e.style.top = -u + "px", e.style.left = -p + "px";
 	}
-	function o(a, o, s, c, l) {
-		let u = e.currentCSSZoom || 1;
-		n = innerWidth / u, r = innerHeight / u, i = l || !!c;
-		let d = Math.max(1, n, r), f = Math.min(2, Math.sqrt(6e6) / d), p = Math.max(1, Math.round(d * f));
-		e.style.width = e.style.height = d + "px", t.width = t.height = p;
-		let m = t.getContext("2d");
-		if (!m) return f;
-		if (c) return m.fillStyle = c, m.fillRect(0, 0, p, p), f;
-		let h = Number.isInteger(a) && a >= 0 && a < Ao ? a : 0, g = Math.min(p, Math.ceil(n * 1.18 * f));
-		if (g === p) return No(t, h, o, s), f;
-		let _ = document.createElement("canvas");
-		_.width = _.height = g, No(_, h, o, s);
-		let v = document.createElement("canvas");
-		v.width = v.height = 12;
-		let y = v.getContext("2d");
-		y.imageSmoothingQuality = "high", y.drawImage(_, 0, 0, 12, 12), m.drawImage(v, 0, 0, p, p);
-		let b = Math.floor((p - g) / 2), x = Math.min(g * .09, b);
-		if (x > 0) {
-			let e = _.getContext("2d"), t = e.createLinearGradient(0, 0, 0, g);
-			t.addColorStop(0, "transparent"), t.addColorStop(x / g, "black"), t.addColorStop(1 - x / g, "black"), t.addColorStop(1, "transparent"), e.globalCompositeOperation = "destination-in", e.fillStyle = t, e.fillRect(0, 0, g, g);
+	function o() {
+		let t = e.currentCSSZoom || 1;
+		n = innerWidth / t, r = innerHeight / t;
+		let i = Math.max(1, n, r);
+		return e.style.width = e.style.height = i + "px", i;
+	}
+	function s(e, r, a, s, c) {
+		i = c || !!s;
+		let l = o(), u = Math.min(2, Math.sqrt(6e6) / l), d = Math.max(1, Math.round(l * u));
+		t.width = t.height = d;
+		let f = t.getContext("2d");
+		if (!f) return u;
+		if (s) return f.fillStyle = s, f.fillRect(0, 0, d, d), u;
+		let p = Number.isInteger(e) && e >= 0 && e < Ao ? e : 0, m = Math.min(d, Math.ceil(n * 1.18 * u));
+		if (m === d) return No(t, p, r, a), u;
+		let h = document.createElement("canvas");
+		h.width = h.height = m, No(h, p, r, a);
+		let g = document.createElement("canvas");
+		g.width = g.height = 12;
+		let _ = g.getContext("2d");
+		_.imageSmoothingQuality = "high", _.drawImage(h, 0, 0, 12, 12), f.drawImage(g, 0, 0, d, d);
+		let v = Math.floor((d - m) / 2), y = Math.min(m * .09, v);
+		if (y > 0) {
+			let e = h.getContext("2d"), t = e.createLinearGradient(0, 0, 0, m);
+			t.addColorStop(0, "transparent"), t.addColorStop(y / m, "black"), t.addColorStop(1 - y / m, "black"), t.addColorStop(1, "transparent"), e.globalCompositeOperation = "destination-in", e.fillStyle = t, e.fillRect(0, 0, m, m);
 		}
-		return m.drawImage(_, b, b), f;
+		return f.drawImage(h, v, v), u;
 	}
 	return {
-		paint: o,
-		position: a
+		paint: s,
+		position: a,
+		layout: o
 	};
 }
 // src/ui/ArtMenu.vue?vue&type=script&setup=true&lang.ts
