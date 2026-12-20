@@ -3543,36 +3543,76 @@ function Po(e, t, n, r, i, a) {
 		}
 	}
 }
+function Fo(e, t) {
+	let n = 0, r = 0, i = !0;
+	function a(t) {
+		let a = t ? Math.max(0, t.scrollHeight - t.clientHeight) : 0, o = t ? Math.max(0, t.scrollWidth - t.clientWidth) : 0, s = i ? 0 : a || o, c = t ? a ? t.scrollTop : Math.abs(t.scrollLeft) : 0, l = s ? Math.max(0, Math.min(1, c / s)) : 0, u = Math.min(Math.max(0, n - r), s * .14) * l, d = Math.max(0, r - n), f = Math.min(d, n * .14, s * .06), p = d / 2 + (l - .5) * f;
+		e.style.top = -u + "px", e.style.left = -p + "px";
+	}
+	function o() {
+		let t = e.currentCSSZoom || 1;
+		n = innerWidth / t, r = innerHeight / t;
+		let i = Math.max(1, n, r);
+		return e.style.width = e.style.height = i + "px", i;
+	}
+	function s(e, r, a, s, c) {
+		i = c || !!s;
+		let l = o(), u = Math.min(2, Math.sqrt(6e6) / l), d = Math.max(1, Math.round(l * u));
+		t.width = t.height = d;
+		let f = t.getContext("2d");
+		if (!f) return u;
+		if (s) return f.fillStyle = s, f.fillRect(0, 0, d, d), u;
+		let p = Number.isInteger(e) && e >= 0 && e < Ao ? e : 0, m = Math.min(d, Math.ceil(n * 1.18 * u));
+		if (m === d) return No(t, p, r, a), u;
+		let h = document.createElement("canvas");
+		h.width = h.height = m, No(h, p, r, a);
+		let g = document.createElement("canvas");
+		g.width = g.height = 12;
+		let _ = g.getContext("2d");
+		_.imageSmoothingQuality = "high", _.drawImage(h, 0, 0, 12, 12), f.drawImage(g, 0, 0, d, d);
+		let v = Math.floor((d - m) / 2), y = Math.min(m * .09, v);
+		if (y > 0) {
+			let e = h.getContext("2d"), t = e.createLinearGradient(0, 0, 0, m);
+			t.addColorStop(0, "transparent"), t.addColorStop(y / m, "black"), t.addColorStop(1 - y / m, "black"), t.addColorStop(1, "transparent"), e.globalCompositeOperation = "destination-in", e.fillStyle = t, e.fillRect(0, 0, m, m);
+		}
+		return f.drawImage(h, v, v), u;
+	}
+	return {
+		paint: s,
+		position: a,
+		layout: o
+	};
+}
 // src/ui/ArtMenu.vue?vue&type=script&setup=true&lang.ts
-var Fo = [
+var Io = [
 	"title",
 	"aria-label",
 	"aria-expanded"
-], Io = ["aria-label"], Lo = { class: "art-head" }, Ro = ["aria-label"], zo = { class: "art-colors" }, Bo = [
+], Lo = ["aria-label"], Ro = { class: "art-head" }, zo = ["aria-label"], Bo = { class: "art-colors" }, Vo = [
 	"title",
 	"aria-label",
 	"aria-pressed"
-], Vo = {
+], Ho = {
 	key: 0,
 	"aria-hidden": "true",
 	class: "art-marker"
-}, Ho = { class: "art-swatches" }, Uo = [
+}, Uo = { class: "art-swatches" }, Wo = [
 	"aria-label",
 	"title",
 	"aria-pressed",
 	"onClick"
-], Wo = {
+], Go = {
 	key: 0,
 	"aria-hidden": "true",
 	class: "art-marker"
-}, Go = { class: "art-head art-background-head" }, Ko = { key: 0 }, qo = ["title"], Jo = ["checked", "aria-label"], Yo = { key: 0 }, Xo = {
+}, Ko = { class: "art-head art-background-head" }, qo = { key: 0 }, Jo = ["title"], Yo = ["checked", "aria-label"], Xo = { key: 0 }, Zo = {
 	key: 1,
 	class: "art-gallery"
-}, Zo = ["aria-pressed", "onClick"], Qo = { class: "art-preview" }, $o = {
+}, Qo = ["aria-pressed", "onClick"], $o = { class: "art-preview" }, es = {
 	key: 0,
 	"aria-hidden": "true",
 	class: "art-marker"
-}, es = /* @__PURE__ */ tr({
+}, ts = /* @__PURE__ */ tr({
 	__name: "ArtMenu",
 	props: { customColorKey: {} },
 	setup(e) {
@@ -3828,7 +3868,7 @@ var Fo = [
 			"aria-haspopup": "dialog",
 			"aria-expanded": m.value,
 			onClick: ae
-		}, [...t[3] ||= [ia("<svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" aria-hidden=\"true\"><path d=\"M12 2a10 10 0 1 0 0 20c2 0 2.8-1.4 1.8-3.2-1.2-2.2.3-3.8 2.3-3.8H18c2.7 0 4-1.7 4-4 0-5-5-9-10-9Z\"></path><g stroke=\"none\"><circle cx=\"7\" cy=\"10\" r=\"1.6\" fill=\"#22b99e\"></circle><circle cx=\"11\" cy=\"6.8\" r=\"1.6\" fill=\"#629eff\"></circle><circle cx=\"16\" cy=\"8\" r=\"1.6\" fill=\"#ff7595\"></circle><circle cx=\"7.7\" cy=\"15\" r=\"1.6\" fill=\"#f7af38\"></circle></g></svg>", 1)]], 8, Fo), (X(), Ji(qn, { to: "body" }, [Q("dialog", {
+		}, [...t[3] ||= [ia("<svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" aria-hidden=\"true\"><path d=\"M12 2a10 10 0 1 0 0 20c2 0 2.8-1.4 1.8-3.2-1.2-2.2.3-3.8 2.3-3.8H18c2.7 0 4-1.7 4-4 0-5-5-9-10-9Z\"></path><g stroke=\"none\"><circle cx=\"7\" cy=\"10\" r=\"1.6\" fill=\"#22b99e\"></circle><circle cx=\"11\" cy=\"6.8\" r=\"1.6\" fill=\"#629eff\"></circle><circle cx=\"16\" cy=\"8\" r=\"1.6\" fill=\"#ff7595\"></circle><circle cx=\"7.7\" cy=\"15\" r=\"1.6\" fill=\"#f7af38\"></circle></g></svg>", 1)]], 8, Io), (X(), Ji(qn, { to: "body" }, [Q("dialog", {
 			class: fe(["art-popup", { "art-dim": f.value }]),
 			ref_key: "popup",
 			ref: h,
@@ -3838,7 +3878,7 @@ var Fo = [
 			onCancel: xo(M, ["prevent"]),
 			onClose: ie
 		}, [m.value ? (X(), Z(J, { key: 0 }, [
-			Q("div", Lo, [
+			Q("div", Ro, [
 				Q("strong", null, Ce(u.value[0]), 1),
 				Q("button", {
 					type: "button",
@@ -3850,16 +3890,16 @@ var Fo = [
 					class: "art-close",
 					"aria-label": u.value[3],
 					onClick: t[0] ||= (e) => M()
-				}, "×", 8, Ro)
+				}, "×", 8, zo)
 			]),
-			Q("div", zo, [Q("button", {
+			Q("div", Bo, [Q("button", {
 				type: "button",
 				class: "art-system",
 				title: v.value[0],
 				"aria-label": v.value[0],
 				"aria-pressed": !x.value && s.value < 0,
 				onClick: t[1] ||= (e) => E(-1)
-			}, [Q("i", { style: se({ "--swatch": y.value }) }, [t[4] ||= ra("AUTO", -1), !x.value && s.value < 0 ? (X(), Z("b", Vo)) : aa("v-if", !0)], 4)], 8, Bo), Q("div", Ho, [(X(!0), Z(J, null, Er(qt(jo), (e, t) => (X(), Z("button", {
+			}, [Q("i", { style: se({ "--swatch": y.value }) }, [t[4] ||= ra("AUTO", -1), !x.value && s.value < 0 ? (X(), Z("b", Ho)) : aa("v-if", !0)], 4)], 8, Vo), Q("div", Uo, [(X(!0), Z(J, null, Er(qt(jo), (e, t) => (X(), Z("button", {
 				key: t,
 				type: "button",
 				style: se({ "--swatch": e[Number(f.value)] }),
@@ -3867,10 +3907,10 @@ var Fo = [
 				title: u.value[5].split(" ")[t],
 				"aria-pressed": !x.value && s.value === t,
 				onClick: (e) => E(t)
-			}, [Q("i", null, [!x.value && s.value === t ? (X(), Z("b", Wo)) : aa("v-if", !0)])], 12, Uo))), 128))])]),
-			Q("div", Go, [
+			}, [Q("i", null, [!x.value && s.value === t ? (X(), Z("b", Go)) : aa("v-if", !0)])], 12, Wo))), 128))])]),
+			Q("div", Ko, [
 				Q("strong", null, Ce(u.value[1]), 1),
-				p.value ? aa("v-if", !0) : (X(), Z("small", Ko, Ce(o.value + 1) + "/" + Ce(qt(ko).length), 1)),
+				p.value ? aa("v-if", !0) : (X(), Z("small", qo, Ce(o.value + 1) + "/" + Ce(qt(ko).length), 1)),
 				Q("label", {
 					class: "art-follow",
 					title: v.value[1]
@@ -3879,23 +3919,23 @@ var Fo = [
 					checked: _.value,
 					"aria-label": v.value[1],
 					onChange: t[2] ||= (e) => w(!_.value)
-				}, null, 40, Jo), ra(" " + Ce(v.value[2]), 1)], 8, qo)
+				}, null, 40, Yo), ra(" " + Ce(v.value[2]), 1)], 8, Jo)
 			]),
-			p.value ? (X(), Z("p", Yo, Ce(u.value[4]), 1)) : (X(), Z("div", Xo, [(X(!0), Z(J, null, Er(qt(ko), (e, n) => (X(), Z("button", {
+			p.value ? (X(), Z("p", Xo, Ce(u.value[4]), 1)) : (X(), Z("div", Zo, [(X(!0), Z(J, null, Er(qt(ko), (e, n) => (X(), Z("button", {
 				key: n,
 				type: "button",
 				"aria-pressed": o.value === n,
 				onClick: (e) => D(n)
-			}, [Q("span", Qo, [t[5] ||= Q("canvas", {
+			}, [Q("span", $o, [t[5] ||= Q("canvas", {
 				width: "200",
-				height: "126",
+				height: "200",
 				"aria-hidden": "true"
-			}, null, -1), o.value === n ? (X(), Z("b", $o)) : aa("v-if", !0)]), Q("span", null, Ce(l[c.value.split("-")[0]]?.[n] ?? e[+!c.value.startsWith("zh")]), 1)], 8, Zo))), 128))]))
-		], 64)) : aa("v-if", !0)], 42, Io)]))], 64));
+			}, null, -1), o.value === n ? (X(), Z("b", es)) : aa("v-if", !0)]), Q("span", null, Ce(l[c.value.split("-")[0]]?.[n] ?? e[+!c.value.startsWith("zh")]), 1)], 8, Qo))), 128))]))
+		], 64)) : aa("v-if", !0)], 42, Lo)]))], 64));
 	}
 });
 // src/ui/palette.ts
-function ts(e) {
-	return To(es).mount(e);
+function ns(e) {
+	return To(ts).mount(e);
 }
-export { No as drawArtwork, ts as mountPalette };
+export { Fo as createArtSurface, No as drawArtwork, ns as mountPalette };
