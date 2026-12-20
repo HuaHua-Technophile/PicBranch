@@ -1,5 +1,5 @@
 import liquidGL from "./liquidGL.js";
-import { drawArtwork } from "./art.js";
+import { createArtSurface } from "./art.js";
 const reader = document.querySelector(".panel");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const opaque = matchMedia("(prefers-reduced-transparency: reduce)");
@@ -11,29 +11,17 @@ surface.className = "hh-sky";
 surface.ariaHidden = "true";
 surface.append(sky);
 document.body.prepend(surface);
-let travel = 0;
+const artwork = createArtSurface(surface, sky);
 let resolution = 2;
 function positionArtwork() {
-  if (!reader) return;
-  const range = reader.scrollHeight - reader.clientHeight;
-  const progress = range > 0 ? Math.min(1, Math.max(0, reader.scrollTop / range)) : 0;
-  surface.style.top = -progress * travel + "px";
+  artwork.position(reader);
 }
 function paintArtwork() {
-  const oled = root.dataset.mode === "oled";
-  travel = !reader || reduce.matches || oled ? 0 : innerHeight * 2;
-  const height = innerHeight + travel;
-  resolution = Math.min(2, 7680 / height, 7680 / innerWidth, Math.sqrt(6e6 / (height * innerWidth)));
-  surface.style.height = height + "px";
-  sky.width = Math.max(1, Math.round(innerWidth * resolution));
-  sky.height = Math.max(1, Math.round(height * resolution));
-  if (oled) {
-    const ctx = sky.getContext("2d");
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, sky.width, sky.height);
-  } else drawArtwork(sky, Number(root.dataset.artwork || 0), night(), root.dataset.artColor ?? "-1");
+  const bg = root.dataset.mode === 'oled' ? '#000' : '';
+  resolution = artwork.paint(Number(root.dataset.artwork || 0), night(), root.dataset.artColor ?? '-1', bg, reduce.matches);
   positionArtwork();
 }
+
 function night() {
   const scheme = getComputedStyle(document.body).colorScheme;
   return scheme === "dark" || scheme !== "light" && root.dataset.scheme === "dark";
