@@ -1,0 +1,691 @@
+路径	行数	SHA256前12位	核对方式	关键语句定位（最多六处）
+.github/workflows/android.yml	271	1cff38e6b1f7	工作流权限与发布条件复核	10:input 11:signing 16:permission 30:uses: 32:persist 33:uses:
+.github/workflows/pages.yml	63	22ad396b1130	工作流权限与发布条件复核	14:permission 33:uses: 35:persist 36:uses: 39:uses: 60:uses:
+app/build.gradle	52	db627fbeaa36	版本和仓库复核，执行构建	3:def previewRevision
+app/src/androidTest/java/dev/picbranch/AlbumEntryDeviceTest.java	196	2314b89b4b2c	声明、入口与风险调用扫描，Android 构建	22:Assert 25:class AlbumEntryDeviceTest 28:@Test 62:assert 63:assert 66:assert
+app/src/androidTest/java/dev/picbranch/AppLanguageDeviceTest.java	236	71c946b727fb	声明、入口与风险调用扫描，Android 构建	8:input 15:Exception 19:Assert 21:class AppLanguageDeviceTest 22:@Test 38:assert
+app/src/androidTest/java/dev/picbranch/AppearanceNavigationDeviceTest.java	1243	bece6cb0e02f	声明、入口与风险调用扫描，Android 构建	8:Intent 38:Assert 41:class AppearanceNavigationDeviceTest 44:@Test 47:intent 50:assert
+app/src/androidTest/java/dev/picbranch/BrowseSelectionDeviceTest.java	690	3235dbf32476	声明、入口与风险调用扫描，Android 构建	13:Intent 40:Exception 46:Exception 47:Input 61:Assert 64:class BrowseSelectionDeviceTest
+app/src/androidTest/java/dev/picbranch/CleanupFixtureTest.java	36	7fdb41574cdc	声明、入口与风险调用扫描，Android 构建	11:Assert 14:class CleanupFixtureTest 15:@Test 21:Persist 22:Permission 31:assert
+app/src/androidTest/java/dev/picbranch/CompactAppearanceDeviceTest.java	275	ecd69cd3483e	声明、入口与风险调用扫描，Android 构建	30:Assert 34:class CompactAppearanceDeviceTest 43:assert 50:assert 53:@Test 62:assert
+app/src/androidTest/java/dev/picbranch/DeviceUi.java	48	45d1ad6cb9d4	声明、入口与风险调用扫描，Android 构建	11:Exception 12:Input 16:class DeviceUi 18:Exception 20:assert 26:Permission
+app/src/androidTest/java/dev/picbranch/DisplayFieldProfilesDeviceTest.java	294	1172a5c34d1c	声明、入口与风险调用扫描，Android 构建	3:Assert 4:Assert 5:Assert 25:class DisplayFieldProfilesDeviceTest 26:@Test 29:assert
+app/src/androidTest/java/dev/picbranch/DisplayPrefsRule.java	112	a33a14b76189	声明、入口与风险调用扫描，Android 构建	12:Assert 15:class DisplayPrefsRule 41:Override 43:Override 44:synchronized 57:assert
+app/src/androidTest/java/dev/picbranch/DisplaySettingsIconsDeviceTest.java	749	b71515fb6eb9	声明、入口与风险调用扫描，Android 构建	37:Assert 40:class DisplaySettingsIconsDeviceTest 50:@Test 68:assert 93:assert 107:@Test
+app/src/androidTest/java/dev/picbranch/ExplorerCaptionDeviceTest.java	375	b8b050859eae	声明、入口与风险调用扫描，Android 构建	22:Assert 24:class ExplorerCaptionDeviceTest 35:@Test 44:assert 47:assert 48:assert
+app/src/androidTest/java/dev/picbranch/ExplorerDisplayTest.java	238	22d96073f458	声明、入口与风险调用扫描，Android 构建	15:Assert 16:Assert 17:Assert 18:Assert 20:class ExplorerDisplayTest 21:@Test
+app/src/androidTest/java/dev/picbranch/ExplorerNavigationTest.java	1563	5bde63fb0faa	声明、入口与风险调用扫描，Android 构建	6:Intent 22:input 46:Exception 47:Input 61:Assert 63:class ExplorerNavigationTest
+app/src/androidTest/java/dev/picbranch/ExplorerStartupTest.java	674	94fb6bdade44	声明、入口与风险调用扫描，Android 构建	8:Intent 23:input 38:Exception 39:Exception 45:Executor 52:Assert
+app/src/androidTest/java/dev/picbranch/ExplorerVideoPreviewTest.java	90	3019475762f5	声明、入口与风险调用扫描，Android 构建	5:Intent 16:Assert 17:Assert 18:Assert 21:class ExplorerVideoPreviewTest 24:@Test
+app/src/androidTest/java/dev/picbranch/FixtureGrantTest.java	82	4dee14541a4a	声明、入口与风险调用扫描，Android 构建	5:Intent 17:Assert 20:class FixtureGrantTest 43:@Test 48:Override 49:Intent
+app/src/androidTest/java/dev/picbranch/FontRowsDeviceTest.java	109	13066125f5c9	声明、入口与风险调用扫描，Android 构建	14:Assert 16:class FontRowsDeviceTest 17:@Test 35:assert 38:assert 42:Insert
+app/src/androidTest/java/dev/picbranch/GalleryAnchorDeviceTest.java	118	dca17d438405	声明、入口与风险调用扫描，Android 构建	3:Assert 5:Intent 24:class GalleryAnchorDeviceTest 27:@Test 32:assert 34:assert
+app/src/androidTest/java/dev/picbranch/GalleryPerfTest.java	214	d4d61872d654	声明、入口与风险调用扫描，Android 构建	7:Intent 39:Assert 43:class GalleryPerfTest 83:assert 88:assert 91:@Test
+app/src/androidTest/java/dev/picbranch/HistoryTestData.java	11	d2e058b917e9	声明、入口与风险调用扫描，Android 构建	5:class HistoryTestData
+app/src/androidTest/java/dev/picbranch/HomeAlbumLabelTest.java	32	2c1ac74e952b	声明、入口与风险调用扫描，Android 构建	4:Assert 6:class HomeAlbumLabelTest 9:@Test 11:assert 12:assert 13:assert
+app/src/androidTest/java/dev/picbranch/HomeBackgroundDeviceTest.java	223	7f1424d94e95	声明、入口与风险调用扫描，Android 构建	5:Intent 31:Assert 34:class HomeBackgroundDeviceTest 35:@Test 36:Exception 43:Intent
+app/src/androidTest/java/dev/picbranch/HomeDisplayOptionsTest.java	457	0260ac70e885	声明、入口与风险调用扫描，Android 构建	7:Intent 14:Input 36:Assert 39:class HomeDisplayOptionsTest 41:@Test 44:assert
+app/src/androidTest/java/dev/picbranch/HomeModeTest.java	148	37f4c80f22df	声明、入口与风险调用扫描，Android 构建	22:Assert 25:class HomeModeTest 28:@Test 52:assert 59:assert 70:assert
+app/src/androidTest/java/dev/picbranch/HomeSearchDeviceTest.java	418	12c74bd0fd37	声明、入口与风险调用扫描，Android 构建	28:Assert 30:class HomeSearchDeviceTest 33:@Test 46:input 50:input 55:input
+app/src/androidTest/java/dev/picbranch/InterfacePresentationDeviceTest.java	166	51ab533b1a0d	声明、入口与风险调用扫描，Android 构建	22:Assert 25:class InterfacePresentationDeviceTest 28:@Test 38:assert 42:assert 43:assert
+app/src/androidTest/java/dev/picbranch/IsolatedRunner.java	164	497537b04c11	声明、入口与风险调用扫描，Android 构建	6:Intent 17:Exception 21:class IsolatedRunner 25:Intent 27:Intent 29:Exception
+app/src/androidTest/java/dev/picbranch/PrefsDeviceTest.java	70	dfb11879e35d	声明、入口与风险调用扫描，Android 构建	3:Assert 18:class PrefsDeviceTest 19:@Test 23:Override 24:Override 30:assert
+app/src/androidTest/java/dev/picbranch/ProgressAndFontTest.java	96	b1f96ae7ab54	声明、入口与风险调用扫描，Android 构建	10:Exception 17:Assert 19:class ProgressAndFontTest 20:@Test 23:assert 25:Override
+app/src/androidTest/java/dev/picbranch/RealAlbumUiTest.java	372	28274ae2c3f6	声明、入口与风险调用扫描，Android 构建	3:Assert 6:Intent 19:Input 33:Exception 34:Input 35:Exception
+app/src/androidTest/java/dev/picbranch/SegmentedChoiceDeviceTest.java	401	8e2f801a5ce4	声明、入口与风险调用扫描，Android 构建	3:Assert 4:Assert 5:Assert 6:Assert 7:Assert 8:Assert
+app/src/androidTest/java/dev/picbranch/SelectionPlaybackDeviceTest.java	218	a4da196e222d	声明、入口与风险调用扫描，Android 构建	3:Assert 39:class SelectionPlaybackDeviceTest 42:@Test 43:Exception 59:insert 60:assert
+app/src/androidTest/java/dev/picbranch/SettingsCatalogNavigationTest.java	88	a49748a5cac7	声明、入口与风险调用扫描，Android 构建	22:Assert 25:class SettingsCatalogNavigationTest 28:@Test 38:assert 52:assert
+app/src/androidTest/java/dev/picbranch/SettingsControlsRegressionTest.java	301	63333e98564e	声明、入口与风险调用扫描，Android 构建	17:Assert 19:class SettingsControlsRegressionTest 22:@Test 31:assert 32:assert 33:assert
+app/src/androidTest/java/dev/picbranch/SettingsDeviceTest.java	757	2b09d7c9f7f2	声明、入口与风险调用扫描，Android 构建	3:Assert 5:Intent 38:class SettingsDeviceTest 41:@Test 46:assert 47:assert
+app/src/androidTest/java/dev/picbranch/SettingsDialogSpacingDeviceTest.java	577	362f67bd73d9	声明、入口与风险调用扫描，Android 构建	15:input 31:Assert 33:class SettingsDialogSpacingDeviceTest 48:assert 51:@Test 69:assert
+app/src/androidTest/java/dev/picbranch/SettingsSearchCatalogTest.java	168	e081f8f791f1	声明、入口与风险调用扫描，Android 构建	16:Assert 17:Assert 18:Assert 19:Assert 22:class SettingsSearchCatalogTest 40:assert
+app/src/androidTest/java/dev/picbranch/SettingsSearchDeviceTest.java	571	b75ff9df9655	声明、入口与风险调用扫描，Android 构建	7:input 24:Assert 28:class SettingsSearchDeviceTest 31:@Test 37:assert 38:assert
+app/src/androidTest/java/dev/picbranch/ShelfPresentationTest.java	347	bb72bd7153ea	声明、入口与风险调用扫描，Android 构建	34:Assert 36:class ShelfPresentationTest 39:@Test 43:Override 44:Override 58:assert
+app/src/androidTest/java/dev/picbranch/SystemSelectionFilesTest.java	123	fbfc2de66986	声明、入口与风险调用扫描，Android 构建	3:Assert 15:Exception 27:class SystemSelectionFilesTest 32:@Test 47:Permission 55:rename
+app/src/androidTest/java/dev/picbranch/SystemShelfTest.java	203	0433f7fb8356	声明、入口与风险调用扫描，Android 构建	9:Intent 33:Assert 36:class SystemShelfTest 38:@Test 51:assert 54:assert
+app/src/androidTest/java/dev/picbranch/ThemeDeviceTest.java	845	530f1eb8e41e	声明、入口与风险调用扫描，Android 构建	3:Assert 8:Intent 31:input 61:Exception 62:Input 72:class never
+app/src/androidTest/java/dev/picbranch/ThumbnailShadeDeviceTest.java	95	65ec31ea669e	声明、入口与风险调用扫描，Android 构建	10:Assert 12:class ThumbnailShadeDeviceTest 15:@Test 26:assert 28:assert 37:assert
+app/src/androidTest/java/dev/picbranch/ThumbnailTitleDeviceTest.java	126	80e1d95f4a17	声明、入口与风险调用扫描，Android 构建	15:Assert 17:class ThumbnailTitleDeviceTest 18:@Test 26:assert 33:assert 34:assert
+app/src/androidTest/java/dev/picbranch/ViewingHistoryTest.java	127	c3315bb33244	声明、入口与风险调用扫描，Android 构建	3:Assert 4:Assert 5:Assert 21:class ViewingHistoryTest 22:@Test 26:Override
+app/src/androidTest/java/dev/picbranch/index/DirectoryMigrationTest.java	62	d5c66c927b25	声明、入口与风险调用扫描，Android 构建	4:sqlite 7:Exception 8:Input 12:Assert 14:class DirectoryMigrationTest 15:@Test
+app/src/androidTest/java/dev/picbranch/index/FileExplorerIndexTest.java	864	1a747f0469f1	声明、入口与风险调用扫描，Android 构建	4:sqlite 6:Exception 18:Exception 19:Input 25:Exception 26:Executor
+app/src/androidTest/java/dev/picbranch/index/FolderNavigationTest.java	377	d35732ca7c9a	声明、入口与风险调用扫描，Android 构建	4:sqlite 10:Exception 12:Input 14:Input 15:Input 21:Assert
+app/src/androidTest/java/dev/picbranch/index/IndexBenchmarkTest.java	180	f54c8c059163	声明、入口与风险调用扫描，Android 构建	3:Assert 7:sqlite 8:sqlite 24:class IndexBenchmarkTest 28:UPDATE 30:INSERT
+app/src/androidTest/java/dev/picbranch/index/IndexTest.java	203	f8967b32adc0	声明、入口与风险调用扫描，Android 构建	3:Assert 10:Exception 12:Exception 13:Input 27:class IndexTest 43:class Tree
+app/src/androidTest/java/dev/picbranch/index/LegacyIndexFixture.java	18	14e101f7abb2	声明、入口与风险调用扫描，Android 构建	3:sqlite 6:class LegacyIndexFixture 9:SQLite 11:RENAME 14:INSERT
+app/src/androidTest/java/dev/picbranch/index/ScanMeasurement.java	46	e43c6b6ecc63	声明、入口与风险调用扫描，Android 构建	12:Assert 15:class ScanMeasurement 16:Exception 22:assert 35:assert
+app/src/androidTest/java/dev/picbranch/index/VisiblePhotoIndexTest.java	370	ca57b4a99c77	声明、入口与风险调用扫描，Android 构建	5:sqlite 7:Exception 15:Exception 17:Exception 18:Input 19:Exception
+app/src/androidTest/java/dev/picbranch/render/BackgroundChoicesDeviceTest.java	85	644fc8abb1c5	声明、入口与风险调用扫描，Android 构建	3:Assert 24:class BackgroundChoicesDeviceTest 25:@Test 29:Override 30:Override 34:Intent
+app/src/androidTest/java/dev/picbranch/render/ReaderPanelsDeviceTest.java	219	d32204ecdf0b	声明、入口与风险调用扫描，Android 构建	4:Assert 30:class ReaderPanelsDeviceTest 33:@Test 49:assert 50:assert 51:assert
+app/src/androidTest/java/dev/picbranch/render/ZoomViewportDeviceTest.java	58	4ff5f791e8b2	声明、入口与风险调用扫描，Android 构建	3:Assert 4:Assert 18:class ZoomViewportDeviceTest 21:@Test 50:assert 52:assert
+app/src/androidTest/java/dev/picbranch/source/DeleteFixtureDeviceTest.java	445	8ba5e132741a	声明、入口与风险调用扫描，Android 构建	10:Intent 42:Exception 43:Input 56:Assert 59:class DeleteFixtureDeviceTest 62:delete
+app/src/androidTest/java/dev/picbranch/source/DisposableSmbProbe.java	71	b636641420b5	声明、入口与风险调用扫描，Android 构建	5:Exception 6:Input 14:Assert 17:class DisposableSmbProbe 23:Exception 26:Exception
+app/src/androidTest/java/dev/picbranch/source/ExifFixture.java	22	73331f201df8	声明、入口与风险调用扫描，Android 构建	5:Exception 6:Assert 9:class ExifFixture 12:Exception 13:assert 15:assert
+app/src/androidTest/java/dev/picbranch/source/MediaProjectionDeviceTest.java	350	baf9b502ebae	声明、入口与风险调用扫描，Android 构建	12:sqlite 16:Exception 27:Assert 30:class MediaProjectionDeviceTest 31:class Provider 34:insert
+app/src/androidTest/java/dev/picbranch/source/ReaderActionsDeviceTest.java	180	3bf006f3b4ab	声明、入口与风险调用扫描，Android 构建	4:Assert 6:Intent 28:Input 37:delete 40:class ReaderActionsDeviceTest 44:@Test
+app/src/androidTest/java/dev/picbranch/source/ScanFixtureBenchmark.java	17	1629678f7a6c	声明、入口与风险调用扫描，Android 构建	6:class ScanFixtureBenchmark 7:Exception 13:Exception 14:Exception
+app/src/androidTest/java/dev/picbranch/source/ScanThreadsDeviceTest.java	37	5b1ce2d0fccd	声明、入口与风险调用扫描，Android 构建	12:class ScanThreadsDeviceTest 13:@Test 18:Exception 19:Executor 33:synchronized
+app/src/androidTest/java/dev/picbranch/source/Smb3DeviceTest.java	91	1383b0b1f3f0	声明、入口与风险调用扫描，Android 构建	13:Exception 14:Input 24:Assert 28:class Smb3DeviceTest 29:@Test 33:@Test
+app/src/androidTest/java/dev/picbranch/source/SourceDeviceTest.java	158	11b243dd109c	声明、入口与风险调用扫描，Android 构建	20:Exception 21:Exception 28:Assert 31:class SourceDeviceTest 32:@Test 41:assert
+app/src/androidTest/java/dev/picbranch/ui/ActualCaptionTest.java	79	4b112a1d8616	声明、入口与风险调用扫描，Android 构建	4:Intent 23:Assert 27:class ActualCaptionTest 28:@Test 36:assert 39:assert
+app/src/androidTest/java/dev/picbranch/ui/AlbumCoverDeviceTest.java	74	9954e1a69a94	声明、入口与风险调用扫描，Android 构建	18:Assert 20:class AlbumCoverDeviceTest 21:@Test 30:assert 56:assert 57:assert
+app/src/androidTest/java/dev/picbranch/ui/DisplayAdjustmentTest.java	220	78eccee8785e	声明、入口与风险调用扫描，Android 构建	5:Assert 7:Intent 34:Exception 35:Input 49:class DisplayAdjustmentTest 54:@Test
+app/src/androidTest/java/dev/picbranch/ui/EditorDeviceTest.java	159	3d57e10c83b9	声明、入口与风险调用扫描，Android 构建	4:Intent 18:Assert 20:class EditorDeviceTest 22:@Test 23:assert 25:assert
+app/src/androidTest/java/dev/picbranch/ui/ExifDecodeDeviceTest.java	331	034f8e874878	声明、入口与风险调用扫描，Android 构建	14:Exception 23:Input 40:Assert 44:class ExifDecodeDeviceTest 50:@Test 54:assert
+app/src/androidTest/java/dev/picbranch/ui/FrameRenderDeviceTest.java	40	e6eb26aea162	声明、入口与风险调用扫描，Android 构建	6:Assert 8:class FrameRenderDeviceTest 9:@Test 14:assert 18:assert 19:assert
+app/src/androidTest/java/dev/picbranch/ui/GalleryDeviceTest.java	198	d7812a6376e0	声明、入口与风险调用扫描，Android 构建	6:Intent 23:Exception 24:Input 30:Assert 34:class GalleryDeviceTest 36:Exception
+app/src/androidTest/java/dev/picbranch/ui/HdrWindowTest.java	73	4417677483b1	声明、入口与风险调用扫描，Android 构建	4:Intent 22:Exception 23:Input 29:Assert 33:class HdrWindowTest 35:@Test
+app/src/androidTest/java/dev/picbranch/ui/ImmersiveTapDeviceTest.java	201	b352ff9692c3	声明、入口与风险调用扫描，Android 构建	4:Intent 23:Input 31:Assert 34:class ImmersiveTapDeviceTest 36:record Turn 38:@Test
+app/src/androidTest/java/dev/picbranch/ui/MarkupRenderTest.java	73	ac38d50c4ffa	声明、入口与风险调用扫描，Android 构建	11:Assert 14:input 16:class MarkupRenderTest 23:@Test 32:assert 33:assert
+app/src/androidTest/java/dev/picbranch/ui/NativeDecodeDeviceTest.java	72	58755003094a	声明、入口与风险调用扫描，Android 构建	3:Assert 19:class NativeDecodeDeviceTest 21:Exception 23:Input 26:assert 28:@Test
+app/src/androidTest/java/dev/picbranch/ui/OfflineAlbumTest.java	155	05f8828b0b79	声明、入口与风险调用扫描，Android 构建	7:Intent 34:Assert 38:class OfflineAlbumTest 40:@Test 45:assert 51:assert
+app/src/androidTest/java/dev/picbranch/ui/PageWindowCancellationTest.java	99	56cb3afd56bc	声明、入口与风险调用扫描，Android 构建	14:Assert 17:class PageWindowCancellationTest 18:@Test 28:Exception 33:assert 35:assert
+app/src/androidTest/java/dev/picbranch/ui/PhotoExifDeviceTest.java	52	382957cef136	声明、入口与风险调用扫描，Android 构建	14:Assert 16:class PhotoExifDeviceTest 20:@Test 33:assert 37:assert 38:assert
+app/src/androidTest/java/dev/picbranch/ui/PhotoExifFlowTest.java	239	683a42a662c6	声明、入口与风险调用扫描，Android 构建	6:Intent 30:Assert 33:class PhotoExifFlowTest 55:class Sample 65:Exception 66:assert
+app/src/androidTest/java/dev/picbranch/ui/PinchAlbumTest.java	167	84685ec73d18	声明、入口与风险调用扫描，Android 构建	7:Intent 13:Input 29:Assert 33:class PinchAlbumTest 35:@Test 44:Intent
+app/src/androidTest/java/dev/picbranch/ui/PlaybackSeekBarTest.java	83	37b169c106b1	声明、入口与风险调用扫描，Android 构建	16:Assert 18:class PlaybackSeekBarTest 19:@Test 22:assert 25:assert 26:assert
+app/src/androidTest/java/dev/picbranch/ui/PreviewVersionTest.java	162	80ec9ffa4ecc	声明、入口与风险调用扫描，Android 构建	17:Exception 19:Exception 23:Assert 26:class PreviewVersionTest 27:Exception 30:@Test
+app/src/androidTest/java/dev/picbranch/ui/ReaderCaptionViewTest.java	54	d41813bf9800	声明、入口与风险调用扫描，Android 构建	11:Assert 14:class ReaderCaptionViewTest 15:@Test 34:assert 35:assert 36:assert
+app/src/androidTest/java/dev/picbranch/ui/ReaderIllustrationsDeviceTest.java	110	dfdc05232bd1	声明、入口与风险调用扫描，Android 构建	20:Assert 22:class ReaderIllustrationsDeviceTest 25:@Test 44:assert 47:assert 50:assert
+app/src/androidTest/java/dev/picbranch/ui/ReaderLoadDeviceTest.java	310	112ff6fedab1	声明、入口与风险调用扫描，Android 构建	6:Intent 26:Input 27:Exception 28:Input 37:Assert 41:class ReaderLoadDeviceTest
+app/src/androidTest/java/dev/picbranch/ui/ReaderNavigationTest.java	492	7036f0bf5f66	声明、入口与风险调用扫描，Android 构建	6:Intent 32:Exception 33:Input 43:Assert 47:class ReaderNavigationTest 55:Exception
+app/src/androidTest/java/dev/picbranch/ui/ReaderPlaybackLifecycleTest.java	256	214bedabf920	声明、入口与风险调用扫描，Android 构建	8:Intent 40:Assert 43:class ReaderPlaybackLifecycleTest 46:@Test 66:assert 75:assert
+app/src/androidTest/java/dev/picbranch/ui/ReaderTransformDeviceTest.java	70	a9b5bcf05714	声明、入口与风险调用扫描，Android 构建	3:Assert 4:Assert 5:Assert 20:class ReaderTransformDeviceTest 23:@Test 51:assert
+app/src/androidTest/java/dev/picbranch/ui/ReadingToolsTest.java	344	43b970cef265	声明、入口与风险调用扫描，Android 构建	6:Intent 32:Input 33:Exception 34:Input 41:Assert 44:class ReadingToolsTest
+app/src/androidTest/java/dev/picbranch/ui/RenderDeviceTest.java	120	fba828d98b87	声明、入口与风险调用扫描，Android 构建	3:Assert 25:class RenderDeviceTest 28:@Test 32:Override 33:Override 43:Intent
+app/src/androidTest/java/dev/picbranch/ui/ReplacementCacheTest.java	97	c45d2ed545ff	声明、入口与风险调用扫描，Android 构建	3:Assert 24:class ReplacementCacheTest 25:@Test 32:assert 35:assert 36:assert
+app/src/androidTest/java/dev/picbranch/ui/ShufflePrefetchDeviceTest.java	118	9d1cf5312084	声明、入口与风险调用扫描，Android 构建	4:Intent 19:Input 20:Input 31:Assert 35:class ShufflePrefetchDeviceTest 39:@Test
+app/src/androidTest/java/dev/picbranch/ui/TabletWindowTest.java	125	25ab0f048697	声明、入口与风险调用扫描，Android 构建	6:Intent 26:Exception 27:Input 33:Assert 37:class TabletWindowTest 39:@Test
+app/src/androidTest/java/dev/picbranch/ui/ToneRenderTest.java	49	b5e9f0568852	声明、入口与风险调用扫描，Android 构建	8:Assert 11:class ToneRenderTest 12:@Test 18:assert 20:assert 21:assert
+app/src/androidTest/java/dev/picbranch/ui/UiImageFixture.java	68	95c5a06a6b13	声明、入口与风险调用扫描，Android 构建	13:Input 15:Exception 16:Input 18:Input 21:class UiImageFixture 26:Exception
+app/src/androidTest/java/dev/picbranch/ui/VideoControlsDeviceTest.java	127	c270630d014b	声明、入口与风险调用扫描，Android 构建	6:Intent 32:Assert 35:class VideoControlsDeviceTest 36:@Test 40:Intent 41:Intent
+app/src/androidTest/java/dev/picbranch/ui/ViewerOverlayTest.java	692	897c1dee006f	声明、入口与风险调用扫描，Android 构建	5:Assert 7:Intent 52:Exception 53:Input 67:class ViewerOverlayTest 76:Exception
+app/src/debug/AndroidManifest.xml	14	57b23bae4e76	XML 解析	1:http:// 2:http://
+app/src/debug/java/dev/picbranch/AuditAlbumProvider.java	18	61a281b8e5c0	声明、入口与风险调用扫描，Android 构建	9:class AuditAlbumProvider 10:Override 11:Override 14:Override 15:Override 16:Override
+app/src/main/AndroidManifest.xml	28	998518a44580	XML 解析	1:http:// 2:permission 3:permission 4:permission 5:permission 6:permission
+app/src/main/java/dev/picbranch/AlbumEntry.java	60	0e6aab22237d	声明、入口与风险调用扫描，Android 构建	6:Intent 12:class AlbumEntry 21:Intent 23:intent 25:intent 27:intent
+app/src/main/java/dev/picbranch/AlbumPresentation.java	162	e64e5962c679	声明、入口与风险调用扫描，Android 构建	19:class AlbumPresentation 20:record Order 69:update 82:update 83:update 85:update
+app/src/main/java/dev/picbranch/AlbumToolbarMotion.java	167	228f1937e213	声明、入口与风险调用扫描，Android 构建	14:class AlbumToolbarMotion 19:record Actions 23:record Snapshot 24:record Origin 25:record Ghost 26:record Overlay
+app/src/main/java/dev/picbranch/AnimatedRadioGroup.java	55	a9fc87a7504d	声明、入口与风险调用扫描，Android 构建	8:class AnimatedRadioGroup 26:Override 30:Override 46:Override 51:Override
+app/src/main/java/dev/picbranch/App.java	40	35307efaa327	声明、入口与风险调用扫描，Android 构建	9:class App 16:Override 29:Override
+app/src/main/java/dev/picbranch/AppLanguage.java	110	5a27df10c90c	声明、入口与风险调用扫描，Android 构建	11:Exception 15:class AppLanguage 41:Override 45:override 46:override 47:override
+app/src/main/java/dev/picbranch/Appearance.java	273	ff4f1d4e82c6	声明、入口与风险调用扫描，Android 构建	34:class Appearance 49:record Preference 182:Override 231:update 235:update 236:update
+app/src/main/java/dev/picbranch/AuthorFeedback.java	90	c09d8d12c1fe	声明、入口与风险调用扫描，Android 构建	5:Exception 7:Exception 9:Input 15:class AuthorFeedback 55:Exception 61:URL(
+app/src/main/java/dev/picbranch/BranchActivity.java	120	50b7510a81c9	声明、入口与风险调用扫描，Android 构建	14:class BranchActivity 28:permission 39:update 43:class WindowBack 54:update 63:Override
+app/src/main/java/dev/picbranch/BrowseSelection.java	48	de581402e398	声明、入口与风险调用扫描，Android 构建	9:class BrowseSelection 35:permission
+app/src/main/java/dev/picbranch/BrowseVisual.java	86	ce9e37d83d1a	声明、入口与风险调用扫描，Android 构建	12:class BrowseVisual 25:delete 45:class Diagram
+app/src/main/java/dev/picbranch/Catalog.java	1220	4a83150913f4	声明、入口与风险调用扫描，Android 构建	3:Exception 7:Intent 17:Exception 22:Exception 23:Input 24:Exception
+app/src/main/java/dev/picbranch/ChromeIconButton.java	121	800f9b7d791c	声明、入口与风险调用扫描，Android 构建	14:class ChromeIconButton 88:Override 101:Update 105:Override 113:Override
+app/src/main/java/dev/picbranch/CompactShadow.java	38	7ae1c47c9fd0	声明、入口与风险调用扫描，Android 构建	11:class CompactShadow 26:Override
+app/src/main/java/dev/picbranch/DefaultZoomChoice.java	26	e15e3126015b	声明、入口与风险调用扫描，Android 构建	9:class DefaultZoomChoice
+app/src/main/java/dev/picbranch/Diagnostics.java	160	9d9aa4fce0ed	声明、入口与风险调用扫描，Android 构建	11:exception 12:class Diagnostics 25:Exception 26:Exception 27:Exception 28:Exception
+app/src/main/java/dev/picbranch/DialogChoice.java	99	a50970b42424	声明、入口与风险调用扫描，Android 构建	20:class DialogChoice 75:Override 94:Override
+app/src/main/java/dev/picbranch/DisplayChoiceRow.java	287	1a4071614635	声明、入口与风险调用扫描，Android 构建	32:persist 33:class DisplayChoiceRow
+app/src/main/java/dev/picbranch/DisplayDates.java	65	6c240dd4c214	声明、入口与风险调用扫描，Android 构建	17:class DisplayDates
+app/src/main/java/dev/picbranch/DisplayDensity.java	29	28d543d7dc5b	声明、入口与风险调用扫描，Android 构建	—
+app/src/main/java/dev/picbranch/DisplayFieldOptions.java	408	899a1233b3b2	声明、入口与风险调用扫描，Android 构建	33:class DisplayFieldOptions 34:record FieldText 37:record Supplement 40:record TitleLines 41:record Checks 106:Override
+app/src/main/java/dev/picbranch/DisplayFieldOrder.java	25	ea3b327c5065	声明、入口与风险调用扫描，Android 构建	8:class DisplayFieldOrder
+app/src/main/java/dev/picbranch/DisplayFonts.java	38	fa8f2cb93fbd	声明、入口与风险调用扫描，Android 构建	6:record DisplayFonts 7:record Size
+app/src/main/java/dev/picbranch/DisplayModePanel.java	106	1f04dae759f8	声明、入口与风险调用扫描，Android 构建	16:class DisplayModePanel 58:Override 73:onMeasure 79:Insert
+app/src/main/java/dev/picbranch/DisplaySample.java	331	42342052334d	声明、入口与风险调用扫描，Android 构建	21:class DisplaySample 82:Override 154:Override 173:class Tile 216:Insert 237:Insert
+app/src/main/java/dev/picbranch/DisplayTextSize.java	44	a7080d5588cb	声明、入口与风险调用扫描，Android 构建	—
+app/src/main/java/dev/picbranch/EffectText.java	162	31d35d2ad166	声明、入口与风险调用扫描，Android 构建	15:class EffectText 48:update 51:Override 57:Override 60:update 65:Override
+app/src/main/java/dev/picbranch/ExplorerActivity.java	1263	fb20a33b1061	声明、入口与风险调用扫描，Android 构建	4:Intent 5:Intent 44:Executor 48:class ExplorerActivity 49:DELETE 52:DELETE
+app/src/main/java/dev/picbranch/ExplorerCaption.java	267	120ebe1bb074	声明、入口与风险调用扫描，Android 构建	18:class ExplorerCaption 20:reName 23:reName 29:reName 39:reName 40:reName
+app/src/main/java/dev/picbranch/ExplorerChrome.java	737	e5ea6f1bc8b5	声明、入口与风险调用扫描，Android 构建	34:class ExplorerChrome 37:record Model 80:Query 142:Query 255:Update 257:Override
+app/src/main/java/dev/picbranch/ExplorerDisplay.java	180	f243c740ea73	声明、入口与风险调用扫描，Android 构建	12:class ExplorerDisplay 49:record FieldLayout
+app/src/main/java/dev/picbranch/ExplorerDisplayOptions.java	404	70eaa372b217	声明、入口与风险调用扫描，Android 构建	26:class ExplorerDisplayOptions 28:record Session 228:update 238:update 241:update 242:update
+app/src/main/java/dev/picbranch/ExplorerFolderBadge.java	28	092be8a45f75	声明、入口与风险调用扫描，Android 构建	7:class ExplorerFolderBadge
+app/src/main/java/dev/picbranch/ExplorerFolderPreviews.java	103	f50449ff4ec6	声明、入口与风险调用扫描，Android 构建	11:Executor 12:Executor 15:class ExplorerFolderPreviews 17:record Cached 18:record Read 24:Executor
+app/src/main/java/dev/picbranch/ExplorerListSpacing.java	33	f5967b3c2673	声明、入口与风险调用扫描，Android 构建	9:class ExplorerListSpacing 29:Override
+app/src/main/java/dev/picbranch/ExplorerMetadata.java	43	5167e8d77769	声明、入口与风险调用扫描，Android 构建	11:class ExplorerMetadata 12:record Label
+app/src/main/java/dev/picbranch/ExplorerMoveDialog.java	104	2707041dfb35	声明、入口与风险调用扫描，Android 构建	11:Exception 14:Executor 15:Executor 20:class ExplorerMoveDialog 21:record Folder 27:Executor
+app/src/main/java/dev/picbranch/ExplorerMutation.java	250	1744b82c3db9	声明、入口与风险调用扫描，Android 构建	4:Intent 10:Exception 12:Exception 15:Executor 16:Executor 20:class ExplorerMutation
+app/src/main/java/dev/picbranch/ExplorerRows.java	640	00feadbab132	声明、入口与风险调用扫描，Android 构建	34:class ExplorerRows 42:Override 45:Override 69:delete 81:record FieldPresentation 102:update
+app/src/main/java/dev/picbranch/FavoriteSelection.java	104	3f649060b0b7	声明、入口与风险调用扫描，Android 构建	11:Executor 15:class FavoriteSelection 16:Executor 17:record Scope 68:Exception 74:catch
+app/src/main/java/dev/picbranch/FeedbackSession.java	55	587779112d96	声明、入口与风险调用扫描，Android 构建	3:Exception 6:Executor 9:class FeedbackSession 10:interface Transport 11:interface Listener 27:Executor
+app/src/main/java/dev/picbranch/FloatingToolbar.java	52	68a17895be25	声明、入口与风险调用扫描，Android 构建	7:class FloatingToolbar
+app/src/main/java/dev/picbranch/GlassPane.java	429	89821962d9a6	声明、入口与风险调用扫描，Android 构建	35:class GlassPane 82:Override 103:update 125:update 130:update 139:Override
+app/src/main/java/dev/picbranch/GridThumbnailSpacing.java	48	f00992c82cce	声明、入口与风险调用扫描，Android 构建	9:class GridThumbnailSpacing 31:Override
+app/src/main/java/dev/picbranch/HeaderActionMotion.java	308	7ca5f9be3587	声明、入口与风险调用扫描，Android 构建	18:class HeaderActionMotion 31:record Pose 75:record Track 77:class Action 211:Update 225:Override
+app/src/main/java/dev/picbranch/HistoryClearDialog.java	194	859256346c01	声明、入口与风险调用扫描，Android 构建	21:class HistoryClearDialog 82:update 98:update 101:update 124:class ClearSummary 153:update
+app/src/main/java/dev/picbranch/HistoryDatePicker.java	100	50d6cdbd9b46	声明、入口与风险调用扫描，Android 构建	13:class HistoryDatePicker 46:update 49:update 58:update
+app/src/main/java/dev/picbranch/HistoryPane.java	358	461566a2df2f	声明、入口与风险调用扫描，Android 构建	34:Executor 36:class HistoryPane 37:record HistoryRow 38:record Anchor 54:Executor 70:Query
+app/src/main/java/dev/picbranch/HomeBackground.java	133	2bb020ff08ea	声明、入口与风险调用扫描，Android 构建	21:Exception 26:Exception 27:Executor 28:Executor 30:Exception 33:class HomeBackground
+app/src/main/java/dev/picbranch/HomeDisplayOptions.java	205	bea75a4222c3	声明、入口与风险调用扫描，Android 构建	18:class HomeDisplayOptions 84:update 85:update 86:update 89:update 95:update
+app/src/main/java/dev/picbranch/HomeFieldOptions.java	43	8601caa49fbd	声明、入口与风险调用扫描，Android 构建	12:class HomeFieldOptions
+app/src/main/java/dev/picbranch/HomeNavigation.java	376	45845578ab56	声明、入口与风险调用扫描，Android 构建	26:class HomeNavigation 104:Override 109:Override 119:onMeasure 131:Override 136:Override
+app/src/main/java/dev/picbranch/HomePhotoFeed.java	576	aa53e898140b	声明、入口与风险调用扫描，Android 构建	6:Intent 9:Exception 29:Executor 30:Executor 35:class HomePhotoFeed 44:Executor
+app/src/main/java/dev/picbranch/InlineChoice.java	312	d15e2c06ab30	声明、入口与风险调用扫描，Android 构建	20:class InlineChoice 154:Override 180:class ChoiceGrid 190:Override 208:Override 270:Override
+app/src/main/java/dev/picbranch/InterfaceChoicePreview.java	28	4b1365d8f7bf	声明、入口与风险调用扫描，Android 构建	8:class InterfaceChoicePreview
+app/src/main/java/dev/picbranch/InterfaceFontSize.java	49	a5d42ab54bc8	声明、入口与风险调用扫描，Android 构建	—
+app/src/main/java/dev/picbranch/LibraryFrame.java	288	43b538f11e14	声明、入口与风险调用扫描，Android 构建	22:class LibraryFrame 115:update 144:Override 151:onMeasure 155:class ActionStrip 163:Override
+app/src/main/java/dev/picbranch/LibraryShelf.java	819	b688a2a3bc9c	声明、入口与风险调用扫描，Android 构建	6:Intent 7:Intent 34:Executor 37:class LibraryShelf 38:class Album 107:Executor
+app/src/main/java/dev/picbranch/ListRowThumbnail.java	41	d36b9bcf339b	声明、入口与风险调用扫描，Android 构建	10:class ListRowThumbnail 35:Override 39:onMeasure
+app/src/main/java/dev/picbranch/MainActivity.java	770	2a160b76d553	声明、入口与风险调用扫描，Android 构建	5:Exception 6:Intent 13:Input 29:Exception 35:Executor 36:Executor
+app/src/main/java/dev/picbranch/MediaGridLayoutManager.java	16	781bfd79371d	声明、入口与风险调用扫描，Android 构建	7:class MediaGridLayoutManager 15:Override
+app/src/main/java/dev/picbranch/PhotoEpochs.java	43	44e9075a98ef	声明、入口与风险调用扫描，Android 构建	7:Exception 12:delete 13:class PhotoEpochs 15:delete 22:catch 33:synchronized
+app/src/main/java/dev/picbranch/Prefs.java	345	7ecac3702d87	声明、入口与风险调用扫描，Android 构建	15:Exception 20:class Prefs 130:synchronized 152:synchronized 163:synchronized 204:synchronized
+app/src/main/java/dev/picbranch/ReaderFiles.java	198	8354a46f677a	声明、入口与风险调用扫描，Android 构建	6:Intent 14:Exception 16:Executor 17:Executor 21:permission 22:class ReaderFiles
+app/src/main/java/dev/picbranch/ReaderShareProvider.java	81	004a35f6f564	声明、入口与风险调用扫描，Android 构建	4:Intent 11:Exception 12:Input 14:Executor 15:Executor 19:class ReaderShareProvider
+app/src/main/java/dev/picbranch/ReadingProgress.java	79	31b297f573c3	声明、入口与风险调用扫描，Android 构建	7:Exception 11:class ReadingProgress 12:class Mark 37:catch 52:synchronized 56:synchronized
+app/src/main/java/dev/picbranch/ScrollDate.java	152	fd66e48ddc58	声明、入口与风险调用扫描，Android 构建	18:class ScrollDate 19:interface Rows 30:update 70:Override 71:Override 73:Override
+app/src/main/java/dev/picbranch/SearchQuery.java	60	f02fbc9195da	声明、入口与风险调用扫描，Android 构建	8:class SearchQuery 14:Query 16:Query 18:input 23:Query 27:Query
+app/src/main/java/dev/picbranch/SegmentedChoice.java	272	628734d83814	声明、入口与风险调用扫描，Android 构建	21:class SegmentedChoice 39:Exception 69:Override 81:update 115:Exception 117:update
+app/src/main/java/dev/picbranch/SelectionBar.java	260	02d024ac2905	声明、入口与风险调用扫描，Android 构建	20:class SelectionBar 21:record Action 70:update 82:update 85:update 111:Input
+app/src/main/java/dev/picbranch/SelectionFileActions.java	119	f702f7df53df	声明、入口与风险调用扫描，Android 构建	10:Exception 13:Executor 14:Executor 19:class SelectionFileActions 20:Executor 37:rename
+app/src/main/java/dev/picbranch/SelectionMark.java	61	293c7717912d	声明、入口与风险调用扫描，Android 构建	12:class SelectionMark 34:Override 39:Override
+app/src/main/java/dev/picbranch/SelectionPlate.java	220	af5b78c612f8	声明、入口与风险调用扫描，Android 构建	24:class SelectionPlate 123:Update 130:Override 157:update 167:update
+app/src/main/java/dev/picbranch/SelectionPlayback.java	243	685fbed1591c	声明、入口与风险调用扫描，Android 构建	7:Intent 20:Exception 27:Executor 28:Executor 31:class SelectionPlayback 35:Executor
+app/src/main/java/dev/picbranch/SelectionRename.java	72	daa3482f9a05	声明、入口与风险调用扫描，Android 构建	17:class SelectionRename 18:Rename 42:input 43:input 44:input 45:input
+app/src/main/java/dev/picbranch/SettingsActivity.java	97	be79ec4752fd	声明、入口与风险调用扫描，Android 构建	7:Intent 16:class SettingsActivity 26:Intent 29:Override 50:Intent 53:query
+app/src/main/java/dev/picbranch/SettingsDefaults.java	28	68e7abbc38e9	声明、入口与风险调用扫描，Android 构建	10:class SettingsDefaults
+app/src/main/java/dev/picbranch/SettingsDestination.java	158	ec3568ca174e	声明、入口与风险调用扫描，Android 构建	23:class SettingsDestination 59:Override 148:Override 150:Override
+app/src/main/java/dev/picbranch/SettingsDestinations.java	59	29ed463ee0bb	声明、入口与风险调用扫描，Android 构建	12:class SettingsDestinations
+app/src/main/java/dev/picbranch/SettingsDialogActions.java	195	60394a39700b	声明、入口与风险调用扫描，Android 构建	15:class SettingsDialogActions 16:record Action 88:Override 171:Override 173:Override
+app/src/main/java/dev/picbranch/SettingsEditorRow.java	120	91e278ae9ba4	声明、入口与风险调用扫描，Android 构建	9:input 10:input 18:class SettingsEditorRow 61:Input 62:Input 80:Override
+app/src/main/java/dev/picbranch/SettingsIcons.java	90	4e0df4ed8337	声明、入口与风险调用扫描，Android 构建	9:class SettingsIcons
+app/src/main/java/dev/picbranch/SettingsIllustrations.java	183	532b19fd0d3d	声明、入口与风险调用扫描，Android 构建	11:class SettingsIllustrations
+app/src/main/java/dev/picbranch/SettingsPanel.java	1275	bea766e517aa	声明、入口与风险调用扫描，Android 构建	7:Exception 9:Intent 26:input 57:class SettingsPanel 64:record Setting 66:record Match
+app/src/main/java/dev/picbranch/SettingsSearchCatalog.java	330	9fda785482d5	声明、入口与风险调用扫描，Android 构建	14:class SettingsSearchCatalog 35:record Entry 49:record Hit 66:Query 67:Query 68:query
+app/src/main/java/dev/picbranch/SettingsSearchState.java	267	89b381b40c21	声明、入口与风险调用扫描，Android 构建	17:class SettingsSearchState 18:record Detail 19:record Toggle
+app/src/main/java/dev/picbranch/SettingsSlider.java	352	62a3994f2477	声明、入口与风险调用扫描，Android 构建	25:class SettingsSlider 94:Override 96:update 101:update 107:Override 109:update
+app/src/main/java/dev/picbranch/SettingsSwitch.java	40	86e116fb53ab	声明、入口与风险调用扫描，Android 构建	10:class only 13:class SettingsSwitch
+app/src/main/java/dev/picbranch/SettingsToggleRow.java	69	f280727c2d5e	声明、入口与风险调用扫描，Android 构建	9:class SettingsToggleRow 46:Override 67:onMeasure
+app/src/main/java/dev/picbranch/ShelfAlbums.java	667	3a7714c6edc2	声明、入口与风险调用扫描，Android 构建	38:class ShelfAlbums 41:interface Actions 69:Query 82:record CaptionFields 123:update 127:update
+app/src/main/java/dev/picbranch/SliderTip.java	76	beef3cd641f4	声明、入口与风险调用扫描，Android 构建	11:class SliderTip
+app/src/main/java/dev/picbranch/SortDialog.java	138	fcb1381d363e	声明、入口与风险调用扫描，Android 构建	17:class SortDialog 73:update 92:update 93:update
+app/src/main/java/dev/picbranch/SourceReaderPool.java	147	c42402777e96	声明、入口与风险调用扫描，Android 构建	4:Exception 5:Input 6:Exception 7:Input 8:Exception 13:class SourceReaderPool
+app/src/main/java/dev/picbranch/SystemSelectionFiles.java	187	97a7ad62e379	声明、入口与风险调用扫描，Android 构建	6:Intent 13:Exception 16:Exception 17:Input 26:Update 28:class SystemSelectionFiles
+app/src/main/java/dev/picbranch/TextEffect.java	77	09fea257b6be	声明、入口与风险调用扫描，Android 构建	7:record TextEffect 30:synchronized 43:synchronized 67:catch
+app/src/main/java/dev/picbranch/TextEffectSettings.java	183	d81d2c52304b	声明、入口与风险调用扫描，Android 构建	23:class TextEffectSettings
+app/src/main/java/dev/picbranch/ThumbnailBadge.java	79	1bbf872cfe7b	声明、入口与风险调用扫描，Android 构建	24:class ThumbnailBadge
+app/src/main/java/dev/picbranch/ThumbnailCaption.java	50	521c5aec851f	声明、入口与风险调用扫描，Android 构建	12:class ThumbnailCaption 30:Override
+app/src/main/java/dev/picbranch/ThumbnailRatio.java	22	9250d02bbdf9	声明、入口与风险调用扫描，Android 构建	—
+app/src/main/java/dev/picbranch/ThumbnailSpacing.java	30	7207eb2f7e1c	声明、入口与风险调用扫描，Android 构建	—
+app/src/main/java/dev/picbranch/ThumbnailTitle.java	118	36244cf2db11	声明、入口与风险调用扫描，Android 构建	16:class ThumbnailTitle 19:record LastLine 37:Override 42:Override
+app/src/main/java/dev/picbranch/ToneMatrix.java	30	7d59a5833413	声明、入口与风险调用扫描，Android 构建	4:class ToneMatrix
+app/src/main/java/dev/picbranch/ToolbarContentMotion.java	179	2d359bc7a389	声明、入口与风险调用扫描，Android 构建	18:class ToolbarContentMotion 52:update 154:Update 159:Override
+app/src/main/java/dev/picbranch/TopSearch.java	155	f4efcce1553f	声明、入口与风险调用扫描，Android 构建	7:Input 11:input 12:input 17:Input 18:class TopSearch 19:QUERY
+app/src/main/java/dev/picbranch/UiFonts.java	160	eb9cfb61e71a	声明、入口与风险调用扫描，Android 构建	17:Input 19:Exception 20:Input 24:class UiFonts 36:synchronized 42:synchronized
+app/src/main/java/dev/picbranch/UiSpacing.java	56	c8f18c5e7210	声明、入口与风险调用扫描，Android 构建	—
+app/src/main/java/dev/picbranch/ViewingHistory.java	139	f427c82514eb	声明、入口与风险调用扫描，Android 构建	13:Exception 16:class ViewingHistory 18:record Visit 19:record TimeRange 23:Exception 31:class ClearPlan
+app/src/main/java/dev/picbranch/core/AlbumStats.java	17	fb8a9a795bfb	声明、入口与风险调用扫描，Android 构建	4:record AlbumStats
+app/src/main/java/dev/picbranch/core/BrowseOrder.java	35	04c8ccb5d3ef	声明、入口与风险调用扫描，Android 构建	23:catch
+app/src/main/java/dev/picbranch/core/Cancel.java	8	868c1e340fc7	声明、入口与风险调用扫描，Android 构建	3:Exception 6:interface Cancel 7:Exception
+app/src/main/java/dev/picbranch/core/Entry.java	95	f2a493e7c433	声明、入口与风险调用扫描，Android 构建	6:class Entry 55:rename
+app/src/main/java/dev/picbranch/core/HomePhotoId.java	17	d5ce1fcd4e7b	声明、入口与风险调用扫描，Android 构建	4:record HomePhotoId 15:catch
+app/src/main/java/dev/picbranch/core/LocalizedIOException.java	28	517d631455e0	声明、入口与风险调用扫描，Android 构建	3:Exception 6:class LocalizedIOException 10:Exception 14:Exception 20:Exception
+app/src/main/java/dev/picbranch/core/NameSearch.java	12	5127fcf770d5	声明、入口与风险调用扫描，Android 构建	3:SQLite 4:class NameSearch 7:query 8:query 10:query
+app/src/main/java/dev/picbranch/core/PhotoTimeline.java	95	c814b603cc3f	声明、入口与风险调用扫描，Android 构建	8:class PhotoTimeline 28:class Builder 67:insert
+app/src/main/java/dev/picbranch/core/Sink.java	8	2d6b52e6bbf4	声明、入口与风险调用扫描，Android 构建	3:Exception 6:interface Sink 7:Exception
+app/src/main/java/dev/picbranch/core/Source.java	37	9fce5183e08d	声明、入口与风险调用扫描，Android 构建	6:Exception 7:Input 9:interface Source 11:Exception 12:Input 14:delete
+app/src/main/java/dev/picbranch/core/SourceUnavailableException.java	7	1268df47fb5f	声明、入口与风险调用扫描，Android 构建	4:class SourceUnavailableException 5:Exception 6:Exception
+app/src/main/java/dev/picbranch/index/CaptureTime.java	113	46e3885c68c0	声明、入口与风险调用扫描，Android 构建	6:Exception 7:Input 8:Input 9:Exception 10:Input 11:Exception
+app/src/main/java/dev/picbranch/index/ImageWalker.java	156	94b53d76a85f	声明、入口与风险调用扫描，Android 构建	3:Exception 11:Exception 12:Exception 13:Exception 18:Exception 19:Executor
+app/src/main/java/dev/picbranch/index/Index.java	1666	05a2bfbeddfc	声明、入口与风险调用扫描，Android 构建	6:sqlite 7:sqlite 8:sqlite 20:Exception 23:Exception 24:Exception
+app/src/main/java/dev/picbranch/render/AdjustmentSlider.java	92	eb664be0b9de	声明、入口与风险调用扫描，Android 构建	16:class AdjustmentSlider 21:update 39:Override 55:Override 58:update 60:Override
+app/src/main/java/dev/picbranch/render/BackdropBlur.java	36	0cc648d5a7d7	声明、入口与风险调用扫描，Android 构建	4:class BackdropBlur 13:input 14:input
+app/src/main/java/dev/picbranch/render/BackgroundChoices.java	216	2594b57b05bb	声明、入口与风险调用扫描，Android 构建	17:input 39:class BackgroundChoices 88:Override 115:input 116:input 120:input
+app/src/main/java/dev/picbranch/render/BitmapSamples.java	17	872167c3707b	声明、入口与风险调用扫描，Android 构建	5:class BitmapSamples
+app/src/main/java/dev/picbranch/render/GpuSampler.java	48	f93c487750a4	声明、入口与风险调用扫描，Android 构建	8:class GpuSampler 41:Input
+app/src/main/java/dev/picbranch/render/ImageBackdrop.java	76	b9ce583d8665	声明、入口与风险调用扫描，Android 构建	13:class ImageBackdrop
+app/src/main/java/dev/picbranch/render/LegacySampler.java	104	6d9c7d5fa05a	声明、入口与风险调用扫描，Android 构建	7:Executor 11:class LegacySampler 12:Executor
+app/src/main/java/dev/picbranch/render/PictureFit.java	46	29eb837de7a5	声明、入口与风险调用扫描，Android 构建	6:class PictureFit 45:record Range
+app/src/main/java/dev/picbranch/render/PictureSurface.java	70	f2113988630e	声明、入口与风险调用扫描，Android 构建	10:class PictureSurface 66:catch
+app/src/main/java/dev/picbranch/render/PixelKernel.java	64	0bad15f82dba	声明、入口与风险调用扫描，Android 构建	4:class PixelKernel
+app/src/main/java/dev/picbranch/render/RenderAdjustmentSample.java	132	7cdd28954abc	声明、入口与风险调用扫描，Android 构建	23:class RenderAdjustmentSample 75:class Photo 109:Override 127:Override
+app/src/main/java/dev/picbranch/render/RenderChoices.java	61	22093259b45a	声明、入口与风险调用扫描，Android 构建	—
+app/src/main/java/dev/picbranch/render/RenderOptions.java	93	5d16a7e9a4b1	声明、入口与风险调用扫描，Android 构建	12:class RenderOptions
+app/src/main/java/dev/picbranch/render/RenderSettings.java	298	8ae333acdaf7	声明、入口与风险调用扫描，Android 构建	30:class RenderSettings
+app/src/main/java/dev/picbranch/render/SoftwarePixels.java	27	21fd30fe7d22	声明、入口与风险调用扫描，Android 构建	7:class SoftwarePixels 8:class Data 22:synchronized 25:synchronized 26:synchronized
+app/src/main/java/dev/picbranch/render/ZoomViewportPreview.java	95	60274d231d00	声明、入口与风险调用扫描，Android 构建	15:class ZoomViewportPreview 39:Override
+app/src/main/java/dev/picbranch/source/CredentialVault.java	74	abf24e4dac8e	声明、入口与风险调用扫描，Android 构建	3:Exception 9:Exception 11:Exception 20:class CredentialVault 25:synchronized 30:Exception
+app/src/main/java/dev/picbranch/source/ExifTarget.java	161	6c71346ac1c1	声明、入口与风险调用扫描，Android 构建	3:Exception 6:Intent 7:Intent 15:Exception 20:Input 21:Exception
+app/src/main/java/dev/picbranch/source/LocalSource.java	396	5e11b65ac464	声明、入口与风险调用扫描，Android 构建	3:Exception 14:Exception 23:Input 24:Exception 25:Input 31:class LocalSource
+app/src/main/java/dev/picbranch/source/MediaAlbumSource.java	682	6d900e0dafa5	声明、入口与风险调用扫描，Android 构建	3:Exception 9:Exception 13:Intent 19:Exception 30:Exception 31:Input
+app/src/main/java/dev/picbranch/source/SmbEndpoint.java	95	a61ff07736a0	声明、入口与风险调用扫描，Android 构建	3:Exception 7:Input 9:Input 11:Exception 15:class SmbEndpoint 21:Exception
+app/src/main/java/dev/picbranch/source/SmbSource.java	544	37ae4e3c33c8	声明、入口与风险调用扫描，Android 构建	5:Exception 17:Exception 20:Exception 35:Exception 36:Input 37:Exception
+app/src/main/java/dev/picbranch/source/Sources.java	681	6a81aaee356c	声明、入口与风险调用扫描，Android 构建	3:Exception 11:Intent 12:Intent 13:Permission 26:Exception 30:Exception
+app/src/main/java/dev/picbranch/source/SystemAlbum.java	23	449fbf57ed28	声明、入口与风险调用扫描，Android 构建	9:class SystemAlbum
+app/src/main/java/dev/picbranch/ui/AlbumCover.java	67	02104e5a0442	声明、入口与风险调用扫描，Android 构建	15:class AlbumCover
+app/src/main/java/dev/picbranch/ui/BoundedExifOrientation.java	192	88abcc33318b	声明、入口与风险调用扫描，Android 构建	10:Input 11:Input 12:Exception 13:Exception 14:Input 15:Input
+app/src/main/java/dev/picbranch/ui/CropTools.java	438	57cf55123828	声明、入口与风险调用扫描，Android 构建	10:class CropTools 84:class State 174:record Turn 175:Override 178:input 180:Override
+app/src/main/java/dev/picbranch/ui/EditorActivity.java	503	88264e015083	声明、入口与风险调用扫描，Android 构建	4:Intent 22:class EditorActivity 24:Executor 47:update 49:Override 52:Exception
+app/src/main/java/dev/picbranch/ui/EditorOp.java	9	ff7deb8c4050	声明、入口与风险调用扫描，Android 构建	6:interface EditorOp 7:input 8:input
+app/src/main/java/dev/picbranch/ui/EditorSource.java	117	06e537cb89f0	声明、入口与风险调用扫描，Android 构建	20:class EditorSource 25:Exception 26:Input 31:Input 35:Exception 41:Exception
+app/src/main/java/dev/picbranch/ui/ExifGuard.java	172	42ef32e03838	声明、入口与风险调用扫描，Android 构建	4:Exception 9:Exception 15:class ExifGuard 20:Exception 23:catch 27:Exception
+app/src/main/java/dev/picbranch/ui/FrameGeometry.java	35	cdbfb0d6d383	声明、入口与风险调用扫描，Android 构建	4:class FrameGeometry
+app/src/main/java/dev/picbranch/ui/FrameRender.java	111	0ec24cc40baa	声明、入口与风险调用扫描，Android 构建	5:class FrameRender 28:Override 29:input 32:input 38:Override 39:input
+app/src/main/java/dev/picbranch/ui/FrameSignature.java	80	86f00d3c0bde	声明、入口与风险调用扫描，Android 构建	15:persist 16:class FrameSignature 43:Override 47:Override 49:Override
+app/src/main/java/dev/picbranch/ui/FrameTools.java	251	677ea58ca0e9	声明、入口与风险调用扫描，Android 构建	7:Input 15:class FrameTools 16:class Info 122:update 143:update 163:update
+app/src/main/java/dev/picbranch/ui/GalleryActivity.java	2065	ec6496c789a1	声明、入口与风险调用扫描，Android 构建	14:Intent 49:Exception 72:Exception 74:Executor 75:Executor 77:class GalleryActivity
+app/src/main/java/dev/picbranch/ui/MarkupBoard.java	150	d88e6da42795	声明、入口与风险调用扫描，Android 构建	12:class MarkupBoard 23:class GridCache 61:input 75:Override 92:Override 116:Override
+app/src/main/java/dev/picbranch/ui/MarkupImport.java	60	3ad73ace2be8	声明、入口与风险调用扫描，Android 构建	7:Input 8:Exception 9:Input 11:Exception 12:Executor 17:class MarkupImport
+app/src/main/java/dev/picbranch/ui/MarkupLabel.java	112	62c984e1ed69	声明、入口与风险调用扫描，Android 构建	11:class MarkupLabel 37:Override
+app/src/main/java/dev/picbranch/ui/MarkupStroke.java	162	cb6b62fdd55e	声明、入口与风险调用扫描，Android 构建	12:class MarkupStroke 30:input
+app/src/main/java/dev/picbranch/ui/MarkupTools.java	446	44f272fdf276	声明、入口与风险调用扫描，Android 构建	8:Input 13:input 24:class MarkupTools 267:update 278:update 288:update
+app/src/main/java/dev/picbranch/ui/NativePictureDecoder.java	98	e3b4bb967006	声明、入口与风险调用扫描，Android 构建	16:Input 17:Exception 18:Input 22:class NativePictureDecoder 25:update 30:Input
+app/src/main/java/dev/picbranch/ui/OriginalSize.java	92	1c4b575892d4	声明、入口与风险调用扫描，Android 构建	12:Input 13:Exception 14:Input 17:Exception 19:Executor 23:class OriginalSize
+app/src/main/java/dev/picbranch/ui/PageWindow.java	161	91e5c7e5b3a3	声明、入口与风险调用扫描，Android 构建	14:Executor 18:class PageWindow 19:interface Loaded 20:interface Source 21:interface CancellableSource 27:Executor
+app/src/main/java/dev/picbranch/ui/PendingDelete.java	55	2dd97f58e002	声明、入口与风险调用扫描，Android 构建	3:Intent 8:Exception 9:Executor 10:Executor 14:class PendingDelete 15:record Result
+app/src/main/java/dev/picbranch/ui/PhotoExif.java	218	4a96839481d6	声明、入口与风险调用扫描，Android 构建	12:Exception 13:Exception 20:class PhotoExif 45:catch 48:Exception 51:catch
+app/src/main/java/dev/picbranch/ui/PhotoExifDialog.java	274	176b3a5a6d45	声明、入口与风险调用扫描，Android 构建	24:Executor 28:class PhotoExifDialog 34:input 44:Executor 61:executor 62:executor
+app/src/main/java/dev/picbranch/ui/PhotoRequests.java	324	58a4f777edfb	声明、入口与风险调用扫描，Android 构建	19:Exception 31:Exception 32:Input 36:class PhotoRequests 40:Override 41:Override
+app/src/main/java/dev/picbranch/ui/PlaybackSeekBar.java	47	c263ca529546	声明、入口与风险调用扫描，Android 构建	8:input 9:class PlaybackSeekBar 18:Override 23:Override 29:Override 41:Override
+app/src/main/java/dev/picbranch/ui/PreviewVersions.java	69	b4be4a6cf686	声明、入口与风险调用扫描，Android 构建	5:sqlite 6:sqlite 10:Exception 12:Executor 16:class PreviewVersions 18:Executor
+app/src/main/java/dev/picbranch/ui/RandomReading.java	149	24402617da1b	声明、入口与风险调用扫描，Android 构建	7:class RandomReading 8:record Visit 83:class History 108:class Round
+app/src/main/java/dev/picbranch/ui/ReaderCaption.java	64	421cdce9801e	声明、入口与风险调用扫描，Android 构建	9:class ReaderCaption 20:record Part 21:record Content
+app/src/main/java/dev/picbranch/ui/ReaderCaptionView.java	78	b9ab133f26a4	声明、入口与风险调用扫描，Android 构建	12:class ReaderCaptionView 35:Override 42:onMeasure
+app/src/main/java/dev/picbranch/ui/ReaderFilmstrip.java	172	8648869c8b46	声明、入口与风险调用扫描，Android 构建	22:class ReaderFilmstrip 67:Insert 68:Insert 75:Override 118:class Frame 144:class Frames
+app/src/main/java/dev/picbranch/ui/ReaderHeader.java	156	d52611b22056	声明、入口与风险调用扫描，Android 构建	22:class ReaderHeader 56:Override 61:Override 77:Override 81:onMeasure 89:Override
+app/src/main/java/dev/picbranch/ui/ReaderImageFeedback.java	72	5e8c99e3444a	声明、入口与风险调用扫描，Android 构建	19:class ReaderImageFeedback 68:Override
+app/src/main/java/dev/picbranch/ui/ReaderLocator.java	87	b7244c66450a	声明、入口与风险调用扫描，Android 构建	4:Exception 5:Executor 9:class ReaderLocator 10:interface Position 11:record Result 13:Executor
+app/src/main/java/dev/picbranch/ui/ReaderOptions.java	59	4a6915bc1914	声明、入口与风险调用扫描，Android 构建	8:class ReaderOptions
+app/src/main/java/dev/picbranch/ui/ReaderPageControls.java	113	2fe9d2bc3f97	声明、入口与风险调用扫描，Android 构建	16:class ReaderPageControls 35:delete 37:rename 43:delete 44:rename 48:delete
+app/src/main/java/dev/picbranch/ui/ReaderPageTransition.java	113	14b737bf35c6	声明、入口与风险调用扫描，Android 构建	16:class ReaderPageTransition 57:Update 59:Override 110:Override
+app/src/main/java/dev/picbranch/ui/ReaderPath.java	26	80d733a52303	声明、入口与风险调用扫描，Android 构建	3:query 4:record ReaderPath 5:record Resolved
+app/src/main/java/dev/picbranch/ui/ReaderPlayback.java	293	6288f311cbac	声明、入口与风险调用扫描，Android 构建	15:Exception 16:Executor 20:class ReaderPlayback 22:interface Host 25:Exception 37:Executor
+app/src/main/java/dev/picbranch/ui/ReaderSettings.java	323	52471605bcb9	声明、入口与风险调用扫描，Android 构建	10:Input 11:Input 38:class ReaderSettings 117:input 120:Exception 123:catch
+app/src/main/java/dev/picbranch/ui/ReaderTapLayout.java	85	03a77b83c5e3	声明、入口与风险调用扫描，Android 构建	—
+app/src/main/java/dev/picbranch/ui/ReaderTransform.java	11	df513a4dc7d0	声明、入口与风险调用扫描，Android 构建	4:class ReaderTransform
+app/src/main/java/dev/picbranch/ui/ReaderTransitionPreview.java	109	6236df5f7a60	声明、入口与风险调用扫描，Android 构建	13:class ReaderTransitionPreview 30:update 44:Update 60:Override 65:Override
+app/src/main/java/dev/picbranch/ui/ToneTools.java	938	5ff3a8ec10ce	声明、入口与风险调用扫描，Android 构建	27:class ToneTools 47:Executor 48:Executor 112:class Ticks 118:Override 128:Override
+app/src/main/java/dev/picbranch/ui/VideoActivity.java	609	160b0f05909a	声明、入口与风险调用扫描，Android 构建	9:Intent 41:Exception 45:Executor 46:Executor 50:class VideoActivity 51:Executor
+app/src/main/java/dev/picbranch/ui/VideoPosition.java	54	dfff7233f712	声明、入口与风险调用扫描，Android 构建	6:class VideoPosition
+app/src/main/java/dev/picbranch/ui/ZoomImage.java	365	84526d16a35e	声明、入口与风险调用扫描，Android 构建	25:class ZoomImage 39:interface Taps 40:interface TapPolicy 68:Override 69:Override 74:Override
+app/src/main/res/anim/pb_dialog_enter.xml	17	2fd1d1bb867a	XML 解析	1:http://
+app/src/main/res/anim/pb_dialog_exit.xml	17	060fae630506	XML 解析	1:http://
+app/src/main/res/drawable/ic_branch.xml	4	3959b28f8cc6	XML 解析	1:http://
+app/src/main/res/drawable/ic_chevron_down.xml	5	250dd4527f34	XML 解析	1:http://
+app/src/main/res/drawable/ic_chevron_right.xml	5	09b4d8f585f3	XML 解析	1:http://
+app/src/main/res/drawable/ic_display_caption.xml	6	9dd6681dd3b4	XML 解析	1:http://
+app/src/main/res/drawable/ic_display_density.xml	6	33e5262bd948	XML 解析	1:http://
+app/src/main/res/drawable/ic_display_ratio.xml	6	ca6a5eb0422d	XML 解析	1:http://
+app/src/main/res/drawable/ic_display_spacing.xml	6	8cffdfcd7f2c	XML 解析	1:http://
+app/src/main/res/drawable/ic_display_text_size.xml	6	987243fc770f	XML 解析	1:http://
+app/src/main/res/drawable/ic_display_video.xml	6	40e5587bf1ce	XML 解析	1:http://
+app/src/main/res/drawable/ic_ed_adjust.xml	3	c208a4ec61bc	XML 解析	1:http://
+app/src/main/res/drawable/ic_ed_close.xml	3	8e93345a0cef	XML 解析	1:http://
+app/src/main/res/drawable/ic_ed_compare.xml	3	6332d1da7a6d	XML 解析	1:http://
+app/src/main/res/drawable/ic_ed_crop.xml	3	43ee75067da1	XML 解析	1:http://
+app/src/main/res/drawable/ic_ed_filter.xml	3	eecb1cba7654	XML 解析	1:http://
+app/src/main/res/drawable/ic_ed_frame.xml	3	5a389e392d77	XML 解析	1:http://
+app/src/main/res/drawable/ic_ed_more.xml	3	9e108e65db7f	XML 解析	1:http://
+app/src/main/res/drawable/ic_ed_ok.xml	3	68a4c220df0e	XML 解析	1:http://
+app/src/main/res/drawable/ic_ed_redo.xml	3	993f786e7dac	XML 解析	1:http://
+app/src/main/res/drawable/ic_ed_undo.xml	3	dbba4fb23930	XML 解析	1:http://
+app/src/main/res/drawable/ic_explorer_back.xml	6	471cdae8be59	XML 解析	1:http://
+app/src/main/res/drawable/ic_explorer_close.xml	5	140a25f42b33	XML 解析	1:http://
+app/src/main/res/drawable/ic_explorer_file.xml	6	725af7c81b3b	XML 解析	1:http://
+app/src/main/res/drawable/ic_explorer_folder.xml	6	388fd1f9673e	XML 解析	1:http://
+app/src/main/res/drawable/ic_explorer_more.xml	5	7a355c84d4dd	XML 解析	1:http://
+app/src/main/res/drawable/ic_explorer_path_separator.xml	6	c977da14241a	XML 解析	1:http://
+app/src/main/res/drawable/ic_explorer_refresh.xml	5	774aa0afe153	XML 解析	1:http://
+app/src/main/res/drawable/ic_explorer_traversal.xml	6	46848ae979db	XML 解析	1:http://
+app/src/main/res/drawable/ic_feedback.xml	6	88b555914d3d	XML 解析	1:http://
+app/src/main/res/drawable/ic_font_monospace.xml	6	b37343aa9307	XML 解析	1:http://
+app/src/main/res/drawable/ic_font_serif.xml	6	dcc4d9184786	XML 解析	1:http://
+app/src/main/res/drawable/ic_font_system.xml	6	72e34a9cc18c	XML 解析	1:http://
+app/src/main/res/drawable/ic_history_clear.xml	6	cc1e34b872b8	XML 解析	1:http://
+app/src/main/res/drawable/ic_history_picture.xml	6	628586541393	XML 解析	1:http://
+app/src/main/res/drawable/ic_home_add.xml	5	905fc4e0f59b	XML 解析	1:http://
+app/src/main/res/drawable/ic_home_display.xml	5	134958cac42c	XML 解析	1:http://
+app/src/main/res/drawable/ic_home_folder.xml	5	3323967c623f	XML 解析	1:http://
+app/src/main/res/drawable/ic_home_grid.xml	5	397d33e15154	XML 解析	1:http://
+app/src/main/res/drawable/ic_home_list.xml	5	e520b74d3eb6	XML 解析	1:http://
+app/src/main/res/drawable/ic_home_network.xml	6	9ec95084e5b5	XML 解析	1:http://
+app/src/main/res/drawable/ic_home_photos.xml	5	e1ccc8026235	XML 解析	1:http://
+app/src/main/res/drawable/ic_home_recent.xml	5	3ee7ee50c298	XML 解析	1:http://
+app/src/main/res/drawable/ic_home_reorder.xml	5	ae80d3b54281	XML 解析	1:http://
+app/src/main/res/drawable/ic_home_settings.xml	5	8e1a08e2bbc5	XML 解析	1:http://
+app/src/main/res/drawable/ic_home_sort.xml	5	59b1ba1f6b1a	XML 解析	1:http://
+app/src/main/res/drawable/ic_multiselect.xml	6	6c6e4d493814	XML 解析	1:http://
+app/src/main/res/drawable/ic_orientation_follow.xml	7	87ca36f8fac3	XML 解析	1:http://
+app/src/main/res/drawable/ic_orientation_landscape.xml	7	f9f15d1555b1	XML 解析	1:http://
+app/src/main/res/drawable/ic_orientation_portrait.xml	7	76af7e546674	XML 解析	1:http://
+app/src/main/res/drawable/ic_reader_flip_horizontal.xml	6	f07d3e4a3662	XML 解析	1:http://
+app/src/main/res/drawable/ic_reader_flip_vertical.xml	6	b50dd12d9e34	XML 解析	1:http://
+app/src/main/res/drawable/ic_reader_mark.xml	5	dc8499aa8ddc	XML 解析	1:http://
+app/src/main/res/drawable/ic_reader_marked.xml	5	56e2d9c0538e	XML 解析	1:http://
+app/src/main/res/drawable/ic_reader_pause.xml	6	6aace930e637	XML 解析	1:http://
+app/src/main/res/drawable/ic_reader_play.xml	6	62d97553a780	XML 解析	1:http://
+app/src/main/res/drawable/ic_reader_replay.xml	6	06dc45a11b4e	XML 解析	1:http://
+app/src/main/res/drawable/ic_reader_rotate_left.xml	6	8496346875f4	XML 解析	1:http://
+app/src/main/res/drawable/ic_reader_rotate_right.xml	6	310c3da5cadb	XML 解析	1:http://
+app/src/main/res/drawable/ic_reader_send.xml	5	9844cd321663	XML 解析	1:http://
+app/src/main/res/drawable/ic_search.xml	7	548df5f0e1cb	XML 解析	1:http://
+app/src/main/res/drawable/ic_selection_copy.xml	5	3b9539113402	XML 解析	1:http://
+app/src/main/res/drawable/ic_selection_edit.xml	6	3f5c5f82afc1	XML 解析	1:http://
+app/src/main/res/drawable/ic_selection_info.xml	6	cb3f503c1290	XML 解析	1:http://
+app/src/main/res/drawable/ic_selection_move.xml	7	53a61784d963	XML 解析	1:http://
+app/src/main/res/drawable/ic_selection_queue.xml	5	7a835bb266e2	XML 解析	1:http://
+app/src/main/res/drawable/ic_settings_appearance.xml	8	8b530b2c631b	XML 解析	1:http://
+app/src/main/res/drawable/ic_settings_file_browser.xml	7	3cfc0b81c6ba	XML 解析	1:http://
+app/src/main/res/drawable/ic_settings_font_file.xml	6	81a706e400f5	XML 解析	1:http://
+app/src/main/res/drawable/ic_settings_home.xml	6	a619a0fd5213	XML 解析	1:http://
+app/src/main/res/drawable/ic_settings_image_adjustments.xml	7	365a3906ecdf	XML 解析	1:http://
+app/src/main/res/drawable/ic_settings_language.xml	6	bfef7828b182	XML 解析	2:http://
+app/src/main/res/drawable/ic_settings_performance.xml	8	54bc55983311	XML 解析	1:http://
+app/src/main/res/drawable/ic_settings_quality.xml	6	f902b38c5d9d	XML 解析	1:http://
+app/src/main/res/drawable/ic_settings_reader.xml	7	45457cf622ba	XML 解析	1:http://
+app/src/main/res/drawable/ic_settings_touch.xml	7	31a06057280f	XML 解析	1:http://
+app/src/main/res/drawable/ic_settings_zoom.xml	7	01f9fee0e92a	XML 解析	1:http://
+app/src/main/res/drawable/ic_sort_ascending.xml	5	fb475beb78c6	XML 解析	1:http://
+app/src/main/res/drawable/ic_sort_created.xml	6	bfe165fc7c14	XML 解析	1:http://
+app/src/main/res/drawable/ic_sort_modified.xml	6	fd205ac46a20	XML 解析	1:http://
+app/src/main/res/drawable/ic_sort_size.xml	6	7b356b234bf9	XML 解析	1:http://
+app/src/main/res/drawable/ic_sort_taken.xml	6	686f6a56471a	XML 解析	1:http://
+app/src/main/res/drawable/ic_text_outline.xml	5	6a0178716332	XML 解析	1:http://
+app/src/main/res/drawable/ic_text_shadow.xml	7	6569a73b6f8a	XML 解析	1:http://
+app/src/main/res/drawable/ic_theme_black.xml	8	83c45c7940cd	XML 解析	1:http://
+app/src/main/res/drawable/ic_theme_dark.xml	7	0c6fc0375906	XML 解析	1:http://
+app/src/main/res/drawable/ic_theme_light.xml	7	1092a6a9fc3b	XML 解析	1:http://
+app/src/main/res/drawable/ic_theme_system.xml	7	818421bcd322	XML 解析	1:http://
+app/src/main/res/drawable/ic_visual_alert.xml	6	4bc2a471816c	XML 解析	1:http://
+app/src/main/res/drawable/ic_visual_archive.xml	6	147cacefa0d2	XML 解析	1:http://
+app/src/main/res/drawable/ic_visual_audio.xml	6	c8c704cee3fc	XML 解析	1:http://
+app/src/main/res/drawable/ic_visual_branch.xml	6	e412e94bc115	XML 解析	1:http://
+app/src/main/res/drawable/ic_visual_delete.xml	6	9abdc3ed94b0	XML 解析	1:http://
+app/src/main/res/drawable/ic_visual_folder_add.xml	6	bcf843ecda3f	XML 解析	1:http://
+app/src/main/res/drawable/ic_visual_hidden.xml	6	2a2cde19fea5	XML 解析	1:http://
+app/src/main/res/drawable/ic_visual_keep.xml	5	2db910d444d3	XML 解析	1:http://
+app/src/main/res/drawable/ic_visual_lock.xml	6	5184f6fe7395	XML 解析	1:http://
+app/src/main/res/drawable/ic_visual_pdf.xml	6	63afefc2a948	XML 解析	1:http://
+app/src/main/res/drawable/ic_visual_pin.xml	6	398185cd647f	XML 解析	1:http://
+app/src/main/res/drawable/ic_visual_rename.xml	6	cfa24a32e6ce	XML 解析	1:http://
+app/src/main/res/drawable/ic_visual_text.xml	6	a9076d573bc9	XML 解析	1:http://
+app/src/main/res/drawable/ic_visual_unlink.xml	6	43c4e2e368a2	XML 解析	1:http://
+app/src/main/res/drawable/ic_visual_visible.xml	6	7c1cf8ea5c70	XML 解析	1:http://
+app/src/main/res/drawable/pb_seek_tick.xml	9	c1e1c8d9b8e3	XML 解析	3:http://
+app/src/main/res/values-es/app_strings.xml	116	4d070bb6be7e	XML 解析	10:intent 61:rename 62:delete 66:delete 67:rename 69:delete
+app/src/main/res/values-es/crop_strings.xml	4	251506dd8799	XML 解析	—
+app/src/main/res/values-es/editor_strings.xml	34	b4f1db64cdf3	XML 解析	—
+app/src/main/res/values-es/exif_strings.xml	30	154a2d12e709	XML 解析	25:rename
+app/src/main/res/values-es/explorer_folder_marker_strings.xml	5	54434ed83a8c	XML 解析	—
+app/src/main/res/values-es/explorer_strings.xml	184	99c9ab944e85	XML 解析	7:delete 8:delete 19:permission 25:delete 26:delete 27:delete
+app/src/main/res/values-es/favorites_strings.xml	5	be8a3a335b22	XML 解析	—
+app/src/main/res/values-es/feedback_strings.xml	15	5cd6ea9183ca	XML 解析	14:intent
+app/src/main/res/values-es/frame_strings.xml	49	336b3f4a052d	XML 解析	—
+app/src/main/res/values-es/home_feed_strings.xml	7	637771a62013	XML 解析	—
+app/src/main/res/values-es/markup_strings.xml	58	21c3b99a0ce8	XML 解析	—
+app/src/main/res/values-es/reader_share_strings.xml	4	7a65ee93e4d5	XML 解析	—
+app/src/main/res/values-es/reader_strings.xml	96	b373fc4f7539	XML 解析	38:delete 39:delete 40:delete 44:intent 55:delete 56:delete
+app/src/main/res/values-es/scan_strings.xml	14	72434c6b284a	XML 解析	12:delete
+app/src/main/res/values-es/selection_action_strings.xml	20	54a7fd625f4c	XML 解析	6:delete 7:delete 10:delete 12:delete
+app/src/main/res/values-es/selection_strings.xml	6	5088d7b960fa	XML 解析	—
+app/src/main/res/values-es/selection_workflow_strings.xml	28	7ffc3a06de61	XML 解析	3:rename 4:rename 5:rename 6:rename 8:rename 9:rename
+app/src/main/res/values-es/settings_strings.xml	379	a3e8d63002a3	XML 解析	—
+app/src/main/res/values-es/source_copy_strings.xml	7	1b40e8f24782	XML 解析	4:intent 5:intent
+app/src/main/res/values-es/source_move_strings.xml	8	4257d868d8f1	XML 解析	4:intent
+app/src/main/res/values-es/source_strings.xml	76	38e100c3fe00	XML 解析	3:delete 4:delete 5:rename 8:update 9:delete 19:Intent
+app/src/main/res/values-es/tone_strings.xml	231	f5a5bf1c4e2c	XML 解析	—
+app/src/main/res/values-es/visual_browse_strings.xml	33	33e9d9296056	XML 解析	11:delete
+app/src/main/res/values-es/visual_reader_strings.xml	11	c129d6b9f027	XML 解析	—
+app/src/main/res/values-es/visual_settings_strings.xml	11	104871feaa48	XML 解析	—
+app/src/main/res/values-es/visual_video_sample_strings.xml	4	77b10df5332c	XML 解析	—
+app/src/main/res/values-fr/app_strings.xml	116	55c662c1a9e1	XML 解析	61:rename 62:delete 66:delete 67:rename 69:delete 71:delete
+app/src/main/res/values-fr/crop_strings.xml	4	4660b53c1b05	XML 解析	—
+app/src/main/res/values-fr/editor_strings.xml	34	b99407e97627	XML 解析	—
+app/src/main/res/values-fr/exif_strings.xml	30	940920b4dd07	XML 解析	25:rename
+app/src/main/res/values-fr/explorer_folder_marker_strings.xml	5	413202fb7666	XML 解析	—
+app/src/main/res/values-fr/explorer_strings.xml	184	2715b2c8907d	XML 解析	7:delete 8:delete 19:permission 25:delete 26:delete 27:delete
+app/src/main/res/values-fr/favorites_strings.xml	5	b6a540355b4f	XML 解析	—
+app/src/main/res/values-fr/feedback_strings.xml	15	37de504eb34f	XML 解析	—
+app/src/main/res/values-fr/frame_strings.xml	49	175ad8418f10	XML 解析	—
+app/src/main/res/values-fr/home_feed_strings.xml	7	bebace631209	XML 解析	—
+app/src/main/res/values-fr/markup_strings.xml	58	8328a2326292	XML 解析	—
+app/src/main/res/values-fr/reader_share_strings.xml	4	3c64b7b6dfd1	XML 解析	—
+app/src/main/res/values-fr/reader_strings.xml	96	20270db1f2c9	XML 解析	38:delete 39:delete 40:delete 55:delete 56:delete 57:delete
+app/src/main/res/values-fr/scan_strings.xml	14	720843baa224	XML 解析	12:delete
+app/src/main/res/values-fr/selection_action_strings.xml	20	1eab5b609611	XML 解析	6:delete 7:delete 10:delete 12:delete
+app/src/main/res/values-fr/selection_strings.xml	6	5b84a6fafbb2	XML 解析	—
+app/src/main/res/values-fr/selection_workflow_strings.xml	28	e37272eefedb	XML 解析	3:rename 4:rename 5:rename 6:rename 8:rename 9:rename
+app/src/main/res/values-fr/settings_strings.xml	379	1323f49a48e1	XML 解析	—
+app/src/main/res/values-fr/source_copy_strings.xml	7	225a0d081078	XML 解析	—
+app/src/main/res/values-fr/source_move_strings.xml	8	c173e45071d6	XML 解析	—
+app/src/main/res/values-fr/source_strings.xml	76	1d1b1e0425dd	XML 解析	3:delete 4:delete 5:rename 8:update 9:delete 20:permission
+app/src/main/res/values-fr/tone_strings.xml	231	98c5b4cdb63f	XML 解析	—
+app/src/main/res/values-fr/visual_browse_strings.xml	33	f93ae4311951	XML 解析	11:delete
+app/src/main/res/values-fr/visual_reader_strings.xml	11	e208c3e2aab6	XML 解析	—
+app/src/main/res/values-fr/visual_settings_strings.xml	11	cd669fa3c032	XML 解析	—
+app/src/main/res/values-fr/visual_video_sample_strings.xml	4	ca9a5738acfe	XML 解析	—
+app/src/main/res/values-ja/app_strings.xml	110	a7111b5d3c5f	XML 解析	61:rename 62:delete 66:delete 67:rename 69:delete 71:delete
+app/src/main/res/values-ja/crop_strings.xml	4	cc67bafe96d9	XML 解析	—
+app/src/main/res/values-ja/editor_strings.xml	34	2ead34790212	XML 解析	—
+app/src/main/res/values-ja/exif_strings.xml	30	cf25a5ab6d47	XML 解析	25:rename
+app/src/main/res/values-ja/explorer_folder_marker_strings.xml	5	e392710eae66	XML 解析	—
+app/src/main/res/values-ja/explorer_strings.xml	172	67549b07ab48	XML 解析	7:delete 8:delete 19:permission 25:delete 26:delete 27:delete
+app/src/main/res/values-ja/favorites_strings.xml	5	4ba6c233dc27	XML 解析	—
+app/src/main/res/values-ja/feedback_strings.xml	15	1ea15946e19c	XML 解析	—
+app/src/main/res/values-ja/frame_strings.xml	49	e05f94903850	XML 解析	—
+app/src/main/res/values-ja/home_feed_strings.xml	7	bee16a01110d	XML 解析	—
+app/src/main/res/values-ja/markup_strings.xml	58	5b0e63d4a9e4	XML 解析	—
+app/src/main/res/values-ja/reader_share_strings.xml	4	d329d66686fa	XML 解析	—
+app/src/main/res/values-ja/reader_strings.xml	94	e5402e8f77ed	XML 解析	38:delete 39:delete 40:delete 55:delete 56:delete 57:delete
+app/src/main/res/values-ja/scan_strings.xml	14	2abd462e20c5	XML 解析	12:delete
+app/src/main/res/values-ja/selection_action_strings.xml	20	d02a04c09b8f	XML 解析	6:delete 7:delete 10:delete 12:delete
+app/src/main/res/values-ja/selection_strings.xml	6	5f4223918b2c	XML 解析	—
+app/src/main/res/values-ja/selection_workflow_strings.xml	28	2878e4feaf8e	XML 解析	3:rename 4:rename 5:rename 6:rename 8:rename 9:rename
+app/src/main/res/values-ja/settings_strings.xml	379	fb0041900278	XML 解析	—
+app/src/main/res/values-ja/source_copy_strings.xml	7	99262b89b928	XML 解析	—
+app/src/main/res/values-ja/source_move_strings.xml	8	efebb3813ee2	XML 解析	—
+app/src/main/res/values-ja/source_strings.xml	76	cbb4c8784f7d	XML 解析	3:delete 4:delete 5:rename 8:update 9:delete 20:permission
+app/src/main/res/values-ja/tone_strings.xml	231	1e01289c7c6b	XML 解析	—
+app/src/main/res/values-ja/visual_browse_strings.xml	33	3cc793c78bbf	XML 解析	11:delete
+app/src/main/res/values-ja/visual_reader_strings.xml	11	7142bb3afcdc	XML 解析	—
+app/src/main/res/values-ja/visual_settings_strings.xml	11	dbfc7f17868c	XML 解析	—
+app/src/main/res/values-ja/visual_video_sample_strings.xml	4	b3000e9aa1bc	XML 解析	—
+app/src/main/res/values-night-v31/colors.xml	3	f19cafc015cd	XML 解析	—
+app/src/main/res/values-night/colors.xml	22	a1f43d96c8b3	XML 解析	—
+app/src/main/res/values-night/parents.xml	5	9dc928efd38f	XML 解析	2:<style 3:<style
+app/src/main/res/values-pt/app_strings.xml	116	72e9df036e42	XML 解析	61:rename 62:delete 66:delete 67:rename 69:delete 71:delete
+app/src/main/res/values-pt/crop_strings.xml	4	02c45b07e769	XML 解析	—
+app/src/main/res/values-pt/editor_strings.xml	34	92b2f77fdd22	XML 解析	—
+app/src/main/res/values-pt/exif_strings.xml	30	00d4d0dd3c0d	XML 解析	25:rename
+app/src/main/res/values-pt/explorer_folder_marker_strings.xml	5	d1b25813885c	XML 解析	—
+app/src/main/res/values-pt/explorer_strings.xml	184	3277d6faa1bd	XML 解析	7:delete 8:delete 19:permission 25:delete 26:delete 27:delete
+app/src/main/res/values-pt/favorites_strings.xml	5	cebe8ae4d2b7	XML 解析	—
+app/src/main/res/values-pt/feedback_strings.xml	15	e362554f1ef1	XML 解析	—
+app/src/main/res/values-pt/frame_strings.xml	49	b4e59542a6c0	XML 解析	—
+app/src/main/res/values-pt/home_feed_strings.xml	7	65c309166f9f	XML 解析	—
+app/src/main/res/values-pt/markup_strings.xml	58	50729427cbba	XML 解析	—
+app/src/main/res/values-pt/reader_share_strings.xml	4	625228b0c19c	XML 解析	—
+app/src/main/res/values-pt/reader_strings.xml	96	701add9ee05c	XML 解析	38:delete 39:delete 40:delete 55:delete 56:delete 57:delete
+app/src/main/res/values-pt/scan_strings.xml	14	b4c0eaf91160	XML 解析	12:delete
+app/src/main/res/values-pt/selection_action_strings.xml	20	1dadf0ae49fb	XML 解析	6:delete 7:delete 10:delete 12:delete
+app/src/main/res/values-pt/selection_strings.xml	6	477154d508dc	XML 解析	—
+app/src/main/res/values-pt/selection_workflow_strings.xml	28	bec4b31933d5	XML 解析	3:rename 4:rename 5:rename 6:rename 8:rename 9:rename
+app/src/main/res/values-pt/settings_strings.xml	379	e2f1534a74d0	XML 解析	—
+app/src/main/res/values-pt/source_copy_strings.xml	7	a12ed4cce3fe	XML 解析	—
+app/src/main/res/values-pt/source_move_strings.xml	8	ca169bb21a0b	XML 解析	—
+app/src/main/res/values-pt/source_strings.xml	76	5aa63126fb7b	XML 解析	3:delete 4:delete 5:rename 8:update 9:delete 20:permission
+app/src/main/res/values-pt/tone_strings.xml	231	b0e351385f37	XML 解析	—
+app/src/main/res/values-pt/visual_browse_strings.xml	33	9c281792db82	XML 解析	11:delete
+app/src/main/res/values-pt/visual_reader_strings.xml	11	086190798dae	XML 解析	—
+app/src/main/res/values-pt/visual_settings_strings.xml	11	9871d9a2cda0	XML 解析	—
+app/src/main/res/values-pt/visual_video_sample_strings.xml	4	fc0d01ea9d5f	XML 解析	—
+app/src/main/res/values-ru/app_strings.xml	119	1b13be8d95d3	XML 解析	61:rename 62:delete 66:delete 67:rename 69:delete 71:delete
+app/src/main/res/values-ru/crop_strings.xml	4	2c7ca18e4055	XML 解析	—
+app/src/main/res/values-ru/editor_strings.xml	34	5fa93d19b610	XML 解析	—
+app/src/main/res/values-ru/exif_strings.xml	30	0db5c1d39862	XML 解析	25:rename
+app/src/main/res/values-ru/explorer_folder_marker_strings.xml	5	8ea14d4ce9b0	XML 解析	—
+app/src/main/res/values-ru/explorer_strings.xml	190	1d7b146a771f	XML 解析	7:delete 8:delete 19:permission 25:delete 26:delete 27:delete
+app/src/main/res/values-ru/favorites_strings.xml	5	5d58f8c6eaea	XML 解析	—
+app/src/main/res/values-ru/feedback_strings.xml	15	7e37e26b9cba	XML 解析	—
+app/src/main/res/values-ru/frame_strings.xml	49	9f9759b7c362	XML 解析	—
+app/src/main/res/values-ru/home_feed_strings.xml	7	8ee001daadbf	XML 解析	—
+app/src/main/res/values-ru/markup_strings.xml	58	e19ca8af4370	XML 解析	—
+app/src/main/res/values-ru/reader_share_strings.xml	4	5f63e7124135	XML 解析	—
+app/src/main/res/values-ru/reader_strings.xml	97	41e4a89552a4	XML 解析	38:delete 39:delete 40:delete 55:delete 56:delete 57:delete
+app/src/main/res/values-ru/scan_strings.xml	14	906ce502ba00	XML 解析	12:delete
+app/src/main/res/values-ru/selection_action_strings.xml	20	e19858ff270f	XML 解析	6:delete 7:delete 10:delete 12:delete
+app/src/main/res/values-ru/selection_strings.xml	6	20353ca12cd2	XML 解析	—
+app/src/main/res/values-ru/selection_workflow_strings.xml	28	5e3f6e826b92	XML 解析	3:rename 4:rename 5:rename 6:rename 8:rename 9:rename
+app/src/main/res/values-ru/settings_strings.xml	379	c45e6024db10	XML 解析	—
+app/src/main/res/values-ru/source_copy_strings.xml	7	599ac1649bf0	XML 解析	—
+app/src/main/res/values-ru/source_move_strings.xml	8	d67fd5430a11	XML 解析	—
+app/src/main/res/values-ru/source_strings.xml	76	ef266eb111b0	XML 解析	3:delete 4:delete 5:rename 8:update 9:delete 20:permission
+app/src/main/res/values-ru/tone_strings.xml	231	62045707d106	XML 解析	—
+app/src/main/res/values-ru/visual_browse_strings.xml	33	1cedf7fefdac	XML 解析	11:delete
+app/src/main/res/values-ru/visual_reader_strings.xml	11	a7ec94dcb0df	XML 解析	—
+app/src/main/res/values-ru/visual_settings_strings.xml	11	c260c0f4d467	XML 解析	—
+app/src/main/res/values-ru/visual_video_sample_strings.xml	4	6fa1eb59665d	XML 解析	—
+app/src/main/res/values-v27/styles.xml	5	b33ebe32512c	XML 解析	2:<style
+app/src/main/res/values-v29/styles.xml	9	86ca9f774e9d	XML 解析	2:<style 6:<style
+app/src/main/res/values-v31/colors.xml	3	f497df9dc0b3	XML 解析	—
+app/src/main/res/values-zh/app_strings.xml	113	da059ca2b9c9	XML 解析	61:rename 62:delete 66:delete 67:rename 69:delete 71:delete
+app/src/main/res/values-zh/crop_strings.xml	4	b113155c2deb	XML 解析	—
+app/src/main/res/values-zh/editor_strings.xml	34	3a31426419c1	XML 解析	—
+app/src/main/res/values-zh/exif_strings.xml	30	28ba4fc80286	XML 解析	25:rename
+app/src/main/res/values-zh/explorer_folder_marker_strings.xml	5	f0a82a4a731a	XML 解析	—
+app/src/main/res/values-zh/explorer_strings.xml	172	e17a52dbdb44	XML 解析	7:delete 8:delete 19:permission 25:delete 26:delete 27:delete
+app/src/main/res/values-zh/favorites_strings.xml	5	45b6dd3af4b8	XML 解析	—
+app/src/main/res/values-zh/feedback_strings.xml	15	b8b772cbd9d1	XML 解析	—
+app/src/main/res/values-zh/frame_strings.xml	49	27b25b5644e9	XML 解析	—
+app/src/main/res/values-zh/home_feed_strings.xml	7	74b49c55737d	XML 解析	—
+app/src/main/res/values-zh/markup_strings.xml	58	574d9031a8a4	XML 解析	—
+app/src/main/res/values-zh/reader_share_strings.xml	4	b75e7e9dda96	XML 解析	—
+app/src/main/res/values-zh/reader_strings.xml	94	dcb36bec476e	XML 解析	38:delete 39:delete 40:delete 55:delete 56:delete 57:delete
+app/src/main/res/values-zh/scan_strings.xml	14	611e84397011	XML 解析	12:delete
+app/src/main/res/values-zh/selection_action_strings.xml	20	0a133966cd3b	XML 解析	6:delete 7:delete 10:delete 12:delete
+app/src/main/res/values-zh/selection_strings.xml	6	0edca539282a	XML 解析	—
+app/src/main/res/values-zh/selection_workflow_strings.xml	28	0fc1cfdf41b0	XML 解析	3:rename 4:rename 5:rename 6:rename 8:rename 9:rename
+app/src/main/res/values-zh/settings_strings.xml	379	81ea8e0867c1	XML 解析	—
+app/src/main/res/values-zh/source_copy_strings.xml	7	7b31f29c9d1e	XML 解析	—
+app/src/main/res/values-zh/source_move_strings.xml	8	850814bd7c75	XML 解析	—
+app/src/main/res/values-zh/source_strings.xml	76	2e495d153d0b	XML 解析	3:delete 4:delete 5:rename 8:update 9:delete 20:permission
+app/src/main/res/values-zh/tone_strings.xml	231	5d4e28dad21e	XML 解析	—
+app/src/main/res/values-zh/visual_browse_strings.xml	33	90247fc4d18a	XML 解析	11:delete
+app/src/main/res/values-zh/visual_reader_strings.xml	11	fa64ba436fe1	XML 解析	—
+app/src/main/res/values-zh/visual_settings_strings.xml	11	53b2e7b38157	XML 解析	—
+app/src/main/res/values-zh/visual_video_sample_strings.xml	4	d3926ac757cf	XML 解析	—
+app/src/main/res/values/app_strings.xml	113	ef7b27a0b0f9	XML 解析	61:rename 62:delete 66:delete 67:rename 69:delete 71:delete
+app/src/main/res/values/colors.xml	25	8eb26a8194a2	XML 解析	—
+app/src/main/res/values/crop_strings.xml	4	31aa36d0f177	XML 解析	—
+app/src/main/res/values/editor_strings.xml	34	ecae888578d2	XML 解析	—
+app/src/main/res/values/exif_strings.xml	30	68017ff4bbd2	XML 解析	7:update 25:rename
+app/src/main/res/values/explorer_folder_marker_strings.xml	5	9848eda7772c	XML 解析	—
+app/src/main/res/values/explorer_strings.xml	178	3c4fd0987a6f	XML 解析	7:delete 8:delete 18:permission 19:permission 25:delete 26:delete
+app/src/main/res/values/favorites_strings.xml	6	fc998fa552c2	XML 解析	—
+app/src/main/res/values/feedback_strings.xml	15	43afa459aa33	XML 解析	—
+app/src/main/res/values/frame_strings.xml	49	192899ed6b31	XML 解析	—
+app/src/main/res/values/history_ids.xml	3	4ba69ae7b3dc	XML 解析	—
+app/src/main/res/values/home_feed_strings.xml	7	e99d5ed0baa2	XML 解析	—
+app/src/main/res/values/ids.xml	19	9145e85de685	XML 解析	4:input 16:delete 17:delete
+app/src/main/res/values/markup_strings.xml	58	9924a6a7e371	XML 解析	—
+app/src/main/res/values/reader_share_strings.xml	4	f9e82e6b14df	XML 解析	—
+app/src/main/res/values/reader_strings.xml	95	28b4bdb94b19	XML 解析	12:permission 38:delete 39:delete 40:delete 54:Delete 55:delete
+app/src/main/res/values/scan_strings.xml	14	e5ce9ca60f33	XML 解析	7:permission 12:delete
+app/src/main/res/values/selection_action_strings.xml	20	c96df68a1629	XML 解析	6:delete 7:delete 10:delete 12:delete
+app/src/main/res/values/selection_strings.xml	6	8a508d32e7b6	XML 解析	—
+app/src/main/res/values/selection_workflow_strings.xml	28	96dd6414944f	XML 解析	3:rename 4:rename 5:rename 6:rename 8:rename 9:rename
+app/src/main/res/values/settings_strings.xml	380	f390ebd1a864	XML 解析	—
+app/src/main/res/values/source_copy_strings.xml	7	e2764f1f4a2e	XML 解析	—
+app/src/main/res/values/source_move_strings.xml	8	8244e67cbc39	XML 解析	—
+app/src/main/res/values/source_strings.xml	76	f5605ecca251	XML 解析	3:delete 4:delete 5:rename 8:update 9:delete 20:permission
+app/src/main/res/values/styles.xml	49	41d1ff414b63	XML 解析	2:<style 3:<style 5:<style 6:<style 7:<style 18:<style
+app/src/main/res/values/tone_strings.xml	231	55318c19dd14	XML 解析	75:Delete
+app/src/main/res/values/toolbar_ids.xml	24	18733bab51ec	XML 解析	—
+app/src/main/res/values/visual_browse_strings.xml	40	bdffbeea5949	XML 解析	11:delete
+app/src/main/res/values/visual_reader_ids.xml	8	7221392a8aea	XML 解析	—
+app/src/main/res/values/visual_reader_strings.xml	11	7ba9ae95e33f	XML 解析	—
+app/src/main/res/values/visual_settings_strings.xml	11	12ec51df9ab8	XML 解析	9:update
+app/src/main/res/values/visual_video_sample_strings.xml	5	c5e97faf0230	XML 解析	—
+app/src/main/res/xml/locales_config.xml	10	6516546883a4	XML 解析	2:http://
+app/src/main/res/xml/reader_share_paths.xml	3	b20b6c3798dc	XML 解析	1:http://
+app/src/test/java/dev/picbranch/AuthorFeedbackTest.java	36	311b3f29af7d	声明、入口与风险调用扫描，Android 构建	4:Assert 6:class AuthorFeedbackTest 7:@Test 8:assert 9:assert 10:assert
+app/src/test/java/dev/picbranch/BrowseSelectionTest.java	52	60be8fdf9c52	声明、入口与风险调用扫描，Android 构建	5:Assert 7:class BrowseSelectionTest 8:@Test 14:assert 15:assert 16:assert
+app/src/test/java/dev/picbranch/BrowseVisualTest.java	63	957b26aea794	声明、入口与风险调用扫描，Android 构建	6:Assert 8:class BrowseVisualTest 13:@Test 14:assert 15:assert 16:assert
+app/src/test/java/dev/picbranch/DiagnosticsTest.java	62	c4607f9a4852	声明、入口与风险调用扫描，Android 构建	6:Assert 8:class DiagnosticsTest 9:@Test 11:Exception 15:assert 18:Input
+app/src/test/java/dev/picbranch/DisplayDatesTest.java	13	d47745da162d	声明、入口与风险调用扫描，Android 构建	4:Assert 6:class DisplayDatesTest 7:@Test 8:assert 9:assert 10:assert
+app/src/test/java/dev/picbranch/FeedbackSessionTest.java	96	c94d17125677	声明、入口与风险调用扫描，Android 构建	3:Exception 9:Assert 11:class FeedbackSessionTest 17:@Test 21:assert 28:assert
+app/src/test/java/dev/picbranch/GridThumbnailSpacingTest.java	31	166b67d55523	声明、入口与风险调用扫描，Android 构建	4:Assert 5:Assert 7:class GridThumbnailSpacingTest 8:@Test 13:assert 14:assert
+app/src/test/java/dev/picbranch/HomeFieldOrderTest.java	20	dc6a13dd06f3	声明、入口与风险调用扫描，Android 构建	6:Assert 8:class HomeFieldOrderTest 9:@Test 10:assert 11:assert 12:assert
+app/src/test/java/dev/picbranch/PhotoTimelineTest.java	58	20a57e0cf360	声明、入口与风险调用扫描，Android 构建	8:Assert 10:class PhotoTimelineTest 11:@Test 13:assert 14:assert 16:assert
+app/src/test/java/dev/picbranch/ReaderFilesTest.java	52	9746473ceda4	声明、入口与风险调用扫描，Android 构建	3:Assert 7:Input 9:Exception 12:class ReaderFilesTest 13:@Test 17:rename
+app/src/test/java/dev/picbranch/SelectionPlaybackTest.java	34	be9ce1a5b1db	声明、入口与风险调用扫描，Android 构建	3:Assert 10:class SelectionPlaybackTest 11:@Test 16:assert 18:assert 19:assert
+app/src/test/java/dev/picbranch/SelectionRenameTest.java	20	3431e982b9b3	声明、入口与风险调用扫描，Android 构建	6:Assert 8:class SelectionRenameTest 9:@Test 10:assert 11:Rename 14:@Test
+app/src/test/java/dev/picbranch/SourceReaderPoolTest.java	238	fcb91155e08f	声明、入口与风险调用扫描，Android 构建	3:Assert 4:Assert 5:Assert 10:Exception 11:Exception 12:Input
+app/src/test/java/dev/picbranch/ToneMatrixTest.java	32	5749593d3a6a	声明、入口与风险调用扫描，Android 构建	3:Assert 6:class ToneMatrixTest 8:input 11:input 16:@Test 17:assert
+app/src/test/java/dev/picbranch/ViewingHistoryTimeRangeTest.java	39	b14ff55d9d33	声明、入口与风险调用扫描，Android 构建	3:Assert 4:Assert 5:Assert 12:class ViewingHistoryTimeRangeTest 13:@Test 17:assert
+app/src/test/java/dev/picbranch/index/ImageWalkerTest.java	75	a3a695f83b7d	声明、入口与风险调用扫描，Android 构建	3:Assert 8:Exception 9:Input 15:class ImageWalkerTest 16:interface Listing 20:Override
+app/src/test/java/dev/picbranch/index/ParallelWalkerTest.java	90	bd97ea0e2efe	声明、入口与风险调用扫描，Android 构建	7:Exception 8:Exception 9:Input 10:Exception 18:Assert 20:class ParallelWalkerTest
+app/src/test/java/dev/picbranch/render/BackdropBlurTest.java	30	8d9e03f59239	声明、入口与风险调用扫描，Android 构建	5:Assert 7:class BackdropBlurTest 8:@Test 11:input 12:input 13:input
+app/src/test/java/dev/picbranch/render/PictureFitTest.java	37	1707b63b4738	声明、入口与风险调用扫描，Android 构建	4:Assert 6:class PictureFitTest 7:@Test 14:@Test 23:@Test 26:assert
+app/src/test/java/dev/picbranch/render/PixelKernelTest.java	44	7b883800fde1	声明、入口与风险调用扫描，Android 构建	3:Assert 6:class PixelKernelTest 7:@Test 24:assert 29:assert 31:@Test
+app/src/test/java/dev/picbranch/source/ExifTargetTest.java	101	4b27afe75267	声明、入口与风险调用扫描，Android 构建	4:Exception 11:Assert 13:class ExifTargetTest 22:Exception 28:class Memory 39:Exception
+app/src/test/java/dev/picbranch/source/SafRootOverlapTest.java	20	f6b5d6aac6b0	声明、入口与风险调用扫描，Android 构建	4:Assert 5:Assert 7:class SafRootOverlapTest 8:@Test 9:assert 10:assert
+app/src/test/java/dev/picbranch/source/SmbDeleteResultTest.java	57	43b70f37638e	声明、入口与风险调用扫描，Android 构建	5:Exception 6:Exception 7:Exception 11:Assert 13:class SmbDeleteResultTest 17:@Test
+app/src/test/java/dev/picbranch/source/SmbEndpointTest.java	19	5cfe14c700ef	声明、入口与风险调用扫描，Android 构建	3:Exception 5:Assert 7:class SmbEndpointTest 8:@Test 11:assert 12:assert
+app/src/test/java/dev/picbranch/source/SmbIntegrationTest.java	102	b9b52bd091c8	声明、入口与风险调用扫描，Android 构建	7:Exception 8:Exception 9:Input 10:Exception 18:Assert 21:class SmbIntegrationTest
+app/src/test/java/dev/picbranch/source/SmbSessionIdentityTest.java	25	ff79e8bf6de5	声明、入口与风险调用扫描，Android 构建	4:Exception 6:Assert 8:class SmbSessionIdentityTest 9:@Test 12:assert 14:assert
+app/src/test/java/dev/picbranch/source/SourceCopyTest.java	87	8c8362f40a35	声明、入口与风险调用扫描，Android 构建	5:Exception 6:Input 13:Assert 14:Assert 15:Assert 17:class SourceCopyTest
+app/src/test/java/dev/picbranch/source/SourceImportTest.java	88	0ecc7faa8bf4	声明、入口与风险调用扫描，Android 构建	4:Exception 11:Intent 12:Intent 13:Assert 15:class SourceImportTest 16:PERMISSION
+app/src/test/java/dev/picbranch/source/SourceMoveTest.java	80	98d536d3658d	声明、入口与风险调用扫描，Android 构建	5:Exception 6:Input 12:Assert 13:Assert 14:Assert 16:class SourceMoveTest
+app/src/test/java/dev/picbranch/ui/ExifGuardTest.java	68	836190353d12	声明、入口与风险调用扫描，Android 构建	4:Exception 12:Assert 14:class ExifGuardTest 17:Exception 29:Assert 36:@Test
+app/src/test/java/dev/picbranch/ui/FrameGeometryTest.java	46	6f277938287a	声明、入口与风险调用扫描，Android 构建	4:Assert 6:class FrameGeometryTest 7:@Test 9:assert 10:assert 11:assert
+app/src/test/java/dev/picbranch/ui/PhotoExifTest.java	26	ba7bf83a753a	声明、入口与风险调用扫描，Android 构建	4:Assert 6:class PhotoExifTest 7:@Test 8:assert 9:assert 12:assert
+app/src/test/java/dev/picbranch/ui/PhotoRequestsTest.java	51	abb574401e9f	声明、入口与风险调用扫描，Android 构建	7:Assert 9:class PhotoRequestsTest 13:Exception 15:update 18:@Test 20:assert
+app/src/test/java/dev/picbranch/ui/ReaderLocatorTest.java	46	7f8e12dc0d4e	声明、入口与风险调用扫描，Android 构建	3:Exception 8:Assert 10:class ReaderLocatorTest 13:@Test 22:assert 23:assert
+app/src/test/java/dev/picbranch/ui/ReaderLogicTest.java	119	c87b527dbd4f	声明、入口与风险调用扫描，Android 构建	7:Assert 9:class ReaderLogicTest 10:@Test 11:assert 12:assert 13:assert
+app/src/test/java/dev/picbranch/ui/ReaderPathTest.java	40	c6bdd51be8ed	声明、入口与风险调用扫描，Android 构建	3:Assert 6:class ReaderPathTest 7:@Test 10:assert 11:assert 12:assert
+app/src/test/java/dev/picbranch/ui/ReaderTransformTest.java	28	b3e798ed7a67	声明、入口与风险调用扫描，Android 构建	3:Assert 6:class ReaderTransformTest 7:@Test 15:assert 16:assert
+app/src/test/java/dev/picbranch/ui/ToneToolsTest.java	55	7b2deb58f070	声明、入口与风险调用扫描，Android 构建	4:Input 5:Exception 7:Assert 9:class ToneToolsTest 10:Exception 11:Input
+app/src/test/java/dev/picbranch/ui/VideoPositionTest.java	56	2f6da99b33b5	声明、入口与风险调用扫描，Android 构建	3:Assert 6:class VideoPositionTest 7:@Test 13:assert 14:assert 15:assert
+build.gradle	6	ca153187acfd	版本和仓库复核，执行构建	—
+build.ps1	30	fd8203109d15	PowerShell AST	—
+design/content.js	18	7d9cd347eaaf	Node 语法检查	—
+design/export.py	34	85f3cd3c39ee	Python AST	7:def export 18:<style 22:<script 23:<script
+design/global/app.js	311	575c8d17273b	Node 语法检查	6:query 7:catch 8:query 13:function profile 25:query 35:function store
+design/global/export.py	32	1f40a5e50f63	Python AST	7:def export 17:<style 21:<script
+design/global/index.html	26	cbfe46469836	模板、脚本与资源引用	25:<script
+design/global/styles.css	36	b0ac96ff4561	布局与资源引用扫描	2:input 11:@media 21:input 22:input 25:@media 26:@media
+design/global/verify.py	281	c7a5d00d0a49	Python AST	16:def chrome_exe 25:def action 31:def stable 32:query 36:def screen 40:def select_pref
+design/global/views.js	188	cf50ac45e6a7	Node 语法检查	29:function button 37:function segment 41:function heading 43:function dirRows 49:function cover 54:function sourceShelf
+design/grids.js	63	f37ebb446a05	Node 语法检查	13:function toolsHeader 16:function galleryGrid 24:function folderGrid 31:function journalGrid 38:function proofGrid 44:function deskGrid
+design/index.html	21	01b5913a24aa	模板、脚本与资源引用	14:intent 20:https:// 21:<script
+design/prototype.js	285	5c5f70ae1545	Node 语法检查	4:function start 5:query 6:query 27:function visible 36:function gridKey 40:function rememberGrid
+design/reader/export.py	29	fa5b72e54e7d	Python AST	6:def export 15:<style 19:<script 20:<script
+design/reader/index.html	7	cf7a1044e9c5	模板、脚本与资源引用	5:input 7:<script
+design/reader/preview.py	84	951fd59bbae4	Python AST	12:def font 21:def capture 23:def shot 37:assert 45:assert 51:def resized
+design/reader/reader.css	75	10f52d454eb5	布局与资源引用扫描	2:@media 3:input 4:input 15:input 17:input 18:@media
+design/reader/reader.js	360	e5f02652e437	Node 语法检查	21:URL( 25:catch 26:delete 28:persist 29:persist 37:function rememberExplorer
+design/reader/sample-info.js	62	cf81ede5807f	Node 语法检查	—
+design/reader/verify.py	266	b6b84c35d3dd	Python AST	16:class Review 17:def __init__ 20:def action 23:def setting 26:def press 29:def layout
+design/screens.css	181	575bdafb8a83	布局与资源引用扫描	—
+design/screens.js	103	ea1516699600	Node 语法检查	17:function groups 28:function dates 51:function arrow 54:function nav 60:function metadata 64:function drawer
+design/studio.css	52	ca1e6701f73f	布局与资源引用扫描	7:@media 49:@media 50:@media 51:@media 52:@media
+gradle.properties	3	87c775c0067a	文本与调用点扫描	—
+gradle/wrapper/gradle-wrapper.properties	10	d866931d452c	文本与调用点扫描	—
+gradlew	248	a5a5c199ba02	文本与调用点扫描	10:https:// 15:permission 60:https:// 63:https:// 88:https:// 151:query
+gradlew.bat	112	31ec098bd961	文本与调用点扫描	8:https:// 13:permission 29:Catch
+settings.gradle	7	c645ffac5f92	版本和仓库复核，执行构建	—
+site/assets/art.css	2	51abe9ce1fa6	布局与资源引用扫描	1:input
+site/assets/art.js	3941	b93202e2e7c5	Node 语法检查	3:function e 8:Update 11:catch 30:function se 42:function de 51:function fe
+site/assets/fonts/fonts.css	62	81e45cc71c5c	布局与资源引用扫描	1:url( 2:url( 3:url( 4:url( 5:url( 6:url(
+site/assets/glass.js	206	cc0f347fb8db	Node 语法检查	3:query 16:function positionArtwork 19:function paintArtwork 25:function night 34:query 62:function presetFor
+site/assets/liquidGL.js	8987	85fc1dd0a578	Node 语法检查	5:https:// 33:addEventListener 62:delete 69:delete 70:delete 72:delete
+site/assets/message.js	122	791796dbc5f7	Node 语法检查	1:query 2:query 3:query 4:query 5:query 6:query
+site/assets/theme.js	33	d1f966dbd2ee	Node 语法检查	4:addEventListener 18:catch 25:function resolve 29:query
+site/assets/view.js	63	e07a6a945b03	Node 语法检查	17:function setMode 18:delete 20:catch 22:query 23:query 24:query
+site/build.py	220	191526227825	Python AST	16:https:// 17:https:// 33:delete 42:def locale_path 46:def screenshot_path 50:def language_nav
+site/index.html	285	a4d19fc7faef	模板、脚本与资源引用	6:<style 9:@media 18:<script 24:<script 36:<script 179:delete
+site/locales/en.json	133	f2dd9b88a206	JSON 解析	71:delete 77:Delete 113:update 114:signing 115:permission 116:permission
+site/locales/es.json	133	c6362b65b548	JSON 解析	71:delete 115:permission 116:permission 117:delete 118:delete
+site/locales/fr.json	133	a664e9afc20c	JSON 解析	71:delete 115:permission 116:permission 117:delete 118:delete
+site/locales/ja.json	133	897bd4872cff	JSON 解析	71:delete 115:permission 116:permission 117:delete 118:delete
+site/locales/pt.json	133	c1f3e202bb2a	JSON 解析	71:delete 115:permission 116:permission 117:delete 118:delete
+site/locales/ru.json	133	075b09871140	JSON 解析	71:delete 115:permission 116:permission 117:delete 118:delete
+site/locales/zh.json	133	11dd11fbf722	JSON 解析	71:delete 115:permission 116:permission 117:delete 118:delete
+site/style.css	279	ea9a70f5a90f	布局与资源引用扫描	121:@media 126:@media 137:@media 148:@media 153:@media 158:@media
+tests/benchmark_index.py	94	255c7b71691d	Python AST	1:insert 13:INPUT 18:insert 21:update 26:Insert 28:update
+tests/fixture_device.py	61	d0ea5d182259	Python AST	9:delete 12:def parse_fixture_args 23:def _verify 24:def shell 38:def provision_fixture 51:input
+tests/index/bench_page.py	48	2b26035ac3a2	Python AST	1:SQLite 4:sqlite 9:def main 11:sqlite 20:INSERT 25:query
+tests/run-device.ps1	181	1a614742666c	PowerShell AST	5:delete 23:function Assert 29:function Assert 41:Input 42:permission 71:Assert
+tests/serve_delete_fixture.py	75	b38d2c7cd4f3	Python AST	21:def main 32:delete 36:delete 45:def binary 53:def eof
+tests/serve_fixture.py	68	e443cebede00	Python AST	11:def populate 47:def open_binary 59:def read_response
+tests/serve_smb3_fixture.py	81	cf1964bf5dd2	Python AST	16:def fixture_server 23:signing 43:def main
+tests/site_feedback.py	71	9f845c002e6d	Python AST	12:def handle 14:https:// 16:https:// 17:https:// 29:https:// 35:assert
+tests/test_fixture_device.py	64	c0e0b29ca350	Python AST	11:class FixtureDeviceTest 15:def parse 19:def test_local_mode_never_calls_adb 23:assert 25:def test_incomplete_arguments_and_primary_display_rejected 27:assert
+tests/theme-device.ps1	7	623ef3f8b4cc	PowerShell AST	—

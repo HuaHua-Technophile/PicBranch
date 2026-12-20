@@ -91,12 +91,15 @@ final class SmbSource implements Source {
         try {
             client.close();
             connection = client.connect(endpoint.host, endpoint.port);
-            share = (DiskShare) connection.authenticate(auth).connectShare(endpoint.share);
+            var session=connection.authenticate(auth);
+            requireIdentity(endpoint.username,session.isAnonymous(),session.isGuest());
+            share = (DiskShare) session.connectShare(endpoint.share);
             return share;
         } catch (IOException | RuntimeException e) {
             client.close();
             share = null;
             unavailable=true;
+            if(e instanceof LocalizedIOException denied)throw denied;
             throw failure(e,true);
         } finally {
             Arrays.fill(auth.getPassword(), '\0'); // DFS is disabled; no delegated session needs these.
@@ -121,14 +124,15 @@ final class SmbSource implements Source {
         return new SourceUnavailableException(R.string.pb_source_smb_read);
     }
 
+    // A server can map rejected credentials to a guest account on any reconnect.
+    static void requireIdentity(String username,boolean anonymous,boolean guest)throws IOException{
+        if(!username.isEmpty() && !username.equalsIgnoreCase("guest") && (anonymous || guest))
+            throw new LocalizedIOException(R.string.pb_source_folder_permissions);
+    }
+
     void verifyRoot() throws IOException {
         DiskShare disk=share();
         try {
-            var session=disk.getTreeConnect().getSession();
-            // Some servers silently map invalid accounts to guest access.
-            if(!endpoint.username.isEmpty() && !endpoint.username.equalsIgnoreCase("guest")
-                    && (session.isAnonymous() || session.isGuest()))
-                throw new LocalizedIOException(R.string.pb_source_folder_permissions);
             try(Directory dir=disk.openDirectory(endpoint.remote(root()),EnumSet.of(AccessMask.FILE_LIST_DIRECTORY),
                     null,SMB2ShareAccess.ALL,SMB2CreateDisposition.FILE_OPEN,null)){
                 // Force the first QUERY_DIRECTORY. An empty result is also a readable directory.

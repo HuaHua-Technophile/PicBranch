@@ -22,12 +22,15 @@ final class PendingDelete {
     void attach(Consumer<Result> next){listener=next;deliver();}
     void detach(){listener=null;}
     void prepare(Catalog catalog,String source,Entry item){
-        start(catalog,source,item.id,item,false);
+        start(catalog,source,item.id,item,false,null);
     }
     void start(Catalog catalog,String source,String file,boolean finishSystem){
-        start(catalog,source,file,null,finishSystem);
+        start(catalog,source,file,null,finishSystem,null);
     }
-    private void start(Catalog catalog,String source,String file,Entry unconfirmed,boolean finishSystem){
+    void deleteIndexed(Catalog catalog,String source,Entry selected){
+        start(catalog,source,selected.id,null,false,selected);
+    }
+    private void start(Catalog catalog,String source,String file,Entry unconfirmed,boolean finishSystem,Entry selected){
         if(busy() || file==null)return;
         busy=true;
         WORK.execute(()->{
@@ -36,6 +39,7 @@ final class PendingDelete {
             try {
                 if(unconfirmed!=null)consent=catalog.prepareMediaDelete(source,file);
                 else if(finishSystem)catalog.finishSystemDelete(source,file);
+                else if(selected!=null)catalog.deleteIndexedFile(source,selected);
                 else catalog.deleteConfirmed(source,file);
             } catch(IOException|RuntimeException e){error=e;}
             Result result=new Result(source,file,unconfirmed,consent,error);

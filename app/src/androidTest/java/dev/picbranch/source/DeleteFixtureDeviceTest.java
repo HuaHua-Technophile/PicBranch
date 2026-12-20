@@ -280,6 +280,10 @@ public class DeleteFixtureDeviceTest {
             source.list(fixtureId,entries::add,()->{});
             Entry marker=entries.stream().filter(item->originalId.equals(item.id))
                     .findFirst().orElseThrow();
+            Entry stale=new Entry(marker.id,marker.name,marker.mime,false,PNG.length+1,marker.modified);
+            assertThrows(IOException.class,()->source.renameSelected(stale,"unexpected.png"));
+            assertThrows(IOException.class,()->source.deleteSelected(stale));
+            assertArrayEquals(PNG,read(source.open(originalId)));
             String copied=source.copyFile(marker,destinationId);
             assertEquals(destinationId+"/"+name,copied);
             assertArrayEquals(PNG,read(source.open(originalId)));
@@ -329,7 +333,12 @@ public class DeleteFixtureDeviceTest {
             try {
                 testIndex.scan(key,source,()->{},()->{},2);
                 assertEquals(0,app.catalog().position(key,fixture.id));
-                app.catalog().deleteConfirmed(key,fixture.id);
+                Entry selected=app.catalog().page(key,0,1).get(0);
+                assertEquals(fixture.id,selected.id);
+                Entry stale=new Entry(selected.id,selected.name,selected.mime,false,selected.size+1,selected.modified);
+                assertThrows(IOException.class,()->app.catalog().deleteIndexedFile(key,stale));
+                fixture.verifyExactFile(source);
+                app.catalog().deleteIndexedFile(key,selected);
                 fixture.verifyDeleted(source);
                 assertEquals(0,app.catalog().indexedCount(key));
                 assertEquals(-1,app.catalog().position(key,fixture.id));

@@ -228,7 +228,15 @@ public final class Index extends SQLiteOpenHelper {
     public boolean isComplete(String key) { return state(key,"complete",null)!=0; }
 
     public void invalidateCapture(String source,String id){
-        getWritableDatabase().execSQL("UPDATE images SET taken=-2 WHERE source=? AND id=?",new Object[]{source,id});
+        SQLiteDatabase db=getWritableDatabase();
+        db.beginTransactionNonExclusive();
+        try(SQLiteStatement reset=db.compileStatement("UPDATE images SET taken=-2 WHERE source=? AND id=?")){
+            reset.bindString(1,source);
+            reset.bindString(2,id);
+            if(reset.executeUpdateDelete()>0)
+                db.execSQL("UPDATE roots SET revision=revision+1 WHERE source=?",new Object[]{source});
+            db.setTransactionSuccessful();
+        }finally{db.endTransaction();}
     }
 
     public String pendingCaptureToken(String key){
@@ -637,7 +645,8 @@ public final class Index extends SQLiteOpenHelper {
                 +nameFilter("files.name",search)
                 +(canOverlap?" AND NOT EXISTS (SELECT 1 FROM marked n JOIN grants h ON n.source=h.source "
                         +"JOIN files v ON v.source=n.source AND v.id=n.id WHERE h.area=g.area AND h.source<g.source "
-                        +"AND h.prefix||v.id=g.prefix||files.id AND v.video=1"+FILES_VISIBLE.replace("files.","v.")+")":"");
+                        +"AND h.prefix||v.id=g.prefix||files.id AND v.video=1"+FILES_VISIBLE.replace("files.","v.")
+                        +nameFilter("v.name",search)+")":"");
         if(scope.media().isEmpty())return base+marked+", feed AS ("+photos+") ";
         var media=new StringJoiner(",",", media(source,label,area,path,id,name,mime,bytes,modified,created,"
                 +"accessed,changed,slot,dir,taken,capture) AS (VALUES ",")");
@@ -1451,7 +1460,7 @@ public final class Index extends SQLiteOpenHelper {
                             + "VALUES(?1,?2,?8,?3,?4,?5,?6,?7,?9,?10,?11,?12)");
                  SQLiteStatement update = db.compileStatement(
                     "UPDATE images SET name=?3,mime=?4,bytes=?5,modified=?6,seen=?7,parent=?8,created=?9,accessed=?10,changed=?11,"
-                            + "taken=CASE WHEN bytes=?5 AND modified=?6 AND ?6>0 THEN taken ELSE -2 END "
+                            + "taken=CASE WHEN bytes=?5 AND modified=?6 AND ?6>0 AND changed=?11 THEN taken ELSE -2 END "
                             + "WHERE source=?1 AND id=?2");
                  SQLiteStatement touch = db.compileStatement(
                     "UPDATE images SET seen=?7,accessed=?10 WHERE source=?1 AND id=?2 AND name=?3 AND mime=?4 "

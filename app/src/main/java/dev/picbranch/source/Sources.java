@@ -570,13 +570,10 @@ public final class Sources {
             mediaForItem(key,id).deleteConfirmed(id);
             return;
         }
-        try(Source source=connect(key)){source.deleteFile(id);}
+        throw new LocalizedIOException(R.string.pb_source_album_required);
     }
-    public void deleteFolder(String key,String id) throws IOException {
-        try(Source source=connect(key)){source.deleteFolder(id);}
-    }
-    public String renameIndexed(String key,String id,String name,boolean directory) throws IOException {
-        try(Source source=connect(key)){return source.rename(id,name,directory);}
+    public String renameIndexed(String key,Entry item,String name) throws IOException {
+        try(Source source=connect(key)){return source.renameSelected(item,name);}
     }
     public boolean canOfferMove(String key){
         if(!key.startsWith("local.") && !key.startsWith("smb."))return false;

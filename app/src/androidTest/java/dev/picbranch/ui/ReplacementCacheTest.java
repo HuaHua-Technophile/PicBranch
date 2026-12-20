@@ -42,6 +42,32 @@ public class ReplacementCacheTest {
             assertColor(c,key,same,Color.GREEN,true);
         }finally{Files.deleteIfExists(f.toPath());}
     }
+    @Test public void externalEditWithNewChangeStampReplacesSameSizeCachedImage()throws Exception{
+        Context c=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        File f=File.createTempFile("changed-image",".png",c.getCacheDir());
+        String key="changed."+UUID.randomUUID(),id=f.getName();
+        long time=1_670_000_000_000L;
+        byte[] red=UiImageFixture.png(Color.RED,24,16),green=UiImageFixture.png(Color.GREEN,24,16);
+        int size=Math.max(red.length,green.length);
+        try{
+            Files.write(f.toPath(),Arrays.copyOf(red,size));
+            assertTrue(f.setLastModified(time));
+            Entry first=new Entry(id,id,"image/png",false,f.length(),f.lastModified(),null,null,-1,-1,time);
+            UiImageFixture.install(c,key,f);
+            assertColor(c,key,first,Color.RED,false);
+            clearMemory(c);
+            assertColor(c,key,first,Color.RED,true);
+            Files.write(f.toPath(),Arrays.copyOf(green,size));
+            assertTrue(f.setLastModified(time));
+            Entry next=new Entry(id,id,"image/png",false,f.length(),f.lastModified(),null,null,-1,-1,time+1);
+            assertEquals(first.modified,next.modified);
+            assertEquals(first.size,next.size);
+            assertColor(c,key,next,Color.GREEN,false);
+            clearMemory(c);
+            assertColor(c,key,next,Color.GREEN,true);
+        }finally{Files.deleteIfExists(f.toPath());}
+    }
+
     private static void clearMemory(Context c){
         InstrumentationRegistry.getInstrumentation().runOnMainSync(()->Glide.get(c).clearMemory());
     }

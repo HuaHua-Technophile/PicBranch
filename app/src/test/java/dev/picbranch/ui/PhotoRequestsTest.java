@@ -26,6 +26,20 @@ public class PhotoRequestsTest {
         assertNotEquals(photo("share", "a.jpg", -1, 1), photo("share", "a.jpg", -1, 2));
         assertFalse(a.toString().contains("同名"));
     }
+    @Test public void changedStampVersionsContentButAccessTimeDoesNot()throws Exception{
+        Entry first=new Entry("a","a.jpg","",false,330,500,null,null,100,200,300);
+        Entry viewed=new Entry("a","a.jpg","",false,330,500,null,null,100,201,300);
+        Entry edited=new Entry("a","a.jpg","",false,330,500,null,null,100,201,301);
+        var original=new PhotoRequests.Photo("share",first,1);
+        var afterView=new PhotoRequests.Photo("share",viewed,2);
+        var afterEdit=new PhotoRequests.Photo("share",edited,2);
+        assertEquals(original,afterView);
+        assertArrayEquals(digest(original),digest(afterView));
+        assertNotEquals(original,afterEdit);
+        assertFalse(Arrays.equals(digest(original),digest(afterEdit)));
+        assertNotEquals(original.identity,afterEdit.identity);
+    }
+
     @Test public void boundsFullDecodeOnTabletAndPanoramicViewport() {
         long heap = 128L << 20;
         for (int[] dims : new int[][]{{0,0}, {1080,2400}, {3840,2160}, {12000,210}, {210,12000}}) {

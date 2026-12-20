@@ -610,6 +610,7 @@ public final class GalleryActivity extends BranchActivity {
         header = new LinearLayout(this);
         header.setPadding(space(4),space(3),space(6),space(3));
         header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setBaselineAligned(false);
         // Same back affordance as the explorer, settings and viewer chrome: a tinted vector, not a
         // font glyph, so the optical size and the ripple match every other 48dp toolbar control.
         ChromeIconButton back = new ChromeIconButton(this,R.drawable.ic_explorer_back,
@@ -1265,7 +1266,10 @@ public final class GalleryActivity extends BranchActivity {
             .setMessage(deleteMessage(warning,entry.relativeFolder))
             .setNegativeButton(text(R.string.pb_action_cancel),null).setPositiveButton(text(R.string.pb_reader_delete),(d,i)->{
                 pendingDeleteKey=source;pendingDeleteId=entry.id;
-                if(source.startsWith("media.") && android.os.Build.VERSION.SDK_INT<29 &&
+                if(!source.startsWith("media.")){
+                    deleting=true;
+                    session.deletion.deleteIndexed(catalog,source,entry);
+                }else if(android.os.Build.VERSION.SDK_INT<29 &&
                     checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
                     requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE},DELETE_PERMISSION);
                 }else deleteTarget(false);
@@ -1473,9 +1477,17 @@ public final class GalleryActivity extends BranchActivity {
     private void openRequestedRow() {
         if (requestedId==null || requestedPosition<0 || state==null || lastOpenLookup!=state.revision) return;
         Entry row=rows.get(requestedPosition);
-        // The two background queries can straddle a pruning transaction. A later catalog
-        // revision resolves the identity again; do not display another file in the meantime.
-        if (row!=null && catalog.sameHomePhoto(key,requestedId,row.id)) showPage(requestedPosition);
+        if(row==null)return; // Wait for the page load or its existing failure callback.
+        if(catalog.sameHomePhoto(key,requestedId,row.id)){
+            showPage(requestedPosition);
+            return;
+        }
+        // A reordered source may never publish another revision. Discard old ordinals
+        // and allow one fresh lookup per Retry rather than repeatedly opening a stale page.
+        rows.invalidate();
+        requestedPosition=-1;
+        openLookupFailed=true;
+        scheduleImageFeedback();
     }
 
     private void refreshChrome() {

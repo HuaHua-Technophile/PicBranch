@@ -2,11 +2,13 @@ package dev.picbranch.ui;
 
 import static dev.picbranch.AppLanguage.text;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.text.Layout;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.animation.PathInterpolator;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import dev.picbranch.Appearance;
@@ -24,6 +26,47 @@ final class ReaderHeader extends LinearLayout {
     private final Supplier<String> selected;
     private String photoId,pressedId;
     private boolean touching;
+    private final ValueAnimator resize=new ValueAnimator();
+    private int targetHeight,animatedHeight,lastWidth,lastLimit;
+
+    // Measure the text at full width first. Only the scroll viewport changes height.
+    // This keeps wrapping stable and lets the surrounding glass and both icons follow it.
+    private int viewportHeight(int width,int natural,int limit){
+        int target=Math.min(limit,Math.max(dp(48),natural));
+        if(lastWidth!=width || lastLimit!=limit || targetHeight==0 || !isLaidOut()
+                || !isShown() || !ValueAnimator.areAnimatorsEnabled()){
+            resize.cancel();
+            targetHeight=animatedHeight=target;
+        }else if(target!=targetHeight){
+            int from=getHeight();
+            resize.cancel();
+            targetHeight=target;
+            animatedHeight=from;
+            if(from!=target && from>0){
+                resize.setIntValues(from,target);
+                resize.setDuration(target>from?310:265);
+                resize.start();
+            }else animatedHeight=target;
+        }
+        lastWidth=width;
+        lastLimit=limit;
+        return animatedHeight;
+    }
+
+    @Override protected void onVisibilityChanged(android.view.View changed,int visibility){
+        super.onVisibilityChanged(changed,visibility);
+        if(visibility!=VISIBLE && resize!=null)resetHeight();
+    }
+
+    @Override protected void onDetachedFromWindow(){
+        resetHeight();
+        super.onDetachedFromWindow();
+    }
+
+    private void resetHeight(){
+        resize.cancel();
+        targetHeight=0;
+    }
 
     ReaderHeader(Context context,Supplier<String> selected,Runnable showInfo){
         super(context);
@@ -36,8 +79,29 @@ final class ReaderHeader extends LinearLayout {
                 if(MeasureSpec.getMode(heightSpec)!=MeasureSpec.UNSPECIFIED)
                     limit=Math.min(limit,Math.max(dp(48),MeasureSpec.getSize(heightSpec)/4));
                 super.onMeasure(widthSpec,MeasureSpec.makeMeasureSpec(limit,MeasureSpec.AT_MOST));
+                // Weighted LinearLayouts probe text with an unspecified width before
+                // distributing the remaining space. That pass is not a size change.
+                if(MeasureSpec.getMode(widthSpec)!=MeasureSpec.EXACTLY)return;
+                int height=viewportHeight(getMeasuredWidth(),getMeasuredHeight(),limit);
+                setMeasuredDimension(getMeasuredWidthAndState(),height);
+            }
+
+            @Override protected void onLayout(boolean changed,int left,int top,int right,int bottom){
+                super.onLayout(changed,left,top,right,bottom);
+                // Short labels stay centered in the icon row even on the last collapse frame.
+                var labels=getChildAt(0);
+                int inset=Math.max(0,(getHeight()-labels.getHeight())/2);
+                labels.offsetTopAndBottom(inset-labels.getTop());
             }
         };
+        resize.setInterpolator(new PathInterpolator(.25f,.08f,.22f,1f));
+        resize.addUpdateListener(animation->{
+            int next=(int)animation.getAnimatedValue();
+            if(next!=animatedHeight){
+                animatedHeight=next;
+                details.requestLayout();
+            }
+        });
         LinearLayout labels=new LinearLayout(context);
         labels.setOrientation(VERTICAL);
         labels.setPaddingRelative(0,0,dp(4),0);

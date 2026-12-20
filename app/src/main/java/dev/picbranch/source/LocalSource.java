@@ -170,18 +170,22 @@ final class LocalSource implements Source {
     }
 
     @Override public String renameSelected(Entry entry,String name) throws IOException {
-        if(!SmbEndpoint.validName(name) || !isExternalStorage())
+        if(root().equals(entry.id) || !SmbEndpoint.validName(name))
             throw new LocalizedIOException(R.string.pb_source_no_rename);
-        String parent=selectedParent(root(),entry);
+        // DAVx and other document providers use opaque IDs. Only local storage IDs encode a parent.
+        String parent=isExternalStorage()?selectedParent(root(),entry):null;
         try{
             requireWrite();
             Uri item=document(entry.id);
-            checkSelectedDocument(item,entry,Document.FLAG_SUPPORTS_RENAME);
-            if(name.equals(entry.name))return entry.id;
-            list(parent,other->{
+            if(name.equals(entry.name)){
+                checkSelectedDocument(item,entry,Document.FLAG_SUPPORTS_RENAME);
+                return entry.id;
+            }
+            if(parent!=null)list(parent,other->{
                 if(!other.id.equals(entry.id) && other.name.equalsIgnoreCase(name))
                     throw new LocalizedIOException(R.string.pb_source_name_conflict,name);
             },()->{});
+            checkSelectedDocument(item,entry,Document.FLAG_SUPPORTS_RENAME);
             Uri renamed=DocumentsContract.renameDocument(resolver,item,name);
             if(renamed==null)throw new LocalizedIOException(R.string.pb_source_rename_provider);
             return DocumentsContract.getDocumentId(renamed);

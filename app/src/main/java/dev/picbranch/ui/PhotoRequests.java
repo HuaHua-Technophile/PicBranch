@@ -67,28 +67,30 @@ final class PhotoRequests {
 
     static final class Photo implements Key {
         final String key, id, identity, signature;
-        final long size, modified, generation,epoch;
+        final long size, modified, changed, generation,epoch;
         Photo(String key, Entry entry, long generation) {
-            this(key, entry.id, entry.size, entry.modified, generation);
+            this(key,entry.id,entry.size,entry.modified,entry.changed,generation,fileEpoch(key,entry.id));
         }
         Photo(String key, String id, long size, long modified, long generation) {
-            this(key,id,size,modified,generation,fileEpoch(key,id));
+            this(key,id,size,modified,-1,generation,fileEpoch(key,id));
         }
         private static long fileEpoch(String key,String id){
             if(epochs==null)return 0;
             HomePhotoId photo=Catalog.homeFeed(key)?HomePhotoId.unpack(id):null;
             return photo==null?epochs.get(key,id):epochs.get(photo.source(),photo.id());
         }
-        private Photo(String key,String id,long size,long modified,long generation,long epoch) {
+        private Photo(String key,String id,long size,long modified,long changed,long generation,long epoch) {
             this.key = key;
             this.id = id;
             this.size = size;
             this.modified = modified;
+            this.changed = changed;
             this.generation = generation;
             // Length-prefix opaque identifiers. A zero timestamp means the provider cannot version the file.
             String version = modified > 0 ? "m" + modified : "g" + generation;
             this.epoch=epoch;
-            identity = key.length() + ":" + key + id.length() + ":" + id + ":" + size + (epoch==0?"":":e"+epoch);
+            identity = key.length() + ":" + key + id.length() + ":" + id + ":" + size
+                    + (changed>0?":c"+changed:"") + (epoch==0?"":":e"+epoch);
             this.signature = identity + ":" + version;
         }
         @Override public boolean equals(Object b) {
@@ -173,7 +175,7 @@ final class PhotoRequests {
                             Long previous = previews.find(preview.identity);
                             if (previous == null) return null;
                             Photo p = preview.photo;
-                            Photo old = new Photo(p.key,p.id,p.size,p.modified,previous,p.epoch);
+                            Photo old = new Photo(p.key,p.id,p.size,p.modified,p.changed,previous,p.epoch);
                             return new LoadData<>(old, new DataFetcher<InputStream>() {
                                 @Override public void loadData(Priority priority, DataCallback<? super InputStream> cb) { cb.onDataReady(null); }
                                 @Override public void cleanup() {}
