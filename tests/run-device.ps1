@@ -26,33 +26,56 @@ function Assert-VerifiedDisplay {
         throw '必须提供本次 Escrcpy 创建的唯一非零虚拟屏 ID'
     }
 }
-function Get-PrimaryFocus {
+function Assert-TestFocus([ref] $UnfocusedUntil) {
     $windows = (& $Adb -s $Serial shell dumpsys window displays) -join "`n"
-    if ($LASTEXITCODE -ne 0 -or $windows -notmatch '(?s)Display: mDisplayId=0\b(?:(?!Display: mDisplayId=).)*?mCurrentFocus=([^\r\n]+)') {
-        throw '无法确认主屏状态'
+    if ($LASTEXITCODE -ne 0) { throw '无法读取显示器窗口' }
+    $primary = $null
+    $virtual = $null
+    foreach ($block in ($windows -split 'Display: mDisplayId=')) {
+        if ($block -notmatch '^(\d+)\b') { continue }
+        $id = [int]$Matches[1]
+        if ($id -ne 0 -and $id -ne $DisplayId) { continue }
+        if ($block -notmatch '(?m)^\s*mCurrentFocus=([^\r\n]+)') { throw '无法确认焦点窗口' }
+        $focus = $Matches[1].Trim()
+        if ($id -eq 0) {
+            if ($block -match '(?m)^\s*(?:mCurrentFocus|mFocusedApp|mInputMethodTarget|mImeInputTarget|mImeLayeringTarget|mImeControlTarget)=.*dev\.picbranch\.audit' -or
+                $focus -match 'ConfirmStartActivity|permissioncontroller|GrantPermissionsActivity|PermissionDialog') {
+                throw '主屏出现测试窗口或无法确认归属的系统授权窗口'
+            }
+            $primary = $focus
+        } else { $virtual = $focus }
     }
-    return $Matches[1].Trim()
-}
-
-function Assert-TestFocus([string] $Expected, [ref] $UnfocusedUntil) {
-    $actual = Get-PrimaryFocus
-    if ($actual -eq $Expected) {
+    if (!$primary -or !$virtual) { throw '无法核对主屏及虚拟屏归属' }
+    if ($virtual -ne 'null' -and $virtual -notmatch 'dev\.picbranch\.audit(?:\.test)?/') {
+        # Dialog titles may replace the component name. Verify the actual owner instead.
+        $details = (& $Adb -s $Serial shell dumpsys window windows) -join "`n"
+        $owned = @($details -split 'Window #\d+ ' | Where-Object {
+            $_.StartsWith($virtual + ':') -and $_ -match "mDisplayId=$DisplayId\b" -and
+            $_ -match '\bpackage=dev\.picbranch\.audit(?:\.test)?\b(?=\s|$)'
+        })
+        if ($LASTEXITCODE -ne 0 -or $owned.Count -ne 1) { throw '无法确认虚拟屏焦点归属' }
+    }
+    if ($null -ne $UnfocusedUntil.Value -and [DateTime]::UtcNow -ge $UnfocusedUntil.Value) {
+        throw '主屏焦点未在 4 秒内恢复，已停止本轮测试'
+    }
+    if ($primary -eq 'null') {
+        if ($null -eq $UnfocusedUntil.Value) { $UnfocusedUntil.Value = [DateTime]::UtcNow.AddSeconds(4) }
+    } elseif ($primary -match '^Window\{.+\}$') {
+        # An unrelated foreground app or a different page in it is a normal user action.
         $UnfocusedUntil.Value = $null
-        return
-    }
-    if ($actual -ne 'null') { throw '主屏出现其他窗口，已停止本轮测试' }
-    if ($null -eq $UnfocusedUntil.Value) {
-        $UnfocusedUntil.Value = [DateTime]::UtcNow.AddSeconds(4)
-        Write-Output '主屏暂时失焦，正在核对原窗口恢复'
-    }
-    if ([DateTime]::UtcNow -ge $UnfocusedUntil.Value) { throw '主屏焦点未恢复，已停止本轮测试' }
+    } else { throw '无法识别主屏窗口' }
 }
 
 $failed = @()
 foreach ($case in $Cases) {
     Assert-VerifiedDisplay
-    $focus = Get-PrimaryFocus
-    if ($focus -match 'dev\.picbranch\.audit|ConfirmStartActivity|permissioncontroller') { throw '主屏存在启动确认、权限弹窗或隔离测试窗口' }
+    $unfocusedUntil = $null
+    Assert-TestFocus ([ref] $unfocusedUntil)
+    while ($null -ne $unfocusedUntil) {
+        Start-Sleep -Milliseconds 150
+        Assert-VerifiedDisplay
+        Assert-TestFocus ([ref] $unfocusedUntil)
+    }
     if ($case -in 'grant','delete-media') {
         throw "$case 依赖未绑定的系统窗口或全局输入，不能在本次隔离测试中执行"
     }
@@ -100,23 +123,24 @@ foreach ($case in $Cases) {
     try {
         $end = [DateTime]::UtcNow.AddMilliseconds($timeout)
         $unfocusedUntil = $null
-        while (!$runner.WaitForExit(500)) {
+        while (!$runner.WaitForExit(350)) {
             if ([DateTime]::UtcNow -gt $end) { throw "$case 超时" }
             Assert-VerifiedDisplay
-            Assert-TestFocus $focus ([ref] $unfocusedUntil)
+            Assert-TestFocus ([ref] $unfocusedUntil)
         }
-        Assert-VerifiedDisplay
-        Assert-TestFocus $focus ([ref] $unfocusedUntil)
-        while ($null -ne $unfocusedUntil) {
-            Start-Sleep -Milliseconds 150
+        do {
             Assert-VerifiedDisplay
-            Assert-TestFocus $focus ([ref] $unfocusedUntil)
-        }
+            Assert-TestFocus ([ref] $unfocusedUntil)
+            if ($null -ne $unfocusedUntil) { Start-Sleep -Milliseconds 150 }
+        } while ($null -ne $unfocusedUntil)
     } catch {
         & $Adb -s $Serial shell am force-stop $testPackage
         & $Adb -s $Serial shell am force-stop $TargetPackage
         if (!$runner.WaitForExit(6000)) { $runner.Kill(); $runner.WaitForExit() }
-        Write-Output "主屏焦点恢复检查 $(Get-PrimaryFocus)"
+        $state = (& $Adb -s $Serial shell dumpsys window displays) -join "`n"
+        if ($state -match '(?s)Display: mDisplayId=0\b(?:(?!Display: mDisplayId=).)*?mCurrentFocus=([^\r\n]+)') {
+            Write-Output "主屏焦点恢复检查 $($Matches[1].Trim())"
+        }
         throw
     }
     $lines = Get-Content -Encoding UTF8 $result

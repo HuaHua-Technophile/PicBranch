@@ -541,6 +541,26 @@ public final class Sources {
         List<String> path=Uri.parse(id).getPathSegments();
         return explorerMedia(key,path.size()==4 && "video".equals(path.get(1)));
     }
+    /** Resolve one still-imported, writable document. Never accept arbitrary content URIs. */
+    public ExifTarget exifTarget(String key,String id)throws IOException{
+        if(key==null || id==null || id.isEmpty())throw new IOException();
+        if(MediaAlbumSource.isMedia(key)){
+            Entry image=media(key).lookup(id);
+            if(image==null || !image.isImage())throw new IOException();
+            return new ExifTarget(this,context,key,id,Uri.parse(image.id),true);
+        }
+        if(!canOfferHomeDelete(key))throw new IOException();
+        if(key.startsWith("smb."))return new ExifTarget(this,context,key,id,null,false);
+        if(!key.startsWith("local.") || !canOfferMove(key))throw new IOException();
+        String record=importRecord(key);
+        if(record==null)throw new IOException();
+        Uri tree=readableTree(record);
+        if((persistedModes(tree)&Intent.FLAG_GRANT_WRITE_URI_PERMISSION)==0)throw new IOException();
+        try(LocalSource local=new LocalSource(context.getContentResolver(),tree)){
+            return new ExifTarget(this,context,key,id,local.exifUri(id),false);
+        }
+    }
+
     public IntentSender prepareMediaDelete(String key,String id) throws IOException {
         if(!MediaAlbumSource.isMedia(key) || id==null)throw new LocalizedIOException(R.string.pb_source_album_required);
         return mediaForItem(key,id).prepareDelete(id);

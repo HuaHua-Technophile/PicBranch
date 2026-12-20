@@ -409,7 +409,7 @@ public final class GalleryActivity extends BranchActivity {
         applyPreferences();
     }
     @Override protected void onStop(){
-        if(exifDialog!=null)exifDialog.dismiss();
+        if(exifDialog!=null && !exifDialog.awaitingConsent())exifDialog.dismiss();
         super.onStop();
     }
     @Override protected void onPause() {
@@ -1305,11 +1305,25 @@ public final class GalleryActivity extends BranchActivity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
+        if(request==PhotoExifDialog.WRITE_REQUEST){
+            if(exifDialog!=null)exifDialog.consentResult(result==RESULT_OK);
+            return;
+        }
         if(session!=null && session.files.result(request,result))return;
         if(request==DELETE_SYSTEM){if(result==RESULT_OK)deleteTarget(true);else finishDelete(text(R.string.pb_reader_delete_cancelled));}
     }
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] grants){
         super.onRequestPermissionsResult(request,permissions,grants);
+        if(request==PhotoExifDialog.LOCATION){
+            if(exifDialog!=null)exifDialog.locationResult(grants.length>0 &&
+                    grants[0]==android.content.pm.PackageManager.PERMISSION_GRANTED);
+            return;
+        }
+        if(request==PhotoExifDialog.LEGACY_WRITE){
+            if(exifDialog!=null)exifDialog.consentResult(grants.length>0 &&
+                    grants[0]==android.content.pm.PackageManager.PERMISSION_GRANTED);
+            return;
+        }
         if(session!=null && session.files.permissions(request,grants))return;
         if(request==DELETE_PERMISSION){if(grants.length>0 && grants[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)deleteTarget(false);else finishDelete(text(R.string.pb_reader_delete_permission_denied));}
     }
@@ -1775,6 +1789,7 @@ public final class GalleryActivity extends BranchActivity {
     }
     @Override protected void onDestroy() {
         destroyed = true;
+        if(exifDialog!=null)exifDialog.dismiss();
         cancelTurn();
         if(locator!=null)locator.close();
         if(root!=null)root.removeCallbacks(recordOnFrame);

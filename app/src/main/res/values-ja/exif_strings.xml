@@ -4,9 +4,9 @@
     <string name="pb_exif_edit">EXIF を編集</string>
     <string name="pb_exif_empty">EXIF 情報なし</string>
     <string name="pb_exif_read">画像を読み込めません</string>
-    <string name="pb_exif_failed">コピーを保存できません。写真を開き直してください。</string>
-    <string name="pb_exif_readonly">読み取り専用。対応する JPEG、PNG、WebP と書き込み権限が必要です。</string>
-    <string name="pb_exif_note">元の画像は変更されません。空欄にするとコピーから削除されます。印字可能な ASCII 文字のみ。</string>
+    <string name="pb_exif_failed">元の画像を更新できません。書き込み権限を確認し、画像を開き直してください。</string>
+    <string name="pb_exif_readonly">書き込み可能な JPEG、PNG、WebP のみ編集できます。</string>
+    <string name="pb_exif_note">元の画像を直接変更します。空欄にすると項目を削除します。印字可能な ASCII 文字のみ。</string>
     <string name="pb_exif_invalid">印字可能な ASCII 文字で 1024 字以内</string>
     <string name="pb_exif_date">撮影日時</string>
     <string name="pb_exif_make">メーカー</string>
@@ -23,4 +23,8 @@
     <string name="pb_exif_alt">標高</string>
     <string name="pb_reader_short_favorite">@string/pb_reader_mark</string>
     <string name="pb_reader_short_rename">@string/pb_reader_rename</string>
+    <string name="pb_exif_save">元の画像に保存</string>
+    <string name="pb_exif_saved">元の画像の EXIF を更新しました</string>
+    <string name="pb_exif_recovery">復元を確認できません。アプリのデータを消さずに元の画像を確認してください。</string>
+    <string name="pb_exif_location">位置情報を保持するには、EXIF の編集時に写真の位置情報へのアクセスを許可してください。</string>
 </resources>

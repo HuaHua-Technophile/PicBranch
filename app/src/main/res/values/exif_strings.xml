@@ -4,9 +4,9 @@
     <string name="pb_exif_edit">Edit EXIF</string>
     <string name="pb_exif_empty">No EXIF data found</string>
     <string name="pb_exif_read">Unable to read this image</string>
-    <string name="pb_exif_failed">Could not save the copy. Reopen the photo and try again.</string>
-    <string name="pb_exif_readonly">Read only. Saving requires a supported JPEG, PNG or WebP file and write access.</string>
-    <string name="pb_exif_note">The original stays unchanged. Clear a field to remove it from the copy. Use printable ASCII text only.</string>
+    <string name="pb_exif_failed">Could not update the original. Check write access and reopen the image.</string>
+    <string name="pb_exif_readonly">Only writable JPEG, PNG and WebP originals can be edited.</string>
+    <string name="pb_exif_note">Saving changes this file directly. Clear a field to remove it. Use printable ASCII only.</string>
     <string name="pb_exif_invalid">Use up to 1024 printable ASCII characters</string>
     <string name="pb_exif_date">Date taken</string>
     <string name="pb_exif_make">Camera maker</string>
@@ -23,4 +23,8 @@
     <string name="pb_exif_alt">Altitude</string>
     <string name="pb_reader_short_favorite">@string/pb_reader_mark</string>
     <string name="pb_reader_short_rename">@string/pb_reader_rename</string>
+    <string name="pb_exif_save">Save original</string>
+    <string name="pb_exif_saved">EXIF saved to the original</string>
+    <string name="pb_exif_recovery">Could not confirm recovery. Keep app data and check the original.</string>
+    <string name="pb_exif_location">Android hides location data. To preserve it when saving, allow access to photo locations when you tap Edit EXIF.</string>
 </resources>
