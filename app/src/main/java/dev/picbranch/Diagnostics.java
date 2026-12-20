@@ -14,7 +14,7 @@ public final class Diagnostics {
         START, BROWSE, READER, VIDEO, SCAN, HOME_SCAN, MEDIA_SCAN, SCAN_OK, SCAN_CANCELLED,
         SCAN_FAILED, INDEX_FAILED, METADATA_FAILED, DIRECTORY_FAILED, FILE_OP_FAILED,
         SMB_CONNECT_FAILED, SMB_IO_FAILED, IMAGE_READ_FAILED, PREVIEW_FAILED, IMAGE_FAILED,
-        VIDEO_OPEN_FAILED, PLAYBACK_FAILED, CRASH, EXIF_RESTORED, EXIF_RECOVERY_UNCERTAIN
+        VIDEO_OPEN_FAILED, PLAYBACK_FAILED, CRASH, PRIOR_ANR, PRIOR_LOW_MEMORY, EXIF_RESTORED, EXIF_RECOVERY_UNCERTAIN
     }
 
     enum Reason {
@@ -77,6 +77,22 @@ public final class Diagnostics {
             }
         }
 
+        synchronized void priorExit(long seconds,long now,Event kind){
+            if(seconds<now-86400 || seconds>now)return;
+            Entry[] copy=recent(now);
+            for(Entry e:copy)if(e.seconds==seconds && e.event==kind)return;
+            events.clear();
+            boolean inserted=false;
+            for(Entry e:copy){
+                if(!inserted && e.seconds>=seconds){
+                    add(new Entry(seconds,kind,Reason.NONE));
+                    inserted=true;
+                }
+                add(e);
+            }
+            if(!inserted)add(new Entry(seconds,kind,Reason.NONE));
+        }
+
         void write(DataOutputStream out, long now) throws IOException {
             Entry[] copy = recent(now);
             out.writeByte(copy.length);
@@ -105,6 +121,21 @@ public final class Diagnostics {
                 }
             } catch (IOException | RuntimeException ignored) {
                 // Missing, unreadable or invalid history never blocks startup.
+            }
+            if(android.os.Build.VERSION.SDK_INT>=30){
+                try{
+                    // Read only our own exit category and time. Never store traces or descriptions.
+                    var manager=app.getSystemService(android.app.ActivityManager.class);
+                    var exits=manager.getHistoricalProcessExitReasons(app.getPackageName(),0,8);
+                    for(var exit:exits){
+                        Event kind=switch(exit.getReason()){
+                            case android.app.ApplicationExitInfo.REASON_ANR -> Event.PRIOR_ANR;
+                            case android.app.ApplicationExitInfo.REASON_LOW_MEMORY -> Event.PRIOR_LOW_MEMORY;
+                            default -> null;
+                        };
+                        if(kind!=null)journal.priorExit(exit.getTimestamp()/1000,now(),kind);
+                    }
+                }catch(RuntimeException unavailable){ /* Optional OEM exit history. */ }
             }
         });
         log(Event.START);

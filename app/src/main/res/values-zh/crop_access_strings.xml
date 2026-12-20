@@ -1,0 +1,12 @@
+<resources>
+    <string-array name="crop_corners">
+        <item>左上角</item>
+        <item>右上角</item>
+        <item>右下角</item>
+        <item>左下角</item>
+    </string-array>
+    <string name="crop_next_corner">切换到下一个角点</string>
+    <string name="crop_left">向左移动</string>
+    <string name="crop_right">向右移动</string>
+    <string name="crop_position">%1$s · X %2$d%% · Y %3$d%%</string>
+</resources>

@@ -48,6 +48,14 @@ public final class Entry {
         this.kind=kind;
     }
 
+    /** Only use on MediaStore rows whose collection and MIME were checked by the provider query. */
+    public Entry asSystemMedia(){
+        if(directory || mime==null)return this;
+        Kind typed=mime.startsWith("image/")?Kind.IMAGE:mime.startsWith("video/")?Kind.VIDEO:kind;
+        return typed==kind?this:new Entry(id,name,mime,false,size,modified,parentId,parentName,
+                created,accessed,changed,taken,relativeFolder,typed);
+    }
+
     public Entry withRelativeFolder(String folder) {
         return new Entry(id,name,mime,directory,size,modified,parentId,parentName,created,accessed,changed,taken,folder,kind);
     }

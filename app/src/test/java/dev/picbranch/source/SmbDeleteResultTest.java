@@ -14,6 +14,15 @@ public final class SmbDeleteResultTest {
     private static final List<Entry> PLAN=List.of(new Entry("folder/a","a","",false,1,1),
             new Entry("folder/b","b","",false,1,1),new Entry("folder","folder","",true,-1,-1));
 
+    @Test public void preservedLengthAndModificationTimeDoNotHideChangedIdentity()throws Exception{
+        var selected=new Entry("folder/a","a","",false,4096,15,null,null,10,20,30);
+        SmbSource.requireSameFile(selected,4096,15,10,30);
+        assertThrows(IOException.class,()->SmbSource.requireSameFile(selected,4096,15,11,30));
+        assertThrows(IOException.class,()->SmbSource.requireSameFile(selected,4096,15,10,31));
+        var legacy=new Entry("folder/a","a","",false,4096,15);
+        SmbSource.requireSameFile(legacy,4096,15,11,31);
+    }
+
     @Test public void singleFileDistinguishesOpenFailureFromLostWriteOrCloseResponse(){
         IOException lost=new SourceUnavailableException("disconnected"),denied=new IOException("denied");
         assertSame(lost,SmbSource.deleteFailure(false,false,lost));

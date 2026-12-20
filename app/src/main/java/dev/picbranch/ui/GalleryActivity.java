@@ -199,7 +199,7 @@ public final class GalleryActivity extends BranchActivity {
         if (key == null || key.isEmpty()) { finish(); return; }
         catalog = App.get(this).catalog();
         if(SelectionPlayback.requested(getIntent())){
-            queuedPhotos=SelectionPlayback.opened(getIntent());
+            queuedPhotos=SelectionPlayback.opened(getIntent(),saved);
             if(queuedPhotos.isEmpty() || queuedPhotos.stream().anyMatch(track->!track.entry().isImage())){
                 leaveExplorerReader(text(R.string.pb_selection_queue_empty));
                 return;
@@ -315,30 +315,38 @@ public final class GalleryActivity extends BranchActivity {
         return new PhotoRequests.Photo(item.source(),entry.withIdentity(item.id()),media==null?state.generation:media.generation);
     }
 
+    // Save identity before dropping any row that a changed permission might hide.
+    // Queue and album refreshes must invalidate all three reader adapters together.
+    private void resetReaderForAccessCheck(){
+        if(waiting==null && requestedId==null && rows.count>0){
+            waiting=capture();
+            saveCurrentZoom();
+        }
+        playback.selectionStarted();
+        playback.orderChanged();
+        clearShuffleWarm();
+        recordedId=null;
+        rows.invalidate();
+        rows.count=0;
+        state=null;
+        scopeRevision=Long.MIN_VALUE;
+        lastOpenLookup=Long.MIN_VALUE;
+        tiles.notifyDataSetChanged();
+        pages.notifyDataSetChanged();
+        continuousPages.notifyDataSetChanged();
+        film.refresh();
+    }
+
     private void refreshQueue(){
         long request=++queueRevision;
+        List<SelectionPlayback.Track> snapshot=queuedPhotos;
         if(rows.count>0){
-            if(waiting==null && requestedId==null){
-                waiting=capture();
-                saveCurrentZoom();
-            }
-            // A paused reader must release warm pages before applying new URI permissions.
-            playback.selectionStarted();
-            playback.orderChanged();
-            clearShuffleWarm();
-            recordedId=null;
-            rows.invalidate();
-            rows.count=0;
-            state=null;
-            lastOpenLookup=Long.MIN_VALUE;
-            tiles.notifyDataSetChanged();
-            pages.notifyDataSetChanged();
-            continuousPages.notifyDataSetChanged();
-            film.refresh();
+            resetReaderForAccessCheck();
+            queueRows=List.of();
             refreshChrome();
         }
         lookups.execute(()->{
-            List<Entry> photos=SelectionPlayback.readable(getApplicationContext(),queuedPhotos)
+            List<Entry> photos=SelectionPlayback.readable(getApplicationContext(),snapshot)
                     .stream().map(track->track.entry().withIdentity(track.packedId()))
                     .collect(java.util.stream.Collectors.toList());
             runOnUiThread(()->{
@@ -389,14 +397,7 @@ public final class GalleryActivity extends BranchActivity {
             refreshQueue();
         }else if(mediaPaused && (key.startsWith("media.") || Catalog.homeFeed(key))){
             mediaPaused=false;
-            if(waiting==null && requestedId==null && rows.count>0){
-                waiting=capture();
-                saveCurrentZoom();
-            }
-            playback.selectionStarted();playback.orderChanged();
-            recordedId=null;rows.invalidate(); rows.count=0; state=null;scopeRevision=Long.MIN_VALUE;
-            lastOpenLookup=Long.MIN_VALUE;
-            tiles.notifyDataSetChanged();pages.notifyDataSetChanged();continuousPages.notifyDataSetChanged();film.refresh();
+            resetReaderForAccessCheck();
             if(Catalog.CUSTOM_FEED.equals(key))update();else catalog.refresh(key);
         }
         String desired=prefs.orientation();
@@ -414,6 +415,7 @@ public final class GalleryActivity extends BranchActivity {
     }
     @Override protected void onPause() {
         foreground=false;
+        if(queuedPhotos!=null)queueRevision++;
         clearShuffleWarm();
         cancelTurn();
         if(seek!=null)seek.interruptDrag();
@@ -627,7 +629,7 @@ public final class GalleryActivity extends BranchActivity {
         action = button(text(R.string.pb_reader_refresh), () -> {
             if(queuedPhotos!=null)refreshQueue();
             else if(state!=null && state.scanning)catalog.cancel(key);
-            else catalog.refresh(key);
+            else catalog.refreshOriginals(key);
         });
         layoutChoice=button(text(R.string.pb_settings_list),this::changeLayout);
         header.addView(layoutChoice);
@@ -1768,6 +1770,7 @@ public final class GalleryActivity extends BranchActivity {
     }
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
+        SelectionPlayback.save(getIntent(),out);
         if (rows == null) return;
         (waiting!=null?waiting:capture()).save(out);
         out.putBoolean("toolsVisible",toolsVisible);

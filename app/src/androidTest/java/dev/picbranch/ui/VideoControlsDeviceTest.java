@@ -43,6 +43,7 @@ public final class VideoControlsDeviceTest {
             awaitError(screen);
             screen.onActivity(activity->{
                 View root=activity.getWindow().getDecorView();
+                assertTrue("Do not expose an unavailable file name",matching(root,v->hasText(v,missing.name)).isEmpty());
                 View back=matching(root,v->AppLanguage.text(R.string.pb_action_back).equals(v.getContentDescription())).get(0);
                 assertTrue(back instanceof ChromeIconButton);
                 assertTrue(((ChromeIconButton)back).getDrawable().isAutoMirrored());

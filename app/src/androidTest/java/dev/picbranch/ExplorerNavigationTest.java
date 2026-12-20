@@ -66,6 +66,50 @@ public final class ExplorerNavigationTest {
     private final Context ctx=ins.getTargetContext();
     private final String key="explorer-fixture."+UUID.randomUUID();
 
+    @Test public void selectionRestoresByIdentityAndRejectsReplacements()throws Exception{
+        byte[] png=UiImageFixture.png(0xff408560,100,80);
+        UiImageFixture.install(ctx,key,new AtomicReference<>(png));
+        Entry first=file("a","one.png",png.length),second=file("b","two.png",png.length);
+        Bundle saved=new Bundle();
+        ExplorerSelectionState.save(saved,key,null,"",false,false,List.of(first,second));
+        assertNull(ExplorerSelectionState.read(saved,key,null,"changed",false,false));
+        var pending=ExplorerSelectionState.read(saved,key,null,"",false,false);
+        assertNotNull(pending);
+        assertTrue(pending.resolve((id,folder)->id.equals("a")?first:file("b","two.png",png.length+1)).isEmpty());
+        assertTrue(pending.resolve((id,folder)->id.equals("a")?first:null).isEmpty());
+        Entry replaced=new Entry("b","two.png","image/png",false,png.length,7,null,null,88,-1,-1);
+        assertTrue(pending.resolve((id,folder)->id.equals("a")?first:replaced).isEmpty());
+        Bundle duplicate=new Bundle();
+        ExplorerSelectionState.save(duplicate,key,null,"",false,false,List.of(first,first));
+        assertNull(ExplorerSelectionState.read(duplicate,key,null,"",false,false));
+        assertEquals(List.of(first,second),pending.resolve((id,folder)->id.equals("a")?first:second));
+        try(Index db=new Index(ctx)){
+            db.scan(key,new Source(){
+                public String root(){return "root";}
+                public void list(String path,Sink sink,Cancel cancel)throws IOException{
+                    sink.accept(first);sink.accept(second);
+                }
+                public InputStream open(String id){return new java.io.ByteArrayInputStream(png);}
+                public void close(){}
+            },()->{},()->{});
+            DeviceUi.foreground();
+            try(ActivityScenario<ExplorerActivity> screen=ActivityScenario.launch(new Intent(ctx,ExplorerActivity.class)
+                    .putExtra("key",key).putExtra("label","Atlas").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))){
+                await(screen,"selection fixture",a->action(a,"one.png")!=null && action(a,"two.png")!=null);
+                screen.onActivity(a->assertTrue(action(a,"two.png").performLongClick()));
+                await(screen,"checked before recreation",a->action(a,"two.png").createAccessibilityNodeInfo().isChecked());
+                screen.recreate();
+                await(screen,"checked after recreation",a->action(a,"two.png")!=null
+                        && action(a,"two.png").createAccessibilityNodeInfo().isChecked());
+                screen.onActivity(a->{
+                    assertFalse(action(a,"one.png").createAccessibilityNodeInfo().isChecked());
+                    a.onBackPressed();
+                    assertFalse(action(a,"two.png").createAccessibilityNodeInfo().isCheckable());
+                });
+            }finally{db.clear(key);}
+        }
+    }
+
     @Test public void fileOperationResultIsDeliveredOnlyToTheCurrentScreen() throws Exception {
         ExplorerMutation request=new ExplorerMutation(ctx);
         Entry missing=file("missing","未建立索引.png",0);

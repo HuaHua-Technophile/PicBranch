@@ -10,6 +10,21 @@ import java.io.IOException;
 import org.junit.Test;
 
 public class ReaderFilesTest {
+    @Test public void outstandingShareBudgetNeverDeletesAnActiveGrant()throws Exception{
+        var dir=java.nio.file.Files.createTempDirectory("picbranch-budget");
+        var item=dir.resolve("sample.jpg");
+        try{
+            java.nio.file.Files.write(item,new byte[19]);
+            assertEquals(1,ReaderShareProvider.remaining(dir.toFile(),20));
+            assertEquals(0,ReaderShareProvider.remaining(dir.toFile(),18));
+            assertEquals(0,ReaderShareProvider.remaining(dir.toFile(),100,1));
+            assertEquals(19,java.nio.file.Files.size(item));
+        }finally{
+            java.nio.file.Files.deleteIfExists(item);
+            java.nio.file.Files.deleteIfExists(dir);
+        }
+    }
+
     @Test public void renameAndDeleteFollowSourceIdentityAndPreserveQueueOrder(){
         Entry photo=new Entry("p","same.jpg","image/jpeg",false,42,100,"folder","Trip");
         var local=new SelectionPlayback.Track("local.a",photo);
@@ -35,6 +50,11 @@ public class ReaderFilesTest {
     }
 
     @Test public void rejectEmptyTruncatedOversizedAndInconsistentCopies(){
+        assertThrows(IOException.class,()->ReaderShareProvider.transfer(
+                new java.io.InputStream(){
+                    public int read(){return 0;}
+                    public int read(byte[] buffer){return 0;}
+                },new ByteArrayOutputStream(),-1,32));
         for(int[] item:new int[][]{{0,0},{2,3},{4,3},{6,6},{6,-1}}){
             var copy=new ByteArrayOutputStream();
             assertThrows(IOException.class,()->ReaderShareProvider.transfer(

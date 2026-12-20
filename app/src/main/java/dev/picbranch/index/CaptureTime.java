@@ -82,6 +82,7 @@ final class CaptureTime {
             try{
                 int value=super.read();
                 if(value>=0)remaining--;
+                else if(knownSize)throw new java.io.EOFException();
                 return value;
             }catch(IOException failure){throw remember(failure);}
         }
@@ -91,6 +92,7 @@ final class CaptureTime {
             try{
                 int read=super.read(buffer,offset,Math.min(count,remaining));
                 if(read>0)remaining-=read;
+                else if(knownSize && read<0)throw new java.io.EOFException();
                 return read;
             }catch(IOException failure){throw remember(failure);}
         }

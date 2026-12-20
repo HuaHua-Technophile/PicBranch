@@ -48,7 +48,10 @@ public final class MediaAlbumSource implements Source {
             DATA="_data", VOLUME="volume_name";
     private static final String[] ITEM={ID,NAME,MIME,SIZE,MODIFIED};
     private static final String[] CAPTURE_ITEMS={ID,NAME,MIME,SIZE,MODIFIED,"datetaken"};
-    private static final String PHOTO_TIME="CASE WHEN datetaken>0 THEN datetaken WHEN date_modified>0 THEN date_modified*1000 ELSE 0 END";
+    private static final long MAX_SECONDS=Long.MAX_VALUE/1000;
+    private static final String VALID_MODIFIED="date_modified>0 AND date_modified<="+MAX_SECONDS;
+    private static final String PHOTO_TIME="CASE WHEN datetaken>0 THEN datetaken WHEN "+VALID_MODIFIED
+            +" THEN date_modified*1000 ELSE 0 END";
     private static final String IMAGES="mime_type IN ('image/jpeg','image/png','image/gif','image/bmp',"
             +"'image/x-ms-bmp','image/webp','image/heic','image/heif','image/avif')";
     private static final String VISUAL_MEDIA="((media_type="+MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE+" AND "+IMAGES
@@ -151,7 +154,7 @@ public final class MediaAlbumSource implements Source {
         String mime=str(c,2);
         Uri typed=includeVideos && videoMime(mime)?videoCollection(volume):imageCollection(volume);
         Entry item=new Entry(ContentUris.withAppendedId(typed,c.getLong(0)).toString(),str(c,1),mime,
-                false,c.isNull(3)?-1:c.getLong(3),c.isNull(4)?-1:c.getLong(4)*1000L);
+                false,c.isNull(3)?-1:c.getLong(3),timestamp(c,4,1000)).asSystemMedia();
         int taken=c.getColumnIndex(MediaStore.MediaColumns.DATE_TAKEN);
         return taken<0?item:item.withTaken(timestamp(c,taken,1));
     }
@@ -177,7 +180,8 @@ public final class MediaAlbumSource implements Source {
         }
     }
     private static long timestamp(Cursor c,int column,int factor){
-        return !c.isNull(column) && c.getLong(column)>0?c.getLong(column)*factor:-1;
+        long value=c.isNull(column)?-1:c.getLong(column);
+        return value>0 && value<=Long.MAX_VALUE/factor?value*factor:-1;
     }
     private static long captureTime(Cursor c,int column){
         long recorded=timestamp(c,column,1);
@@ -440,7 +444,7 @@ public final class MediaAlbumSource implements Source {
         String missing="(datetaken IS NULL OR datetaken<=0)";
         int index=0;
         try(Cursor captured=query(photoColumns(),"datetaken>0",null,0,-1,"datetaken"+direction+","+ID+" DESC"+volumeTie(),pattern,signal);
-            Cursor fallback=query(photoColumns(),missing+" AND date_modified>0",null,0,-1,MODIFIED+direction+","+ID+" DESC"+volumeTie(),pattern,signal)){
+            Cursor fallback=query(photoColumns(),missing+" AND "+VALID_MODIFIED,null,0,-1,MODIFIED+direction+","+ID+" DESC"+volumeTie(),pattern,signal)){
             boolean haveCaptured=captured.moveToNext(),haveFallback=fallback.moveToNext();
             while(haveCaptured || haveFallback){
                 if((index&63)==0)check(signal);
@@ -454,7 +458,7 @@ public final class MediaAlbumSource implements Source {
                 }
             }
         }
-        try(Cursor unknown=query(photoColumns(),missing+" AND (date_modified IS NULL OR date_modified<=0)",
+        try(Cursor unknown=query(photoColumns(),missing+" AND (date_modified IS NULL OR date_modified<=0 OR date_modified>"+MAX_SECONDS+")",
                 null,0,-1,ID+" DESC"+volumeTie(),pattern,signal)){
             while(unknown.moveToNext()){
                 if((index&63)==0)check(signal);

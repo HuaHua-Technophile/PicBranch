@@ -105,7 +105,7 @@ public final class TabletWindowTest {
             Bundle result=new Bundle();
             result.putString(Instrumentation.REPORT_KEY_STREAMRESULT,"display="+mode+" width_dp="
                 +measured[0]+" grid_px="+measured[1]+" columns="+measured[2]+" full_image=640x480\n");
-            ins.sendStatus(0,result);
+            ins.sendStatus(2,result);
         }
     }
 

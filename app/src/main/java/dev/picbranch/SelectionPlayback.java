@@ -5,6 +5,7 @@ import static dev.picbranch.AppLanguage.text;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
@@ -180,8 +181,12 @@ public final class SelectionPlayback {
     private static synchronized String remember(List<Track> tracks) {
         String token = UUID.randomUUID().toString();
         snapshots.put(token, List.copyOf(tracks));
-        while (snapshots.size() > RECENT_SNAPSHOTS) snapshots.remove(snapshots.keySet().iterator().next());
+        trimSnapshots();
         return token;
+    }
+
+    private static void trimSnapshots(){
+        while (snapshots.size() > RECENT_SNAPSHOTS) snapshots.remove(snapshots.keySet().iterator().next());
     }
 
     static Intent playbackIntent(Context host, List<Track> tracks, int start) {
@@ -203,6 +208,60 @@ public final class SelectionPlayback {
     public static synchronized List<Track> opened(Intent intent) {
         List<Track> tracks = snapshots.get(intent.getStringExtra(SNAPSHOT));
         return tracks == null ? List.of() : tracks;
+    }
+
+    // Snapshot tokens are normally process-local. Save a bounded fallback in the owning
+    // activity only, never the entire pending queue or mutable operation state.
+    public static synchronized void save(Intent intent,Bundle out){
+        if(!requested(intent))return;
+        List<Track> tracks=opened(intent);
+        if(tracks.isEmpty() || tracks.size()>128)return;
+        ArrayList<String> fields=new ArrayList<>();
+        long[] stamps=new long[tracks.size()*3];
+        int index=0,chars=0;
+        for(Track t:tracks){
+            Entry e=t.entry();
+            String id=t.packedId();
+            String mime=e.mime==null?"":e.mime;
+            if(e.name==null || (chars+=id.length()+e.name.length()+mime.length())>24000)return;
+            fields.add(id);
+            fields.add(e.name);
+            fields.add(mime);
+            stamps[index++]=e.size;
+            stamps[index++]=e.modified;
+            stamps[index++]=e.changed;
+        }
+        out.putString(SNAPSHOT,intent.getStringExtra(SNAPSHOT));
+        out.putStringArrayList(SNAPSHOT+".fields",fields);
+        out.putLongArray(SNAPSHOT+".stamps",stamps);
+    }
+
+    /** Recovered items must still pass readable() or open a fresh video descriptor. */
+    public static synchronized List<Track> opened(Intent intent,Bundle state){
+        String token=intent.getStringExtra(SNAPSHOT);
+        if(token==null || snapshots.containsKey(token) || state==null || !token.equals(state.getString(SNAPSHOT)))
+            return opened(intent);
+        var fields=state.getStringArrayList(SNAPSHOT+".fields");
+        long[] stamps=state.getLongArray(SNAPSHOT+".stamps");
+        if(fields==null || fields.isEmpty() || fields.size()>384 || fields.size()%3!=0
+                || stamps==null || stamps.length!=fields.size())return List.of();
+        List<Track> restored=new ArrayList<>();
+        int chars=0;
+        var seen=new java.util.HashSet<HomePhotoId>();
+        for(int i=0;i<fields.size();i+=3){
+            HomePhotoId identity=HomePhotoId.unpack(fields.get(i));
+            String name=fields.get(i+1),mime=fields.get(i+2);
+            if(identity==null || Catalog.homeFeed(identity.source()) || name==null || mime==null
+                    || !seen.add(identity) || (chars+=fields.get(i).length()+name.length()+mime.length())>24000)
+                return List.of();
+            Entry e=new Entry(identity.id(),name,mime,false,stamps[i],stamps[i+1],null,null,-1,-1,stamps[i+2]);
+            if(MediaAlbumSource.isMedia(identity.source()))e=e.asSystemMedia();
+            if(!e.isVideo() && !e.isImage())return List.of();
+            restored.add(new Track(identity.source(),e));
+        }
+        snapshots.put(token,List.copyOf(restored));
+        trimSnapshots();
+        return opened(intent);
     }
 
     public static int start(Intent intent) { return intent.getIntExtra(START, 0); }

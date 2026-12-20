@@ -57,7 +57,7 @@ final class PhotoExif {
 
     private static final class OriginalUnavailable extends IOException {}
 
-    private static InputStream input(App app,String key,String id,boolean original)throws IOException{
+    static InputStream input(App app,String key,String id,boolean original)throws IOException{
         if(original && key.startsWith("media.") && android.os.Build.VERSION.SDK_INT>=29){
             var item=app.sources().exifTarget(key,id).uri();
             try{
@@ -147,7 +147,7 @@ final class PhotoExif {
     }
 
     // Serialize read/compare/write even when a second reader opens during a system prompt.
-    private static final Object COMMIT=new Object();
+    static final Object COMMIT=new Object();
 
     void saveOriginal(Context context,Map<String,String> changes)throws IOException{
         if(needsOriginal || !editable || changes.isEmpty())throw new IOException();
@@ -157,6 +157,7 @@ final class PhotoExif {
                 if(!Arrays.equals(hash,digest))throw new IOException();
                 ExifTarget target=App.get(context).sources().exifTarget(key,id);
                 File backup=File.createTempFile("exif-recovery-", ".img",context.getNoBackupFilesDir());
+                PhotoExifRecovery recovery=null;
                 boolean retain=false;
                 try{
                     try(FileOutputStream out=new FileOutputStream(backup)){
@@ -166,6 +167,7 @@ final class PhotoExif {
                     rewrite(file,edits);
                     ExifGuard.verify(backup,file,mime,edits.keySet());
                     if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+                    recovery=PhotoExifRecovery.arm(backup,key,id,mime,digest);
                     retain=true;
                     try{
                         target.replace(backup,file);
@@ -179,7 +181,10 @@ final class PhotoExif {
                     }
                     return null;
                 }finally{
-                    if(!retain)backup.delete();
+                    if(!retain){
+                        if(recovery!=null)recovery.complete();
+                        else backup.delete();
+                    }
                 }
             });
         }

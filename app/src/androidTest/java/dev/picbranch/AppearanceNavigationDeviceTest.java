@@ -1232,7 +1232,7 @@ public final class AppearanceNavigationDeviceTest {
     }
     private static <A extends Activity> void await(ActivityScenario<A> scenario,String phase,Predicate<A> test){
         boolean[] ready={false};
-        long end=SystemClock.uptimeMillis()+7500;
+        long end=SystemClock.uptimeMillis()+Integer.parseInt(InstrumentationRegistry.getArguments().getString("uiWaitMs","7500"));
         while(SystemClock.uptimeMillis()<end){
             scenario.onActivity(a->ready[0]=test.test(a));
             if(ready[0])return;

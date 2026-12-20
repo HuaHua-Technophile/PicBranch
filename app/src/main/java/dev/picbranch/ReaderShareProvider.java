@@ -42,6 +42,7 @@ public final class ReaderShareProvider extends FileProvider {
         byte[] buffer=new byte[65536];
         long count=0;
         for(int read;(read=in.read(buffer))!=-1;){
+            if(read==0 || Thread.currentThread().isInterrupted())throw new IOException();
             count+=read;
             if(count>limit || expected>0 && count>expected)throw new IOException();
             out.write(buffer,0,read);
@@ -49,13 +50,32 @@ public final class ReaderShareProvider extends FileProvider {
         if(count==0 || expected>0 && count!=expected)throw new IOException();
     }
 
-    static File copy(App app,String key,Entry entry) throws IOException {
+    // Retain existing grants until expiry. Never evict a file while its recipient is reading.
+    static long remaining(File folder,long limit)throws IOException{
+        return remaining(folder,limit,256);
+    }
+
+    static long remaining(File folder,long limit,int slots)throws IOException{
+        File[] files=folder.listFiles();
+        if(files==null)throw new IOException();
+        if(files.length>=slots)return 0;
+        for(File file:files){
+            long bytes=file.length();
+            if(bytes>=limit)return 0;
+            limit-=bytes;
+        }
+        return limit;
+    }
+
+    static synchronized File copy(App app,String key,Entry entry) throws IOException {
         File folder=new File(app.getCacheDir(),"outgoing-images");
         if(!folder.mkdirs() && !folder.isDirectory())throw new IOException();
+        long limit=Math.min(MAX_BYTES,remaining(folder,2*MAX_BYTES));
+        if(limit<=0 || entry.size>limit)throw new IOException();
         File copy=File.createTempFile("photo-",suffix(entry.name),folder);
         try(Source source=app.sources().connect(key);InputStream in=source.open(entry.id);
             FileOutputStream out=new FileOutputStream(copy)){
-            transfer(in,out,entry.size,MAX_BYTES);
+            transfer(in,out,entry.size,limit);
         }catch(IOException | RuntimeException failure){
             expire(copy,RETENTION);
             throw failure;

@@ -2,7 +2,7 @@ param(
     [Parameter(Mandatory)][string] $Adb,
     [Parameter(Mandatory)][string] $Serial,
     [Parameter(Mandatory)][ValidateRange(1,2147483647)][int] $DisplayId,
-    [ValidateSet('suite','selection','access','settings','feedback','theme','benchmark','decode','local','smb','real-local','real-smb','smb3','grant','pinch-local','pinch-smb','offline-local','offline-smb','recovered-local','recovered-smb','cleanup','reader','render','delete-saf','delete-media','delete-smb','scan-threads','system-home','progress-font')][string[]] $Cases = @('suite'),
+    [ValidateSet('suite','index-audit','source-audit','media-audit','home-cost','selection','access','settings','feedback','theme','benchmark','decode','local','smb','real-local','real-smb','smb3','grant','pinch-local','pinch-smb','offline-local','offline-smb','recovered-local','recovered-smb','cleanup','reader','render','delete-saf','delete-media','delete-smb','scan-threads','system-home','progress-font')][string[]] $Cases = @('suite'),
     [ValidateSet('dev.picbranch.audit')][string] $TargetPackage = 'dev.picbranch.audit',
     [ValidatePattern('^[a-zA-Z0-9_-]+$')][string] $Tag = 'current'
 )
@@ -87,6 +87,11 @@ foreach ($case in $Cases) {
                 'SettingsSearchCatalogTest','ViewingHistoryTest','PrefsDeviceTest','ProgressAndFontTest')
             @('-e','class',(($core | ForEach-Object { "dev.picbranch.$_" }) -join ','))
         }
+        'index-audit' { @('-e','class','dev.picbranch.index.AuditIndexDeviceTest,dev.picbranch.index.FolderNavigationTest,dev.picbranch.ViewingHistoryTest') }
+        'source-audit' { @('-e','class','dev.picbranch.source.SourceRetentionDeviceTest,dev.picbranch.source.SourceDeviceTest,dev.picbranch.source.MediaProjectionDeviceTest') }
+        # Use an isolated package with selected-photo permission. Fixtures insert their own items.
+        'media-audit' { @('-e','class','dev.picbranch.source.MediaAuditDeviceTest,dev.picbranch.ui.PhotoExifRecoveryTest') }
+        'home-cost' { @('-e','class','dev.picbranch.HomeCostDeviceTest','-e','settled','true') }
         'feedback' { @('-e','class','dev.picbranch.SettingsDeviceTest#feedbackRequiresOnlyNonBlankTextAndSupportsCancel') }
         'settings' { @('-e','class','dev.picbranch.SettingsControlsRegressionTest,dev.picbranch.ui.PlaybackSeekBarTest') }
         'theme' { @('-e','class','dev.picbranch.ThemeDeviceTest') }

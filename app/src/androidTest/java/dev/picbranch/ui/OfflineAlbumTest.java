@@ -107,7 +107,7 @@ public final class OfflineAlbumTest {
         Bundle metric = new Bundle();
         metric.putString(Instrumentation.REPORT_KEY_STREAMRESULT,kind+" "+(recovering?"recovered":"offline")
             +" count=192 cached_thumbnail_ms="+first.get()+"\n");
-        ins.sendStatus(0,metric);
+        ins.sendStatus(2,metric);
     }
 
     static String existingKey(Context context,App app,String kind,Uri tree) {

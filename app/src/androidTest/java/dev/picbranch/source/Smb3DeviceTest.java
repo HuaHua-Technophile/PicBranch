@@ -47,25 +47,36 @@ public class Smb3DeviceTest {
         } finally {
             Arrays.fill(password, '\0');
         }
+        long start=android.os.SystemClock.elapsedRealtime();
+        int directories=0;
+        long[] reads={0};
         try (Source source = new SmbSource(endpoint, SmbSource.config().withDialects(dialect).build())) {
             Set<String> expected = new HashSet<>(Arrays.asList("a/同名.jpg", "b/同名.jpg", "b/深/图.png"));
             Set<String> found = new HashSet<>();
             ArrayDeque<String> dirs = new ArrayDeque<>();
             dirs.add(source.root());
             while (!dirs.isEmpty()) {
+                directories++;
                 source.list(dirs.remove(), entry -> {
                     if (entry.directory) {
                         dirs.add(entry.id);
                     } else if (entry.name.endsWith(".jpg") || entry.name.endsWith(".png")) {
                         assertTrue(expected.contains(entry.id));
                         assertTrue(found.add(entry.id));
+                        long begin=android.os.SystemClock.elapsedRealtime();
                         try (InputStream in = source.open(entry.id)) {
                             decode(in, entry.size);
                         }
+                        reads[0]+=android.os.SystemClock.elapsedRealtime()-begin;
                     }
                 }, () -> {});
             }
             assertEquals(expected, found);
+            assertEquals(4,directories);
+            var metrics=new android.os.Bundle();
+            metrics.putString("smb_statistics",dialect+" lists="+directories+" opens="+found.size()
+                    +" openReadDecodeMs="+reads[0]+" totalMs="+(android.os.SystemClock.elapsedRealtime()-start));
+            InstrumentationRegistry.getInstrumentation().sendStatus(2,metrics);
         }
     }
 

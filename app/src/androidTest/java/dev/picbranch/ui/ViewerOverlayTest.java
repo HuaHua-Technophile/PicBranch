@@ -306,7 +306,7 @@ public final class ViewerOverlayTest {
             String readings="Top contrast "+top+", bottom contrast "+bottom;
             var report=new android.os.Bundle();
             report.putString(android.app.Instrumentation.REPORT_KEY_STREAMRESULT,"\n"+readings+"\n");
-            InstrumentationRegistry.getInstrumentation().sendStatus(0,report);
+            InstrumentationRegistry.getInstrumentation().sendStatus(2,report);
             assertTrue(readings,top>=.5 && bottom>=.5);
             assertEquals("The bottom shadow stops before the distant part of the photo",distant,outside,.1);
             screen.onActivity(activity->{
@@ -366,7 +366,7 @@ public final class ViewerOverlayTest {
                     "\nsource=80x120 hiddenCanvas="+hidden.surface.toShortString()+
                     " shownCanvas="+shown.surface.toShortString()+" hiddenPhoto="+hidden.photo.toShortString()+
                     " shownPhoto="+shown.photo.toShortString()+"\n");
-            InstrumentationRegistry.getInstrumentation().sendStatus(0,observed);
+            InstrumentationRegistry.getInstrumentation().sendStatus(2,observed);
             int oldOrientation=context.getResources().getConfiguration().orientation;
             int next=oldOrientation==Configuration.ORIENTATION_PORTRAIT
                     ?ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE:ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;

@@ -44,7 +44,7 @@ import java.util.function.IntConsumer;
 
 /** Persistent discovery order. Slots are contiguous after every visible transaction. */
 public final class Index extends SQLiteOpenHelper {
-    private static final int VERSION = 11;
+    private static final int VERSION = 12;
     private static final int BATCH = 96;
     private static final int LOCATION_BATCH = 64;
     private static final int EARLY_PAGE_ROWS = 512;
@@ -94,6 +94,11 @@ public final class Index extends SQLiteOpenHelper {
         createFolderCaptureOrder(db);
         createConflictIndex(db);
         createFolderConflicts(db);
+        createNameIndex(db);
+    }
+
+    private static void createNameIndex(SQLiteDatabase db){
+        db.execSQL("CREATE INDEX IF NOT EXISTS image_name_order ON images(source,name COLLATE NOCASE,id)");
     }
 
     private static void createDirectoryIndex(SQLiteDatabase db) {
@@ -104,6 +109,10 @@ public final class Index extends SQLiteOpenHelper {
     }
     @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         if(oldVersion<1 || oldVersion>=VERSION || newVersion!=VERSION)throw new IllegalStateException("缺少索引迁移");
+        if(oldVersion==11){
+            createNameIndex(db);
+            return;
+        }
         if (oldVersion == 1) {
             // Old rows still have usable slots and thumbnails. Only a fresh enumeration knows their parents.
             db.execSQL("ALTER TABLE images ADD COLUMN parent TEXT");
@@ -128,6 +137,7 @@ public final class Index extends SQLiteOpenHelper {
             createConflictIndex(db);
         }
         createFolderConflicts(db);
+        createNameIndex(db);
         // Only the active scan's token is ordered in older databases. If neither row was
         // observed by it, preserve the directory route until the provider confirms a kind.
         db.execSQL("INSERT INTO folder_conflicts SELECT f.source,f.id,"
@@ -505,7 +515,7 @@ public final class Index extends SQLiteOpenHelper {
                 Entry photo=new Entry(cursor.getString(2),cursor.getString(3),cursor.getString(4),false,
                         cursor.getLong(5),cursor.getLong(6),null,null,cursor.getLong(7),cursor.getLong(8),cursor.getLong(9))
                         .withTaken(cursor.getLong(10));
-                page.add(photo);
+                page.add(source.startsWith("media.")?photo.asSystemMedia():photo);
             }
         }
         for(var group:positions.entrySet()){
@@ -660,6 +670,14 @@ public final class Index extends SQLiteOpenHelper {
         return base+marked+media+", feed AS ("+photos+" UNION ALL SELECT * FROM media WHERE 1"
                 +nameFilter("name",search)+") ";
     }
+    // A root photo page has no directory rows. Sorting by the constant directory flag
+    // would still force SQLite to re-sort ties instead of streaming the name index.
+    static String rootNamePageSql(boolean descending,boolean filtered){
+        return "SELECT "+BROWSE_FIELDS+",0,taken FROM images WHERE source=?1"
+                +nameFilter("name",filtered?4:0)+PHOTOS_VISIBLE+" ORDER BY name COLLATE NOCASE"
+                +(descending?" DESC":"")+",id LIMIT ?2 OFFSET ?3";
+    }
+
     private List<Entry> browse(String key,String parent,Scope scope,BrowseOrder order,boolean desc,int offset,int limit){
         return browse(key,parent,scope,order,desc,offset,limit,ExtraFiles.PHOTOS,null,null);
     }
@@ -681,6 +699,10 @@ public final class Index extends SQLiteOpenHelper {
         if(order==BrowseOrder.DEFAULT && !desc && extras==ExtraFiles.PHOTOS && pattern==null){
             if(scope==Scope.ITEMS)return children(key,parent,offset,limit,signal);
             if(scope==Scope.RECURSIVE && parent==null)return visibleRootPhotoPage(key,offset,limit,signal);
+        }
+        if(order==BrowseOrder.NAME && scope==Scope.RECURSIVE && parent==null && !extras.includesFiles()){
+            return readBrowse(rootNamePageSql(desc,pattern!=null),
+                    withSearch(pattern,key,Integer.toString(limit),Integer.toString(offset)),limit,signal);
         }
         if(order==BrowseOrder.TAKEN && desc && scope==Scope.RECURSIVE && parent==null && !extras.includesFiles()){
             // The default sorted album can read its index directly without sorting every window.
@@ -788,7 +810,7 @@ public final class Index extends SQLiteOpenHelper {
                 +bindSlots(choices.size())+") UNION SELECT b.root,'d'||f.id,"+first
                 +" FROM branch b CROSS JOIN folders f ON f.source=?1 AND f.parent=b.node WHERE b.cover IS NULL), "
                 +"covers AS (SELECT root,MIN(cover) slot FROM branch WHERE cover IS NOT NULL GROUP BY root) "
-                +"SELECT c.root,i.id,i.name,i.mime,i.bytes,i.modified,a.id,a.name,a.mime,a.bytes,a.modified "
+                +"SELECT c.root,i.id,i.name,i.mime,i.bytes,i.modified,i.changed,a.id,a.name,a.mime,a.bytes,a.modified,a.changed "
                 +"FROM covers c CROSS JOIN images i ON i.source=?1 AND i.slot=c.slot "
                 +"LEFT JOIN images a ON a.source=?1 AND a.slot=(SELECT n.slot FROM images n INDEXED BY image_folder_slots "
                 +"WHERE n.source=?1 AND n.parent=i.parent AND n.slot>i.slot"+photoVisibility("n.")
@@ -797,14 +819,14 @@ public final class Index extends SQLiteOpenHelper {
             while(rows.moveToNext()){
                 String folder=rows.getString(0);
                 automatic.put(folder,coverEntry(rows,1));
-                if(!rows.isNull(6))alternates.put(folder,coverEntry(rows,6));
+                if(!rows.isNull(7))alternates.put(folder,coverEntry(rows,7));
             }
         }
         HashSet<String> ids=new HashSet<>(choices.values());
         ids.remove(null);
         HashMap<String,Entry> selected=new HashMap<>();
         if(!ids.isEmpty()){
-            String explicit="SELECT i.id,i.name,i.mime,i.bytes,i.modified FROM images i WHERE i.source=?1"
+            String explicit="SELECT i.id,i.name,i.mime,i.bytes,i.modified,i.changed FROM images i WHERE i.source=?1"
                     +" AND i.id IN ("+bindSlots(ids.size())+")"+photoVisibility("i.");
             try(Cursor rows=rawBrowseQuery(explicit,coverArgs(key,ids),signal)){
                 while(rows.moveToNext()){
@@ -837,7 +859,7 @@ public final class Index extends SQLiteOpenHelper {
 
     private static Entry coverEntry(Cursor row,int first){
         return new Entry(row.getString(first),row.getString(first+1),row.getString(first+2),false,
-                row.getLong(first+3),row.getLong(first+4));
+                row.getLong(first+3),row.getLong(first+4),null,null,-1,-1,row.getLong(first+5));
     }
 
     public int explorerCount(String key,String parent,boolean flat,boolean includeVideos){
@@ -1192,6 +1214,13 @@ public final class Index extends SQLiteOpenHelper {
 
     public void enrichCaptureTimes(String key,String token,Source source,Cancel cancel,Runnable changed,int threads)
             throws IOException {
+        enrichCaptureTimes(key,token,source,cancel,changed,threads,false);
+    }
+
+    /** Explicit single-album refresh can recheck unchanged stamps after the visible scan.
+     * Do not clear valid dates up front. An unavailable file retains its previous value. */
+    public void enrichCaptureTimes(String key,String token,Source source,Cancel cancel,Runnable changed,
+                                   int threads,boolean recheck)throws IOException{
         if(!source.supportsPhotoMetadata())return;
         SQLiteDatabase db=getWritableDatabase();
         ExecutorService workers=threads>1?Executors.newFixedThreadPool(threads):null;
@@ -1202,9 +1231,11 @@ public final class Index extends SQLiteOpenHelper {
                 cancel.check();
                 activeCount(db,key,token);
                 List<Entry> batch=new ArrayList<>();
-                try(Cursor c=db.rawQuery("SELECT id,name,mime,slot,bytes FROM images WHERE source=?1 AND taken=-2 "
-                        +"AND slot>?2 ORDER BY slot LIMIT 32",new String[]{key,Integer.toString(slot)})){
+                long[] previous=new long[32];
+                try(Cursor c=db.rawQuery("SELECT id,name,mime,slot,bytes,taken FROM images WHERE source=?1 "
+                        +(recheck?"":"AND taken=-2 ")+"AND slot>?2 ORDER BY slot LIMIT 32",new String[]{key,Integer.toString(slot)})){
                     while(c.moveToNext()){
+                        previous[batch.size()]=c.getLong(5);
                         batch.add(new Entry(c.getString(0),c.getString(1),c.getString(2),false,c.getLong(4),-1));
                         slot=c.getInt(3);
                     }
@@ -1230,12 +1261,13 @@ public final class Index extends SQLiteOpenHelper {
                 }
                 boolean dirty=false;
                 db.beginTransactionNonExclusive();
-                try(SQLiteStatement update=db.compileStatement("UPDATE images SET taken=? WHERE source=? AND id=? AND taken=-2")){
+                try(SQLiteStatement update=db.compileStatement("UPDATE images SET taken=? WHERE source=? AND id=? AND taken=?")){
                     cancel.check();
                     activeCount(db,key,token);
                     for(int i=0;i<batch.size();i++){
                         cancel.check();
-                        if(values[i]==CaptureTime.UNREAD)continue;
+                        if(values[i]==CaptureTime.UNREAD || values[i]==previous[i])continue;
+                        update.bindLong(4,previous[i]);
                         update.bindLong(1,values[i]);update.bindString(2,key);update.bindString(3,batch.get(i).id);
                         dirty|=update.executeUpdateDelete()!=0;
                     }
@@ -1279,6 +1311,8 @@ public final class Index extends SQLiteOpenHelper {
         db.beginTransactionNonExclusive();
         try{
             RemovedDirectory primary=directory?removeDirectoryRows(db,key,id,false):removeFileRows(db,key,id);
+            // A deletion can beat the first flush of a listing on either the direct or alias route.
+            if(primary==null)invalidatePartialListing(db,key);
             removed.put(key,primary==null?new RemovedDirectory(Set.of(),List.of()):primary);
             for(SafRoot alias:otherSafRoots){
                 String source=alias.key();
@@ -1287,12 +1321,16 @@ public final class Index extends SQLiteOpenHelper {
                 else result=removeAliasRows(db,source,id,directory);
                 if(result!=null)removed.put(source,result);
                 // A stale scan may already be holding a provider result that has not reached SQLite.
-                else db.execSQL("UPDATE roots SET token=?,revision=revision+1 WHERE source=? AND complete=0",
-                        new Object[]{UUID.randomUUID().toString(),source});
+                else invalidatePartialListing(db,source);
             }
             db.setTransactionSuccessful();
         }finally{db.endTransaction();}
         return removed;
+    }
+
+    private static void invalidatePartialListing(SQLiteDatabase db,String source){
+        db.execSQL("UPDATE roots SET token=?,revision=revision+1 WHERE source=? AND complete=0",
+                new Object[]{UUID.randomUUID().toString(),source});
     }
 
     private RemovedDirectory removeAliasRows(SQLiteDatabase db,String source,String id,boolean directory){

@@ -1,0 +1,9 @@
+<resources>
+    <string name="pb_remove_retention">L’historique, les favoris et les positions de lecture restent sur cet appareil. Les aperçus seront rechargés à la prochaine importation.</string>
+    <string name="pb_remove_partial">%1$d albums sur %2$d retirés. Vérifiez les droits d’accès et réessayez pour les autres.</string>
+    <string name="pb_recovery_title">Modification EXIF interrompue</string>
+    <string name="pb_recovery_explain">La modification du %1$s n’a pas pu être vérifiée. Récupérer l’original dans une nouvelle image de la galerie ? Elle peut contenir des données de localisation. Le fichier actuel restera intact.</string>
+    <string name="pb_recovery_export">Récupérer</string>
+    <string name="pb_recovery_done">Original récupéré dans la galerie</string>
+    <string name="pb_recovery_failed">Échec de la récupération. La sauvegarde privée est conservée.</string>
+</resources>

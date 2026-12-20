@@ -20,6 +20,8 @@ import android.content.SharedPreferences;
 import android.net.Uri;
 import android.provider.DocumentsContract;
 import dev.picbranch.ExplorerDisplay;
+import dev.picbranch.PhotoEpochs;
+import dev.picbranch.Diagnostics;
 import dev.picbranch.core.Entry;
 import dev.picbranch.core.HomePhotoId;
 import dev.picbranch.core.Source;
@@ -41,6 +43,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
 
 /** Source records belong to this app's private storage. SMB records include an authenticated envelope. */
 public final class Sources {
@@ -85,13 +88,22 @@ public final class Sources {
             try {
                 previous=persistedModes(tree);
                 resolver.takePersistableUriPermission(tree,modes);
+                int actual=persistedModes(tree);
+                if((actual&modes)!=modes){
+                    int added=actual & modes & ~previous;
+                    if(added!=0)resolver.releasePersistableUriPermission(tree,added);
+                    throw new LocalizedIOException(R.string.pb_source_persist_permission);
+                }
             } catch (SecurityException | IllegalArgumentException e) {
                 throw new LocalizedIOException(R.string.pb_source_persist_permission);
             }
             replacing=saveTree(records,key,tree.toString(),previous,modes,
                     added->resolver.releasePersistableUriPermission(tree,added));
         }
-        if(replacing)importChanged.accept(key);
+        if(replacing){
+            new PhotoEpochs(context).refreshPixels(key);
+            importChanged.accept(key);
+        }
         return key;
     }
 
@@ -149,7 +161,10 @@ public final class Sources {
                     throw new LocalizedIOException(R.string.pb_source_location_save);
                 save(records,key,sealed);
             }
-            if(previous!=null)importChanged.accept(key);
+            if(previous!=null){
+                if(verify)new PhotoEpochs(context).refreshPixels(key);
+                importChanged.accept(key);
+            }
             return key;
         }
     }
@@ -252,8 +267,8 @@ public final class Sources {
 
     /** Check local grants without probing a remote provider or opening an SMB session. */
     public boolean canShowImport(String key){
-        if(key.startsWith("local."))return canReadHomeImport(key);
-        return !key.startsWith("smb.") || records.contains(key);
+        if(key.startsWith("local.") || key.startsWith("smb."))return canReadHomeImport(key);
+        return true;
     }
 
     public record SafRoot(String key,String rootId,boolean insideDeletedDirectory) {}
@@ -307,7 +322,8 @@ public final class Sources {
         List<String> readable=new ArrayList<>();
         for(String key:keys()){
             String record=records.getString(key,null);
-            if(record!=null && (key.startsWith("smb.") || key.startsWith("local.") && canReadHomeTree(Uri.parse(record),permissions)))
+            if(record!=null && (key.startsWith("smb.") && homeNetworkImport(key,record)!=null
+                    || key.startsWith("local.") && canReadHomeTree(Uri.parse(record),permissions)))
                 readable.add(key);
         }
         return readable;
@@ -410,27 +426,47 @@ public final class Sources {
 
     public void onImportChanged(Consumer<String> listener){importChanged=listener;}
 
-    public void forget(String key) {
-        synchronized(importWrites){
-            String record = records.getString(key, null);
-            if (record == null) return;
-            records.edit().remove(key).apply();
-            if (key.startsWith("local.")) {
-                try {
+    /** An already revoked permission is success only if the OS also reports it gone. */
+    static boolean releaseTree(IntSupplier read,IntConsumer release){
+        int modes=read.getAsInt();
+        if(modes==0)return true;
+        try{release.accept(modes);}
+        catch(SecurityException | IllegalArgumentException revoked){/* Read back before deciding. */}
+        return read.getAsInt()==0;
+    }
+
+    /** Keep a retryable record if a grant is still active or persistence failed. */
+    public boolean forget(String key) {
+        boolean removed=false;
+        try{
+            synchronized(importWrites){
+                String record=records.getString(key,null);
+                if(record==null)return true;
+                if(key.startsWith("local.")){
                     Uri tree=Uri.parse(record);
-                    int modes=persistedModes(tree);
-                    if(modes!=0)context.getContentResolver().releasePersistableUriPermission(tree,modes);
-                } catch (SecurityException ignored) { /* A provider or user may have revoked the grant already. */ }
+                    if(!releaseTree(()->persistedModes(tree),
+                            modes->context.getContentResolver().releasePersistableUriPermission(tree,modes)))
+                        throw new LocalizedIOException(R.string.pb_source_persist_permission);
+                }
+                if(!new PhotoEpochs(context).retireSource(key))throw new IOException();
+                save(records,key,null);
+                removed=true;
             }
+        }catch(IOException | RuntimeException failure){
+            Diagnostics.log(Diagnostics.Event.FILE_OP_FAILED,failure);
         }
+        // A partial failure can revoke a grant even if its record could not be removed.
         synchronized(this){cachedHomeImports.remove(key);}
         importChanged.accept(key);
+        return removed;
     }
 
     static boolean save(SharedPreferences records,String key,String value) throws IOException {
         String previous=records.getString(key,null);
         try{
-            if(!records.edit().putString(key,value).commit())
+            var editor=records.edit();
+            if(value==null)editor.remove(key);else editor.putString(key,value);
+            if(!editor.commit())
                 throw new LocalizedIOException(R.string.pb_source_location_save);
             return previous!=null;
         }catch(IOException | RuntimeException failure){

@@ -52,7 +52,7 @@ public class PhotoExifFlowTest {
         return null;
     }
 
-    private static final class Sample implements AutoCloseable {
+    static final class Sample implements AutoCloseable {
         final Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
         final ContentResolver resolver=app.getContentResolver();
         final String directory="Pictures/PicBranch-Exif-"+UUID.randomUUID()+"/";

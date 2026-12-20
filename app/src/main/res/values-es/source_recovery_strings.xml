@@ -1,0 +1,9 @@
+<resources>
+    <string name="pb_remove_retention">El historial, los favoritos y las posiciones de lectura se conservan en el dispositivo. Las vistas previas se vuelven a cargar al importar.</string>
+    <string name="pb_remove_partial">Se quitaron %1$d de %2$d álbumes. Comprueba el acceso y vuelve a intentarlo con el resto.</string>
+    <string name="pb_recovery_title">Edición EXIF interrumpida</string>
+    <string name="pb_recovery_explain">No se pudo verificar la edición del %1$s. ¿Recuperar el original como una imagen nueva en la galería? Puede incluir la ubicación. El archivo actual no cambiará.</string>
+    <string name="pb_recovery_export">Recuperar foto</string>
+    <string name="pb_recovery_done">Original recuperado en la galería</string>
+    <string name="pb_recovery_failed">No se pudo recuperar. Se conservó la copia privada.</string>
+</resources>

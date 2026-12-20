@@ -1,0 +1,9 @@
+<resources>
+    <string name="pb_remove_retention">履歴、お気に入り、閲覧位置は端末に残ります。再追加するとプレビューを読み直します。</string>
+    <string name="pb_remove_partial">%2$d 件中 %1$d 件を解除しました。フォルダの権限を確認して残りを再試行してください。</string>
+    <string name="pb_recovery_title">EXIF の書き込みが中断されました</string>
+    <string name="pb_recovery_explain">%1$s の書き込み結果を確認できませんでした。変更前の画像をシステムのアルバムに新しい画像として復元しますか？位置情報を含む場合があります。現在のファイルは変更しません。</string>
+    <string name="pb_recovery_export">復元</string>
+    <string name="pb_recovery_done">元の画像をアルバムに復元しました</string>
+    <string name="pb_recovery_failed">復元できませんでした。アプリ内のバックアップは残っています。</string>
+</resources>

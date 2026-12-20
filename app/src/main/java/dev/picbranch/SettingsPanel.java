@@ -145,6 +145,8 @@ final class SettingsPanel extends ScrollView {
     }
     @Override protected void onAttachedToWindow(){
         super.onAttachedToWindow();
+        // A restored row offset must be measured in the selected typeface, not the system fallback.
+        if(pendingRestore)UiFonts.refresh(host.getWindow());
         host.getSharedPreferences("interface-font",Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(fontChanged);
         prefs.listen(displayChanged);
         explorerDisplay.listen(displayChanged);
