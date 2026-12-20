@@ -328,13 +328,14 @@ public class SettingsDeviceTest {
                 assertEquals(1,threads.getMin());
                 assertEquals(originalThreads,threads.getProgress());
                 assertEquals("标题与滑轨在同一横排",LinearLayout.HORIZONTAL,row.getOrientation());
-                assertNull("滑轨不再显示独立读数",text(row,threadLabel(originalThreads)));
+                assertNotNull("滑轨显示独立读数",text(row,threadLabel(originalThreads)));
                 assertEquals("滑轨用标题作无障碍名称",AppLanguage.text(R.string.pb_settings_scan_threads),
                         threads.getContentDescription());
                 assertEquals("当前值只由无障碍状态描述播报",threadLabel(originalThreads),
                         String.valueOf(ViewCompat.getStateDescription(threads)));
                 seekTo(threads,targetThreads);
                 assertEquals(targetThreads,stored.scanThreads());
+                assertNotNull(text(row,threadLabel(targetThreads)));
                 assertEquals("拖动结束后状态描述同步",threadLabel(targetThreads),
                         String.valueOf(ViewCompat.getStateDescription(threads)));
                 SettingsPanel panel=(SettingsPanel)find(root,v->v instanceof SettingsPanel);

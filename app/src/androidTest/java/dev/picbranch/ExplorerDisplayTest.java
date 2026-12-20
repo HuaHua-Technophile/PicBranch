@@ -35,7 +35,14 @@ public final class ExplorerDisplayTest {
             prefs.setHome("directories");prefs.setExplorerGrid("list");prefs.setHomeColumns(4);
             prefs.setHomeNavigationLabels(false);
             ExplorerDisplay explorer=new ExplorerDisplay(isolated);
+            assertFalse(prefs.homeShade());
+            assertFalse(explorer.thumbnailShade());
+            prefs.setHomeShade(true);
+            assertFalse(explorer.thumbnailShade());
+            explorer.setThumbnailShade(true);
             explorer.save(Set.of(),18,11,true);
+            assertTrue(new ExplorerDisplay(isolated).thumbnailShade());
+            assertTrue(new Prefs(isolated).homeShade());
             assertEquals(ExplorerDisplay.FolderMarker.ICON,explorer.folderMarker());
             explorer.save(explorer.fieldLayout(true),explorer.fieldLayout(false),explorer.fonts(),true,
                     explorer.thumbnailColumns(),explorer.density(),explorer.thumbnailRatio(),explorer.thumbnailOverlay(),
@@ -58,6 +65,8 @@ public final class ExplorerDisplayTest {
             assertEquals("albums",prefs.home());assertEquals("grid",prefs.explorerGrid());
             assertEquals(2,prefs.homeColumns());assertFalse(explorer.includeVideos());
             assertTrue(prefs.homeNavigationLabels());
+            assertFalse(prefs.homeShade());
+            assertFalse(explorer.thumbnailShade());
             assertEquals(ExplorerDisplay.DEFAULT_FIELDS,explorer.fields(true));
             assertEquals(ExplorerDisplay.FolderMarker.ICON,explorer.folderMarker());
             assertEquals(TextEffect.DEFAULT,TextEffect.current(isolated));

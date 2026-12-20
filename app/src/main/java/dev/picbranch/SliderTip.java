@@ -17,7 +17,7 @@ final class SliderTip {
 
     SliderTip(SeekBar slider){this.slider=slider;}
 
-    void show(String value,boolean dragging){
+    void show(String value,boolean dragging,float position){
         if(!slider.isAttachedToWindow() || !(slider.getRootView() instanceof ViewGroup root))return;
         slider.removeCallbacks(dismiss);
         int margin=dp(6);
@@ -38,10 +38,22 @@ final class SliderTip {
         }
         bubble.setText(value);
         bubble.measure(View.MeasureSpec.makeMeasureSpec(Math.max(0,root.getWidth()-2*margin),View.MeasureSpec.AT_MOST),0);
+        if(owner==null){
+            owner=root;
+            owner.getOverlay().add(bubble);
+        }
+        move(position);
+        if(!dragging)slider.postDelayed(dismiss,650);
+    }
+
+    void move(float position){
+        if(owner==null)return;
+        ViewGroup root=owner;
+        int margin=dp(6);
         int w=bubble.getMeasuredWidth(),h=bubble.getMeasuredHeight();
         slider.getLocationInWindow(location);
         int track=slider.getWidth()-slider.getPaddingLeft()-slider.getPaddingRight();
-        float fraction=(slider.getProgress()-slider.getMin())/(float)(slider.getMax()-slider.getMin());
+        float fraction=(position-slider.getMin())/(float)(slider.getMax()-slider.getMin());
         if(slider.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL)fraction=1-fraction;
         int center=location[0]+slider.getPaddingLeft()+Math.round(track*fraction);
         int left=Math.max(margin,Math.min(center-w/2,root.getWidth()-w-margin));
@@ -52,11 +64,6 @@ final class SliderTip {
         if(top<margin)top=centerY+clearance;
         top=Math.max(margin,Math.min(top,root.getHeight()-h-margin));
         bubble.layout(left,top,left+w,top+h);
-        if(owner==null){
-            owner=root;
-            owner.getOverlay().add(bubble);
-        }
-        if(!dragging)slider.postDelayed(dismiss,650);
     }
 
     void hide(){

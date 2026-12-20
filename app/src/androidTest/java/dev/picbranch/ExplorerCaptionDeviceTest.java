@@ -248,7 +248,54 @@ public final class ExplorerCaptionDeviceTest {
         });
     }
 
-    private static Bitmap render(TextView label){
+    @Test public void shadeTracksOneAndFourActualLinesAndClearsOnReuse() throws Exception {
+        onMain(context -> {
+            ExplorerCaption caption=new ExplorerCaption(context,false,TITLE_SP,DETAIL_SP);
+            caption.setThumbnailInsets(true);
+            caption.setDetailLimit(2);
+            int width=widthFor(context,"2026-12-20 12:34:56  1234567890");
+            int height=View.MeasureSpec.makeMeasureSpec(4096,View.MeasureSpec.AT_MOST);
+            bind(caption,List.of(Field.NAME),FILE,Map.of());
+            measureAndLayout(caption,width,height);
+            assertEquals(List.of(FILE),visibleLines(caption));
+            int one=caption.getHeight();
+            assertEquals(0,bottomAlpha(caption));
+            caption.setShaded(true);
+            assertGradient(caption);
+            bind(caption,List.of(Field.SIZE,Field.MODIFIED,Field.LOCATION,Field.NAME),FILE,
+                    Map.of(Field.SIZE,Label.plain("1234567890123456789 MB"),
+                            Field.MODIFIED,Label.plain("2026-12-20 12:34:56"),Field.LOCATION,Label.plain(PATH)));
+            measureAndLayout(caption,width,height);
+            assertEquals(4,visibleLines(caption).size());
+            assertTrue(caption.getHeight()>one*2);
+            assertGradient(caption);
+            caption.setShaded(false);
+            assertEquals(0,bottomAlpha(caption));
+            caption.setShaded(true);
+            caption.clear();
+            measureAndLayout(caption,width,height);
+            assertEquals(0,bottomAlpha(caption));
+        });
+    }
+
+    private static int bottomAlpha(View caption){
+        Bitmap drawn=render(caption);
+        try{return Color.alpha(drawn.getPixel(0,drawn.getHeight()-1));}
+        finally{drawn.recycle();}
+    }
+
+    private static void assertGradient(View caption){
+        Bitmap drawn=render(caption);
+        try{
+            int bottom=drawn.getHeight()-1;
+            assertEquals(0,Color.alpha(drawn.getPixel(0,0)));
+            int mid=Color.alpha(drawn.getPixel(0,bottom/2));
+            assertTrue(mid>0 && mid<120);
+            assertTrue(Color.alpha(drawn.getPixel(0,bottom))>=165);
+        }finally{drawn.recycle();}
+    }
+
+    private static Bitmap render(View label){
         Bitmap image=Bitmap.createBitmap(label.getWidth(),label.getHeight(),Bitmap.Config.ARGB_8888);
         label.draw(new Canvas(image));
         return image;

@@ -1,6 +1,12 @@
 package dev.picbranch;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
+import android.view.animation.DecelerateInterpolator;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
@@ -25,17 +31,11 @@ public final class SettingsSlider {
     private SettingsSlider() {}
 
     public static LinearLayout row(Activity host, String title, int min, int max, int value, IntConsumer onCommit) {
-        return row(host, title, min, max, value, SettingsSlider::threadLabel, false, onCommit);
+        return row(host, title, min, max, value, SettingsSlider::threadLabel, null, onCommit);
     }
 
     static LinearLayout row(Context host, String title, int min, int max, int value,
-                            IntFunction<String> describe, boolean showValue, IntConsumer onCommit) {
-        return row(host, title, min, max, value, describe, showValue, describe, null, onCommit);
-    }
-
-    static LinearLayout row(Context host, String title, int min, int max, int value,
-                            IntFunction<String> describe, boolean showValue, IntFunction<String> hint,
-                            String legacyValue, IntConsumer onCommit) {
+                            IntFunction<String> describe, String legacyValue, IntConsumer onCommit) {
         int low = Math.min(min, max);
         int high = Math.max(min, max);
         if (high == low) high = low + 1;
@@ -74,41 +74,40 @@ public final class SettingsSlider {
         slider.setTickMark(host.getDrawable(R.drawable.pb_seek_tick));
         slider.setTickMarkTintList(ColorStateList.valueOf(Appearance.color(host, R.color.pb_secondary)));
         String initial = legacyValue == null ? describe.apply(current) : legacyValue;
-        TextView readout = showValue ? label(host, initial) : null;
+        TextView readout = label(host, initial);
         ViewCompat.setStateDescription(slider, initial);
         slider.legacy = legacyValue;
         LinearLayout.LayoutParams position = new LinearLayout.LayoutParams(0, dp(host, 48), 1f);
         position.setMarginStart(UiSpacing.pxFor(host, 12));
         row.addView(slider, position);
         row.slider(slider);
-        if (readout != null) {
-            readout.setTextSize(12);
-            readout.setImportantForAccessibility(TextView.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            readout.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-            int width = (int)Math.ceil(readout.getPaint().measureText(initial));
-            for (int i = low; i <= high; i++)
-                width = Math.max(width, (int)Math.ceil(readout.getPaint().measureText(describe.apply(i))));
-            row.readoutWidth = width + dp(host, 2);
-            row.addView(readout);
-        }
+        readout.setTextSize(12);
+        readout.setImportantForAccessibility(TextView.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        readout.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        int width = (int)Math.ceil(readout.getPaint().measureText(initial));
+        for (int i = low; i <= high; i++)
+            width = Math.max(width, (int)Math.ceil(readout.getPaint().measureText(describe.apply(i))));
+        row.readoutWidth = width + dp(host, 2);
+        row.addView(readout);
 
         slider.selection = new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                slider.slideTo(progress);
                 update(progress);
-                if (fromUser) slider.tip.show(hint.apply(progress), slider.trackingTouch);
+                if (fromUser) slider.tip.show(describe.apply(progress), slider.trackingTouch, slider.displayed);
                 if (fromUser && !slider.trackingTouch) slider.commitProgress();
             }
 
             private void update(int progress) {
                 String description = describe.apply(progress);
-                if (readout != null) readout.setText(description);
+                readout.setText(description);
                 ViewCompat.setStateDescription(slider, description);
             }
 
             @Override public void onStartTrackingTouch(SeekBar bar) {
                 slider.trackingTouch = true;
                 update(bar.getProgress());
-                slider.tip.show(hint.apply(bar.getProgress()), true);
+                slider.tip.show(describe.apply(bar.getProgress()), true, slider.displayed);
             }
 
             @Override public void onStopTrackingTouch(SeekBar bar) {
@@ -117,17 +116,23 @@ public final class SettingsSlider {
                     slider.tip.hide();
                     slider.setProgress(slider.committed);
                     if (slider.legacy != null) {
-                        if (readout != null) readout.setText(slider.legacy);
+                        readout.setText(slider.legacy);
                         ViewCompat.setStateDescription(slider, slider.legacy);
                     }
                 } else {
-                    slider.tip.show(hint.apply(bar.getProgress()), false);
+                    slider.tip.show(describe.apply(bar.getProgress()), false, slider.displayed);
                     slider.commitProgress();
                 }
+                if (!slider.motion.isStarted()) slider.settle();
             }
         };
         slider.setOnSeekBarChangeListener(slider.selection);
         return row;
+    }
+
+    /** Persist immediately, but let the thumb arrive before replacing the settings screen. */
+    static void onSettled(LinearLayout row, Runnable action) {
+        ((Row)row).slider.onSettled = action;
     }
 
     /** Reflects an externally changed value without dispatching a commit. */
@@ -171,12 +176,86 @@ public final class SettingsSlider {
         private OnSeekBarChangeListener selection;
         private String legacy;
         private int committed;
+        private float displayed;
+        private final ValueAnimator motion = new ValueAnimator();
+        private Drawable track;
+        private Runnable onSettled;
+        private boolean pending;
         private boolean trackingTouch, cancelledTouch;
 
         TickedSeekBar(Context context, int value, IntConsumer commit) {
             super(context);
             this.commit = commit;
             committed = value;
+            displayed = value;
+            motion.setDuration(135);
+            motion.addListener(new AnimatorListenerAdapter() {
+                private boolean cancelled;
+                @Override public void onAnimationStart(Animator animation) { cancelled = false; }
+                @Override public void onAnimationCancel(Animator animation) { cancelled = true; }
+                @Override public void onAnimationEnd(Animator animation) {
+                    if (!cancelled) settle();
+                }
+            });
+            motion.setInterpolator(new DecelerateInterpolator());
+            motion.addUpdateListener(frame -> {
+                displayed = (float)frame.getAnimatedValue();
+                tip.move(displayed);
+                invalidate();
+            });
+        }
+
+        // Retarget from the visible position, including across a rapid reversal.
+        void slideTo(int progress) {
+            motion.cancel();
+            if (!isLaidOut() || !isShown() || !ValueAnimator.areAnimatorsEnabled()) {
+                displayed = progress;
+                invalidate();
+                return;
+            }
+            motion.setFloatValues(displayed, progress);
+            motion.start();
+        }
+
+        // SeekBar keeps the discrete value for input and accessibility. Draw a separate
+        // track at the fractional position so native key animations cannot race the drag.
+        @Override protected synchronized void onDraw(Canvas canvas) {
+            if (track == null) {
+                Drawable.ConstantState state = getProgressDrawable().getConstantState();
+                if (state == null) {
+                    super.onDraw(canvas);
+                    return;
+                }
+                track = state.newDrawable(getResources()).mutate();
+            }
+            int width = getWidth() - getPaddingLeft() - getPaddingRight();
+            int steps = getMax() - getMin();
+            float fraction = (displayed - getMin()) / steps;
+            boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+            canvas.save();
+            canvas.translate(getPaddingLeft(), getPaddingTop());
+            if (rtl) {
+                canvas.translate(width, 0);
+                canvas.scale(-1, 1);
+            }
+            track.setBounds(getProgressDrawable().getBounds());
+            track.setState(getDrawableState());
+            track.setLevel(Math.round(fraction * 10000));
+            track.draw(canvas);
+            canvas.translate(0, (getHeight() - getPaddingTop() - getPaddingBottom()) / 2f);
+            Drawable tick = getTickMark();
+            int radius = tick.getIntrinsicWidth() / 2;
+            tick.setBounds(-radius, -radius, radius, radius);
+            for (int i = 0; i <= steps; ++i) {
+                canvas.save();
+                canvas.translate(i * (float)width / steps, 0);
+                tick.draw(canvas);
+                canvas.restore();
+            }
+            Drawable thumb = getThumb();
+            canvas.translate(width * fraction - thumb.getBounds().exactCenterX(), -thumb.getBounds().exactCenterY());
+            thumb.draw(canvas);
+            canvas.restore();
         }
 
         void commitProgress() {
@@ -185,6 +264,17 @@ public final class SettingsSlider {
             legacy = null;
             committed = value;
             commit.accept(value);
+            if (onSettled != null) {
+                pending = true;
+                if (!motion.isStarted()) settle();
+            }
+        }
+
+        private void settle() {
+            if (pending && !trackingTouch) {
+                pending = false;
+                onSettled.run();
+            }
         }
 
         // A legacy value may share the nearest tick without equalling the preset.
@@ -200,6 +290,8 @@ public final class SettingsSlider {
         }
 
         @Override protected void onDetachedFromWindow() {
+            motion.cancel();
+            displayed = getProgress();
             tip.hide();
             super.onDetachedFromWindow();
         }

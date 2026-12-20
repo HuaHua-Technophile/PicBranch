@@ -72,6 +72,10 @@ final class SettingsSearchState {
 
     Toggle toggle(Entry entry){
         if(!available(entry))return null;
+        if(entry.titleId()==R.string.pb_settings_thumbnail_shade){
+            if(entry.panel()==Panel.HOME)return new Toggle(prefs::homeShade,prefs::setHomeShade);
+            return explorer.thumbnailOverlay()?new Toggle(explorer::thumbnailShade,explorer::setThumbnailShade):null;
+        }
         return switch(entry.panel()){
             case READER -> readerToggle(entry.titleId());
             case RENDER -> renderToggle(entry.titleId());
@@ -151,6 +155,7 @@ final class SettingsSearchState {
         if(title==R.string.pb_explorer_folder_marker)return value(explorer.folderMarker().label());
         if(title==R.string.pb_settings_list_density)return value(explorer.density().label());
         if(title==DisplayFieldOptions.TITLE_LINES_LABEL)return value(lines(explorer.thumbnailTitleLines()));
+        if(title==R.string.pb_settings_thumbnail_shade)return blocked(text(R.string.pb_settings_thumbnail_overlay));
         if(title==R.string.pb_settings_thumbnail_overlay)return state(explorer.thumbnailOverlay());
         if(title==R.string.pb_settings_include_videos)return state(explorer.includeVideos());
         if(title==R.string.pb_settings_explorer_fields)return value(text(R.string.pb_settings_selected_count,explorer.fields(grid).size()));

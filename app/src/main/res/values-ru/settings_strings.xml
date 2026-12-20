@@ -174,7 +174,7 @@
     <string name="pb_settings_flow_vertical">Вертикальная прокрутка</string>
     <string name="pb_settings_folder_separator">Разделитель папок</string>
     <string name="pb_settings_follow_system">Как в системе</string>
-    <string name="pb_settings_font_base_current_suffix">%1$d сп</string>
+    <string name="pb_settings_font_base_current_suffix">%1$d sp</string>
     <string name="pb_settings_font_import_failed">Не удалось импортировать шрифт. Выберите действительный шрифт размером до 32 МБ.</string>
     <string name="pb_settings_font_import_success">Шрифт импортирован</string>
     <string name="pb_settings_font_imported">Импортировано</string>
@@ -332,6 +332,7 @@
     <string name="pb_settings_threads_two">2 потока</string>
     <string name="pb_settings_thumbnail_grid">Сетка миниатюр</string>
     <string name="pb_settings_thumbnail_name_lines">Строки названия миниатюры</string>
+    <string name="pb_settings_thumbnail_shade">Градиент под текстом</string>
     <string name="pb_settings_thumbnail_overlay">Текст поверх миниатюр</string>
     <string name="pb_settings_thumbnail_text_effect">Эффект текста на миниатюрах</string>
     <string name="pb_settings_thumbnail_text_strength">Интенсивность эффекта</string>

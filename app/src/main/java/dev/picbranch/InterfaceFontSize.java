@@ -2,10 +2,8 @@ package dev.picbranch;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.content.res.Configuration;
 import android.os.Build;
-import android.util.TypedValue;
-import java.util.Locale;
+import java.text.NumberFormat;
 
 /** The app's text-size preference, applied on top of the Android accessibility setting. */
 public enum InterfaceFontSize {
@@ -18,14 +16,11 @@ public enum InterfaceFontSize {
         this.multiplier=multiplier;
     }
 
-    /** Reference size of a 15sp settings label under the prospective configuration. */
+    /** Nominal 15 sp label before system accessibility scaling. */
     String measurement(Context context){
-        Configuration override=new Configuration();
-        override.fontScale=configurationScale(context.getApplicationContext().getResources().getConfiguration().fontScale);
-        var metrics=context.createConfigurationContext(override).getResources().getDisplayMetrics();
-        float px=TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,15,metrics);
-        float point=TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_PT,1,metrics);
-        return String.format(Locale.ROOT,"%.1fpt %dpx",px/point,Math.round(px));
+        var numbers=NumberFormat.getNumberInstance(context.getResources().getConfiguration().getLocales().get(0));
+        numbers.setMaximumFractionDigits(2);
+        return numbers.format(15f*multiplier)+" sp";
     }
 
     public static InterfaceFontSize get(Context context){

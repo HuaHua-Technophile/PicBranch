@@ -326,12 +326,13 @@
     <string name="pb_settings_theme_and_background">Thème et arrière-plan</string>
     <string name="pb_settings_theme_dark">Sombre</string>
     <string name="pb_settings_theme_light">Clair</string>
-    <string name="pb_settings_threads_four">4 fils</string>
-    <string name="pb_settings_threads_one">1 fil</string>
-    <string name="pb_settings_threads_three">3 fils</string>
-    <string name="pb_settings_threads_two">2 fils</string>
+    <string name="pb_settings_threads_four">4 threads</string>
+    <string name="pb_settings_threads_one">1 thread</string>
+    <string name="pb_settings_threads_three">3 threads</string>
+    <string name="pb_settings_threads_two">2 threads</string>
     <string name="pb_settings_thumbnail_grid">Grille de vignettes</string>
     <string name="pb_settings_thumbnail_name_lines">Lignes du nom en miniature</string>
+    <string name="pb_settings_thumbnail_shade">Dégradé derrière le texte</string>
     <string name="pb_settings_thumbnail_overlay">Texte sur les vignettes</string>
     <string name="pb_settings_thumbnail_text_effect">Effet du texte sur les miniatures</string>
     <string name="pb_settings_thumbnail_text_strength">Intensité de l’effet</string>

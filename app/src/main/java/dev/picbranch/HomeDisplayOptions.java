@@ -95,6 +95,10 @@ final class HomeDisplayOptions {
                         update();
                     });
             body.addView(fill,-1,-2);
+            var shade=SettingsSwitch.row(host,text(R.string.pb_settings_thumbnail_shade),R.drawable.ic_display_caption);
+            shade.setChecked(prefs.homeShade());
+            shade.setOnCheckedChangeListener((button,enabled)->{prefs.setHomeShade(enabled);update();});
+            body.addView(shade,-1,-2);
         }else DisplayChoiceRow.density(body,text(R.string.pb_settings_list_density),prefs.homeDensity(),density->{prefs.setHomeDensity(density);update();});
 
         DisplayModePanel.typography(body,prefs.homeFonts().forMode(grid),size->{
@@ -130,12 +134,13 @@ final class HomeDisplayOptions {
         sample.bind((index,labels)->labels.bind(index,order,nameSize,detailSize));
     }
 
-    private final class SampleLabels extends LinearLayout {
+    private final class SampleLabels extends ThumbnailCaption {
         private final EnumMap<HomeField,TextView> fields=new EnumMap<>(HomeField.class);
 
-        SampleLabels(){super(HomeDisplayOptions.this.host);setOrientation(VERTICAL);}
+        SampleLabels(){super(HomeDisplayOptions.this.host);}
 
         void bind(int sampleIndex,List<HomeField> order,int nameSize,int detailSize){
+            setShaded(grid && prefs.homeShade());
             int position=0;
             for(HomeField field:order){
                 String value=sampleText(field,sampleIndex);

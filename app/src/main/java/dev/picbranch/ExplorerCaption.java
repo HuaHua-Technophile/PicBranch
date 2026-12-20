@@ -6,7 +6,6 @@ import android.graphics.Typeface;
 import android.text.Layout;
 import android.text.TextPaint;
 import android.text.TextUtils;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 import dev.picbranch.ExplorerDisplay.Field;
 import dev.picbranch.ExplorerMetadata.Label;
@@ -16,7 +15,7 @@ import java.util.StringJoiner;
 import java.util.function.Function;
 
 /** Keeps the filename in its chosen position and joins adjacent details on the same line. */
-final class ExplorerCaption extends LinearLayout {
+final class ExplorerCaption extends ThumbnailCaption {
     private static final String DETAIL_SEPARATOR=" · ";
     private final EffectText beforeName,name,afterName,location;
     private final EffectText[] details;
@@ -27,7 +26,6 @@ final class ExplorerCaption extends LinearLayout {
     ExplorerCaption(Context context,boolean list,int titleSp,int detailSp){
         super(context);
         this.list=list;
-        setOrientation(VERTICAL);
         beforeName=label(detailSp);
         name=list?label(titleSp):new ThumbnailTitle(context);
         name.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
@@ -78,7 +76,7 @@ final class ExplorerCaption extends LinearLayout {
                 *getResources().getDisplayMetrics().density)):0;
         for(int i=0;i<getChildCount();i++)getChildAt(i).setPaddingRelative(edge,0,edge,0);
         // Give glyph strokes room at the edges without changing the label's available text width.
-        setPaddingRelative(horizontal-edge,spacing.px(context,overlay?3:4),horizontal-edge,overlay?spacing.px(context,4):0);
+        setPaddingRelative(horizontal-edge,spacing.px(context,overlay?3:4),horizontal-edge,overlay?spacing.px(context,2):0);
     }
 
     void setTone(boolean photo,boolean overlay){

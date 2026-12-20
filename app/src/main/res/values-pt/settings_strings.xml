@@ -326,12 +326,13 @@
     <string name="pb_settings_theme_and_background">Tema e fundo</string>
     <string name="pb_settings_theme_dark">Escuro</string>
     <string name="pb_settings_theme_light">Claro</string>
-    <string name="pb_settings_threads_four">4 tópicos</string>
-    <string name="pb_settings_threads_one">1 tópico</string>
-    <string name="pb_settings_threads_three">3 tópicos</string>
-    <string name="pb_settings_threads_two">2 tópicos</string>
+    <string name="pb_settings_threads_four">4 threads</string>
+    <string name="pb_settings_threads_one">1 thread</string>
+    <string name="pb_settings_threads_three">3 threads</string>
+    <string name="pb_settings_threads_two">2 threads</string>
     <string name="pb_settings_thumbnail_grid">Grade de miniaturas</string>
     <string name="pb_settings_thumbnail_name_lines">Linhas do nome nas miniaturas</string>
+    <string name="pb_settings_thumbnail_shade">Gradiente atrás do texto</string>
     <string name="pb_settings_thumbnail_overlay">Texto sobre as miniaturas</string>
     <string name="pb_settings_thumbnail_text_effect">Efeito do texto nas miniaturas</string>
     <string name="pb_settings_thumbnail_text_strength">Intensidade do efeito</string>

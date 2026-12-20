@@ -94,6 +94,8 @@ public final class ExplorerDisplay {
     public int titleSp(){return fonts().list().title();}
     public int detailSp(){return fonts().list().detail();}
     public boolean includeVideos(){return settings.getBoolean(VIDEOS,VIDEOS_DEFAULT);}
+    boolean thumbnailShade(){return settings.getBoolean("thumbnailShade",false);}
+    void setThumbnailShade(boolean enabled){settings.edit().putBoolean("thumbnailShade",enabled).apply();}
     boolean thumbnailOverlay(){return settings.getBoolean(OVERLAY,OVERLAY_DEFAULT);}
     FolderMarker folderMarker(){return FolderMarker.fromName(settings.getString(FOLDER_MARKER,null));}
     int thumbnailTitleLines(){
@@ -150,9 +152,15 @@ public final class ExplorerDisplay {
     void save(FieldLayout thumbnails,FieldLayout details,DisplayFonts fonts,boolean includeVideos,int columns,
               DisplayDensity density,ThumbnailRatio ratio,boolean overlay,ThumbnailSpacing spacing,int titleLines,
               FolderMarker folderMarker){
+        save(thumbnails,details,fonts,includeVideos,columns,density,ratio,overlay,spacing,titleLines,folderMarker,thumbnailShade());
+    }
+
+    void save(FieldLayout thumbnails,FieldLayout details,DisplayFonts fonts,boolean includeVideos,int columns,
+              DisplayDensity density,ThumbnailRatio ratio,boolean overlay,ThumbnailSpacing spacing,int titleLines,
+              FolderMarker folderMarker,boolean shade){
         SharedPreferences.Editor editor=fonts.write(settings.edit(),TITLE_SIZE,DETAIL_SIZE).putBoolean(VIDEOS,includeVideos)
                 .putInt(COLUMNS,clamp(columns,2,4)).putString(DENSITY,density.name()).putString(RATIO,ratio.label)
-                .putBoolean(OVERLAY,overlay).putString(SPACING,spacing==null?null:spacing.name())
+                .putBoolean(OVERLAY,overlay).putBoolean("thumbnailShade",shade).putString(SPACING,spacing==null?null:spacing.name())
                 .putInt(THUMBNAIL_TITLE_LINES,ThumbnailTitle.clampLines(titleLines));
         if(folderMarker!=null)editor.putString(FOLDER_MARKER,folderMarker.name());
         writeFieldLayout(editor,true,thumbnails);

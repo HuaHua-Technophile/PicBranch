@@ -332,6 +332,7 @@
     <string name="pb_settings_threads_two">2 线程</string>
     <string name="pb_settings_thumbnail_grid">缩略图网格</string>
     <string name="pb_settings_thumbnail_name_lines">缩略图名称行数</string>
+    <string name="pb_settings_thumbnail_shade">阴影衬底</string>
     <string name="pb_settings_thumbnail_overlay">文字叠在缩略图上</string>
     <string name="pb_settings_thumbnail_text_effect">叠字效果</string>
     <string name="pb_settings_thumbnail_text_strength">效果强度</string>

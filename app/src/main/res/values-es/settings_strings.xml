@@ -332,6 +332,7 @@
     <string name="pb_settings_threads_two">2 hilos</string>
     <string name="pb_settings_thumbnail_grid">Cuadrícula de miniaturas</string>
     <string name="pb_settings_thumbnail_name_lines">Líneas del nombre en miniaturas</string>
+    <string name="pb_settings_thumbnail_shade">Degradado detrás del texto</string>
     <string name="pb_settings_thumbnail_overlay">Texto sobre las miniaturas</string>
     <string name="pb_settings_thumbnail_text_effect">Efecto del texto en miniaturas</string>
     <string name="pb_settings_thumbnail_text_strength">Intensidad del efecto</string>
