@@ -1,15 +1,10 @@
 package dev.picbranch.ui;
 
-import android.Manifest;
-import android.content.ContentValues;
 import android.content.Context;
-import android.content.pm.PackageManager;
 import android.graphics.BitmapFactory;
-import android.net.Uri;
-import android.os.Build;
-import android.provider.MediaStore;
 import androidx.exifinterface.media.ExifInterface;
 import dev.picbranch.App;
+import dev.picbranch.source.ExifTarget;
 import java.io.*;
 import java.nio.file.Files;
 import java.security.MessageDigest;
@@ -20,7 +15,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.ResolverStyle;
 import java.util.*;
 
-/** Only a private, short-lived copy is ever opened for writing. Run on a worker thread. */
+/** Stage metadata privately before committing to the verified original. Run on a worker thread. */
 final class PhotoExif {
     static final List<String> EDITABLE=List.of("DateTimeOriginal","Make","Model","LensModel",
             "Artist","Copyright","ImageDescription");
@@ -35,7 +30,7 @@ final class PhotoExif {
     final int width,height;
     final long size;
     final String mime;
-    final boolean editable;
+    final boolean editable,needsOriginal;
     final Map<String,String> fields;
     private final String key,id;
     private final byte[] digest;
@@ -50,14 +45,32 @@ final class PhotoExif {
     }
 
     static PhotoExif open(Context context,String key,String id)throws IOException{
-        boolean writable=Build.VERSION.SDK_INT>=29 || context.checkSelfPermission(
-                Manifest.permission.WRITE_EXTERNAL_STORAGE)==PackageManager.PERMISSION_GRANTED;
-        return snapshot(context,key,id,(file,hash)->new PhotoExif(file,key,id,hash,writable));
+        try{
+            return snapshot(context,key,id,true,(file,hash)->new PhotoExif(file,key,id,hash,false,context));
+        }catch(OriginalUnavailable redacted){
+            return snapshot(context,key,id,false,(file,hash)->new PhotoExif(file,key,id,hash,true,context));
+        }
     }
 
     private interface Work<T>{T run(File file,byte[] hash)throws IOException;}
 
-    private static <T>T snapshot(Context context,String key,String id,Work<T> work)throws IOException{
+    private static final class OriginalUnavailable extends IOException {}
+
+    private static InputStream input(App app,String key,String id,boolean original)throws IOException{
+        if(original && key.startsWith("media.") && android.os.Build.VERSION.SDK_INT>=29){
+            var item=app.sources().exifTarget(key,id).uri();
+            try{
+                var in=app.getContentResolver().openInputStream(android.provider.MediaStore.setRequireOriginal(item));
+                if(in==null)throw new IOException();
+                return in;
+            }catch(SecurityException | UnsupportedOperationException hidden){
+                throw new OriginalUnavailable();
+            }
+        }
+        return app.catalog().open(key,id);
+    }
+
+    private static <T>T snapshot(Context context,String key,String id,boolean original,Work<T> work)throws IOException{
         App app=App.get(context);
         if(!app.sources().canShowImport(key))throw new IOException();
         MessageDigest hash;
@@ -65,7 +78,7 @@ final class PhotoExif {
         catch(NoSuchAlgorithmException impossible){throw new IOException(impossible);}
         File file=File.createTempFile("exif-", ".img",context.getCacheDir());
         try{
-            try(InputStream in=app.catalog().open(key,id); OutputStream out=new FileOutputStream(file)){
+            try(InputStream in=input(app,key,id,original); OutputStream out=new FileOutputStream(file)){
                 byte[] block=new byte[65536];
                 int total=0;
                 for(int n;(n=in.read(block))!=-1;){
@@ -76,7 +89,7 @@ final class PhotoExif {
                 }
             }
             return work.run(file,hash.digest());
-        }finally{Files.deleteIfExists(file.toPath());}
+        }finally{file.delete();}
     }
 
     private static BitmapFactory.Options bounds(File file)throws IOException{
@@ -88,7 +101,8 @@ final class PhotoExif {
         return b;
     }
 
-    private PhotoExif(File file,String key,String id,byte[] digest,boolean writable)throws IOException{
+    private PhotoExif(File file,String key,String id,byte[] digest,boolean needsOriginal,Context context)throws IOException{
+        this.needsOriginal=needsOriginal;
         this.key=key;
         this.id=id;
         this.digest=digest;
@@ -97,20 +111,22 @@ final class PhotoExif {
         height=b.outHeight;
         size=file.length();
         mime=b.outMimeType;
+        boolean writable=!(key.startsWith("local.") || key.startsWith("smb.")) || App.get(context).sources().canOfferCopy(key);
         editable=writable && ("image/jpeg".equals(mime) || "image/png".equals(mime) || "image/webp".equals(mime));
         fields=read(new ExifInterface(file));
     }
 
     // AndroidX synthesizes defaults even for files with no EXIF. Do not display or persist them.
-    private static void removeDefaults(ExifInterface exif){
+    private static void removeDefaults(ExifInterface exif,boolean keepLight){
         for(String tag:List.of("DateTime","Orientation","LightSource")){
+            if(keepLight && tag.equals("LightSource"))continue;
             long[] range=exif.getAttributeRange(tag);
             if(range!=null && range[0]<0)exif.setAttribute(tag,null);
         }
     }
 
     static Map<String,String> read(ExifInterface exif){
-        removeDefaults(exif);
+        removeDefaults(exif,false);
         var values=new LinkedHashMap<String,String>();
         for(var tags:List.of(EDITABLE,DETAILS)){
             for(String tag:tags){
@@ -129,21 +145,52 @@ final class PhotoExif {
         return Collections.unmodifiableMap(values);
     }
 
-    Uri saveCopy(Context context,Map<String,String> changes)throws IOException{
-        if(!editable || changes.isEmpty())throw new IOException();
+    // Serialize read/compare/write even when a second reader opens during a system prompt.
+    private static final Object COMMIT=new Object();
+
+    void saveOriginal(Context context,Map<String,String> changes)throws IOException{
+        if(needsOriginal || !editable || changes.isEmpty())throw new IOException();
         var edits=new LinkedHashMap<>(changes);
-        return snapshot(context,key,id,(file,hash)->{
-            if(!Arrays.equals(hash,digest))throw new IOException();
-            rewrite(file,edits);
-            if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
-            return publish(context,file,mime);
-        });
+        synchronized(COMMIT){
+            snapshot(context,key,id,true,(file,hash)->{
+                if(!Arrays.equals(hash,digest))throw new IOException();
+                ExifTarget target=App.get(context).sources().exifTarget(key,id);
+                File backup=File.createTempFile("exif-recovery-", ".img",context.getNoBackupFilesDir());
+                boolean retain=false;
+                try{
+                    try(FileOutputStream out=new FileOutputStream(backup)){
+                        if(Files.copy(file.toPath(),out)!=size)throw new IOException();
+                        out.getFD().sync();
+                    }
+                    rewrite(file,edits);
+                    ExifGuard.verify(backup,file,mime,edits.keySet());
+                    if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+                    retain=true;
+                    try{
+                        target.replace(backup,file);
+                        retain=false;
+                    }catch(ExifTarget.Uncertain failure){
+                        throw failure;
+                    }catch(IOException rejected){
+                        retain=false;
+                        throw rejected;
+                    }
+                    return null;
+                }finally{
+                    if(!retain)backup.delete();
+                }
+            });
+        }
+        App.get(context).catalog().exifChanged(key,id);
     }
 
     static void rewrite(File copy,Map<String,String> edits)throws IOException{
         var before=bounds(copy);
         var exif=new ExifInterface(copy);
-        removeDefaults(exif);
+        var original=read(new ExifInterface(copy));
+        // Some writers store LightSource=0 as ULONG. AndroidX reads it as a synthetic
+        // default. Keep that encoded tag only when the original directory had it.
+        removeDefaults(exif,ExifGuard.hasLightSource(copy,before.outMimeType));
         int orientation=exif.getAttributeInt(ExifInterface.TAG_ORIENTATION,0);
         for(var edit:edits.entrySet()){
             String tag=edit.getKey(),value=edit.getValue();
@@ -156,38 +203,14 @@ final class PhotoExif {
         if(before.outWidth!=after.outWidth || before.outHeight!=after.outHeight
                 || !before.outMimeType.equals(after.outMimeType)
                 || saved.getAttributeInt(ExifInterface.TAG_ORIENTATION,0)!=orientation)throw new IOException();
+        var written=read(saved);
+        for(var entry:original.entrySet()){
+            if(!edits.containsKey(entry.getKey()) && !entry.getValue().equals(written.get(entry.getKey())))
+                throw new IOException();
+        }
         for(var edit:edits.entrySet()){
             String value=saved.getAttribute(edit.getKey());
             if(!edit.getValue().equals(value==null?"":value))throw new IOException();
-        }
-    }
-
-    private static Uri publish(Context context,File file,String mime)throws IOException{
-        var resolver=context.getContentResolver();
-        ContentValues values=new ContentValues();
-        String extension="image/jpeg".equals(mime)?".jpg":"."+mime.substring(6);
-        values.put(MediaStore.Images.Media.DISPLAY_NAME,"PicBranch_EXIF_"+System.currentTimeMillis()+extension);
-        values.put(MediaStore.Images.Media.MIME_TYPE,mime);
-        if(Build.VERSION.SDK_INT>=29){
-            values.put(MediaStore.Images.Media.RELATIVE_PATH,"Pictures/PicBranch");
-            values.put(MediaStore.Images.Media.IS_PENDING,1);
-        }
-        Uri uri=resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values);
-        if(uri==null)throw new IOException();
-        boolean done=false;
-        try{
-            try(OutputStream out=resolver.openOutputStream(uri,"w")){
-                if(out==null || Files.copy(file.toPath(),out)!=file.length())throw new IOException();
-            }
-            if(Build.VERSION.SDK_INT>=29){
-                values.clear();
-                values.put(MediaStore.Images.Media.IS_PENDING,0);
-                if(resolver.update(uri,values,null,null)!=1)throw new IOException();
-            }
-            done=true;
-            return uri;
-        }finally{
-            if(!done)resolver.delete(uri,null,null);
         }
     }
 }

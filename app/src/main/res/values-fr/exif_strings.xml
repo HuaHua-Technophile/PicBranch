@@ -4,9 +4,9 @@
     <string name="pb_exif_edit">Modifier EXIF</string>
     <string name="pb_exif_empty">Aucune donnée EXIF</string>
     <string name="pb_exif_read">Lecture de l’image impossible</string>
-    <string name="pb_exif_failed">Échec de la copie. Rouvrez la photo.</string>
-    <string name="pb_exif_readonly">Lecture seule. Fichier JPEG, PNG ou WebP compatible et accès en écriture requis.</string>
-    <string name="pb_exif_note">L’original reste intact. Videz un champ pour le supprimer de la copie. Texte ASCII imprimable uniquement.</string>
+    <string name="pb_exif_failed">Échec de la mise à jour. Vérifiez les droits et rouvrez la photo.</string>
+    <string name="pb_exif_readonly">Seuls les originaux JPEG, PNG et WebP accessibles en écriture sont modifiables.</string>
+    <string name="pb_exif_note">Les modifications seront enregistrées dans l’original. Videz un champ pour le supprimer. ASCII imprimable uniquement.</string>
     <string name="pb_exif_invalid">1024 caractères ASCII imprimables maximum</string>
     <string name="pb_exif_date">Date de prise de vue</string>
     <string name="pb_exif_make">Fabricant</string>
@@ -23,4 +23,8 @@
     <string name="pb_exif_alt">Altitude</string>
     <string name="pb_reader_short_favorite">Favoris</string>
     <string name="pb_reader_short_rename">@string/pb_reader_rename</string>
+    <string name="pb_exif_save">Enregistrer l’original</string>
+    <string name="pb_exif_saved">EXIF enregistré dans l’original</string>
+    <string name="pb_exif_recovery">Restauration non confirmée. Conservez les données de l’application et vérifiez l’original.</string>
+    <string name="pb_exif_location">Pour conserver la position masquée, autorisez l’accès à la position des photos en modifiant les données EXIF.</string>
 </resources>

@@ -142,6 +142,21 @@ public final class Catalog {
         refresh(key);
     }
 
+    /** A same-length EXIF edit may leave the provider timestamp unchanged. */
+    public void exifChanged(String source,String id){
+        writer.execute(()->{
+            try{
+                index.invalidateCapture(source,id);
+            }catch(android.database.sqlite.SQLiteException failure){
+                synchronized(this){indexReviews.add(source);}
+            }
+            synchronized(this){
+                if(source.equals(currentKey) || homeFeed(currentKey))refresh(currentKey);
+                else indexReviews.add(source);
+            }
+        });
+    }
+
     public synchronized void refresh(String key) {
         if(indexedDeletes.containsKey(key)){indexReviews.add(key);return;}
         indexReviews.remove(key);

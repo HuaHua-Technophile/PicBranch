@@ -4,9 +4,9 @@
     <string name="pb_exif_edit">Изменить EXIF</string>
     <string name="pb_exif_empty">Нет данных EXIF</string>
     <string name="pb_exif_read">Не удалось прочитать изображение</string>
-    <string name="pb_exif_failed">Не удалось сохранить копию. Откройте фото заново.</string>
-    <string name="pb_exif_readonly">Только чтение. Нужен совместимый JPEG, PNG или WebP и право записи.</string>
-    <string name="pb_exif_note">Оригинал не изменится. Очистите поле, чтобы убрать его из копии. Только печатные символы ASCII.</string>
+    <string name="pb_exif_failed">Не удалось обновить оригинал. Проверьте права записи и откройте фото заново.</string>
+    <string name="pb_exif_readonly">Можно изменить только доступные для записи оригиналы JPEG, PNG и WebP.</string>
+    <string name="pb_exif_note">Изменения сохраняются в оригинале. Очистите поле для удаления. Только печатные символы ASCII.</string>
     <string name="pb_exif_invalid">До 1024 печатных символов ASCII</string>
     <string name="pb_exif_date">Дата съёмки</string>
     <string name="pb_exif_make">Производитель</string>
@@ -23,4 +23,8 @@
     <string name="pb_exif_alt">Высота</string>
     <string name="pb_reader_short_favorite">Избранное</string>
     <string name="pb_reader_short_rename">Имя</string>
+    <string name="pb_exif_save">Сохранить оригинал</string>
+    <string name="pb_exif_saved">EXIF оригинала обновлены</string>
+    <string name="pb_exif_recovery">Восстановление не подтверждено. Не удаляйте данные приложения и проверьте оригинал.</string>
+    <string name="pb_exif_location">Чтобы сохранить скрытые координаты, разрешите доступ к местоположению снимков при изменении EXIF.</string>
 </resources>

@@ -16,6 +16,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import dev.picbranch.Appearance;
+import dev.picbranch.source.ExifTarget;
 import dev.picbranch.R;
 import dev.picbranch.core.HomePhotoId;
 import java.util.LinkedHashMap;
@@ -33,11 +34,17 @@ final class PhotoExifDialog {
     private final Map<String,EditText> inputs=new LinkedHashMap<>();
     private final Button action,close;
     private PhotoExif data;
+    static final int WRITE_REQUEST=741, LEGACY_WRITE=742, LOCATION=743;
+    private boolean locationPending;
     private boolean saving;
+    private Map<String,String> pending;
+    private final boolean legacyMedia;
+    private final Runnable reloadOriginal;
 
     PhotoExifDialog(Activity activity,HomePhotoId item,String name,Executor executor,BooleanSupplier current,Runnable closed){
         this.activity=activity;
         this.current=current;
+        legacyMedia=item.source().startsWith("media.") && android.os.Build.VERSION.SDK_INT<29;
         body=new LinearLayout(activity);
         body.setOrientation(LinearLayout.VERTICAL);
         int padding=Math.round(24*activity.getResources().getDisplayMetrics().density);
@@ -51,6 +58,12 @@ final class PhotoExifDialog {
         Appearance.styleDialog(activity,dialog);
         action=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
         close=dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+        reloadOriginal=()->load(item,name,executor,true);
+        load(item,name,executor,false);
+    }
+
+    private void load(HomePhotoId item,String name,Executor executor,boolean afterPermission){
+        body.removeAllViews();
         action.setVisibility(View.GONE);
         line(text(R.string.pb_reader_photo_loading),false);
         Context app=activity.getApplicationContext();
@@ -59,9 +72,10 @@ final class PhotoExifDialog {
                 PhotoExif snapshot=PhotoExif.open(app,item.source(),item.id());
                 activity.runOnUiThread(()->{
                     if(!active())return;
-                    if(!current.getAsBoolean()){dismiss();return;}
+                    if(!afterPermission && !current.getAsBoolean()){dismiss();return;}
                     data=snapshot;
                     details(name);
+                    if(afterPermission && snapshot.editable && !snapshot.needsOriginal)edit();
                 });
             }catch(Exception | OutOfMemoryError failure){
                 activity.runOnUiThread(()->{
@@ -120,14 +134,22 @@ final class PhotoExifDialog {
         });
         if(!data.editable){line(text(R.string.pb_exif_readonly),false);return;}
         action.setVisibility(View.VISIBLE);
-        action.setOnClickListener(v->edit());
+        if(data.needsOriginal)line(text(R.string.pb_exif_location),false);
+        action.setOnClickListener(v->{
+            if(!data.needsOriginal){edit();return;}
+            if(android.os.Build.VERSION.SDK_INT<29){fail(false);return;}
+            if(activity.checkSelfPermission(android.Manifest.permission.ACCESS_MEDIA_LOCATION)
+                    ==android.content.pm.PackageManager.PERMISSION_GRANTED){fail(false);return;}
+            locationPending=true;
+            activity.requestPermissions(new String[]{android.Manifest.permission.ACCESS_MEDIA_LOCATION},LOCATION);
+        });
     }
 
     private void edit(){
         dialog.setTitle(text(R.string.pb_exif_edit));
         body.removeAllViews();
         line(text(R.string.pb_exif_note),false);
-        action.setText(R.string.ed_copy);
+        action.setText(R.string.pb_exif_save);
         action.setEnabled(false);
         close.setText(R.string.pb_action_cancel);
         for(String tag:PhotoExif.EDITABLE){
@@ -189,20 +211,64 @@ final class PhotoExifDialog {
             return;
         }
         busy(true);
+        if(legacyMedia && activity.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                !=android.content.pm.PackageManager.PERMISSION_GRANTED){
+            pending=edits;
+            activity.requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE},LEGACY_WRITE);
+        }else commit(edits,true);
+    }
+
+    boolean awaitingConsent(){return pending!=null || locationPending;}
+
+    void locationResult(boolean granted){
+        locationPending=false;
+        if(!active() || !granted)return;
+        // Never reuse a digest or values read through a redacted descriptor.
+        reloadOriginal.run();
+    }
+
+    void consentResult(boolean approved){
+        var edits=pending;
+        pending=null;
+        if(edits==null || !active())return;
+        if(!approved){busy(false);return;}
+        // The system dialog pauses the reader. Keep the exact original ID and recheck its bytes.
+        commit(edits,false);
+    }
+
+    private void fail(boolean uncertain){
+        if(active()){
+            if(uncertain)dismiss();
+            else busy(false);
+        }
+        Toast.makeText(activity.getApplicationContext(),uncertain?R.string.pb_exif_recovery:
+                R.string.pb_exif_failed,Toast.LENGTH_LONG).show();
+    }
+
+    private void commit(Map<String,String> edits,boolean mayPrompt){
         Context app=activity.getApplicationContext();
         new Thread(()->{
             try{
-                data.saveCopy(app,edits);
+                data.saveOriginal(app,edits);
                 activity.runOnUiThread(()->{
                     if(active())dismiss();
-                    Toast.makeText(app,R.string.ed_done,Toast.LENGTH_SHORT).show();
+                    Toast.makeText(app,R.string.pb_exif_saved,Toast.LENGTH_SHORT).show();
+                });
+            }catch(ExifTarget.Consent request){
+                activity.runOnUiThread(()->{
+                    if(!active())return;
+                    if(!mayPrompt || !current.getAsBoolean()){fail(false);return;}
+                    pending=edits;
+                    try{
+                        activity.startIntentSenderForResult(request.sender,WRITE_REQUEST,null,0,0,0);
+                    }catch(android.content.IntentSender.SendIntentException | RuntimeException failure){
+                        pending=null;
+                        fail(false);
+                    }
                 });
             }catch(Exception | OutOfMemoryError failure){
-                activity.runOnUiThread(()->{
-                    if(active())busy(false);
-                    Toast.makeText(app,R.string.pb_exif_failed,Toast.LENGTH_LONG).show();
-                });
+                activity.runOnUiThread(()->fail(failure instanceof ExifTarget.Uncertain));
             }
-        },"EXIF export").start();
+        },"EXIF write").start();
     }
 }
