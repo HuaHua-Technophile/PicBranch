@@ -1,6 +1,7 @@
 package dev.picbranch.source;
 
 import android.app.RecoverableSecurityException;
+import dev.picbranch.Diagnostics;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentSender;
@@ -126,6 +127,7 @@ public final class ExifTarget {
                 failure.addSuppressed(restore);
                 throw new Uncertain(failure);
             }
+            Diagnostics.log(Diagnostics.Event.EXIF_RESTORED,failure);
             throw new IOException(failure);
         }
     }

@@ -37,6 +37,35 @@ public final class FileExplorerIndexTest {
         @Override public void close(){}
     }
 
+    @Test public void favoriteVideoSearchFiltersBeforeExcludingOverlappingAliases()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="video-alias-"+UUID.randomUUID()+".db";
+        try(Index index=new Index(context,db)){
+            var a=new HomeImport("local.a","saf/provider","","A");
+            var b=new HomeImport("local.b","saf/provider","","B");
+            var all=List.of(a,b);
+            for(var grant:all){
+                index.scan(grant.key(),new Tree(){
+                    @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                        String name=grant==a?"old.mp4":"new.mp4";
+                        sink.accept(new Entry("clip",name,"video/mp4",false,30,200));
+                    }
+                },()->{},()->{});
+            }
+            var old=new HomePhotoId(a.key(),"clip");
+            var current=new HomePhotoId(b.key(),"clip");
+            for(boolean only:new boolean[]{false,true}){
+                var scope=new Index.FavoriteScope(only,true,List.of(old,current),List.of());
+                assertEquals(1,index.homePhotoCount(all,null,null,scope));
+                assertEquals(1,index.homePhotoCount(all,"mp4",null,scope));
+                assertEquals(1,index.homePhotoCount(all,"new",null,scope));
+                assertEquals(List.of(current.packed()),ids(index.homePhotos(all,BrowseOrder.NAME,false,"new",0,5,null,scope)));
+                assertEquals(0,index.homePhotoPosition(all,BrowseOrder.NAME,false,"new",current,null,scope));
+                assertEquals(1,index.homeTimeline(all,BrowseOrder.NAME,false,"new",null,scope).count);
+            }
+        }finally{context.deleteDatabase(db);}
+    }
+
     @Test public void homeFeedPagesFollowOneOrderAndCollapseOnlyProvenAliases()throws Exception{
         Context context=ApplicationProvider.getApplicationContext();
         String db="home-photo-feed-"+UUID.randomUUID()+".db";

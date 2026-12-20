@@ -57,6 +57,45 @@ public class FolderNavigationTest {
         }finally{photo.delete();context.deleteDatabase(db);}
     }
 
+    @Test public void changeStampInvalidatesCaptureTimeWithoutChangingSizeOrMtime()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="capture-stamp-"+UUID.randomUUID()+".db";
+        File photo=File.createTempFile("camera-stamp-",".jpg",context.getCacheDir());
+        AtomicInteger stamp=new AtomicInteger(1),opens=new AtomicInteger();
+        try(Index index=new Index(context,db)){
+            long taken=writeCapturePhoto(photo),length=photo.length();
+            Source folder=new Source(){
+                public String root(){return "album";}
+                public boolean supportsPhotoMetadata(){return true;}
+                public void list(String id,Sink out,Cancel cancel)throws IOException{
+                    out.accept(new Entry("camera","A.jpg","image/jpeg",false,photo.length(),taken+3000,
+                            null,null,-1,-1,stamp.get()));
+                }
+                public InputStream open(String id)throws IOException{
+                    opens.incrementAndGet();
+                    return new FileInputStream(photo);
+                }
+                public void close(){}
+            };
+            index.scan("album",folder,()->{},()->{});
+            assertEquals(taken,index.albumStats("album").taken());
+            // Re-saving with a platform ExifInterface can add padding. Change only the seconds byte.
+            byte[] jpeg=java.nio.file.Files.readAllBytes(photo.toPath());
+            String timestamp="2024:03:01 12:30:30";
+            var charset=java.nio.charset.StandardCharsets.ISO_8859_1;
+            String original=new String(jpeg,charset);
+            assertTrue(original.contains(timestamp));
+            String edited=original.replace(timestamp,"2024:03:01 12:30:31");
+            java.nio.file.Files.write(photo.toPath(),edited.getBytes(charset));
+            assertEquals(length,photo.length());
+            stamp.incrementAndGet();
+            index.scan("album",folder,()->{},()->{});
+            assertEquals(taken+1000,index.albumStats("album").taken());
+            index.scan("album",folder,()->{},()->{});
+            assertEquals(2,opens.get());
+        }finally{photo.delete();context.deleteDatabase(db);}
+    }
+
     @Test public void interruptedExifStreamRetriesAfterTheSourceRecovers() throws Exception {
         Context context=ApplicationProvider.getApplicationContext();
         String name="capture-read-retry-"+UUID.randomUUID()+".db";

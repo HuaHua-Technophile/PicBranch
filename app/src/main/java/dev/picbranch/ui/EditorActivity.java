@@ -74,7 +74,26 @@ public final class EditorActivity extends BranchActivity {
         super.onCreate(state);
         key=getIntent().getStringExtra("key");id=getIntent().getStringExtra("id");
         if(key==null || id==null){finish();return;}
-        LinearLayout root=new LinearLayout(this);
+        ScrollView tools=new ScrollView(this);
+        tools.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        HorizontalScrollView nav=new HorizontalScrollView(this);
+        LinearLayout root=new LinearLayout(this){
+            @Override protected void onMeasure(int widthSpec,int heightSpec){
+                // Keep the natural tool height whenever the preview fits. In short windows
+                // scroll the controls between the fixed header and tool tabs.
+                var params=tools.getLayoutParams();
+                params.height=LayoutParams.WRAP_CONTENT;
+                super.onMeasure(widthSpec,heightSpec);
+                if(MeasureSpec.getMode(heightSpec)!=MeasureSpec.EXACTLY)return;
+                int room=MeasureSpec.getSize(heightSpec)-getPaddingTop()-getPaddingBottom()
+                        -header.getMeasuredHeight()-nav.getMeasuredHeight();
+                int limit=Math.max(0,Math.min(room,Math.max(dp(60),room-dp(96))));
+                if(tools.getMeasuredHeight()>limit){
+                    params.height=limit;
+                    super.onMeasure(widthSpec,heightSpec);
+                }
+            }
+        };
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.BLACK);
         root.setOnApplyWindowInsetsListener((v,insets)->{
@@ -85,7 +104,16 @@ public final class EditorActivity extends BranchActivity {
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                 |View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         header=row();root.addView(header,-1,-2);
-        area=new FrameLayout(this);
+        area=new FrameLayout(this){
+            @Override protected void onMeasure(int widthSpec,int heightSpec){
+                // The weighted area has its final dimensions before its children are measured.
+                // Fit here so a shorter window never displays a frame at the previous height.
+                if(MeasureSpec.getMode(widthSpec)==MeasureSpec.EXACTLY
+                        && MeasureSpec.getMode(heightSpec)==MeasureSpec.EXACTLY)
+                    fitStage(MeasureSpec.getSize(widthSpec),MeasureSpec.getSize(heightSpec));
+                super.onMeasure(widthSpec,heightSpec);
+            }
+        };
         root.addView(area,new LinearLayout.LayoutParams(-1,0,1));
         stage=new FrameLayout(this);
         image=new ImageView(this);
@@ -97,11 +125,13 @@ public final class EditorActivity extends BranchActivity {
         area.addView(comparison,-1,-1);
         spinner=new ProgressBar(this);
         area.addView(spinner,new FrameLayout.LayoutParams(dp(36),dp(36),Gravity.CENTER));
-        area.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->fit());
-        actions=row();root.addView(actions,-1,-2);
+        LinearLayout toolRows=new LinearLayout(this);
+        toolRows.setOrientation(LinearLayout.VERTICAL);
+        tools.addView(toolRows,-1,-2);
+        root.addView(tools,-1,-2);
+        actions=row();toolRows.addView(actions,-1,-2);
         panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);
-        root.addView(panel,-1,-2);
-        HorizontalScrollView nav=new HorizontalScrollView(this);
+        toolRows.addView(panel,-1,-2);
         nav.setHorizontalScrollBarEnabled(false);nav.setFillViewport(true);
         tabs=row();nav.addView(tabs,-2,-2);root.addView(nav,-1,-2);
         setContentView(root);
@@ -353,16 +383,17 @@ public final class EditorActivity extends BranchActivity {
         if(!editing && draft==null){
             lastGood.clear();lastGood.addAll(history);lastGoodImage=bitmap;
         }
-        shown=bitmap;image.setImageBitmap(bitmap);fit();
+        shown=bitmap;image.setImageBitmap(bitmap);area.requestLayout();
         ready=true;spinner.setVisibility(View.GONE);update();
         Runnable task=afterReady;afterReady=null;
         if(task!=null)task.run();
     }
-    private void fit(){
-        if(shown==null || area.getWidth()==0 || area.getHeight()==0)return;
-        float s=Math.min((float)(area.getWidth()-dp(44))/shown.getWidth(),(float)(area.getHeight()-dp(12))/shown.getHeight());
-        int w=Math.max(1,Math.round(shown.getWidth()*s)),h=Math.max(1,Math.round(shown.getHeight()*s));
-        if(stage.getWidth()!=w || stage.getHeight()!=h)stage.setLayoutParams(new FrameLayout.LayoutParams(w,h,Gravity.CENTER));
+    private void fitStage(int width,int height){
+        if(shown==null)return;
+        float s=Math.min((float)(width-dp(44))/shown.getWidth(),(float)(height-dp(12))/shown.getHeight());
+        var params=stage.getLayoutParams();
+        params.width=Math.max(1,Math.round(shown.getWidth()*s));
+        params.height=Math.max(1,Math.round(shown.getHeight()*s));
     }
     private void message(int res){Toast.makeText(this,res,Toast.LENGTH_LONG).show();}
     void pickCube(Consumer<Uri> result){pickDocument("*/*",result);}

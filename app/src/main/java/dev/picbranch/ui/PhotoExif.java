@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.BitmapFactory;
 import androidx.exifinterface.media.ExifInterface;
 import dev.picbranch.App;
+import dev.picbranch.Diagnostics;
 import dev.picbranch.source.ExifTarget;
 import java.io.*;
 import java.nio.file.Files;
@@ -170,6 +171,7 @@ final class PhotoExif {
                         target.replace(backup,file);
                         retain=false;
                     }catch(ExifTarget.Uncertain failure){
+                        Diagnostics.log(Diagnostics.Event.EXIF_RECOVERY_UNCERTAIN,failure);
                         throw failure;
                     }catch(IOException rejected){
                         retain=false;

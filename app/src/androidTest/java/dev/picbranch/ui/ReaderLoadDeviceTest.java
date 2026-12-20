@@ -43,6 +43,55 @@ public final class ReaderLoadDeviceTest {
     private final Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
     private final String key="reader-feedback."+UUID.randomUUID();
 
+    @Test public void staleNonemptyPageCanRetryWithoutCatalogChange()throws Exception{
+        DeviceUi.foreground();
+        byte[] data=UiImageFixture.png(0xff38617e,200,240);
+        UiImageFixture.install(context,key,()->new ByteArrayInputStream(data));
+        try(Index index=new Index(context)){
+            seed(index,2,data.length);
+            Intent launch=intent();
+            launch.removeExtra("openId");
+            try(ActivityScenario<GalleryActivity> screen=ActivityScenario.launch(launch)){
+                GalleryDeviceTest.waitFor(screen,a->{
+                    var grid=GalleryDeviceTest.grid(a);
+                    var state=dev.picbranch.App.get(context).catalog().state(key);
+                    return state!=null && !state.scanning && a.hasWindowFocus()
+                            && grid!=null && grid.getAdapter().getItemCount()==2;
+                });
+                var catalog=dev.picbranch.App.get(context).catalog();
+                long revision=catalog.state(key).revision;
+                screen.onActivity(a->{
+                    // Inject a page from the previous order after the index has already settled.
+                    // The actual position lookup and the retry both use the unmodified index.
+                    try{
+                        var rowsField=GalleryActivity.class.getDeclaredField("rows");
+                        rowsField.setAccessible(true);
+                        PageWindow rows=(PageWindow)rowsField.get(a);
+                        rows.replace(2,0,java.util.List.of(
+                                new Entry("stale-1","wrong1.png","image/png",false,data.length,1),
+                                new Entry("stale-2","wrong2.png","image/png",false,data.length,2)));
+                        var id=GalleryActivity.class.getDeclaredField("requestedId");
+                        id.setAccessible(true);
+                        id.set(a,"photo-1");
+                        for(String method:new String[]{"refreshChrome","findRequested"}){
+                            var action=GalleryActivity.class.getDeclaredMethod(method);
+                            action.setAccessible(true);
+                            action.invoke(a);
+                        }
+                    }catch(ReflectiveOperationException failure){throw new AssertionError(failure);}
+                });
+                String retry=AppLanguage.text(R.string.pb_reader_retry_photo);
+                GalleryDeviceTest.waitFor(screen,a->control(a,retry)!=null);
+                screen.onActivity(a->{
+                    assertFalse(loaded(a,"wrong1.png") || loaded(a,"wrong2.png"));
+                    assertTrue(control(a,retry).performClick());
+                });
+                GalleryDeviceTest.waitFor(screen,a->loaded(a,"样片 1.png") && control(a,retry)==null);
+                assertEquals(revision,catalog.state(key).revision);
+            }finally{clear(index,2);}
+        }
+    }
+
     @Test public void delayedSourceShowsFeedbackAndRetryStaysAboveOpenTools()throws Exception{
         DeviceUi.foreground();
         ReaderOptions reader=new ReaderOptions(context);

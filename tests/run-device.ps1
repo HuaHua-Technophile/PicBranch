@@ -145,10 +145,35 @@ foreach ($case in $Cases) {
     }
     $lines = Get-Content -Encoding UTF8 $result
     $lines | Where-Object { $_ -match 'album=|rows=|OK \(|FAILURES|failure|AssertionError|INSTRUMENTATION_|Error:|Exception:' } | ForEach-Object { $_.Substring(0,[Math]::Min(220,$_.Length)) }
+    $declared = @($lines | ForEach-Object {
+        if ($_ -match '^INSTRUMENTATION_STATUS: numtests=(\d+)$') { [int]$Matches[1] }
+    } | Sort-Object -Unique)
+    $reported = @($lines | ForEach-Object {
+        if ($_ -match '^OK \(([1-9]\d*) tests?\)$') { [int]$Matches[1] }
+    })
+    # A filtered runner can return an internally consistent count while omitting a requested method.
+    $passed = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    $className = $method = $null
+    foreach ($line in $lines) {
+        if ($line -match '^INSTRUMENTATION_STATUS: class=(.+)$') { $className = $Matches[1] }
+        if ($line -match '^INSTRUMENTATION_STATUS: test=(.+)$') { $method = $Matches[1] }
+        if ($line -match '^INSTRUMENTATION_STATUS_CODE: (-?\d+)$') {
+            if ($Matches[1] -eq '0' -and $className -and $method) {
+                [void]$passed.Add($className)
+                [void]$passed.Add("$className#$method")
+            }
+            $className = $method = $null
+        }
+    }
+    $classIndex = [array]::IndexOf($argsForTest, 'class')
+    if ($classIndex -lt 0) { throw '缺少测试类参数' }
+    $missing = @($argsForTest[$classIndex+1].Split(',') | Where-Object { !$passed.Contains($_) })
+    if ($missing.Count) { Write-Output "未确认通过 $($missing -join ', ')" }
     $completed = @($lines -match '^INSTRUMENTATION_STATUS_CODE: 0$').Count
     $skipped = @($lines -match '^INSTRUMENTATION_STATUS_CODE: -[34]$').Count
     Write-Output "$case 完成 $completed 跳过 $skipped，详情 $result"
-    if ($runner.ExitCode -ne 0 -or !$completed -or $skipped -or -not ($lines -match '^OK \([1-9]\d* tests?\)') -or
+    if ($runner.ExitCode -ne 0 -or $missing.Count -or !$completed -or $skipped -or $declared.Count -ne 1 -or
+        $reported.Count -ne 1 -or $completed -ne $declared[0] -or $completed -ne $reported[0] -or
         ($lines -match '^FAILURES!!!|^INSTRUMENTATION_FAILED:|^INSTRUMENTATION_RESULT: shortMsg=')) {
         $failed += $case
     }

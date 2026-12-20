@@ -81,7 +81,7 @@ public final class EditorDeviceTest {
         assertTrue("Missing editor control "+label,done[0]);
     }
 
-    @Test public void editCancelUndoAndReopenPanels() throws Exception {
+    private static void withEditor(java.util.function.Consumer<ActivityScenario<EditorActivity>> test) throws Exception {
         var ins=InstrumentationRegistry.getInstrumentation();
         Context app=ins.getTargetContext();
         String key="edit-fixture."+UUID.randomUUID();
@@ -103,6 +103,44 @@ public final class EditorDeviceTest {
         connector.set(pool,fixture);
         try(var scenario=ActivityScenario.<EditorActivity>launch(new Intent(app,EditorActivity.class)
                 .putExtra("key",key).putExtra("id","fixture.png").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))){
+            test.accept(scenario);
+        }finally{connector.set(pool,previous);}
+    }
+
+    @Test public void cropPreviewSurvivesShortWindow() throws Exception {
+        withEditor(scenario->{
+            long until=SystemClock.uptimeMillis()+5000;
+            boolean[] ready={false};
+            while(!ready[0] && SystemClock.uptimeMillis()<until){
+                scenario.onActivity(a->ready[0]=a.hasWindowFocus() && a.current()!=null && a.stage.isLaidOut());
+                SystemClock.sleep(40);
+            }
+            assertTrue("Editor preview unavailable",ready[0]);
+            scenario.onActivity(a->{
+                View area=(View)a.stage.getParent();
+                View root=(View)area.getParent();
+                for(int height:new int[]{320,280,640}){
+                    int w=a.dp(640)+root.getPaddingLeft()+root.getPaddingRight();
+                    int h=a.dp(height)+root.getPaddingTop()+root.getPaddingBottom();
+                    for(int pass=0;pass<2;pass++){
+                        root.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),
+                                View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));
+                        root.layout(0,0,w,h);
+                    }
+                    String msg="window="+height+"dp, preview="+area.getHeight()+"px, stage="+a.stage.getHeight()+"px";
+                    assertTrue(msg,area.getHeight()>=a.dp(80));
+                    assertTrue(msg,a.stage.getHeight()>0 && a.stage.getHeight()<=area.getHeight());
+                    assertTrue(msg,a.panel.getHeight()>0);
+                    View tools=(View)a.panel.getParent().getParent();
+                    assertEquals(msg,height<640,tools.canScrollVertically(1) || tools.canScrollVertically(-1));
+                    if(height==640)assertTrue(msg,area.getHeight()>=a.dp(240));
+                }
+            });
+        });
+    }
+
+    @Test public void editCancelUndoAndReopenPanels() throws Exception {
+        withEditor(scenario->{
             click(scenario,R.string.ed_rotate);click(scenario,android.R.string.ok);
             scenario.onActivity(a->assertEquals(480,a.current().getWidth()));
             click(scenario,R.string.ed_undo);
@@ -116,6 +154,6 @@ public final class EditorDeviceTest {
             }
             click(scenario,R.string.ed_save);
             SystemClock.sleep(110);scenario.onActivity(a->assertFalse(a.hasWindowFocus()));
-        }finally{connector.set(pool,previous);}
+        });
     }
 }

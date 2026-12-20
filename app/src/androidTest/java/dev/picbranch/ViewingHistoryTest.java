@@ -80,6 +80,46 @@ public final class ViewingHistoryTest {
         }finally{app.deleteSharedPreferences(file);}
     }
 
+    @Test public void renameKeepsTimeScopeAndOtherSourcesAfterReload(){
+        Context app=ApplicationProvider.getApplicationContext();
+        String file="history-rename-"+UUID.randomUUID();
+        Context isolated=new ContextWrapper(app){
+            @Override public Context getApplicationContext(){return this;}
+            @Override public SharedPreferences getSharedPreferences(String name,int mode){
+                return app.getSharedPreferences(file,mode);
+            }
+        };
+        try{
+            ViewingHistory history=new ViewingHistory(isolated);
+            ReadingProgress progress=new ReadingProgress(isolated);
+            Entry before=new Entry("old","A.jpg","image/jpeg",false,42,500,null,null,-1,-1,700);
+            for(String key:new String[]{"one","two"}){
+                history.record(key,"Album",before,3);
+                progress.record(key,"old",3,8,"ancestor",false);
+            }
+            long originalTime=history.recent().get(1).time();
+            history.relocate("one","old","new","B.jpg");
+            progress.renamed("one","old","new");
+            history.relocate("one","new","new","C.jpg");
+            var visits=new ViewingHistory(isolated).recent();
+            assertEquals(2,visits.size());
+            assertEquals("A.jpg",visits.get(0).picture().name);
+            assertEquals("old",visits.get(0).picture().id);
+            assertEquals("C.jpg",visits.get(1).picture().name);
+            assertEquals("new",visits.get(1).picture().id);
+            assertEquals(700,visits.get(1).picture().changed);
+            assertEquals(originalTime,visits.get(1).time());
+            ReadingProgress reopened=new ReadingProgress(isolated);
+            assertEquals("old",reopened.get("two").id);
+            var mark=reopened.get("one");
+            assertEquals("new",mark.id);
+            assertEquals("ancestor",mark.folder);
+            assertFalse(mark.direct);
+            assertEquals(3,mark.position);
+            assertEquals(8,mark.total);
+        }finally{app.deleteSharedPreferences(file);}
+    }
+
     private static JSONArray row(String id,long time){
         return new JSONArray().put("test-album").put(id).put(id+".jpg").put("image/jpeg")
                 .put(1L).put(0L).put("测试相册").put(0L).put(time);

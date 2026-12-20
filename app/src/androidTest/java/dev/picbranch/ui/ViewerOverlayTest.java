@@ -105,6 +105,78 @@ public final class ViewerOverlayTest {
         return ActivityScenario.launch(intent);
     }
 
+    private static void waitForHeaderIdle(ActivityScenario<GalleryActivity> screen){
+        long[] stable={-1,0};
+        GalleryDeviceTest.waitFor(screen,a->{
+            View header=find(a.getWindow().getDecorView(),v->v instanceof ReaderHeader);
+            long now=SystemClock.uptimeMillis();
+            if(stable[0]!=header.getHeight() || header.isLayoutRequested()){
+                stable[0]=header.getHeight();
+                stable[1]=now;
+            }
+            return now-stable[1]>150;
+        });
+    }
+
+    @Test public void readerHeaderInterpolatesBothDirectionsWithoutResizingPhoto()throws Exception{
+        String deep="页3_旅行影像_20261220_北部山谷_沿湖栈道_黄昏时分_全景拼接_原始照片_长文件名_拍摄记录_最后一段.png";
+        index.scan(key,new Source(){
+            public String root(){return "";}
+            public void list(String dir,Sink sink,Cancel cancel)throws IOException{
+                for(int i=0;i<6;i++)sink.accept(new Entry("f"+i,i==3?deep:"页"+i+".png","image/png",false,200,3));
+            }
+            public InputStream open(String id){throw new AssertionError();}
+            public void close(){}
+        },()->{},()->{});
+        try(ActivityScenario<GalleryActivity> screen=open(true,false)){
+            ready(screen,false);
+            reveal(screen);
+            var trace=new java.util.concurrent.CopyOnWriteArrayList<Integer>();
+            int[] frame=new int[3];
+            screen.onActivity(a->{
+                View header=find(a.getWindow().getDecorView(),v->v instanceof ReaderHeader);
+                ViewPager2 pager=GalleryDeviceTest.pager(a);
+                frame[0]=pager.getHeight();
+                frame[1]=header.getHeight();
+                trace.add(frame[1]);
+                header.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+                    if(b-t!=ob-ot)trace.add(b-t);
+                });
+                pager.setCurrentItem(3,false);
+            });
+            GalleryDeviceTest.waitFor(screen,a->visible(a,deep)!=null && trace.size()>1);
+            waitForHeaderIdle(screen);
+            screen.onActivity(a->{
+                assertEquals(frame[0],GalleryDeviceTest.pager(a).getHeight());
+                frame[2]=trace.size();
+                assertTrue(trace.get(frame[2]-1)>frame[1]);
+                GalleryDeviceTest.pager(a).setCurrentItem(2,false);
+            });
+            GalleryDeviceTest.waitFor(screen,a->visible(a,"页2.png")!=null && trace.size()>frame[2]);
+            waitForHeaderIdle(screen);
+            android.util.Log.i("PBHeight","header "+trace+" split="+frame[2]);
+            assertEquals(frame[1],(int)trace.get(trace.size()-1));
+            if(android.animation.ValueAnimator.areAnimatorsEnabled()){
+                assertTrue("expand "+trace,frame[2]>=3);
+                assertTrue("collapse "+trace,trace.size()-frame[2]>=2);
+            }
+            screen.onActivity(a->{
+                var pager=GalleryDeviceTest.pager(a);
+                assertEquals(frame[0],pager.getHeight());
+                pager.setCurrentItem(3,false);
+            });
+            SystemClock.sleep(95);
+            screen.onActivity(a->GalleryDeviceTest.pager(a).setCurrentItem(2,false));
+            waitForHeaderIdle(screen);
+            screen.onActivity(a->{
+                View header=find(a.getWindow().getDecorView(),v->v instanceof ReaderHeader);
+                assertEquals(frame[1],header.getHeight());
+                assertEquals(frame[0],GalleryDeviceTest.pager(a).getHeight());
+                assertNotNull(visible(a,"页2.png"));
+            });
+        }
+    }
+
     @Test @SdkSuppress(minSdkVersion=29)
     public void viewerKeepsScreenOnByDefaultAndRespectsTheSavedSwitch()throws Exception{
         try(ActivityScenario<GalleryActivity> screen=open(true,false)){

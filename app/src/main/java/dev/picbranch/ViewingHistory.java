@@ -56,7 +56,7 @@ public final class ViewingHistory {
                 if(row==null)continue;
                 try {
                     Entry picture=new Entry(row.getString(1),row.getString(2),row.optString(3,"image/*"),
-                            false,row.getLong(4),row.getLong(5));
+                            false,row.getLong(4),row.getLong(5),null,null,-1,-1,row.optLong(9,-1));
                     visits.add(new Visit(row.getString(0),row.getString(6),picture,row.getLong(7),row.getLong(8)));
                 } catch(JSONException malformed) { /* Leave the remaining history readable. */ }
             }
@@ -103,7 +103,11 @@ public final class ViewingHistory {
         if(!ids.isEmpty() && visits.removeIf(v->v.source.equals(source) && ids.contains(v.picture.id)))save();
     }
     synchronized void relocate(String source,String oldId,String newId){
-        if(oldId.equals(newId))return;
+        relocate(source,oldId,newId,null);
+    }
+    synchronized void relocate(String source,String oldId,String newId,String newName){
+        if(oldId.equals(newId) && newName==null)return;
+        if(visits.stream().noneMatch(v->v.source.equals(source) && v.picture.id.equals(oldId)))return;
         boolean changed=false;
         boolean present=false;
         for(int i=0;i<visits.size();){
@@ -113,8 +117,9 @@ public final class ViewingHistory {
             if(original || destination){
                 if(present){visits.remove(i);changed=true;continue;}
                 present=true;
-                if(original){
-                    visits.set(i,new Visit(source,visit.album,visit.picture.withIdentity(newId),visit.generation,visit.time));
+                if(original || newName!=null){
+                    Entry updated=newName==null?visit.picture.withIdentity(newId):visit.picture.renamed(newId,newName);
+                    visits.set(i,new Visit(source,visit.album,updated,visit.generation,visit.time));
                     changed=true;
                 }
             }
@@ -127,7 +132,7 @@ public final class ViewingHistory {
         for(Visit v:visits){
             Entry e=v.picture;
             entries.put(new JSONArray().put(v.source).put(e.id).put(e.name).put(e.mime)
-                    .put(e.size).put(e.modified).put(v.album).put(v.generation).put(v.time));
+                    .put(e.size).put(e.modified).put(v.album).put(v.generation).put(v.time).put(e.changed));
         }
         storage.edit().putString("recent",entries.toString()).apply();
     }
