@@ -2,13 +2,12 @@ package dev.picbranch;
 
 import android.content.Context;
 import android.graphics.Color;
-import android.graphics.Canvas;
-import androidx.core.graphics.ColorUtils;
 import android.graphics.Typeface;
 import android.text.Layout;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.widget.TextView;
+import androidx.core.graphics.ColorUtils;
 import dev.picbranch.ExplorerDisplay.Field;
 import dev.picbranch.ExplorerMetadata.Label;
 import java.util.ArrayList;
@@ -22,9 +21,6 @@ final class ExplorerCaption extends ThumbnailCaption {
     private final EffectText beforeName,name,afterName,location;
     private final EffectText[] details;
     private final boolean list;
-    private HomeBackground wallpaper;
-    private final Runnable backgroundChanged=this::refreshPaper;
-    private int paper;
     private boolean locationBeforeName,thumbnailOverlay,measuredOverlay;
     private List<Label> beforeLabels=List.of(),afterLabels=List.of();
 
@@ -74,7 +70,6 @@ final class ExplorerCaption extends ThumbnailCaption {
 
     void setThumbnailInsets(boolean overlay){
         thumbnailOverlay=overlay;
-        watchWallpaper(isAttachedToWindow());
         Context context=getContext();
         UiSpacing spacing=UiSpacing.get(context);
         int horizontal=spacing.px(context,overlay?4:2);
@@ -82,57 +77,7 @@ final class ExplorerCaption extends ThumbnailCaption {
                 *getResources().getDisplayMetrics().density)):0;
         for(int i=0;i<getChildCount();i++)getChildAt(i).setPaddingRelative(edge,0,edge,0);
         // Give glyph strokes room at the edges without changing the label's available text width.
-        captionPadding(horizontal-edge);
-    }
-
-    private void captionPadding(int side){
-        Context context=getContext();
-        UiSpacing spacing=UiSpacing.get(context);
-        int top=thumbnailOverlay?3:paper!=0?2:4;
-        int bottom=thumbnailOverlay || paper!=0?2:0;
-        setPaddingRelative(side,spacing.px(context,top),side,spacing.px(context,bottom));
-    }
-
-    @Override protected void onAttachedToWindow(){
-        super.onAttachedToWindow();
-        watchWallpaper(true);
-    }
-
-    @Override protected void onDetachedFromWindow(){
-        watchWallpaper(false);
-        super.onDetachedFromWindow();
-    }
-
-    private void watchWallpaper(boolean attached){
-        boolean observe=attached && !list && !thumbnailOverlay && Appearance.light(getContext());
-        if(observe && wallpaper==null){
-            wallpaper=App.get(getContext()).homeBackground();
-            wallpaper.listen(backgroundChanged);
-        }else if(!observe && wallpaper!=null){
-            wallpaper.unlisten(backgroundChanged);
-            wallpaper=null;
-        }
-        if(attached)refreshPaper();
-    }
-
-    // A single light surface keeps small labels legible over mixed wallpaper without white glyph halos.
-    private void refreshPaper(){
-        int next=wallpaper!=null && wallpaper.hasImage()
-                ?ColorUtils.setAlphaComponent(Appearance.color(getContext(),R.color.pb_surface),222):0;
-        if(paper==next)return;
-        paper=next;
-        if(!thumbnailOverlay)captionPadding(getPaddingStart());
-        invalidate();
-    }
-
-    @Override protected void dispatchDraw(Canvas canvas){
-        if(paper!=0 && !thumbnailOverlay && getHeight()>getPaddingTop()+getPaddingBottom()){
-            int save=canvas.save();
-            canvas.clipRect(0,0,getWidth(),getHeight());
-            canvas.drawColor(paper);
-            canvas.restoreToCount(save);
-        }
-        super.dispatchDraw(canvas);
+        setPaddingRelative(horizontal-edge,spacing.px(context,overlay?3:4),horizontal-edge,overlay?spacing.px(context,2):0);
     }
 
     void setTone(boolean photo,boolean overlay){
@@ -144,8 +89,13 @@ final class ExplorerCaption extends ThumbnailCaption {
         boolean onPhoto=photo && overlay;
         int titleColor=onPhoto?Color.WHITE:Appearance.color(context,R.color.pb_text);
         int detailColor=onPhoto?Color.WHITE:Appearance.color(context,R.color.pb_secondary);
-        boolean wallpaperEffect=!overlay && (list || !Appearance.light(context));
-        EffectText.Surface surface=onPhoto?EffectText.Surface.PHOTO:wallpaperEffect?EffectText.Surface.WALLPAPER:null;
+        EffectText.Surface surface=onPhoto?EffectText.Surface.PHOTO:overlay?null:EffectText.Surface.WALLPAPER;
+        if(!list && !overlay){
+            int ink=Appearance.light(context)?Color.BLACK:Color.WHITE;
+            titleColor=ColorUtils.blendARGB(titleColor,ink,.24f);
+            detailColor=ColorUtils.blendARGB(detailColor,ink,.30f);
+            surface=EffectText.Surface.BELOW_THUMBNAIL;
+        }
         tone(name,titleColor,surface,effect);
         for(EffectText detail:details)tone(detail,detailColor,surface,effect);
     }
