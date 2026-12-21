@@ -12,17 +12,17 @@ Earth Atlas 用十一张 NASA 公开影像演示目录浏览。四个一级目�
 
 图枝 2.31.0（版本码 77）在 K80 Pro 的独立虚拟屏上重新拍摄了七种语言的看图顶栏、工具菜单和看图效果，共 21 张。隔离测试包给第 11 张公开样片设置了目录层级，预置索引扫描完成状态。三个界面都通过点击打开。横幅沿用各语言的目录遍历实拍，更新了右侧看图画面。
 
-七种语言的 README 横幅采用同一宽幅排版，右侧以对应语言的遍历结果和带胶片带的看图实拍展示界面。项目介绍页的湖山主图来自公开样片。 [样片目录图](media/earth-atlas-tree.webp?v=2.17) · [简体中文宽幅横幅](media/l10n/zh/banner.webp?v=2.31.0) · [湖山主图](media/cover.jpg)
+七种语言的 README 横幅采用同一宽幅排版，右侧以对应语言的遍历结果和带胶片带的看图实拍展示界面。项目介绍页的湖山主图来自公开样片。 [样片目录图](media/earth-atlas-tree.webp?v=2.17) · [简体中文宽幅横幅](media/l10n/zh/banner.webp?v=2.39.1) · [湖山主图](media/cover.jpg)
 
 ## 复现截图
 
 打开下表中的 NASA 页面下载原图，按表内路径整理文件。后缀沿用下载文件的真实格式即可。实拍中的样片经 WebP 转码，所以后缀显示为 `.webp`。打开「自定义相册」，添加 `Earth Atlas`，将资源管理器排序设为「名称 → 正序」。
 
-1. **遍历子文件夹。** 在 `Earth Atlas` 根目录点顶栏范围组里的叠图图标，可以看到来自各层的十一张图片。进入 `01 Lakes` 再点同一图标，一共显示四张。`01 Lakes` 自身两张，`Wetlands` 和它里面的 `Channels` 各一张。 [根目录](media/l10n/zh/folders.webp?v=2.24.0) · [文件夹详细信息](media/l10n/zh/explorer-details.webp?v=2.24.0) · [深层路径](media/l10n/zh/deep-path.webp?v=2.24.0) · [遍历整册](media/l10n/zh/explorer.webp?v=2.24.0) · [遍历湖泊目录](media/l10n/zh/subtree.webp?v=2.24.0)
+1. **遍历子文件夹。** 在 `Earth Atlas` 根目录点顶栏范围组里的叠图图标，可以看到来自各层的十一张图片。进入 `01 Lakes` 再点同一图标，一共显示四张。`01 Lakes` 自身两张，`Wetlands` 和它里面的 `Channels` 各一张。 [根目录](media/l10n/zh/folders.webp?v=2.39.1) · [文件夹详细信息](media/l10n/zh/explorer-details.webp?v=2.24.0) · [深层路径](media/l10n/zh/deep-path.webp?v=2.39.1) · [遍历整册](media/l10n/zh/explorer.webp?v=2.39.1) · [遍历湖泊目录](media/l10n/zh/subtree.webp?v=2.39.1)
 2. **同层跨文件夹。** 在根目录的遍历结果打开 `02 Lake Baikal`，左滑到下一张 `03 Namib Dunes`，从 `01 Lakes` 进入同层的 `02 Dunes`。
 3. **不同层跨文件夹。** 在 `03 Mountains` 的遍历结果打开 `05 Himalayas`，左滑到下一张 `06 Malaspina Glacier`，从当前目录进入其下的 `Glaciers`。
 
-整册按名称升序时，从 `Wetlands` 的 `10 Lena Delta` 左滑到下一张，即可到达 `01 Lakes/Wetlands/Channels/11 Sundarbans.webp`，它是第 11/11 张。请在「阅读与导航」的沉浸文字中选择包含「路径」的模板。收起工具栏后，可查看图片所在目录和序号。使用资源管理器的文件夹视图打开图片时，默认浏览当前目录内的图片。 [看图页中的来源路径](media/l10n/zh/reader.webp?v=2.23.0) · [展开看图工具栏](media/l10n/zh/reader-tools.webp?v=2.37.0) · [图片信息](media/l10n/zh/reader-exif.webp?v=2.36.0) · [编辑原图 EXIF](media/l10n/zh/reader-exif-edit.webp?v=2.36.0)
+整册按名称升序时，从 `Wetlands` 的 `10 Lena Delta` 左滑到下一张，即可到达 `01 Lakes/Wetlands/Channels/11 Sundarbans.webp`，它是第 11/11 张。请在「阅读与导航」的沉浸文字中选择包含「路径」的模板。收起工具栏后，可查看图片所在目录和序号。使用资源管理器的文件夹视图打开图片时，默认浏览当前目录内的图片。 [看图页中的来源路径](media/l10n/zh/reader.webp?v=2.23.0) · [展开看图工具栏](media/l10n/zh/reader-tools.webp?v=2.39.1) · [图片信息](media/l10n/zh/reader-exif.webp?v=2.36.0) · [编辑原图 EXIF](media/l10n/zh/reader-exif-edit.webp?v=2.36.0)
 
 图片信息演示使用同一张公开样片的副本，另加作者 NASA Earth Observatory 和描述 Sundarbans, Bangladesh，供展示 EXIF 字段。编辑页演示把作者从 NASA 改为 NASA Earth Observatory，截图时尚未保存。
 

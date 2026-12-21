@@ -91,9 +91,9 @@ final class ExplorerCaption extends ThumbnailCaption {
         int detailColor=onPhoto?Color.WHITE:Appearance.color(context,R.color.pb_secondary);
         EffectText.Surface surface=onPhoto?EffectText.Surface.PHOTO:overlay?null:EffectText.Surface.WALLPAPER;
         if(!list && !overlay){
-            int ink=Appearance.light(context)?Color.BLACK:Color.WHITE;
-            titleColor=ColorUtils.blendARGB(titleColor,ink,.24f);
-            detailColor=ColorUtils.blendARGB(detailColor,ink,.30f);
+            boolean light=Appearance.light(context);
+            titleColor=light?Color.BLACK:ColorUtils.blendARGB(titleColor,Color.WHITE,.24f);
+            detailColor=light?Color.BLACK:ColorUtils.blendARGB(detailColor,Color.WHITE,.30f);
             surface=EffectText.Surface.BELOW_THUMBNAIL;
         }
         tone(name,titleColor,surface,effect);
