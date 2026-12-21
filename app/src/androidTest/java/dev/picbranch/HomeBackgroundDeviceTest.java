@@ -55,7 +55,7 @@ public final class HomeBackgroundDeviceTest {
                     ExplorerCaption caption=new ExplorerCaption(a,false,13,10);
                     current[0]=caption;
                     caption.setThumbnailInsets(false);
-                    caption.bind(java.util.List.of(ExplorerDisplay.Field.NAME,ExplorerDisplay.Field.SIZE),"Lake.webp",field->ExplorerMetadata.Label.plain("2 MB"));
+                    caption.bind(java.util.List.of(ExplorerDisplay.Field.NAME,ExplorerDisplay.Field.SIZE),"Screenshot_2026-12-21_16-30-17_very_long_caption.webp",field->ExplorerMetadata.Label.plain("2 MB"));
                     a.addContentView(caption,new ViewGroup.LayoutParams(500,-2));
                     background.select(Uri.fromFile(sample));
                 });
@@ -69,8 +69,11 @@ public final class HomeBackgroundDeviceTest {
                         int base=Appearance.color(a,label instanceof ThumbnailTitle?R.color.pb_text:R.color.pb_secondary);
                         int ink=Color.red(label.getCurrentTextColor());
                         assertTrue(light?ink<Color.red(base):ink>Color.red(base));
-                        assertEquals(light?0xf0ffffff:0xf0000000,label.getShadowColor());
-                        assertEquals(.50f,label.getShadowRadius()/density,.01f);
+                        if(light){
+                            assertEquals(Color.BLACK,label.getCurrentTextColor());
+                            if(label.getVisibility()==View.VISIBLE)assertTightInk(label);
+                        }else assertEquals(0xf0000000,label.getShadowColor());
+                        assertEquals(light?0f:.50f,label.getShadowRadius()/density,.01f);
                         assertEquals(0f,label.getShadowDy(),0f);
                     }
                     assertEquals(0,captionAlpha(caption));
@@ -78,20 +81,24 @@ public final class HomeBackgroundDeviceTest {
                     caption.setThumbnailInsets(true);
                     caption.setTone(true,true,TextEffect.DEFAULT);
                     assertEquals(Color.WHITE,title.getCurrentTextColor());
+                    assertEquals(android.graphics.Paint.Style.FILL,title.getPaint().getStyle());
                     assertEquals(1.25f,title.getShadowRadius()/density,.01f);
                     caption.setThumbnailInsets(false);
                     caption.setTone(false,false);
-                    assertEquals(.50f,title.getShadowRadius()/density,.01f);
+                    assertEquals(light?0f:.50f,title.getShadowRadius()/density,.01f);
                     TextEffect.save(context,TextEffect.DEFAULT.withMode(TextEffect.Mode.OUTLINE));
                     assertEquals(0f,title.getShadowRadius(),0f);
+                    assertEquals(android.graphics.Paint.Style.FILL,title.getPaint().getStyle());
                     TextEffect.save(context,TextEffect.DEFAULT);
-                    assertEquals(.50f,title.getShadowRadius()/density,.01f);
+                    assertEquals(light?0f:.50f,title.getShadowRadius()/density,.01f);
                     background.reset();
                 });
                 await("wallpaper removed",()->!background.busy() && !background.hasImage());
                 screen.onActivity(a->{
                     assertEquals(0,captionAlpha(current[0]));
-                    assertEquals(0f,((TextView)current[0].getChildAt(0)).getShadowRadius(),0f);
+                    TextView label=(TextView)current[0].getChildAt(0);
+                    assertEquals(0f,label.getShadowRadius(),0f);
+                    assertEquals(android.graphics.Paint.Style.FILL,label.getPaint().getStyle());
                 });
             }
         }finally{
@@ -102,6 +109,32 @@ public final class HomeBackgroundDeviceTest {
             Appearance.mode(context,previous);
             sample.delete();
         }
+    }
+
+    // Inspect the fill and white edge separately. A shadow radius alone cannot prove readability.
+    private static void assertTightInk(TextView label){
+        Bitmap pixels=Bitmap.createBitmap(label.getWidth(),label.getHeight(),Bitmap.Config.ARGB_8888);
+        try{
+            label.draw(new android.graphics.Canvas(pixels));
+            int black=0,white=0;
+            int reach=(int)Math.ceil(label.getResources().getDisplayMetrics().density*.4f);
+            for(int y=0;y<pixels.getHeight();y++)for(int x=0;x<pixels.getWidth();x++){
+                int pixel=pixels.getPixel(x,y);
+                if(pixel==Color.BLACK)black++;
+                if(Color.alpha(pixel)<48 || Color.red(pixel)<192)continue;
+                white++;
+                boolean nearInk=false;
+                for(int dy=-reach;dy<=reach && !nearInk;dy++)for(int dx=-reach;dx<=reach;dx++){
+                    if(x+dx<0||y+dy<0||x+dx>=pixels.getWidth()||y+dy>=pixels.getHeight())continue;
+                    int adjacent=pixels.getPixel(x+dx,y+dy);
+                    // The filename fade attenuates ink and shadow together. Compare local coverage.
+                    if(Color.alpha(adjacent)>=Math.min(100,Color.alpha(pixel)*3/4) && Color.red(adjacent)<160){nearInk=true;break;}
+                }
+                if(!nearInk)fail("White edge beyond ink at "+x+","+y+" of "+pixels.getWidth()+" alpha "+Color.alpha(pixel));
+            }
+            assertTrue("Missing black fill",black>0);
+            assertTrue("Missing white silhouette",white>0);
+        }finally{pixels.recycle();}
     }
 
     private static int captionAlpha(ExplorerCaption caption){
