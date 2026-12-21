@@ -95,8 +95,7 @@ final class HomeDisplayOptions {
                         update();
                     });
             body.addView(fill,-1,-2);
-            var shade=SettingsSwitch.row(host,text(R.string.pb_settings_thumbnail_shade),R.drawable.ic_display_caption);
-            shade.setChecked(prefs.homeShade());
+            var shade=DisplayFieldOptions.shadeCheck(host,prefs.homeShade());
             shade.setOnCheckedChangeListener((button,enabled)->{prefs.setHomeShade(enabled);update();});
             body.addView(shade,-1,-2);
         }else DisplayChoiceRow.density(body,text(R.string.pb_settings_list_density),prefs.homeDensity(),density->{prefs.setHomeDensity(density);update();});

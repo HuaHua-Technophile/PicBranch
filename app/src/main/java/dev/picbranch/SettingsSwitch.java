@@ -1,6 +1,8 @@
 package dev.picbranch;
 
 import android.content.Context;
+import android.view.Gravity;
+import android.widget.LinearLayout;
 import android.widget.Switch;
 
 /**
@@ -15,6 +17,39 @@ public final class SettingsSwitch {
     private static final int LABEL_SP = 15;
 
     private SettingsSwitch() {}
+
+    /** Let long labels wrap inside their own target. Keep the first switch fixed when the second hides. */
+    static void addPair(LinearLayout parent, Switch first, android.widget.CheckBox second) {
+        int minWidth = Math.round(224 * parent.getResources().getDisplayMetrics().density);
+        LinearLayout line = new LinearLayout(parent.getContext()) {
+            @Override protected void onMeasure(int widthSpec, int heightSpec) {
+                int width = Math.max(minWidth, MeasureSpec.getSize(widthSpec));
+                super.onMeasure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), heightSpec);
+            }
+        };
+        line.setBaselineAligned(false);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        first.setTextSize(14);
+        first.setSingleLine(false);
+        second.setSingleLine(false);
+        int gap = UiSpacing.pxFor(parent.getContext(), 8);
+        // Allocate space for the native switch track, icon and checkbox before wrapping labels.
+        int free = android.view.View.MeasureSpec.UNSPECIFIED;
+        first.measure(free, free);
+        second.measure(free, free);
+        float share = (float) first.getMeasuredWidth() / (first.getMeasuredWidth() + second.getMeasuredWidth());
+        share = Math.max(.4f, Math.min(.65f, share));
+        line.setWeightSum(1f);
+        LinearLayout.LayoutParams lead = new LinearLayout.LayoutParams(0, -2, share);
+        lead.setMarginEnd(gap);
+        line.addView(first, lead);
+        line.addView(second, new LinearLayout.LayoutParams(0, -2, 1f - share));
+        // In very narrow split windows keep the labels reachable beside native switch tracks.
+        android.widget.HorizontalScrollView viewport = new android.widget.HorizontalScrollView(parent.getContext());
+        viewport.setFillViewport(true);
+        viewport.addView(line, -2, -2);
+        parent.addView(viewport, -1, -2);
+    }
 
     public static Switch row(Context context, String title, int iconResource) {
         return row(context, title, iconResource, 0f);

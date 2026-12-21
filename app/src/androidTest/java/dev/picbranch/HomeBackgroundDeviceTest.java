@@ -32,6 +32,87 @@ import static org.junit.Assert.*;
 
 @SdkSuppress(minSdkVersion = 29)
 public final class HomeBackgroundDeviceTest {
+    @Test public void belowThumbnailLightTheme() throws Exception { checkCaption(true); }
+    @Test public void belowThumbnailDarkTheme() throws Exception { checkCaption(false); }
+
+    private void checkCaption(boolean light) throws Exception {
+        var runner=(IsolatedRunner)InstrumentationRegistry.getInstrumentation();
+        runner.requireDisplay();
+        Context context=runner.getTargetContext();
+        HomeBackground background=App.get(context).homeBackground();
+        Assume.assumeFalse(background.hasImage());
+        String previous=Appearance.mode(context);
+        TextEffect previousEffect=TextEffect.current(context);
+        File sample=photo(context,light?Color.BLACK:Color.WHITE);
+        try{
+            Appearance.mode(context,light?"light":"dark");
+            TextEffect.save(context,TextEffect.DEFAULT);
+            DeviceUi.foreground();
+            try(var screen=ActivityScenario.launch(MainActivity.class)){
+                ExplorerCaption[] current=new ExplorerCaption[1];
+                screen.onActivity(a->{
+                    assertEquals(light,Appearance.light(a));
+                    ExplorerCaption caption=new ExplorerCaption(a,false,13,10);
+                    current[0]=caption;
+                    caption.setThumbnailInsets(false);
+                    caption.bind(java.util.List.of(ExplorerDisplay.Field.NAME,ExplorerDisplay.Field.SIZE),"Lake.webp",field->ExplorerMetadata.Label.plain("2 MB"));
+                    a.addContentView(caption,new ViewGroup.LayoutParams(500,-2));
+                    background.select(Uri.fromFile(sample));
+                });
+                await("wallpaper installed",()->!background.busy() && background.hasImage()
+                        && current[0].getHeight()>0 && !current[0].isLayoutRequested());
+                screen.onActivity(a->{
+                    ExplorerCaption caption=current[0];
+                    float density=a.getResources().getDisplayMetrics().density;
+                    for(int i=0;i<caption.getChildCount();i++){
+                        TextView label=(TextView)caption.getChildAt(i);
+                        int base=Appearance.color(a,label instanceof ThumbnailTitle?R.color.pb_text:R.color.pb_secondary);
+                        int ink=Color.red(label.getCurrentTextColor());
+                        assertTrue(light?ink<Color.red(base):ink>Color.red(base));
+                        assertEquals(light?0xf0ffffff:0xf0000000,label.getShadowColor());
+                        assertEquals(.50f,label.getShadowRadius()/density,.01f);
+                        assertEquals(0f,label.getShadowDy(),0f);
+                    }
+                    assertEquals(0,captionAlpha(caption));
+                    TextView title=(TextView)find(caption,v->v instanceof ThumbnailTitle);
+                    caption.setThumbnailInsets(true);
+                    caption.setTone(true,true,TextEffect.DEFAULT);
+                    assertEquals(Color.WHITE,title.getCurrentTextColor());
+                    assertEquals(1.25f,title.getShadowRadius()/density,.01f);
+                    caption.setThumbnailInsets(false);
+                    caption.setTone(false,false);
+                    assertEquals(.50f,title.getShadowRadius()/density,.01f);
+                    TextEffect.save(context,TextEffect.DEFAULT.withMode(TextEffect.Mode.OUTLINE));
+                    assertEquals(0f,title.getShadowRadius(),0f);
+                    TextEffect.save(context,TextEffect.DEFAULT);
+                    assertEquals(.50f,title.getShadowRadius()/density,.01f);
+                    background.reset();
+                });
+                await("wallpaper removed",()->!background.busy() && !background.hasImage());
+                screen.onActivity(a->{
+                    assertEquals(0,captionAlpha(current[0]));
+                    assertEquals(0f,((TextView)current[0].getChildAt(0)).getShadowRadius(),0f);
+                });
+            }
+        }finally{
+            await("import stopped",()->!background.busy());
+            runner.runOnMainSync(()->{if(background.hasImage())background.reset();});
+            await("cleanup",()->!background.busy());
+            TextEffect.save(context,previousEffect);
+            Appearance.mode(context,previous);
+            sample.delete();
+        }
+    }
+
+    private static int captionAlpha(ExplorerCaption caption){
+        Bitmap sample=Bitmap.createBitmap(caption.getWidth()+8,caption.getHeight(),Bitmap.Config.ARGB_8888);
+        try{
+            caption.draw(new android.graphics.Canvas(sample));
+            assertEquals(0,sample.getPixel(sample.getWidth()-1,0));
+            return Color.alpha(sample.getPixel(0,0));
+        }finally{sample.recycle();}
+    }
+
     @Test @SdkSuppress(minSdkVersion=31)
     public void bothFloatingBarsSampleWallpaperChanges() throws Exception {
         Instrumentation ins=InstrumentationRegistry.getInstrumentation();

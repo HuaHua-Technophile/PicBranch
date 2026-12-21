@@ -55,6 +55,14 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
         return new Checks(first,second);
     }
 
+    static CheckBox shadeCheck(Activity host,boolean checked){
+        CheckBox check=newCheck(host);
+        check.setText(text(R.string.pb_settings_thumbnail_shade));
+        check.setTextSize(14);
+        check.setChecked(checked);
+        return check;
+    }
+
     private static CheckBox newCheck(Activity host){
         CheckBox check=new CheckBox(host);
         check.setMinimumHeight(Math.round(48*host.getResources().getDisplayMetrics().density));

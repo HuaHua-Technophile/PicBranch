@@ -195,7 +195,7 @@ final class ExplorerDisplayOptions {
                 includeVideos=ExplorerDisplay.VIDEOS_DEFAULT;
                 folderMarker=FolderMarker.ICON;
             }
-            overlay=ExplorerDisplay.OVERLAY_DEFAULT;shade=false;
+            overlay=ExplorerDisplay.OVERLAY_DEFAULT;shade=Prefs.THUMBNAIL_SHADE_DEFAULT;
             rebuild();
             Toast.makeText(host,AppLanguage.text(R.string.pb_explorer_reset_draft),Toast.LENGTH_SHORT).show();
         });
@@ -275,16 +275,17 @@ final class ExplorerDisplayOptions {
     }
 
     private void thumbnailTextOptions(LinearLayout content){
-        Switch backing=SettingsSwitch.row(host,AppLanguage.text(R.string.pb_settings_thumbnail_shade),R.drawable.ic_display_caption);
-        backing.setChecked(shade);
+        Switch placement=SettingsSwitch.row(host,AppLanguage.text(R.string.pb_settings_thumbnail_overlay),R.drawable.ic_display_caption);
+        placement.setChecked(overlay);
+        var backing=DisplayFieldOptions.shadeCheck(host,shade);
         backing.setOnCheckedChangeListener((button,value)->{shade=value;updatePreview();});
         backing.setVisibility(overlay?View.VISIBLE:View.GONE);
-        switchRow(content,AppLanguage.text(R.string.pb_settings_thumbnail_overlay),R.drawable.ic_display_caption,overlay,value->{
+        placement.setOnCheckedChangeListener((button,value)->{
             overlay=value;
             backing.setVisibility(value?View.VISIBLE:View.GONE);
             updatePreview();
         });
-        content.addView(backing,-1,-2);
+        SettingsSwitch.addPair(content,placement,backing);
         Button global=new Button(host,null,android.R.attr.borderlessButtonStyle);
         global.setText(AppLanguage.text(R.string.pb_settings_open_global_text_effect));
         global.setTextColor(host.ink(R.color.pb_accent));

@@ -94,7 +94,7 @@ public final class ExplorerDisplay {
     public int titleSp(){return fonts().list().title();}
     public int detailSp(){return fonts().list().detail();}
     public boolean includeVideos(){return settings.getBoolean(VIDEOS,VIDEOS_DEFAULT);}
-    boolean thumbnailShade(){return settings.getBoolean("thumbnailShade",false);}
+    boolean thumbnailShade(){return settings.getBoolean("thumbnailShade",Prefs.THUMBNAIL_SHADE_DEFAULT);}
     void setThumbnailShade(boolean enabled){settings.edit().putBoolean("thumbnailShade",enabled).apply();}
     boolean thumbnailOverlay(){return settings.getBoolean(OVERLAY,OVERLAY_DEFAULT);}
     FolderMarker folderMarker(){return FolderMarker.fromName(settings.getString(FOLDER_MARKER,null));}

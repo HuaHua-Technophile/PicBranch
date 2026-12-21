@@ -16,7 +16,11 @@ public class EffectText extends TextView {
     public enum Surface {
         PHOTO(1,0,1,1),
         GLASS(.92f,.35f,.72f,.85f),
-        WALLPAPER(.92f,.35f,.72f,.85f);
+        WALLPAPER(.92f,.35f,.72f,.85f),
+        // Keep the shadow close to caption strokes in both themes, with no downward drift.
+        BELOW_THUMBNAIL(.40f,0,.72f,.85f);
+
+        boolean needsWallpaper(){return this==WALLPAPER || this==BELOW_THUMBNAIL;}
 
         private final float radius,offset,edge,alpha;
 
@@ -78,7 +82,7 @@ public class EffectText extends TextView {
             if(observe)TextEffect.listen(getContext(),listener);
             else TextEffect.unlisten(getContext(),listener);
         }
-        if(observe && surface==Surface.WALLPAPER){
+        if(observe && surface.needsWallpaper()){
             if(background==null){
                 background=App.get(getContext()).homeBackground();
                 background.listen(backgroundChanged);
@@ -93,7 +97,7 @@ public class EffectText extends TextView {
     }
 
     private void refreshEffect(boolean surfaceChanged){
-        boolean paintable=surface!=null && (surface!=Surface.WALLPAPER || preview!=null
+        boolean paintable=surface!=null && (!surface.needsWallpaper() || preview!=null
                 || App.get(getContext()).homeBackground().hasImage());
         TextEffect next=paintable?(preview!=null?preview:TextEffect.current(getContext())):null;
         if(!surfaceChanged && Objects.equals(applied,next))return;
@@ -115,7 +119,9 @@ public class EffectText extends TextView {
                 float density=getResources().getDisplayMetrics().density;
                 radius=level.shadowRadiusDp*surface.radius*density;
                 offset=surface.offset*density;
-                shade=ColorUtils.setAlphaComponent(contrast,Math.round(level.shadowAlpha*surface.alpha));
+                int alpha=Math.round(level.shadowAlpha*surface.alpha);
+                if(surface==Surface.BELOW_THUMBNAIL)alpha=255-(255-level.shadowAlpha)/3;
+                shade=ColorUtils.setAlphaComponent(contrast,alpha);
             }
         }
         setShadowLayer(radius,0,offset,shade);
