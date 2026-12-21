@@ -167,9 +167,8 @@ final class HomeDisplayOptions {
                 photo.setEffectSurface(EffectText.Surface.PHOTO);
                 label=photo;
             }else{
-                EffectText detail=new EffectText(host);
-                detail.setTextColor(Appearance.color(host,title?R.color.pb_text:R.color.pb_secondary));
-                detail.setEffectSurface(EffectText.Surface.WALLPAPER);
+                TextView detail=new TextView(host);
+                detail.setTextColor(Appearance.captionColor(host,title?R.color.pb_text:R.color.pb_secondary));
                 label=detail;
             }
             if(!(label instanceof ThumbnailTitle)){

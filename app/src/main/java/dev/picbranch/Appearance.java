@@ -105,6 +105,11 @@ public final class Appearance {
         };
     }
     static int swatch(Context c,String choice){return accentColor(c,choice);}
+    static int captionColor(Context context,int resource){
+        if(light(context))return Color.BLACK;
+        return ColorUtils.blendARGB(color(context,resource),Color.WHITE,resource==R.color.pb_text?.24f:.30f);
+    }
+
     public static boolean light(Context c){return applied(c).light();}
     public static int color(Context c,int resource){
         Preference p=applied(c);

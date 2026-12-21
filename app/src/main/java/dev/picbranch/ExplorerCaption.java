@@ -7,7 +7,6 @@ import android.text.Layout;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.widget.TextView;
-import androidx.core.graphics.ColorUtils;
 import dev.picbranch.ExplorerDisplay.Field;
 import dev.picbranch.ExplorerMetadata.Label;
 import java.util.ArrayList;
@@ -89,12 +88,10 @@ final class ExplorerCaption extends ThumbnailCaption {
         boolean onPhoto=photo && overlay;
         int titleColor=onPhoto?Color.WHITE:Appearance.color(context,R.color.pb_text);
         int detailColor=onPhoto?Color.WHITE:Appearance.color(context,R.color.pb_secondary);
-        EffectText.Surface surface=onPhoto?EffectText.Surface.PHOTO:overlay?null:EffectText.Surface.WALLPAPER;
-        if(!list && !overlay){
-            boolean light=Appearance.light(context);
-            titleColor=light?Color.BLACK:ColorUtils.blendARGB(titleColor,Color.WHITE,.24f);
-            detailColor=light?Color.BLACK:ColorUtils.blendARGB(detailColor,Color.WHITE,.30f);
-            surface=EffectText.Surface.BELOW_THUMBNAIL;
+        EffectText.Surface surface=onPhoto?EffectText.Surface.PHOTO:null;
+        if(!overlay){
+            titleColor=Appearance.captionColor(context,R.color.pb_text);
+            detailColor=Appearance.captionColor(context,R.color.pb_secondary);
         }
         tone(name,titleColor,surface,effect);
         for(EffectText detail:details)tone(detail,detailColor,surface,effect);

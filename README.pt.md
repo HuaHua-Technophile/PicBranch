@@ -70,7 +70,7 @@ Selecione um canto do recorte pelo teclado e ajuste-o com as setas. Remover um �
 
 Em Configurações → Escrever para o autor, marque o registro de diagnóstico para conferir os dados. Envie apenas o registro ou inclua os passos para reproduzir o problema.
 
-Os álbuns do sistema e os personalizados abrem com o modo «Todas as fotos» selecionado à esquerda da barra superior. Toque no ícone de pasta à direita para navegar por álbum. As duas barras superiores dão acesso direto a «Ordenar álbuns» e «Configurações de exibição». Álbuns, histórico e configurações compartilham uma barra flutuante com cantos arredondados. No celular em modo retrato, ela ocupa o espaço entre as margens. Em paisagem e em tablets, fica mais estreita e centralizada. Os dois grupos de controles têm a mesma largura em cada tela de álbuns. No Redmi K80 Pro em modo retrato com o espaçamento padrão, as barras dos álbuns e do explorador têm uma margem de 8 dp de cada lado. [Todas as fotos dos álbuns personalizados](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-traversal.webp?v=2.39.1) · [Exemplo de linha do tempo](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/system-traversal.webp?v=2.39.0) · [Opções de visualização inicial](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-settings.webp?v=2.39.0) · [Ordem e linha do tempo](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/sort-choices.webp?v=2.39.0)
+Os álbuns do sistema e os personalizados abrem com o modo «Todas as fotos» selecionado à esquerda da barra superior. Toque no ícone de pasta à direita para navegar por álbum. As duas barras superiores dão acesso direto a «Ordenar álbuns» e «Configurações de exibição». Álbuns, histórico e configurações compartilham uma barra flutuante com cantos arredondados. No celular em modo retrato, ela ocupa o espaço entre as margens. Em paisagem e em tablets, fica mais estreita e centralizada. Os dois grupos de controles têm a mesma largura em cada tela de álbuns. No Redmi K80 Pro em modo retrato com o espaçamento padrão, as barras dos álbuns e do explorador têm uma margem de 8 dp de cada lado. [Todas as fotos dos álbuns personalizados](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-traversal.webp?v=2.39.2) · [Lista do álbum do sistema](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/system-list.webp?v=2.39.2) · [Exemplo de linha do tempo](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/system-traversal.webp?v=2.39.0) · [Opções de visualização inicial](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-settings.webp?v=2.39.0) · [Ordem e linha do tempo](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/sort-choices.webp?v=2.39.0)
 
 Na tela inicial dos álbuns e no explorador, o botão «Seleção múltipla» fica na primeira linha, logo à esquerda de «Pesquisar». Toque nele ou mantenha um item pressionado para começar a seleção. Toque nos itens para marcar ou desmarcar. A barra mostra quantos itens estão selecionados. Ao selecionar um único item, as ações disponíveis aparecem como ícones na barra. O texto e os ícones da barra mudam com uma transição ao entrar ou sair do modo de seleção. O contador e as ações disponíveis acompanham a seleção. No explorador, você pode excluir de uma vez os itens selecionados para os quais tem permissão de exclusão. Renomear em lote mostra uma prévia do prefixo e da numeração e preserva cada extensão original. Em pastas locais do Android ou compartilhamentos SMB com permissão de gravação, é possível mover ou copiar arquivos para outra pasta da mesma origem. No Android 11 ou mais recente, também é possível renomear mídias do sistema autorizadas e mover ou copiar mídias do mesmo tipo para um álbum existente no mesmo volume. Adicione as fotos ou os vídeos selecionados à fila de reprodução para reproduzir cada tipo separadamente. Em telas estreitas, a barra reduz o espaço entre os botões e, se necessário, distribui os ícones em várias linhas, sem rolagem horizontal. Para sair, toque no botão de fechar ou use Voltar. [Seleção múltipla na tela inicial](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-selection.webp?v=2.39.0) · [Seleção múltipla no explorador](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/explorer-selection.webp?v=2.39.0)
 
@@ -115,10 +115,10 @@ Em **Leitura e navegação**, escolha um modelo com o caminho e feche as ferrame
 
 ## 📦 Instalação e verificação
 
-Requer Android 8.0 ou posterior. Baixe o APK e o arquivo `.sha256` correspondente na mesma página. Confira a soma SHA-256 antes de instalar. A versão estável 2.39.1 (código de versão 86) mantém o certificado de assinatura para atualizar uma versão estável anterior. As versões de teste e estável podem coexistir e guardam configurações e histórico próprios. [Novidades 2.39.1 (chinês e inglês)](docs/release-2.39.1.md)
+Requer Android 8.0 ou posterior. Baixe o APK e o arquivo `.sha256` correspondente na mesma página. Confira a soma SHA-256 antes de instalar. A versão estável 2.39.2 (código de versão 87) mantém o certificado de assinatura para atualizar uma versão estável anterior. As versões de teste e estável podem coexistir e guardam configurações e histórico próprios. [Novidades 2.39.2 (chinês e inglês)](docs/release-2.39.2.md)
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.39.1.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.39.2.apk
 ```
 
 ### 🛠️ Compilação a partir do código-fonte
@@ -135,7 +135,7 @@ No Windows, use este comando.
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-O script do Windows gera o APK de depuração em `dist/PicBranch-2.39.1-debug.apk`.
+O script do Windows gera o APK de depuração em `dist/PicBranch-2.39.2-debug.apk`.
 
 ## 🧪 Experimente a versão de desenvolvimento
 

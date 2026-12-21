@@ -16,11 +16,7 @@ public class EffectText extends TextView {
     public enum Surface {
         PHOTO(1,0,1,1),
         GLASS(.92f,.35f,.72f,.85f),
-        WALLPAPER(.92f,.35f,.72f,.85f),
-        // Keep the shadow close to caption strokes in both themes, with no downward drift.
-        BELOW_THUMBNAIL(.40f,0,.72f,.85f);
-
-        boolean needsWallpaper(){return this==WALLPAPER || this==BELOW_THUMBNAIL;}
+        WALLPAPER(.92f,.35f,.72f,.85f);
 
         private final float radius,offset,edge,alpha;
 
@@ -35,8 +31,6 @@ public class EffectText extends TextView {
     private Surface surface;
     private TextEffect preview,applied;
     private boolean listening;
-    private static final float INK_EDGE_DP=.11f;
-    private boolean reinforced;
     private float outlineEdgeDp;
     private int outlineColor;
 
@@ -84,7 +78,7 @@ public class EffectText extends TextView {
             if(observe)TextEffect.listen(getContext(),listener);
             else TextEffect.unlisten(getContext(),listener);
         }
-        if(observe && surface.needsWallpaper()){
+        if(observe && surface==Surface.WALLPAPER){
             if(background==null){
                 background=App.get(getContext()).homeBackground();
                 background.listen(backgroundChanged);
@@ -99,7 +93,7 @@ public class EffectText extends TextView {
     }
 
     private void refreshEffect(boolean surfaceChanged){
-        boolean paintable=surface!=null && (!surface.needsWallpaper() || preview!=null
+        boolean paintable=surface!=null && (surface!=Surface.WALLPAPER || preview!=null
                 || App.get(getContext()).homeBackground().hasImage());
         TextEffect next=paintable?(preview!=null?preview:TextEffect.current(getContext())):null;
         if(!surfaceChanged && Objects.equals(applied,next))return;
@@ -111,31 +105,17 @@ public class EffectText extends TextView {
         float radius=0,offset=0;
         int shade=Color.TRANSPARENT;
         outlineEdgeDp=0;
-        boolean reinforce=surface==Surface.BELOW_THUMBNAIL && applied!=null && applied.mode()==TextEffect.Mode.SHADOW
-                && contrastColor(getCurrentTextColor())==Color.WHITE;
-        if(reinforce!=reinforced){
-            reinforced=reinforce;
-            getPaint().setStyle(reinforce?Paint.Style.FILL_AND_STROKE:Paint.Style.FILL);
-            getPaint().setStrokeWidth(reinforce?2f*INK_EDGE_DP*getResources().getDisplayMetrics().density:0);
-        }
         if(surface!=null && applied!=null){
             TextEffect.Level level=applied.level();
             int contrast=contrastColor(getCurrentTextColor());
             if(applied.mode()==TextEffect.Mode.OUTLINE){
                 outlineEdgeDp=surface.edge*level.outlineEdgeDp;
                 outlineColor=ColorUtils.setAlphaComponent(contrast,Math.round(232*surface.alpha));
-            }else if(reinforce){
-                // A narrow white silhouette stays dense next to black strokes on dark wallpaper.
-                // Reuse the layout pass for both regular lines and fading thumbnail titles.
-                outlineEdgeDp=level.shadowRadiusDp*.24f+INK_EDGE_DP;
-                outlineColor=ColorUtils.setAlphaComponent(contrast,255-(255-level.shadowAlpha)/3);
             }else{
                 float density=getResources().getDisplayMetrics().density;
                 radius=level.shadowRadiusDp*surface.radius*density;
                 offset=surface.offset*density;
-                int alpha=Math.round(level.shadowAlpha*surface.alpha);
-                if(surface==Surface.BELOW_THUMBNAIL)alpha=255-(255-level.shadowAlpha)/3;
-                shade=ColorUtils.setAlphaComponent(contrast,alpha);
+                shade=ColorUtils.setAlphaComponent(contrast,Math.round(level.shadowAlpha*surface.alpha));
             }
         }
         setShadowLayer(radius,0,offset,shade);
