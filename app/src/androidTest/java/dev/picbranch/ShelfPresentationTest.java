@@ -110,9 +110,11 @@ public final class ShelfPresentationTest {
                 assertEquals("12张",card.count.getText().toString());
                 assertSame(card.itemView,card.cover.getParent());
                 assertSame(card.itemView,card.fields.getParent());
-                assertSame(card.count,card.fields.getChildAt(0));
-                assertSame(card.title,card.fields.getChildAt(1));
-                assertSame(card.location,card.fields.getChildAt(2));
+                assertSame(card.status,card.fields.getChildAt(0));
+                assertEquals(View.GONE,card.status.getVisibility());
+                assertSame(card.count,card.fields.getChildAt(1));
+                assertSame(card.title,card.fields.getChildAt(2));
+                assertSame(card.location,card.fields.getChildAt(3));
                 assertNull(card.fields.getBackground());
                 assertGridStyle(card,ThumbnailSpacing.STANDARD,16,12);
                 assertEquals("无封面的相册名称采用普通文字",0f,card.title.getShadowRadius(),0f);
@@ -137,8 +139,8 @@ public final class ShelfPresentationTest {
                 assertEquals(card.itemView.getHeight(),card.cover.getHeight());
                 assertEquals(card.itemView.getWidth(),card.cover.getWidth());
                 assertGridStyle(card,ThumbnailSpacing.NONE,16,12);
-                assertSame(card.location,card.fields.getChildAt(0));
-                assertSame(card.title,card.fields.getChildAt(1));
+                assertSame(card.location,card.fields.getChildAt(1));
+                assertSame(card.title,card.fields.getChildAt(2));
                 assertEquals(View.GONE,card.location.getVisibility());
                 assertEquals(View.GONE,card.count.getVisibility());
                 assertEquals(View.VISIBLE,card.title.getVisibility());
@@ -302,7 +304,10 @@ public final class ShelfPresentationTest {
         List<String> result=new ArrayList<>();
         for(int i=0;i<row.fields.getChildCount();i++){
             var text=(android.widget.TextView)row.fields.getChildAt(i);
-            if(text.getVisibility()==View.VISIBLE)result.add(text.getText().toString());
+            if(text.getVisibility()==View.VISIBLE){
+                if(!row.tiled)assertEquals(0f,text.getShadowRadius(),0f);
+                result.add(text.getText().toString());
+            }
         }
         return result;
     }

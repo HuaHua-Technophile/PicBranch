@@ -367,8 +367,8 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             card.setClipToOutline(true);
             if(!tiled)CompactShadow.lift(card,16);
 
-            int ink=tiled?Color.WHITE:color(R.color.pb_text);
-            int secondary=tiled?Color.WHITE:color(R.color.pb_secondary);
+            int ink=tiled?Color.WHITE:Appearance.captionColor(host,R.color.pb_text);
+            int secondary=tiled?Color.WHITE:Appearance.captionColor(host,R.color.pb_secondary);
             title=tiled?new ThumbnailTitle(host):text(15,ink);
             title.setTextColor(ink);
             title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
@@ -392,10 +392,6 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 styleCoverCaption();
                 card.addView(fields,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
             }else{
-                title.setEffectSurface(EffectText.Surface.WALLPAPER);
-                location.setEffectSurface(EffectText.Surface.WALLPAPER);
-                count.setEffectSurface(EffectText.Surface.WALLPAPER);
-                status.setEffectSurface(EffectText.Surface.WALLPAPER);
                 cover=new ImageView(host);
                 cover.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 listThumbnail=new ListRowThumbnail(host,16);
@@ -577,8 +573,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 case NAME -> title;
                 case LOCATION -> location;
                 default -> listDetails.computeIfAbsent(field,ignored->{
-                    EffectText detail=text(DisplayTextSize.DETAIL.homeSp(detailSp,density,tiled,columns),color(R.color.pb_secondary));
-                    detail.setEffectSurface(EffectText.Surface.WALLPAPER);
+                    EffectText detail=text(DisplayTextSize.DETAIL.homeSp(detailSp,density,tiled,columns),Appearance.captionColor(host,R.color.pb_secondary));
                     return detail;
                 });
             };

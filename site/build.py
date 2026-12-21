@@ -31,7 +31,7 @@ TRAVERSAL_SCREENS = ("folders", "explorer", "subtree")
 INTERFACE_SCREENS = ("library", "reader", "settings")
 SCREENS = TRAVERSAL_SCREENS + INTERFACE_SCREENS
 SUPPLEMENTAL_SCREENS = ("custom-dates", "scroll-date", "favorites", "explorer-details", "deep-path", "history-groups", "text-effects", "delete-progress",
-                        "appearance-choices", "interface-choices", "language", "feedback", "home-traversal", "system-traversal",
+                        "appearance-choices", "interface-choices", "language", "feedback", "home-traversal", "system-list", "system-traversal",
                         "home-settings", "sort-choices", "home-selection", "explorer-selection", "reader-tools", "reader-exif", "reader-exif-edit", "reader-effects", "reader-settings", "editor", "recovery", "remove-import", "reader-shuffle", "shuffle-history", "empty-album", "video-shadow", "video-example")
 COVER = "media/cover.jpg"
 COVER_WIDTH = 1084
@@ -116,6 +116,7 @@ def render_page(template, locale, copy, version, style_revision, directory_art, 
         "interface_choices_src": base + images["interface-choices"],
         "feedback_log_src": base + images["feedback"],
         "language_choices_src": base + images["language"],
+        "system_list_src": base + images["system-list"],
         "home_traversal_src": base + images["home-traversal"],
         "system_traversal_src": base + images["system-traversal"],
         "custom_dates_src": base + images["custom-dates"],

@@ -32,10 +32,16 @@ import static org.junit.Assert.*;
 
 @SdkSuppress(minSdkVersion = 29)
 public final class HomeBackgroundDeviceTest {
-    @Test public void belowThumbnailLightTheme() throws Exception { checkCaption(true); }
-    @Test public void belowThumbnailDarkTheme() throws Exception { checkCaption(false); }
+    @Test public void belowThumbnailLightTheme() throws Exception { checkCaption("light",false); }
+    @Test public void belowThumbnailDarkTheme() throws Exception { checkCaption("dark",false); }
 
-    private void checkCaption(boolean light) throws Exception {
+    @Test public void belowThumbnailOledTheme() throws Exception { checkCaption("black",false); }
+    @Test public void listLightTheme() throws Exception { checkCaption("light",true); }
+    @Test public void listDarkTheme() throws Exception { checkCaption("dark",true); }
+    @Test public void listOledTheme() throws Exception { checkCaption("black",true); }
+
+    private void checkCaption(String mode,boolean list) throws Exception {
+        boolean light=mode.equals("light");
         var runner=(IsolatedRunner)InstrumentationRegistry.getInstrumentation();
         runner.requireDisplay();
         Context context=runner.getTargetContext();
@@ -45,16 +51,17 @@ public final class HomeBackgroundDeviceTest {
         TextEffect previousEffect=TextEffect.current(context);
         File sample=photo(context,light?Color.BLACK:Color.WHITE);
         try{
-            Appearance.mode(context,light?"light":"dark");
+            Appearance.mode(context,mode);
             TextEffect.save(context,TextEffect.DEFAULT);
             DeviceUi.foreground();
             try(var screen=ActivityScenario.launch(MainActivity.class)){
                 ExplorerCaption[] current=new ExplorerCaption[1];
                 screen.onActivity(a->{
+                    assertEquals(mode,Appearance.mode(a));
                     assertEquals(light,Appearance.light(a));
-                    ExplorerCaption caption=new ExplorerCaption(a,false,13,10);
+                    ExplorerCaption caption=new ExplorerCaption(a,list,13,10);
                     current[0]=caption;
-                    caption.setThumbnailInsets(false);
+                    if(!list)caption.setThumbnailInsets(false);
                     caption.bind(java.util.List.of(ExplorerDisplay.Field.NAME,ExplorerDisplay.Field.SIZE),"Screenshot_2026-12-21_16-30-17_very_long_caption.webp",field->ExplorerMetadata.Label.plain("2 MB"));
                     a.addContentView(caption,new ViewGroup.LayoutParams(500,-2));
                     background.select(Uri.fromFile(sample));
@@ -64,40 +71,29 @@ public final class HomeBackgroundDeviceTest {
                 screen.onActivity(a->{
                     ExplorerCaption caption=current[0];
                     float density=a.getResources().getDisplayMetrics().density;
-                    for(int i=0;i<caption.getChildCount();i++){
-                        TextView label=(TextView)caption.getChildAt(i);
-                        int base=Appearance.color(a,label instanceof ThumbnailTitle?R.color.pb_text:R.color.pb_secondary);
-                        int ink=Color.red(label.getCurrentTextColor());
-                        assertTrue(light?ink<Color.red(base):ink>Color.red(base));
-                        if(light){
-                            assertEquals(Color.BLACK,label.getCurrentTextColor());
-                            if(label.getVisibility()==View.VISIBLE)assertTightInk(label);
-                        }else assertEquals(0xf0000000,label.getShadowColor());
-                        assertEquals(light?0f:.50f,label.getShadowRadius()/density,.01f);
-                        assertEquals(0f,label.getShadowDy(),0f);
+                    assertPlain(caption);
+                    if(!list){
+                        TextView title=(TextView)find(caption,v->v instanceof ThumbnailTitle);
+                        caption.setThumbnailInsets(true);
+                        caption.setTone(true,true,TextEffect.DEFAULT);
+                        assertEquals(Color.WHITE,title.getCurrentTextColor());
+                        assertEquals(1.25f,title.getShadowRadius()/density,.01f);
+                        caption.setThumbnailInsets(false);
+                        caption.setTone(false,false);
+                        assertPlain(caption);
                     }
-                    assertEquals(0,captionAlpha(caption));
-                    TextView title=(TextView)find(caption,v->v instanceof ThumbnailTitle);
-                    caption.setThumbnailInsets(true);
-                    caption.setTone(true,true,TextEffect.DEFAULT);
-                    assertEquals(Color.WHITE,title.getCurrentTextColor());
-                    assertEquals(android.graphics.Paint.Style.FILL,title.getPaint().getStyle());
-                    assertEquals(1.25f,title.getShadowRadius()/density,.01f);
-                    caption.setThumbnailInsets(false);
-                    caption.setTone(false,false);
-                    assertEquals(light?0f:.50f,title.getShadowRadius()/density,.01f);
                     TextEffect.save(context,TextEffect.DEFAULT.withMode(TextEffect.Mode.OUTLINE));
-                    assertEquals(0f,title.getShadowRadius(),0f);
-                    assertEquals(android.graphics.Paint.Style.FILL,title.getPaint().getStyle());
+                    assertPlain(caption);
                     TextEffect.save(context,TextEffect.DEFAULT);
-                    assertEquals(light?0f:.50f,title.getShadowRadius()/density,.01f);
+                    assertPlain(caption);
                     background.reset();
                 });
                 await("wallpaper removed",()->!background.busy() && !background.hasImage());
                 screen.onActivity(a->{
                     assertEquals(0,captionAlpha(current[0]));
                     TextView label=(TextView)current[0].getChildAt(0);
-                    assertEquals(0f,label.getShadowRadius(),0f);
+                    if(Appearance.light(label.getContext()))assertEquals(Color.BLACK,label.getCurrentTextColor());
+            assertEquals(0f,label.getShadowRadius(),0f);
                     assertEquals(android.graphics.Paint.Style.FILL,label.getPaint().getStyle());
                 });
             }
@@ -111,30 +107,32 @@ public final class HomeBackgroundDeviceTest {
         }
     }
 
-    // Inspect the fill and white edge separately. A shadow radius alone cannot prove readability.
-    private static void assertTightInk(TextView label){
-        Bitmap pixels=Bitmap.createBitmap(label.getWidth(),label.getHeight(),Bitmap.Config.ARGB_8888);
-        try{
-            label.draw(new android.graphics.Canvas(pixels));
-            int black=0,white=0;
-            int reach=(int)Math.ceil(label.getResources().getDisplayMetrics().density*.4f);
-            for(int y=0;y<pixels.getHeight();y++)for(int x=0;x<pixels.getWidth();x++){
-                int pixel=pixels.getPixel(x,y);
-                if(pixel==Color.BLACK)black++;
-                if(Color.alpha(pixel)<48 || Color.red(pixel)<192)continue;
-                white++;
-                boolean nearInk=false;
-                for(int dy=-reach;dy<=reach && !nearInk;dy++)for(int dx=-reach;dx<=reach;dx++){
-                    if(x+dx<0||y+dy<0||x+dx>=pixels.getWidth()||y+dy>=pixels.getHeight())continue;
-                    int adjacent=pixels.getPixel(x+dx,y+dy);
-                    // The filename fade attenuates ink and shadow together. Compare local coverage.
-                    if(Color.alpha(adjacent)>=Math.min(100,Color.alpha(pixel)*3/4) && Color.red(adjacent)<160){nearInk=true;break;}
+    private static void assertPlain(ExplorerCaption caption){
+        assertEquals(0,captionAlpha(caption));
+        int visible=0;
+        for(int i=0;i<caption.getChildCount();i++){
+            TextView label=(TextView)caption.getChildAt(i);
+            if(Appearance.light(label.getContext()))assertEquals(Color.BLACK,label.getCurrentTextColor());
+            assertEquals(0f,label.getShadowRadius(),0f);
+            assertEquals(android.graphics.Paint.Style.FILL,label.getPaint().getStyle());
+            if(label.getVisibility()!=View.VISIBLE)continue;
+            visible++;
+            Bitmap pixels=Bitmap.createBitmap(label.getWidth(),label.getHeight(),Bitmap.Config.ARGB_8888);
+            try{
+                label.draw(new android.graphics.Canvas(pixels));
+                int ink=0,expected=label.getCurrentTextColor();
+                for(int y=0;y<pixels.getHeight();y++)for(int x=0;x<pixels.getWidth();x++){
+                    int pixel=pixels.getPixel(x,y);
+                    if(Color.alpha(pixel)<80)continue;
+                    ink++;
+                    assertEquals(Color.red(expected),Color.red(pixel),4);
+                    assertEquals(Color.green(expected),Color.green(pixel),4);
+                    assertEquals(Color.blue(expected),Color.blue(pixel),4);
                 }
-                if(!nearInk)fail("White edge beyond ink at "+x+","+y+" of "+pixels.getWidth()+" alpha "+Color.alpha(pixel));
-            }
-            assertTrue("Missing black fill",black>0);
-            assertTrue("Missing white silhouette",white>0);
-        }finally{pixels.recycle();}
+                assertTrue(ink>0);
+            }finally{pixels.recycle();}
+        }
+        assertEquals(2,visible);
     }
 
     private static int captionAlpha(ExplorerCaption caption){
