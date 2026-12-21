@@ -26,7 +26,7 @@ Earth Atlas 用十一张 NASA 公开影像演示目录浏览。四个一级目�
 
 图片信息演示使用同一张公开样片的副本，另加作者 NASA Earth Observatory 和描述 Sundarbans, Bangladesh，供展示 EXIF 字段。编辑页演示把作者从 NASA 改为 NASA Earth Observatory，截图时尚未保存。
 
-在自定义相册和资源管理器中，长按公开样片条目后再单点另一项。也可先点顶栏第一行放大镜左侧的「多选」，再依次点两个条目。顶栏显示已选两项。 [首页多选](media/l10n/zh/home-selection.webp?v=2.33.0) · [资源管理器多选](media/l10n/zh/explorer-selection.webp?v=2.33.0)
+在自定义相册和资源管理器中，长按公开样片条目后再单点另一项。也可先点顶栏第一行放大镜左侧的「多选」，再依次点两个条目。顶栏显示已选两项。 [首页多选](media/l10n/zh/home-selection.webp?v=2.39.0) · [资源管理器多选](media/l10n/zh/explorer-selection.webp?v=2.39.0)
 
 ## 图片出处
 
@@ -52,7 +52,7 @@ Earth Atlas 用十一张 NASA 公开影像演示目录浏览。四个一级目�
 
 首页和资源管理器的多选画面由测试代码长按首张、再点第二张得到。自定义相册的时间轴示例开启了「自定义画册遍历时包含收藏」。滚动日期浮签示例关闭了分组标题，按修改时间排序。收藏、排序和时间轴的初始状态由测试包预设。
 
-[自定义相册时间轴](media/l10n/zh/custom-dates.webp?v=2.33.0) · [滚动日期浮签](media/l10n/zh/scroll-date.webp?v=2.33.0) · [收藏页](media/l10n/zh/favorites.webp?v=2.33.0)
+[自定义相册时间轴](media/l10n/zh/custom-dates.webp?v=2.33.0) · [滚动日期浮签](media/l10n/zh/scroll-date.webp?v=2.33.0) · [收藏页](media/l10n/zh/favorites.webp?v=2.39.0)
 
 ### 2.38.0 实机演示
 

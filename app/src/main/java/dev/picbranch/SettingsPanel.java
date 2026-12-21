@@ -377,41 +377,57 @@ final class SettingsPanel extends ScrollView {
             addChoiceResult(entry,choice);
             return;
         }
+        boolean shade=entry.titleId()==R.string.pb_settings_thumbnail_shade;
+        boolean dependsOnOverlay=shade && entry.panel()==Panel.EXPLORER;
         SettingsSearchState.Toggle binding=searchState.toggle(entry);
-        TextView path=subtitle("");
-        if(binding!=null){
+        if(binding!=null || dependsOnOverlay){
             LinearLayout block=searchCard(true);
-            Switch toggle=switchView(host,entry.title(),binding.read().getAsBoolean());
+            android.widget.CompoundButton toggle;
+            if(shade){
+                toggle=DisplayFieldOptions.shadeCheck(host,false);
+                toggle.setPaddingRelative(space(12),0,space(12),0);
+            }else toggle=switchView(host,entry.title(),binding.read().getAsBoolean());
             toggle.setOnCheckedChangeListener((view,checked)->{
-                if(checked!=binding.read().getAsBoolean())binding.write().accept(checked);
+                var current=searchState.toggle(entry);
+                if(current!=null && checked!=current.read().getAsBoolean())current.write().accept(checked);
             });
             block.addView(toggle,MATCH,WRAP);
+            TextView path=subtitle("");
             path.setPadding(space(12),0,space(12),space(7));
             path.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             block.addView(path,MATCH,WRAP);
             searchUpdates.add(()->{
+                // A display dialog can move the caption above or below the photo while search stays open.
+                var current=dependsOnOverlay?searchState.toggle(entry):binding;
+                block.setVisibility(current==null?GONE:VISIBLE);
+                if(current==null)return;
                 String subtitle=resultPath(entry);
-                // An open display dialog may have just moved the caption below the photo.
-                if(entry.titleId()==R.string.pb_settings_thumbnail_shade && entry.panel()==Panel.EXPLORER){
-                    boolean enabled=explorerDisplay.thumbnailOverlay();
-                    toggle.setEnabled(enabled);
-                    if(!enabled)subtitle+=" · "+text(R.string.pb_settings_thumbnail_overlay);
-                }
                 path.setText(subtitle);
                 toggle.setContentDescription(text(R.string.pb_settings_control_desc,entry.title(),subtitle));
-                toggle.setChecked(binding.read().getAsBoolean());
+                toggle.setChecked(current.read().getAsBoolean());
             });
+            if(!dependsOnOverlay)return;
+            addLinkedResult(entry,toggle);
             return;
         }
+        addLinkedResult(entry,null);
+    }
+
+    private void addLinkedResult(Entry entry,View alternate){
+        TextView path=subtitle("");
         LinearLayout text=column(host);
         TextView title=entry.panelLink()?panelTitle(entry.panel()):label(host,entry.title(),16,R.color.pb_text);
         text.addView(title,MATCH,WRAP);
         text.addView(path,MATCH,WRAP);
         LinearLayout line=row(searchResults,text);
         line.addView(panelChevron());
-        line.setOnClickListener(view->openSearchResult(entry,line,null));
+        line.setOnClickListener(view->openSearchResult(entry,line,null,alternate));
         searchUpdates.add(()->{
             String subtitle=resultPath(entry);
+            if(alternate!=null){
+                line.setVisibility(explorerDisplay.thumbnailOverlay()?GONE:VISIBLE);
+                if(line.getVisibility()==GONE)return;
+            }
             SettingsSearchState.Detail detail=searchState.describe(entry,resultGrid(entry));
             if(!detail.value().isEmpty())subtitle+=" · "+detail.value();
             path.setText(subtitle);
@@ -458,6 +474,10 @@ final class SettingsPanel extends ScrollView {
     }
 
     private void openSearchResult(Entry entry,View returnFocus,Bundle draft){
+        openSearchResult(entry,returnFocus,draft,null);
+    }
+
+    private void openSearchResult(Entry entry,View returnFocus,Bundle draft,View alternate){
         if(host.getCurrentFocus() instanceof EditText input){
             InputMethodManager keyboard=host.getSystemService(InputMethodManager.class);
             if(keyboard!=null)keyboard.hideSoftInputFromWindow(input.getWindowToken(),0);
@@ -476,7 +496,7 @@ final class SettingsPanel extends ScrollView {
             onPanelDismissed(dialog);
             updateSingleTapSummary();
             updateSearchResults();
-            restoreResultFocus(returnFocus);
+            restoreResultFocus(alternate!=null && alternate.isShown()?alternate:returnFocus);
         });
         if(draft==null || !draft.containsKey("scroll")){
             boolean shownGrid=resultGrid(entry);

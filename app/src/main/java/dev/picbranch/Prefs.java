@@ -101,7 +101,8 @@ public final class Prefs {
     public boolean homeShowName(){return homeShows(HomeField.NAME);}
     public boolean homeShowLocation(){return homeShows(HomeField.LOCATION);}
     public boolean homeShowCount(){return homeShows(HomeField.COUNT);}
-    boolean homeShade(){return settings.getBoolean("homeShade",false);}
+    static final boolean THUMBNAIL_SHADE_DEFAULT=true;
+    boolean homeShade(){return settings.getBoolean("homeShade",THUMBNAIL_SHADE_DEFAULT);}
     void setHomeShade(boolean enabled){settings.edit().putBoolean("homeShade",enabled).apply();}
     public boolean homeCrop(){return settings.getBoolean("homeCrop",true);}
     int homeColumns(){return Math.max(2,Math.min(4,settings.getInt("homeColumns",2)));}

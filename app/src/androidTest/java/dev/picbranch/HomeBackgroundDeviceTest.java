@@ -32,6 +32,64 @@ import static org.junit.Assert.*;
 
 @SdkSuppress(minSdkVersion = 29)
 public final class HomeBackgroundDeviceTest {
+    @Test public void belowThumbnailUsesOneLightSurfaceOnlyWhileWallpaperIsPresent() throws Exception {
+        var runner=(IsolatedRunner)InstrumentationRegistry.getInstrumentation();
+        runner.requireDisplay();
+        Context context=runner.getTargetContext();
+        HomeBackground background=App.get(context).homeBackground();
+        Assume.assumeFalse(background.hasImage());
+        String previous=Appearance.mode(context);
+        File dark=photo(context,Color.BLACK);
+        try{
+            Appearance.mode(context,"light");
+            DeviceUi.foreground();
+            try(var screen=ActivityScenario.launch(MainActivity.class)){
+                ExplorerCaption[] current=new ExplorerCaption[1];
+                screen.onActivity(a->{
+                    assertTrue(Appearance.light(a));
+                    ExplorerCaption caption=new ExplorerCaption(a,false,13,10);
+                    current[0]=caption;
+                    caption.setThumbnailInsets(false);
+                    caption.bind(java.util.List.of(ExplorerDisplay.Field.NAME),"Lake.webp",field->null);
+                    a.addContentView(caption,new ViewGroup.LayoutParams(500,-2));
+                    background.select(Uri.fromFile(dark));
+                });
+                await("wallpaper installed",()->!background.busy() && background.hasImage()
+                        && current[0].getHeight()>0 && !current[0].isLayoutRequested());
+                screen.onActivity(a->{
+                    ExplorerCaption caption=current[0];
+                    for(int i=0;i<caption.getChildCount();i++)
+                        assertEquals(0f,((TextView)caption.getChildAt(i)).getShadowRadius(),0f);
+                    assertEquals(222,captionAlpha(caption));
+                    caption.setThumbnailInsets(true);
+                    caption.setTone(true,true,TextEffect.DEFAULT);
+                    assertEquals(0,captionAlpha(caption));
+                    caption.setThumbnailInsets(false);
+                    caption.setTone(false,false);
+                    assertEquals(222,captionAlpha(caption));
+                    background.reset();
+                });
+                await("wallpaper removed",()->!background.busy() && !background.hasImage());
+                screen.onActivity(a->assertEquals(0,captionAlpha(current[0])));
+            }
+        }finally{
+            await("import stopped",()->!background.busy());
+            runner.runOnMainSync(()->{if(background.hasImage())background.reset();});
+            await("cleanup",()->!background.busy());
+            Appearance.mode(context,previous);
+            dark.delete();
+        }
+    }
+
+    private static int captionAlpha(ExplorerCaption caption){
+        Bitmap sample=Bitmap.createBitmap(caption.getWidth()+8,caption.getHeight(),Bitmap.Config.ARGB_8888);
+        try{
+            caption.draw(new android.graphics.Canvas(sample));
+            assertEquals(0,sample.getPixel(sample.getWidth()-1,0));
+            return Color.alpha(sample.getPixel(0,0));
+        }finally{sample.recycle();}
+    }
+
     @Test @SdkSuppress(minSdkVersion=31)
     public void bothFloatingBarsSampleWallpaperChanges() throws Exception {
         Instrumentation ins=InstrumentationRegistry.getInstrumentation();
