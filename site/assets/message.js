@@ -27,8 +27,7 @@ function refresh() {
 document.querySelectorAll('[data-message]').forEach(button => {
   button.addEventListener('click', () => {
     dialog.showModal();
-    const body = dialog.querySelector('.el-scrollbar__wrap') || dialog.querySelector('.message-scroll');
-    body.scrollTop = 0;
+    message.scrollIntoView({block:'nearest'});
     showResult();
     refresh();
   });
@@ -95,7 +94,9 @@ function startSize(event) {
   if (dialog) {
     const style = getComputedStyle(dialog)
     const innerLimit = parseFloat(style.maxHeight) - parseFloat(style.borderTopWidth) - parseFloat(style.borderBottomWidth)
-    fitHeight = startHeight + innerLimit - form.offsetHeight
+    const fields = form.querySelector('.message-fields')
+    const actions = form.querySelector('.actions')
+    fitHeight = startHeight + innerLimit - fields.offsetHeight - actions.offsetHeight
   }
 }
 function dragSize(event) {

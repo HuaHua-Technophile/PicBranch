@@ -267,21 +267,23 @@ $interface_figures
   <div id="message-result" role="status"></div>
   <dialog id="message" aria-labelledby="message-title" aria-describedby="message-notice">
     <div class="message-pane" aria-hidden="true"></div>
-    <div class="message-scroll">
     <form data-version="$version" data-pending="$fb_pending" data-sent="$fb_sent" data-duplicate="$fb_duplicate" data-limit="$fb_limit" data-error="$fb_error">
-      <small>PicBranch · v$version</small>
-      <h2 id="message-title">$feedback</h2>
-      <p id="message-notice">$fb_notice</p>
-      <textarea autofocus required maxlength="2000" id="message-body" rows="10" autocomplete="off" aria-label="$fb_hint" placeholder="$fb_hint"></textarea>
-      <div class="size-grip" role="separator" aria-orientation="horizontal" aria-controls="message-body" tabindex="0"></div>
-      <div class="message-state"><span role="status"></span><small>0 / 2000</small></div>
+      <div class="message-scroll">
+        <div class="message-fields">
+          <small>PicBranch · v$version</small>
+          <h2 id="message-title">$feedback</h2>
+          <p id="message-notice">$fb_notice</p>
+          <textarea autofocus required maxlength="2000" id="message-body" rows="10" autocomplete="off" aria-label="$fb_hint" placeholder="$fb_hint"></textarea>
+          <div class="size-grip" role="separator" aria-orientation="horizontal" aria-controls="message-body" tabindex="0"></div>
+          <div class="message-state"><span role="status"></span><small>0 / 2000</small></div>
+        </div>
+      </div>
       <div class="actions">
         <button type="button" data-clear disabled>$fb_clear</button>
         <button type="button" data-close>$fb_close</button>
         <button type="submit" class="button primary" disabled>$fb_send</button>
       </div>
     </form>
-    </div>
   </dialog>
   <script type="module" src="${base}assets/message.js?v=$style_revision"></script>
 </body>
