@@ -266,6 +266,8 @@ $interface_figures
   </div>
   <div id="message-result" role="status"></div>
   <dialog id="message" aria-labelledby="message-title" aria-describedby="message-notice">
+    <div class="message-pane" aria-hidden="true"></div>
+    <div class="message-scroll">
     <form data-version="$version" data-pending="$fb_pending" data-sent="$fb_sent" data-duplicate="$fb_duplicate" data-limit="$fb_limit" data-error="$fb_error">
       <small>PicBranch · v$version</small>
       <h2 id="message-title">$feedback</h2>
@@ -279,6 +281,7 @@ $interface_figures
         <button type="submit" class="button primary" disabled>$fb_send</button>
       </div>
     </form>
+    </div>
   </dialog>
   <script type="module" src="${base}assets/message.js?v=$style_revision"></script>
 </body>

@@ -1,6 +1,6 @@
 import liquidGL from "./liquidGL.js";
 import { createArtSurface } from "./art.js";
-const reader = document.querySelector(".panel");
+const reader = document.querySelector(".panel.with-scroll .el-scrollbar__wrap") || document.querySelector(".panel");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const opaque = matchMedia("(prefers-reduced-transparency: reduce)");
 const contrast = matchMedia("(forced-colors: active)");
@@ -94,6 +94,7 @@ function schedule() {
 }
 function refresh() {
   const ticket = ++revision;
+  releaseMessage();
   root.dataset.optics = "frost";
   tilt.disconnect();
   clearTransforms();
@@ -203,4 +204,49 @@ function changeTheme() {
 }
 new MutationObserver(changeTheme).observe(root, { attributes: true, attributeFilter: ["data-mode", "data-scheme", "data-artwork", "data-art-color"] });
 for (const media of [reduce, opaque, contrast]) media.addEventListener("change", renew);
+// The dialog is in the browser top layer. Keep user text outside the
+// renderer and sample only the same decorative artwork as the panel.
+const message = document.querySelector('#message');
+let messageLens;
+function releaseMessage() {
+  const old = messageLens;
+  messageLens = undefined;
+  delete message.dataset.glass;
+  old?.destroy();
+}
+function syncMessage() {
+  if (!message.open || root.dataset.optics !== 'liquid' || document.hidden ||
+      root.dataset.mode === 'oled' || reduce.matches || opaque.matches || contrast.matches) {
+    releaseMessage();
+    return;
+  }
+  if (messageLens) {
+    messageLens.updateMetrics?.();
+    return;
+  }
+  try {
+    const lens = liquidGL({
+      ...presets.stationary, target: '#message[open] > .message-pane',
+      snapshot: '.hh-sky', zIndex: 1, resolution, aberration: 0, specular: true,
+      reveal: 'none', shadow: false, draggable: false, helper: false,
+      tint: night() ? 'rgba(0,0,0,.32)' : 'rgba(255,255,255,.32)',
+      on: {init(ready) {
+        if (ready === messageLens && message.open) message.dataset.glass = 'liquid';
+      }}
+    });
+    messageLens = lens;
+    const canvas = message.querySelector(':scope > canvas');
+    if (!canvas || !lens?.renderer) return releaseMessage();
+    canvas.ariaHidden = 'true';
+    const failed = () => { if (messageLens === lens) releaseMessage(); };
+    canvas.addEventListener('webglcontextlost', failed, {once:true});
+    lens.renderer._backendReady?.then(ok => { if (!ok) failed(); }).catch(failed);
+  } catch {
+    releaseMessage();
+  }
+}
+const messageState = new MutationObserver(syncMessage);
+messageState.observe(message, {attributeFilter:['open']});
+messageState.observe(root, {attributeFilter:['data-optics']});
+new ResizeObserver(syncMessage).observe(message);
 void refresh();

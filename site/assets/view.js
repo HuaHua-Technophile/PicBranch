@@ -1,5 +1,5 @@
 // art.js and art.css are built by llm-pareto-frontier/scripts/export-palette.mjs (static).
-import { mountPalette } from './art.js';
+import { mountPalette, mountScrollbar } from './art.js';
 
 const root = document.documentElement;
 const strings = {
@@ -59,5 +59,33 @@ for (const type of ['pointerdown','focusin','keydown']) {
       item.open = false;
     }
   });
+}
+// A single scroll owner per surface. Leave the fallback in place until
+// the scrollbar component has mounted and its CSS is available.
+for (const host of document.querySelectorAll('.panel, .menu, .message-scroll')) {
+  const savedTop = host.scrollTop;
+  const children = [...host.childNodes];
+  try {
+    const unmount = mountScrollbar(host);
+    const wrap = host.querySelector('.el-scrollbar__wrap');
+    if (!wrap || getComputedStyle(wrap).overflowY !== 'auto') {
+      unmount();
+      host.replaceChildren(...children);
+      continue;
+    }
+    host.classList.add('with-scroll');
+    if (host.matches('.message-scroll')) wrap.tabIndex = -1;
+    if (host.matches('.panel')) {
+      host.removeAttribute('tabindex');
+      wrap.tabIndex = 0;
+      wrap.setAttribute('aria-label', host.getAttribute('aria-label'));
+      wrap.setAttribute('role', 'region');
+      host.removeAttribute('role');
+      host.removeAttribute('aria-label');
+    }
+    wrap.scrollTop = savedTop;
+  } catch {
+    host.replaceChildren(...children);
+  }
 }
 import('./glass.js');

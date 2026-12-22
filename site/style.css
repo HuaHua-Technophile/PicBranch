@@ -56,7 +56,7 @@ button { background:transparent; border:1px solid transparent; border-radius:10p
 .tools { gap:2px }
 .tools summary { list-style:none; min-height:42px; min-width:42px; padding:0 10px; justify-content:center; border-radius:12px; gap:6px }
 .tools summary::-webkit-details-marker { display:none }
-.menu { position:absolute; right:0; top:calc(100% + 8px); z-index:3; background:var(--surface); box-shadow:0 14px 42px #081b2026; border:1px solid var(--line); border-radius:18px; padding:12px; max-height:calc(100dvh - 120px); overflow:auto; max-width:100% }
+.menu { position:absolute; right:0; top:calc(100% + 8px); z-index:3; background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:12px; max-height:calc(100dvh - 120px); overflow:auto; max-width:100% }
 .language-options { list-style:none; padding:0; margin:0; min-width:145px }
 #compact-nav { display:none }
 #compact-nav .menu { min-width:min(240px,100%) }
@@ -228,9 +228,49 @@ figcaption strong { display:block; font-size:1.12rem; margin-bottom:6px }
 .footer [data-message] { color:var(--accent); padding:0 }
 .footer [data-message]:hover { text-decoration:underline }
 #message {
-  width:min(44rem,94vw); max-height:90dvh; overflow:auto; color:var(--ink);
+  width:min(44rem,94vw); max-height:90dvh; overflow:clip; position:fixed; color:var(--ink);
   background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
-  padding:clamp(12px,2vw,16px); box-shadow:0 20px 60px #0003;
+  padding:0;
+}
+#message form { padding:clamp(12px,2vw,16px) }
+.message-scroll { position:relative; z-index:2; max-height:calc(90dvh - 2px); overflow:auto; overscroll-behavior:contain }
+.message-pane { position:absolute; inset:0; pointer-events:none; border-radius:inherit }
+#message>canvas { visibility:hidden; max-width:none; max-height:none; pointer-events:none }
+#message[data-glass=liquid]>canvas { visibility:visible }
+[data-scheme=light] #message>canvas { filter:invert(1) brightness(.68) invert(1) }
+#message[data-glass=liquid] textarea { background:color-mix(in srgb,var(--surface) 30%,transparent) }
+@supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)) {
+  :root:not([data-mode=oled]) :is(.menu,#message-result:not(:empty)) {
+    background:color-mix(in srgb,var(--surface) 60%,transparent);
+    -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px);
+  }
+}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active) {
+  :root:not([data-mode=oled]) :is(.menu,#message-result:not(:empty)) {
+    background:var(--surface);
+    -webkit-backdrop-filter:none; backdrop-filter:none;
+  }
+}
+:is(.menu,.message-scroll,#message textarea) {
+  scrollbar-width:thin; scrollbar-color:var(--muted) transparent;
+}
+:is(.panel,.menu,.message-scroll).with-scroll {
+  overflow:hidden; min-height:0;
+}
+.with-scroll>.el-scrollbar {
+  --el-scrollbar-bg-color:var(--muted); --el-scrollbar-hover-bg-color:var(--accent);
+}
+.panel.with-scroll .el-scrollbar__wrap {
+  scroll-padding:24px; overscroll-behavior:contain;
+}
+.panel.with-scroll .el-scrollbar__wrap:focus-visible { outline-offset:-4px }
+:is(.menu,.message-scroll).with-scroll .el-scrollbar__wrap {
+  height:auto; overscroll-behavior:contain;
+}
+.menu.with-scroll .el-scrollbar__wrap { max-height:calc(100dvh - 146px) }
+.message-scroll.with-scroll .el-scrollbar__wrap { max-height:calc(90dvh - 2px) }
+:is(.menu,.message-scroll).with-scroll>.el-scrollbar {
+  height:auto;
 }
 #message::backdrop { background:#061a1c80 }
 #message h2 { font-size:1.35rem; margin:1px 0 }
