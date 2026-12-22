@@ -232,8 +232,17 @@ figcaption strong { display:block; font-size:1.12rem; margin-bottom:6px }
   background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
   padding:0;
 }
-#message form { padding:clamp(12px,2vw,16px) }
-.message-scroll { position:relative; z-index:2; max-height:calc(90dvh - 2px); overflow:auto; overscroll-behavior:contain }
+/* The action row stays in the form, outside its one scrolling viewport. */
+#message form {
+  --message-pad:clamp(12px,2vw,16px);
+  position:relative; z-index:2; display:flex; flex-direction:column;
+  max-height:calc(90dvh - 2px);
+}
+.message-fields { padding:var(--message-pad) }
+.message-scroll { overflow:auto; overscroll-behavior:contain }
+.message-scroll.with-scroll,.message-scroll.with-scroll>.el-scrollbar {
+  display:flex; flex-direction:column; min-height:0;
+}
 .message-pane { position:absolute; inset:0; pointer-events:none; border-radius:inherit }
 #message>canvas { visibility:hidden; max-width:none; max-height:none; pointer-events:none }
 #message[data-glass=liquid]>canvas { visibility:visible }
@@ -268,7 +277,6 @@ figcaption strong { display:block; font-size:1.12rem; margin-bottom:6px }
   height:auto; overscroll-behavior:contain;
 }
 .menu.with-scroll .el-scrollbar__wrap { max-height:calc(100dvh - 146px) }
-.message-scroll.with-scroll .el-scrollbar__wrap { max-height:calc(90dvh - 2px) }
 :is(.menu,.message-scroll).with-scroll>.el-scrollbar {
   height:auto;
 }
@@ -283,7 +291,13 @@ figcaption strong { display:block; font-size:1.12rem; margin-bottom:6px }
 .message-state { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-top:-24px; font-size:.92rem; pointer-events:none }
 .message-state small { white-space:nowrap }
 #message small { color:var(--muted) }
-#message .actions { justify-content:flex-end; margin:6px 0 0 }
+#message .actions {
+  flex:none; justify-content:flex-end; margin:0; padding:6px var(--message-pad) var(--message-pad);
+}
+@media(max-height:360px) {
+  #message .actions { gap:4px; padding-block:4px }
+  #message .actions button { min-height:38px; padding:5px 8px }
+}
 #message button:disabled { opacity:.55; cursor:default }
 #message [data-clear] { margin-inline-end:auto }
 #message-result:not(:empty) {
