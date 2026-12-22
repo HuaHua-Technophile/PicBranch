@@ -3777,7 +3777,9 @@ var Io = [
 		}
 		function ee() {
 			if (!m.value || !h.value || !g.value) return;
-			let e = g.value.getBoundingClientRect(), t = h.value, n = t.currentCSSZoom || 1;
+			let e = g.value.getBoundingClientRect(), t = h.value;
+			t.style.zoom = String(1 / (document.body.currentCSSZoom || 1));
+			let n = t.currentCSSZoom || 1;
 			t.style.left = Math.max(4, Math.min((innerWidth - 4) / n, e.right / n + 24) - t.offsetWidth) + "px", t.style.top = Math.max(8, Math.min((innerHeight - 8) / n - t.offsetHeight, e.bottom / n + 10)) + "px";
 		}
 		let A = matchMedia("(prefers-reduced-motion: reduce)"), te = [{
