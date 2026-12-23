@@ -340,4 +340,4 @@ figcaption strong { display:block; font-size:1.12rem; margin-bottom:6px }
 .size-grip:hover::after, .size-grip:focus-visible::after { opacity: 1; }
 .size-grip:focus-visible { outline: 2px solid currentColor; }
 #message .size-grip {position:relative;z-index:1}
-#message [role=status]:not(:empty) {margin-top:24px}
+#message [role=status]:not(:empty) {margin-top:24px;scroll-margin-block:5px}
