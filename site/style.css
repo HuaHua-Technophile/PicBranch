@@ -30,7 +30,7 @@ body {
 .hh-lens { display:block; position:absolute; pointer-events:none }
 /* liquidGL multiplies tint RGB. Mix white on the renderer canvas only. */
 [data-optics=liquid] .hh-optics[data-tone=light] canvas { filter:invert(1) brightness(.68) invert(1) }
-.masthead,.panel { border:1px solid var(--line); background:color-mix(in srgb,var(--surface) 80%, transparent); border-radius:var(--radius) }
+.masthead,.panel { border:1px solid var(--line); background:var(--surface); border-radius:var(--radius) }
 [data-optics=liquid] :is(.masthead,.panel) { background:transparent; transform:var(--lens-transform,none) }
 .masthead { z-index:2; border-radius:20px; position:relative }
 .panel { position:relative; overflow:auto; overscroll-behavior:contain; flex:1; scroll-padding:24px; scrollbar-width:thin; scrollbar-color:var(--line) transparent }
@@ -248,16 +248,26 @@ figcaption strong { display:block; font-size:1.12rem; margin-bottom:6px }
 #message[data-glass=liquid]>canvas { visibility:visible }
 [data-scheme=light] #message>canvas { filter:invert(1) brightness(.68) invert(1) }
 #message[data-glass=liquid] textarea { background:color-mix(in srgb,var(--surface) 30%,transparent) }
+:root[data-mode=oled] dialog.art-popup { background:#000 }
 @supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)) {
+  /* Keep the menu's backdrop root outside the header so it can blur page text. */
+  :root:not([data-mode=oled]):not([data-optics=liquid]) .masthead { background:transparent }
+  :root:not([data-mode=oled]):not([data-optics=liquid]) .masthead::before {
+    content:""; position:absolute; inset:0; border-radius:inherit; z-index:-1; pointer-events:none;
+  }
+  :root:not([data-mode=oled]):not([data-optics=liquid]) .masthead::before,
+  :root:not([data-mode=oled]):not([data-optics=liquid]) .panel,
+  :root:not([data-mode=oled]) :is(#message,dialog.art-popup):not([data-glass=liquid]),
   :root:not([data-mode=oled]) :is(.menu,#message-result:not(:empty)) {
     background:color-mix(in srgb,var(--surface) 60%,transparent);
     -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px);
   }
 }
 @media(prefers-reduced-transparency:reduce),(forced-colors:active) {
-  :root:not([data-mode=oled]) :is(.menu,#message-result:not(:empty)) {
-    background:var(--surface);
-    -webkit-backdrop-filter:none; backdrop-filter:none;
+  :root .masthead::before { display:none }
+  :root :is(.panel,.masthead,.menu,#message,dialog.art-popup,#message-result:not(:empty)) {
+    background:var(--surface) !important;
+    -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
   }
 }
 :is(.menu,.message-scroll,#message textarea) {
@@ -304,7 +314,7 @@ figcaption strong { display:block; font-size:1.12rem; margin-bottom:6px }
   position:fixed; z-index:100; bottom:calc(16px + env(safe-area-inset-bottom)); left:50%;
   transform:translateX(-50%); width:max-content; max-width:92vw; pointer-events:none;
   padding:12px 18px; border-radius:14px; border:1px solid var(--line);
-  background:var(--surface); color:var(--ink); box-shadow:0 6px 24px #0003;
+  background:var(--surface); color:var(--ink);
 }
 
 .size-grip {

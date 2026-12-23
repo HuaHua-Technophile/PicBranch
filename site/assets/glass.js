@@ -92,8 +92,7 @@ function align() {
 function schedule() {
   if (!frame) frame = requestAnimationFrame(align);
 }
-function refresh() {
-  const ticket = ++revision;
+function clearOptics() {
   releaseMessage();
   root.dataset.optics = "frost";
   tilt.disconnect();
@@ -101,6 +100,15 @@ function refresh() {
   lenses.forEach((l) => l.destroy());
   lenses.clear();
   stage.replaceChildren();
+}
+function refresh() {
+  const ticket = ++revision;
+  clearOptics();
+  function failed() {
+    if (ticket !== revision) return;
+    ++revision;
+    clearOptics();
+  }
   paintArtwork();
   if (root.dataset.mode === "oled" || !panels.length || reduce.matches || opaque.matches || contrast.matches || document.hidden) return;
   try {
@@ -136,15 +144,15 @@ function refresh() {
     if (lenses.size !== proxies.length || !stage.querySelector("canvas")) {
       throw new Error("Glass renderer unavailable");
     }
+    for (const renderer of new Set([...lenses.values()].map(lens => lens.renderer))) {
+      renderer.canvas.addEventListener("webglcontextlost", failed, {once:true});
+      renderer._backendReady?.then(ok => { if (!ok) failed(); }).catch(failed);
+    }
     align();
     proxies.forEach((proxy) => tilt.observe(proxy, { attributes: true, attributeFilter: ["style"] }));
     schedule();
   } catch {
-    ++revision;
-    root.dataset.optics = "frost";
-    lenses.forEach((l) => l.destroy());
-    lenses.clear();
-    stage.replaceChildren();
+    failed();
   }
 }
 const observer = new ResizeObserver(schedule);
