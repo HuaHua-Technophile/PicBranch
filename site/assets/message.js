@@ -22,7 +22,8 @@ function showResult() {
 let pending = false;
 // HTML counts UTF-16 units, while the feedback service counts Unicode code points.
 const limit = message.maxLength;
-message.maxLength = limit * 2;
+// Keep overlong pasted text editable rather than silently cutting a draft.
+message.removeAttribute('maxlength');
 const linkHint = {
   zh: '最多可填写 3 个链接。', en: 'Use at most 3 links.', fr: 'Limitez le message à 3 liens.',
   es: 'Usa como máximo 3 enlaces.', pt: 'Use no máximo 3 links.',
@@ -35,9 +36,10 @@ function refresh() {
   const visible = message.value.replace(/[\u200b\u200d\ufeff\u0085]/gu, '').trim();
   const length = Array.from(message.value).length;
   const excessLinks = (message.value.match(/https?:\/\/|www\./gi) || []).length > 3;
-  send.disabled = pending || !visible || length > limit || excessLinks;
+  send.disabled = pending || !visible || length > limit || excessLinks || message.value.includes('\0');
   count.textContent = length + ' / ' + limit;
-  if (excessLinks) status.textContent = linkHint[document.documentElement.lang.split('-')[0]] || linkHint.en;
+  if (message.value.includes('\0')) status.textContent = form.dataset.error;
+  else if (excessLinks) status.textContent = linkHint[document.documentElement.lang.split('-')[0]] || linkHint.en;
 }
 
 document.querySelectorAll('[data-message]').forEach(button => {
