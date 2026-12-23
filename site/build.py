@@ -214,6 +214,8 @@ def build(output):
     shutil.copytree(assets, output / "assets", ignore=shutil.ignore_patterns("*.woff2", "fonts.css"), dirs_exist_ok=True)
     shutil.copytree(media, output / "media", dirs_exist_ok=True)
     (output / "sitemap.xml").write_text(sitemap(), encoding="utf-8")
+    if SITE_URL == "https://picbranch.hua31.com/":
+        (output / "robots.txt").write_bytes(f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}sitemap.xml\n".encode())
     (output / ".nojekyll").touch()
 
 
