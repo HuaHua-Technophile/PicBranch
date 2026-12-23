@@ -12,7 +12,10 @@ with sync_playwright() as engine:
     def handle(route):
         url = route.request.url
         if url == "https://pc.hua31.com/api/feedback":
-            requests.append(route)
+            if route.request.post_data_json["content"] == "retry":
+                route.fulfill(status=429, headers={"Access-Control-Allow-Origin": "*"})
+            else:
+                requests.append(route)
         elif url.startswith("https://local.test/"):
             path = root / url.split("?", 1)[0].removeprefix("https://local.test/")
             route.fulfill(path=path) if path.is_file() else route.abort()
@@ -30,6 +33,18 @@ with sync_playwright() as engine:
         launch.click()
         field.fill("\u3000\xa0")
         expect(send).to_be_disabled()
+        field.fill("\u200b\u200d\ufeff\u0085")
+        expect(send).to_be_disabled()
+        field.fill("🚀" * 2000)
+        expect(send).to_be_enabled()
+        expect(page.locator(".message-state small")).to_have_text("2000 / 2000")
+        field.fill("a" * 2001)
+        expect(send).to_be_disabled()
+        field.fill("https://example.org " * 4)
+        expect(send).to_be_disabled()
+        expect(page.locator("#message [role=status]")).not_to_be_empty()
+        field.fill("https://example.org " * 3)
+        expect(send).to_be_enabled()
         grip = page.locator("#message .size-grip")
         grip.press("ArrowUp")
         assert field.evaluate("e => !!e.style.height")
@@ -39,7 +54,23 @@ with sync_playwright() as engine:
         expect(field).to_have_value("")
         expect(clear).to_be_disabled()
         expect(clear).to_be_in_viewport()
-        assert page.locator("#message").evaluate("d => d.scrollWidth <= d.clientWidth")
+        # The decorative viewport canvas extends beyond the dialog by design.
+        # Check the interactive form and the actual scrolling fields.
+        assert page.locator("#message").evaluate("""d =>
+            getComputedStyle(d).overflowX === 'clip' &&
+            [...d.querySelectorAll('form, .message-fields, .actions, .el-scrollbar__wrap')]
+              .every(e => e.scrollWidth <= e.clientWidth && e.offsetWidth <= d.clientWidth)
+        """)
+
+    page.set_viewport_size({"width": 320, "height": 375})
+    status = page.locator("#message [role=status]")
+    # A long failure message must remain visible without closing the dialog.
+    field.fill("retry")
+    with page.expect_request("**/api/feedback"):
+        send.click()
+    expect(status).to_have_text(page.locator("#message form").get_attribute("data-limit"))
+    expect(status).to_be_in_viewport(ratio=0.99)
+    expect(field).to_have_value("retry")
 
     for code, key in [(429, "limit"), (409, "duplicate"), (500, "error"),
                       (200, "error"), (0, "error"), (201, "sent")]:
@@ -47,6 +78,7 @@ with sync_playwright() as engine:
         with page.expect_request("**/api/feedback"):
             send.click()
         expect(clear).to_be_disabled()
+        expect(status).to_be_in_viewport(ratio=0.99)
         page.keyboard.press("Escape")
         expect(receipt).to_be_visible()
         launch.click()
@@ -64,6 +96,8 @@ with sync_playwright() as engine:
         expect(receipt).to_have_text(expected)
         launch.click()
         expect(receipt).to_be_empty()
+        expect(status).to_have_text(expected)
+        expect(status).to_be_in_viewport(ratio=0.99)
         expect(field).to_have_value("" if code == 201 else " test ")
 
     page.keyboard.press("Escape")
