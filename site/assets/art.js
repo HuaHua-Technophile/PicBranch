@@ -5897,615 +5897,1717 @@ For more detail, please visit: ${i}
 });
 Kp(Sg), Kp(Eg);
 // src/ui/artwork.ts
-var Og = [
-	[[
-		"#f4fbfb",
-		"#cee9ee",
-		"#95cddd",
-		"#b8b3e0",
-		"#ffe7c4",
-		"#ffffff"
-	], [
-		"#0d1627",
-		"#182b3e",
-		"#246b7d",
-		"#4f4d7a",
-		"#a17e77",
-		"#a9d5e6"
-	]],
-	[[
-		"#fff7f2",
-		"#f8ded3",
-		"#f1b4a6",
-		"#caaac8",
-		"#fff2b9",
-		"#ffffff"
-	], [
-		"#1e1628",
-		"#3b2133",
-		"#844b4f",
-		"#653e65",
-		"#af7b59",
-		"#e6c7b9"
-	]],
-	[[
-		"#f9fbf2",
-		"#d7e7df",
-		"#92c0b4",
-		"#7fa3b5",
-		"#ffd7a6",
-		"#ffffff"
-	], [
-		"#071b24",
-		"#16363b",
-		"#31675f",
-		"#20415c",
-		"#a7835d",
-		"#aad4cb"
-	]],
-	[[
-		"#f6f5ff",
-		"#dfdef8",
-		"#a1bcf0",
-		"#c5a5da",
-		"#ffe1b3",
-		"#ffffff"
-	], [
-		"#0e1129",
-		"#222544",
-		"#375b8c",
-		"#684274",
-		"#957570",
-		"#c1cde6"
-	]]
-], kg = [
-	["潮汐丝绸", "Tidal Silk"],
-	["瓷光花瓣", "Porcelain Petals"],
-	["雾山", "Misty Hills"],
-	["星环", "Orbital Light"],
-	["极光峡湾", "Aurora Fjord"],
-	["落日海湾", "Sunset Bay"],
-	["星轨", "Star Trails"],
-	["风中花野", "Wildflower Meadow"],
-	["流金沙丘", "Golden Dunes"],
-	["青瓷冰裂", "Celadon Glaze"],
-	["玻璃雨幕", "Rain on Glass"],
-	["浮冰群岛", "Ice Floes"],
-	["睡莲水光", "Water Lilies"],
-	["霓虹海港", "Neon Harbor"],
-	["竹林", "Bamboo Grove"],
-	["月下云海", "Moonlit Clouds"],
-	["雪峰松林", "Alpine Pines"],
-	["深海水母", "Jellyfish"],
-	["青海波纹", "Seigaiha"],
-	["热气球", "Balloons"]
-], Ag = kg.length, jg = [
-	[
-		"#1557ad",
-		"#98c4ff",
-		"#6860cc"
-	],
-	[
-		"#00658c",
-		"#81d4ff",
-		"#00a5b1"
-	],
-	[
-		"#206538",
-		"#94e7a2",
-		"#88a12c"
-	],
-	[
-		"#00685c",
-		"#68e2ce",
-		"#248baa"
-	],
-	[
-		"#8c5200",
-		"#ffd080",
-		"#dc8924"
-	],
-	[
-		"#ab401c",
-		"#ffb291",
-		"#e57541"
-	],
-	[
-		"#a51e54",
-		"#ffabcb",
-		"#ec6081"
-	],
-	[
-		"#812590",
-		"#e5acff",
-		"#ab58d8"
-	],
-	[
-		"#4932ad",
-		"#bfafff",
-		"#4a6bda"
-	],
-	[
-		"#36455a",
-		"#d0daeb",
-		"#727b85"
-	]
+const { artNames: kg, artColors: jg, drawArtwork: Ng, createArtSurface: Fg } = (() => {
+// The gallery and full-size scenes share deterministic drawing routines.
+const palettes = [
+    // Tidal silk
+    [
+        ['#f4fbfb', '#cee9ee', '#95cddd', '#b8b3e0', '#ffe7c4', '#ffffff'],
+        ['#0d1627', '#182b3e', '#246b7d', '#4f4d7a', '#a17e77', '#a9d5e6'],
+    ],
+    // Porcelain petals
+    [
+        ['#fff7f2', '#f8ded3', '#f1b4a6', '#caaac8', '#fff2b9', '#ffffff'],
+        ['#1e1628', '#3b2133', '#844b4f', '#653e65', '#af7b59', '#e6c7b9'],
+    ],
+    // Mist in the hills
+    [
+        ['#f9fbf2', '#d7e7df', '#92c0b4', '#7fa3b5', '#ffd7a6', '#ffffff'],
+        ['#071b24', '#16363b', '#31675f', '#20415c', '#a7835d', '#aad4cb'],
+    ],
+    // Orbital light
+    [
+        ['#f6f5ff', '#dfdef8', '#a1bcf0', '#c5a5da', '#ffe1b3', '#ffffff'],
+        ['#0e1129', '#222544', '#375b8c', '#684274', '#957570', '#c1cde6'],
+    ],
 ];
-function Mg(e) {
-	let t = typeof e == "string" && /^#[a-f0-9]{6}$/i.test(e) ? [
-		e,
-		e,
-		e
-	] : jg[Number(e)];
-	if (!t) return (e) => e;
-	let n = /* @__PURE__ */ new Map(), r = (e) => [
-		1,
-		3,
-		5
-	].map((t) => parseInt(e.slice(t, t + 2), 16)), i = (e) => .3 * e[0] + .59 * e[1] + .11 * e[2], a = r(t[0]), o = r(t[2]);
-	return (e) => {
-		let t = n.get(e);
-		if (t) return t;
-		let s = r(e), c = i(s), l = a.map((e, t) => e + (o[t] - e) * c / 255), u = i(l), d = Math.min(1, c / Math.max(1, u - Math.min(...l)), (255 - c) / Math.max(1, Math.max(...l) - u)), f = "#" + s.map((e, t) => {
-			let n = c + (l[t] - u) * d;
-			return Math.round(e * .31 + n * .69).toString(16).padStart(2, "0");
-		}).join("") + e.slice(7);
-		return n.set(e, f), f;
-	};
+const artNames = [
+    ['潮汐丝绸', 'Tidal Silk'],
+    ['瓷光花瓣', 'Porcelain Petals'],
+    ['雾山', 'Misty Hills'],
+    ['星环', 'Orbital Light'],
+    ['极光峡湾', 'Aurora Fjord'],
+    ['落日海湾', 'Sunset Bay'],
+    ['星轨', 'Star Trails'],
+    ['风中花野', 'Wildflower Meadow'],
+    ['流金沙丘', 'Golden Dunes'],
+    ['青瓷冰裂', 'Celadon Glaze'],
+    ['玻璃雨幕', 'Rain on Glass'],
+    ['浮冰群岛', 'Ice Floes'],
+    ['睡莲水光', 'Water Lilies'],
+    ['霓虹海港', 'Neon Harbor'],
+    ['竹林', 'Bamboo Grove'],
+    ['月下云海', 'Moonlit Clouds'],
+    ['雪峰松林', 'Alpine Pines'],
+    ['深海水母', 'Jellyfish'],
+    ['青海波纹', 'Seigaiha'],
+    ['热气球', 'Balloons'],
+];
+const artCount = artNames.length;
+// Light and dark controls share a palette with the background's secondary hue.
+const artColors = [
+    ['#1557ad', '#98c4ff', '#6860cc'],
+    ['#00658c', '#81d4ff', '#00a5b1'],
+    ['#206538', '#94e7a2', '#88a12c'],
+    ['#00685c', '#68e2ce', '#248baa'],
+    ['#8c5200', '#ffd080', '#dc8924'],
+    ['#ab401c', '#ffb291', '#e57541'],
+    ['#a51e54', '#ffabcb', '#ec6081'],
+    ['#812590', '#e5acff', '#ab58d8'],
+    ['#4932ad', '#bfafff', '#4a6bda'],
+    ['#36455a', '#d0daeb', '#727b85'],
+];
+// Each day/night swatch already includes its lightness adjustment. Derive
+// themed pigments before drawing, retaining luminance and transparency.
+function sceneColors(theme) {
+    const palette = typeof theme === 'string' && /^#[a-f0-9]{6}$/i.test(theme)
+        ? [theme, theme, theme]
+        : artColors[Number(theme)];
+    if (!palette)
+        return (hex) => hex;
+    const cache = new Map();
+    const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const luminance = (v) => 0.3 * v[0] + 0.59 * v[1] + 0.11 * v[2];
+    const primary = rgb(palette[0]);
+    const secondary = rgb(palette[2]);
+    return (hex) => {
+        const saved = cache.get(hex);
+        if (saved)
+            return saved;
+        const base = rgb(hex);
+        const light = luminance(base);
+        const hue = primary.map((v, i) => v + ((secondary[i] - v) * light) / 255);
+        const level = luminance(hue);
+        // Compress chroma near the ends of the range instead of clipping channels.
+        const scale = Math.min(1, light / Math.max(1, level - Math.min(...hue)), (255 - light) / Math.max(1, Math.max(...hue) - level));
+        const channels = base.map((v, i) => {
+            const themed = light + (hue[i] - level) * scale;
+            return Math.round(v * 0.31 + themed * 0.69)
+                .toString(16)
+                .padStart(2, '0');
+        });
+        const pigment = '#' + channels.join('') + hex.slice(7);
+        cache.set(hex, pigment);
+        return pigment;
+    };
 }
-function Ng(e, t, n, r = -1) {
-	let i = e.getContext("2d");
-	if (!i || !e.width || !e.height) return;
-	let a = Mg(r), o = (Math.trunc(t) % Ag + Ag) % Ag, s = 1e3, c = s * e.height / e.width, l = Math.PI * 2;
-	if (i.save(), i.globalAlpha = 1, i.setTransform(e.width / s, 0, 0, e.width / s, 0, 0), o >= Og.length) {
-		Pg(i, o, n, s, c, a), i.restore();
-		return;
-	}
-	let [u, d, f, p, m, h] = Og[o][+!!n].map(a), g = i.createLinearGradient(0, 0, s * .3, c);
-	[
-		u,
-		d,
-		u,
-		d,
-		u
-	].forEach((e, t) => g.addColorStop(t / 4, e)), i.fillStyle = g, i.fillRect(0, 0, s, c);
-	function _(e, t, n, r, i, a) {
-		let o = e.createRadialGradient(t, n, 0, t, n, r);
-		o.addColorStop(0, i), o.addColorStop(1, i + "00"), e.fillStyle = o, e.globalAlpha = a, e.fillRect(t - r, n - r, 2 * r, 2 * r);
-	}
-	let v = Math.max(3, Math.round(c / 570)), y = c / v;
-	for (let e = 0; e < v; e++) _(i, e % 2 ? 150 : 850, (e + .35) * y, 550, f, .47), _(i, e % 2 ? 810 : 190, (e + .7) * y, 470, m, n ? .19 : .42);
-	if (o === 0) for (let e = -1; e <= v; e++) {
-		i.save(), i.translate(e % 2 ? s : 0, (e + .48) * y), i.scale(e % 2 ? -1 : 1, y / 520);
-		let t = i.createLinearGradient(0, 130, s, -180);
-		t.addColorStop(0, p), t.addColorStop(.36, f), t.addColorStop(.63, h), t.addColorStop(.87, f), t.addColorStop(1, p), i.beginPath(), i.moveTo(-50, 100), i.bezierCurveTo(340, -440, 610, 370, 1050, -230), i.lineTo(1050, 55), i.bezierCurveTo(580, 450, 370, -530, -50, 380), i.closePath(), i.globalAlpha = n ? .37 : .58, i.fillStyle = t, i.fill();
-		for (let e = 0; e <= 28; e++) {
-			let t = e / 28;
-			i.beginPath(), i.moveTo(-50, 100 + 280 * t), i.bezierCurveTo(340 + 30 * t, -440 - 90 * t, 610 - 30 * t, 370 + 80 * t, 1050, -230 + 285 * t), i.strokeStyle = e % 7 ? h : e % 14 ? m : h, i.globalAlpha = (e % 7 ? .25 : .75) * (n ? .56 : 1), i.lineWidth = e % 7 ? .9 : 2.8, i.stroke();
-		}
-		i.restore();
-	}
-	else if (o === 1) for (let e = 0; e < v; e++) {
-		i.save(), i.translate(e % 2 ? 1030 : -30, (e + .52) * y), i.scale(e % 2 ? -1 : 1, y / 600);
-		for (let t = 0; t < 7; t++) {
-			i.save(), i.rotate((t - 3) * .245 + .09 * Math.sin(e * 2));
-			let r = 685 + 155 * Math.cos(t * 1.3 + e), a = i.createLinearGradient(0, -155, 60, 112);
-			a.addColorStop(0, h), a.addColorStop(.31, t % 2 ? f : p), a.addColorStop(.78, t % 3 ? d : m), a.addColorStop(1, u), i.beginPath(), i.moveTo(0, 0), i.bezierCurveTo(r * .26, -90, r * .77, -264, r, -61), i.bezierCurveTo(r * .88, 166, r * .43, 134, 0, 0), i.globalAlpha = n ? .33 : .54, i.fillStyle = a, i.fill(), i.strokeStyle = h, i.lineWidth = 1.5, i.stroke(), i.restore();
-		}
-		i.restore();
-	}
-	else if (o === 2) for (let e = 0; e < v; e++) {
-		let t = y * (e + .38), r = e % 2 ? 730 : 270, a = Math.min(88, y * .13);
-		_(i, r, t, a * 2.7, m, .48), i.beginPath(), i.arc(r, t, a, 0, l), i.fillStyle = n ? m : h, i.globalAlpha = n ? .54 : .88, i.fill();
-		for (let n = 0; n < 4; n++) {
-			let r = t + y * (.038 + .112 * n), a = i.createLinearGradient(0, r - y * .13, 0, r + y * .3);
-			a.addColorStop(0, n % 2 ? f : p), a.addColorStop(.57, d), a.addColorStop(1, u + "00"), i.beginPath();
-			for (let t = 0; t <= s; t += 2) {
-				let a = t * .006 + e * 2.1 + n * 1.76, o = Math.sin(a) + .39 * Math.sin(a * 2.8) + .13 * Math.cos(a * 8.6) + .044 * Math.sin(a * 23) + .014 * Math.cos(a * 61);
-				i.lineTo(t, r + y * .089 * o);
-			}
-			i.lineTo(s, r + y * .31), i.lineTo(0, r + y * .31), i.closePath(), i.globalAlpha = .45 + n * .1, i.fillStyle = a, i.fill();
-		}
-	}
-	else for (let e = 0; e < v; e++) {
-		i.save(), i.translate(e % 2 ? 815 : 185, (e + .56) * y), i.rotate((e % 2 ? 1 : -1) * .39), i.scale(1, Math.min(.85, y / 1050));
-		for (let e = 0; e < 4; e++) {
-			let t = 235 + 158 * e, r = i.createLinearGradient(-t, 0, t, 0);
-			r.addColorStop(0, p), r.addColorStop(.28, f), r.addColorStop(.5, h), r.addColorStop(.76, e % 2 ? p : m), r.addColorStop(1, f), i.beginPath(), i.arc(0, 0, t, 0, l), i.arc(0, 32, t - 100, l, 0, !0), i.closePath(), i.globalAlpha = n ? .29 : .52, i.fillStyle = r, i.fill("evenodd");
-			for (let e of [
-				0,
-				9,
-				16
-			]) i.beginPath(), i.arc(0, 0, t + e, 0, l), i.lineWidth = e ? 1 : 3, i.strokeStyle = e ? h : r, i.stroke();
-		}
-		i.restore();
-	}
-	i.restore();
+// A fixed, seamless grain breaks up colour banding without reading back the scene.
+let grain;
+function finishPaper(ctx) {
+    const { width, height } = ctx.canvas;
+    if (width < 400)
+        return;
+    if (!grain) {
+        const tile = document.createElement('canvas');
+        tile.width = tile.height = 192;
+        const brush = tile.getContext('2d');
+        if (!brush)
+            return;
+        const pixels = brush.createImageData(tile.width, tile.height);
+        let seed = 7429;
+        for (let i = 0; i < pixels.data.length; i += 4) {
+            seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+            const value = seed >>> 24;
+            pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = value;
+            pixels.data[i + 3] = 255;
+        }
+        brush.putImageData(pixels, 0, 0);
+        grain = tile;
+    }
+    const pattern = ctx.createPattern(grain, 'repeat');
+    if (!pattern)
+        return;
+    ctx.save();
+    ctx.resetTransform();
+    ctx.globalAlpha = 0.033;
+    ctx.fillStyle = pattern;
+    ctx.fillRect(0, 0, width, height);
+    ctx.restore();
 }
-function Pg(e, t, n, r, i, a) {
-	let { cos: o, sin: s, PI: c, min: l, max: u } = Math, d = c * 2, f = l(1, i / 630), p = l(6, u(.6, i / r)), m = l(i * .46, u(210, i * .23)), h = t * 71993;
-	function g() {
-		return h = Math.imul(h, 1664525) + 0x3c6ef35f >>> 0, h / 4294967296;
-	}
-	let _ = (e, t) => e + (t - e) * g(), v = (e, t) => a(n ? t : e);
-	function y(t, n, ...r) {
-		let i = e.createLinearGradient(0, t, 0, n);
-		return r.forEach((e, t) => i.addColorStop(t / (r.length - 1), e)), i;
-	}
-	function b(...t) {
-		e.fillStyle = y(0, i, ...t), e.globalAlpha = 1, e.fillRect(0, 0, r, i);
-	}
-	function x(t, n, r, i, a) {
-		let o = e.createRadialGradient(t, n, 0, t, n, r);
-		o.addColorStop(0, i), o.addColorStop(1, i + "00"), e.globalAlpha = a, e.fillStyle = o, e.fillRect(t - r, n - r, r * 2, r * 2);
-	}
-	function S(t, n) {
-		e.globalAlpha = n, e.fillStyle = t, e.fill();
-	}
-	function C(t, n, r) {
-		e.globalAlpha = n, e.strokeStyle = t, e.lineWidth = r, e.stroke();
-	}
-	function w(t, n, r, i, a, o, s = 0) {
-		e.beginPath(), e.ellipse(t, n, r, i, s, 0, d), S(a, o);
-	}
-	function T(t, n, r, i, a, o, s) {
-		e.beginPath(), e.moveTo(t, n), e.lineTo(t + r, n + i), C(a, o, s);
-	}
-	function E(e) {
-		for (let t = 0; t < 220 * p; t++) {
-			let n = g() * r, i = g() * e, a = _(.5, 2.1);
-			w(n, i, a, a, v("#fffbe9", "#e6e2cf"), _(.24, .88)), t % 17 == 0 && (T(n - a * 3, i, a * 6, 0, v("#fffdee", "#e6e4d4"), .66, 1), T(n, i - a * 5, 0, a * 10, v("#fffdee", "#e6e4d4"), .64, .8));
-		}
-	}
-	function D(e, t, r, i) {
-		x(e, t, r * 3.8, i, .48), w(e, t, r, r, y(t - r, t + r, v("#fffbe0", "#e6e2c7"), i), n ? .77 : .99);
-	}
-	function O(t, n, a, o) {
-		e.fillStyle = y(t, i, a + "66", a + "08"), e.globalAlpha = 1, e.fillRect(0, t, r, i - t);
-		for (let e = 0; e < p * 340; e++) {
-			let a = g(), s = _(2, 15) + a * 38;
-			T((e % 3 ? g() * r : n + (g() + g() - 1) * (80 + 310 * a)) - s / 2, t + a * (i - t), s, 0, e % 3 ? v("#fffffb", "#e6e6e2") : o, _(.07, .47), _(.6, 2.8));
-		}
-	}
-	if (t === 16) {
-		b(v("#98ceee", "#16253e"), v("#fbe7d3", "#3a3b5d"), v("#a0cdd2", "#0a172e"));
-		let t = l(i * .63, u(360, i * .27)), a = v("#fffbfb", "#94b2d5");
-		D(724, t * .38, 72 * f, v("#ffdba8", "#e6c28e")), n && E(t);
-		for (let n = 0; n < 3; n++) {
-			let r = t * (.93 + .11 * n);
-			for (let i = -1; i < 4; i++) {
-				let o = 105 + i * 350 + n * 68, s = r - l(380, t) * _(.38, .84), c = r - s;
-				e.save(), e.translate(o, s), e.scale(c / 230, c / 230), e.beginPath(), e.moveTo(-282, 230);
-				for (let [t, n] of [
-					[-146, 105],
-					[-120, 101],
-					[-75, 55],
-					[-56, 52],
-					[0, 0],
-					[49, 59],
-					[65, 55],
-					[134, 132],
-					[161, 142],
-					[244, 230]
-				]) e.lineTo(t, n);
-				e.closePath(), S(y(0, 220, v("#8fadd1", "#323d6c"), v("#ecf2ef", "#15213b")), 1), e.clip(), e.beginPath(), e.moveTo(0, 0), e.lineTo(22, 70), e.lineTo(-5, 98), e.lineTo(61, 210), e.lineTo(-290, 236), e.lineTo(-120, 0), S(v("#457399", "#050d20"), .46);
-				for (let t = 0; t < 16; t++) {
-					let n = t % 2 ? 1 : -1, r = _(0, 78);
-					e.beginPath(), e.moveTo(n * r, -9), e.lineTo(n * (r + _(5, 69)), _(78, 162)), e.lineTo(n * (r + 44), 60), e.lineTo(n * (r + 73), -15), S(a, n > 0 ? .68 : .27);
-				}
-				e.restore();
-			}
-		}
-		let c = u(2, Math.ceil((i - t) / 190));
-		for (let n = 0; n < c; n++) {
-			let a = t * 1.04 + n * (i - t) / c, l = (e) => a + 48 * s(.006 * e + n * 2) + 15 * o(.011 * e - n), u = v("#477796", "#061726");
-			e.beginPath();
-			for (let t = 0; t <= r; t += 5) e.lineTo(t, l(t));
-			e.lineTo(r, i), e.lineTo(0, i), S(y(a - 70, a + 185, u, v("#ccdee0", "#2d435b")), .94);
-			for (let t = 0; t < r; t += _(8, 23)) {
-				let r = _(15, 60) * (1 + .65 * n / c), i = l(t) + 10;
-				for (let n = 0; n < 3; n++) {
-					let a = r * (.095 + .039 * n);
-					e.beginPath(), e.moveTo(t, i - r * (1 - n * .23)), e.lineTo(t - a, i - r * (.48 - n * .25)), e.lineTo(t + a, i - r * (.48 - n * .25)), S(u, .88);
-				}
-			}
-		}
-	} else if (t === 17) {
-		b(v("#a0e8f0", "#104252"), v("#98c2e2", "#0c1e40"), v("#ddcff0", "#20123c"));
-		for (let e = 0; e < 190 * p; e++) {
-			let e = _(.7, 4);
-			w(g() * r, g() * i, e, e, v("#ebffff", "#d2e6e6"), _(.12, .55));
-		}
-		for (let t = 0; t < Math.max(3, Math.ceil(i / 290)); t++) {
-			let n = (t % 2 ? .75 : .24) * r + _(-75, 75), a = l(i * .37, 235) + t * 275, o = (t % 3 == 0 ? 1.19 : _(.5, .91)) * f, c = t % 2 ? v("#95ffff", "#7be6e6") : v("#ffd5f1", "#e6bbd7");
-			x(n, a, o * 235, c, .26), e.save(), e.translate(n, a), e.rotate(t % 2 ? .34 : -.28), e.scale(o, o);
-			for (let t = -7; t <= 7; t++) {
-				e.beginPath();
-				let n = _(180, 382);
-				for (let r = 0; r <= 1; r += .014) e.lineTo(t * 13 * (1 - r * .58) + s(r * 10 + t * .37) * 26 * r + s(r * 26 + t) * 6, r * n);
-				C(y(0, n, c, c + "00"), .72, t % 3 ? 2 : 7);
-			}
-			e.beginPath(), e.moveTo(-138, 0), e.bezierCurveTo(-145, -193, 145, -193, 138, 0);
-			for (let t = 0; t < 12; t++) e.quadraticCurveTo(126 - t * 23, 30, 115 - t * 23, 0);
-			S(y(-148, 18, v("#ffffff", "#e6e6e6"), c, v("#8d7acc", "#40348c")), .65), C(v("#f1ffff", "#d7e6e6"), .84, 3);
-			for (let t = -5; t <= 5; t++) e.beginPath(), e.moveTo(0, -142), e.bezierCurveTo(t * 19, -120, t * 26, -42, t * 23, 0), C(c, .64, 2.4);
-			w(-40, -103, 37, 10, v("#ffffff", "#e6e6e6"), .5, -.41), e.restore();
-		}
-	} else if (t === 18) {
-		b(v("#def1f2", "#14213c"), v("#b5c3d9", "#193e5b"), v("#fff1ce", "#0d1d29"));
-		for (let t = -1; t < i / 64 + 3; t++) for (let n = -1; n < 5; n++) {
-			let r = (2 * n + (t & 1)) * 128, i = t * 64, a = g() < .2 ? v("#91c5bd", "#234c5f") : v("#a1b5d5", "#1e314b");
-			e.beginPath(), e.arc(r, i, 128, c, d), S(y(i - 128, i, a, v("#edf5f0", "#0b1729")), .9);
-			for (let t = 0; t < 8; t++) e.beginPath(), e.arc(r, i, 125 - t * 15, c, d), C(t === 0 ? v("#ffd48d", "#e6ba73") : v("#ffffff", "#a7cbd5"), t === 0 ? .85 : .46, t === 0 ? 4 : 2.5);
-		}
-		for (let e = 0; e < p * 460; e++) T(g() * r, g() * i, _(2, 14), 0, v("#ffedc6", "#e6d4ad"), .48, 1.2);
-	} else if (t === 19) {
-		b(v("#abd0ef", "#1d1e3d"), v("#ffe0da", "#4f3b52"), v("#fbeac5", "#163043")), n && E(i);
-		for (let e = 0; e < 4 * p; e++) {
-			let e = g() * r, t = g() * i;
-			for (let r = 0; r < 9; r++) w(e + _(-130, 130), t + _(-20, 20), _(54, 136), _(12, 29), v("#fff7ec", "#e6ddd3"), n ? .06 : .21);
-		}
-		let t = i * .78;
-		for (let n = 0; n < 5; n++) {
-			e.beginPath();
-			for (let a = 0; a <= r; a += 4) e.lineTo(a, t + (i - t) * n * .23 + f * (56 * s(a * .006 + n) + 24 * o(a * .015 + n * 2)));
-			e.lineTo(r, i + 90), e.lineTo(0, i + 90), S(v("#699f92", "#102034"), .22 + n * .12);
-		}
-		for (let t = 0; t < u(3, Math.ceil(i / 335)); t++) {
-			let r = [
-				640,
-				204,
-				882,
-				392
-			][t % 4] + _(-54, 54), a = t === 0 ? l(204, i * .3) : t * 302 + 68, o = (t % 3 == 0 ? 1 : _(.31, .69)) * f;
-			e.save(), e.translate(r, a), e.scale(o, o), T(-21, 104, 7, 41, v("#6a5566", "#503b4d"), .7, 2), T(21, 104, -7, 41, v("#6a5566", "#503b4d"), .7, 2), e.globalAlpha = .96, e.fillStyle = v("#9d6a56", "#3c212c"), e.fillRect(-15, 143, 30, 22), e.fillStyle = v("#ffd7a7", "#e6bd8d"), e.fillRect(-17, 143, 34, 4);
-			for (let r = 6; r > 0; r--) {
-				let i = r * 17;
-				e.beginPath(), e.moveTo(0, -115), e.bezierCurveTo(-i * 1.5, -115, -i * 1.11, 31, -i * .23, 112), e.lineTo(i * .23, 112), e.bezierCurveTo(i * 1.11, 31, i * 1.5, -115, 0, -115), S(r % 2 ? y(-105, 112, v("#ffefbc", "#e6d5a3"), v("#fffce0", "#e6e3c7"), v("#e7b47e", "#cd9b65")) : y(-105, 112, v("#ffad90", "#e69477"), t % 2 ? v("#6298b5", "#487f9c") : v("#e36574", "#ca4c5a"), v("#b04d69", "#96334f")), n ? .71 : .99);
-			}
-			e.restore();
-		}
-	} else if (t === 4) {
-		b(v("#aec5e1", "#0f193d"), v("#c5ebe8", "#0e3a4d"), v("#f0ecfb", "#1d224c")), E(m);
-		for (let t = 0; t < 3; t++) {
-			let n = [
-				v("#84ffcb", "#6ae6b1"),
-				v("#bcb6ff", "#a29de6"),
-				v("#5ee9f9", "#44cfdf")
-			][t], i = l(450, m * .84), a = t * 2.1, c = (e) => m * (.42 + t * .14) + i * (.18 * s(e * .006 + a) + .07 * o(e * .011 - a));
-			e.beginPath();
-			for (let t = 0; t <= r; t += 4) e.lineTo(t, c(t));
-			for (let t = r; t >= 0; t -= 4) e.lineTo(t + i * .15, c(t) - i * .65);
-			S(y(m * .03, m * .82, n + "00", n + "22", n + "99"), .66);
-			for (let e = 0; e <= r; e += 3) {
-				let t = c(e), r = i * _(.29, .81);
-				T(e, t, r * .18, -r, y(t - r, t, n + "00", n), _(.05, .32), 2.6);
-			}
-		}
-		let t = v("#7392b9", "#081628");
-		for (let n = 0; n < 3; n++) {
-			e.beginPath();
-			for (let t = 0; t <= r; t += 5) {
-				let i = t * .018 + n * 2, a = Math.abs(t / r - .54) * .48 + .045 * s(i) + .02 * o(i * 2.1) + .014 * g();
-				e.lineTo(t, m * (.88 + n * .06 - a));
-			}
-			e.lineTo(r, m), e.lineTo(0, m), S(t, .4 + n * .17);
-		}
-		O(m, 480, v("#92d0dc", "#105e68"), v("#bdffff", "#a4e6e6"));
-		for (let e = 0; e < 14 * p; e++) w(g() * r, _(m, i), _(40, 180), _(2, 14), t, .42);
-	} else if (t === 5) {
-		let t = v("#ffb5b8", "#7a365a"), n = v("#ffda96", "#cf684a");
-		b(v("#d9d3f7", "#2d2245"), t, v("#9ddde8", "#224967"), v("#c9eff2", "#162f4b")), x(710, m, 530, n, .8), D(710, m * .76, l(102, m * .28), v("#ffd59d", "#e6bb83"));
-		for (let e = 0; e < 24; e++) w(g() * r, m * g(), _(30, 220), _(.5, 5), v("#fff7e2", "#e6ddc9"), _(.08, .34), -.035);
-		O(m, 710, v("#a2d7e0", "#20294e"), v("#fff2b3", "#e6d99a"));
-		for (let t = 0; t < 6 * p; t++) {
-			let t = _(m, i);
-			e.beginPath(), e.moveTo(-10, t), e.bezierCurveTo(300, t - 88, 720, t + 74, 1030, t - 98), e.lineTo(1030, t + 180), e.lineTo(-10, t + 180), S(y(t - 90, t + 160, v("#c2eeff", "#3d829a"), v("#ffffff00", "#e6e6e600")), .46), C(v("#fff4e2", "#e6dbc9"), .45, 1.4);
-		}
-		for (let t = 0; t < 9; t++) {
-			let t = _(64, 455), n = _(.26, .78) * m, r = _(6, 17);
-			e.beginPath(), e.moveTo(t - r, n - 4), e.quadraticCurveTo(t - 4, n - 6, t, n), e.quadraticCurveTo(t + 4, n - 9, t + r, n - 10), C(v("#986a7d", "#e5cab7"), .69, 1.6);
-		}
-	} else if (t === 6) {
-		b(v("#adc4e9", "#0a102c"), v("#e9dbf9", "#301f46"), v("#c6eaf8", "#10304a")), E(i);
-		let t = l(i * .25, 540);
-		x(670, t, 580, v("#fff0e1", "#776de1"), .42);
-		for (let n = 0; n < 420 * p; n++) {
-			let r = _(18, Math.hypot(700, i - t)), a = g() * d, c = _(.07, 1.6);
-			e.beginPath(), e.arc(670, t, r, a, a + c), C(n % 5 ? v("#edfcff", "#d4e3e6") : v("#ffdea4", "#e6c48b"), _(.17, .85), _(.6, 2)), n % 6 == 0 && w(670 + r * o(a), t + r * s(a), 2, 2, v("#ffffff", "#e6e6e6"), .91);
-		}
-	} else if (t === 7) {
-		b(v("#fef3dd", "#322544"), v("#d2e9d7", "#1e3d44"), v("#b4dbc7", "#0e2931"));
-		let t = v("#6a9a7f", "#60a77f");
-		for (let e = 0; e < 29 * p; e++) x(g() * r, g() * i, _(72, 150), e % 2 ? v("#fbd077", "#e1b75e") : v("#fff5c8", "#e6dcaf"), n ? .08 : .3);
-		for (let a = 0; a < 135 * p; a++) {
-			let c = g() * r, l = g() * i, u = _(6, 31), f = 60 * s(l * .008) + 50;
-			e.beginPath(), e.moveTo(c, l), e.quadraticCurveTo(c + f, l + u * 3, c + f * .5, l + u * 10), C(t, .47, u * .058), w(c + f * .66, l + u * 4, u * .35, u * 1.32, t, .4, .83);
-			let p = [
-				v("#fa9391", "#e07a78"),
-				v("#fbf8ee", "#e1ded4"),
-				v("#f3c36e", "#daa955"),
-				v("#d7b5fb", "#bd9ce2")
-			][a % 4];
-			for (let e = 0; e < 6; e++) {
-				let t = e * d / 6 + a;
-				w(c + u * .57 * o(t), l + u * .4 * s(t), u * .52, u * .31, p, n ? .48 : .78, t);
-			}
-			w(c, l, u * .26, u * .19, v("#b16e4c", "#975532"), .82), w(c - u * .06, l - u * .09, u * .14, u * .09, v("#ffdc73", "#e6c259"), .92);
-		}
-	} else if (t === 8) {
-		let t = v("#ffc98e", "#884d32"), n = v("#de988a", "#683748");
-		b(v("#e6e1f9", "#2d2244"), v("#ffe9c8", "#452b3c"), t), D(323, m * .5, l(95, m * .31), v("#fff1bd", "#e6d7a4"));
-		let a = u(4, Math.round(i / 198)), c = i / a;
-		for (let l = 0; l < a; l++) {
-			let a = (l + 1) * c, u = _(0, d);
-			for (let d = 0; d < 10; d++) {
-				e.beginPath();
-				for (let t = 0; t <= r; t += 5) {
-					let n = t * .004 + u;
-					e.lineTo(t, a + c * (.44 * s(n) + .15 * o(2 * n) + .033 * d + .02 * d * s(n)));
-				}
-				d === 0 ? (e.lineTo(r, i + c), e.lineTo(0, i + c), S(y(a - c * .52, a + c * .75, l % 2 ? n : t, v("#ffefc3", "#5c3b52"), l % 2 ? t : n), 1)) : C(v("#fff2d3", "#e6d8b9"), .45 / d ** .65, d === 1 ? 2.1 : 1);
-			}
-		}
-	} else if (t === 9 || t === 11) {
-		let a = t === 11, o = a ? v("#6689af", "#19486b") : v("#5b9394", "#407a78"), s = a ? v("#eeffff", "#d4e6e6") : v("#edffec", "#d4e6d3");
-		b(v("#daf1ec", "#10393f"), o, v("#b7e0dc", "#13273f"));
-		let c = a ? 162 : 106, l = (e, t) => ({
-			x: (e + g() * .86) * c,
-			y: (t + g() * .86) * c
-		}), u = Array.from({ length: Math.ceil(i / c) + 6 }, (e, t) => Array.from({ length: Math.ceil(r / c) + 6 }, (e, n) => l(n - 3, t - 3)));
-		for (let t = 2; t < u.length - 2; t++) for (let r = 2; r < u[t].length - 2; r++) {
-			let i = u[t][r], l = c * 1.6, d = [
-				[-l, -l],
-				[l, -l],
-				[l, l],
-				[-l, l]
-			];
-			for (let e = t - 2; e <= t + 2; e++) for (let t = r - 2; t <= r + 2; t++) {
-				let n = u[e][t], r = n.x - i.x, a = n.y - i.y;
-				if (i === n) continue;
-				let o = ([e, t]) => e * r + t * a - (r * r + a * a) * .5, s = [];
-				for (let e = 0; e < d.length; e++) {
-					let t = d[e], n = d[(e + 1) % d.length], r = o(t), i = o(n);
-					r <= 0 && s.push(t), r > 0 != i > 0 && s.push([t[0] + (n[0] - t[0]) * r / (r - i), t[1] + (n[1] - t[1]) * r / (r - i)]);
-				}
-				d = s;
-			}
-			let f = a ? _(.52, .95) : 1, p = (t) => {
-				e.beginPath();
-				for (let [n, r] of d) e.lineTo(i.x + n * f, i.y + r * f + t);
-				e.closePath();
-			};
-			a && (p(11), S(v("#70cad3", "#56b0b9"), .53)), p(0), S(y(i.y - c * .6, i.y + c * .55, s, a ? v("#8fcdfb", "#76b3e1") : v("#9dd7b5", "#83bd9c")), (n ? .35 : .85) * _(.52, 1)), C(a ? s : o, a ? .47 : .55, a ? 2 : 1.7), a || (p(2), C(s, .5, .76));
-		}
-	} else if (t === 10) {
-		b(v("#bed9e9", "#132335"), v("#e0deee", "#2f2643"), v("#9fc1db", "#0e1b2c"));
-		for (let e = 0; e < 60 * p; e++) {
-			let t = g() * r, a = g() * i, o = _(8, 77), s = [
-				v("#fffcef", "#e6e3d5"),
-				v("#7acdff", "#60b3e6"),
-				v("#ffae83", "#e69569"),
-				v("#fe758e", "#e55c74")
-			][e % 4];
-			x(t, a, o * 2, s, .25), w(t, a, o, o, s, n ? .14 : .29), C(s, .32, 1.1);
-		}
-		for (let e = 0; e < 240 * p; e++) {
-			let e = g() * r, t = g() * i, n = _(12, 98);
-			T(e, t, -n * .28, n, v("#dcf2ff", "#c2d8e6"), .36, 1.3);
-			let a = _(2, 11);
-			w(e, t, a * .82, a * 1.15, y(t - a, t + a, v("#355a75", "#1c415c"), v("#f5fdff", "#dce4e6")), .45, .31), w(e - a * .25, t - a * .67, a * .32, a * .19, v("#ffffff", "#e6e6e6"), .8, -.4);
-		}
-	} else if (t === 12) {
-		b(v("#a4dbd7", "#15404c"), v("#d4d2ec", "#323256"), v("#a5cdde", "#17374b"));
-		let t = [
-			v("#c6e2f5", "#adc9dc"),
-			v("#77b4bf", "#5e9ba6"),
-			v("#feedc5", "#e5d4ac"),
-			v("#e1b5e6", "#c89ccc"),
-			v("#adeacb", "#94d1b1")
-		];
-		for (let e = 0; e < 1500 * p; e++) w(g() * r, g() * i, _(5, 54), _(1, 7), t[e % 5], _(.08, .31), _(-.16, .16));
-		for (let t = 0; t < 15 * p; t++) {
-			let a = g() * r, c = g() * i, l = _(34, 97);
-			if (w(a + 4, c + 8, l, l * .48, v("#25565e", "#0c3c44"), .29), e.beginPath(), e.moveTo(a, c), e.ellipse(a, c, l, l * .46, -.19, .33, d), S(y(c - l * .46, c + l * .46, v("#adce91", "#94b478"), v("#308576", "#176b5d")), .82), C(v("#e1f7aa", "#c8dd90"), .75, 1.4), t % 3 == 0) {
-				for (let e = 0; e < 9; e++) {
-					let t = (e - 4) * .36;
-					w(a + s(t) * l * .31, c - o(t) * l * .29, l * .125, l * .36, e % 2 ? v("#f6b1cc", "#dd97b2") : v("#ffedee", "#e6d4d4"), n ? .62 : .92, t);
-				}
-				w(a, c, l * .15, l * .065, v("#ffd87e", "#e6bf65"), .9);
-			}
-		}
-	} else if (t === 13) {
-		b(v("#b6b6eb", "#121530"), v("#f8c5d4", "#452449"), v("#9dc7f1", "#0e2843")), D(653, m * .48, l(115, m * .42), v("#ff81aa", "#e66891")), O(m, 650, v("#98b7e5", "#111732"), v("#ffd4f6", "#e6badd"));
-		for (let t = 0; t < 3; t++) for (let n = -10; n < r;) {
-			let a = _(18, 61), o = (.14 + .54 * Math.abs(n / r - .65) + .25 * g()) * l(490, m) * (.99 - t * .18), s = m - o, c = g() < .5 ? v("#4cf3ff", "#32dae6") : v("#ff74a7", "#e65a8d");
-			e.globalAlpha = .9, e.fillStyle = y(s, m, v("#878bc2", "#0e132a"), v("#b9c8ea", "#2f3357")), e.fillRect(n, s, a, o), T(n, s, a, 0, c, .83, 2.2), g() < .4 && T(n + 3, s, 0, o, c, .85, 1.6);
-			for (let e = n + 6; e < n + a - 4; e += 8) for (let t = s + 9; t < m - 5; t += 10) g() < .42 && T(e, t, 3, 0, g() < .5 ? c : v("#ffebb5", "#e6d29c"), .72, 2);
-			if (t === 2) {
-				let e = _(m + 60, i);
-				T(n + a * .5, m, 0, e - m, y(m, e, c, c + "00"), .29, a * .66);
-				for (let t = 0; t < 32; t++) T(n + g() * a, _(m, e), _(3, 18), 0, c, .47, 1.4);
-			}
-			n += a + _(1, 6);
-		}
-	} else if (t === 14) {
-		b(v("#fbf9dc", "#102a2f"), v("#d0eace", "#1f443a"), v("#b6dcc5", "#152931"));
-		for (let t = 0; t < 12; t++) {
-			let n = g() * r, a = _(-.17, .17), c = _(7, 24), l = v("#579978", "#091f20");
-			T(n, 0, i * a, i, l, .28 + t * .044, c), T(n - c * .28, 0, i * a, i, v("#d6ee9d", "#bcd483"), .27, c * .16);
-			for (let t = _(10, 180); t < i; t += _(156, 298)) {
-				let r = n + a * t, i = g() < .5 ? -1 : 1;
-				T(r - c * .62, t, c * 1.24, 0, l, .88, 6), T(r - c * .61, t - 4, c * 1.22, 0, v("#eaf1b2", "#d1d798"), .55, 2), e.beginPath(), e.moveTo(r, t), e.quadraticCurveTo(r + i * 68, t - 94, r + i * 203, t - 104), C(l, .64, 2.6);
-				for (let n = 0; n < 9; n++) {
-					let a = _(-1.33, 1.04), c = _(35, 123), u = r + i * (46 + n * 15), d = t - 62 - n * 4.5;
-					e.beginPath(), e.moveTo(u, d), e.quadraticCurveTo(u + i * c * .5, d - 24, u + i * o(a) * c, d + s(a) * c), e.quadraticCurveTo(u + i * c * .47, d + 9, u, d), S(n % 3 ? l : v("#8fb270", "#51794e"), _(.4, .9));
-				}
-			}
-		}
-	} else {
-		b(v("#bfcef8", "#0e1629"), v("#f4d9ed", "#473255"), v("#c6ddfb", "#1d3861")), E(i * .72), D(700, m * .54, 102 * f, v("#fceac5", "#e3d1ac"));
-		let t = u(2, Math.ceil(i / 225));
-		for (let n = 0; n < t; n++) {
-			let a = (1.36 + n) * i / t, c = n * 2.33, u = v("#fff9ee", "#9b8fb5"), d = v("#c6d8fb", "#243357"), f = (e) => a + s(e * .006 + c) * 68 + o(e * .019 + c) * 31;
-			for (let e = 0; e < 27; e++) {
-				let e = g() * r;
-				x(e, f(e), _(46, 146), u, .25);
-			}
-			e.beginPath(), e.moveTo(-130, a);
-			for (let t = -130; t < 1100;) {
-				let n = t + _(36, 122), r = l(f(t), f(n)) - _(6, 49);
-				e.bezierCurveTo(t + 4, r, n - 14, r, n, f(n)), t = n;
-			}
-			e.lineTo(1200, a + 270), e.lineTo(-130, a + 270), S(y(a - 125, a + 260, u, d, d + "00"), .88), e.save(), e.clip();
-			for (let e = 0; e < 50; e++) {
-				let t = g() * r;
-				x(t, f(t) + _(15, 96), _(42, 132), e % 3 ? d : u, .38);
-			}
-			e.restore();
-		}
-	}
+function drawArtwork(canvas, index, dark, theme = -1) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx || !canvas.width || !canvas.height)
+        return;
+    const pigment = sceneColors(theme);
+    const style = ((Math.trunc(index) % artCount) + artCount) % artCount;
+    const w = 1000;
+    const h = (w * canvas.height) / canvas.width;
+    const tau = Math.PI * 2;
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.setTransform(canvas.width / w, 0, 0, canvas.width / w, 0, 0);
+    if (style >= palettes.length) {
+        paintScene(ctx, style, dark, w, h, pigment);
+        ctx.restore();
+        finishPaper(ctx);
+        return;
+    }
+    const [paper, sky, ink, shadow, gold, light] = palettes[style][dark ? 1 : 0].map(pigment);
+    const base = ctx.createLinearGradient(0, 0, w * 0.3, h);
+    [paper, sky, paper, sky, paper].forEach((c, i) => base.addColorStop(i / 4, c));
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, w, h);
+    function glow(c, x, y, r, color, opacity) {
+        const g = c.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, color);
+        g.addColorStop(1, color + '00');
+        c.fillStyle = g;
+        c.globalAlpha = opacity;
+        c.fillRect(x - r, y - r, 2 * r, 2 * r);
+    }
+    const bands = Math.max(3, Math.round(h / 570));
+    const step = h / bands;
+    for (let i = 0; i < bands; i++) {
+        glow(ctx, i % 2 ? 150 : 850, (i + 0.35) * step, 550, ink, 0.47);
+        glow(ctx, i % 2 ? 810 : 190, (i + 0.7) * step, 470, gold, dark ? 0.19 : 0.42);
+    }
+    // Keep the fine detail anchored to the same points in previews and full scenes.
+    let state = 71803 + style;
+    const sample = () => {
+        state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+        return state / 4294967296;
+    };
+    const gilt = pigment(dark ? '#ffdcac' : '#c27a48');
+    const deep = pigment(dark ? '#060c24' : '#466388');
+    if (style === 0) {
+        // Twisting ribbons with a pinched waist and fine engraved contours.
+        for (let i = -1; i <= bands; i++) {
+            ctx.save();
+            ctx.translate(i % 2 ? w : 0, (i + 0.42 + 0.13 * Math.sin(i * 2)) * step);
+            ctx.scale(i % 2 ? -1 : 1, step / (400 + 85 * Math.cos(i * 2)));
+            const lift = 190 * Math.sin(i * 2.4 + 0.45);
+            const fall = 145 * Math.cos(i * 2.4);
+            const ribbon = ctx.createLinearGradient(0, 130, w, -180);
+            ribbon.addColorStop(0, shadow);
+            ribbon.addColorStop(0.36, ink);
+            ribbon.addColorStop(0.51, sky);
+            ribbon.addColorStop(0.63, light);
+            ribbon.addColorStop(0.71, gold);
+            ribbon.addColorStop(0.87, ink);
+            ribbon.addColorStop(1, shadow);
+            ctx.beginPath();
+            ctx.moveTo(-50, 100);
+            ctx.bezierCurveTo(340, -440 + lift, 610, 370 + fall, 1050, -230);
+            ctx.lineTo(1050, 55);
+            ctx.bezierCurveTo(580, 450 + fall, 370, -530 + lift, -50, 380);
+            ctx.closePath();
+            ctx.globalAlpha = dark ? 0.37 : 0.58;
+            ctx.fillStyle = ribbon;
+            ctx.fill();
+            for (let j = -6; j <= 64; j++) {
+                const t = j / 60 + 0.023 * Math.sin(j * 0.42);
+                ctx.beginPath();
+                ctx.moveTo(-50, 100 + 280 * t);
+                ctx.bezierCurveTo(340 + 30 * t, -440 + lift - 90 * t, 610 - 30 * t, 370 + fall + 80 * t, 1050, -230 + 285 * t);
+                ctx.strokeStyle = j % 15 === 0 ? gilt : j % 5 ? light : deep;
+                ctx.globalAlpha = j % 15 ? 0.11 + sample() * 0.29 : 0.68;
+                ctx.lineWidth = j % 15 ? 0.6 + sample() : 2;
+                ctx.stroke();
+                if (j % 15 === 0) {
+                    ctx.setLineDash([1, 9, 2, 5]);
+                    ctx.lineWidth = 5;
+                    ctx.strokeStyle = light;
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+            }
+            ctx.restore();
+        }
+    }
+    else if (style === 1) {
+        // Offset, translucent fans. Petals catch light along one folded edge.
+        for (let i = 0; i < bands; i++) {
+            ctx.save();
+            ctx.translate(i % 2 ? 846 : 85, (i + 0.53) * step);
+            ctx.scale(i % 2 ? -1 : 1, step / 457);
+            for (let j = 0; j < 7; j++) {
+                ctx.save();
+                ctx.rotate((j - 3) * 0.32 + 0.22 * Math.sin(i * 2));
+                const reach = 515 + 170 * Math.cos(j * 1.3 + i);
+                const petal = ctx.createLinearGradient(0, -155, 60, 112);
+                petal.addColorStop(0, light);
+                petal.addColorStop(0.31, j % 2 ? ink : shadow);
+                petal.addColorStop(0.78, j % 3 ? sky : gold);
+                petal.addColorStop(1, paper);
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.bezierCurveTo(reach * 0.26, -90, reach * 0.77, -264, reach, -61);
+                ctx.bezierCurveTo(reach * 0.88, 166, reach * 0.43, 134, 0, 0);
+                ctx.globalAlpha = dark ? 0.58 : 0.72;
+                ctx.fillStyle = petal;
+                ctx.fill();
+                ctx.strokeStyle = light;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.clip();
+                const vein = ctx.createLinearGradient(0, 0, reach, 0);
+                vein.addColorStop(0, gilt);
+                vein.addColorStop(0.48, light + '38');
+                vein.addColorStop(0.91, light);
+                vein.addColorStop(1, gold);
+                ctx.strokeStyle = vein;
+                ctx.beginPath();
+                for (let n = -11; n <= 11; n++) {
+                    ctx.moveTo(0, 0);
+                    ctx.bezierCurveTo(reach * 0.3, n * 6, reach * 0.62, n * 22, reach, -61 + n * 3);
+                }
+                ctx.lineWidth = 0.95;
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.bezierCurveTo(reach * 0.32, -12, reach * 0.69, 52, reach, -61);
+                ctx.quadraticCurveTo(reach * 0.74, 104, 0, 0);
+                ctx.fillStyle = vein;
+                ctx.globalAlpha = 0.52;
+                ctx.fill();
+                ctx.restore();
+            }
+            glow(ctx, 0, 0, 177, gold, 0.56);
+            for (let n = 0; n < 44; n++) {
+                const a = (sample() - 0.5) * 3.8;
+                const r = 36 + sample() * 117;
+                const x = r * Math.cos(a), y = r * Math.sin(a);
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.quadraticCurveTo(x * 0.6, y * 0.35, x, y);
+                ctx.strokeStyle = gilt;
+                ctx.globalAlpha = 0.48;
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.ellipse(x, y, 6, 3, a, 0, tau);
+                ctx.fillStyle = n % 2 ? light : gilt;
+                ctx.globalAlpha = 0.82;
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+    }
+    else if (style === 2) {
+        const sunX = 276, sunY = step * 0.48, radius = Math.min(88, step * 0.19);
+        glow(ctx, sunX, sunY, radius * 3.8, gold, 0.67);
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, radius, 0, tau);
+        const disc = ctx.createLinearGradient(0, sunY - radius, 0, sunY + radius);
+        disc.addColorStop(0, light);
+        disc.addColorStop(1, gilt);
+        ctx.fillStyle = disc;
+        ctx.globalAlpha = 0.91;
+        ctx.fill();
+        for (let k = 0; k < 11; k++) {
+            const x = 460 + k * 26, y = sunY - 70 + Math.abs(k - 6) * 11 + sample() * 33;
+            const wing = 6 + sample() * 11;
+            ctx.beginPath();
+            ctx.moveTo(x - wing, y - wing * 0.42);
+            ctx.quadraticCurveTo(x - 3, y - wing * 0.56, x, y);
+            ctx.quadraticCurveTo(x + 4, y - wing * 0.75, x + wing, y - wing * 0.6);
+            ctx.strokeStyle = deep;
+            ctx.lineWidth = 2.4;
+            ctx.globalAlpha = 0.68;
+            ctx.stroke();
+        }
+        for (let i = 0; i < bands; i++) {
+            const y = step * (i + 0.59);
+            for (let j = 0; j < 4; j++) {
+                const mid = y + step * (0.07 + 0.212 * j);
+                const fog = ctx.createLinearGradient(0, mid - step * 0.21, 0, mid + step * 0.61);
+                fog.addColorStop(0, j % 2 ? deep : shadow);
+                fog.addColorStop(0.25, j % 2 ? shadow : ink);
+                fog.addColorStop(0.72, sky);
+                fog.addColorStop(1, paper);
+                const trees = new Path2D();
+                ctx.beginPath();
+                for (let x = 0; x <= w; x += 2) {
+                    const p = x * 0.006 + i * 2.1 + j * 1.76;
+                    const ridge = Math.sin(p) +
+                        0.39 * Math.sin(p * 2.8) +
+                        0.13 * Math.cos(p * 8.6) +
+                        0.044 * Math.sin(p * 23) +
+                        0.014 * Math.cos(p * 61);
+                    const top = mid + step * (0.14 + 0.041 * j) * ridge;
+                    ctx.lineTo(x, top);
+                    if (j >= 1 && sample() < 0.36 + ridge * 0.14) {
+                        const s = (3 + 2 * j) * (0.53 + sample() * 2.4);
+                        trees.moveTo(x - s * 0.19, top + 4);
+                        trees.lineTo(x, top - s);
+                        trees.lineTo(x + s * 0.19, top + 4);
+                    }
+                }
+                ctx.lineTo(w, h);
+                ctx.lineTo(0, h);
+                ctx.closePath();
+                ctx.globalAlpha = 0.56 + j * 0.12;
+                ctx.fillStyle = fog;
+                ctx.fill();
+                ctx.fill(trees);
+                ctx.save();
+                ctx.translate(sample() * w, mid + 0.13 * step);
+                ctx.scale(1, 0.11);
+                glow(ctx, 0, 0, 400, light, dark ? 0.19 : 0.53);
+                ctx.restore();
+            }
+        }
+    }
+    else {
+        // Scatter stars behind the tilted ring system.
+        for (let i = 0; i < 520; i++) {
+            const x = sample() * w, y = sample() * h, r = 0.6 + sample() * 1.7;
+            ctx.globalAlpha = sample() * 0.7 + 0.21;
+            ctx.fillStyle = i % 6 ? light : gilt;
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, tau);
+            ctx.fill();
+            if (i % 22 === 0) {
+                ctx.fillRect(x - 6, y - 0.5, 12, 1);
+                ctx.fillRect(x - 0.5, y - 9, 1, 18);
+                glow(ctx, x, y, 23, light, 0.48);
+            }
+        }
+        for (let i = 0; i < bands - 1; i++) {
+            ctx.save();
+            ctx.translate(i % 2 ? 833 : 275, ((i + 0.43) * h) / (bands - 1));
+            ctx.rotate(i % 2 ? 0.53 : -0.39);
+            const tilt = Math.min(0.63, step / 1150);
+            const radius = i % 2 ? 86 : 162;
+            glow(ctx, 0, 0, radius * 1.8, gold, 0.54);
+            ctx.save();
+            ctx.scale(1, tilt);
+            for (let j = 0; j < 4; j++) {
+                const r = 235 + 158 * j;
+                const sheen = ctx.createLinearGradient(-r, 0, r, 0);
+                sheen.addColorStop(0, shadow);
+                sheen.addColorStop(0.28, ink);
+                sheen.addColorStop(0.5, light);
+                sheen.addColorStop(0.76, j % 2 ? shadow : gold);
+                sheen.addColorStop(1, ink);
+                ctx.beginPath();
+                ctx.arc(0, 0, r, 0, tau);
+                ctx.arc(0, 32, r - 100, tau, 0, true);
+                ctx.closePath();
+                ctx.globalAlpha = dark ? 0.29 : 0.52;
+                ctx.fillStyle = sheen;
+                ctx.fill('evenodd');
+                for (const offset of [-59, -46, -23, 0, 9, 16, 38]) {
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r + offset, 0, tau);
+                    ctx.lineWidth = offset ? 1.9 : 4;
+                    ctx.strokeStyle = offset === 9 ? gilt : offset ? light : sheen;
+                    ctx.globalAlpha = offset === 9 ? 0.83 : 0.5;
+                    ctx.stroke();
+                }
+            }
+            ctx.restore();
+            const globe = ctx.createRadialGradient(-radius * 0.42, -radius * 0.76, 0, 0, 0, radius);
+            globe.addColorStop(0, light);
+            globe.addColorStop(0.26, gold);
+            globe.addColorStop(0.58, shadow);
+            globe.addColorStop(0.94, deep);
+            globe.addColorStop(1, ink);
+            ctx.fillStyle = globe;
+            ctx.globalAlpha = 0.95;
+            ctx.beginPath();
+            ctx.arc(0, 0, radius, 0, tau);
+            ctx.fill();
+            ctx.strokeStyle = light;
+            ctx.stroke();
+            ctx.clip();
+            for (let k = 0; k < 40; k++) {
+                ctx.beginPath();
+                ctx.ellipse(0, radius * (sample() * 2 - 1.33), radius * 1.24, radius * 0.32, 0, 0, Math.PI);
+                ctx.globalAlpha = sample() * 0.18;
+                ctx.lineWidth = sample() * 7;
+                ctx.strokeStyle = k % 2 ? gold : ink;
+                ctx.stroke();
+            }
+            ctx.scale(1, tilt);
+            for (let k = 0; k < 6; k++) {
+                ctx.beginPath();
+                ctx.arc(0, 0, 178 + k * 17, 0, Math.PI);
+                ctx.globalAlpha = k === 4 ? 0.8 : 0.36;
+                ctx.strokeStyle = k === 4 ? gilt : light;
+                ctx.lineWidth = k < 3 ? 16 : 3;
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+    }
+    ctx.restore();
+    finishPaper(ctx);
 }
-function Fg(e, t) {
-	let n = 0, r = 0, i = !0;
-	function a(t) {
-		let a = t ? Math.max(0, t.scrollHeight - t.clientHeight) : 0, o = t ? Math.max(0, t.scrollWidth - t.clientWidth) : 0, s = i ? 0 : a || o, c = t ? a ? t.scrollTop : Math.abs(t.scrollLeft) : 0, l = s ? Math.max(0, Math.min(1, c / s)) : 0, u = Math.min(Math.max(0, n - r), s * .14) * l, d = Math.max(0, r - n), f = Math.min(d, n * .14, s * .06), p = d / 2 + (l - .5) * f;
-		e.style.top = -u + "px", e.style.left = -p + "px";
-	}
-	function o() {
-		let t = e.currentCSSZoom || 1;
-		n = innerWidth / t, r = innerHeight / t;
-		let i = Math.max(1, n, r);
-		return e.style.width = e.style.height = i + "px", i;
-	}
-	function s(e, r, a, s, c) {
-		i = c || !!s;
-		let l = o(), u = Math.min(2, Math.sqrt(6e6) / l), d = Math.max(1, Math.round(l * u));
-		t.width = t.height = d;
-		let f = t.getContext("2d");
-		if (!f) return u;
-		if (s) return f.fillStyle = s, f.fillRect(0, 0, d, d), u;
-		let p = Number.isInteger(e) && e >= 0 && e < Ag ? e : 0, m = Math.min(d, Math.ceil(n * 1.18 * u));
-		if (m === d) return Ng(t, p, r, a), u;
-		let h = document.createElement("canvas");
-		h.width = h.height = m, Ng(h, p, r, a);
-		let g = document.createElement("canvas");
-		g.width = g.height = 12;
-		let _ = g.getContext("2d");
-		_.imageSmoothingQuality = "high", _.drawImage(h, 0, 0, 12, 12), f.drawImage(g, 0, 0, d, d);
-		let v = Math.floor((d - m) / 2), y = Math.min(m * .09, v);
-		if (y > 0) {
-			let e = h.getContext("2d"), t = e.createLinearGradient(0, 0, 0, m);
-			t.addColorStop(0, "transparent"), t.addColorStop(y / m, "black"), t.addColorStop(1 - y / m, "black"), t.addColorStop(1, "transparent"), e.globalCompositeOperation = "destination-in", e.fillStyle = t, e.fillRect(0, 0, m, m);
-		}
-		return f.drawImage(h, v, v), u;
-	}
-	return {
-		paint: s,
-		position: a,
-		layout: o
-	};
+// Work in equal units on both axes. The horizon fits within the first screen;
+// more portrait space reveals detail further downstream, without stretching it.
+function paintScene(c, style, dark, w, h, pigment) {
+    const { cos, sin, PI, min, max } = Math;
+    const tau = PI * 2;
+    const unit = min(1, h / 630);
+    const area = min(6, max(0.6, h / w));
+    const horizon = min(h * 0.46, max(210, h * 0.23));
+    let seed = style * 71993;
+    function rand() {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+    }
+    const between = (lo, hi) => lo + (hi - lo) * rand();
+    const tone = (day, night) => pigment(dark ? night : day);
+    function gradient(y, end, ...colors) {
+        const g = c.createLinearGradient(0, y, 0, end);
+        colors.forEach((v, i) => g.addColorStop(i / (colors.length - 1), v));
+        return g;
+    }
+    function wash(...colors) {
+        c.fillStyle = gradient(0, h, ...colors);
+        c.globalAlpha = 1;
+        c.fillRect(0, 0, w, h);
+    }
+    function mist(x, y, r, color, alpha) {
+        const g = c.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, color);
+        g.addColorStop(1, color + '00');
+        c.globalAlpha = alpha;
+        c.fillStyle = g;
+        c.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    function fill(color, alpha) {
+        c.globalAlpha = alpha;
+        c.fillStyle = color;
+        c.fill();
+    }
+    function stroke(color, alpha, width) {
+        c.globalAlpha = alpha;
+        c.strokeStyle = color;
+        c.lineWidth = width;
+        c.stroke();
+    }
+    function ellipse(x, y, rx, ry, color, alpha, angle = 0) {
+        c.beginPath();
+        c.ellipse(x, y, rx, ry, angle, 0, tau);
+        fill(color, alpha);
+    }
+    function line(x, y, dx, dy, color, alpha, width) {
+        c.beginPath();
+        c.moveTo(x, y);
+        c.lineTo(x + dx, y + dy);
+        stroke(color, alpha, width);
+    }
+    function stars(limit) {
+        for (let i = 0; i < 220 * area; i++) {
+            const x = rand() * w, y = rand() * limit, r = between(0.5, 2.1);
+            ellipse(x, y, r, r, tone('#fffbe9', '#e6e2cf'), between(0.24, 0.88));
+            if (i % 17 === 0) {
+                line(x - r * 3, y, r * 6, 0, tone('#fffdee', '#e6e4d4'), 0.66, 1);
+                line(x, y - r * 5, 0, r * 10, tone('#fffdee', '#e6e4d4'), 0.64, 0.8);
+            }
+        }
+    }
+    function moon(x, y, r, color) {
+        mist(x, y, r * 3.8, color, 0.48);
+        ellipse(x, y, r, r, gradient(y - r, y + r, tone('#fffbe0', '#e6e2c7'), color), dark ? 0.77 : 0.99);
+    }
+    function water(y, sun, color, reflection) {
+        c.fillStyle = gradient(y, h, color + '66', color + '08');
+        c.globalAlpha = 1;
+        c.fillRect(0, y, w, h - y);
+        for (let i = 0; i < area * 340; i++) {
+            const t = rand(), width = between(2, 15) + t * 38;
+            const x = i % 3 ? rand() * w : sun + (rand() + rand() - 1) * (80 + 310 * t);
+            line(x - width / 2, y + t * (h - y), width, 0, i % 3 ? tone('#fffffb', '#e6e6e2') : reflection, between(0.07, 0.47), between(0.6, 2.8));
+        }
+    }
+    if (style === 16) {
+        // Folded snow faces above a succession of pine ridges.
+        wash(tone('#98ceee', '#16253e'), tone('#fbe7d3', '#3a3b5d'), tone('#a0cdd2', '#0a172e'));
+        const skyLine = min(h * 0.63, max(360, h * 0.27));
+        const snow = tone('#fffbfb', '#94b2d5');
+        moon(724, skyLine * 0.38, 72 * unit, tone('#ffdba8', '#e6c28e'));
+        if (dark)
+            stars(skyLine);
+        for (let z = 0; z < 3; z++) {
+            const ridge = skyLine * (0.93 + 0.11 * z);
+            for (let j = -1; j < 4; j++) {
+                const x = 105 + j * 350 + z * 68, top = ridge - min(380, skyLine) * between(0.38, 0.84);
+                const depth = ridge - top;
+                c.save();
+                c.translate(x, top);
+                c.scale(depth / 230, depth / 230);
+                c.beginPath();
+                c.moveTo(-282, 230);
+                for (const [x, y] of [
+                    [-146, 105],
+                    [-120, 101],
+                    [-75, 55],
+                    [-56, 52],
+                    [0, 0],
+                    [49, 59],
+                    [65, 55],
+                    [134, 132],
+                    [161, 142],
+                    [244, 230],
+                ])
+                    c.lineTo(x, y);
+                c.closePath();
+                fill(gradient(0, 220, tone('#8fadd1', '#323d6c'), tone('#ecf2ef', '#15213b')), 1);
+                c.clip();
+                c.beginPath();
+                c.moveTo(0, 0);
+                c.lineTo(22, 70);
+                c.lineTo(-5, 98);
+                c.lineTo(61, 210);
+                c.lineTo(-290, 236);
+                c.lineTo(-120, 0);
+                fill(tone('#457399', '#050d20'), 0.46);
+                for (let k = 0; k < 16; k++) {
+                    const side = k % 2 ? 1 : -1, start = between(0, 78);
+                    c.beginPath();
+                    c.moveTo(side * start, -9);
+                    c.lineTo(side * (start + between(5, 69)), between(78, 162));
+                    c.lineTo(side * (start + 44), 60);
+                    c.lineTo(side * (start + 73), -15);
+                    fill(snow, side > 0 ? 0.68 : 0.27);
+                }
+                // Broken snow cornices and shadowed scree follow the slope.
+                for (let k = 0; k < 48; k++) {
+                    const u = between(-176, 176), v = Math.abs(u) * 0.87 + between(1, 95);
+                    const run = between(7, 44) * Math.sign(u);
+                    c.beginPath();
+                    c.moveTo(u, v);
+                    c.lineTo(u + run * 0.27, v + 15);
+                    c.lineTo(u + run, v + between(27, 78));
+                    c.lineTo(u + run * 0.18, v + 19);
+                    fill(k % 3 ? snow : tone('#355369', '#020c20'), between(0.22, 0.66));
+                }
+                c.restore();
+            }
+            c.save();
+            c.translate(230 + 217 * z, ridge - 40);
+            c.scale(1, 0.14);
+            mist(0, 0, 675, snow, 0.42);
+            c.restore();
+        }
+        const rows = max(2, Math.ceil((h - skyLine) / 190));
+        for (let k = 0; k < rows; k++) {
+            const y = skyLine * 1.04 + (k * (h - skyLine)) / rows;
+            const edge = (x) => y + 48 * sin(0.006 * x + k * 2) + 15 * cos(0.011 * x - k);
+            const pine = tone('#477796', '#061726');
+            c.beginPath();
+            for (let x = 0; x <= w; x += 5)
+                c.lineTo(x, edge(x));
+            c.lineTo(w, h);
+            c.lineTo(0, h);
+            fill(gradient(y - 70, y + 185, pine, tone('#ccdee0', '#2d435b')), 0.94);
+            for (let x = 0; x < w; x += between(8, 23)) {
+                const size = between(15, 60) * (1 + (0.65 * k) / rows), base = edge(x) + 10;
+                c.beginPath();
+                c.moveTo(x, base - size);
+                for (const side of [-1, 1]) {
+                    c.moveTo(x, base - size);
+                    for (let j = 1; j <= 9; j++) {
+                        const spread = size * side * between(0.012, 0.024) * j;
+                        const bough = base - size * (0.84 - j * 0.094);
+                        c.lineTo(x + spread, bough);
+                        c.lineTo(x + spread * 0.37, bough - size * 0.046);
+                    }
+                    c.lineTo(x, base);
+                    c.closePath();
+                }
+                fill(pine, 0.97);
+                if (size > 37) {
+                    for (let j = 2; j <= 8; j += 2)
+                        line(x, base - size * (0.93 - j * 0.094), size * j * 0.018, size * 0.083, snow, 0.49, 1.3);
+                }
+            }
+        }
+        for (let i = 0; i < area * 380; i++) {
+            const r = between(0.5, 2.5);
+            ellipse(rand() * w, rand() * h, r, r, snow, between(0.22, 0.86));
+        }
+    }
+    else if (style === 17) {
+        // Translucent jellyfish. Draw the filaments behind the fluted bell.
+        wash(tone('#a0e8f0', '#104252'), tone('#98c2e2', '#0c1e40'), tone('#ddcff0', '#20123c'));
+        const caustic = tone('#fafffe', '#93ffe6');
+        const rays = gradient(0, h * 0.75, caustic, caustic + '00');
+        for (let j = 0; j < 17; j++) {
+            const x = (j * 79) % w, drift = (x - 720) * 0.63;
+            c.beginPath();
+            c.moveTo(x, 0);
+            c.lineTo(x + 6 + 45 * cos(j * 4) ** 2, 0);
+            c.lineTo(x + drift + 132, h * 0.75);
+            c.lineTo(x + drift, h * 0.75);
+            fill(rays, 0.07);
+        }
+        for (let i = 0; i < 190 * area; i++) {
+            const r = between(0.7, 4), x = rand() * w, y = rand() * h;
+            ellipse(x, y, r, r, tone('#ebffff', '#d2e6e6'), between(0.12, 0.55));
+        }
+        for (let i = 0; i < Math.max(3, Math.ceil(h / 290)); i++) {
+            const x = (i % 2 ? 0.75 : 0.24) * w + between(-75, 75);
+            const y = min(h * 0.37, 235) + i * 275;
+            const size = (i % 3 === 0 ? 1.19 : between(0.5, 0.91)) * unit;
+            const neon = i % 2 ? tone('#95ffff', '#7be6e6') : tone('#ffd5f1', '#e6bbd7');
+            mist(x, y, size * 235, neon, 0.26);
+            c.save();
+            c.translate(x, y);
+            c.rotate(i % 2 ? 0.34 : -0.28);
+            c.scale(size, size);
+            for (let j = -7; j <= 7; j++) {
+                c.beginPath();
+                const length = between(180, 382);
+                for (let t = 0; t <= 1; t += 0.014)
+                    c.lineTo(j * 13 * (1 - t * 0.58) + sin(t * 10 + j * 0.37) * 26 * t + sin(t * 26 + j) * 6, t * length);
+                const thread = dark ? neon : j % 3 ? pigment('#6267ae') : pigment('#885f9c');
+                stroke(gradient(0, length, thread, thread + '00'), dark ? 0.72 : 0.57, j % 3 ? 2 : 7);
+            }
+            for (let j = -2; j <= 2; j++) {
+                c.beginPath();
+                const length = 146 + 65 * cos(j * 4);
+                for (let k = 0; k <= 95; k++) {
+                    const t = k / 95;
+                    const x = 26 * j + 12 * sin(11 * t + j) + 9 * cos(k * 1.1);
+                    c.moveTo(x, length * t);
+                    c.quadraticCurveTo(x - 8, length * t + 4, x + 16 * (1 - t), length * t + 12);
+                }
+                stroke(neon, 0.29, 1.2);
+            }
+            ellipse(0, 0, 134, 21, neon, 0.32);
+            c.beginPath();
+            c.moveTo(-138, 0);
+            c.bezierCurveTo(-145, -193, 145, -193, 138, 0);
+            for (let j = 0; j < 12; j++)
+                c.quadraticCurveTo(126 - j * 23, 30, 115 - j * 23, 0);
+            fill(gradient(-148, 18, tone('#ffffff', '#e6e6e6'), neon, tone('#8d7acc', '#40348c')), 0.65);
+            stroke(tone('#f1ffff', '#d7e6e6'), 0.84, 3);
+            c.save();
+            c.clip();
+            mist(-47, -88, 113, caustic, 0.52);
+            for (let k = 0; k < 100; k++) {
+                const r = 0.8 + 2.2 * sin(k) ** 4;
+                ellipse(129 * sin(k * 71), -66 + 69 * cos(k * 8.87), r, r, caustic, 0.61);
+            }
+            for (let k = 0; k < 4; k++) {
+                c.beginPath();
+                c.ellipse(0, -k * 5, 146, 55 + k * 4, 0, PI, tau);
+                stroke(neon, 0.51, 1.4);
+            }
+            c.restore();
+            for (let j = -5; j <= 5; j++) {
+                c.beginPath();
+                c.moveTo(0, -142);
+                c.bezierCurveTo(j * 19, -120, j * 26, -42, j * 23, 0);
+                stroke(neon, 0.64, 2.4);
+            }
+            ellipse(-40, -103, 37, 10, tone('#ffffff', '#e6e6e6'), 0.5, -0.41);
+            c.restore();
+        }
+    }
+    else if (style === 18) {
+        // Overlapping seigaiha fans with a gilt rim and a woven underprint.
+        wash(tone('#def1f2', '#14213c'), tone('#b5c3d9', '#193e5b'), tone('#fff1ce', '#0d1d29'));
+        const radius = 128;
+        // Stamp the two fan colours at output resolution instead of tessellating
+        // hundreds of identical dashed arcs on the long mobile canvas.
+        const edge = 2 * Math.ceil(((radius + 2) * c.canvas.width) / w);
+        const fans = [tone('#91c5bd', '#234c5f'), tone('#a1b5d5', '#1e314b')].map((body) => {
+            const fan = document.createElement('canvas');
+            fan.width = edge;
+            fan.height = edge / 2;
+            const pen = fan.getContext('2d');
+            if (!pen)
+                return null;
+            const x = radius + 2, y = x;
+            pen.scale(edge / (2 * x), edge / (2 * x));
+            const trace = (color, opacity, width) => {
+                pen.globalAlpha = opacity;
+                pen.strokeStyle = color;
+                pen.lineWidth = width;
+                pen.stroke();
+            };
+            pen.beginPath();
+            pen.arc(x, y, radius, PI, tau);
+            pen.fillStyle = gradient(y - radius, y, body, tone('#edf5f0', '#0b1729'));
+            pen.globalAlpha = 0.9;
+            pen.fill();
+            const rim = pen.createLinearGradient(x - radius, y, x + radius, y);
+            rim.addColorStop(0, tone('#b48445', '#956b44'));
+            rim.addColorStop(0.36, tone('#fff9c7', '#ffe6a7'));
+            rim.addColorStop(0.63, tone('#cb8e56', '#b6734d'));
+            rim.addColorStop(1, tone('#fff0bc', '#ffdba8'));
+            pen.beginPath();
+            for (let k = 1; k < 47; k++) {
+                const a = PI * (1 + k / 47);
+                pen.moveTo(x + 24 * cos(a), y + 24 * sin(a));
+                pen.lineTo(x + 121 * cos(a), y + 121 * sin(a));
+            }
+            trace(rim, 0.28, 1.1);
+            for (let band = 0; band < 8; band++) {
+                pen.beginPath();
+                pen.arc(x, y, radius - 3 - band * 15, PI, tau);
+                trace(tone('#376782', '#091a32'), 0.44, band ? 6 : 8);
+                trace(band % 4 === 0 ? rim : tone('#ffffff', '#a7cbd5'), band % 4 === 0 ? 0.96 : 0.63, band === 0 ? 4 : 2.5);
+            }
+            pen.setLineDash([2, 5]);
+            pen.beginPath();
+            pen.arc(x, y, 117, PI, tau);
+            pen.moveTo(x - 57, y);
+            pen.arc(x, y, 57, PI, tau);
+            trace(rim, 0.93, 3);
+            return fan;
+        });
+        c.globalAlpha = 1;
+        for (let row = -1; row < h / 64 + 3; row++) {
+            for (let j = -1; j < 5; j++) {
+                const x = (2 * j + (row & 1)) * radius, y = row * 64;
+                const fan = fans[rand() < 0.2 ? 0 : 1];
+                if (fan)
+                    c.drawImage(fan, x - radius - 2, y - radius - 2, 2 * (radius + 2), radius + 2);
+            }
+        }
+        for (let i = 0; i < area * 460; i++)
+            line(rand() * w, rand() * h, between(2, 14), 0, tone('#ffedc6', '#e6d4ad'), 0.48, 1.2);
+    }
+    else if (style === 19) {
+        wash(tone('#abd0ef', '#1d1e3d'), tone('#ffe0da', '#4f3b52'), tone('#fbeac5', '#163043'));
+        const honey = tone('#fff8ca', '#ffd493');
+        mist(128, h * 0.68, 442, honey, 0.51);
+        if (dark)
+            stars(h);
+        for (let i = 0; i < 4 * area; i++) {
+            const x = rand() * w, y = rand() * h;
+            for (let j = 0; j < 9; j++)
+                ellipse(x + between(-130, 130), y + between(-20, 20), between(54, 136), between(12, 29), tone('#fff7ec', '#e6ddd3'), dark ? 0.06 : 0.21);
+        }
+        const ridge = h * 0.78;
+        for (let i = 0; i < 5; i++) {
+            c.beginPath();
+            for (let x = 0; x <= w; x += 4)
+                c.lineTo(x, ridge +
+                    (h - ridge) * i * 0.23 +
+                    unit * (56 * sin(x * 0.006 + i) + 24 * cos(x * 0.015 + i * 2)));
+            c.lineTo(w, h + 90);
+            c.lineTo(0, h + 90);
+            fill(tone('#699f92', '#102034'), 0.22 + i * 0.12);
+            for (let j = 0; j < 65; j++) {
+                const x = 500 + 485 * sin(j * 7.5 + i);
+                const y = ridge + (h - ridge) * i * 0.23 + unit * (56 * sin(x * 0.006 + i) + 24 * cos(x * 0.015 + i * 2));
+                line(x, y + 5 + 17 * sin(j * 23) ** 2, 4, 0, honey, 0.68, 2);
+            }
+        }
+        for (let i = 0; i < max(3, Math.ceil(h / 335)); i++) {
+            const x = [640, 204, 882, 392][i % 4] + between(-54, 54), y = i === 0 ? min(204, h * 0.3) : i * 302 + 68;
+            const size = (i % 3 === 0 ? 1 : between(0.31, 0.69)) * unit;
+            c.save();
+            c.translate(x, y);
+            c.scale(size, size);
+            line(-21, 104, 7, 41, tone('#6a5566', '#503b4d'), 0.7, 2);
+            line(21, 104, -7, 41, tone('#6a5566', '#503b4d'), 0.7, 2);
+            c.globalAlpha = 0.96;
+            c.fillStyle = tone('#9d6a56', '#3c212c');
+            c.fillRect(-15, 143, 30, 22);
+            c.fillStyle = tone('#ffd7a7', '#e6bd8d');
+            c.fillRect(-17, 143, 34, 4);
+            for (let j = -2; j <= 2; j++) {
+                line(j * 10, 103, -j * 3, 40, honey, 0.88, 1.1);
+                line(j * 5, 148, 0, 16, honey, 0.52, 1.3);
+            }
+            mist(0, 118, 64, honey, 0.87);
+            ellipse(0, 119, 4, 12, honey, 0.94);
+            for (let j = 6; j > 0; j--) {
+                const r = j * 17;
+                c.beginPath();
+                c.moveTo(0, -115);
+                c.bezierCurveTo(-r * 1.5, -115, -r * 1.11, 31, -r * 0.23, 112);
+                c.lineTo(r * 0.23, 112);
+                c.bezierCurveTo(r * 1.11, 31, r * 1.5, -115, 0, -115);
+                fill(j % 2
+                    ? gradient(-105, 112, tone('#ffefbc', '#e6d5a3'), tone('#fffce0', '#e6e3c7'), tone('#e7b47e', '#cd9b65'))
+                    : gradient(-105, 112, tone('#ffad90', '#e69477'), i % 2 ? tone('#6298b5', '#487f9c') : tone('#e36574', '#ca4c5a'), tone('#b04d69', '#96334f')), dark ? 0.71 : 0.99);
+                stroke(honey, 0.75, 1.3);
+                if (j === 6) {
+                    c.save();
+                    c.clip();
+                }
+            }
+            const shade = c.createRadialGradient(-43, -62, 5, 0, -27, 131);
+            shade.addColorStop(0, honey);
+            shade.addColorStop(0.52, honey + '00');
+            shade.addColorStop(0.88, tone('#62223d', '#2f1936'));
+            shade.addColorStop(1, honey);
+            c.globalAlpha = 0.52;
+            c.fillStyle = shade;
+            c.fillRect(-130, -120, 260, 240);
+            for (const y of [-65, -60, 16, 47, 52, 99]) {
+                c.beginPath();
+                c.moveTo(-123, y);
+                c.quadraticCurveTo(0, y + 38, 123, y);
+                stroke(honey, 0.86, 2);
+            }
+            for (let k = -5; k <= 5; k++) {
+                const x = k * 17, y = 40 - x * x * 0.0012;
+                c.beginPath();
+                c.moveTo(x, y - 12);
+                c.lineTo(x + 7, y);
+                c.lineTo(x, y + 12);
+                c.lineTo(x - 7, y);
+                c.closePath();
+                fill(k % 2 ? honey : tone('#a73255', '#944271'), 0.92);
+            }
+            c.restore();
+            c.restore();
+        }
+    }
+    else if (style === 4) {
+        const shore = min(h * 0.45, horizon * 1.8);
+        const coast = tone('#476384', '#071525');
+        const frost = tone('#f0ffff', '#9adeeb');
+        wash(tone('#7997d8', '#0c1238'), tone('#c3faee', '#125665'), tone('#8da5ca', '#171837'));
+        mist(600, shore, 480, tone('#fffdf0', '#377d9f'), 0.64);
+        stars(shore);
+        // Each curtain has a luminous hem, a veil and its own fragmented reflection.
+        for (let i = 0; i < 3; i++) {
+            const hue = [tone('#89ffce', '#56ffd0'), tone('#e5c2ff', '#b992ff'), tone('#5ee9f9', '#4ce8fe')][i];
+            const phase = i * 2.1;
+            const edge = (x) => shore *
+                (0.41 +
+                    i * 0.115 +
+                    0.17 * sin(x * 0.006 + phase) +
+                    0.063 * cos(x * 0.014 - phase) +
+                    0.016 * sin(x * 0.038 + i));
+            const depth = min(500, shore);
+            for (const reflected of [false, true]) {
+                const base = (x) => (reflected ? shore * 2 - edge(x) : edge(x));
+                for (let j = 1; j <= 13; j++) {
+                    const lift = depth * (j / 13) ** 1.65 * (reflected ? 1.4 : -0.67);
+                    c.beginPath();
+                    for (let x = -110; x <= w + 50; x += 5)
+                        c.lineTo(x, base(x));
+                    for (let x = w + 50; x >= -110; x -= 5) {
+                        c.lineTo(x - lift * 0.21, base(x) + lift * (1 + 0.18 * sin(x * 0.012 + i)));
+                    }
+                    fill(hue, reflected ? 0.018 : 0.049);
+                }
+            }
+            for (let x = -110; x <= w; x += between(1, 5)) {
+                const y = edge(x);
+                const dy = depth * (0.36 + 0.15 * sin(x * 0.029 + i) + rand() * 0.24);
+                const strength = 0.09 + 0.06 * sin(x * 0.017 + phase) + 0.11 * rand();
+                line(x, y, dy * 0.21, -dy, hue, strength, between(0.6, 3));
+                line(x, y, 3, -15, frost, strength * 0.76, 2);
+            }
+        }
+        water(shore, 480, tone('#92d0dc', '#105e68'), frost);
+        for (let i = 0; i < 4; i++) {
+            const ridge = (x) => {
+                const p = x * 0.018 + i * 2;
+                const rise = Math.abs(x / w - 0.54) * 0.62 + 0.06 * sin(p) + 0.023 * cos(p * 2.1);
+                return min(shore, shore * (0.88 + i * 0.098 - rise - 0.013 * sin(p * 7)));
+            };
+            c.beginPath();
+            for (let x = 0; x <= w; x += 4)
+                c.lineTo(x, ridge(x));
+            for (let x = w; x >= 0; x -= 4)
+                c.lineTo(x, shore * 2 - ridge(x) + 3 * sin(x * 0.39));
+            fill(gradient(shore * 0.6, shore * 1.5, coast, coast, coast + '00'), 0.43 + i * 0.17);
+            for (let x = 0; x < w; x += between(3, 8)) {
+                const y = ridge(x);
+                if (y > shore - 1)
+                    continue;
+                if (i < 2) {
+                    line(x, y, 16, max(0, ridge(x + 16) - y) + rand() * 9, frost, rand() * 0.32, 2);
+                }
+                else {
+                    const size = between(4, 24) * unit;
+                    c.beginPath();
+                    c.moveTo(x - size * 0.21, y + 3);
+                    c.lineTo(x, y - size);
+                    c.lineTo(x + size * 0.21, y + 3);
+                    fill(coast, 0.85);
+                }
+            }
+        }
+        for (let i = 0; i < 680 * area; i++) {
+            const t = rand(), x = rand() * w, y = shore + t * (h - shore);
+            const len = between(4, 37) * (0.6 + 2.3 * t);
+            ellipse(x, y, len, between(0.4, 1.7) * (1 + t), i % 3 ? coast : frost, between(0.05, 0.28));
+        }
+    }
+    else if (style === 5) {
+        const pink = tone('#ffa698', '#a54258');
+        const warm = tone('#ffcf83', '#ff804a');
+        const light = tone('#fffde1', '#ffdcac');
+        const rock = tone('#716186', '#221d42');
+        const bay = min(h * 0.41, horizon * 1.46);
+        const sun = 688;
+        wash(tone('#a7aadf', '#231d43'), pink, tone('#93d9e5', '#224967'));
+        c.fillStyle = gradient(0, bay, tone('#9da6dc', '#251e49'), pink, warm);
+        c.fillRect(0, 0, w, bay);
+        mist(sun, bay * 0.74, 425, warm, 0.86);
+        moon(sun, bay * 0.72, min(84, bay * 0.23), light);
+        // Wind-sheared cirrus with gold undersides.
+        for (let i = 0; i < 16; i++) {
+            const cx = between(-30, w + 30), cy = bay * between(0.03, 0.91);
+            const span = between(58, 226);
+            for (let j = 0; j < 17; j++) {
+                const dx = (rand() + rand() - 1) * span;
+                const y = cy - dx * 0.073 - rand() ** 2 * 0.09 * span;
+                ellipse(cx + dx, y, span * between(0.1, 0.54), between(0.5, 5), j % 3 ? pink : rock, 0.12, -0.073);
+                if (j % 3 === 0)
+                    ellipse(cx + dx, y + 4, span * 0.29, 0.95, light, 0.46, -0.073);
+            }
+        }
+        c.fillStyle = gradient(bay, h, pink, tone('#9fc8dd', '#425178'), tone('#67b3c7', '#133655'));
+        c.globalAlpha = 1;
+        c.fillRect(0, bay, w, h - bay);
+        mist(sun, bay, 250, warm, 0.54);
+        water(bay, sun, tone('#ffc5ad', '#732f57'), light);
+        for (let i = 0; i < 820 * area; i++) {
+            const depth = rand() ** 1.7;
+            const x = sun + (rand() + rand() - 1) * (83 + 260 * depth);
+            const y = bay + depth * (h - bay);
+            ellipse(x, y, between(1, 14) * (0.45 + depth), between(0.44, 1.7), i % 4 ? light : warm, (1 - depth) * between(0.22, 0.99));
+        }
+        // Counterposed headlands and their broken reflections.
+        for (let i = 0; i < 5; i++) {
+            const dir = i % 2 ? -1 : 1;
+            const base = bay + i ** 2 * 4 * unit;
+            const span = [548, 230, 380, 155, 218][i];
+            c.beginPath();
+            c.moveTo(dir > 0 ? 0 : w, base);
+            for (let j = 0; j <= span; j += 3) {
+                const x = dir > 0 ? j : w - j;
+                const relief = 84 + 31 * cos(j * 0.034 + 2 * i) + 11 * sin(j * 0.074) + rand() * 6;
+                const rise = unit * (1 - j / span) ** 0.65 * relief;
+                c.lineTo(x, base - rise);
+            }
+            fill(gradient(base - 85, base, rock, tone('#a57491', '#3c2e50')), 0.44 + i * 0.13);
+            for (let j = 0; j < 100; j++) {
+                const x = rand() * span;
+                ellipse(dir > 0 ? x : w - x, base + rand() ** 2 * (1 - x / span) * 88, between(2, 30), 1.5, rock, 0.26);
+            }
+        }
+        // Swells are open paths so the fill cannot leave rectangular seams.
+        const waves = Math.ceil(9 * area);
+        for (let i = 0; i < waves; i++) {
+            const t = (i + 0.5) / waves;
+            const y = bay + (h - bay) * t ** 1.44;
+            const a = rand() * tau;
+            const crest = (x) => y + t * (45 * sin(x * 0.006 + a) + 14 * cos(x * 0.015 + a) + 2 * sin(x * 0.076));
+            c.beginPath();
+            for (let x = 0; x <= w; x += 4)
+                c.lineTo(x, crest(x));
+            stroke(light, 0.56, 0.7 + t);
+            c.lineTo(w, y + 160);
+            c.lineTo(0, y + 160);
+            fill(gradient(y - 60, y + 135, tone('#beeaff', '#67aec8'), rock + '00'), 0.58);
+            for (let j = 0; j < 95; j++) {
+                const x = rand() * w;
+                ellipse(x, crest(x) + t * rand() ** 3 * 22, between(0.6, 5), between(0.4, 1.6), light, rand() * 0.64);
+            }
+        }
+        for (let i = 0; i < 7; i++) {
+            const x = 252 + 37 * i, y = bay * 0.32 + (i - 4) ** 2 * 3 + between(-14, 14), r = between(6, 16);
+            c.beginPath();
+            c.moveTo(x - r, y - r * 0.44);
+            c.quadraticCurveTo(x - 4, y - 6, x, y);
+            c.quadraticCurveTo(x + 4, y - 9, x + r, y - r * 0.54);
+            stroke(rock, 0.82, 1.8);
+        }
+    }
+    else if (style === 6) {
+        wash(tone('#7186bf', '#07102b'), tone('#b3a6d3', '#312047'), tone('#76adc8', '#08384b'));
+        const x = 655, y = min(h * 0.28, 560);
+        const gold = tone('#ffefc2', '#ffd997');
+        const ice = tone('#f9ffff', '#d3f8ff');
+        const lavender = tone('#f7dffb', '#9e77f6');
+        // A dusty diagonal Milky Way behind the polar arcs.
+        for (let i = 0; i < 80 * area; i++) {
+            const cy = rand() * h;
+            const cx = 860 - (730 * cy) / h + (rand() + rand() - 1) * 410;
+            mist(cx, cy, between(26, 184), i % 3 ? lavender : ice, between(0.04, 0.19));
+            for (let j = 0; j < 12; j++) {
+                const size = between(0.2, 1.25);
+                ellipse(cx + between(-94, 94), cy + between(-76, 76), size, size, ice, between(0.24, 0.8));
+            }
+        }
+        stars(h);
+        mist(x, y, 235, tone('#fff0e1', '#776de1'), 0.56);
+        const distance = Math.hypot(x, h - y);
+        for (let i = 0; i < 440 * area; i++) {
+            const r = between(18, distance);
+            const start = rand() * tau;
+            const arc = between(0.09, 1.42);
+            const sx = x + r * cos(start), sy = y + r * sin(start);
+            const ex = x + r * cos(start + arc), ey = y + r * sin(start + arc);
+            const hue = [gold, ice, ice, lavender, ice][i % 5];
+            const beam = c.createLinearGradient(sx, sy, ex, ey);
+            beam.addColorStop(0, hue);
+            beam.addColorStop(1, hue + '00');
+            c.beginPath();
+            c.arc(x, y, r, start, start + arc);
+            if (i % 7 === 0)
+                stroke(beam, 0.1, 6);
+            stroke(beam, between(0.26, 0.94), between(0.6, 2.1));
+            if (i % 5 === 0) {
+                const size = between(0.9, 2.4);
+                mist(sx, sy, 8 * size, hue, 0.52);
+                ellipse(sx, sy, size, size, ice, 0.93);
+            }
+        }
+        mist(x, y, 52, gold, 0.8);
+        ellipse(x, y, 4, 4, ice, 1);
+        for (let i = 0; i < 8; i++) {
+            const len = i % 2 ? 13 : 36;
+            line(x, y, len * cos((i * PI) / 4), len * sin((i * PI) / 4), ice, 0.77, 1.4);
+        }
+    }
+    else if (style === 7) {
+        wash(tone('#fef3dd', '#322544'), tone('#c3dccb', '#1e3d44'), tone('#87b7a7', '#102731'));
+        const stem = tone('#48775f', '#408475');
+        const blade = tone('#9cb968', '#99ba73');
+        const pollen = tone('#fff5b1', '#ffe699');
+        const blush = tone('#fffdf3', '#ffe3cd');
+        const ochre = tone('#b16e4c', '#9c5943');
+        const petals = [
+            tone('#fc8272', '#f08780'),
+            tone('#fffdfa', '#fff4de'),
+            tone('#f6ac43', '#f5b355'),
+            tone('#ba92e8', '#bf94e6'),
+        ];
+        for (let i = 0; i < 32 * area; i++) {
+            const x = rand() * w, y = rand() * h;
+            mist(x, y, between(72, 164), pollen, dark ? 0.1 : 0.3);
+        }
+        // Layered sweeps of tapered grass organise the field along the wind.
+        for (let i = 0; i < 430 * area; i++) {
+            const x = between(-50, w + 90), y = between(0, h + 120);
+            const lean = 76 + 48 * sin(y * 0.009 + x * 0.003);
+            const len = between(55, 214);
+            c.beginPath();
+            c.moveTo(x, y);
+            c.quadraticCurveTo(x - lean * 0.23, y - len * 0.69, x - lean, y - len);
+            c.quadraticCurveTo(x - lean * 0.36, y - len * 0.58, x - 8, y);
+            fill(i % 4 ? stem : blade, between(0.05, 0.29));
+        }
+        for (let i = 0; i < 99 * area; i++) {
+            const x = rand() * w, y = rand() * h;
+            const layer = i / (99 * area);
+            const r = between(7, 15) + 27 * layer ** 3;
+            const wind = 84 + 56 * sin(y * 0.009 + x * 0.003);
+            c.beginPath();
+            c.moveTo(x, y);
+            c.quadraticCurveTo(x + wind, y + r * 3, x + wind * 0.65, y + r * 9);
+            stroke(gradient(y, y + r * 9, stem, stem, stem + '00'), 0.48 + layer * 0.33, r * 0.07);
+            for (const t of [0.28, 0.52]) {
+                const sx = x + wind * (2 * t - 1.35 * t * t);
+                const sy = y + r * (6 * t + 3 * t * t);
+                const dx = r * (t < 0.4 ? 1.4 : -1.96);
+                c.beginPath();
+                c.moveTo(sx, sy);
+                c.quadraticCurveTo(sx + dx * 0.16, sy - r * 1.7, sx + dx, sy - r * 1.9);
+                c.quadraticCurveTo(sx + dx * 0.7, sy - r * 0.42, sx, sy);
+                fill(gradient(sy - r * 2, sy, blade, stem), 0.68);
+                line(sx, sy, dx * 0.7, -r * 1.45, pollen, 0.31, 0.86);
+            }
+            const petal = petals[i % 4];
+            const count = [5, 10, 7, 6][i % 4];
+            c.save();
+            c.translate(x, y);
+            c.rotate(between(-0.68, 0.26));
+            c.scale(1, between(0.47, 0.96));
+            const colour = c.createRadialGradient(0, 0, r * 0.12, 0, 0, r * 1.18);
+            colour.addColorStop(0, ochre);
+            colour.addColorStop(0.44, petal);
+            colour.addColorStop(0.83, petal);
+            colour.addColorStop(1, blush);
+            for (let j = 0; j < count; j++) {
+                c.rotate(tau / count);
+                const len = r * between(0.9, 1.18);
+                const breadth = (r * 2.55) / count;
+                c.beginPath();
+                c.moveTo(0, 0);
+                c.bezierCurveTo(len * 0.63, -breadth, len * 1.16, -breadth, len, 0);
+                c.bezierCurveTo(len * 1.14, breadth, len * 0.7, breadth, 0, 0);
+                fill(colour, 0.47 + layer * 0.45);
+                stroke(blush, 0.41, 0.85);
+                if (r > 18)
+                    line(0, 0, len * 0.81, 0, blush, 0.43, 0.86);
+            }
+            ellipse(0, 0, r * 0.26, r * 0.26, ochre, 0.87);
+            for (let k = 0; k < 11; k++) {
+                const a = k * 2.4, radius = r * 0.071 * Math.sqrt(k);
+                ellipse(radius * cos(a), radius * sin(a), r * 0.044, r * 0.044, pollen, 0.89);
+            }
+            c.restore();
+        }
+        for (let i = 0; i < 140 * area; i++) {
+            const size = between(0.5, 2.4);
+            ellipse(rand() * w, rand() * h, size, size, pollen, between(0.22, 0.77));
+        }
+    }
+    else if (style === 8) {
+        const sand = tone('#ffc98e', '#b66a40');
+        const rose = tone('#d48077', '#823e4d');
+        const shade = tone('#9e6079', '#38213e');
+        const gold = tone('#fff4c4', '#f3bf83');
+        wash(tone('#cdc3ee', '#221b42'), tone('#ffdbaf', '#71384c'), sand);
+        const sunY = min(128, horizon * 0.5);
+        mist(323, sunY, 380, gold, 0.33);
+        if (dark) {
+            const duneSeed = seed;
+            stars(horizon);
+            seed = duneSeed;
+        }
+        moon(323, sunY, min(75, horizon * 0.29), tone('#fff1bd', '#e6d7a4'));
+        const n = max(4, Math.round(h / 172));
+        const sky = min(88, h * 0.046);
+        const step = (h - sky) / n;
+        for (let i = 0; i < n; i++) {
+            const y = sky + (i + 1.15) * step;
+            const peak = i % 2 ? between(60, 544) : between(548, 952);
+            const width = between(183, 430);
+            const phase = between(-0.45, 0.45);
+            const height = between(0.48, 0.82);
+            const crest = (x) => {
+                const p = (x - peak) / width;
+                return (y + step * (0.17 * sin(3 * p + phase) - height * Math.exp(-p * p) + 0.1 * cos(x * 0.007 + i)));
+            };
+            c.beginPath();
+            for (let x = 0; x <= w; x += 5)
+                c.lineTo(x, crest(x));
+            c.lineTo(w, h + step);
+            c.lineTo(0, h + step);
+            fill(gradient(y - step, y + step, sand, i % 2 ? rose : sand, shade), 1);
+            c.save();
+            c.clip();
+            // The slip face folds away from the sun. Wind ripples trace its shoulder.
+            const lip = peak - width * 0.13;
+            const bend = between(0.08, 0.72) * width;
+            c.beginPath();
+            c.moveTo(lip, crest(lip) - 3);
+            c.bezierCurveTo(lip + bend * 0.6, y, lip - bend * 2, y - 22, lip - bend * 3, y + step * 1.5);
+            c.lineTo(w, y + step * 1.5);
+            c.lineTo(w, y - step);
+            c.lineTo(lip, y - step);
+            fill(gradient(y - step, y + step, rose, shade, rose), 0.73);
+            for (let j = 0; j < 21; j++) {
+                const depth = (j / 20) ** 1.36;
+                c.beginPath();
+                for (let x = 0; x <= w; x += 6) {
+                    const offset = 1 + depth * step * (0.93 + 0.37 * sin(x * 0.009 + i));
+                    c.lineTo(x, crest(x + 104 * depth) + offset);
+                }
+                stroke(gold, j ? 0.29 * (1 - depth) : 0.94, j ? 0.9 : 2.6);
+            }
+            c.restore();
+            for (let j = 0; j < 128; j++) {
+                const x = lip + between(-222, 202);
+                const py = crest(x) - 35 * rand() ** 3;
+                line(x, py, between(0.8, 4), -0.43, gold, between(0.12, 0.78), between(0.6, 1.8));
+            }
+        }
+    }
+    else if (style === 9 || style === 11) {
+        // Clip a small neighbourhood of the jittered lattice to bisectors.
+        // The resulting cells share an edge exactly; the ice leaves open channels.
+        const ice = style === 11;
+        const ink = ice ? tone('#6689af', '#19486b') : tone('#5b9394', '#407a78');
+        const pearl = ice ? tone('#eeffff', '#d4e6e6') : tone('#edffec', '#d4e6d3');
+        wash(tone('#daf1ec', '#10393f'), ink, tone('#b7e0dc', '#13273f'));
+        const seam = ice ? tone('#367693', '#06223d') : tone('#347675', '#133b41');
+        const gilt = tone('#ba8444', '#e5bf83');
+        mist(225, h * 0.27, 545, pearl, 0.36);
+        mist(895, h * 0.79, 560, seam, 0.52);
+        if (ice) {
+            // Fragments and ripples are submerged behind the larger drifting plates.
+            for (let n = 0; n < 520 * area; n++) {
+                const x = rand() * w, y = rand() * h, r = between(1, 6);
+                ellipse(x, y, r, r * 0.5, pearl, between(0.14, 0.71), sin(y * 0.02));
+                if (n % 4 === 0)
+                    line(x + 6, y, r * 5, -2, pearl, 0.23, 1);
+            }
+        }
+        const pitch = ice ? 162 : 106;
+        const site = (x, y) => ({
+            x: (x + rand() * 0.86) * pitch,
+            y: (y + rand() * 0.86) * pitch,
+        });
+        const grid = Array.from({ length: Math.ceil(h / pitch) + 6 }, (_, j) => Array.from({ length: Math.ceil(w / pitch) + 6 }, (_, i) => site(i - 3, j - 3)));
+        for (let j = 2; j < grid.length - 2; j++)
+            for (let i = 2; i < grid[j].length - 2; i++) {
+                const p = grid[j][i], r = pitch * 1.6;
+                let pts = [
+                    [-r, -r],
+                    [r, -r],
+                    [r, r],
+                    [-r, r],
+                ];
+                for (let a = j - 2; a <= j + 2; a++)
+                    for (let b = i - 2; b <= i + 2; b++) {
+                        const q = grid[a][b], dx = q.x - p.x, dy = q.y - p.y;
+                        if (p === q)
+                            continue;
+                        const side = ([x, y]) => x * dx + y * dy - (dx * dx + dy * dy) * 0.5;
+                        const cut = [];
+                        for (let k = 0; k < pts.length; k++) {
+                            const v = pts[k], u = pts[(k + 1) % pts.length], f = side(v), g = side(u);
+                            if (f <= 0)
+                                cut.push(v);
+                            if (f > 0 !== g > 0)
+                                cut.push([v[0] + ((u[0] - v[0]) * f) / (f - g), v[1] + ((u[1] - v[1]) * f) / (f - g)]);
+                        }
+                        pts = cut;
+                    }
+                const scale = ice ? (rand() < 0.18 ? between(0.16, 0.36) : between(0.55, 0.94)) : 1;
+                const cell = (drop) => {
+                    c.beginPath();
+                    for (const [x, y] of pts)
+                        c.lineTo(p.x + x * scale, p.y + y * scale + drop);
+                    c.closePath();
+                };
+                if (ice) {
+                    cell(19 * scale);
+                    fill(seam, 0.58);
+                    cell(13 * scale);
+                    fill(tone('#70cad3', '#56b0b9'), 0.72);
+                    stroke(pearl, 0.32, 1.4);
+                }
+                cell(0);
+                fill(gradient(p.y - pitch * 0.6, p.y + pitch * 0.55, pearl, ice ? tone('#8fcdfb', '#76b3e1') : tone('#9dd7b5', '#83bd9c')), (dark ? 0.35 : 0.85) * between(0.52, 1));
+                stroke(ice ? pearl : ink, ice ? 0.47 : 0.55, ice ? 2 : 1.7);
+                if (ice) {
+                    for (let k = 0; k < pts.length; k++) {
+                        const [a, b] = pts[k], [u, v] = pts[(k + 1) % pts.length];
+                        const x = p.x + a * scale, y = p.y + b * scale;
+                        c.beginPath();
+                        c.moveTo(x, y);
+                        c.lineTo(p.x + u * scale, p.y + v * scale);
+                        c.lineTo(p.x + (a + u) * scale * 0.28, p.y + (b + v) * scale * 0.28);
+                        fill(b + v < 0 ? pearl : seam, between(0.11, 0.36));
+                        line(x, y, (u - a) * scale, (v - b) * scale, pearl, 0.68, 1.6);
+                    }
+                    for (let n = 0; n < 13; n++) {
+                        const [a, b] = pts[n % pts.length], t = between(0.14, 0.85) * scale;
+                        ellipse(p.x + a * t, p.y + b * t, between(1, 6), 1.3, pearl, rand() * 0.65, -0.4);
+                    }
+                }
+                else {
+                    cell(2);
+                    stroke(pearl, 0.5, 0.76);
+                    // Fine secondary fractures run between points on the fired glaze.
+                    const [a, b] = pts[0], [u, v] = pts[Math.floor(pts.length / 2)];
+                    const x = p.x + (a + u) * 0.26, y = p.y + (b + v) * 0.18;
+                    c.beginPath();
+                    c.moveTo(p.x + a, p.y + b);
+                    c.lineTo(x, y);
+                    c.lineTo(p.x + u, p.y + v);
+                    c.moveTo(x, y);
+                    c.lineTo(p.x + pts[1][0], p.y + pts[1][1]);
+                    stroke(seam, 0.36, 0.9);
+                    if (rand() < 0.15) {
+                        cell(0);
+                        stroke(gilt, 0.61, 1.7);
+                        ellipse(p.x + a, p.y + b, 3, 2, gilt, 0.85);
+                    }
+                    for (let n = 0; n < 7; n++) {
+                        const r = between(0.5, 2.1);
+                        ellipse(p.x + between(-28, 28), p.y + between(-28, 28), r, r, pearl, 0.36);
+                    }
+                }
+            }
+        if (!ice) {
+            mist(348, h * 0.31, 275, pearl, 0.34);
+            mist(716, h * 0.83, 438, ink, 0.31);
+        }
+    }
+    else if (style === 10) {
+        wash(tone('#bed9e9', '#132335'), tone('#e0deee', '#2f2643'), tone('#9fc1db', '#0e1b2c'));
+        const gleam = tone('#ffffff', '#e6f6ff');
+        const shade = tone('#294368', '#061529');
+        for (let n = 0; n < 16; n++) {
+            const x = rand() * w, y = rand() * h * 0.66, r = between(20, 96);
+            c.globalAlpha = between(0.12, 0.39);
+            c.fillStyle = gradient(y, h, shade + '00', shade, shade + '00');
+            c.fillRect(x, y, r, h - y);
+        }
+        for (let i = 0; i < 60 * area; i++) {
+            const x = rand() * w, y = rand() * h, r = between(8, 77);
+            const hue = [
+                tone('#fffcef', '#e6e3d5'),
+                tone('#7acdff', '#60b3e6'),
+                tone('#ffae83', '#e69569'),
+                tone('#fe758e', '#e55c74'),
+            ][i % 4];
+            mist(x, y, r * 2, hue, 0.25);
+            const lens = c.createRadialGradient(x, y, 0, x, y, r);
+            lens.addColorStop(0, hue + '91');
+            lens.addColorStop(0.83, hue + 'd6');
+            lens.addColorStop(1, hue + '00');
+            ellipse(x, y, r, r, lens, dark ? 0.23 : 0.45);
+            stroke(hue, 0.32, 1.1);
+        }
+        for (let i = 0; i < 240 * area; i++) {
+            const x = rand() * w, y = rand() * h, l = between(12, 98);
+            if (i % 3 === 0)
+                line(x, y, l * 0.24, -l, gleam, 0.24, between(0.6, 2.1));
+            const r = i % 11 === 0 ? between(11, 19) : between(1.5, 8);
+            ellipse(x + r * 0.08, y + r * 0.16, r * 0.9, r * 1.19, shade, 0.28, 0.31);
+            ellipse(x, y, r * 0.82, r * 1.15, gradient(y - r, y + r, shade, shade + '24', gleam), 0.72, 0.31);
+            ellipse(x - r * 0.25, y - r * 0.67, r * 0.32, r * 0.19, tone('#ffffff', '#e6e6e6'), 0.8, -0.4);
+            if (r > 6) {
+                c.beginPath();
+                c.ellipse(x, y, r * 0.69, r, 0.31, 0.18, 1.64);
+                stroke(gleam, 0.69, 1.2);
+                for (let n = 0; n < 4; n++) {
+                    const d = between(1, 2.5);
+                    ellipse(x + between(-19, 19), y - between(16, 44), d, d * 1.18, gleam, 0.38);
+                }
+            }
+        }
+    }
+    else if (style === 12) {
+        wash(tone('#a4dbd7', '#15404c'), tone('#d4d2ec', '#323256'), tone('#a5cdde', '#17374b'));
+        const glint = tone('#fff7cf', '#e8debc');
+        mist(365, h * 0.4, 401, glint, 0.32);
+        mist(846, h * 0.75, 434, tone('#277671', '#002434'), 0.58);
+        const brush = [
+            tone('#c6e2f5', '#adc9dc'),
+            tone('#77b4bf', '#5e9ba6'),
+            tone('#feedc5', '#e5d4ac'),
+            tone('#e1b5e6', '#c89ccc'),
+            tone('#adeacb', '#94d1b1'),
+        ];
+        for (let i = 0; i < 1500 * area; i++) {
+            ellipse(rand() * w, rand() * h, between(5, 54), between(1, 7), brush[i % 5], between(0.08, 0.31), between(-0.16, 0.16));
+        }
+        for (let i = 0; i < 21 * area; i++) {
+            const y = ((i + rand()) * h) / Math.ceil(21 * area);
+            const x = 508 + sin(y * 0.013 + sin(i * 3.7) * 0.93) * 257 + between(-223, 223);
+            const r = between(39, 92) * (0.76 + (y * 0.54) / h);
+            const bloom = i % 4 === 2;
+            if (bloom) {
+                for (let n = 1; n <= 3; n++) {
+                    const radius = r * (1.3 + n * 0.43);
+                    c.beginPath();
+                    c.ellipse(x, y, radius, radius * 0.37, -0.045, -0.32 * n, 2.22 + n * 0.39);
+                    stroke(glint, 0.64 - n * 0.12, 2);
+                }
+            }
+            ellipse(x + 4, y + 8, r, r * 0.48, tone('#25565e', '#0c3c44'), 0.29);
+            const notch = between(0, tau), tilt = between(-0.23, 0.21);
+            c.save();
+            c.translate(x, y);
+            c.rotate(tilt);
+            c.scale(1, 0.46);
+            c.beginPath();
+            c.moveTo(0, 0);
+            c.arc(0, 0, r, notch + 0.34, notch + tau);
+            c.closePath();
+            fill(gradient(-r, r, tone('#cce587', '#b0ce82'), tone('#72ae77', '#42815e'), tone('#308576', '#176b5d')), 0.93);
+            stroke(tone('#e1f7aa', '#c8dd90'), 0.75, 1.4);
+            for (let a = notch + 0.55; a < notch + tau; a += 0.41) {
+                line(0, 0, cos(a) * r * 0.94, sin(a) * r * 0.94, glint, 0.32, 1.6);
+                const d = between(0.38, 0.75) * r;
+                if (rand() < 0.23)
+                    ellipse(cos(a) * d, sin(a) * d, 2.3, 4, glint, 0.83);
+            }
+            c.restore();
+            if (bloom) {
+                const petal = tone('#ed7ca6', '#d76e9d');
+                const tip = tone('#fffdf3', '#ffebeb');
+                for (let j = 0; j < 15; j++) {
+                    const a = j < 9 ? (j - 4) * 0.39 : (j - 11.5) * 0.47;
+                    const len = r * between(0.83, 1.05) * (j < 9 ? 1 : 0.63);
+                    c.save();
+                    c.translate(x, y);
+                    c.rotate(a);
+                    c.beginPath();
+                    c.moveTo(0, 0);
+                    c.quadraticCurveTo(-len * 0.38, -len * 0.5, 0, -len);
+                    c.quadraticCurveTo(len * 0.42, -len * 0.31, 0, 0);
+                    fill(gradient(-len, 0, tip, j % 2 ? tip : tone('#ffcbdd', '#e8adbd'), petal), 0.96);
+                    stroke(tip, 0.88, 1.2);
+                    c.restore();
+                }
+                ellipse(x, y, r * 0.15, r * 0.065, tone('#ffd87e', '#e6bf65'), 0.9);
+                for (let j = 0; j < 11; j++) {
+                    line(x, y, between(-0.18, 0.18) * r, between(-0.18, -0.04) * r, glint, 0.91, 2);
+                }
+            }
+        }
+    }
+    else if (style === 13) {
+        wash(tone('#b6b6eb', '#121530'), tone('#f8c5d4', '#452449'), tone('#9dc7f1', '#0e2843'));
+        const beacon = tone('#fff1d2', '#ffdfa0');
+        const truss = tone('#505c92', '#0d162d');
+        stars(horizon);
+        moon(653, horizon * 0.48, min(115, horizon * 0.42), tone('#ff81aa', '#e66891'));
+        for (let n = 0; n < 12; n++) {
+            const y = between(horizon * 0.37, horizon * 0.85);
+            line(515, y, between(172, 320), 0, tone('#c676ac', '#722753'), 0.32, between(1, 5));
+        }
+        water(horizon, 650, tone('#98b7e5', '#111732'), tone('#ffd4f6', '#e6badd'));
+        for (let layer = 0; layer < 3; layer++) {
+            for (let x = -10; x < w;) {
+                const width = between(18, 61);
+                const height = (0.14 + 0.54 * Math.abs(x / w - 0.65) + 0.25 * rand()) *
+                    min(490, horizon) *
+                    (0.99 - layer * 0.18);
+                const y = horizon - height;
+                const hue = rand() < 0.5 ? tone('#4cf3ff', '#32dae6') : tone('#ff74a7', '#e65a8d');
+                if (height > 85 && rand() < 0.48) {
+                    const top = y - between(11, 37), mid = x + width / 2;
+                    line(mid, y, 0, top - y, truss, 0.8, 2);
+                    line(mid, y, 0, -9, truss, 0.8, width * 0.48);
+                    mist(mid, top, 11, hue, 0.7);
+                    ellipse(mid, top, 1.8, 1.8, beacon, 0.95);
+                }
+                c.globalAlpha = 0.9;
+                c.fillStyle = gradient(y, horizon, tone('#878bc2', '#0e132a'), tone('#b9c8ea', '#2f3357'));
+                c.fillRect(x, y, width, height);
+                line(x, y, width, 0, hue, 0.83, 2.2);
+                if (rand() < 0.4)
+                    line(x + 3, y, 0, height, hue, 0.85, 1.6);
+                for (let a = x + 6; a < x + width - 4; a += 8)
+                    for (let b = y + 9; b < horizon - 5; b += 10) {
+                        if (rand() < 0.42)
+                            line(a, b, 3, 0, rand() < 0.5 ? hue : tone('#ffebb5', '#e6d29c'), 0.72, 2);
+                    }
+                if (layer === 2) {
+                    const end = between(horizon + 60, h);
+                    line(x + width * 0.5, horizon, 0, end - horizon, gradient(horizon, end, hue, hue + '00'), 0.16, width * 0.66);
+                    for (let i = 0; i < 32; i++)
+                        line(x + rand() * width, between(horizon, end), between(3, 18), 0, hue, 0.47, 1.4);
+                }
+                x += width + between(1, 6);
+            }
+        }
+        // Suspension lights and their reflections break across the harbour.
+        const deck = horizon + 13;
+        for (const x of [175, 551, 927]) {
+            line(x, deck + 14, 0, -122, truss, 1, 9);
+            line(x + 4, deck, 0, -109, beacon, 0.84, 2);
+            mist(x, deck - 108, 20, beacon, 0.56);
+        }
+        for (let x = -13; x < w; x += 8) {
+            const y = deck - 11 - 87 * cos(((x - 175) * PI) / 376) ** 2;
+            line(x, y, 0, deck - y, truss, 0.88, 1.6);
+            ellipse(x, y, 1.8, 1.8, beacon, 0.98);
+        }
+        line(0, deck, w, 0, truss, 1, 8);
+        line(0, deck - 4, w, 0, beacon, 0.93, 2);
+        for (let i = 0; i < 480 * area; i++) {
+            const t = rand(), x = 650 + (rand() + rand() - 1) * (95 + 334 * t);
+            const y = deck + 12 + t * (h - deck);
+            line(x, y, between(1, 9) + 19 * t, 0, i % 3 ? tone('#ff7ca8', '#f565a0') : beacon, between(0.12, 0.61) * (1 - 0.77 * t), between(1, 3));
+        }
+        for (const [x, t, r] of [
+            [815, 0.26, 28],
+            [232, 0.69, 61],
+            [151, 0.43, 18],
+        ]) {
+            const y = deck + t * (h - deck);
+            line(x, y, 0, -r * 1.75, truss, 0.92, 2);
+            c.beginPath();
+            c.moveTo(x + 3, y - r * 1.68);
+            c.quadraticCurveTo(x + r * 0.5, y - r, x + r * 0.78, y - r * 0.16);
+            c.lineTo(x + 3, y - r * 0.26);
+            fill(gradient(y - r * 1.68, y, beacon, tone('#b65a89', '#ce74a8')), 0.96);
+            stroke(dark ? beacon : truss, 0.68, 1.6);
+            ellipse(x, y, r, r * 0.11, truss, 0.94);
+            mist(x - r * 0.44, y, r * 0.59, beacon, 0.36);
+            line(x - r * 0.68, y, r * 0.41, 0, beacon, 0.98, 3);
+            for (let i = 0; i < 15; i++)
+                line(x + between(-r, r * 0.6), y + between(0.16, 1.2) * r, r * 0.44, 0, beacon, 0.37, 1.4);
+        }
+    }
+    else if (style === 14) {
+        wash(tone('#fbf9dc', '#102a2f'), tone('#d0eace', '#1f443a'), tone('#b6dcc5', '#152931'));
+        const sun = tone('#fffdd2', '#ddd778');
+        const leaf = tone('#8fb270', '#6a9455');
+        for (let i = 0; i < 21; i++) {
+            line(rand() * w, 0, between(-0.16, 0.16) * h, h, tone('#598961', '#061723'), between(0.05, 0.23), between(6, 32));
+        }
+        mist(715, h * 0.24, 392, sun, dark ? 0.24 : 0.78);
+        for (let i = 0; i < 9; i++) {
+            const a = between(560, 911), b = a - h * between(0.46, 0.89);
+            c.beginPath();
+            c.moveTo(a, 0);
+            c.lineTo(a + between(4, 37), 0);
+            c.lineTo(b + between(32, 184), h);
+            c.lineTo(b, h);
+            fill(gradient(0, h, sun, sun + '00'), dark ? 0.08 : 0.32);
+        }
+        for (let i = 0; i < 12; i++) {
+            const x = (i % 2 ? 0.65 : 0) * w + rand() * 0.38 * w, slope = between(-0.17, 0.17), r = between(7, 13) + i * 1.8;
+            const trunk = tone('#579978', '#091f20');
+            line(x, 0, h * slope, h, trunk, 0.28 + i * 0.044, r);
+            const lit = x < 560 ? 1 : -1;
+            line(x + lit * r * 0.25, 0, h * slope, h, leaf, 0.28, r * 0.34);
+            line(x + lit * r * 0.42, 0, h * slope, h, sun, 0.39, r * 0.066);
+            for (let y = between(10, 180); y < h; y += between(156, 298)) {
+                const left = x + slope * y, side = rand() < 0.5 ? -1 : 1;
+                line(left - r * 0.62, y, r * 1.24, 0, trunk, 0.88, 6);
+                line(left - r * 0.61, y - 4, r * 1.22, 0, tone('#eaf1b2', '#d1d798'), 0.55, 2);
+                const span = between(118, 221), rise = between(49, 133);
+                c.beginPath();
+                c.moveTo(left, y);
+                c.quadraticCurveTo(left + side * span * 0.5, y - rise, left + side * span, y - rise);
+                stroke(trunk, 0.64, 2.6);
+                for (let j = 0; j < 9; j++) {
+                    const t = 0.28 + j * 0.09;
+                    const angle = (j % 2 ? 1 : -1) * between(0.27, 1.23) - (1 - t) * 0.43;
+                    const reach = between(41, 108);
+                    const a = left + side * span * t, b = y - rise * (2 * t - t * t);
+                    const dx = side * cos(angle) * reach, dy = sin(angle) * reach;
+                    const bend = between(5, 18);
+                    c.beginPath();
+                    c.moveTo(a, b);
+                    c.quadraticCurveTo(a + dx * 0.5 + side * dy * 0.16, b + dy * 0.5 - bend - side * dx * 0.16, a + dx, b + dy);
+                    c.quadraticCurveTo(a + dx * 0.5 - side * dy * 0.16, b + dy * 0.5 - bend + side * dx * 0.16, a, b);
+                    fill(j % 3 ? trunk : leaf, between(0.54, 0.94));
+                    c.beginPath();
+                    c.moveTo(a, b);
+                    c.quadraticCurveTo(a + dx * 0.5, b + dy * 0.5 - bend, a + dx, b + dy);
+                    stroke(sun, 0.38, 0.93);
+                }
+            }
+        }
+        for (let i = 0; i < 137 * area; i++) {
+            const x = rand() * w, y = rand() * h, r = between(0.8, 3);
+            if (i % 7 === 0)
+                mist(x, y, r * 10, sun, 0.38);
+            ellipse(x, y, r, r, sun, between(0.24, 0.91));
+        }
+    }
+    else {
+        wash(tone('#bfcef8', '#0e1629'), tone('#f4d9ed', '#473255'), tone('#c6ddfb', '#1d3861'));
+        stars(h * 0.72);
+        const moonY = horizon * 0.54, moonR = 94 * unit;
+        const halo = tone('#ffebcb', '#f3d8aa');
+        moon(700, moonY, moonR, tone('#fceac5', '#e3d1ac'));
+        for (let i = 0; i < 38; i++) {
+            const a = rand() * tau, d = Math.sqrt(rand()) * moonR * 0.76, r = between(1, 15) * unit;
+            ellipse(700 + cos(a) * d, moonY + sin(a) * d, r, r * 0.88, tone('#c89c83', '#926e77'), 0.096);
+        }
+        for (const k of [1.11, 1.28, 1.58]) {
+            c.beginPath();
+            c.arc(700, moonY, moonR * k, 0, tau);
+            stroke(halo, 0.23, 1.2);
+        }
+        for (let i = 0; i < 12; i++) {
+            const x = between(318, 935), y = moonY + between(0.28, 1.44) * moonR;
+            ellipse(x, y, between(33, 182), between(1, 6), halo, between(0.07, 0.24), -0.048);
+        }
+        const rows = max(2, Math.ceil(h / 225));
+        for (let i = 0; i < rows; i++) {
+            const y = ((1.41 + i * 0.91) * h) / rows;
+            const phase = i * 2.33;
+            const edge = tone('#fff9ee', '#9b8fb5');
+            const body = tone('#a5bce7', '#243357');
+            // A single scalloped skyline per bank keeps the lower clouds in shade.
+            const crest = (x) => y + sin(x * 0.006 + phase) * 68 + cos(x * 0.019 + phase) * 31;
+            for (let j = 0; j < 12; j++) {
+                const x = ((j + rand()) * w) / 12;
+                mist(x, crest(x), between(72, 126), edge, 0.37);
+            }
+            c.beginPath();
+            c.moveTo(-130, y);
+            for (let x = -130; x < 1100;) {
+                const next = x + between(29, 166);
+                const ridge = min(crest(x), crest(next)) - between(6, 49);
+                c.bezierCurveTo(x + 4, ridge, next - 14, ridge, next, crest(next));
+                x = next;
+            }
+            c.lineTo(1200, y + 270);
+            c.lineTo(-130, y + 270);
+            fill(gradient(y - 125, y + 260, edge, body, body + '00'), 0.88);
+            const rim = c.createLinearGradient(0, 0, w, 0);
+            rim.addColorStop(0, edge + '22');
+            rim.addColorStop(0.7, halo);
+            rim.addColorStop(1, edge + '42');
+            stroke(rim, 0.63 / (1 + i * 0.48), 2.8);
+            // Let the soft inner glow taper away above the ridge without a path clip.
+            for (let j = 0; j < 13; j++) {
+                const x = ((j + rand()) * w) / 13, r = between(18, 69), top = crest(x) + r;
+                const glow = c.createRadialGradient(x, top, r * 0.39, x, top, r);
+                glow.addColorStop(0, body + '00');
+                glow.addColorStop(0.88, edge);
+                glow.addColorStop(1, edge + '00');
+                c.beginPath();
+                c.arc(x, top, r, PI, tau);
+                fill(glow, between(0.08, 0.26));
+            }
+            for (let j = 0; j < 24; j++) {
+                const x = ((j + rand()) * w) / 24;
+                mist(x, crest(x) + between(28, 96), between(54, 117), j % 3 ? body : edge, 0.46);
+            }
+        }
+    }
 }
+// Move the same square snapshot liquidGL samples. The reader is the only scroll owner.
+function createArtSurface(surface, canvas) {
+    let width = 0;
+    let height = 0;
+    let still = true;
+    function position(reader) {
+        const vertical = reader ? Math.max(0, reader.scrollHeight - reader.clientHeight) : 0;
+        const horizontal = reader ? Math.max(0, reader.scrollWidth - reader.clientWidth) : 0;
+        const range = still ? 0 : vertical || horizontal;
+        const offset = reader ? (vertical ? reader.scrollTop : Math.abs(reader.scrollLeft)) : 0;
+        const progress = range ? Math.max(0, Math.min(1, offset / range)) : 0;
+        // Short pages traverse only part of the picture. Longer ones can reach the opposite edge.
+        const y = Math.min(Math.max(0, width - height), range * 0.14) * progress;
+        const excess = Math.max(0, height - width);
+        const pan = Math.min(excess, width * 0.14, range * 0.06);
+        const x = excess / 2 + (progress - 0.5) * pan;
+        surface.style.top = -y + 'px';
+        surface.style.left = -x + 'px';
+    }
+    // Resize the existing square immediately while the expensive repaint is debounced.
+    function layout() {
+        const zoom = surface.currentCSSZoom || 1;
+        width = innerWidth / zoom;
+        height = innerHeight / zoom;
+        const side = Math.max(1, width, height);
+        surface.style.width = surface.style.height = side + 'px';
+        return side;
+    }
+    function paint(index, dark, tint, solid, reduced) {
+        still = reduced || Boolean(solid);
+        const side = layout();
+        const resolution = Math.min(2, Math.sqrt(6_000_000) / side);
+        const pixels = Math.max(1, Math.round(side * resolution));
+        canvas.width = canvas.height = pixels;
+        const ctx = canvas.getContext('2d');
+        if (!ctx)
+            return resolution;
+        if (solid) {
+            ctx.fillStyle = solid;
+            ctx.fillRect(0, 0, pixels, pixels);
+            return resolution;
+        }
+        const scene = Number.isInteger(index) && index >= 0 && index < artCount ? index : 0;
+        // Keep liquidGL's square texture, but compose the whole height in portrait.
+        // The 9% gutters cover the 7% pan on either side, including rounding.
+        const size = Math.min(pixels, Math.max(Math.ceil(width * 1.18 * resolution), Math.ceil(pixels / 2.5)));
+        if (size === pixels) {
+            drawArtwork(canvas, scene, dark, tint);
+        }
+        else {
+            const print = document.createElement('canvas');
+            print.width = size;
+            print.height = pixels;
+            drawArtwork(print, scene, dark, tint);
+            const left = Math.floor((pixels - size) / 2);
+            const right = left + size;
+            // Extend edge colours outside the pan range for refraction and live resizes.
+            ctx.drawImage(print, 0, 0, 1, pixels, 0, 0, left, pixels);
+            ctx.drawImage(print, size - 1, 0, 1, pixels, right, 0, pixels - right, pixels);
+            ctx.drawImage(print, left, 0);
+        }
+        return resolution;
+    }
+    return { paint, position, layout };
+}
+return { artNames, artColors, drawArtwork, createArtSurface };
+})();
 // src/ui/ArtMenu.vue?vue&type=script&setup=true&lang.ts
 var Ig = [
 	"title",
