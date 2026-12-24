@@ -3138,7 +3138,8 @@ const liquidGL = (() => {
 
           vec4 final    = refrCol;
 
-          final.rgb = mix(final.rgb, final.rgb * u_tint.rgb, u_tint.a);
+          // White and black washes can share a single canvas.
+          final.rgb = mix(final.rgb, u_tint.rgb, u_tint.a);
 
           if (u_specular) {
             vec2 lp1 = vec2(sin(u_time*0.2), cos(u_time*0.3))*0.6 + 0.5;
@@ -3915,7 +3916,7 @@ fn fs(in: VSOut) -> @location(0) vec4<f32> {
 
   var finalCol = refrCol;
 
-  finalCol = vec4<f32>(mix(finalCol.rgb, finalCol.rgb * u.tint.rgb, u.tint.a), finalCol.a);
+  finalCol = vec4<f32>(mix(finalCol.rgb, u.tint.rgb, u.tint.a), finalCol.a);
 
   if (u.specular > 0.5) {
     let lp1 = vec2<f32>(sin(u.time * 0.2), cos(u.time * 0.3)) * 0.6 + vec2<f32>(0.5);
@@ -8256,6 +8257,12 @@ fn fs() -> @location(0) vec4<f32> {
 
       if (enabled) {
         this.el.style.boxShadow = SHADOW_VAL;
+        // A real scrolling child already casts a shadow in the right layer.
+        // Never duplicate it on the fixed renderer anchor.
+        if (this.options.localShadow) {
+          this._syncShadowMode(true);
+          return;
+        }
 
         if (!this._shadowEl) {
           this._shadowEl = document.createElement("div");

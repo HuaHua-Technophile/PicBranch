@@ -31,8 +31,7 @@ stage.className = "hh-optics";
 stage.ariaHidden = "true";
 stage.inert = true;
 document.body.append(stage);
-// The header tilts separately. Empty children inherit each card's actual
-// geometry, without exposing text, forms or screenshots to the renderer.
+// Empty children mirror card bounds without capturing text, forms or images.
 let view = reader.querySelector(".el-scrollbar__view");
 if (!view) {
   view = document.createElement("div");
@@ -54,6 +53,42 @@ buffer.className = "card-buffer";
 buffer.ariaHidden = "true";
 view.classList.add("card-view");
 view.prepend(buffer);
+// Use the full, untransformed border box, never the visible scroll slice.
+const slimBar = {
+  refraction: 0.007, aberration: 0, bevelDepth: 0.084, bevelWidth: 0.108,
+  frost: 4.2, shadow: true, specular: true, reveal: "none",
+  tilt: false, tiltFactor: 5, tiltEase: 400, draggable: false,
+  interaction: "none", interactionStrength: 5, interactionRadius: 2.4,
+  interactionViscosity: 0.5, magnify: 1.3,
+  tint: "rgba(0,0,0,0.02)", helper: false
+};
+function isSlim({width, height}) {
+  return height > 0 && height <= 160 && width >= height * 4;
+}
+function material(slim, fixed) {
+  if (slim) return slimBar;
+  return {
+    refraction: 0.008, aberration: 0, bevelDepth: 0.08, bevelWidth: 0.15,
+    frost: 4, shadow: fixed, specular: true, reveal: "none",
+    tilt: fixed, tiltFactor: 0.5, tiltEase: 500, draggable: false,
+    interaction: "none", interactionStrength: 0.5, interactionRadius: 0.35,
+    interactionViscosity: 0.65, magnify: fixed ? 1.15 : 1.02,
+    tint: night() ? "rgba(0,0,0,0.32)" : "rgba(255,255,255,0.32)", helper: false
+  };
+}
+function updateMaterial(item, slim, fixed) {
+  if (item.el.hasAttribute("data-slim") === slim) return;
+  item.el.toggleAttribute("data-slim", slim);
+  const next = material(slim, fixed);
+  // liquidGL shares initial options across all nodes for one selector.
+  item.options = { ...item.options, ...next };
+  item.setTint(next.tint);
+  if (item._activated) {
+    if (fixed) item.setTilt(next.tilt);
+    else item.setShadow(next.shadow);
+  }
+}
+const panes = [...view.querySelectorAll(".card-lens")];
 let cardLenses = [];
 const header = document.querySelector(".masthead");
 const proxy = document.createElement("span");
@@ -73,6 +108,8 @@ function align() {
   header.style.removeProperty("--lens-transform");
   const r = header.getBoundingClientRect();
   syncTilt();
+  if (lens) updateMaterial(lens, isSlim(r), true);
+  else proxy.toggleAttribute("data-slim", isSlim(r));
   Object.assign(proxy.style, {
     left: r.x + "px", top: r.y + "px", width: r.width + "px", height: r.height + "px",
     borderRadius: getComputedStyle(header).borderTopLeftRadius
@@ -105,8 +142,6 @@ function refresh() {
   paintArtwork();
   if (root.dataset.mode === "oled" || !header || reduce.matches || opaque.matches || contrast.matches || document.hidden) return;
   try {
-    const dim = night();
-    const tint = dim ? "rgba(0, 0, 0, 0.32)" : "rgba(255, 255, 255, 0.32)";
     stage.append(proxy);
     align();
     const common = {
@@ -114,26 +149,11 @@ function refresh() {
       stack: false,
       snapshot: ".hh-sky",
       zIndex: 1,
-      resolution,
-      aberration: 0,
-      refraction: 0.008,
-      bevelDepth: 0.08,
-      bevelWidth: 0.15,
-      frost: 4,
-      specular: true,
-      shadow: true,
-      magnify: 1.15,
-      reveal: "none",
-      tilt: true,
-      tiltFactor: 0.5,
-      tiltEase: 500,
-      interaction: "none",
-      draggable: false,
-      helper: false,
-      tint
+      resolution: Math.min(2, resolution),
     };
     const created = liquidGL({
       ...common,
+      ...material(proxy.hasAttribute("data-slim"), true),
       target: ".hh-optics > .hh-lens",
       on: { init() {
         if (ticket === revision) root.dataset.optics = "liquid";
@@ -142,14 +162,22 @@ function refresh() {
     lens = Array.isArray(created) ? created[0] : created;
     if (!lens?.renderer || !stage.querySelector("canvas")) return failed();
     tilt.observe(proxy, { attributes: true, attributeFilter: ["style"] });
-    const sections = liquidGL({
-      ...common, target: ".surface > .card-lens",
-      zIndex: 2, shadow: false, tilt: false, magnify: 1.02,
-      on: { init() {
-        if (ticket === revision) root.dataset.cards = "liquid";
-      } }
-    });
-    cardLenses = Array.isArray(sections) ? sections : sections ? [sections] : [];
+    for (const pane of panes) {
+      pane.toggleAttribute("data-slim", isSlim(pane.getBoundingClientRect()));
+    }
+    for (const slim of [false, true]) {
+      const target = ".surface > .card-lens" + (slim ? "[data-slim]" : ":not([data-slim])");
+      if (!view.querySelector(target)) continue;
+      const sections = liquidGL({
+        ...common, target, zIndex: 2,
+        ...material(slim, false),
+        localShadow: true,
+        on: { init() {
+          if (ticket === revision) root.dataset.cards = "liquid";
+        } }
+      });
+      if (sections) cardLenses.push(...(Array.isArray(sections) ? sections : [sections]));
+    }
     const shared = cardLenses[0]?.renderer;
     if (!shared || cardLenses.length !== cards.length ||
         cardLenses.some(item => item.renderer !== shared)) return failed();
@@ -165,6 +193,14 @@ function refresh() {
 }
 const observer = new ResizeObserver(schedule);
 if (header) observer.observe(header);
+// Font loading and expanding FAQ rows can change a card without a resize.
+const cardSizes = new ResizeObserver(entries => {
+  for (const {target} of entries) {
+    const item = cardLenses.find(item => item.el === target);
+    if (item) updateMaterial(item, isSlim(target.getBoundingClientRect()), false);
+  }
+});
+for (const pane of panes) cardSizes.observe(pane);
 const extent = new ResizeObserver(positionArtwork);
 if (reader) for (const child of reader.children) extent.observe(child);
 if (reader) {
