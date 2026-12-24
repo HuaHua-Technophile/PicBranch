@@ -3,7 +3,8 @@
   --ink:#112826; --muted:#294641; --base:#dfefe9; --surface:#f7fcfa;
   --line:#1c423734; --tint:#ffffff52; --on-accent:white;
   --edge:clamp(10px,2.4vw,48px);
-  --space:clamp(32px,5.3vw,78px);
+  --space:clamp(12px,1.6vw,26px);
+  --inset:clamp(16px,2.6vw,40px);
   --radius:clamp(18px,2vw,32px);
   font: 16px/1.7 var(--hh-font);
   --hh-font: "JetBrains Mono", "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, Monaco, "DejaVu Sans Mono", "Liberation Mono", "Roboto Mono", "Droid Sans Mono", "Courier New", "MiSans", "MiSans VF", "Source Han Sans SC", "思源黑体", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", "微软雅黑", system-ui, sans-serif;
@@ -30,11 +31,15 @@ body {
 .hh-lens { display:block; position:absolute; pointer-events:none }
 /* liquidGL multiplies tint RGB. Mix white on the renderer canvas only. */
 [data-optics=liquid] .hh-optics[data-tone=light] canvas { filter:invert(1) brightness(.68) invert(1) }
-.masthead,.panel { border:1px solid var(--line); background:var(--surface); border-radius:var(--radius) }
-[data-optics=liquid] :is(.masthead,.panel) { background:transparent; transform:var(--lens-transform,none) }
+.masthead,.surface { border:1px solid var(--line); background:var(--surface); border-radius:var(--radius) }
+[data-optics=liquid] .masthead { background:transparent }
 .masthead { z-index:2; border-radius:20px; position:relative }
 .panel { position:relative; overflow:auto; overscroll-behavior:contain; flex:1; scroll-padding:24px; scrollbar-width:thin; scrollbar-color:var(--line) transparent }
-.wrap { width:min(100% - clamp(36px,8vw,144px),1260px); margin:auto }
+/* The scrollport is clear. Each reading group owns its own CSS surface. */
+.wrap { width:min(100%,1360px); margin-inline:auto }
+.surface { min-width:0; padding:var(--inset) }
+main,.workflow { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--space) }
+.footer { margin-top:var(--space) }
 .visually-hidden,.skip-link:not(:focus) { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
 .skip-link:focus { position:absolute; z-index:5; background:var(--surface); padding:8px }
 :focus-visible { outline:3px solid var(--accent); outline-offset:3px }
@@ -67,14 +72,15 @@ main,.footer { overflow-wrap:anywhere }
 main { position:relative }
 h1,h2,h3,figure,dl,dd,p { margin:0 }
 h1,h2,h3,dt { text-wrap:balance; line-height:1.26; font-weight:800 }
-h1 { font-size:clamp(2.4rem,5.9vw,5.7rem); letter-spacing:-.065em; line-height:1.1; margin:24px 0 16px }
+h1 { font-size:clamp(2.4rem,5.1vw,4.5rem); letter-spacing:-.065em; line-height:1.1; margin:24px 0 16px }
 h1 .title-cn { display:block; font-size:.68em; margin-bottom:.16em; letter-spacing:0 }
 h2,#traversal-title { font-size:clamp(1.6rem,3vw,2.55rem); letter-spacing:-.04em }
 h3,dt { font-size:1.16rem; margin-bottom:8px }
 p,dd,figcaption span { color:var(--muted) }
 p+p,h2+p { margin-top:14px }
 .hero-layout,.workflow-layout,.download-layout,.screen-grid,.reader-details { display:grid; gap:clamp(24px,4vw,70px); align-items:center; grid-template-columns:repeat(2,minmax(0,1fr)) }
-.hero-layout { padding-block:var(--space); grid-template-columns:1.08fr 1fr }
+.hero-layout { grid-template-columns:minmax(0,1.08fr) minmax(0,1fr) }
+.hero-layout,.workflow-layout,.download-layout { gap:var(--space) }
 .platform,.compatibility,.credits,.capture-info,.directory-label,.footer-content { font-size:.86rem }
 .platform { color:var(--accent); font-weight:700 }
 .platform span { display:inline-block; border:1px solid var(--line); border-radius:24px; padding:1px 10px; font-weight:500 }
@@ -86,18 +92,16 @@ p+p,h2+p { margin-top:14px }
 .primary { background:var(--accent); color:var(--on-accent) }
 .button:hover { box-shadow:0 5px 14px #091d2224; translate:0 -2px }
 .dot { margin-right:10px }
-.hero-art { position:relative; padding:6% 0 6% 10% }
+.hero-art { position:relative; padding:6% 2% 6% 13% }
 .hero-art>img { border-radius:var(--radius); box-shadow:0 20px 46px #071b2230 }
-.hero-phone { position:absolute; width:36%; left:0; top:50%; translate:0 -50% }
+.hero-phone { position:absolute; width:36%; left:4%; top:50%; translate:0 -50% }
 .phone { display:block; background:#101b20; padding:clamp(3px,.4vw,6px); border-radius:17% / 7.6%; box-shadow:0 12px 26px #041a2229 }
 .phone img { border-radius:15% / 6.8% }
 .phone:hover { scale:1.025 }
 .hero-art .phone { rotate:-5deg }
-.workflow,.traversal,.screens,.reader,.download,.footer { border-top:1px solid var(--line); padding-block:var(--space) }
-.workflow { padding-bottom:0 }
-.traversal { margin-top:var(--space) }
 .section-heading { max-width:78ch; margin-bottom:32px }
-.workflow-layout,.download-layout,.screen-grid,.reader-details { align-items:start }
+.workflow-layout,.download-layout { align-items:stretch }
+.screen-grid,.reader-details { align-items:start }
 .workflow-steps { counter-reset:step }
 article { counter-increment:step; padding-left:44px; position:relative }
 article:before { content:counter(step,decimal-leading-zero); position:absolute; left:0; color:var(--accent); font-weight:700 }
@@ -116,12 +120,12 @@ figcaption strong { display:block; font-size:1.12rem; margin-bottom:6px }
 .faq summary { font-weight:bold }
 .faq p,.text-link { margin-top:12px }
 .text-link { display:inline-block }
-.footer { padding-block:25px }
+.footer-content { padding-block:16px }
 .footer nav { gap:15px }
 @media(max-width:1160px) {
   .header-content>nav,.header-source { display:none }
   #compact-nav { display:block }
-  .hero-layout { grid-template-columns:1.25fr 1fr }
+  .hero-layout { grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) }
 }
 @media(max-width:800px) {
   .hero-layout,.workflow-layout,.download-layout,.reader-details { grid-template-columns:minmax(0,1fr) }
@@ -157,7 +161,6 @@ figcaption strong { display:block; font-size:1.12rem; margin-bottom:6px }
 }
 @media(prefers-reduced-transparency:reduce),(forced-colors:active) {
   .hh-optics,.hh-sky { display:none }
-  .panel,.masthead { background:var(--surface) }
   button[aria-pressed=true] { outline:2px solid Highlight }
 }
 @media(prefers-reduced-motion:no-preference) {
@@ -243,11 +246,6 @@ figcaption strong { display:block; font-size:1.12rem; margin-bottom:6px }
 .message-scroll.with-scroll,.message-scroll.with-scroll>.el-scrollbar {
   display:flex; flex-direction:column; min-height:0;
 }
-.message-pane { position:absolute; inset:0; pointer-events:none; border-radius:inherit }
-#message>canvas { visibility:hidden; max-width:none; max-height:none; pointer-events:none }
-#message[data-glass=liquid]>canvas { visibility:visible }
-[data-scheme=light] #message>canvas { filter:invert(1) brightness(.68) invert(1) }
-#message[data-glass=liquid] textarea { background:color-mix(in srgb,var(--surface) 30%,transparent) }
 :root[data-mode=oled] dialog.art-popup { background:#000 }
 @supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)) {
   /* Keep the menu's backdrop root outside the header so it can blur page text. */
@@ -256,8 +254,8 @@ figcaption strong { display:block; font-size:1.12rem; margin-bottom:6px }
     content:""; position:absolute; inset:0; border-radius:inherit; z-index:-1; pointer-events:none;
   }
   :root:not([data-mode=oled]):not([data-optics=liquid]) .masthead::before,
-  :root:not([data-mode=oled]):not([data-optics=liquid]) .panel,
-  :root:not([data-mode=oled]) :is(#message,dialog.art-popup):not([data-glass=liquid]),
+  :root:not([data-mode=oled]) .surface,
+  :root:not([data-mode=oled]) :is(#message,dialog.art-popup),
   :root:not([data-mode=oled]) :is(.menu,#message-result:not(:empty)) {
     background:color-mix(in srgb,var(--surface) 60%,transparent);
     -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px);
@@ -265,7 +263,7 @@ figcaption strong { display:block; font-size:1.12rem; margin-bottom:6px }
 }
 @media(prefers-reduced-transparency:reduce),(forced-colors:active) {
   :root .masthead::before { display:none }
-  :root :is(.panel,.masthead,.menu,#message,dialog.art-popup,#message-result:not(:empty)) {
+  :root :is(.surface,.masthead,.menu,#message,dialog.art-popup,#message-result:not(:empty)) {
     background:var(--surface) !important;
     -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
   }
@@ -310,8 +308,9 @@ figcaption strong { display:block; font-size:1.12rem; margin-bottom:6px }
 }
 #message button:disabled { opacity:.55; cursor:default }
 #message [data-clear] { margin-inline-end:auto }
+#message-result { position:fixed }
 #message-result:not(:empty) {
-  position:fixed; z-index:100; bottom:calc(16px + env(safe-area-inset-bottom)); left:50%;
+  z-index:100; bottom:calc(16px + env(safe-area-inset-bottom)); left:50%;
   transform:translateX(-50%); width:max-content; max-width:92vw; pointer-events:none;
   padding:12px 18px; border-radius:14px; border:1px solid var(--line);
   background:var(--surface); color:var(--ink);

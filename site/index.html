@@ -21,6 +21,9 @@ $alternates
   <link rel="icon" type="image/png" href="${base}media/icon.png">
   <link rel="stylesheet" href="${base}style.css?v=$style_revision">
   <link rel="stylesheet" href="${base}assets/art.css?v=$style_revision">
+  <script type="importmap">
+    {"imports":{"${base}assets/art.js":"${base}assets/art.js?v=$style_revision","${base}assets/glass.js":"${base}assets/glass.js?v=$style_revision"}}
+  </script>
   <script type="module" src="${base}assets/view.js?v=$style_revision"></script>
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="PicBranch">
@@ -87,7 +90,7 @@ $locale_options
   <main id="main" tabindex="-1">
     <section class="hero" aria-labelledby="title">
       <div class="wrap hero-layout">
-        <div class="hero-copy">
+        <div class="hero-copy surface">
           <p class="platform">$platform <span>v$version</span></p>
           <h1 id="title">$brand</h1>
           <p class="headline">$headline</p>
@@ -109,12 +112,12 @@ $locale_options
     </section>
 
     <section class="wrap workflow" id="workflow" aria-labelledby="workflow-title">
-      <div class="section-heading">
-        <h2 id="workflow-title">$workflow_title</h2>
-        <p>$workflow_intro</p>
-      </div>
       <div class="workflow-layout">
-        <div class="workflow-steps">
+        <div class="workflow-steps surface">
+          <div class="section-heading">
+            <h2 id="workflow-title">$workflow_title</h2>
+            <p>$workflow_intro</p>
+          </div>
           <article>
             <h3>$albums_title</h3>
             <p>$albums_body</p>
@@ -128,7 +131,7 @@ $locale_options
             <p>$resume_body</p>
           </article>
         </div>
-        <aside class="directory" aria-label="$demo_label">
+        <aside class="directory surface" aria-label="$demo_label">
           <p class="directory-label">$demo_label</p>
           <a class="directory-art" href="$directory_src">
             <img src="$directory_src" width="1280" height="790" loading="lazy" decoding="async" alt="$directory_alt">
@@ -167,7 +170,7 @@ $locale_options
           <p class="directory-result"><strong>$demo_result_title</strong><span>$demo_result</span></p>
         </aside>
       </div>
-      <section class="traversal" id="screenshots" aria-labelledby="traversal-title">
+      <section class="traversal surface" id="screenshots" aria-labelledby="traversal-title">
         <div class="section-heading">
           <h3 id="traversal-title">$traversal_title</h3>
           <p>$traversal_intro</p>
@@ -182,7 +185,7 @@ $traversal_figures
     </section>
 
     <section class="screens" aria-labelledby="screens-title">
-      <div class="wrap">
+      <div class="wrap surface">
         <div class="section-heading">
           <h2 id="screens-title">$screens_title</h2>
           <p>$screens_intro</p>
@@ -199,7 +202,7 @@ $interface_figures
       </div>
     </section>
 
-    <section class="wrap reader" id="reader" aria-labelledby="reader-title">
+    <section class="wrap reader surface" id="reader" aria-labelledby="reader-title">
       <div class="section-heading">
         <h2 id="reader-title">$reader_title</h2>
         <p>$reader_intro</p>
@@ -215,7 +218,7 @@ $interface_figures
 
     <section class="download" id="download" aria-labelledby="download-title">
       <div class="wrap download-layout">
-        <div>
+        <div class="surface">
           <h2 id="download-title">$download_title</h2>
           <p>$download_intro</p>
           <div class="actions">
@@ -229,7 +232,7 @@ $interface_figures
             <a class="text-link" href="$stable_url">$release_notes</a>
           </section>
         </div>
-        <div class="faq">
+        <div class="faq surface">
           <details>
             <summary>$install_question</summary>
             <p>$install_answer</p>
@@ -248,7 +251,7 @@ $interface_figures
   </main>
 
   <footer class="footer">
-    <div class="wrap footer-content">
+    <div class="wrap footer-content surface">
       <a class="brand" href="./">
         <img src="${base}media/icon.png" width="36" height="36" alt="">
         $brand
@@ -266,7 +269,6 @@ $interface_figures
   </div>
   <div id="message-result" role="status"></div>
   <dialog id="message" aria-labelledby="message-title" aria-describedby="message-notice">
-    <div class="message-pane" aria-hidden="true"></div>
     <form data-version="$version" data-pending="$fb_pending" data-sent="$fb_sent" data-duplicate="$fb_duplicate" data-limit="$fb_limit" data-error="$fb_error">
       <div class="message-scroll">
         <div class="message-fields">
