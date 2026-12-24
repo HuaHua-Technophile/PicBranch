@@ -6148,7 +6148,11 @@ fn fs() -> @location(0) vec4<f32> {
             renderer.canvas.style.visibility = active ? "visible" : "hidden";
           }
           if (!active) continue;
-          if (renderer._needsFrame(lower)) renderer._renderFrame(lower);
+          // Non-overlapping cards sample only the decorative snapshot. A
+          // clipped canvas from a different scroll layer is not their backdrop.
+          const inputs = renderer.lenses.every(l => l.options.stack === false)
+            ? [] : lower;
+          if (renderer._needsFrame(inputs)) renderer._renderFrame(inputs);
           lower.push(renderer);
         }
       } finally {
@@ -6701,7 +6705,7 @@ fn fs() -> @location(0) vec4<f32> {
       ];
       const prior = this._frameLensRects;
       let stackRegion = null;
-      if (prior.length) {
+      if (prior.length && lens.options.stack !== false) {
         let minX = Infinity,
           minY = Infinity,
           maxX = -Infinity,

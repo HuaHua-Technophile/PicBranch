@@ -31,19 +31,48 @@ stage.className = "hh-optics";
 stage.ariaHidden = "true";
 stage.inert = true;
 document.body.append(stage);
-// Only the fixed header gets a lens. Never track scrolling content or a
-// resizable dialog with GPU geometry.
+// The header tilts separately. Empty children inherit each card's actual
+// geometry, without exposing text, forms or screenshots to the renderer.
+let view = reader.querySelector(".el-scrollbar__view");
+if (!view) {
+  view = document.createElement("div");
+  view.append(...reader.childNodes);
+  reader.append(view);
+}
+const cards = [...view.querySelectorAll(".surface")];
+for (const card of cards) {
+  const pane = document.createElement("span");
+  pane.className = "card-lens";
+  pane.ariaHidden = "true";
+  card.append(pane);
+}
+// Keep the shared drawing buffer inside the same scroll layer as its cards.
+// Native compositor scrolling then moves the last frame with the content;
+// liquidGL repositions and clears it before drawing the next visible slice.
+const buffer = document.createElement("div");
+buffer.className = "card-buffer";
+buffer.ariaHidden = "true";
+view.classList.add("card-view");
+view.prepend(buffer);
+let cardLenses = [];
 const header = document.querySelector(".masthead");
 const proxy = document.createElement("span");
 proxy.className = "hh-lens";
 let lens;
 let revision = 0;
 let frame = 0;
+function syncTilt() {
+  header.style.setProperty("--lens-transform", proxy.style.transform);
+}
+const tilt = new MutationObserver(syncTilt);
 function align() {
   frame = 0;
   positionArtwork();
   if (!stage.contains(proxy)) return;
+  // Measure the resting box so an active tilt never feeds back into layout.
+  header.style.removeProperty("--lens-transform");
   const r = header.getBoundingClientRect();
+  syncTilt();
   Object.assign(proxy.style, {
     left: r.x + "px", top: r.y + "px", width: r.width + "px", height: r.height + "px",
     borderRadius: getComputedStyle(header).borderTopLeftRadius
@@ -55,6 +84,12 @@ function schedule() {
 }
 function clearOptics() {
   root.dataset.optics = "frost";
+  tilt.disconnect();
+  header?.style.removeProperty("--lens-transform");
+  delete root.dataset.cards;
+  for (const item of cardLenses) item.destroy();
+  cardLenses = [];
+  buffer.replaceChildren();
   lens?.destroy();
   lens = undefined;
   stage.replaceChildren();
@@ -71,12 +106,12 @@ function refresh() {
   if (root.dataset.mode === "oled" || !header || reduce.matches || opaque.matches || contrast.matches || document.hidden) return;
   try {
     const dim = night();
-    stage.dataset.tone = dim ? "dark" : "light";
     const tint = dim ? "rgba(0, 0, 0, 0.32)" : "rgba(255, 255, 255, 0.32)";
     stage.append(proxy);
     align();
-    const created = liquidGL({
-      target: ".hh-optics > .hh-lens",
+    const common = {
+      content: false,
+      stack: false,
       snapshot: ".hh-sky",
       zIndex: 1,
       resolution,
@@ -89,20 +124,40 @@ function refresh() {
       shadow: true,
       magnify: 1.15,
       reveal: "none",
-      tilt: false,
+      tilt: true,
+      tiltFactor: 0.5,
+      tiltEase: 500,
       interaction: "none",
       draggable: false,
       helper: false,
-      tint,
+      tint
+    };
+    const created = liquidGL({
+      ...common,
+      target: ".hh-optics > .hh-lens",
       on: { init() {
         if (ticket === revision) root.dataset.optics = "liquid";
       } }
     });
     lens = Array.isArray(created) ? created[0] : created;
     if (!lens?.renderer || !stage.querySelector("canvas")) return failed();
-    const renderer = lens.renderer;
-    renderer.canvas.addEventListener("webglcontextlost", failed, {once:true});
-    renderer._backendReady?.then(ok => { if (!ok) failed(); }).catch(failed);
+    tilt.observe(proxy, { attributes: true, attributeFilter: ["style"] });
+    const sections = liquidGL({
+      ...common, target: ".surface > .card-lens",
+      zIndex: 2, shadow: false, tilt: false, magnify: 1.02,
+      on: { init() {
+        if (ticket === revision) root.dataset.cards = "liquid";
+      } }
+    });
+    cardLenses = Array.isArray(sections) ? sections : sections ? [sections] : [];
+    const shared = cardLenses[0]?.renderer;
+    if (!shared || cardLenses.length !== cards.length ||
+        cardLenses.some(item => item.renderer !== shared)) return failed();
+    buffer.append(shared.canvas);
+    for (const renderer of [lens.renderer, shared]) {
+      renderer.canvas.addEventListener("webglcontextlost", failed, {once:true});
+      renderer._backendReady?.then(ok => { if (!ok) failed(); }).catch(failed);
+    }
     schedule();
   } catch {
     failed();
@@ -114,7 +169,11 @@ const extent = new ResizeObserver(positionArtwork);
 if (reader) for (const child of reader.children) extent.observe(child);
 if (reader) {
   document.addEventListener("scroll", (event) => {
-    if (event.target === reader) positionArtwork();
+    if (event.target !== reader) return;
+    positionArtwork();
+    // Refresh the newly exposed strip in the same scroll event, even on
+    // slow GPUs where the library's animation ticker may miss a frame.
+    cardLenses[0]?.renderer?.render();
   }, { passive: true, capture: true });
   document.addEventListener("wheel", (event) => {
     if (!reader || event.ctrlKey || event.shiftKey || event.defaultPrevented || !(event.target instanceof Element)) return;
