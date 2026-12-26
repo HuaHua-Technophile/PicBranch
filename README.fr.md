@@ -85,6 +85,8 @@ Dans les albums système et personnalisés, le mode « Toutes les photos » est 
 
 Sur l’accueil des albums et dans l’explorateur, le bouton « Sélection multiple » se trouve sur la première rangée, juste à gauche de « Rechercher ». Touchez-le ou maintenez le doigt sur un élément pour commencer la sélection. Touchez un élément pour le sélectionner ou le désélectionner. La barre indique le nombre d’éléments sélectionnés. Lorsque vous sélectionnez un seul élément, la barre affiche les icônes des actions disponibles. Le texte et les icônes de la barre changent avec une transition à l’entrée et à la sortie du mode de sélection. Le compteur et les actions disponibles suivent la sélection. Dans l’explorateur, vous pouvez supprimer en une fois les éléments sélectionnés que vous avez le droit de supprimer. Renommer par lot affiche un aperçu du préfixe et de la numérotation et préserve l’extension d’origine de chaque fichier. Dans les dossiers locaux d’Android ou les partages SMB accessibles en écriture, vous pouvez déplacer ou copier des fichiers vers un autre dossier de la même source. À partir d’Android 11, vous pouvez aussi renommer les médias système autorisés et déplacer ou copier des médias de même type vers un album existant sur le même volume. Ajoutez les photos ou les vidéos sélectionnées à la file de lecture pour les lire séparément par type. Sur un écran étroit, la barre réduit l’espacement entre les boutons et répartit les icônes sur plusieurs lignes si nécessaire, sans défilement horizontal. Pour quitter ce mode, touchez le bouton de fermeture ou utilisez Retour. [Sélection multiple sur l’accueil](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/home-selection.webp?v=2.39.0) · [Sélection multiple dans l’explorateur](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/explorer-selection.webp?v=2.39.0)
 
+Dans « Toutes les photos » sur l’accueil, le bouton « Ouvrir la photo » en haut à droite ne s’affiche plus quand une seule photo est sélectionnée. Pour la voir, quittez la sélection multiple et touchez la photo. La file de lecture fonctionne comme avant. Sélectionnez des photos ou des vidéos, puis touchez l’icône à trois lignes avec un signe plus pour les ajouter à la file temporaire et l’ouvrir. Si elle contient encore des éléments, touchez à nouveau « Sélection multiple », puis ▶ pour la rouvrir. [Une photo sélectionnée sur l’accueil (démonstration avec des aplats de couleur)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/home-photo-selection.webp?v=2.40.1)
+
 Pour copier ou déplacer des fichiers, recherchez un sous-dossier du dossier actuel ou touchez un dossier du chemin pour y revenir. Vous pouvez rechercher les albums système par nom ou par chemin. PicBranch ne demande une deuxième confirmation que pour les déplacements. [Choix du dossier de copie (thème clair, dossiers simulés)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/transfer-picker.webp?v=2.40.0)
 
 ## 🗂️ Albums et sources
@@ -127,10 +129,10 @@ Les réglages d’image affichent côte à côte la photo d’origine et l’eff
 Android 8.0 ou version ultérieure. Téléchargez l’APK et son fichier `.sha256`, comparez la somme de contrôle SHA‑256, puis installez l’application. La version stable 2.22.4 (code de version 61) se met à jour sur l’installation existante. La version de test conserve ses propres paramètres et son propre historique. La suppression d’une photo dans PicBranch efface le fichier d’origine à l’emplacement où il est stocké.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.40.0.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.40.1.apk
 ```
 
-[Voir la version stable 2.40.0](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Notes de la version 2.40.0](docs/release-2.40.0.md)
+[Voir la version stable 2.40.1](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Notes de la version 2.40.1](docs/release-2.40.1.md)
 
 ## 🧪 Versions et vérifications du projet
 
@@ -155,7 +157,7 @@ Utilisez JDK 17, Android SDK Platform 37.0 et Build Tools 37.0.0. Le wrapper uti
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-Le script Windows génère l’APK de débogage dans `dist/PicBranch-2.40.0-debug.apk`.
+Le script Windows génère l’APK de débogage dans `dist/PicBranch-2.40.1-debug.apk`.
 
 [Architecture (en chinois)](docs/architecture.md) · [Guide de vérification (en chinois)](docs/verification.md) · [CI Android](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 

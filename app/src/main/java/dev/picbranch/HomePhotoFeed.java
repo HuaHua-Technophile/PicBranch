@@ -154,11 +154,6 @@ final class HomePhotoFeed extends FrameLayout {
                         host.updateSelection();
                     }
                 }));
-        if(items.size()==1)actions.add(new SelectionBar.Action(R.drawable.ic_home_photos,R.string.pb_selection_open_photo,()->{
-            if(!host.selectionMatches(keys))return;
-            host.endSelection();
-            pane.open(items.get(0));
-        }));
         return actions;
     }
 

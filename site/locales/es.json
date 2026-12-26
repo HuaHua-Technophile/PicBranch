@@ -80,6 +80,8 @@
   "favorites_shot": "Favoritos",
   "home_selection_shot": "Selección múltiple en el inicio",
   "explorer_selection_shot": "Selección múltiple en el explorador",
+  "home_photo_selection_intro": "En Todas las fotos del inicio, al seleccionar una sola foto ya no aparece Abrir foto en la esquina superior derecha. Para verla, sal de la selección múltiple y toca la foto. La cola de reproducción funciona como antes. Selecciona fotos o vídeos y toca el icono de tres líneas con un signo más para añadirlos a la cola temporal y abrirla. Si aún contiene elementos, vuelve a tocar Selección múltiple y luego ▶ para abrirla de nuevo.",
+  "home_photo_selection_shot": "Una foto seleccionada en el inicio (demostración con bloques de color)",
   "transfer_picker_intro": "Al copiar o mover archivos, busca subcarpetas en la carpeta actual o toca una carpeta de la ruta para volver a ella. Puedes buscar álbumes del sistema por nombre o ruta. PicBranch solo pide una segunda confirmación al mover archivos.",
   "transfer_picker_shot": "Elegir dónde copiar (tema claro, carpetas simuladas)",
   "home_traversal_shot": "Todas las fotos de álbumes personalizados",
