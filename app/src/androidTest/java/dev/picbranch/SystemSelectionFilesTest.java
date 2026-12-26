@@ -52,6 +52,13 @@ public final class SystemSelectionFilesTest {
                     .map(album->album.key).findFirst().orElseThrow();
             SystemSelectionFiles files=new SystemSelectionFiles(context);
             List<Entry> originals=read(sources,key,first,second);
+            for(var kind:List.of(ExplorerMutation.Batch.COPY,ExplorerMutation.Batch.MOVE)){
+                var self=new ExplorerMutation.Change(kind,key,originals,source,List.of());
+                var rejected=assertThrows(LocalizedIOException.class,
+                        ()->files.apply(self,item->fail("Same-folder operation completed")));
+                assertEquals(R.string.pb_source_move_conflict,rejected.resource());
+            }
+            assertEquals(List.of("keep.png","one.png","two.png"),names(resolver,source));
             var rename=new ExplorerMutation.Change(ExplorerMutation.Batch.RENAME,key,originals,null,
                     List.of("sample-01.png","sample-02.png"));
             assertNotNull(files.authorize(rename));
@@ -70,6 +77,17 @@ public final class SystemSelectionFilesTest {
             assertEquals(List.of("existing.png","sample-01.png","sample-02.png"),names(resolver,destination));
             assertEquals(List.of("keep.png","sample-01.png","sample-02.png"),names(resolver,source));
             assertThrows(LocalizedIOException.class,()->files.apply(copy,entry->fail("Duplicate copy completed")));
+
+            Uri collision=add(resolver,target,"sample-02.png");
+            for(var kind:List.of(ExplorerMutation.Batch.COPY,ExplorerMutation.Batch.MOVE)){
+                var conflict=new ExplorerMutation.Change(kind,key,read(sources,key,first,second),target,List.of());
+                var rejected=assertThrows(LocalizedIOException.class,
+                        ()->files.apply(conflict,item->fail("First item written before conflict check")));
+                assertEquals(R.string.pb_source_move_conflict,rejected.resource());
+            }
+            assertEquals(List.of("existing.png","sample-02.png"),names(resolver,target));
+            assertEquals(List.of("keep.png","sample-01.png","sample-02.png"),names(resolver,source));
+            assertEquals(1,resolver.delete(collision,null,null));
 
             var move=new ExplorerMutation.Change(ExplorerMutation.Batch.MOVE,key,read(sources,key,first,second),
                     target,List.of());

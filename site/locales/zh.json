@@ -80,6 +80,8 @@
   "favorites_shot": "收藏",
   "home_selection_shot": "首页多选",
   "explorer_selection_shot": "资源管理器多选",
+  "transfer_picker_intro": "复制或移动文件时，可搜索当前文件夹下的子文件夹，或点路径中的文件夹名返回上级。系统相册可按名称或路径搜索。选好目标后，复制无需再次确认，移动仍需确认。",
+  "transfer_picker_shot": "复制目标选择（浅色模式，模拟目录演示）",
   "home_traversal_shot": "自定义相册全部图片",
   "system_list_shot": "系统相册列表",
   "system_traversal_shot": "时间轴分组演示",

@@ -71,6 +71,8 @@ Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（
 
 アルバムのホーム画面でもファイルブラウザーでも、「複数選択」は上部バーの1行目にある「検索」のすぐ左です。このボタンをタップするか、項目を長押しすると選択を開始できます。項目をタップすると選択と解除を切り替えられます。上部に選択件数が表示されます。1 件だけ選択すると、その項目で使える操作が上部バーにアイコンで表示されます。複数選択の開始時と終了時には、上部バーの文字とアイコンがアニメーションで切り替わります。選択件数と操作は選択内容に応じて更新されます。ファイルブラウザーでは、削除権限がある項目をまとめて削除できます。一括で名前を変更するときは、接頭辞と連番を確認でき、元の拡張子は保持されます。書き込み可能な Android のローカルフォルダーや SMB 共有では、同じソース内の別のフォルダーにファイルを移動またはコピーできます。Android 11 以降では、許可されたシステムメディアの名前を変更し、同じ種類のメディアを同じストレージボリューム上の既存のアルバムに移動またはコピーできます。写真や動画を再生キューに追加すると、種類ごとに再生できます。画面が狭い場合はボタンの間隔が狭まり、必要に応じて操作アイコンが複数行に並びます。横にスクロールする必要はありません。閉じるボタンか Android の戻る操作で終了します。 [ホーム画面での複数選択](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-selection.webp?v=2.39.0) · [ファイルブラウザーでの複数選択](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer-selection.webp?v=2.39.0)
 
+コピー先や移動先を選ぶときは、現在のフォルダ内のサブフォルダを検索できます。パスのフォルダ名をタップすると、その階層に戻ります。システムアルバムは名前やパスで検索できます。選択後にもう一度確認するのは移動時だけです。 [コピー先の選択（ライトテーマ、模擬フォルダでのデモ）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/transfer-picker.webp?v=2.40.0)
+
 ## 🗂️ アルバムと写真の保存先
 
 システムアルバムを表示するには Android の写真アクセス許可が必要です。未許可の場合はシステムアルバムの画面に許可ボタンが表示されます。カスタムアルバムにはローカルフォルダーや SMB 2/3 共有を追加できます。DAVx⁵ の WebDAV マウントを Android のファイル選択画面から追加した場合は、カスタムアルバムの一覧に保存先を表示できます。
@@ -109,10 +111,10 @@ Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（
 Android 8.0 以上に対応しています。APK と対応する `.sha256` ファイルをダウンロードし、SHA‑256 チェックサムを照合してからインストールしてください。安定版 2.22.4（バージョンコード 61）は上書き更新でき、テスト版は別の設定と閲覧履歴を持ちます。 写真を削除すると、保存先にある元のファイルが削除されます。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.39.2.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.40.0.apk
 ```
 
-[安定版 2.39.2 を見る](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [2.39.2 の更新内容](docs/release-2.39.2.md)
+[安定版 2.40.0 を見る](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [2.40.0 の更新内容](docs/release-2.40.0.md)
 
 ## 🧪 テスト版と開発資料
 
@@ -137,7 +139,7 @@ JDK 17、Android SDK Platform 37.0、Build Tools 37.0.0 を用意してくださ
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-Windows のスクリプトはデバッグ用 APK を `dist/PicBranch-2.39.2-debug.apk` に出力します。
+Windows のスクリプトはデバッグ用 APK を `dist/PicBranch-2.40.0-debug.apk` に出力します。
 
 [アーキテクチャ（中国語）](docs/architecture.md) · [検証手順（中国語）](docs/verification.md) · [Android CI](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 

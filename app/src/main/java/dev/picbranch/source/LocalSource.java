@@ -18,6 +18,7 @@ import android.system.StructStat;
 
 import dev.picbranch.core.Cancel;
 import dev.picbranch.core.Entry;
+import dev.picbranch.core.FileCopy;
 import dev.picbranch.core.Sink;
 import dev.picbranch.core.Source;
 import java.io.FilterInputStream;
@@ -266,7 +267,9 @@ final class LocalSource implements Source {
                     && destination.equals(storageParent(root(),copyId))){
                 try{
                     Uri target=document(copyId);
-                    if(!copyStillMatches(target,identity) || !DocumentsContract.deleteDocument(resolver,target))
+                    // Before the first safe open, a path alone cannot identify the file we created.
+                    if(identity.attributes==null || !copyStillMatches(target,identity)
+                            || !DocumentsContract.deleteDocument(resolver,target))
                         throw new IOException("Provider did not remove the unconfirmed copy");
                 }catch(IOException | RuntimeException cleanup){
                     failure.addSuppressed(cleanup);
@@ -295,16 +298,7 @@ final class LocalSource implements Source {
                     throw new LocalizedIOException(R.string.pb_source_copy_uncertain);
                 }
                 identity.attributes=attributes;
-                byte[] buffer=new byte[64*1024];
-                int read;
-                long total=0;
-                while((read=input.read(buffer))!=-1){
-                    if(read==0 || Thread.currentThread().isInterrupted() || file.size>=0 && total+read>file.size)
-                        throw new LocalizedIOException(R.string.pb_source_copy_failed);
-                    output.write(buffer,0,read);
-                    total+=read;
-                }
-                if(file.size>=0 && total!=file.size)throw new LocalizedIOException(R.string.pb_source_copy_failed);
+                FileCopy.transfer(input,output,file.size);
             }
         }
     }

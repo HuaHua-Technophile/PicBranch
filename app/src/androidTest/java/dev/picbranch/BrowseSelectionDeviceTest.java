@@ -4,6 +4,7 @@ import android.Manifest;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.ActivityOptions;
+import android.app.AlertDialog;
 import android.app.Instrumentation;
 import android.app.UiAutomation;
 import android.content.ComponentName;
@@ -29,6 +30,7 @@ import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.EditText;
 import android.widget.TextView;
+import android.widget.ListView;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -51,6 +53,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import org.junit.After;
@@ -541,6 +544,239 @@ public final class BrowseSelectionDeviceTest {
         }
     }
 
+    private static Entry folder(String id, String name) {
+        return new Entry(id, name, "", true, 0, 0);
+    }
+
+    private static View labelled(View root, String title) {
+        return find(root, v -> v instanceof TextView text && title.contentEquals(text.getText()));
+    }
+
+    private <A extends Activity> void awaitPicker(VirtualActivity<A> screen, AlertDialog dialog, Predicate<View> ready) {
+        await(screen, activity -> {
+            View panel = dialog.getWindow().getDecorView();
+            if (!dialog.isShowing() || !panel.isAttachedToWindow()) return false;
+            assertEquals("dev.picbranch.audit", panel.getContext().getPackageName());
+            assertEquals(displayId, panel.getDisplay().getDisplayId());
+            return panel.hasWindowFocus() && ready.test(panel);
+        });
+    }
+
+    private static boolean openFolder(View root, String name) {
+        ListView list = (ListView) find(root, v -> v instanceof ListView);
+        if (list == null || list.isLayoutRequested()) return false;
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View row = list.getChildAt(i);
+            if (labelled(row, name) == null) continue;
+            int position = list.getFirstVisiblePosition() + i;
+            return list.performItemClick(row, position, list.getItemIdAtPosition(position));
+        }
+        return false;
+    }
+
+    @Test public void transferPickerNavigatesFiltersAndCommitsOnce() throws Exception {
+        try (VirtualActivity<MainActivity> screen = launchHome()) {
+            AlertDialog[] picker = new AlertDialog[1];
+            List<String> targets = new ArrayList<>();
+            AtomicInteger closed = new AtomicInteger();
+            await(screen, Activity::hasWindowFocus);
+            screen.onActivity(host -> picker[0] = ExplorerMoveDialog.show(host,
+                    List.of(new ExplorerMoveDialog.Folder(null, "Atlas")), true, 2, parent -> {
+                        if (parent == null) return List.of(folder("a", "Dunes"), folder("b", "Lakes"));
+                        if ("b".equals(parent)) return List.of(folder("b/c", "Coast"));
+                        return List.of();
+                    }, parent -> parent != null, (id, label) -> targets.add(id), closed::incrementAndGet));
+            AlertDialog dialog = picker[0];
+            try {
+                awaitPicker(screen, dialog, root -> {
+                    if (labelled(root, "Lakes") == null || labelled(root, "Dunes") == null) return false;
+                    assertFalse(dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled());
+                    EditText search = root.findViewById(R.id.pb_search_input);
+                    assertNotNull(search);
+                    search.setShowSoftInputOnFocus(false);
+                    search.setText("LAk");
+                    return true;
+                });
+                awaitPicker(screen, dialog, root -> labelled(root, "Dunes") == null && openFolder(root, "Lakes"));
+                awaitPicker(screen, dialog, root -> openFolder(root, "Coast"));
+                awaitPicker(screen, dialog, root -> {
+                    if (!dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled()) return false;
+                    dialog.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN,
+                            android.view.KeyEvent.KEYCODE_BACK));
+                    dialog.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP,
+                            android.view.KeyEvent.KEYCODE_BACK));
+                    return true;
+                });
+                awaitPicker(screen, dialog, root -> {
+                    View children = find(root, v -> v instanceof ListView);
+                    if (children == null || labelled(children, "Coast") == null) return false;
+                    View crumb = labelled(root, "Atlas");
+                    assertNotNull(crumb);
+                    return crumb.performClick();
+                });
+                awaitPicker(screen, dialog, root -> openFolder(root, "Lakes"));
+                awaitPicker(screen, dialog, root -> {
+                    var commit = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+                    if (!commit.isEnabled()) return false;
+                    EditText search = root.findViewById(R.id.pb_search_input);
+                    search.setText("missing");
+                    assertFalse(commit.isEnabled());
+                    search.setText("");
+                    assertTrue(commit.isEnabled());
+                    assertEquals(AppLanguage.text(R.string.pb_selection_copy_here), commit.getText().toString());
+                    assertTrue(commit.performClick());
+                    commit.performClick(); // A queued second activation must not enqueue another transfer.
+                    return true;
+                });
+                await(screen, host -> host.hasWindowFocus() && !targets.isEmpty());
+                instrumentation.waitForIdleSync();
+                assertEquals(List.of("b"), targets);
+                assertEquals(1, closed.get());
+            } finally {
+                screen.onActivity(host -> dialog.dismiss());
+            }
+        }
+    }
+
+    @Test public void transferPickerRetriesAndCancels() throws Exception {
+        try (VirtualActivity<MainActivity> screen = launchHome()) {
+            AlertDialog[] picker = new AlertDialog[1];
+            AtomicInteger attempts = new AtomicInteger(), submitted = new AtomicInteger(), closed = new AtomicInteger();
+            await(screen, Activity::hasWindowFocus);
+            screen.onActivity(host -> picker[0] = ExplorerMoveDialog.show(host,
+                    List.of(new ExplorerMoveDialog.Folder(null, "Atlas"),
+                            new ExplorerMoveDialog.Folder("b", "Lakes")), false, 3, parent -> {
+                        if (!"b".equals(parent) || attempts.incrementAndGet() == 1) throw new IOException();
+                        return List.of();
+                    }, parent -> true, (id, label) -> submitted.incrementAndGet(), closed::incrementAndGet));
+            AlertDialog dialog = picker[0];
+            try {
+                awaitPicker(screen, dialog, root -> {
+                    View retry = labelled(root, AppLanguage.text(R.string.pb_explorer_retry));
+                    if (retry == null) return false;
+                    assertFalse(dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled());
+                    return retry.performClick();
+                });
+                awaitPicker(screen, dialog, root -> {
+                    var commit = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+                    if (!commit.isEnabled()) return false;
+                    assertEquals(AppLanguage.text(R.string.pb_selection_move_here), commit.getText().toString());
+                    return dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+                });
+                await(screen, host -> host.hasWindowFocus() && closed.get() == 1);
+                assertEquals(2, attempts.get());
+                assertEquals(0, submitted.get());
+            } finally {
+                screen.onActivity(host -> dialog.dismiss());
+            }
+        }
+    }
+
+    @Test public void transferPickerDistinguishesSameNamedAlbums() throws Exception {
+        try (VirtualActivity<MainActivity> screen = launchHome()) {
+            AlertDialog[] picker = new AlertDialog[1];
+            List<String> targets = new ArrayList<>();
+            await(screen, Activity::hasWindowFocus);
+            screen.onActivity(host -> picker[0] = ExplorerMoveDialog.media(host, true, 2,
+                    dev.picbranch.source.TransferAlbumFixture::albums, (id, label) -> targets.add(id), () -> {}));
+            AlertDialog dialog = picker[0];
+            try {
+                awaitPicker(screen, dialog, root -> {
+                    if (labelled(root, "DCIM/Camera/") == null || labelled(root, "Pictures/Camera/") == null)
+                        return false;
+                    assertFalse(dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled());
+                    EditText search = root.findViewById(R.id.pb_search_input);
+                    search.setShowSoftInputOnFocus(false);
+                    return openFolder(root, "DCIM/Camera/");
+                });
+                awaitPicker(screen, dialog, root -> {
+                    var commit = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+                    if (!commit.isEnabled()) return false;
+                    EditText search = root.findViewById(R.id.pb_search_input);
+                    search.setText("pictures");
+                    assertFalse("Filtering out the selected album must disarm submission", commit.isEnabled());
+                    return true;
+                });
+                awaitPicker(screen, dialog, root -> labelled(root, "DCIM/Camera/") == null
+                        && openFolder(root, "Pictures/Camera/"));
+                awaitPicker(screen, dialog, root -> {
+                    assertTrue(targets.isEmpty());
+                    var commit = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+                    return commit.isEnabled() && commit.performClick();
+                });
+                await(screen, host -> host.hasWindowFocus() && !targets.isEmpty());
+                assertEquals(List.of("Pictures/Camera/"), targets);
+            } finally {
+                screen.onActivity(host -> dialog.dismiss());
+            }
+        }
+    }
+
+    /** Optional documentation scene. The host captures only the already verified scrcpy display. */
+    @Test public void transferPickerDemo() throws Exception {
+        String locale = InstrumentationRegistry.getArguments().getString("transferLocale");
+        Assume.assumeNotNull(locale);
+        assertTrue(List.of("zh", "en", "es", "pt", "fr", "ja", "ru").contains(locale));
+        Context app = instrumentation.getTargetContext();
+        String language = AppLanguage.selection(app), mode = Appearance.mode(app);
+        String key = "transfer-demo-" + UUID.randomUUID();
+        try (Index index = new Index(app)) {
+            Appearance.mode(app, "light");
+            new Prefs(app).setExplorerGrid("list");
+            AppLanguage.set(app, locale.equals("zh") ? "zh-Hans" : locale);
+            long deadline = SystemClock.uptimeMillis() + 5000;
+            while (!locale.equals(AppLanguage.locale().getLanguage()) && SystemClock.uptimeMillis() < deadline)
+                SystemClock.sleep(40);
+            assertEquals(locale, AppLanguage.locale().getLanguage());
+            List<Entry> folders = new ArrayList<>();
+            for (String country : List.of("IS", "NO", "IT", "JP", "CH", "NZ", "CA", "ES"))
+                folders.add(folder(country, new java.util.Locale("", country).getDisplayCountry(AppLanguage.locale())));
+            folders.sort(java.util.Comparator.comparing(item -> item.name, java.text.Collator.getInstance(AppLanguage.locale())));
+            index.scan(key, new Source() {
+                public String root() { return "root"; }
+                public void list(String directory, Sink sink, Cancel cancel) throws IOException {
+                    if (!root().equals(directory)) return;
+                    for (int i = 1; i <= 14; i++) {
+                        String name = String.format(java.util.Locale.ROOT, "DSC_%04d.xmp", i);
+                        sink.accept(new Entry(name, name, "application/rdf+xml", false, 1048, 1767225600000L - i * 60000L));
+                    }
+                }
+                public InputStream open(String id) { throw new UnsupportedOperationException(); }
+                public void close() {}
+            }, () -> {}, () -> {});
+            try (VirtualActivity<MainActivity> home = launchHome();
+                 VirtualActivity<ExplorerActivity> screen = home.openExplorer(key, "DCIM")) {
+                await(screen, host -> host.hasWindowFocus() && entry(host, "DSC_0001.xmp") != null
+                        && entry(host, "DSC_0002.xmp") != null);
+                AlertDialog[] picker = new AlertDialog[1];
+                screen.onActivity(host -> {
+                    assertTrue(entry(host, "DSC_0001.xmp").performLongClick());
+                    assertTrue(entry(host, "DSC_0002.xmp").performClick());
+                    assertCount(host, 2);
+                    picker[0] = ExplorerMoveDialog.show(host, List.of(new ExplorerMoveDialog.Folder(null, "DCIM"),
+                            new ExplorerMoveDialog.Folder("2026", "2026")), true, 2, parent -> folders,
+                            parent -> parent != null, (id, label) -> fail("Demo cannot submit"), () -> {});
+                });
+                AlertDialog dialog = picker[0];
+                try {
+                    awaitPicker(screen, dialog, root -> labelled(root, folders.get(0).name) != null
+                            && dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled());
+                    SystemClock.sleep(650);
+                    awaitPicker(screen, dialog, root -> root.getWidth() > 0 && root.getHeight() > 0);
+                    android.util.Log.i("PicBranchDemo", "transfer-ready " + locale + " display=" + displayId);
+                    SystemClock.sleep(1600);
+                } finally {
+                    screen.onActivity(host -> dialog.dismiss());
+                }
+            } finally {
+                index.clear(key);
+            }
+        } finally {
+            Appearance.mode(app, mode);
+            AppLanguage.set(app, language);
+        }
+    }
+
     private static View row(Activity activity, String key) {
         return find(activity.getWindow().getDecorView(), view -> key.equals(view.getTag()));
     }
@@ -654,10 +890,12 @@ public final class BrowseSelectionDeviceTest {
 
         VirtualActivity(A activity) { this.activity = activity; }
 
-        VirtualActivity<ExplorerActivity> openExplorer(String key) {
+        VirtualActivity<ExplorerActivity> openExplorer(String key) { return openExplorer(key, "Earth Atlas"); }
+
+        VirtualActivity<ExplorerActivity> openExplorer(String key, String label) {
             onActivity(host -> {
                 Intent intent = new Intent(host, ExplorerActivity.class).putExtra("key", key)
-                        .putExtra("label", "Earth Atlas");
+                        .putExtra("label", label);
                 host.startActivity(intent, ActivityOptions.makeBasic().setLaunchDisplayId(displayId).toBundle());
             });
             return resumed(ExplorerActivity.class);
