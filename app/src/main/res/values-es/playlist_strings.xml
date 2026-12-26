@@ -1,0 +1,25 @@
+<resources>
+    <string name="pb_playlist_title">Listas</string>
+    <string name="pb_playlist_create">Nueva lista</string>
+    <string name="pb_playlist_rename">Renombrar lista</string>
+    <string name="pb_playlist_delete">Eliminar lista</string>
+    <string name="pb_playlist_name">Nombre de la lista</string>
+    <string name="pb_playlist_invalid">Usa un nombre único de hasta 80 caracteres</string>
+    <string name="pb_playlist_remove_item">Quitar elemento</string>
+    <string name="pb_playlist_play_item">Reproducir desde aquí</string>
+    <string name="pb_playlist_unavailable">Archivo no disponible</string>
+    <string name="pb_playlist_empty">Sin listas de reproducción</string>
+    <string name="pb_playlist_hint">Selecciona fotos o vídeos en un álbum y toca el icono de lista con el signo más.</string>
+    <string name="pb_playlist_confirm_delete">¿Eliminar «%1$s»? Se conservarán los archivos originales.</string>
+    <string name="pb_playlist_confirm_remove">¿Quitar este elemento de «%1$s»? Se conservarán los originales y las otras listas.</string>
+    <string name="pb_playlist_count">Elementos · %1$d</string>
+    <string name="pb_playlist_added">Añadidos a «%1$s» · %2$d</string>
+    <string name="pb_playlist_duplicate">Ya están en la lista</string>
+    <string name="pb_playlist_failed">No se pudo actualizar la lista. Inténtalo de nuevo.</string>
+    <string name="pb_playlist_photos">Ver fotos</string>
+    <string name="pb_playlist_videos">Ver vídeos</string>
+    <string name="pb_playlist_add">Añadir a una lista</string>
+    <string name="pb_dock_system">Sistema</string>
+    <string name="pb_dock_custom">Propios</string>
+    <string name="pb_dock_settings">Ajustes</string>
+</resources>

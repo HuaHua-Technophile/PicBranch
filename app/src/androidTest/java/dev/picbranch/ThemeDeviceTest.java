@@ -106,7 +106,7 @@ public final class ThemeDeviceTest {
                 assertTrue("顶栏文字保留清晰边缘",title.getShadowRadius()>0);
                 assertNull(find(content(a),v->v.isShown() && "添加连接".equals(v.getContentDescription())));
                 View bottom=action(content(a),"系统相册");
-                for(String label:new String[]{"系统相册","自定义相册","看图历史","设置"}){
+                for(String label:new String[]{"系统相册","自定义相册","播放列表","看图历史","设置"}){
                     View button=action(content(a),label);
                     assertSame(bottom.getParent(),button.getParent());
                     assertEquals(bottom.getTop(),button.getTop());
@@ -118,7 +118,7 @@ public final class ThemeDeviceTest {
                     float radiusDp=caption.getShadowRadius()/a.getResources().getDisplayMetrics().density;
                     assertTrue("玻璃底栏文字使用较轻的默认衬托",radiusDp>0f && radiusDp<=1.25f);
                 }
-                assertEquals(4,((ViewGroup)bottom.getParent()).getChildCount());
+                assertEquals(5,((ViewGroup)bottom.getParent()).getChildCount());
                 GlassPane dock=(GlassPane)find(content(a),v->v instanceof HomeNavigation);
                 assertTrue("浮动底栏带有局部投影",dock.getElevation()>0);
                 assertTrue(dock.findViewById(R.id.pb_dock_selection).isShown());

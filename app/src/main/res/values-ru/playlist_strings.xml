@@ -1,0 +1,25 @@
+<resources>
+    <string name="pb_playlist_title">Плейлисты</string>
+    <string name="pb_playlist_create">Новый плейлист</string>
+    <string name="pb_playlist_rename">Переименовать плейлист</string>
+    <string name="pb_playlist_delete">Удалить плейлист</string>
+    <string name="pb_playlist_name">Название плейлиста</string>
+    <string name="pb_playlist_invalid">Введите уникальное название до 80 символов</string>
+    <string name="pb_playlist_remove_item">Убрать из списка</string>
+    <string name="pb_playlist_play_item">Играть отсюда</string>
+    <string name="pb_playlist_unavailable">Файл недоступен</string>
+    <string name="pb_playlist_empty">Плейлистов пока нет</string>
+    <string name="pb_playlist_hint">Выберите фото или видео в альбоме и нажмите значок списка с плюсом.</string>
+    <string name="pb_playlist_confirm_delete">Удалить «%1$s»? Исходные файлы сохранятся.</string>
+    <string name="pb_playlist_confirm_remove">Убрать из «%1$s»? Файлы и другие плейлисты останутся без изменений.</string>
+    <string name="pb_playlist_count">Элементов · %1$d</string>
+    <string name="pb_playlist_added">Добавлено в «%1$s» · %2$d</string>
+    <string name="pb_playlist_duplicate">Уже в этом плейлисте</string>
+    <string name="pb_playlist_failed">Не удалось обновить список. Повторите попытку.</string>
+    <string name="pb_playlist_photos">Показ фото</string>
+    <string name="pb_playlist_videos">Видео</string>
+    <string name="pb_playlist_add">Добавить в плейлист</string>
+    <string name="pb_dock_system">Система</string>
+    <string name="pb_dock_custom">Свои</string>
+    <string name="pb_dock_settings">Настройки</string>
+</resources>

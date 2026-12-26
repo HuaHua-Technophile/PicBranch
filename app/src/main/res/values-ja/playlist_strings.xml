@@ -1,0 +1,25 @@
+<resources>
+    <string name="pb_playlist_title">再生リスト</string>
+    <string name="pb_playlist_create">再生リストを作成</string>
+    <string name="pb_playlist_rename">再生リスト名を変更</string>
+    <string name="pb_playlist_delete">再生リストを削除</string>
+    <string name="pb_playlist_name">リスト名</string>
+    <string name="pb_playlist_invalid">未使用の名前を80文字以内で入力してください</string>
+    <string name="pb_playlist_remove_item">項目を外す</string>
+    <string name="pb_playlist_play_item">ここから再生</string>
+    <string name="pb_playlist_unavailable">ファイルを利用できません</string>
+    <string name="pb_playlist_empty">再生リストはありません</string>
+    <string name="pb_playlist_hint">アルバムで写真や動画を選び、＋付きのリストアイコンをタップします。</string>
+    <string name="pb_playlist_confirm_delete">「%1$s」を削除しますか？元のファイルは残ります。</string>
+    <string name="pb_playlist_confirm_remove">「%1$s」から外しますか？元のファイルと他のリストには影響しません。</string>
+    <string name="pb_playlist_count">%1$d 件</string>
+    <string name="pb_playlist_added">「%1$s」に %2$d 件追加しました</string>
+    <string name="pb_playlist_duplicate">すでに追加されています</string>
+    <string name="pb_playlist_failed">再生リストを更新できません。再試行してください。</string>
+    <string name="pb_playlist_photos">写真を再生</string>
+    <string name="pb_playlist_videos">動画を再生</string>
+    <string name="pb_playlist_add">再生リストに追加</string>
+    <string name="pb_dock_system">システム</string>
+    <string name="pb_dock_custom">カスタム</string>
+    <string name="pb_dock_settings">設定</string>
+</resources>

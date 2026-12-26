@@ -74,6 +74,7 @@ public final class MainActivity extends BranchActivity {
     private LibraryFrame frame;
     private HomeNavigation navigation;
     private HistoryPane history;
+    private PlaylistPane playlists;
     private int tab=HomeNavigation.SYSTEM;
     private int returnTab=HomeNavigation.SYSTEM;
     private SettingsPanel settings;
@@ -119,6 +120,13 @@ public final class MainActivity extends BranchActivity {
         frame.actions.addView(addConnection,iconLayout());
         shelf=new LibraryShelf(this,io,state);frame.content.addView(shelf,-1,-1);
         history=new HistoryPane(this,io,state==null?null:state.getBundle("home.history"));frame.content.addView(history,-1,-1);
+        playlists=new PlaylistPane(this,state==null?0:state.getLong("home.playlist"),this::updateBack);
+        frame.content.addView(playlists,-1,-1);
+        ChromeIconButton createPlaylist=new ChromeIconButton(this,R.drawable.ic_home_add,
+                getString(R.string.pb_playlist_create),playlists::create);
+        createPlaylist.setId(R.id.pb_playlist_create);
+        createPlaylist.style(false,R.color.pb_accent);
+        frame.actions.addView(createPlaylist,iconLayout());
         View[] historyActions=history.headerActions();
         for(View action:historyActions)
             frame.actions.addView(action,iconLayout(action instanceof SegmentedChoice group?group.getChildCount():1));
@@ -138,7 +146,7 @@ public final class MainActivity extends BranchActivity {
         frame.actions.addView(searchButton,iconLayout());
         albumActions=new AlbumToolbarMotion.Actions(scopeModes,albumModes,albumSort,displayMode,multiSelect,addConnection);
         headerMotion=new HeaderActionMotion(frame.actions,new View[]{scopeModes,albumModes,albumSort,displayMode},
-                addConnection,multiSelect,historyActions,searchButton);
+                addConnection,multiSelect,historyActions,searchButton,createPlaylist);
         pendingSettings=state==null?null:state.getBundle("home.settings");
         navigation=new HomeNavigation(this);frame.addDock(navigation);
         RecyclerView.OnScrollListener scroll=new RecyclerView.OnScrollListener(){
@@ -184,7 +192,7 @@ public final class MainActivity extends BranchActivity {
     private void panelInsets(){
         int top=frame.topInset();
         int bottom=frame.bottomInset(navigation);
-        shelf.insets(top,bottom);history.insets(top,bottom);
+        shelf.insets(top,bottom);history.insets(top,bottom);playlists.setPadding(0,top,0,bottom);
         if(settings!=null)settings.insets(top,bottom);
     }
     private void swipeTab(int step){
@@ -204,8 +212,10 @@ public final class MainActivity extends BranchActivity {
         tab=value;
         boolean albums=value==HomeNavigation.SYSTEM || value==HomeNavigation.CUSTOM;
         if(albums)shelf.select(value==HomeNavigation.SYSTEM);
-        activePage=albums?shelf:value==HomeNavigation.HISTORY?history:settingsPage();
-        for(View page:new View[]{shelf,history,settings}){
+        if(previous==HomeNavigation.PLAYLISTS)playlists.suspend();
+        activePage=albums?shelf:value==HomeNavigation.HISTORY?history:
+                value==HomeNavigation.PLAYLISTS?playlists:settingsPage();
+        for(View page:new View[]{shelf,history,playlists,settings}){
             if(page==null)continue;
             page.animate().cancel();
             page.setAlpha(1);page.setTranslationX(0);
@@ -217,6 +227,7 @@ public final class MainActivity extends BranchActivity {
         updateHeaderTitle();
         updateBack();
         navigation.select(value);navigation.reveal();
+        if(value==HomeNavigation.PLAYLISTS && resumed)playlists.reload();
         if(value==HomeNavigation.HISTORY && history.isAttachedToWindow())history.reload();
         if(animate){
             activePage.setTranslationX(direction*dp(14));
@@ -229,6 +240,7 @@ public final class MainActivity extends BranchActivity {
         if(selection.active())endSelection();
         else if(searching)closeSearch();
         else if(tab==HomeNavigation.CUSTOM && shelf.favoritesOpen())shelf.setFavorites(false);
+        else if(tab==HomeNavigation.PLAYLISTS && playlists.current()!=0)playlists.back();
         else if(tab==HomeNavigation.SETTINGS)selectTab(returnTab);
         else super.onBackPressed();
     }
@@ -266,7 +278,7 @@ public final class MainActivity extends BranchActivity {
     }
     private void updateBack(){
         setWindowBackPriority(searching || selection.active()?BackPriority.OVERLAY:
-                tab==HomeNavigation.SETTINGS || tab==HomeNavigation.CUSTOM && shelf.favoritesOpen()?BackPriority.PAGE:BackPriority.NONE);
+                tab==HomeNavigation.PLAYLISTS && playlists.current()!=0 || tab==HomeNavigation.SETTINGS || tab==HomeNavigation.CUSTOM && shelf.favoritesOpen()?BackPriority.PAGE:BackPriority.NONE);
     }
 
     private void startSelection(){
@@ -311,8 +323,6 @@ public final class MainActivity extends BranchActivity {
             }else{
                 selectionBar.showCount(selection.count());
                 List<SelectionBar.Action> actions=new ArrayList<>(shelf.selectionActions(selection.snapshot()));
-                if(SelectionPlayback.canOpen())actions.add(new SelectionBar.Action(R.drawable.ic_reader_play,
-                        R.string.pb_selection_open_queue,()->SelectionPlayback.show(this)));
                 selectionBar.showActions(actions);
             }
         }
@@ -425,12 +435,14 @@ public final class MainActivity extends BranchActivity {
         navigation.refreshLabels();
         navigation.reveal();
         if(tab==HomeNavigation.HISTORY)history.reload();
+        if(tab==HomeNavigation.PLAYLISTS)playlists.reload();
     }
     @Override protected void onPause() {
         homePhotoDeletion.mutation.receiver(null);
         resumed=touching=false;
         scrolling.clear();
         scheduleSettings();
+        playlists.suspend();
         shelf.pause();
         super.onPause();
     }
@@ -497,6 +509,7 @@ public final class MainActivity extends BranchActivity {
         super.onSaveInstanceState(out);
         shelf.save(out);
         out.putInt("home.tab",tab);
+        out.putLong("home.playlist",playlists.current());
         out.putInt("home.settingsReturn",returnTab);
         out.putBundle("home.history",history.save());
         if(searching)out.putString("home.search",topSearch.query());
@@ -814,11 +827,14 @@ public final class MainActivity extends BranchActivity {
         albumModes.option(1).setTooltipText(label);
     }
 
+    boolean playlistsActive(){return resumed && tab==HomeNavigation.PLAYLISTS && !isFinishing() && !isDestroyed();}
+
     void favoritesNavigationChanged(){updateHeaderTitle();updateBack();}
 
     private void updateHeaderTitle(){
         String title=getString(tab==HomeNavigation.SETTINGS?R.string.pb_home_settings:
                 tab==HomeNavigation.HISTORY?R.string.pb_home_history:
+                tab==HomeNavigation.PLAYLISTS?R.string.pb_playlist_title:
                 tab==HomeNavigation.CUSTOM && shelf.favoritesOpen()?R.string.pb_favorites:R.string.pb_app_name);
         frame.title(title,tab==HomeNavigation.SYSTEM || tab==HomeNavigation.CUSTOM);
     }

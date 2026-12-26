@@ -100,7 +100,7 @@ public final class MediaAlbumSource implements Source {
     }
 
     public static boolean isMedia(String key) {return key!=null && key.startsWith("media.");}
-    static String key(String volume,String bucket,String directory) {
+    public static String key(String volume,String bucket,String directory) {
         String value=volume+'\0'+bucket+'\0'+directory;
         return "media."+Base64.getUrlEncoder().withoutPadding().encodeToString(value.getBytes(StandardCharsets.UTF_8));
     }

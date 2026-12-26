@@ -1,0 +1,25 @@
+<resources>
+    <string name="pb_playlist_title">播放列表</string>
+    <string name="pb_playlist_create">新建播放列表</string>
+    <string name="pb_playlist_rename">重命名播放列表</string>
+    <string name="pb_playlist_delete">删除播放列表</string>
+    <string name="pb_playlist_name">列表名称</string>
+    <string name="pb_playlist_invalid">请输入未使用的名称，最多 80 个字符</string>
+    <string name="pb_playlist_remove_item">移除条目</string>
+    <string name="pb_playlist_play_item">从这里播放</string>
+    <string name="pb_playlist_unavailable">文件暂不可用</string>
+    <string name="pb_playlist_empty">还没有播放列表</string>
+    <string name="pb_playlist_hint">在相册中选中照片或视频，点「列表＋」加入播放列表。</string>
+    <string name="pb_playlist_confirm_delete">删除「%1$s」？列表中的原文件会保留。</string>
+    <string name="pb_playlist_confirm_remove">从「%1$s」移除这项？原文件和其他列表不受影响。</string>
+    <string name="pb_playlist_count">%1$d 项</string>
+    <string name="pb_playlist_added">已加入「%1$s」 · %2$d 项</string>
+    <string name="pb_playlist_duplicate">所选内容已在这个列表中</string>
+    <string name="pb_playlist_failed">无法更新播放列表，请重试</string>
+    <string name="pb_playlist_photos">播放照片</string>
+    <string name="pb_playlist_videos">播放视频</string>
+    <string name="pb_playlist_add">加入播放列表</string>
+    <string name="pb_dock_system">系统相册</string>
+    <string name="pb_dock_custom">自定义相册</string>
+    <string name="pb_dock_settings">设置</string>
+</resources>

@@ -83,7 +83,7 @@ public final class InterfacePresentationDeviceTest {
                     dock.getOutlineProvider().getOutline(dock,outline);
                     float radiusDp=outline.getRadius()/a.getResources().getDisplayMetrics().density;
                     assertTrue("底栏圆角应小于以往的胶囊轮廓",radiusDp>0 && radiusDp<=20);
-                    for(String tab:new String[]{"系统相册","自定义相册","看图历史","设置"}){
+                    for(String tab:new String[]{"系统相册","自定义相册","播放列表","看图历史","设置"}){
                         View target=find(dock,v->tab.contentEquals(v.getContentDescription()==null?"":v.getContentDescription()));
                         assertNotNull(tab,target);
                         float density=a.getResources().getDisplayMetrics().density;

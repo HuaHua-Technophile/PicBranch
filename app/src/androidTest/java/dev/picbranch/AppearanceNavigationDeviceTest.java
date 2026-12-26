@@ -148,7 +148,7 @@ public final class AppearanceNavigationDeviceTest {
             await(screen,"顺向滚动隐藏底栏",a->dock(a).getVisibility()==View.INVISIBLE);
             screen.onActivity(a->{
                 View dock=dock(a);
-                for(String label:new String[]{"系统相册","自定义相册","看图历史","设置"}){
+                for(String label:new String[]{"系统相册","自定义相册","播放列表","看图历史","设置"}){
                     View item=description(dock,label);
                     assertFalse("底栏隐藏后项目不接收点按",item.isClickable());
                     assertFalse("底栏隐藏后项目不抢占焦点",item.isFocusable());
@@ -350,7 +350,7 @@ public final class AppearanceNavigationDeviceTest {
         View dock=dock(activity);
         int target=Math.round(48*activity.getResources().getDisplayMetrics().density);
         for(int resource:new int[]{R.string.pb_home_system,R.string.pb_home_custom,
-                R.string.pb_home_history,R.string.pb_home_settings}){
+                R.string.pb_playlist_title,R.string.pb_home_history,R.string.pb_home_settings}){
             String name=AppLanguage.text(resource);
             ViewGroup item=(ViewGroup)description(dock,name);
             assertNotNull(name,item);
@@ -380,7 +380,7 @@ public final class AppearanceNavigationDeviceTest {
         View navigation=dock(activity);
         if(navigation==null || navigation.isLayoutRequested() || !indicatorCentered(navigation,current))return false;
         for(int resource:new int[]{R.string.pb_home_system,R.string.pb_home_custom,
-                R.string.pb_home_history,R.string.pb_home_settings}){
+                R.string.pb_playlist_title,R.string.pb_home_history,R.string.pb_home_settings}){
             String name=AppLanguage.text(resource);
             ImageView icon=dockIcon(navigation,name);
             int tint=activity.ink(name.equals(current)?R.color.pb_accent:R.color.pb_text);
@@ -484,7 +484,7 @@ public final class AppearanceNavigationDeviceTest {
                     assertTrue("回切时也各自移动",trace.independent(positions[1],positions[0]));
                     assertTrue("回切也保留视图组内的间距",trace.together(positions[1]));
                 }
-                for(String label:new String[]{"自定义相册","看图历史","设置","系统相册"})
+                for(String label:new String[]{"自定义相册","播放列表","看图历史","设置","系统相册"})
                     assertTrue(label,description(dock(a),label).performClick());
             });
             await(screen,"连续切换后只显示系统相册的顶栏按钮",a->{
@@ -1115,8 +1115,8 @@ public final class AppearanceNavigationDeviceTest {
         Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
         DeviceUi.foreground();
         try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(intent(app,MainActivity.class))){
-            await(screen,"四页内容区完成布局",a->frame(a).content.isLaidOut());
-            String[] pages={"系统相册","自定义相册","看图历史","设置"};
+            await(screen,"五页内容区完成布局",a->frame(a).content.isLaidOut());
+            String[] pages={"系统相册","自定义相册","播放列表","看图历史","设置"};
             screen.onActivity(a->{
                 a.selectTab(HomeNavigation.SYSTEM);
                 ViewGroup content=frame(a).content;

@@ -527,16 +527,17 @@ public final class BrowseSelectionDeviceTest {
                     assertCount(activity, 1);
                     assertTrue(checked(row, true));
                     assertNull(selectionAction(activity,R.string.pb_selection_open_photo));
-                    assertNotNull(selectionAction(activity,R.string.pb_selection_add_queue));
+                    assertNotNull(selectionAction(activity,R.string.pb_playlist_add));
                     assertTrue(entry(activity, coast).performClick());
                     assertCount(activity, 2);
                     assertNotNull(selectionAction(activity,R.string.pb_action_delete));
+                    assertNotNull(selectionAction(activity,R.string.pb_playlist_add));
                     assertNotNull(selectionAction(activity,R.string.pb_reader_mark));
                     assertNull(selectionAction(activity,R.string.pb_selection_open_photo));
                     assertTrue(row.performClick());
                     assertCount(activity, 1);
                     assertNull(selectionAction(activity,R.string.pb_selection_open_photo));
-                    assertNotNull(selectionAction(activity,R.string.pb_selection_add_queue));
+                    assertNotNull(selectionAction(activity,R.string.pb_playlist_add));
                     assertTrue(checked(row, false));
                 });
                 if(demo!=null){
@@ -546,7 +547,7 @@ public final class BrowseSelectionDeviceTest {
                         assertEquals(displayId,activity.getDisplay().getDisplayId());
                         assertCount(activity,1);
                         assertEquals(2,photos.size());
-                        assertNotNull(selectionAction(activity,R.string.pb_selection_add_queue));
+                        assertNotNull(selectionAction(activity,R.string.pb_playlist_add));
                         android.util.Log.i("PicBranchDemo","selection-ready "+demo+" display="+displayId);
                     });
                     SystemClock.sleep(1600);

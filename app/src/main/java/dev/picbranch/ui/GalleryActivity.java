@@ -84,6 +84,7 @@ public final class GalleryActivity extends BranchActivity {
     private Catalog.State state;
     private PageWindow rows;
     private List<SelectionPlayback.Track> queuedPhotos;
+    private boolean openingPlaylist;
     private volatile List<Entry> queueRows=List.of();
     private long queueRevision;
     private RequestManager images;
@@ -200,6 +201,7 @@ public final class GalleryActivity extends BranchActivity {
         catalog = App.get(this).catalog();
         if(SelectionPlayback.requested(getIntent())){
             queuedPhotos=SelectionPlayback.opened(getIntent(),saved);
+            openingPlaylist=saved==null;
             if(queuedPhotos.isEmpty() || queuedPhotos.stream().anyMatch(track->!track.entry().isImage())){
                 leaveExplorerReader(text(R.string.pb_selection_queue_empty));
                 return;
@@ -356,7 +358,14 @@ public final class GalleryActivity extends BranchActivity {
                     return;
                 }
                 queueRows=List.copyOf(photos);
-                if(requestedId!=null && restoreQueuedPosition(requestedId)<0)requestedId=photos.get(0).id;
+                if(requestedId!=null && restoreQueuedPosition(requestedId)<0){
+                    if(openingPlaylist){
+                        leaveExplorerReader(text(R.string.pb_playlist_unavailable));
+                        return;
+                    }
+                    requestedId=photos.get(0).id;
+                }
+                openingPlaylist=false;
                 applyUpdate(SelectionPlayback.photoState(photos.size(),request),photos.size());
             });
         });
