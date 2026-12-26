@@ -126,7 +126,7 @@ public final class ThemeDeviceTest {
                 assertNotNull(top);
                 assertTrue(top.isShown() && top.isEnabled());
                 SegmentedChoice modeGroup=(SegmentedChoice)top.getParent();
-                int topAlpha=paneAlpha((GlassPane)modeGroup.getParent());
+                int topAlpha=paneAlpha(enclosingPane(modeGroup));
                 int bottomAlpha=paneAlpha(dock);
                 assertTrue("底栏玻璃比顶栏更透",bottomAlpha<topAlpha);
                 assertEquals("顶栏兼容底色",dark?153:138,topAlpha,1);
@@ -158,8 +158,19 @@ public final class ThemeDeviceTest {
                     View ratio=find(root,v->v.isShown() && "1:1".equals(v.getContentDescription()));
                     if(ratio==null || !ratio.isLaidOut())continue;
                     assertTranslucentGlass(root,expectedMode(a));
-                    int tile=surface(ratio,false);
-                    assertTrue("预览卡片保留后方画面",Color.alpha(tile)>0 && Color.alpha(tile)<96);
+                    // The selection is painted once by the row. Walking the individual
+                    // button's backgrounds would measure the entire dialog behind it.
+                    AnimatedRadioGroup choices=(AnimatedRadioGroup)ratio.getParent();
+                    View checked=choices.findViewById(choices.getCheckedRadioButtonId());
+                    assertNotNull(checked);
+                    Bitmap pixel=Bitmap.createBitmap(1,1,Bitmap.Config.ARGB_8888);
+                    try{
+                        Canvas canvas=new Canvas(pixel);
+                        canvas.translate(-checked.getX()-checked.getWidth()/2f,-checked.getY()-checked.getHeight()/2f);
+                        choices.onDraw(canvas);
+                        int alpha=Color.alpha(pixel.getPixel(0,0));
+                        assertTrue("预览卡片选中底色保留后方画面 alpha="+alpha,alpha>0 && alpha<96);
+                    }finally{pixel.recycle();}
                     return text(root,"完成").performClick();
                 }
                 return false;
@@ -505,8 +516,10 @@ public final class ThemeDeviceTest {
         template.setText("样片 ${file}");
         template.onEditorAction(EditorInfo.IME_ACTION_DONE);
         assertEquals("样片 ${file}",reader.template());
-        assertNotNull(find(dialog.getWindow().getDecorView(),view->view instanceof TextView text &&
-                text.getText().toString().startsWith("预览　样片 ")));
+        View sample=dialog.findViewById(R.id.pb_visual_caption_sample);
+        assertNotNull(sample);
+        assertNotNull(find(sample,view->view instanceof TextView &&
+                "样片 06 Malaspina Glacier.webp".contentEquals(String.valueOf(view.getContentDescription()))));
     }
 
     private static void verifySharedViewerColor(AlertDialog dialog,RenderOptions render){
@@ -551,6 +564,8 @@ public final class ThemeDeviceTest {
     @Test public void gridAndViewerFollowSystemAcrossRecreation() throws Exception {
         DeviceUi.foreground();
         Context context = ins.getTargetContext();
+        // DisplayPrefsRule resets to immersive mode, which hides the timeline and its counter.
+        new ReaderOptions(context).put("seek",true);
         String key = "theme-test." + UUID.randomUUID();
         try (Index fixture = new Index(context)) {
             UiImageFixture.install(context,key,new AtomicReference<>(UiImageFixture.png(0xff2d8158,96,64)));
@@ -573,12 +588,10 @@ public final class ThemeDeviceTest {
                     assertTrue(tile(a,1).performClick());
                 });
                 await(screen,"看图及工具栏",6000,a -> {
-                    View handle=find(content(a),v -> v.isShown()
-                            && "显示看图工具".equals(v.getContentDescription()));
-                    if (handle!=null && handle.isLaidOut() && handle.getWidth()>0){
-                        assertPaneLightweight((GlassPane)handle.getParent());
-                        handle.performClick();
-                    }
+                    if(selected(a))return true;
+                    View handle=dev.picbranch.ui.GalleryDeviceTest.visibleReaderImage(a);
+                    if(handle!=null && handle.isLaidOut() && handle.getWidth()>0 && a.hasWindowFocus())
+                        handle.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK,null);
                     return selected(a);
                 });
                 await(screen,"96×64 原图",5000,a -> zoom(a) > .98f);
@@ -674,10 +687,12 @@ public final class ThemeDeviceTest {
         TextView title = text(content(a),"叶片.png");
         assertEquals(dark ? DARK_TEXT : LIGHT_TEXT, title.getCurrentTextColor());
         assertBackground(title,dark);
-        TextView count = text(content(a),"2 / 2");
+        TextView count = text(content(a),a.getString(R.string.pb_reader_page_counter,2,2));
         assertBackground(count,dark);
         assertEquals(dark ? DARK_TEXT : LIGHT_TEXT,count.getCurrentTextColor());
-        text(content(a),"上一张"); text(content(a),"下一张");
+        assertPaneLightweight(title,dark);
+        text(content(a),a.getString(R.string.pb_reader_send));
+        text(content(a),a.getString(R.string.pb_reader_delete));
         assertSystemBars(a.getWindow(),dark);
     }
     @android.annotation.TargetApi(29)
@@ -715,9 +730,14 @@ public final class ThemeDeviceTest {
             return Color.alpha(one.getPixel(0,0));
         }finally{one.recycle();}
     }
-    private static void assertPaneLightweight(GlassPane pane){
-        int alpha=paneAlpha(pane);
-        assertTrue("浮层的兼容底色不透明度为 "+alpha,alpha>=136 && alpha<=159);
+    private static GlassPane enclosingPane(View title){
+        View pane=title;
+        while(!(pane instanceof GlassPane) && pane.getParent() instanceof View parent)pane=parent;
+        assertTrue(pane instanceof GlassPane);
+        return (GlassPane)pane;
+    }
+    private static void assertPaneLightweight(View title,boolean dark){
+        assertEquals(Math.round(255*GlassPane.Layer.READER_CHROME.opacity(!dark,false)),paneAlpha(enclosingPane(title)),1);
     }
     private static int surface(View view) {
         return surface(view,true);

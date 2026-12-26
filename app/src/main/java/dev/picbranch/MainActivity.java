@@ -609,9 +609,10 @@ public final class MainActivity extends BranchActivity {
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request,result,data);
         if(settings!=null || pendingSettings!=null)settingsPage().activityResult(request,result,data);
-        if(request==DELETE_ALBUM){
+        if(request==DELETE_ALBUM && albumDeletePending){
             albumDeletePending=false;
-            if(result==RESULT_OK){endSelection();sources.invalidateSystemAlbums();shelf.systemDeleteCompleted();}
+            if(result==RESULT_OK){endSelection();sources.invalidateSystemAlbums();}
+            shelf.systemDeleteFinished(result==RESULT_OK);
         }
         if(request==CHANGE_HOME_SELECTION && homePhotoDeletion.pending!=null){
             ExplorerMutation.Change change=homePhotoDeletion.pending;

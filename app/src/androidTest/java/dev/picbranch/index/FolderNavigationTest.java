@@ -190,6 +190,51 @@ public class FolderNavigationTest {
         }finally{photo.delete();context.deleteDatabase(name);}
     }
 
+    @Test public void subsecondCaptureOrdersBurstsAndKeepsMalformedFractionsAtWholeSeconds()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="burst-"+UUID.randomUUID()+".db";
+        File photo=File.createTempFile("burst-",".jpg",context.getCacheDir());
+        try(Index index=new Index(context,db)){
+            long whole=writeCapturePhoto(photo);
+            String[] fractions={"9","04","0029","12x"};
+            long[] millis={900,40,2,0};
+            byte[][] jpeg=new byte[fractions.length][];
+            for(int i=0;i<fractions.length;i++){
+                var exif=new androidx.exifinterface.media.ExifInterface(photo);
+                exif.setAttribute(androidx.exifinterface.media.ExifInterface.TAG_SUBSEC_TIME_ORIGINAL,fractions[i]);
+                exif.saveAttributes();
+                jpeg[i]=java.nio.file.Files.readAllBytes(photo.toPath());
+            }
+            AtomicInteger opens=new AtomicInteger();
+            Source source=new Source(){
+                public String root(){return "root";}
+                public boolean supportsPhotoMetadata(){return true;}
+                public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                    for(int i=0;i<jpeg.length;i++)
+                        sink.accept(new Entry(""+i,i+".jpg","image/jpeg",false,jpeg[i].length,whole+10000));
+                }
+                public InputStream open(String id){
+                    opens.incrementAndGet();
+                    return new java.io.ByteArrayInputStream(jpeg[Integer.parseInt(id)]);
+                }
+                public void close(){}
+            };
+            index.scan("burst",source,()->{},()->{},2);
+            index.scan("burst",source,()->{},()->{});
+            assertEquals(jpeg.length,opens.get());
+            assertEquals(whole+900,index.albumStats("burst").taken());
+            for(boolean desc:new boolean[]{false,true}){
+                for(int i=0;i<jpeg.length;i++){
+                    int expected=desc?i:jpeg.length-1-i;
+                    Entry entry=index.browsePhotos("burst",null,false,BrowseOrder.TAKEN,desc,i,1).get(0);
+                    assertEquals(""+expected,entry.id);
+                    assertEquals(whole+millis[expected],entry.taken);
+                    assertEquals(i,index.browsePhotoPosition("burst",null,false,BrowseOrder.TAKEN,desc,entry.id));
+                }
+            }
+        }finally{photo.delete();context.deleteDatabase(db);}
+    }
+
     private static long writeCapturePhoto(File photo)throws IOException{
         Bitmap pixel=Bitmap.createBitmap(8,8,Bitmap.Config.ARGB_8888);
         try(FileOutputStream output=new FileOutputStream(photo)){

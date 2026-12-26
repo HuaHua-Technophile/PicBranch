@@ -523,7 +523,7 @@ public final class ExplorerNavigationTest {
                         TextView name=(TextView)find(note,v->v instanceof TextView text && "说明.txt".contentEquals(text.getText()));
                         assertNotNull(name);
                         assertNull(fileLabel(note,"文本文档"));
-                        assertTrue(metadataBeforeName(note,name));
+                        assertTrue(metadataBeforeName(note,name,1_740_247_200_000L,false));
                         assertEquals(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,18,a.getResources().getDisplayMetrics()),
                                 name.getTextSize(),.5f);
                         assertTrue(note.performClick());
@@ -585,23 +585,39 @@ public final class ExplorerNavigationTest {
                     await(screen,"返回目录仍可浏览普通文件",a->recycler(a).getAdapter().getItemCount()==4 &&
                             action(a,"说明.txt，文本文档")!=null);
                     screen.onActivity(a->assertTraversalAction(a,"查看整册的图片和视频","按文件夹",false));
-                    await(screen,"紧凑详情列表的缩略图贴边同高，文件占位居中",a->{
+                    await(screen,"紧凑详情列表已完成布局",a->{
+                        View tile=action(a,"说明.txt，文本文档"),photo=action(a,"风景.png，图片");
+                        return tile!=null && photo!=null && photo.isLaidOut() && tile.isLaidOut()
+                                && !recycler(a).isLayoutRequested() && !recycler(a).hasPendingAdapterUpdates();
+                    });
+                    screen.onActivity(a->{
                         View tile=action(a,"说明.txt，文本文档");
                         View photo=action(a,"风景.png，图片");
-                        if(tile==null || photo==null)return false;
+                        assertNotNull(tile);assertNotNull(photo);
                         View thumb=find(photo,v->v instanceof ListRowThumbnail);
                         View descriptions=find(photo,v->v instanceof ExplorerCaption);
-                        View actions=find(photo,v->v instanceof ImageButton);
+                        // Row actions now live in the selection toolbar. The whole tile is the target.
+                        boolean selectable=photo.isClickable() && photo.isLongClickable()
+                                && photo.createAccessibilityNodeInfo().getActionList().stream().anyMatch(op->
+                                op.getId()==AccessibilityNodeInfo.ACTION_LONG_CLICK &&
+                                AppLanguage.text(R.string.pb_action_multiselect).contentEquals(String.valueOf(op.getLabel())));
                         ImageView icon=(ImageView)find(tile,v->v instanceof ImageView && !(v instanceof ImageButton));
                         TextView name=fileLabel(tile,"说明.txt");
                         int square=toDp(tile,DisplayDensity.COMPACT.squareDp);
-                        return thumb!=null && thumb.getWidth()==square && descriptions!=null
-                                && thumb.getHeight()==Math.max(square,descriptions.getHeight())
-                                && thumb.getLeft()==0 && thumb.getTop()==0 && thumb.getBottom()==photo.getHeight()
-                                && actions!=null && actions.getHeight()>=toDp(tile,48)
-                                && icon!=null && icon.getScaleType()==ImageView.ScaleType.CENTER_INSIDE
-                                && name!=null && textSizeIs(name,17)
-                                && ((View)name.getParent()).getPaddingStart()==toDp(tile,DisplayDensity.COMPACT.labelGapDp);
+                        assertEquals(DisplayDensity.COMPACT,display.density());
+                        assertNotNull(thumb);assertNotNull(descriptions);
+                        assertEquals("紧凑缩略图宽度",square,thumb.getWidth());
+                        assertEquals("缩略图与内容同高",Math.max(square,descriptions.getHeight()),thumb.getHeight());
+                        assertEquals(0,thumb.getLeft());assertEquals(0,thumb.getTop());
+                        assertEquals(photo.getHeight(),thumb.getBottom());
+                        assertTrue("整行可长按选择",selectable);
+                        assertTrue(photo.getHeight()>=toDp(tile,48));
+                        assertNotNull(icon);assertEquals(ImageView.ScaleType.CENTER_INSIDE,icon.getScaleType());
+                        assertNotNull(name);
+                        assertEquals("紧凑文件名 17sp",TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,17,
+                                name.getResources().getDisplayMetrics()),name.getTextSize(),.5f);
+                        assertEquals("标签间隔跟随界面间距",UiSpacing.pxFor(a,DisplayDensity.COMPACT.labelGapDp),
+                                ((View)name.getParent()).getPaddingStart());
                     });
                     runExplorerCommand(screen,"显示设置");
                     await(screen,"从设置切换实际视图",a->dialogText("缩略图") instanceof android.widget.RadioButton);
@@ -614,7 +630,12 @@ public final class ExplorerNavigationTest {
                         assertNotNull(badge);
                         assertTrue(badge.isShown());
                         var params=(FrameLayout.LayoutParams)badge.getLayoutParams();
+                        assertEquals(android.view.Gravity.TOP|android.view.Gravity.END,params.gravity);
+                        assertTrue(video.performLongClick());
                         assertEquals(android.view.Gravity.TOP|android.view.Gravity.START,params.gravity);
+                        assertTrue(video.createAccessibilityNodeInfo().isChecked());
+                        assertTrue(a.findViewById(R.id.pb_selection_exit).performClick());
+                        assertEquals(android.view.Gravity.TOP|android.view.Gravity.END,params.gravity);
                         assertNull(fileLabel(photo,"视频"));
                     });
                     runExplorerCommand(screen,"显示设置");
@@ -685,8 +706,11 @@ public final class ExplorerNavigationTest {
                         View photo=action(a,"风景.png，图片");
                         TextView title=fileLabel(photo,"风景");
                         assertNotNull(title);
+                        View caption=(View)title.getParent();
+                        assertSame("标题移出图片框",photo,caption.getParent());
+                        assertTrue("标题位于图片下方",caption.getTop()>=((ViewGroup)photo).getChildAt(0).getBottom());
                         assertEquals(3,title.getMaxLines());
-                        assertFalse(metadataBeforeName(photo,title));
+                        assertFalse(metadataBeforeName(photo,title,7,true));
                     });
                     assertEquals(ExplorerDisplay.Field.NAME,display.fieldOrder(true).get(1));
                     assertFalse(display.fields(true).contains(ExplorerDisplay.Field.EXTENSION));
@@ -696,8 +720,8 @@ public final class ExplorerNavigationTest {
                     screen.onActivity(a->{displayMode("详细信息");assertTrue(dialogText("应用").performClick());});
                     await(screen,"已应用详细信息模式",a->((GridLayoutManager)recycler(a).getLayoutManager()).getSpanCount()==1);
                     runExplorerCommand(screen,"显示设置");
-                    await(screen,"资源管理器提供当前面板重置",a->dialogText(SettingsDefaults.label())!=null);
-                    screen.onActivity(a->assertTrue(dialogText(SettingsDefaults.label()).performClick()));
+                    await(screen,"资源管理器提供当前面板重置",a->displayReset(a)!=null);
+                    screen.onActivity(a->assertTrue(displayReset(a).performClick()));
                     await(screen,"字段和缩略图设置重新布局为默认值",a->dialogText("文字叠在缩略图上") instanceof Switch option
                             && option.isChecked());
                     screen.onActivity(a->{
@@ -708,9 +732,9 @@ public final class ExplorerNavigationTest {
                         assertEquals(3,display.thumbnailTitleLines());
                     });
                     runExplorerCommand(screen,"显示设置");
-                    await(screen,"可以提交默认值",a->dialogText(SettingsDefaults.label())!=null);
+                    await(screen,"可以提交默认值",a->displayReset(a)!=null);
                     screen.onActivity(a->{
-                        assertTrue(dialogText(SettingsDefaults.label()).performClick());
+                        assertTrue(displayReset(a).performClick());
                         assertTrue(dialogText("应用").performClick());
                     });
                     await(screen,"应用后恢复默认缩略图布局并隐藏扩展名",a->onThumbnail(a,"风景.png","风景") && hasThumbnailRatio(a,ThumbnailRatio.SQUARE)
@@ -764,10 +788,18 @@ public final class ExplorerNavigationTest {
         showFieldHeader(screen);
     }
 
-    private static boolean metadataBeforeName(View tile,TextView name){
-        View metadata=find(tile,v->v instanceof TextView text && text.getText().toString().contains("修改 "));
-        assertNotNull(metadata);
+    private static boolean metadataBeforeName(View tile,TextView name,long modified,boolean thumbnail){
+        // A narrow thumbnail may use the compact label or a complete date without its time.
+        var date=new java.util.Date(modified);
+        String stamp=DisplayDates.dateTime(java.text.DateFormat.SHORT).format(date);
+        String day=DisplayDates.date(java.text.DateFormat.SHORT).format(date);
+        String full=AppLanguage.text(R.string.pb_explorer_preview_modified,stamp);
+        List<String> allowed=thumbnail?List.of(full,AppLanguage.text(R.string.pb_explorer_compact_modified,stamp),
+                AppLanguage.text(R.string.pb_explorer_compact_modified,day)):List.of(full);
+        View metadata=find(tile,v->v.isShown() && v instanceof TextView text && allowed.contains(text.getText().toString()));
+        assertNotNull("时间字段须完整匹配 "+allowed,metadata);
         ViewGroup labels=(ViewGroup)name.getParent();
+        assertSame(labels,metadata.getParent());
         return labels.indexOfChild(metadata)<labels.indexOfChild(name);
     }
 
@@ -783,10 +815,10 @@ public final class ExplorerNavigationTest {
         View tile=action(activity,"风景.png，图片");
         if(tile==null)return false;
         TextView name=fileLabel(tile,filename);
-        float density=activity.getResources().getDisplayMetrics().density;
-        int gap=spacing.pixels(density);
+        // The app-wide spacing scales non-zero seams but leaves the 1px no-gap seam intact.
+        int gap=spacing==ThumbnailSpacing.NONE?1:Math.max(1,UiSpacing.pxFor(activity,spacing.gapDp));
         return name!=null && textSizeIs(name,titleSp) && tile.getPaddingTop()+tile.getPaddingBottom()==gap
-                && gridEdgesAndSeams(recycler(activity),spacing.edgePixels(density),gap);
+                && gridEdgesAndSeams(recycler(activity),spacing==ThumbnailSpacing.NONE?0:gap,gap);
     }
 
     private static boolean gridEdgesAndSeams(RecyclerView list,int edge,int gap){
@@ -1508,8 +1540,16 @@ public final class ExplorerNavigationTest {
             while(SystemClock.uptimeMillis()<end&&!ready[0]){
                 ins.runOnMainSync(()->{
                     ViewPager2 pager=(ViewPager2)find(gallery.getWindow().getDecorView(),v->v instanceof ViewPager2);
-                    ready[0]=action(gallery,"显示看图工具")!=null && pager!=null && pager.getAdapter()!=null &&
-                            pager.getAdapter().getItemCount()==count;
+                    if(pager==null || !pager.isShown() || pager.getAdapter()==null
+                            || pager.getAdapter().getItemCount()!=count)return;
+                    String filename=label.substring(0,label.indexOf('，'));
+                    View image=dev.picbranch.ui.GalleryDeviceTest.visibleReaderImage(gallery);
+                    // The viewer now exposes its tool toggle on the current photo, not a separate handle.
+                    ready[0]=image instanceof ImageView photo && photo.getDrawable()!=null
+                            && filename.contentEquals(String.valueOf(image.getContentDescription()))
+                            && image.createAccessibilityNodeInfo().getActionList().stream().anyMatch(op->
+                            op.getId()==AccessibilityNodeInfo.ACTION_CLICK && AppLanguage.text(R.string.pb_reader_tools_toggle)
+                            .contentEquals(String.valueOf(op.getLabel())));
                 });
                 SystemClock.sleep(40);
             }
@@ -1573,8 +1613,18 @@ public final class ExplorerNavigationTest {
         if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++){View result=find(g.getChildAt(i),test);if(result!=null)return result;}}
         return null;
     }
+    private static View displayReset(ExplorerActivity activity){
+        // ExplorerChrome also owns a hidden "reset" action for the cover picker. It finishes
+        // the activity and must never be clicked instead of the display dialog's neutral action.
+        View panel=dialogView(v->v instanceof DisplayModePanel && v.isShown() && v.hasWindowFocus());
+        if(panel==null || panel.getDisplay()==null || panel.getDisplay().getDisplayId()!=DeviceUi.verifiedDisplay()
+                || panel.getRootView()==activity.getWindow().getDecorView())return null;
+        View reset=panel.getRootView().findViewById(android.R.id.button3);
+        return reset instanceof TextView text && reset.isShown() && reset.isEnabled() && reset.isClickable()
+                && SettingsDefaults.label().contentEquals(text.getText())?reset:null;
+    }
     private static View dialogText(String label){
-        return dialogView(v->v instanceof TextView text && label.contentEquals(text.getText()));
+        return dialogView(v->v.isShown() && v instanceof TextView text && label.contentEquals(text.getText()));
     }
     private static View dialogView(Predicate<View> test){
         for(View root:WindowInspector.getGlobalWindowViews()){
@@ -1586,7 +1636,11 @@ public final class ExplorerNavigationTest {
     private static void await(ActivityScenario<ExplorerActivity> screen,String step,Predicate<ExplorerActivity> ready){
         long end=SystemClock.uptimeMillis()+7000;boolean[] ok={false};
         while(SystemClock.uptimeMillis()<end){
-            screen.onActivity(a->ok[0]=ready.test(a));if(ok[0])return;SystemClock.sleep(35);
+            try{screen.onActivity(a->ok[0]=ready.test(a));}
+            catch(NullPointerException failure){
+                throw new AssertionError("检查步骤 "+step+"，Activity 状态 "+screen.getState(),failure);
+            }
+            if(ok[0])return;SystemClock.sleep(35);
         }
         String[] viewport={""};
         screen.onActivity(a->{

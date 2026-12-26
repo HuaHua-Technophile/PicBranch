@@ -37,7 +37,9 @@ public final class FeedbackSessionTest {
         String spaces="\t\n\r\u000b\f\u00a0\ufeff\u3000\u2028\u2029\u2007";
         assertFalse(AuthorFeedback.canSend(spaces));
         assertEquals("A B",AuthorFeedback.normalize(spaces+"A B"+spaces));
-        assertTrue(AuthorFeedback.canSend("\u0085"));
+        assertFalse(AuthorFeedback.canSend("\u0085"));
+        assertFalse(session.submit("\u0085",s->failSend(),worker::add,main::add));
+        assertEquals("A\u0085B",AuthorFeedback.normalize("A\u0085B"));
         assertFalse(session.submit(spaces,s->failSend(),worker::add,main::add));
         assertTrue(worker.isEmpty());
     }

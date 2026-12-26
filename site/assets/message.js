@@ -35,7 +35,7 @@ function refresh() {
   // Match the feedback API's blank-message check without editing the draft.
   const visible = message.value.replace(/[\u200b\u200d\ufeff\u0085]/gu, '').trim();
   const length = Array.from(message.value).length;
-  const excessLinks = (message.value.match(/https?:\/\/|www\./gi) || []).length > 3;
+  const excessLinks = (message.value.match(/https?:\/\/(?:www\.)?|www\./gi) || []).length > 3;
   send.disabled = pending || !visible || length > limit || excessLinks || message.value.includes('\0');
   count.textContent = length + ' / ' + limit;
   if (message.value.includes('\0')) status.textContent = form.dataset.error;

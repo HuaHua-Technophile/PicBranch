@@ -12,4 +12,5 @@
     <string name="pb_fb_attach">Anexar registro de diagnóstico (últimas 24 h)</string>
     <string name="pb_fb_space">Encurte a mensagem ou desmarque o registro.</string>
     <string name="pb_fb_empty">Sem registros. Reproduza o problema e tente novamente.</string>
+    <string name="pb_fb_links">Use no máximo 3 links.</string>
 </resources>

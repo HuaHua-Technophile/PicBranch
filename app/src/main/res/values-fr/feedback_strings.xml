@@ -12,4 +12,5 @@
     <string name="pb_fb_attach">Joindre le journal de diagnostic des dernières 24 h</string>
     <string name="pb_fb_space">Raccourcissez le message ou décochez le journal.</string>
     <string name="pb_fb_empty">Journal vide. Reproduisez le problème et réessayez.</string>
+    <string name="pb_fb_links">Limitez le message à 3 liens.</string>
 </resources>

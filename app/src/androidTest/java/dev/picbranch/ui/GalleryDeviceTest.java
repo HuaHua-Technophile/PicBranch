@@ -163,6 +163,9 @@ public class GalleryDeviceTest {
     static ViewPager2 pager(GalleryActivity a) {
         return (ViewPager2)find(a.getWindow().getDecorView(), v -> v instanceof ViewPager2);
     }
+    public static View visibleReaderImage(GalleryActivity activity) {
+        return readerImage(activity);
+    }
     static ZoomImage readerImage(GalleryActivity activity) {
         View root=activity.getWindow().getDecorView();
         android.graphics.Rect viewport=new android.graphics.Rect();

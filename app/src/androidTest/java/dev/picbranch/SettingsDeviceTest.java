@@ -129,7 +129,20 @@ public class SettingsDeviceTest {
                 draft.setText("PicBranch");
                 assertTrue(send.isEnabled());
                 draft.setText(new String(new char[2001]).replace((char)0,'A'));
-                assertEquals(2000,draft.length());
+                assertEquals(2001,draft.length());
+                assertFalse(send.isEnabled());
+                draft.setText("🚀".repeat(2000));
+                assertEquals(4000,draft.length());
+                assertTrue(send.isEnabled());
+                draft.append("🚀");
+                assertFalse(send.isEnabled());
+                draft.setText("https://www.example.org ".repeat(4));
+                assertFalse(send.isEnabled());
+                assertNotNull(text(root,AppLanguage.text(R.string.pb_fb_links)));
+                draft.setText("https://www.example.org ".repeat(3));
+                assertTrue(send.isEnabled());
+                draft.setText("\u200b\u200d\ufeff\u0085");
+                assertFalse(send.isEnabled());
                 assertTrue(root.findViewById(android.R.id.button2).performClick());
             });
             await(screen,label,()->dialog(root->text(root,notice)!=null)==null);
@@ -143,8 +156,18 @@ public class SettingsDeviceTest {
         String original=Appearance.mode(app);
         boolean capture="true".equals(androidx.test.platform.app.InstrumentationRegistry.getArguments()
                 .getString("captureFeedback"));
+        String language=androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("feedbackLocale");
+        String previous=AppLanguage.selection(app);
         if(capture)Appearance.mode(app,"light");
         try{
+            if(capture && language!=null){
+                assertTrue(java.util.List.of("zh","en","fr","es","pt","ru","ja").contains(language));
+                AppLanguage.set(app,"zh".equals(language)?"zh-Hans":language);
+                long deadline=SystemClock.uptimeMillis()+5000;
+                while(!language.equals(AppLanguage.locale().getLanguage()) && SystemClock.uptimeMillis()<deadline)
+                    SystemClock.sleep(40);
+                assertEquals(language,AppLanguage.locale().getLanguage());
+            }
             DeviceUi.foreground();
             try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
                 String label=AppLanguage.text(R.string.pb_feedback);
@@ -170,6 +193,13 @@ public class SettingsDeviceTest {
                 await(screen,attach,()->find(dialog(focused),log)!=null);
                 if(capture){
                     SystemClock.sleep(550);
+                    screen.onActivity(a->{
+                        View root=dialog(focused);
+                        assertNotNull(root);
+                        assertNotNull(find(root,log));
+                        assertEquals(display,root.getDisplay().getDisplayId());
+                        assertEquals("dev.picbranch.audit",a.getPackageName());
+                    });
                     android.os.Bundle status=new android.os.Bundle();
                     status.putString("feedbackPreview",AppLanguage.locale().getLanguage());
                     runner.sendStatus(2,status);
@@ -203,7 +233,10 @@ public class SettingsDeviceTest {
                 });
             }
         }finally{
-            if(capture)Appearance.mode(app,original);
+            if(capture){
+                Appearance.mode(app,original);
+                if(language!=null)AppLanguage.set(app,previous);
+            }
         }
     }
     @Test public void applicationResetExplainsWhichSortingModesAreKept()throws Exception{

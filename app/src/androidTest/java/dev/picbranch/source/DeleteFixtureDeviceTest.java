@@ -17,12 +17,10 @@ import android.os.SystemClock;
 import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.view.accessibility.AccessibilityNodeInfo;
-import android.view.accessibility.AccessibilityWindowInfo;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.ImageView;
-import android.widget.ListView;
 import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
@@ -30,6 +28,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 import dev.picbranch.App;
+import dev.picbranch.R;
 import dev.picbranch.Catalog;
 import dev.picbranch.DeviceUi;
 import dev.picbranch.FixtureGrantTest;
@@ -123,10 +122,10 @@ public class DeleteFixtureDeviceTest {
             ui.setServiceInfo(info);
             try(ActivityScenario<GalleryActivity> screen=ActivityScenario.launch(open)){
                 showDeleteFor(screen,name);
-                respondToSystemRequest(r,one,false);
+                respondToSystemRequest(r,one,name,false);
                 assertTrue(present(r,one));
                 showDeleteFor(screen,name);
-                respondToSystemRequest(r,one,true);
+                respondToSystemRequest(r,one,name,true);
             }finally{
                 info.flags=originalFlags;
                 ui.setServiceInfo(info);
@@ -171,7 +170,7 @@ public class DeleteFixtureDeviceTest {
         }finally{if(present(r,item))r.delete(item,null,null);}
     }
 
-    private static void respondToSystemRequest(ContentResolver r,Uri owned,boolean approve){
+    private static void respondToSystemRequest(ContentResolver r,Uri owned,String name,boolean approve){
         Instrumentation ins=InstrumentationRegistry.getInstrumentation();
         UiAutomation ui=ins.getUiAutomation();long deadline=SystemClock.elapsedRealtime()+14000;
         String[] actions=approve?new String[]{"删除","删除照片","Delete","Delete photo","移除","刪除","允许","Allow"}
@@ -183,7 +182,7 @@ public class DeleteFixtureDeviceTest {
             assertFalse("系统删除不应先出现应用确认",appAsked[0]);
             if(approve && pressed && !present(r,owned))return;
             if(!pressed)assertTrue("系统确认前图片应保留",present(r,owned));
-            AccessibilityNodeInfo root=mediaPermissionWindow(ui);
+            AccessibilityNodeInfo root=mediaPermissionWindow(ui,name);
             if(!pressed&&root!=null){
                 for(String title:actions){
                     for(AccessibilityNodeInfo n:root.findAccessibilityNodeInfosByText(title)){
@@ -203,27 +202,13 @@ public class DeleteFixtureDeviceTest {
     }
 
     @android.annotation.TargetApi(30)
-    private static AccessibilityNodeInfo mediaPermissionWindow(UiAutomation ui){
-        int display=Integer.parseInt(InstrumentationRegistry.getArguments().getString("fixtureDisplay","0"));
-        List<AccessibilityWindowInfo> windows=ui.getWindowsOnAllDisplays().get(display);
-        if(windows!=null){
-            for(AccessibilityWindowInfo window:windows){
-                AccessibilityNodeInfo root=window.getRoot();
-                if(isMediaPermissionRoot(root))return root;
-            }
-        }
-        if(display==0){
-            AccessibilityNodeInfo active=ui.getRootInActiveWindow();
-            if(isMediaPermissionRoot(active))return active;
-        }
-        return null;
-    }
-
-    private static boolean isMediaPermissionRoot(AccessibilityNodeInfo root){
-        if(root==null || root.getPackageName()==null)return false;
-        String pkg=root.getPackageName().toString();
-        return pkg.equals("com.google.android.providers.media.module") || pkg.equals("com.android.providers.media.module")
-                || pkg.equals("com.android.providers.media") || pkg.equals("com.android.providers.media.photopicker");
+    private static AccessibilityNodeInfo mediaPermissionWindow(UiAutomation ui,String name){
+        var root=DeviceUi.focusedWindow(ui,"com.google.android.providers.media.module",
+                "com.android.providers.media.module","com.android.providers.media");
+        if(root==null || root.findAccessibilityNodeInfosByText(name).isEmpty())return null;
+        Context target=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        String app=target.getApplicationInfo().loadLabel(target.getPackageManager()).toString();
+        return !app.isEmpty() && !root.findAccessibilityNodeInfosByText(app).isEmpty()?root:null;
     }
 
     @Test public void grantedSafTreeDeletesOnlyNewMarkerFile() throws Exception{
@@ -398,38 +383,37 @@ public class DeleteFixtureDeviceTest {
     }
     private static View windowContaining(String title){
         for(View root:WindowInspector.getGlobalWindowViews()){
-            if(root.isShown() && find(root,v->textIs(v,title))!=null)return root;
+            if(root.isShown() && root.hasWindowFocus() && root.getDisplay()!=null
+                    && root.getDisplay().getDisplayId()==DeviceUi.verifiedDisplay()
+                    && "dev.picbranch.audit".equals(root.getContext().getPackageName())
+                    && find(root,v->textIs(v,title))!=null)return root;
         }
         return null;
     }
     private static void waitOnUi(ActivityScenario<GalleryActivity> screen,String step,BooleanSupplier probe){
         boolean[] done={false};long until=SystemClock.elapsedRealtime()+11000;
         while(SystemClock.elapsedRealtime()<until){
-            screen.onActivity(a->done[0]=probe.getAsBoolean());if(done[0])return;
+            screen.onActivity(a->{
+                assertEquals("dev.picbranch.audit",a.getPackageName());
+                assertEquals(DeviceUi.verifiedDisplay(),a.getWindow().getDecorView().getDisplay().getDisplayId());
+                done[0]=probe.getAsBoolean();
+            });if(done[0])return;
             SystemClock.sleep(50);
         }
         fail("未完成界面步骤："+step);
     }
     private static void showDeleteFor(ActivityScenario<GalleryActivity> screen,String id){
-        final View[] decor={null};screen.onActivity(a->decor[0]=a.getWindow().getDecorView());
-        waitOnUi(screen,"精确目标图片与工具菜单",()->{
-            if(find(decor[0],v->v instanceof ImageView && id.contentEquals(
-                    v.getContentDescription()==null?"":v.getContentDescription()) && ((ImageView)v).getDrawable()!=null)==null)return false;
-            View menu=find(decor[0],v->"显示与旋转".equals(v.getContentDescription()));
-            if(menu!=null)return menu.performClick();
-            View reveal=find(decor[0],v->"显示看图工具".equals(v.getContentDescription()));
-            if(reveal!=null)reveal.performClick();
-            return false;
-        });
-        waitOnUi(screen,"在看图工具中选择删除",()->{
-            View root=windowContaining("看图工具");if(root==null)return false;
-            ListView list=(ListView)find(root,v->v instanceof ListView);
-            if(list==null)return false;
-            for(int i=0;i<list.getCount();i++)if("删除这张图片".equals(list.getItemAtPosition(i))){
-                View row=list.getChildAt(i-list.getFirstVisiblePosition());
-                if(row==null){list.setSelection(i);return false;}
-                return list.performItemClick(row,i,list.getItemIdAtPosition(i));
-            }
+        GalleryActivity[] current={null};screen.onActivity(a->current[0]=a);
+        waitOnUi(screen,"核对目标图片并点击底栏删除",()->{
+            GalleryActivity a=current[0];
+            if(!a.hasWindowFocus())return false;
+            View image=dev.picbranch.ui.GalleryDeviceTest.visibleReaderImage(a);
+            if(!(image instanceof ImageView photo) || !id.equals(image.getContentDescription())
+                    || photo.getDrawable()==null)return false;
+            View delete=find(a.getWindow().getDecorView(),v->v instanceof android.widget.Button
+                    && textIs(v,a.getString(R.string.pb_reader_delete)));
+            if(delete!=null)return delete.isEnabled() && delete.performClick();
+            image.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK,null);
             return false;
         });
     }
@@ -437,7 +421,9 @@ public class DeleteFixtureDeviceTest {
         waitOnUi(screen,approve?"确认":"取消",()->{
             View root=windowContaining("删除原文件？");if(root==null)return false;
             String exact="将从原位置删除「"+id+"」。删除后可能无法恢复。";
-            if(find(root,v->textIs(v,exact))==null)throw new AssertionError("拒绝操作：确认框没有指向本次生成的唯一标记图片");
+            if(find(root,v->v instanceof TextView t && (textIs(v,exact) ||
+                    t.getText().toString().startsWith(exact+"\n\n")))==null)
+                throw new AssertionError("拒绝操作：确认框没有指向本次生成的唯一标记图片");
             View choice=root.findViewById(approve?android.R.id.button1:android.R.id.button2);
             return choice!=null&&textIs(choice,approve?"删除":"取消")&&choice.performClick();
         });

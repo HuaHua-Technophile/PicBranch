@@ -37,6 +37,27 @@ public final class FileExplorerIndexTest {
         @Override public void close(){}
     }
 
+    @Test public void pathPhotoIdsRespectExactFolderBoundaries()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="path-rotation-"+UUID.randomUUID()+".db";
+        try(Index index=new Index(context,db)){
+            for(String key:List.of("first","second")){
+                index.scan(key,new Tree(){
+                    @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                        for(String path:List.of("A%_/one.jpg","A%_/内/🍂.png","a%_/other.jpg","A%_2/sibling.jpg",
+                                "ABC/wildcard.jpg","A%_/text.txt","A%_/clip.mp4")){
+                            sink.accept(new Entry(path,path.substring(path.lastIndexOf('/')+1),"",false,1,1));
+                        }
+                    }
+                },()->{},()->{});
+            }
+            var ids=new java.util.ArrayList<String>();
+            index.forEachPathPhoto("first","A%_",ids::add);
+            assertEquals(2,ids.size());
+            assertEquals(Set.of("A%_/one.jpg","A%_/内/🍂.png"),Set.copyOf(ids));
+        }finally{context.deleteDatabase(db);}
+    }
+
     @Test public void favoriteVideoSearchFiltersBeforeExcludingOverlappingAliases()throws Exception{
         Context context=ApplicationProvider.getApplicationContext();
         String db="video-alias-"+UUID.randomUUID()+".db";
@@ -62,6 +83,34 @@ public final class FileExplorerIndexTest {
                 assertEquals(List.of(current.packed()),ids(index.homePhotos(all,BrowseOrder.NAME,false,"new",0,5,null,scope)));
                 assertEquals(0,index.homePhotoPosition(all,BrowseOrder.NAME,false,"new",current,null,scope));
                 assertEquals(1,index.homeTimeline(all,BrowseOrder.NAME,false,"new",null,scope).count);
+            }
+        }finally{context.deleteDatabase(db);}
+    }
+
+    @Test public void wideHomePageKeepsPathsAcrossLocationBatches()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="wide-home-"+UUID.randomUUID()+".db";
+        try(Index index=new Index(context,db)){
+            var main=new HomeImport("local.main","saf/a","","Main");
+            var other=new HomeImport("local.other","saf/b","","Other");
+            index.scanEntries(main.key(),new Tree(){
+                @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                    if(id.equals("root"))sink.accept(new Entry("d","Trip","",true,0,1));
+                    else for(int i=0;i<1025;i++)
+                        sink.accept(new Entry(""+i,"frame.jpg","image/jpeg",false,i+1,1));
+                }
+            },()->{},()->{},1);
+            index.scanEntries(other.key(),new Tree(){
+                @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                    sink.accept(new Entry("0","frame.jpg","image/jpeg",false,0,1));
+                }
+            },()->{},()->{},1);
+            var page=index.homePhotos(List.of(main,other),BrowseOrder.SIZE,false,"",0,1026,null);
+            assertEquals(1026,page.size());
+            assertEquals("Other",page.get(0).relativeFolder);
+            for(int i=0;i<1025;i++){
+                assertEquals(new HomePhotoId(main.key(),""+i).packed(),page.get(i+1).id);
+                assertEquals("Main / Trip",page.get(i+1).relativeFolder);
             }
         }finally{context.deleteDatabase(db);}
     }
@@ -373,6 +422,37 @@ public final class FileExplorerIndexTest {
                         assertEquals(entry.id,index.explorerPage("album",null,flat,true,order,desc,i,1).get(0).id);
                     }
                 }
+        }finally{context.deleteDatabase(db);}
+    }
+
+    @Test public void manualCoverFollowsOnlyItsOwnSubtreeAfterAnOpaqueMove()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="moved-cover-"+UUID.randomUUID()+".db";
+        try(Index index=new Index(context,db)){
+            var tree=new Tree(){
+                String parent="A";
+                @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                    if("root".equals(id)){
+                        sink.accept(new Entry("A","same","",true,0,1));
+                        sink.accept(new Entry("B","same","",true,0,1));
+                    }
+                    if("A".equals(id))sink.accept(new Entry("fallback","cover.jpg","image/jpeg",false,3,1));
+                    if(parent.equals(id))sink.accept(new Entry("opaque","child","",true,0,1));
+                    if("opaque".equals(id))sink.accept(new Entry("42","cover.jpg","image/jpeg",false,3,1));
+                }
+            };
+            var selections=java.util.Map.of("A","42","B","42","opaque","42");
+            for(String parent:List.of("A","B","root","A")){
+                tree.parent=parent;
+                index.scanEntries("album",tree,()->{},()->{},1);
+                var covers=index.explorerFolderPreviews("album",selections,null);
+                assertEquals("42",covers.get("opaque").selected().id);
+                assertEquals("fallback",covers.get("A").automatic().id);
+                for(String folder:List.of("A","B")){
+                    if(folder.equals(parent))assertEquals("42",covers.get(folder).selected().id);
+                    else assertNull("Moved outside "+folder,covers.get(folder).selected());
+                }
+            }
         }finally{context.deleteDatabase(db);}
     }
 

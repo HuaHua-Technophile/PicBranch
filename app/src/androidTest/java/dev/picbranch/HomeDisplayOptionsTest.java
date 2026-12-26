@@ -396,7 +396,7 @@ public final class HomeDisplayOptionsTest {
     }
     private static View sortOption(String text){
         for(View root:WindowInspector.getGlobalWindowViews()){
-            if(root.isShown() && named(root,"位置排序")!=null){
+            if(root.isShown() && named(root,AppLanguage.text(R.string.pb_settings_reorder_field,HomeField.LOCATION.label()))!=null){
                 View option=named(root,text);
                 if(option!=null && option.getParent() instanceof ListView)return option;
             }

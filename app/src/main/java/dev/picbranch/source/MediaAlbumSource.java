@@ -643,12 +643,13 @@ public final class MediaAlbumSource implements Source {
         if(lookup(id)!=null)throw new LocalizedIOException(R.string.pb_source_photo_still_present);
     }
     static final int MAX_DELETE_REQUEST=2000;
-    void appendAlbumPhotos(Collection<Uri> photos) throws IOException {
+    void appendAlbumPhotos(Collection<Uri> photos,java.util.function.Consumer<Uri> added) throws IOException {
         boolean found=false;
         try(Cursor c=query(new String[]{ID},null,null,0,MAX_DELETE_REQUEST+1)){
             while(c.moveToNext()){
                 if(photos.size()==MAX_DELETE_REQUEST)throw new LocalizedIOException(R.string.pb_selection_batch_limit);
-                photos.add(ContentUris.withAppendedId(collection,c.getLong(0)));
+                Uri uri=ContentUris.withAppendedId(collection,c.getLong(0));
+                if(photos.add(uri))added.accept(uri);
                 found=true;
             }
         }

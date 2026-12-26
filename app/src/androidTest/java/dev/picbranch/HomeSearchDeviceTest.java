@@ -196,7 +196,8 @@ public final class HomeSearchDeviceTest {
                 await(screen,"同一旧图跟随整个分组重排，偏移不变",a->atHistoryAnchor(a,41,"乙-20.png",offset));
 
                 screen.onActivity(a->{open(a);input(a,"乙-3.png");});
-                await(screen,"搜索只显示匹配照片及其组头",a->historyList(a).getAdapter().getItemCount()==2&&shownText(a,"乙-3.png"));
+                await(screen,"搜索只显示匹配照片及其组头",a->historyList(a)!=null &&
+                        historyList(a).getAdapter().getItemCount()==2&&shownText(a,"乙-3.png"));
                 screen.recreate();
                 await(screen,"重建后恢复查询",a->editor(a).isShown()&&"乙-3.png".contentEquals(editor(a).getText())&&shownText(a,"乙-3.png"));
                 screen.onActivity(MainActivity::onBackPressed);
@@ -214,11 +215,13 @@ public final class HomeSearchDeviceTest {
                         historyLayout(a).findFirstVisibleItemPosition()>0&&
                         atHistoryRow(a,11,"乙-19.png",followingOffset[0]));
                 screen.onActivity(a->historyLayout(a).scrollToPositionWithOffset(0,0));
-                await(screen,"真实滚动回到最近记录",a->historyLayout(a).findFirstVisibleItemPosition()==0);
+                await(screen,"真实滚动回到最近记录",a->historyList(a)!=null && historyLayout(a).findFirstVisibleItemPosition()==0);
                 screen.moveToState(Lifecycle.State.STARTED);
                 history.record(second,"回看乙",entry("b1","乙-1.png"),1);
                 screen.moveToState(Lifecycle.State.RESUMED);
-                await(screen,"顶部继续展示最新组和记录",a->historyLayout(a).findFirstVisibleItemPosition()==0&&shownText(a,"乙-1.png"));
+                // HistoryPane hides previous rows while checking access after resume.
+                await(screen,"顶部继续展示最新组和记录",a->historyList(a)!=null &&
+                        historyLayout(a).findFirstVisibleItemPosition()==0&&shownText(a,"乙-1.png"));
             }
         }finally{
             historyField.set(app,original);

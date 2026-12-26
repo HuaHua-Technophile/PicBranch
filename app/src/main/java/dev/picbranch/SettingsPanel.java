@@ -610,7 +610,7 @@ final class SettingsPanel extends ScrollView {
         input.setMinLines(4);input.setMaxLines(8);
         input.setGravity(Gravity.TOP|Gravity.START);
         input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(2000)});
+        // Preserve pasted drafts. LengthFilter would silently truncate supplementary characters.
         body.addView(input,MATCH,WRAP);
         android.widget.CheckBox attach=new android.widget.CheckBox(builder.getContext());
         attach.setText(text(R.string.pb_fb_attach));
@@ -646,7 +646,9 @@ final class SettingsPanel extends ScrollView {
                             content.substring(AuthorFeedback.normalize(value).length()).trim());
                 }
                 send.setEnabled(!feedback.pending() && AuthorFeedback.canSend(content));
-                state.setText(text(R.string.pb_reader_page_counter,include && !content.isEmpty()?content.length():value.length(),2000));
+                String measured=include && !content.isEmpty()?content:value;
+                state.setText(AuthorFeedback.tooManyLinks(measured)?text(R.string.pb_fb_links):
+                        text(R.string.pb_reader_page_counter,AuthorFeedback.length(measured),AuthorFeedback.LIMIT));
             }
         }
         Draft draft=new Draft();

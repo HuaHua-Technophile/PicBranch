@@ -8,7 +8,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 import android.database.sqlite.SQLiteStatement;
 import android.os.CancellationSignal;
 import android.util.LruCache;
-import android.webkit.MimeTypeMap;
+import dev.picbranch.source.Sources;
 import dev.picbranch.core.Cancel;
 import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.core.PhotoTimeline;
@@ -29,7 +29,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.StringJoiner;
@@ -791,8 +790,7 @@ public final class Index extends SQLiteOpenHelper {
         ExtraFiles extras=extraFiles(flat,includeVideos);
         String pattern=NameSearch.likePattern(query);
         List<Entry> rows=browse(key,parent,scope,order,desc,offset,limit,extras,pattern,signal);
-        if(flat)for(int first=0;first<rows.size();first+=LOCATION_BATCH)
-            addLocations(key,parentKey(parent),rows.subList(first,Math.min(first+LOCATION_BATCH,rows.size())),signal);
+        if(flat)addLocations(key,parentKey(parent),rows,signal);
         return rows;
     }
 
@@ -826,19 +824,27 @@ public final class Index extends SQLiteOpenHelper {
         ids.remove(null);
         HashMap<String,Entry> selected=new HashMap<>();
         if(!ids.isEmpty()){
-            String explicit="SELECT i.id,i.name,i.mime,i.bytes,i.modified,i.changed FROM images i WHERE i.source=?1"
-                    +" AND i.id IN ("+bindSlots(ids.size())+")"+photoVisibility("i.");
+            // A provider can keep a photo ID when moving it outside the chosen folder.
+            // Walk up only from the requested photos, using the same opaque parent edges
+            // as the picker. UNION bounds cycles, even during a partial refresh.
+            String explicit="WITH RECURSIVE ancestors(photo,folder,parent) AS ("
+                    +"SELECT i.id,f.id,f.parent FROM images i CROSS JOIN folders f"
+                    +" ON f.source=?1 AND i.parent<>'' AND f.id=substr(i.parent,2)"
+                    +" WHERE i.source=?1 AND i.id IN ("+bindSlots(ids.size())+")"+photoVisibility("i.")+kindVisible("f.",true)
+                    +" UNION SELECT a.photo,f.id,f.parent FROM ancestors a CROSS JOIN folders f"
+                    +" ON f.source=?1 AND a.parent<>'' AND f.id=substr(a.parent,2)"+kindVisible("f.",true)+") "
+                    +"SELECT i.id,i.name,i.mime,i.bytes,i.modified,i.changed,a.folder FROM ancestors a"
+                    +" CROSS JOIN images i ON i.source=?1 AND i.id=a.photo";
             try(Cursor rows=rawBrowseQuery(explicit,coverArgs(key,ids),signal)){
                 while(rows.moveToNext()){
-                    Entry photo=coverEntry(rows,0);
-                    selected.put(photo.id,photo);
+                    String folder=rows.getString(6);
+                    if(rows.getString(0).equals(choices.get(folder)))selected.put(folder,coverEntry(rows,0));
                 }
             }
         }
         HashMap<String,FolderPreview> previews=new HashMap<>();
-        for(var choice:choices.entrySet()){
-            String folder=choice.getKey();
-            previews.put(folder,new FolderPreview(selected.get(choice.getValue()),automatic.get(folder),alternates.get(folder)));
+        for(String folder:choices.keySet()){
+            previews.put(folder,new FolderPreview(selected.get(folder),automatic.get(folder),alternates.get(folder)));
         }
         return previews;
     }
@@ -912,6 +918,13 @@ public final class Index extends SQLiteOpenHelper {
     private record DirectoryLocation(String parent,String name) {}
 
     private void addLocations(String key,String base,List<Entry> rows,CancellationSignal signal){
+        // Home feeds can return many rows of a single source. Bound the number of
+        // SQL parameters in exactly the same way as a recursive explorer page.
+        for(int first=0;first<rows.size();first+=LOCATION_BATCH)
+            addLocationBatch(key,base,rows.subList(first,Math.min(first+LOCATION_BATCH,rows.size())),signal);
+    }
+
+    private void addLocationBatch(String key,String base,List<Entry> rows,CancellationSignal signal){
         String[] args=new String[2+rows.size()];
         args[0]=key;args[1]=base;
         StringJoiner photoIds=new StringJoiner(","),fileIds=new StringJoiner(",");
@@ -1296,6 +1309,15 @@ public final class Index extends SQLiteOpenHelper {
         removeAfterDelete(key,id,false,List.of());
     }
 
+    /** Only for sources whose document IDs are verified hierarchical paths. No LIKE wildcards. */
+    public void forEachPathPhoto(String key,String folder,java.util.function.Consumer<String> visit){
+        try(Cursor rows=getReadableDatabase().rawQuery(
+                "SELECT id FROM images WHERE source=?1 AND id>=?2 AND id<?3"+PHOTOS_VISIBLE,
+                new String[]{key,folder+"/",folder+"0"})){
+            while(rows.moveToNext())visit.accept(rows.getString(0));
+        }
+    }
+
     public record RemovedDirectory(Set<String> folders,List<String> photos,List<String> videos) {
         public RemovedDirectory(Set<String> folders,List<String> photos){this(folders,photos,List.of());}
     }
@@ -1547,7 +1569,7 @@ public final class Index extends SQLiteOpenHelper {
                     firstFile = false;
                     if(!entry.isImage()){
                         bind(other,entry);
-                        String mime=fileMime(entry);
+                        String mime=Sources.indexedFileMime(entry);
                         other.bindString(4,mime);
                         other.bindString(8,parentKey(entry.parentId));
                         bindTimes(other,9,entry);
@@ -1638,18 +1660,6 @@ public final class Index extends SQLiteOpenHelper {
         private void bindTimes(SQLiteStatement stmt,int i,Entry entry){
             stmt.bindLong(i,entry.created);stmt.bindLong(i+1,entry.accessed);stmt.bindLong(i+2,entry.changed);
         }
-    }
-
-    private static String fileMime(Entry entry){
-        String type=entry.mime;
-        if(type!=null && !type.isEmpty() && !"application/octet-stream".equals(type))return type;
-        int dot=entry.name.lastIndexOf('.');
-        if(dot>=0){
-            String extension=entry.name.substring(dot+1).toLowerCase(Locale.ROOT);
-            String inferred=MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
-            if(inferred!=null)return inferred;
-        }
-        return entry.isVideo()?"video/*":"application/octet-stream";
     }
 
     private static void finish(SQLiteDatabase db, String key, String token, Cancel cancel)

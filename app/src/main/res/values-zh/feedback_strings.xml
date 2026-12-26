@@ -12,4 +12,5 @@
     <string name="pb_fb_attach">附上最近 24 小时的诊断日志</string>
     <string name="pb_fb_space">日志放不下，请缩短正文或取消勾选。</string>
     <string name="pb_fb_empty">暂无日志，请复现问题后重试。</string>
+    <string name="pb_fb_links">最多可填写 3 个链接。</string>
 </resources>

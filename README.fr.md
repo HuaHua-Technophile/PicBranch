@@ -79,7 +79,7 @@ Ouvrez le menu en bas à droite de la visionneuse et touchez « Modifier la phot
 
 Sélectionnez un coin du recadrage au clavier et déplacez-le avec les flèches. Retirer un album conserve l’historique, les favoris et la progression. Après une interruption de l’écriture EXIF, vous pouvez récupérer l’original dans un fichier distinct.
 
-[Thème et couleurs d’accentuation](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/appearance-choices.webp?v=2.22.1) · [Interface et performances](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/interface-choices.webp?v=2.34.0) · [Choix de langue](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/language.webp?v=2.34.0) · [Commentaires et journal de diagnostic](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/feedback.webp?v=2.28.0)
+[Thème et couleurs d’accentuation](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/appearance-choices.webp?v=2.22.1) · [Interface et performances](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/interface-choices.webp?v=2.34.0) · [Choix de langue](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/language.webp?v=2.34.0) · [Commentaires et journal de diagnostic](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/feedback.webp?v=2.42.2)
 
 Dans Paramètres → Écrire à l’auteur, cochez le journal de diagnostic pour le consulter. Envoyez-le seul ou décrivez les étapes à suivre pour reproduire le problème.
 
@@ -147,10 +147,10 @@ Les réglages d’image affichent côte à côte la photo d’origine et l’eff
 Android 8.0 ou version ultérieure. Téléchargez l’APK et son fichier `.sha256`, comparez la somme de contrôle SHA‑256, puis installez l’application. La version stable 2.22.4 (code de version 61) se met à jour sur l’installation existante. La version de test conserve ses propres paramètres et son propre historique. La suppression d’une photo dans PicBranch efface le fichier d’origine à l’emplacement où il est stocké.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.42.1.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.42.2.apk
 ```
 
-[Voir la version stable 2.42.1](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Notes de la version 2.42.1](docs/release-2.42.1.md)
+[Voir la version stable 2.42.2](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Notes de la version 2.42.2](docs/release-2.42.2.md)
 
 ## 🧪 Versions et vérifications du projet
 
@@ -175,7 +175,7 @@ Utilisez JDK 17, Android SDK Platform 37.0 et Build Tools 37.0.0. Le wrapper uti
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-Le script Windows génère l’APK de débogage dans `dist/PicBranch-2.42.1-debug.apk`.
+Le script Windows génère l’APK de débogage dans `dist/PicBranch-2.42.2-debug.apk`.
 
 [Architecture (en chinois)](docs/architecture.md) · [Guide de vérification (en chinois)](docs/verification.md) · [CI Android](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 

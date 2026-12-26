@@ -335,6 +335,8 @@ public final class AppearanceNavigationDeviceTest {
                 screen.recreate();
                 screen.onActivity(a->assertFalse(dockLabelsSwitch(a).isChecked()));
             }
+            // Reopen from a newly bound launcher after the settings scenario closes its task.
+            DeviceUi.foreground();
             try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(intent(app,MainActivity.class))){
                 String system=AppLanguage.text(R.string.pb_home_system);
                 await(screen,"从看图设置保存的选项在首页生效",a->dockSelectionSettled(a,system)
@@ -492,7 +494,7 @@ public final class AppearanceNavigationDeviceTest {
                 return description(dock(a),"系统相册").isSelected() &&
                         Arrays.equals(positions[0],toolbarCenters(header)) &&
                         header.findViewById(R.id.pb_home_view_toggle).isShown() &&
-                        shown(header,"首页排序") && shown(header,"显示设置") &&
+                        header.findViewById(R.id.pb_home_sort).isShown() && shown(header,"显示设置") &&
                         !shown(header,"添加连接") && !shown(header,"按图片") &&
                         !shown(header,"按相册") && !shown(header,"清除看图历史");
             });
@@ -984,8 +986,9 @@ public final class AppearanceNavigationDeviceTest {
         buttons.add(header.findViewById(R.id.pb_home_view_toggle));
         View list=separateListButton(header);
         if(list!=null && list.isShown())buttons.add(list);
-        buttons.add(description(header,"首页排序"));
-        buttons.add(description(header,"显示设置"));
+        // Sort announces the active field and direction, which can change between tabs.
+        buttons.add(header.findViewById(R.id.pb_home_sort));
+        buttons.add(header.findViewById(R.id.pb_home_display));
         int[] centers=new int[buttons.size()];
         int[] xy=new int[2];
         for(int i=0;i<buttons.size();i++){

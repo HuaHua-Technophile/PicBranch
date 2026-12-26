@@ -38,7 +38,10 @@ final class CaptureTime {
                 LocalDateTime date=LocalDateTime.parse(original.trim(),EXIF_TIME);
                 String offset=exif.getAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL);
                 ZoneId zone=offset==null || offset.trim().isEmpty()?ZoneId.systemDefault():ZoneOffset.of(offset.trim());
-                return date.atZone(zone).toInstant().toEpochMilli();
+                // Burst photos can share a whole second. EXIF stores the decimal part
+                // separately, with arbitrary precision and no leading decimal point.
+                return date.atZone(zone).toInstant().toEpochMilli()
+                        +fractionMillis(exif.getAttribute(ExifInterface.TAG_SUBSEC_TIME_ORIGINAL));
             }
         }catch(SourceUnavailableException unavailable){
             throw unavailable;
@@ -47,6 +50,22 @@ final class CaptureTime {
         }catch(IOException | RuntimeException unreadable){
             return UNREAD;
         }
+    }
+
+    private static int fractionMillis(String fraction){
+        if(fraction==null)return 0;
+        String digits=fraction.trim();
+        int millis=0;
+        for(int i=0;i<digits.length();i++){
+            char c=digits.charAt(i);
+            if(c<'0' || c>'9')return 0;
+            if(i<3)millis=millis*10+c-'0';
+        }
+        return switch(digits.length()){
+            case 1 -> millis*100;
+            case 2 -> millis*10;
+            default -> millis;
+        };
     }
 
     private static boolean supports(Entry entry){

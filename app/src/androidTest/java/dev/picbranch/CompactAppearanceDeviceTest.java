@@ -135,17 +135,17 @@ public final class CompactAppearanceDeviceTest {
                 assertEquals(View.GONE,preview.getVisibility());
                 assertNull(label(a,SettingsDefaults.label()));
                 assertTouchTarget(choose);
-                assertVerticalInset(card,choose,choose,dp(card,8));
+                assertVerticalInset(card,choose,choose,dp(card,4));
                 background.select(Uri.fromFile(image));
             });
             await(screen,"背景预览完成布局",a->!background.busy() && preview(a).isShown() && laidOut(preview(a))
                     && laidOut(label(a,SettingsDefaults.label())));
-            screen.onActivity(a->assertBackgroundWithPreview(a,8));
+            screen.onActivity(a->assertBackgroundWithPreview(a,4));
 
             UiSpacing.set(context,UiSpacing.SUPER_COMPACT);
             screen.recreate();
             await(screen,"狭窄档的背景预览完成布局",a->laidOut(preview(a)) && laidOut(label(a,SettingsDefaults.label())));
-            screen.onActivity(a->assertBackgroundWithPreview(a,4));
+            screen.onActivity(a->assertBackgroundWithPreview(a,2));
         }finally{
             awaitBackgroundIdle(background);
             instrumentation.runOnMainSync(background::reset);

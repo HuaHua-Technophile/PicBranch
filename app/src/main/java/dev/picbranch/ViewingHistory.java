@@ -108,20 +108,27 @@ public final class ViewingHistory {
         relocate(source,oldId,newId,null);
     }
     synchronized void relocate(String source,String oldId,String newId,String newName){
-        if(oldId.equals(newId) && newName==null)return;
+        relocate(source,oldId,source,newId,newName,null);
+    }
+    synchronized void relocateMedia(String source,String target,String id,String name,String album){
+        relocate(source,id,target,id,name,album);
+    }
+    private void relocate(String source,String oldId,String target,String newId,String newName,String album){
+        if(source.equals(target) && oldId.equals(newId) && newName==null)return;
         if(visits.stream().noneMatch(v->v.source.equals(source) && v.picture.id.equals(oldId)))return;
         boolean changed=false;
         boolean present=false;
         for(int i=0;i<visits.size();){
             Visit visit=visits.get(i);
             boolean original=visit.source.equals(source) && visit.picture.id.equals(oldId);
-            boolean destination=visit.source.equals(source) && visit.picture.id.equals(newId);
+            boolean destination=visit.source.equals(target) && visit.picture.id.equals(newId);
             if(original || destination){
                 if(present){visits.remove(i);changed=true;continue;}
                 present=true;
                 if(original || newName!=null){
                     Entry updated=newName==null?visit.picture.withIdentity(newId):visit.picture.renamed(newId,newName);
-                    visits.set(i,new Visit(source,visit.album,updated,visit.generation,visit.time));
+                    if(album!=null)updated=updated.inDirectory(null,album).asSystemMedia();
+                    visits.set(i,new Visit(target,album==null?visit.album:album,updated,visit.generation,visit.time));
                     changed=true;
                 }
             }

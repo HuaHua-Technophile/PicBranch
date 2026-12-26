@@ -272,7 +272,12 @@ public final class Sources {
         return true;
     }
 
-    public record SafRoot(String key,String rootId,boolean insideDeletedDirectory) {}
+    public record SafRoot(String key,String rootId,boolean insideDeletedDirectory) {
+        /** Only for a verified external-storage provider. Ambiguous IDs must retain their records. */
+        public boolean movedOutside(String oldId,String newId){
+            return externalStorageContains(rootId,oldId,false) && !externalStorageContains(rootId,newId,true);
+        }
+    }
 
     /** Document IDs identify the same object across tree grants of one provider. */
     public List<SafRoot> otherSafRoots(String key,String document,boolean directory){
@@ -296,6 +301,19 @@ public final class Sources {
             result.add(new SafRoot(other,root,inside));
         }
         return result;
+    }
+
+    /** Non-image file rows store an inferred type if the provider only supplies a generic MIME. */
+    public static String indexedFileMime(Entry entry){
+        String type=entry.mime;
+        if(type!=null && !type.isEmpty() && !"application/octet-stream".equals(type))return type;
+        int dot=entry.name.lastIndexOf('.');
+        if(dot>=0){
+            String extension=entry.name.substring(dot+1).toLowerCase(Locale.ROOT);
+            String inferred=android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
+            if(inferred!=null)return inferred;
+        }
+        return entry.isVideo()?"video/*":"application/octet-stream";
     }
 
     // Only Android's ExternalStorageProvider defines its IDs as volume:path/to/item.
@@ -653,13 +671,17 @@ public final class Sources {
         return deleteMediaAlbums(keys,new ArrayList<>());
     }
     public IntentSender deleteMediaAlbums(List<String> keys,List<String> requested) throws IOException {
+        List<String> uris=new ArrayList<>();
+        IntentSender sender=prepareAlbumDeletion(keys,(key,id)->uris.add(id));
+        requested.addAll(uris);
+        return sender;
+    }
+    public IntentSender prepareAlbumDeletion(List<String> keys,java.util.function.BiConsumer<String,String> added) throws IOException {
         if(Build.VERSION.SDK_INT<30 || libraryAccess()!=LibraryAccess.FULL)
             throw new LocalizedIOException(R.string.pb_source_batch_delete_permission);
         Set<Uri> photos=new LinkedHashSet<>();
-        for(String key:new LinkedHashSet<>(keys))media(key).appendAlbumPhotos(photos);
-        IntentSender sender=MediaAlbumSource.requestSelectedDeletion(context.getContentResolver(),photos);
-        for(Uri uri:photos)requested.add(uri.toString());
-        return sender;
+        for(String key:new LinkedHashSet<>(keys))media(key).appendAlbumPhotos(photos,uri->added.accept(key,uri.toString()));
+        return MediaAlbumSource.requestSelectedDeletion(context.getContentResolver(),photos);
     }
 
     public IntentSender prepareSelectedMediaDelete(String albumKey,List<Entry> items) throws IOException {

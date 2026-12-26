@@ -100,8 +100,11 @@ public final class RealAlbumUiTest {
             if (!"0".equals(args.getString("settleInput"))) {
                 Rect titleBounds=new Rect();
                 screen.onActivity(a->{
-                    View handle=find(a.getWindow().getDecorView(),v->v.isShown()&&"显示看图工具".equals(v.getContentDescription()));
-                    if(handle!=null)handle.performClick();
+                    if(find(a.getWindow().getDecorView(),v->v.isShown() && v instanceof android.widget.TextView t
+                            && "同名.jpg".contentEquals(t.getText()))!=null)return;
+                    View image=dev.picbranch.ui.GalleryDeviceTest.visibleReaderImage(a);
+                    assertNotNull(image);
+                    assertTrue(image.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK,null));
                 });
                 await(screen,"可接收输入的浮层标题",a->{
                     View title=find(a.getWindow().getDecorView(),v->v.isShown()&&v.isLaidOut()&&
@@ -162,12 +165,14 @@ public final class RealAlbumUiTest {
         AtomicBoolean stop = new AtomicBoolean();
         try (Index db = new Index(context); Source source = app.sources().connect(key)) {
             try {
-                db.scan(scratch, source, () -> { if (stop.get()) throw new InterruptedIOException(); },
-                        () -> stop.set(true));
+                // The root can publish folders and ignore.txt before the first photo.
+                db.scanEntries(scratch,source,() -> { if(stop.get())throw new InterruptedIOException(); },
+                        count->{if(count>0)stop.set(true);},1);
                 fail("scan continued after cancellation");
             } catch (InterruptedIOException e) {
                 assertEquals(1, db.count(scratch));
                 assertFalse(db.isComplete(scratch));
+                assertEquals("同名.jpg",db.page(scratch,0,1).get(0).name);
             } finally { db.clear(scratch); }
         }
     }

@@ -12,4 +12,5 @@
     <string name="pb_fb_attach">Include diagnostic log (last 24 hours)</string>
     <string name="pb_fb_space">Shorten your message or uncheck the log to send.</string>
     <string name="pb_fb_empty">No events yet. Reproduce the issue and try again.</string>
+    <string name="pb_fb_links">Use at most 3 links.</string>
 </resources>

@@ -12,4 +12,5 @@
     <string name="pb_fb_attach">過去24時間の診断ログを添付</string>
     <string name="pb_fb_space">本文を短くするか、ログのチェックを外してください。</string>
     <string name="pb_fb_empty">ログはありません。問題を再現してからお試しください。</string>
+    <string name="pb_fb_links">リンクは3件までです。</string>
 </resources>

@@ -84,7 +84,7 @@ Open the menu at the bottom right of the viewer and tap “Edit photo”. Crop t
 
 Use the keyboard to select a crop corner and the arrow keys to move it. Removing an album keeps history, favorites and progress. After an interrupted EXIF write, you can recover the original as a separate file.
 
-[Theme and accent colors](https://huahua-technophile.github.io/PicBranch/media/l10n/en/appearance-choices.webp?v=2.22.1) · [Interface and performance](https://huahua-technophile.github.io/PicBranch/media/l10n/en/interface-choices.webp?v=2.34.0) · [Language choices](https://huahua-technophile.github.io/PicBranch/media/l10n/en/language.webp?v=2.34.0) · [Feedback and diagnostic log](https://huahua-technophile.github.io/PicBranch/media/l10n/en/feedback.webp?v=2.28.0)
+[Theme and accent colors](https://huahua-technophile.github.io/PicBranch/media/l10n/en/appearance-choices.webp?v=2.22.1) · [Interface and performance](https://huahua-technophile.github.io/PicBranch/media/l10n/en/interface-choices.webp?v=2.34.0) · [Language choices](https://huahua-technophile.github.io/PicBranch/media/l10n/en/language.webp?v=2.34.0) · [Feedback and diagnostic log](https://huahua-technophile.github.io/PicBranch/media/l10n/en/feedback.webp?v=2.42.2)
 
 In Settings → Message the author, check the diagnostic log to preview it. Send it alone or add steps to reproduce the issue.
 
@@ -167,8 +167,8 @@ Change the filter or sampling directly in Settings search. Slideshow timing, pat
 
 ## 📦 Install or build <a name="install-and-verify"></a>
 
-- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. On Windows, use `Get-FileHash -Algorithm SHA256 .\PicBranch-2.42.1.apk`. Stable 2.42.1 (version code 93) uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.42.1 release notes](docs/release-2.42.1.md)
-- **Build the current source.** Use JDK 17, Android SDK Platform 37.0, and Build Tools 37.0.0. The wrapper uses Gradle 9.9.4. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')` on Windows. The Windows script writes the debug APK to `dist/PicBranch-2.42.1-debug.apk`.
+- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. On Windows, use `Get-FileHash -Algorithm SHA256 .\PicBranch-2.42.2.apk`. Stable 2.42.2 (version code 94) uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.42.2 release notes](docs/release-2.42.2.md)
+- **Build the current source.** Use JDK 17, Android SDK Platform 37.0, and Build Tools 37.0.0. The wrapper uses Gradle 9.9.4. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')` on Windows. The Windows script writes the debug APK to `dist/PicBranch-2.42.2-debug.apk`.
 
 <a name="try-the-development-build"></a>
 

@@ -40,9 +40,11 @@ public final class ReaderCaptionViewTest {
                 if(template.startsWith("${pathname}"))assertTrue(visible.endsWith("1440×3200"));
                 assertEquals(content.text(),view.getContentDescription());
 
-                int wide=(int)Math.ceil(view.getPaint().measureText(content.text()))+8;
+                int wide=(int)Math.ceil(android.text.Layout.getDesiredWidth(content.text(),view.getPaint()))
+                        +view.getCompoundPaddingLeft()+view.getCompoundPaddingRight();
                 measure(view,wide);
                 assertEquals(content.text(),view.getText().toString());
+                assertEquals(0,view.getLayout().getEllipsisCount(0));
             }
         });
     }

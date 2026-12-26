@@ -82,7 +82,7 @@ Abra o menu no canto inferior direito do visualizador e toque em “Editar foto�
 
 Selecione um canto do recorte pelo teclado e ajuste-o com as setas. Remover um álbum mantém o histórico, os favoritos e o progresso. Se a gravação EXIF for interrompida, é possível recuperar o original em outro arquivo.
 
-[Tema e cores de destaque](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/appearance-choices.webp?v=2.22.1) · [Interface e desempenho](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/interface-choices.webp?v=2.34.0) · [Opções de idioma](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/language.webp?v=2.34.0) · [Feedback e registro de diagnóstico](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/feedback.webp?v=2.28.0)
+[Tema e cores de destaque](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/appearance-choices.webp?v=2.22.1) · [Interface e desempenho](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/interface-choices.webp?v=2.34.0) · [Opções de idioma](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/language.webp?v=2.34.0) · [Feedback e registro de diagnóstico](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/feedback.webp?v=2.42.2)
 
 Em Configurações → Escrever para o autor, marque o registro de diagnóstico para conferir os dados. Envie apenas o registro ou inclua os passos para reproduzir o problema.
 
@@ -155,10 +155,10 @@ Em **Leitura e navegação**, escolha um modelo com o caminho e feche as ferrame
 
 ## 📦 Instalação e verificação
 
-Requer Android 8.0 ou posterior. Baixe o APK e o arquivo `.sha256` correspondente na mesma página. Confira a soma SHA-256 antes de instalar. A versão estável 2.42.1 (código de versão 93) mantém o certificado de assinatura para atualizar uma versão estável anterior. As versões de teste e estável podem coexistir e guardam configurações e histórico próprios. [Novidades 2.42.1 (chinês e inglês)](docs/release-2.42.1.md)
+Requer Android 8.0 ou posterior. Baixe o APK e o arquivo `.sha256` correspondente na mesma página. Confira a soma SHA-256 antes de instalar. A versão estável 2.42.2 (código de versão 94) mantém o certificado de assinatura para atualizar uma versão estável anterior. As versões de teste e estável podem coexistir e guardam configurações e histórico próprios. [Novidades 2.42.2 (chinês e inglês)](docs/release-2.42.2.md)
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.42.1.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.42.2.apk
 ```
 
 ### 🛠️ Compilação a partir do código-fonte
@@ -175,7 +175,7 @@ No Windows, use este comando.
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-O script do Windows gera o APK de depuração em `dist/PicBranch-2.42.1-debug.apk`.
+O script do Windows gera o APK de depuração em `dist/PicBranch-2.42.2-debug.apk`.
 
 ## 🧪 Experimente a versão de desenvolvimento
 
