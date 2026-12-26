@@ -14,9 +14,6 @@
   <a href="README.md" lang="zh-Hans">简体中文</a> · <strong>English</strong> · <a href="README.es.md" lang="es">Español</a> · <a href="README.pt.md" lang="pt">Português</a> · <a href="README.fr.md" lang="fr">Français</a> · <a href="README.ja.md" lang="ja">日本語</a> · <a href="README.ru.md" lang="ru">Русский</a>
 </p>
 
-<table>
-<tr><td>
-
 <p align="center">
   <strong>Browse across folders, one photo after the next.</strong><br>
   PicBranch is an Android viewer that brings photos from the current folder and all its subfolders into one view.
@@ -26,10 +23,7 @@
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>Download the latest preview</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">Download the stable release</a>
 </p>
 
-</td></tr>
-</table>
-
-**An Android photo viewer for nested folders, local albums, and SMB shares.** Browse by folder or page through photos from a folder and its descendants in one view. Pick up where you left off in the same album.
+<p align="center"><strong>An Android photo viewer for nested folders, local albums, and SMB shares.</strong> Browse by folder or page through photos from a folder and its descendants in one view. Pick up where you left off in the same album.</p>
 
 <a name="one-folder-two-ways-to-read-it"></a>
 <a name="browse-across-folders"></a>
@@ -37,13 +31,13 @@
 ## 🧭 Browse across folders <a name="from-your-album-to-the-next-photo"></a>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.17"><img src="docs/media/earth-atlas-tree.webp?v=2.17" width="620" alt="Earth Atlas folder tree with 11 photos in four top-level folders. Channels is inside Wetlands under 01 Lakes. Glaciers is inside 03 Mountains."></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.17"><img src="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.17" width="620" alt="Earth Atlas folder tree with 11 photos in four top-level folders. Channels is inside Wetlands under 01 Lakes. Glaciers is inside 03 Mountains."></a>
 </p>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/folders.webp?v=2.39.1"><img src="docs/media/l10n/en/folders.webp?v=2.39.1" width="31%" alt="Folder view from the Earth Atlas root showing four subfolders"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/explorer.webp?v=2.39.1"><img src="docs/media/l10n/en/explorer.webp?v=2.39.1" width="31%" alt="Recursive browsing from the Earth Atlas root showing 11 photos and their source folders"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/subtree.webp?v=2.39.1"><img src="docs/media/l10n/en/subtree.webp?v=2.39.1" width="31%" alt="Recursive browsing from 01 Lakes showing four photos, including ones in Wetlands and its nested Channels folder"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/folders.webp?v=2.39.1"><img src="https://huahua-technophile.github.io/PicBranch/media/l10n/en/folders.webp?v=2.39.1" width="31%" alt="Folder view from the Earth Atlas root showing four subfolders"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/explorer.webp?v=2.39.1"><img src="https://huahua-technophile.github.io/PicBranch/media/l10n/en/explorer.webp?v=2.39.1" width="31%" alt="Recursive browsing from the Earth Atlas root showing 11 photos and their source folders"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/subtree.webp?v=2.39.1"><img src="https://huahua-technophile.github.io/PicBranch/media/l10n/en/subtree.webp?v=2.39.1" width="31%" alt="Recursive browsing from 01 Lakes showing four photos, including ones in Wetlands and its nested Channels folder"></a>
 </p>
 
 <p align="center">Folders · Root (11) · 01 Lakes subtree (4)</p>
@@ -65,16 +59,24 @@ Use the plus button in Custom albums to add Earth Atlas and sort by name in asce
 ## 📱 Device preview <a name="device-screenshots"></a>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/library.webp?v=2.34.0"><img src="docs/media/l10n/en/library.webp?v=2.34.0" width="30%" alt="Custom albums screen"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader.webp?v=2.23.0"><img src="docs/media/l10n/en/reader.webp?v=2.23.0" width="30%" alt="Immersive viewer showing 01 Lakes/Wetlands/Channels/11 Sundarbans.webp, photo 11 of 11"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/settings.webp?v=2.39.0"><img src="docs/media/l10n/en/settings.webp?v=2.39.0" width="30%" alt="Second-level file browser grid spacing controls and thumbnail preview"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/library.webp?v=2.34.0"><img src="https://huahua-technophile.github.io/PicBranch/media/l10n/en/library.webp?v=2.34.0" width="31%" alt="Custom albums screen"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader.webp?v=2.23.0"><img src="https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader.webp?v=2.23.0" width="31%" alt="Immersive viewer showing 01 Lakes/Wetlands/Channels/11 Sundarbans.webp, photo 11 of 11"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/settings.webp?v=2.39.0"><img src="https://huahua-technophile.github.io/PicBranch/media/l10n/en/settings.webp?v=2.39.0" width="31%" alt="Second-level file browser grid spacing controls and thumbnail preview"></a>
 </p>
-
-Custom albums open with subfolders included. Tap the star to favorite multiple selected items. [Favorites](https://huahua-technophile.github.io/PicBranch/media/l10n/en/favorites.webp?v=2.39.0) · [Custom albums by date](https://huahua-technophile.github.io/PicBranch/media/l10n/en/custom-dates.webp?v=2.33.0) · [Date while scrolling](https://huahua-technophile.github.io/PicBranch/media/l10n/en/scroll-date.webp?v=2.33.0)
 
 <p align="center">Custom albums · Viewer · Settings</p>
 
-Screenshots captured in light mode on a Redmi K80 Pro. Select a screenshot to open the full-size image (1440 × 3200). [Sample folder tree and image credits](docs/demo-album.md) · [Folder details screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/explorer-details.webp?v=2.24.0) · [Nested path screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/deep-path.webp?v=2.39.1) · [Viewing history switch](https://huahua-technophile.github.io/PicBranch/media/l10n/en/history-groups.webp?v=2.22.1) · [Text contrast options](https://huahua-technophile.github.io/PicBranch/media/l10n/en/text-effects.webp?v=2.34.0) · [Deletion progress demo (isolated test app)](https://huahua-technophile.github.io/PicBranch/media/l10n/en/delete-progress.webp?v=2.22.1) · [Viewer with tools open](https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader-tools.webp?v=2.39.1) · [Photo information (EXIF demo)](https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader-exif.webp?v=2.36.0) · [Edit original EXIF (demo)](https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader-exif-edit.webp?v=2.36.0) · [Photo effects](https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader-effects.webp?v=2.35.0) · [Viewer tools menu](https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader-settings.webp?v=2.35.0) · [Photo editor and crop tools](https://huahua-technophile.github.io/PicBranch/media/l10n/en/editor.webp?v=2.38.0) · [Interrupted EXIF recovery (demo)](https://huahua-technophile.github.io/PicBranch/media/l10n/en/recovery.webp?v=2.38.0) · [Remove album prompt (demo)](https://huahua-technophile.github.io/PicBranch/media/l10n/en/remove-import.webp?v=2.38.0) · [Empty folder screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/empty-album.webp?v=2.22.1) · [Video playback screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/video-shadow.webp?v=2.23.0) · [Shuffle transition (test album)](https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader-shuffle.webp?v=2.22.3) · [Video item preview](https://huahua-technophile.github.io/PicBranch/media/l10n/en/video-example.webp?v=2.27.1) · [Shuffle history settings](https://huahua-technophile.github.io/PicBranch/media/l10n/en/shuffle-history.webp?v=2.23.1)
+Custom albums open with subfolders included. Tap the star to favorite multiple selected items.
+
+[Favorites](https://huahua-technophile.github.io/PicBranch/media/l10n/en/favorites.webp?v=2.39.0) · [Custom albums by date](https://huahua-technophile.github.io/PicBranch/media/l10n/en/custom-dates.webp?v=2.33.0) · [Date while scrolling](https://huahua-technophile.github.io/PicBranch/media/l10n/en/scroll-date.webp?v=2.33.0)
+
+Screenshots captured in light mode on a Redmi K80 Pro. Select a screenshot to open the full-size image (1440 × 3200).
+
+- **Folders and history**　[Sample folder tree and image credits](docs/demo-album.md) · [Folder details screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/explorer-details.webp?v=2.24.0) · [Nested path screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/deep-path.webp?v=2.39.1) · [Viewing history switch](https://huahua-technophile.github.io/PicBranch/media/l10n/en/history-groups.webp?v=2.22.1)
+- **Display and controls**　[Text contrast options](https://huahua-technophile.github.io/PicBranch/media/l10n/en/text-effects.webp?v=2.34.0) · [Deletion progress demo (isolated test app)](https://huahua-technophile.github.io/PicBranch/media/l10n/en/delete-progress.webp?v=2.22.1) · [Viewer with tools open](https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader-tools.webp?v=2.39.1) · [Photo effects](https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader-effects.webp?v=2.35.0) · [Viewer tools menu](https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader-settings.webp?v=2.35.0)
+- **Photo details and editing**　[Photo information (EXIF demo)](https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader-exif.webp?v=2.36.0) · [Edit original EXIF (demo)](https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader-exif-edit.webp?v=2.36.0) · [Photo editor and crop tools](https://huahua-technophile.github.io/PicBranch/media/l10n/en/editor.webp?v=2.38.0) · [Interrupted EXIF recovery (demo)](https://huahua-technophile.github.io/PicBranch/media/l10n/en/recovery.webp?v=2.38.0)
+- **Album management**　[Remove album prompt (demo)](https://huahua-technophile.github.io/PicBranch/media/l10n/en/remove-import.webp?v=2.38.0) · [Empty folder screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/empty-album.webp?v=2.22.1)
+- **Video and shuffle**　[Video playback screenshot](https://huahua-technophile.github.io/PicBranch/media/l10n/en/video-shadow.webp?v=2.23.0) · [Shuffle transition (test album)](https://huahua-technophile.github.io/PicBranch/media/l10n/en/reader-shuffle.webp?v=2.22.3) · [Video item preview](https://huahua-technophile.github.io/PicBranch/media/l10n/en/video-example.webp?v=2.27.1) · [Shuffle history settings](https://huahua-technophile.github.io/PicBranch/media/l10n/en/shuffle-history.webp?v=2.23.1)
 
 Tap ⓘ beside the filename to view details, edit EXIF and save changes directly to the original. Send and More are at opposite ends of the bottom bar.
 
@@ -86,13 +88,21 @@ Use the keyboard to select a crop corner and the arrow keys to move it. Removing
 
 In Settings → Message the author, check the diagnostic log to preview it. Send it alone or add steps to reproduce the issue.
 
-System and custom albums open with All Photos selected on the left of the top bar. Tap the folder icon on the right to browse by album. Both toolbars provide direct access to Sort albums and Display settings. Albums, Viewing History, and Settings share a rounded floating toolbar. It fills the area between the side margins in phone portrait and is narrower and centered in landscape and on tablets. The two switch groups on each album screen have matching widths. On a Redmi K80 Pro in portrait with standard spacing, the album and file browser toolbars have an 8 dp margin on each side. [All photos in custom albums](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-traversal.webp?v=2.39.2) · [System album list](https://huahua-technophile.github.io/PicBranch/media/l10n/en/system-list.webp?v=2.39.2) · [Timeline demo](https://huahua-technophile.github.io/PicBranch/media/l10n/en/system-traversal.webp?v=2.39.0) · [First-level display options](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-settings.webp?v=2.39.0) · [Sorting and timeline](https://huahua-technophile.github.io/PicBranch/media/l10n/en/sort-choices.webp?v=2.39.0)
+System and custom albums open with All Photos selected on the left of the top bar. Tap the folder icon on the right to browse by album. Both toolbars provide direct access to Sort albums and Display settings. Albums, Viewing History, and Settings share a rounded floating toolbar. It fills the area between the side margins in phone portrait and is narrower and centered in landscape and on tablets. The two switch groups on each album screen have matching widths. On a Redmi K80 Pro in portrait with standard spacing, the album and file browser toolbars have an 8 dp margin on each side.
 
-On the albums home screen and in the file browser, Select multiple sits immediately to the left of Search in the first row. Tap it or touch and hold an item to start selecting. Tap items to select or deselect them. The toolbar shows how many you selected. When one item is selected, its available actions appear as icons in the toolbar. The toolbar text and icons transition when you enter or leave selection mode. The count and available actions follow your selection. In the file browser, use Delete on selected entries you have permission to delete. Batch rename previews the prefix and numbering and preserves each original extension. In writable Android local folders or SMB shares, move or copy files to another folder in the same source. Android 11 and later also support renaming authorized system media and moving or copying media of the same type to an existing album on the same storage volume. Add selected photos or videos to the playback queue to play each media type separately. On narrow screens, the toolbar reduces button spacing and wraps actions onto extra rows as needed. No sideways scrolling is required. Tap Close or use Android Back to exit. [Multi-select on the home screen](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-selection.webp?v=2.39.0) · [Multi-select in the file browser](https://huahua-technophile.github.io/PicBranch/media/l10n/en/explorer-selection.webp?v=2.39.0)
+[All photos in custom albums](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-traversal.webp?v=2.39.2) · [System album list](https://huahua-technophile.github.io/PicBranch/media/l10n/en/system-list.webp?v=2.39.2) · [Timeline demo](https://huahua-technophile.github.io/PicBranch/media/l10n/en/system-traversal.webp?v=2.39.0) · [First-level display options](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-settings.webp?v=2.39.0) · [Sorting and timeline](https://huahua-technophile.github.io/PicBranch/media/l10n/en/sort-choices.webp?v=2.39.0)
 
-In All photos on the home screen, selecting one photo no longer shows Open photo in the upper right. Exit selection mode and tap the photo to view it. The playback queue works as before. Select photos or videos and tap the three lines with a plus sign to add them to the temporary queue and open it. If the queue still has items, tap Select multiple again, then ▶ to reopen it. [One photo selected on the home screen (demo with color blocks)](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-photo-selection.webp?v=2.40.1)
+On the albums home screen and in the file browser, Select multiple sits immediately to the left of Search in the first row. Tap it or touch and hold an item to start selecting. Tap items to select or deselect them. The toolbar shows how many you selected. When one item is selected, its available actions appear as icons in the toolbar. The toolbar text and icons transition when you enter or leave selection mode. The count and available actions follow your selection. In the file browser, use Delete on selected entries you have permission to delete. Batch rename previews the prefix and numbering and preserves each original extension. In writable Android local folders or SMB shares, move or copy files to another folder in the same source. Android 11 and later also support renaming authorized system media and moving or copying media of the same type to an existing album on the same storage volume. Add selected photos or videos to the playback queue to play each media type separately. On narrow screens, the toolbar reduces button spacing and wraps actions onto extra rows as needed. No sideways scrolling is required. Tap Close or use Android Back to exit.
 
-When copying or moving files, search the subfolders of the current folder or tap a folder in the path to go back. Search system albums by name or path. PicBranch asks for a second confirmation only when moving files. [Choosing a copy destination (light theme, simulated folders)](https://huahua-technophile.github.io/PicBranch/media/l10n/en/transfer-picker.webp?v=2.40.0)
+[Multi-select on the home screen](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-selection.webp?v=2.39.0) · [Multi-select in the file browser](https://huahua-technophile.github.io/PicBranch/media/l10n/en/explorer-selection.webp?v=2.39.0)
+
+In All photos on the home screen, selecting one photo no longer shows Open photo in the upper right. Exit selection mode and tap the photo to view it. The playback queue works as before. Select photos or videos and tap the three lines with a plus sign to add them to the temporary queue and open it. If the queue still has items, tap Select multiple again, then ▶ to reopen it.
+
+[One photo selected on the home screen (demo with color blocks)](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-photo-selection.webp?v=2.40.1)
+
+When copying or moving files, search the subfolders of the current folder or tap a folder in the path to go back. Search system albums by name or path. PicBranch asks for a second confirmation only when moving files.
+
+[Choosing a copy destination (light theme, simulated folders)](https://huahua-technophile.github.io/PicBranch/media/l10n/en/transfer-picker.webp?v=2.40.0)
 
 <a name="guide-3"></a>
 
