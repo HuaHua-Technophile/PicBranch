@@ -55,6 +55,7 @@ public final class Sources {
     public enum LibraryAccess { FULL, PARTIAL, NONE }
     private Runnable libraryChanged;
     private volatile Consumer<String> importChanged=key->{};
+    private volatile Consumer<String> importRemoved=key->{};
     private ContentObserver observer;
     private long libraryEpoch;
     private List<SystemAlbum> cachedAlbums;
@@ -426,6 +427,8 @@ public final class Sources {
 
     public void onImportChanged(Consumer<String> listener){importChanged=listener;}
 
+    public void onImportRemoved(Consumer<String> listener){importRemoved=listener;}
+
     /** An already revoked permission is success only if the OS also reports it gone. */
     static boolean releaseTree(IntSupplier read,IntConsumer release){
         int modes=read.getAsInt();
@@ -457,6 +460,7 @@ public final class Sources {
         }
         // A partial failure can revoke a grant even if its record could not be removed.
         synchronized(this){cachedHomeImports.remove(key);}
+        if(removed)importRemoved.accept(key);
         importChanged.accept(key);
         return removed;
     }
@@ -646,11 +650,16 @@ public final class Sources {
         return deleteMediaAlbums(List.of(key));
     }
     public IntentSender deleteMediaAlbums(List<String> keys) throws IOException {
+        return deleteMediaAlbums(keys,new ArrayList<>());
+    }
+    public IntentSender deleteMediaAlbums(List<String> keys,List<String> requested) throws IOException {
         if(Build.VERSION.SDK_INT<30 || libraryAccess()!=LibraryAccess.FULL)
             throw new LocalizedIOException(R.string.pb_source_batch_delete_permission);
         Set<Uri> photos=new LinkedHashSet<>();
         for(String key:new LinkedHashSet<>(keys))media(key).appendAlbumPhotos(photos);
-        return MediaAlbumSource.requestSelectedDeletion(context.getContentResolver(),photos);
+        IntentSender sender=MediaAlbumSource.requestSelectedDeletion(context.getContentResolver(),photos);
+        for(Uri uri:photos)requested.add(uri.toString());
+        return sender;
     }
 
     public IntentSender prepareSelectedMediaDelete(String albumKey,List<Entry> items) throws IOException {

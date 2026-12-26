@@ -90,13 +90,21 @@ Os álbuns do sistema e os personalizados abrem com o modo «Todas as fotos» se
 
 [Todas as fotos dos álbuns personalizados](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-traversal.webp?v=2.39.2) · [Lista do álbum do sistema](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/system-list.webp?v=2.39.2) · [Exemplo de linha do tempo](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/system-traversal.webp?v=2.39.0) · [Opções de visualização inicial](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-settings.webp?v=2.39.0) · [Ordem e linha do tempo](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/sort-choices.webp?v=2.39.0)
 
-Na tela inicial dos álbuns e no explorador, o botão «Seleção múltipla» fica na primeira linha, logo à esquerda de «Pesquisar». Toque nele ou mantenha um item pressionado para começar a seleção. Toque nos itens para marcar ou desmarcar. A barra mostra quantos itens estão selecionados. Ao selecionar um único item, as ações disponíveis aparecem como ícones na barra. O texto e os ícones da barra mudam com uma transição ao entrar ou sair do modo de seleção. O contador e as ações disponíveis acompanham a seleção. No explorador, você pode excluir de uma vez os itens selecionados para os quais tem permissão de exclusão. Renomear em lote mostra uma prévia do prefixo e da numeração e preserva cada extensão original. Em pastas locais do Android ou compartilhamentos SMB com permissão de gravação, é possível mover ou copiar arquivos para outra pasta da mesma origem. No Android 11 ou mais recente, também é possível renomear mídias do sistema autorizadas e mover ou copiar mídias do mesmo tipo para um álbum existente no mesmo volume. Adicione as fotos ou os vídeos selecionados à fila de reprodução para reproduzir cada tipo separadamente. Em telas estreitas, a barra reduz o espaço entre os botões e, se necessário, distribui os ícones em várias linhas, sem rolagem horizontal. Para sair, toque no botão de fechar ou use Voltar.
+Na tela inicial dos álbuns e no explorador, o botão «Seleção múltipla» fica na primeira linha, logo à esquerda de «Pesquisar». Toque nele ou mantenha um item pressionado para começar a seleção. Toque nos itens para marcar ou desmarcar. A barra mostra quantos itens estão selecionados. Ao selecionar um único item, as ações disponíveis aparecem como ícones na barra. O texto e os ícones da barra mudam com uma transição ao entrar ou sair do modo de seleção. O contador e as ações disponíveis acompanham a seleção. No explorador, você pode excluir de uma vez os itens selecionados para os quais tem permissão de exclusão. Renomear em lote mostra uma prévia do prefixo e da numeração e preserva cada extensão original. Em pastas locais do Android ou compartilhamentos SMB com permissão de gravação, é possível mover ou copiar arquivos para outra pasta da mesma origem. No Android 11 ou mais recente, também é possível renomear mídias do sistema autorizadas e mover ou copiar mídias do mesmo tipo para um álbum existente no mesmo volume. Adicione as fotos ou os vídeos selecionados a uma lista de reprodução para reproduzir cada tipo separadamente. Em telas estreitas, a barra reduz o espaço entre os botões e, se necessário, distribui os ícones em várias linhas, sem rolagem horizontal. Para sair, toque no botão de fechar ou use Voltar.
 
 [Seleção múltipla na tela inicial](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-selection.webp?v=2.39.0) · [Seleção múltipla no explorador](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/explorer-selection.webp?v=2.39.0)
 
-Em Todas as fotos na tela inicial, a opção Abrir foto não aparece mais no canto superior direito ao selecionar uma única foto. Para vê-la, saia da seleção múltipla e toque na foto. A fila de reprodução funciona como antes. Selecione fotos ou vídeos e toque no ícone de três linhas com um sinal de mais para adicionar os itens à fila temporária e abri-la. Se ainda houver itens na fila, toque novamente em Seleção múltipla e depois em ▶ para reabri-la.
+Em Todas as fotos na tela inicial, a opção Abrir foto não aparece mais no canto superior direito ao selecionar uma única foto. Para vê-la, saia da seleção múltipla e toque na foto.
 
-[Uma foto selecionada na tela inicial (demonstração com blocos coloridos)](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-photo-selection.webp?v=2.40.1)
+[Uma foto selecionada na tela inicial (demonstração com blocos coloridos)](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-photo-selection.webp?v=2.41.0)
+
+Selecione fotos ou vídeos, toque em Adicionar à lista (três linhas com um sinal de mais) e escolha uma lista ou crie outra. Na tela inicial, toque em Listas no centro da barra inferior para ver as listas salvas no aparelho. A fila temporária anterior não é migrada.
+
+[Listas (dados de demonstração)](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/playlists.webp?v=2.41.0)
+
+Toque em um item para iniciar a reprodução a partir dele. Mantenha o controle da direita pressionado e arraste para mudar a ordem. Para mover o item para cima ou para baixo, toque no controle, use o leitor de tela ou pressione Ctrl + ↑ ou Ctrl + ↓ com o foco no controle. As listas só fazem referência aos arquivos. Remover um item, renomear ou excluir uma lista não altera os originais. Sem acesso de leitura, o nome e a miniatura ficam ocultos e aparece “Arquivo indisponível”.
+
+[Detalhes da lista (dados de demonstração)](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/playlist-detail.webp?v=2.41.0)
 
 Ao copiar ou mover arquivos, procure subpastas na pasta atual ou toque em uma pasta no caminho para voltar a ela. Você pode buscar álbuns do sistema por nome ou caminho. O PicBranch só pede uma segunda confirmação ao mover arquivos.
 
@@ -147,10 +155,10 @@ Em **Leitura e navegação**, escolha um modelo com o caminho e feche as ferrame
 
 ## 📦 Instalação e verificação
 
-Requer Android 8.0 ou posterior. Baixe o APK e o arquivo `.sha256` correspondente na mesma página. Confira a soma SHA-256 antes de instalar. A versão estável 2.40.1 (código de versão 89) mantém o certificado de assinatura para atualizar uma versão estável anterior. As versões de teste e estável podem coexistir e guardam configurações e histórico próprios. [Novidades 2.40.1 (chinês e inglês)](docs/release-2.40.1.md)
+Requer Android 8.0 ou posterior. Baixe o APK e o arquivo `.sha256` correspondente na mesma página. Confira a soma SHA-256 antes de instalar. A versão estável 2.41.0 (código de versão 90) mantém o certificado de assinatura para atualizar uma versão estável anterior. As versões de teste e estável podem coexistir e guardam configurações e histórico próprios. [Novidades 2.41.0 (chinês e inglês)](docs/release-2.41.0.md)
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.40.1.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.41.0.apk
 ```
 
 ### 🛠️ Compilação a partir do código-fonte
@@ -167,7 +175,7 @@ No Windows, use este comando.
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-O script do Windows gera o APK de depuração em `dist/PicBranch-2.40.1-debug.apk`.
+O script do Windows gera o APK de depuração em `dist/PicBranch-2.41.0-debug.apk`.
 
 ## 🧪 Experimente a versão de desenvolvimento
 

@@ -24,14 +24,16 @@ import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.RecyclerView;
 
 final class HomeNavigation extends GlassPane {
-    static final int SYSTEM=0, CUSTOM=1, HISTORY=3, SETTINGS=4;
+    static final int SYSTEM=0, CUSTOM=1, PLAYLISTS=2, HISTORY=3, SETTINGS=4;
     private static final int TAB_MOTION_MS=240, LABEL_DELAY_MS=32;
     private static final int LABELED_ITEM_HEIGHT_DP=56, ICON_ITEM_HEIGHT_DP=48;
     private static final PathInterpolator EASE=new PathInterpolator(.22f,.72f,.24f,1f);
-    private static final int[] LABELS={R.string.pb_home_system,R.string.pb_home_custom,R.string.pb_home_history,R.string.pb_home_settings};
-    private static final int[] PAGES={SYSTEM,CUSTOM,HISTORY,SETTINGS};
+    private static final int[] LABELS={R.string.pb_home_system,R.string.pb_home_custom,R.string.pb_playlist_title,R.string.pb_home_history,R.string.pb_home_settings};
+    private static final int[] CAPTIONS={R.string.pb_dock_system,R.string.pb_dock_custom,R.string.pb_playlist_title,
+            R.string.pb_home_history,R.string.pb_dock_settings};
+    private static final int[] PAGES={SYSTEM,CUSTOM,PLAYLISTS,HISTORY,SETTINGS};
     private static final int[] ICONS={R.drawable.ic_home_photos,R.drawable.ic_home_folder,
-            R.drawable.ic_home_recent,R.drawable.ic_home_settings};
+            R.drawable.ic_playlist,R.drawable.ic_home_recent,R.drawable.ic_home_settings};
     private final DockItem[] items=new DockItem[LABELS.length];
     private final View selection;
     private final LinearLayout row;
@@ -78,9 +80,10 @@ final class HomeNavigation extends GlassPane {
         row.setGravity(Gravity.CENTER_VERTICAL);
         controls.addView(row,new FrameLayout.LayoutParams(-1,-2));
         Runnable[] actions={()->host.selectTab(SYSTEM),()->host.selectTab(CUSTOM),
-                ()->host.selectTab(HISTORY),()->host.selectTab(SETTINGS)};
+                ()->host.selectTab(PLAYLISTS),()->host.selectTab(HISTORY),()->host.selectTab(SETTINGS)};
         for(int i=0;i<items.length;i++){
             items[i]=new DockItem(host,i,actions[i]);
+            if(PAGES[i]==PLAYLISTS)items[i].setId(R.id.pb_playlist_tab);
             row.addView(items[i],new LayoutParams(0,-2,1));
         }
         refreshLabels();
@@ -113,7 +116,7 @@ final class HomeNavigation extends GlassPane {
             int cap=dp(340);
             int minimum=dp(48*items.length)+getPaddingLeft()+getPaddingRight();
             width=mode==MeasureSpec.AT_MOST
-                    ?Math.min(width,Math.min(cap,Math.max(minimum,Math.round(width*.88f))))
+                    ?Math.min(width,Math.min(cap,Math.max(minimum,Math.round(width*.94f))))
                     :cap;
         }
         super.onMeasure(MeasureSpec.makeMeasureSpec(width,MeasureSpec.EXACTLY),heightSpec);
@@ -282,10 +285,12 @@ final class HomeNavigation extends GlassPane {
             EffectText caption=new EffectText(context);
             caption.setEffectSurface(EffectText.Surface.GLASS);
             label=caption;
-            label.setText(LABELS[index]);
+            label.setText(CAPTIONS[index]);
             label.setGravity(Gravity.CENTER);
             label.setTextSize(11);
-            label.setMaxLines(2);
+            label.setMaxLines(1);
+            label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            label.setAutoSizeTextTypeUniformWithConfiguration(9,11,1,android.util.TypedValue.COMPLEX_UNIT_SP);
             label.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             LayoutParams labelSpace=new LayoutParams(-1,-2);
             labelSpace.topMargin=space(3);

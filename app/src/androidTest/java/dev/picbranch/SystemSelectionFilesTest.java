@@ -37,6 +37,8 @@ public final class SystemSelectionFilesTest {
         Sources sources=App.get(context).sources();
         String token="PB-Files-"+UUID.randomUUID();
         String source="Pictures/"+token+"-a/",destination="Pictures/"+token+"-b/",target="Pictures/"+token+"-c/";
+        PlaylistStore playlists=PlaylistStore.get(context);
+        long saved=0;
         boolean adopted=false;
         try{
             Uri first=add(resolver,source,"one.png"),second=add(resolver,source,"two.png");
@@ -52,6 +54,7 @@ public final class SystemSelectionFilesTest {
                     .map(album->album.key).findFirst().orElseThrow();
             SystemSelectionFiles files=new SystemSelectionFiles(context);
             List<Entry> originals=read(sources,key,first,second);
+            saved=playlists.create(token,SelectionPlayback.tracks(key,originals));
             for(var kind:List.of(ExplorerMutation.Batch.COPY,ExplorerMutation.Batch.MOVE)){
                 var self=new ExplorerMutation.Change(kind,key,originals,source,List.of());
                 var rejected=assertThrows(LocalizedIOException.class,
@@ -64,6 +67,8 @@ public final class SystemSelectionFilesTest {
             assertNotNull(files.authorize(rename));
             List<Entry> completed=new ArrayList<>();
             files.apply(rename,completed::add);
+            awaitMaintenance();
+            assertEquals("sample-02.png",playlists.tracks(saved).get(1).entry().name);
             assertEquals(2,completed.size());
             assertEquals(List.of("keep.png","sample-01.png","sample-02.png"),names(resolver,source));
 
@@ -73,6 +78,9 @@ public final class SystemSelectionFilesTest {
                     destination,List.of());
             completed.clear();
             files.apply(copy,completed::add);
+            awaitMaintenance();
+            assertEquals(2,playlists.tracks(saved).size());
+            assertEquals(key,playlists.tracks(saved).get(0).source());
             assertEquals(2,completed.size());
             assertEquals(List.of("existing.png","sample-01.png","sample-02.png"),names(resolver,destination));
             assertEquals(List.of("keep.png","sample-01.png","sample-02.png"),names(resolver,source));
@@ -93,11 +101,22 @@ public final class SystemSelectionFilesTest {
                     target,List.of());
             completed.clear();
             files.apply(move,completed::add);
+            awaitMaintenance();
+            sources.invalidateSystemAlbums();
+            String moved=sources.systemAlbums().stream().filter(album->target.equals(album.directory))
+                    .map(album->album.key).findFirst().orElseThrow();
+            assertEquals(moved,playlists.tracks(saved).get(0).source());
+            assertEquals(2,SelectionPlayback.readable(context,playlists.tracks(saved)).size());
             assertEquals(2,completed.size());
             assertEquals(List.of("existing.png","sample-01.png","sample-02.png"),names(resolver,target));
             assertEquals(List.of("keep.png"),names(resolver,source));
             assertNotNull(sources.explorerMedia(key,false).lookup(neighbour.toString()));
+            assertEquals(1,resolver.delete(first,null,null));
+            playlists.reconcileMediaDeletion(context,java.util.Set.of(first.toString(),second.toString()));
+            assertEquals(1,playlists.tracks(saved).size());
+            assertEquals(second.toString(),playlists.tracks(saved).get(0).entry().id);
         }finally{
+            if(saved!=0)playlists.delete(saved);
             for(String path:List.of(source,destination,target)){
                 List<Uri> generated=new ArrayList<>();
                 try(var rows=resolver.query(PHOTOS,new String[]{"_id"},PATH+"=?",new String[]{path},null)){
@@ -107,6 +126,12 @@ public final class SystemSelectionFilesTest {
             }
             if(adopted)instrument.getUiAutomation().dropShellPermissionIdentity();
         }
+    }
+
+    private static void awaitMaintenance()throws Exception{
+        var ready=new java.util.concurrent.CountDownLatch(1);
+        PlaylistActions.maintain(ready::countDown);
+        assertTrue(ready.await(10,java.util.concurrent.TimeUnit.SECONDS));
     }
 
     private static Uri add(ContentResolver resolver,String directory,String name)throws Exception{

@@ -862,15 +862,12 @@ public final class ExplorerActivity extends BranchActivity {
                     fileActions.actions(key,entries,()->selectionMatches(entries),this::beginSelectionChange));
             FavoriteSelection.add(actions,this,prefs,key,entries,()->selectionMatches(entries),this::exitSelection);
             if(SelectionPlayback.canQueue(entries))actions.add(new SelectionBar.Action(R.drawable.ic_selection_queue,
-                    R.string.pb_selection_add_queue,()->{
+                    R.string.pb_playlist_add,()->{
                         if(selectionMatches(entries)){
-                            SelectionPlayback.add(this,key,entries);
-                            selectionChrome();
+                            PlaylistActions.add(this,key,entries,()->selectionMatches(entries),this::exitSelection);
                         }
                     }));
         }
-        if(SelectionPlayback.canOpen())actions.add(new SelectionBar.Action(R.drawable.ic_reader_play,
-                R.string.pb_selection_open_queue,()->SelectionPlayback.show(this)));
         return actions;
     }
 

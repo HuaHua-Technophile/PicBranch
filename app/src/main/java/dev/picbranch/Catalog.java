@@ -110,6 +110,7 @@ public final class Catalog {
     private final Prefs preferences;
     private final ReadingProgress reading;
     private final ViewingHistory history;
+    private final PlaylistStore playlists;
     private String currentKey;
     private final Runnable updateMedia=()->{
         synchronized(this){
@@ -120,7 +121,10 @@ public final class Catalog {
         for(Runnable listener:libraryListeners) listener.run();
     };
 
-    Catalog(Sources sources,Index index,IntSupplier threads,PhotoEpochs epochs,ReadingProgress reading,ViewingHistory history,Prefs preferences) {
+    Catalog(Sources sources,Index index,IntSupplier threads,PhotoEpochs epochs,ReadingProgress reading,ViewingHistory history,Prefs preferences,
+            PlaylistStore playlists) {
+        this.playlists=playlists;
+        sources.onImportRemoved(key->PlaylistActions.maintain(()->playlists.removeSource(key)));
         this.preferences=preferences;
         this.sources=sources;this.index=index;this.scanThreads=threads;this.epochs=epochs;this.reading=reading;this.history=history;
         readers=new SourceReaderPool(sources::connect,source->closer.execute(()->closeQuietly(source)));
@@ -758,7 +762,10 @@ public final class Catalog {
             // Providers may disambiguate a name. Never guess the new label after a successful write.
             try{
                 Entry updated=sources.explorerMedia(key,id.contains("/video/")).lookup(id);
-                if(updated!=null)history.relocate(key,id,id,updated.name);
+                if(updated!=null){
+                    PlaylistActions.maintain(()->playlists.renamed(key,updated,id,updated.name));
+                    history.relocate(key,id,id,updated.name);
+                }
             }catch(IOException | RuntimeException unavailable){Diagnostics.log(Diagnostics.Event.FILE_OP_FAILED,unavailable);}
             main.post(updateMedia);
         }
@@ -768,18 +775,28 @@ public final class Catalog {
         validateIndexed(key,item);
         String renamed=sources.renameIndexed(key,item,name);
         if(!item.directory){
+            List<Sources.SafRoot> aliases=sources.otherSafRoots(key,item.id,false);
+            renamePlaylistEntries(key,item,renamed,name,aliases);
             updateRenamedIdentity(key,item.id,renamed,name);
-            for(var alias:sources.otherSafRoots(key,item.id,false))
+            for(var alias:aliases)
                 updateRenamedIdentity(alias.key(),item.id,renamed,name);
         }else if(!item.id.equals(renamed) && sources.hasPathIds(key)){
             carryFolderRecords(key,item.id,renamed);
             for(var alias:sources.otherSafRoots(key,item.id,true)){
                 // A grant rooted inside the renamed directory may no longer authorize the new path.
                 if(!alias.insideDeletedDirectory())carryFolderRecords(alias.key(),item.id,renamed);
+                else PlaylistActions.maintain(()->playlists.relocatedTree(alias.key(),item.id,key,renamed));
             }
         }
         refresh(key);
         return renamed;
+    }
+
+    private void renamePlaylistEntries(String key,Entry item,String renamed,String name,List<Sources.SafRoot> aliases){
+        PlaylistActions.maintain(()->{
+            playlists.renamed(key,item,renamed,name);
+            for(var alias:aliases)playlists.renamed(alias.key(),item,renamed,name);
+        });
     }
 
     void renameIndexedFiles(String key,List<Entry> files,List<String> names,
@@ -814,6 +831,7 @@ public final class Catalog {
                     if(item.name.equals(proposed)){completed.accept(item,item.id);continue;}
                     String renamed=source.renameSelected(item,proposed);
                     List<Sources.SafRoot> aliases=sources.otherSafRoots(key,item.id,false);
+                    renamePlaylistEntries(key,item,renamed,proposed,aliases);
                     try{
                         if(!item.id.equals(renamed))index.removeAfterDelete(key,item.id,false,aliases);
                         updateRenamedIdentity(key,item.id,renamed,proposed);
@@ -934,6 +952,13 @@ public final class Catalog {
     private void recordIndexedMove(String key,Entry entry,String moved,String target,List<Sources.SafRoot> targetAliases){
         try{
             List<Sources.SafRoot> oldAliases=sources.otherSafRoots(key,entry.id,false);
+            PlaylistActions.maintain(()->{
+                playlists.relocated(key,entry.id,key,moved,null);
+                for(var alias:oldAliases){
+                    if(targetAliases.contains(alias))playlists.relocated(alias.key(),entry.id,alias.key(),moved,null);
+                    else playlists.relocated(alias.key(),entry.id,key,moved,null);
+                }
+            });
             if(!entry.id.equals(moved))index.removeAfterDelete(key,entry.id,false,oldAliases);
             updateMovedIdentity(key,entry.id,moved,target);
             for(var alias:oldAliases)if(targetAliases.contains(alias))updateMovedIdentity(alias.key(),entry.id,moved,target);
@@ -941,6 +966,7 @@ public final class Catalog {
     }
 
     private void carryFolderRecords(String key,String from,String to){
+        PlaylistActions.maintain(()->playlists.renamedTree(key,from,to));
         reading.renamedFolder(key,from,to);
         history.renamedFolder(key,from,to);
         for(HomePhotoId mark:preferences.favorites()){
@@ -1068,19 +1094,33 @@ public final class Catalog {
 
     private void deleteIndexed(String key,String id,boolean directory,DeleteRequest delete,Runnable onConfirmed) throws IOException {
         List<Sources.SafRoot> otherSafRoots=sources.otherSafRoots(key,id,directory);
+        boolean opaqueDirectory=directory && !sources.hasPathIds(key);
         beginIndexedDelete(key);
         boolean confirmed=false,updated=false;
         try{
             delete.run();
             confirmed=true;
+            // The provider already committed the deletion even if index maintenance fails.
+            if(!opaqueDirectory)PlaylistActions.maintain(()->{
+                if(directory)playlists.deletedTree(key,id);
+                else playlists.deleted(key,id);
+                for(var alias:otherSafRoots){
+                    if(directory)playlists.deletedTree(alias.key(),id);
+                    else playlists.deleted(alias.key(),id);
+                }
+            });
             Map<String,Index.RemovedDirectory> removed;
             try{
                 // SQLite serializes writes. A stopped scan may still be waiting on its source,
                 // so do not put this transaction behind the enumeration executor.
-                removed=index.removeAfterDelete(key,id,directory,otherSafRoots);
+                removed=index.removeAfterDelete(key,id,directory,otherSafRoots,opaqueDirectory);
             }catch(RuntimeException failure){
                 throw new LocalizedIOException(R.string.pb_source_delete_index_pending,failure);
             }
+            if(opaqueDirectory)PlaylistActions.maintain(()->removed.forEach((source,entries)->{
+                playlists.deleted(source,entries.photos());
+                playlists.deleted(source,entries.videos());
+            }));
             forgetDeletedEntries(id,directory,removed);
             try{publishIndexedDeletion(removed.keySet(),true);}
             catch(RuntimeException failure){throw new LocalizedIOException(R.string.pb_source_delete_index_pending,failure);}
@@ -1199,6 +1239,7 @@ public final class Catalog {
     void reconcileMediaDeletion(String key,List<String> ids) throws IOException {
         if(ids.isEmpty())return;
         Set<String> removed=new HashSet<>(ids);
+        PlaylistActions.maintain(()->playlists.deleted(key,removed));
         preferences.clearMarks(key,ids);
         epochs.removed(key,ids);
         reading.forgetIfRemoved(key,removed,Set.of());

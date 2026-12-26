@@ -1,5 +1,5 @@
 <resources>
-    <string name="pb_remove_retention">History, favorites and reading positions stay on this device. Reimporting refreshes previews.</string>
+    <string name="pb_remove_retention">History, favorites and reading positions stay on this device. Reimporting refreshes previews. Items from the removed albums will leave all playlists. Original files are kept.</string>
     <string name="pb_remove_partial">Removed %1$d of %2$d albums. Check folder access and retry the remaining albums.</string>
     <string name="pb_recovery_title">Interrupted EXIF edit</string>
     <string name="pb_recovery_explain">The edit on %1$s could not be verified. Recover the original as a new image in the system gallery? It may include location data. The current file will stay unchanged.</string>

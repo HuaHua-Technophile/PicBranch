@@ -1,0 +1,8 @@
+<resources>
+    <item name="pb_playlist_tab" type="id"/>
+    <item name="pb_playlist_create" type="id"/>
+    <item name="pb_playlist_rows" type="id"/>
+    <item name="pb_playlist_handle" type="id"/>
+    <item name="pb_playlist_remove" type="id"/>
+    <item name="pb_playlist_name" type="id"/>
+</resources>

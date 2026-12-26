@@ -101,7 +101,7 @@ final class HeaderActionMotion {
     private int tab=HomeNavigation.SYSTEM;
     private Mode mode=Mode.BROWSE;
 
-    HeaderActionMotion(ViewGroup header,View[] albumActions,View add,View multiSelect,View[] historyActions,View search){
+    HeaderActionMotion(ViewGroup header,View[] albumActions,View add,View multiSelect,View[] historyActions,View search,View createPlaylist){
         this.header=header;
         this.multiSelect=multiSelect;
         int slot=0;
@@ -110,6 +110,7 @@ final class HeaderActionMotion {
         int searchSlot=add(multiSelect,slot,SYSTEM|CUSTOM);
         slot=0;
         for(View action:historyActions)slot=add(action,slot,HISTORY);
+        add(createPlaylist,0,1<<HomeNavigation.PLAYLISTS);
         add(search,Math.max(searchSlot,slot),ALL_PAGES);
     }
 

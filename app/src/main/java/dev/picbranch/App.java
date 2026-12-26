@@ -23,7 +23,7 @@ public final class App extends Application {
         epochs=new PhotoEpochs(this);
         homeBackground = new HomeBackground(this);
         history = new ViewingHistory(this);
-        catalog = new Catalog(sources,new Index(this),preferences::scanThreads,epochs,new ReadingProgress(this),history,preferences);
+        catalog = new Catalog(sources,new Index(this),preferences::scanThreads,epochs,new ReadingProgress(this),history,preferences,PlaylistStore.get(this));
     }
 
     @Override public void onConfigurationChanged(Configuration configuration){

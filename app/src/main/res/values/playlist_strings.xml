@@ -1,0 +1,25 @@
+<resources>
+    <string name="pb_playlist_title">Playlists</string>
+    <string name="pb_playlist_create">New playlist</string>
+    <string name="pb_playlist_rename">Rename playlist</string>
+    <string name="pb_playlist_delete">Delete playlist</string>
+    <string name="pb_playlist_name">Playlist name</string>
+    <string name="pb_playlist_invalid">Use a unique name of up to 80 characters</string>
+    <string name="pb_playlist_remove_item">Remove item</string>
+    <string name="pb_playlist_play_item">Play from here</string>
+    <string name="pb_playlist_unavailable">File unavailable</string>
+    <string name="pb_playlist_empty">No playlists yet</string>
+    <string name="pb_playlist_hint">Select photos or videos in an album and tap the list icon with a plus sign.</string>
+    <string name="pb_playlist_confirm_delete">Delete “%1$s”? Original files will be kept.</string>
+    <string name="pb_playlist_confirm_remove">Remove this item from “%1$s”? Original files and other playlists will stay intact.</string>
+    <string name="pb_playlist_count">Items · %1$d</string>
+    <string name="pb_playlist_added">Added to “%1$s” · %2$d</string>
+    <string name="pb_playlist_duplicate">Already in this playlist</string>
+    <string name="pb_playlist_failed">Could not update playlists. Try again.</string>
+    <string name="pb_playlist_photos">Play photos</string>
+    <string name="pb_playlist_videos">Play videos</string>
+    <string name="pb_playlist_add">Add to playlist</string>
+    <string name="pb_dock_system">System</string>
+    <string name="pb_dock_custom">Custom</string>
+    <string name="pb_dock_settings">Settings</string>
+</resources>

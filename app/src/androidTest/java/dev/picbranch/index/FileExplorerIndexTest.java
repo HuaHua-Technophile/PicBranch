@@ -170,7 +170,11 @@ public final class FileExplorerIndexTest {
                     if(id.equals(root())){
                         sink.accept(new Entry("opaque-folder","目录","",true,0,12));
                         sink.accept(new Entry("unrelated","保留.jpg","image/jpeg",false,20,600));
-                    }else sink.accept(new Entry("opaque-photo","删除.jpg","image/jpeg",false,30,200));
+                    }else{
+                        sink.accept(new Entry("opaque-photo","删除.jpg","image/jpeg",false,30,200));
+                        sink.accept(new Entry("opaque-video","delete.mp4","video/mp4",false,30,200));
+                        sink.accept(new Entry("opaque-other","other.txt","text/plain",false,30,200));
+                    }
                 }
             };
             Tree direct=new Tree(){
@@ -185,7 +189,10 @@ public final class FileExplorerIndexTest {
             index.scan("local.e",direct,()->{},()->{});
             var roots=List.of(new SafRoot("local.b","enclosing",false),new SafRoot("local.c","opaque-folder",true),
                     new SafRoot("local.d","other-folder",false),new SafRoot("local.e","opaque-folder/deep",true));
-            var removed=index.removeAfterDelete("local.a","opaque-folder",true,roots);
+            var removed=index.removeAfterDelete("local.a","opaque-folder",true,roots,true);
+            assertEquals(List.of("opaque-video"),removed.get("local.a").videos());
+            assertEquals(List.of("opaque-video"),removed.get("local.b").videos());
+            assertTrue(removed.get("local.c").videos().isEmpty());
             assertEquals(Set.of("local.a","local.b","local.c","local.e"),removed.keySet());
             assertEquals(List.of("opaque-photo"),removed.get("local.c").photos());
             assertFalse(index.contains("local.b","opaque-folder",true));

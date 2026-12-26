@@ -13,6 +13,7 @@ import dev.picbranch.core.Entry;
 import dev.picbranch.core.FileCopy;
 import dev.picbranch.core.LocalizedIOException;
 import dev.picbranch.source.Sources;
+import dev.picbranch.source.MediaAlbumSource;
 import dev.picbranch.source.SystemAlbum;
 import java.io.IOException;
 import java.io.InputStream;
@@ -30,10 +31,12 @@ final class SystemSelectionFiles {
     private static final String NAME=MediaStore.MediaColumns.DISPLAY_NAME;
     private static final String PATH=MediaStore.MediaColumns.RELATIVE_PATH;
     private final Sources sources;
+    private final PlaylistStore playlists;
     private final ContentResolver resolver;
 
     SystemSelectionFiles(Context context){
         sources=App.get(context).sources();
+        playlists=PlaylistStore.get(context);
         resolver=context.getContentResolver();
     }
 
@@ -78,7 +81,14 @@ final class SystemSelectionFiles {
                 else values.put(PATH,path);
                 if(resolver.update(original,values,null,null)!=1)
                     throw new LocalizedIOException(R.string.pb_error_file_operation);
-                verifyResult(original,name,path);
+                String bucket=verifyResult(original,name,path);
+                String source=change.source();
+                if(change.kind()==ExplorerMutation.Batch.RENAME){
+                    PlaylistActions.maintain(()->playlists.renamed(source,entry,entry.id,name));
+                }else{
+                    String target=MediaAlbumSource.key(MediaStore.getVolumeName(original),bucket,path);
+                    PlaylistActions.maintain(()->playlists.relocated(source,entry.id,target,entry.id,name));
+                }
                 completed.accept(entry);
             }
         }
@@ -125,8 +135,9 @@ final class SystemSelectionFiles {
     }
 
     private String[] location(Uri uri)throws IOException{
-        try(Cursor rows=resolver.query(uri,new String[]{NAME,PATH},null,null,null)){
-            if(rows!=null && rows.moveToFirst())return new String[]{rows.getString(0),rows.isNull(1)?"":rows.getString(1)};
+        try(Cursor rows=resolver.query(uri,new String[]{NAME,PATH,MediaStore.MediaColumns.BUCKET_ID},null,null,null)){
+            if(rows!=null && rows.moveToFirst())return new String[]{rows.getString(0),rows.isNull(1)?"":rows.getString(1),
+                    rows.isNull(2)?"":rows.getString(2)};
         }
         throw new LocalizedIOException(R.string.pb_source_photo_no_access);
     }
@@ -171,10 +182,11 @@ final class SystemSelectionFiles {
         }
     }
 
-    private void verifyResult(Uri uri,String name,String path)throws IOException{
+    private String verifyResult(Uri uri,String name,String path)throws IOException{
         String[] actual=location(uri);
         if(!name.equals(actual[0]) || !path.equals(actual[1]))
             throw new LocalizedIOException(R.string.pb_selection_system_result_changed);
+        return actual[2];
     }
 
     private void copy(String source,Entry entry,Uri original,String path)throws IOException{

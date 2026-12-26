@@ -524,7 +524,7 @@ public final class ExplorerStartupTest {
                 stored.putString(key(root),DocumentsContract.buildTreeDocumentUri(authority,root).toString());
             assertTrue(stored.commit());
             index=new Index(scoped);
-            catalog=new Catalog(new Sources(scoped),index,()->1,app.epochs(),new ReadingProgress(scoped),app.history(),new Prefs(scoped));
+            catalog=new Catalog(new Sources(scoped),index,()->1,app.epochs(),new ReadingProgress(scoped),app.history(),new Prefs(scoped),PlaylistStore.get(app));
             catalogField.setAccessible(true);
             replaceCatalog(catalog);
         }

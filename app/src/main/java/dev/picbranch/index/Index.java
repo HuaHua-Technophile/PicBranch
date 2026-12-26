@@ -1296,7 +1296,9 @@ public final class Index extends SQLiteOpenHelper {
         removeAfterDelete(key,id,false,List.of());
     }
 
-    public record RemovedDirectory(Set<String> folders,List<String> photos) {}
+    public record RemovedDirectory(Set<String> folders,List<String> photos,List<String> videos) {
+        public RemovedDirectory(Set<String> folders,List<String> photos){this(folders,photos,List.of());}
+    }
 
     /** Drop a confirmed deletion by stored parent edges. Source-native IDs may be opaque. */
     public RemovedDirectory removeDirectory(String key,String id){
@@ -1306,19 +1308,24 @@ public final class Index extends SQLiteOpenHelper {
     /** Publish the confirmed deletion and related SAF index changes atomically. */
     public Map<String,RemovedDirectory> removeAfterDelete(String key,String id,boolean directory,
                                                            List<SafRoot> otherSafRoots){
+        return removeAfterDelete(key,id,directory,otherSafRoots,false);
+    }
+
+    public Map<String,RemovedDirectory> removeAfterDelete(String key,String id,boolean directory,
+                                                           List<SafRoot> otherSafRoots,boolean includeVideosBeforeRemoval){
         SQLiteDatabase db=getWritableDatabase();
         Map<String,RemovedDirectory> removed=new LinkedHashMap<>();
         db.beginTransactionNonExclusive();
         try{
-            RemovedDirectory primary=directory?removeDirectoryRows(db,key,id,false):removeFileRows(db,key,id);
+            RemovedDirectory primary=directory?removeDirectoryRows(db,key,id,false,includeVideosBeforeRemoval):removeFileRows(db,key,id);
             // A deletion can beat the first flush of a listing on either the direct or alias route.
             if(primary==null)invalidatePartialListing(db,key);
             removed.put(key,primary==null?new RemovedDirectory(Set.of(),List.of()):primary);
             for(SafRoot alias:otherSafRoots){
                 String source=alias.key();
                 RemovedDirectory result;
-                if(directory && alias.insideDeletedDirectory())result=removeDirectoryRows(db,source,alias.rootId(),true);
-                else result=removeAliasRows(db,source,id,directory);
+                if(directory && alias.insideDeletedDirectory())result=removeDirectoryRows(db,source,alias.rootId(),true,includeVideosBeforeRemoval);
+                else result=removeAliasRows(db,source,id,directory,includeVideosBeforeRemoval);
                 if(result!=null)removed.put(source,result);
                 // A stale scan may already be holding a provider result that has not reached SQLite.
                 else invalidatePartialListing(db,source);
@@ -1333,9 +1340,9 @@ public final class Index extends SQLiteOpenHelper {
                 new Object[]{UUID.randomUUID().toString(),source});
     }
 
-    private RemovedDirectory removeAliasRows(SQLiteDatabase db,String source,String id,boolean directory){
+    private RemovedDirectory removeAliasRows(SQLiteDatabase db,String source,String id,boolean directory,boolean includeVideosBeforeRemoval){
         boolean folder=exists(db,"SELECT 1 FROM folders WHERE source=? AND id=?"+FOLDERS_VISIBLE,source,id);
-        if(directory && folder)return removeDirectoryRows(db,source,id,false);
+        if(directory && folder)return removeDirectoryRows(db,source,id,false,includeVideosBeforeRemoval);
         RemovedDirectory result=removeFileRows(db,source,id);
         if(!directory && folder){
             // This alias still sees the old directory. Hide only that ID until a rescan
@@ -1365,7 +1372,7 @@ public final class Index extends SQLiteOpenHelper {
         try(Cursor c=db.rawQuery(sql,args)){return c.moveToFirst();}
     }
 
-    private RemovedDirectory removeDirectoryRows(SQLiteDatabase db,String key,String id,boolean entireRoot){
+    private RemovedDirectory removeDirectoryRows(SQLiteDatabase db,String key,String id,boolean entireRoot,boolean includeVideosBeforeRemoval){
         String[] args={key};
         String folderFilter="source=?",entryFilter="source=?";
         HashSet<String> folders=new HashSet<>();
@@ -1398,6 +1405,11 @@ public final class Index extends SQLiteOpenHelper {
                 last=Math.max(last,c.getInt(1));
             }
         }
+        // Non-path providers need exact child IDs to remove saved video references.
+        List<String> videos=includeVideosBeforeRemoval?new ArrayList<>():List.of();
+        if(includeVideosBeforeRemoval)try(Cursor c=db.rawQuery("SELECT id FROM files WHERE video=1 AND "+entryFilter,args)){
+            while(c.moveToNext())videos.add(c.getString(0));
+        }
         db.delete("files",entryFilter,args);
         int deleted=db.delete("images",entryFilter,args);
         db.delete("folders",folderFilter,args);
@@ -1413,7 +1425,7 @@ public final class Index extends SQLiteOpenHelper {
             db.execSQL("DROP TABLE temp.removed_entries");
             db.execSQL("DROP TABLE temp.removed_folders");
         }
-        return new RemovedDirectory(folders,photos);
+        return new RemovedDirectory(folders,photos,videos);
     }
 
     public void requireRefresh(Set<String> keys){

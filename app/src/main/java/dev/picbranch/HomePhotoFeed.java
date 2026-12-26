@@ -148,10 +148,9 @@ final class HomePhotoFeed extends FrameLayout {
         }
         FavoriteSelection.add(actions,host,prefs,pane.key,items,()->host.selectionMatches(keys),host::finishFavorites);
         if(SelectionPlayback.canQueue(items))actions.add(new SelectionBar.Action(R.drawable.ic_selection_queue,
-                R.string.pb_selection_add_queue,()->{
+                R.string.pb_playlist_add,()->{
                     if(host.selectionMatches(keys)){
-                        SelectionPlayback.add(host,pane.key,items);
-                        host.updateSelection();
+                        PlaylistActions.add(host,pane.key,items,()->host.selectionMatches(keys),host::endSelection);
                     }
                 }));
         return actions;

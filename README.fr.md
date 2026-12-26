@@ -87,13 +87,21 @@ Dans les albums système et personnalisés, le mode « Toutes les photos » est 
 
 [Toutes les photos des albums personnalisés](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/home-traversal.webp?v=2.39.2) · [Liste de l’album système](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/system-list.webp?v=2.39.2) · [Exemple de chronologie](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/system-traversal.webp?v=2.39.0) · [Affichage de l’accueil](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/home-settings.webp?v=2.39.0) · [Tri et chronologie](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/sort-choices.webp?v=2.39.0)
 
-Sur l’accueil des albums et dans l’explorateur, le bouton « Sélection multiple » se trouve sur la première rangée, juste à gauche de « Rechercher ». Touchez-le ou maintenez le doigt sur un élément pour commencer la sélection. Touchez un élément pour le sélectionner ou le désélectionner. La barre indique le nombre d’éléments sélectionnés. Lorsque vous sélectionnez un seul élément, la barre affiche les icônes des actions disponibles. Le texte et les icônes de la barre changent avec une transition à l’entrée et à la sortie du mode de sélection. Le compteur et les actions disponibles suivent la sélection. Dans l’explorateur, vous pouvez supprimer en une fois les éléments sélectionnés que vous avez le droit de supprimer. Renommer par lot affiche un aperçu du préfixe et de la numérotation et préserve l’extension d’origine de chaque fichier. Dans les dossiers locaux d’Android ou les partages SMB accessibles en écriture, vous pouvez déplacer ou copier des fichiers vers un autre dossier de la même source. À partir d’Android 11, vous pouvez aussi renommer les médias système autorisés et déplacer ou copier des médias de même type vers un album existant sur le même volume. Ajoutez les photos ou les vidéos sélectionnées à la file de lecture pour les lire séparément par type. Sur un écran étroit, la barre réduit l’espacement entre les boutons et répartit les icônes sur plusieurs lignes si nécessaire, sans défilement horizontal. Pour quitter ce mode, touchez le bouton de fermeture ou utilisez Retour.
+Sur l’accueil des albums et dans l’explorateur, le bouton « Sélection multiple » se trouve sur la première rangée, juste à gauche de « Rechercher ». Touchez-le ou maintenez le doigt sur un élément pour commencer la sélection. Touchez un élément pour le sélectionner ou le désélectionner. La barre indique le nombre d’éléments sélectionnés. Lorsque vous sélectionnez un seul élément, la barre affiche les icônes des actions disponibles. Le texte et les icônes de la barre changent avec une transition à l’entrée et à la sortie du mode de sélection. Le compteur et les actions disponibles suivent la sélection. Dans l’explorateur, vous pouvez supprimer en une fois les éléments sélectionnés que vous avez le droit de supprimer. Renommer par lot affiche un aperçu du préfixe et de la numérotation et préserve l’extension d’origine de chaque fichier. Dans les dossiers locaux d’Android ou les partages SMB accessibles en écriture, vous pouvez déplacer ou copier des fichiers vers un autre dossier de la même source. À partir d’Android 11, vous pouvez aussi renommer les médias système autorisés et déplacer ou copier des médias de même type vers un album existant sur le même volume. Ajoutez les photos ou les vidéos sélectionnées à une liste de lecture pour les lire séparément par type. Sur un écran étroit, la barre réduit l’espacement entre les boutons et répartit les icônes sur plusieurs lignes si nécessaire, sans défilement horizontal. Pour quitter ce mode, touchez le bouton de fermeture ou utilisez Retour.
 
 [Sélection multiple sur l’accueil](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/home-selection.webp?v=2.39.0) · [Sélection multiple dans l’explorateur](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/explorer-selection.webp?v=2.39.0)
 
-Dans « Toutes les photos » sur l’accueil, le bouton « Ouvrir la photo » en haut à droite ne s’affiche plus quand une seule photo est sélectionnée. Pour la voir, quittez la sélection multiple et touchez la photo. La file de lecture fonctionne comme avant. Sélectionnez des photos ou des vidéos, puis touchez l’icône à trois lignes avec un signe plus pour les ajouter à la file temporaire et l’ouvrir. Si elle contient encore des éléments, touchez à nouveau « Sélection multiple », puis ▶ pour la rouvrir.
+Dans « Toutes les photos » sur l’accueil, le bouton « Ouvrir la photo » en haut à droite ne s’affiche plus quand une seule photo est sélectionnée. Pour la voir, quittez la sélection multiple et touchez la photo.
 
-[Une photo sélectionnée sur l’accueil (démonstration avec des aplats de couleur)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/home-photo-selection.webp?v=2.40.1)
+[Une photo sélectionnée sur l’accueil (démonstration avec des aplats de couleur)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/home-photo-selection.webp?v=2.41.0)
+
+Sélectionnez des photos ou vidéos, touchez « Ajouter à une liste » (trois lignes et un signe plus), puis choisissez une liste ou créez-en une. Sur l’accueil, touchez « Listes » au centre de la barre du bas pour voir les listes enregistrées sur cet appareil. L’ancienne file temporaire n’est pas transférée.
+
+[Listes (données de démonstration)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/playlists.webp?v=2.41.0)
+
+Touchez un élément pour démarrer la lecture à cet endroit. Maintenez la poignée de droite et faites-la glisser pour modifier l’ordre. Touchez la poignée ou utilisez le lecteur d’écran pour monter ou descendre un élément. Au clavier, placez le focus sur la poignée et appuyez sur Ctrl + ↑ ou Ctrl + ↓. Les listes contiennent des références aux fichiers. Retirer un élément, renommer ou supprimer une liste ne modifie pas les originaux. Sans accès en lecture, « Fichier indisponible » remplace le nom et la vignette.
+
+[Détail de la liste (données de démonstration)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/playlist-detail.webp?v=2.41.0)
 
 Pour copier ou déplacer des fichiers, recherchez un sous-dossier du dossier actuel ou touchez un dossier du chemin pour y revenir. Vous pouvez rechercher les albums système par nom ou par chemin. PicBranch ne demande une deuxième confirmation que pour les déplacements.
 
@@ -139,10 +147,10 @@ Les réglages d’image affichent côte à côte la photo d’origine et l’eff
 Android 8.0 ou version ultérieure. Téléchargez l’APK et son fichier `.sha256`, comparez la somme de contrôle SHA‑256, puis installez l’application. La version stable 2.22.4 (code de version 61) se met à jour sur l’installation existante. La version de test conserve ses propres paramètres et son propre historique. La suppression d’une photo dans PicBranch efface le fichier d’origine à l’emplacement où il est stocké.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.40.1.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.41.0.apk
 ```
 
-[Voir la version stable 2.40.1](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Notes de la version 2.40.1](docs/release-2.40.1.md)
+[Voir la version stable 2.41.0](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Notes de la version 2.41.0](docs/release-2.41.0.md)
 
 ## 🧪 Versions et vérifications du projet
 
@@ -167,7 +175,7 @@ Utilisez JDK 17, Android SDK Platform 37.0 et Build Tools 37.0.0. Le wrapper uti
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-Le script Windows génère l’APK de débogage dans `dist/PicBranch-2.40.1-debug.apk`.
+Le script Windows génère l’APK de débogage dans `dist/PicBranch-2.41.0-debug.apk`.
 
 [Architecture (en chinois)](docs/architecture.md) · [Guide de vérification (en chinois)](docs/verification.md) · [CI Android](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 
