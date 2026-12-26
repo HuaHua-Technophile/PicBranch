@@ -222,7 +222,7 @@ public final class ShelfPresentationTest {
                 int square=size(a,DisplayDensity.COMPACT.squareDp);
                 assertEquals(square,row.cover.getWidth());
                 assertEquals(Math.max(square,row.fields.getHeight()),row.cover.getHeight());
-                assertEquals(size(a,DisplayDensity.COMPACT.labelGapDp),row.fields.getPaddingStart());
+                assertEquals(UiSpacing.pxFor(a,DisplayDensity.COMPACT.labelGapDp),row.fields.getPaddingStart());
                 assertSize(row.title,14);assertSize(row.count,11);
                 assertEquals(List.of("SMB 共享","12张",imported.location,"Camera"),visibleFields(row).subList(0,4));
                 assertTrue(visibleFields(row).get(4).startsWith("修改 "));
@@ -278,7 +278,7 @@ public final class ShelfPresentationTest {
                 assertEquals(View.GONE,row.title.getVisibility());
                 assertEquals(View.VISIBLE,row.location.getVisibility());
                 assertEquals(View.VISIBLE,row.count.getVisibility());
-                assertEquals(size(a,DisplayDensity.ROOMY.labelGapDp),row.fields.getPaddingStart());
+                assertEquals(UiSpacing.pxFor(a,DisplayDensity.ROOMY.labelGapDp),row.fields.getPaddingStart());
                 assertSize(row.title,17);assertSize(row.count,14);
                 assertTrue(row.itemView.performClick());
                 assertTrue(row.itemView.performLongClick());
@@ -318,9 +318,11 @@ public final class ShelfPresentationTest {
         float density=tile.getResources().getDisplayMetrics().density;
         assertEquals(spacing==ThumbnailSpacing.NONE?0f:density,tile.getElevation(),0f);
         assertEquals(0,layout.getMarginStart()+layout.getMarginEnd());
-        assertEquals(spacing.pixels(density),layout.topMargin+layout.bottomMargin);
+        int gap=spacing==ThumbnailSpacing.NONE?1:
+                Math.max(1,Math.round(density*UiSpacing.get(tile.getContext()).scaledDp(spacing.gapDp)));
+        assertEquals(gap,layout.topMargin+layout.bottomMargin);
         RecyclerView parent=(RecyclerView)tile.getParent();
-        int outer=spacing.edgePixels(density);
+        int outer=spacing==ThumbnailSpacing.NONE?0:gap;
         if(parent.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL)
             assertEquals(outer,parent.getWidth()-parent.getPaddingRight()-tile.getRight());
         else assertEquals(outer,tile.getLeft()-parent.getPaddingLeft());
