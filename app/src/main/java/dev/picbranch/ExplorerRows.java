@@ -257,7 +257,21 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private final class RangeTouch extends RecyclerView.SimpleOnItemTouchListener {
         private MediaRange range;
         private float x,y;
-        private boolean crossed;
+        private boolean crossed,escaped;
+
+        // Both grids draw behind floating controls. Their padding marks the interactive viewport.
+        private boolean inside(float px,float py){
+            return px>=recycler.getPaddingLeft() && px<recycler.getWidth()-recycler.getPaddingRight()
+                    && py>=recycler.getPaddingTop() && py<recycler.getHeight()-recycler.getPaddingBottom();
+        }
+
+        private boolean stayedInside(MotionEvent event){
+            if(!inside(event.getX(),event.getY()))return false;
+            for(int i=0;i<event.getHistorySize();i++){
+                if(!inside(event.getHistoricalX(i),event.getHistoricalY(i)))return false;
+            }
+            return true;
+        }
 
         private int hit(MotionEvent event){
             View child=recycler.findChildViewUnder(event.getX(),event.getY());
@@ -271,6 +285,9 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             int row=timeline.row(media,false);
             if(!(recycler.findViewHolderForAdapterPosition(row) instanceof Holder holder)
                     || !holder.available() || !sameEntry(holder.bound,window.peek(media)))return null;
+            View tile=holder.itemView;
+            if(tile.getBottom()<=recycler.getPaddingTop() ||
+                    tile.getTop()>=recycler.getHeight()-recycler.getPaddingBottom())return null;
             return holder.bound;
         }
 
@@ -278,7 +295,8 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             int action=event.getActionMasked();
             if(action==MotionEvent.ACTION_DOWN){
                 cancel();
-                if(!selecting || listMode || view.getScrollState()!=RecyclerView.SCROLL_STATE_IDLE)return false;
+                if(!selecting || listMode || view.getScrollState()!=RecyclerView.SCROLL_STATE_IDLE
+                        || !stayedInside(event))return false;
                 int start=hit(event);
                 Entry item=visible(start);
                 if(!MediaRange.eligible(item))return false;
@@ -289,20 +307,29 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 return false;
             }
             if(range==null)return false;
+            // Before the direction is known, remember even a sub-slop excursion. Consuming
+            // that MOVE now would also prevent the RecyclerView from starting a vertical scroll.
+            if(!escaped && !stayedInside(event)){
+                escaped=true;
+                View start=view.findChildViewUnder(x,y);
+                if(start!=null)start.cancelLongPress();
+            }
             if(action!=MotionEvent.ACTION_MOVE || event.getPointerCount()!=1){
+                boolean suppressClick=escaped && action==MotionEvent.ACTION_UP;
                 cancel();
                 // Cancel the child's pending click too if another finger lands before interception.
-                return action==MotionEvent.ACTION_POINTER_DOWN;
+                return suppressClick || action==MotionEvent.ACTION_POINTER_DOWN;
             }
             int slop=ViewConfiguration.get(host).getScaledTouchSlop();
             float dx=Math.abs(event.getX()-x),dy=Math.abs(event.getY()-y);
             if(dx<=slop && dy<=slop)return false;
             if(dx<=dy*1.5f){cancel();return false;}
-            move(event);
+            if(escaped)cancel();else move(event);
             return true;
         }
 
         private void move(MotionEvent event){
+            if(!stayedInside(event)){cancel();return;}
             int target=hit(event);
             if(target<0 || target==range.end())return;
             if(!range.move(target,this::visible,selected)){cancel();return;}
@@ -315,7 +342,7 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             switch(event.getActionMasked()){
                 case MotionEvent.ACTION_MOVE -> move(event);
                 case MotionEvent.ACTION_UP -> {
-                    int target=hit(event);
+                    int target=stayedInside(event)?hit(event):-1;
                     if(target>=0 && (crossed || target!=range.end())
                             && range.move(target,this::visible,selected)){
                         List<Entry> changes=range.changes();
@@ -331,6 +358,7 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
         void cancel(){
             range=null;
+            escaped=false;
             if(crossed){crossed=false;updateMarks(false);}
         }
     }

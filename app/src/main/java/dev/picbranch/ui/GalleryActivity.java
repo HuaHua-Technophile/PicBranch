@@ -90,6 +90,8 @@ public final class GalleryActivity extends BranchActivity {
     private RequestManager images;
     private final Runnable changes = this::update;
     private final ExecutorService lookups = Executors.newSingleThreadExecutor();
+    // A provider may ignore cancellation until its next read returns. Keep navigation independent.
+    private final ExecutorService exifReads = Executors.newSingleThreadExecutor();
     private ReaderLocator locator;
     private GridLayoutManager layout;
     private RecyclerView grid;
@@ -1227,7 +1229,7 @@ public final class GalleryActivity extends BranchActivity {
         if(item==null)return;
         playback.stop();
         if(exifDialog!=null)return;
-        exifDialog=new PhotoExifDialog(this,item,photo.name,lookups,
+        exifDialog=new PhotoExifDialog(this,item,photo.name,exifReads,
                 ()->!fileBusy() && photo.id.equals(stableId()),()->exifDialog=null);
     }
 
@@ -1827,6 +1829,7 @@ public final class GalleryActivity extends BranchActivity {
         if (catalog != null) catalog.unlisten(changes);
         if (rows != null) rows.close();
         if (dimensions!=null) dimensions.close();
+        exifReads.shutdownNow();
         lookups.shutdownNow();
         super.onDestroy();
     }

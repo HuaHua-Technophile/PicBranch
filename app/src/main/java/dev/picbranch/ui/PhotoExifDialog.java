@@ -19,9 +19,11 @@ import dev.picbranch.Appearance;
 import dev.picbranch.source.ExifTarget;
 import dev.picbranch.R;
 import dev.picbranch.core.HomePhotoId;
+import java.io.InterruptedIOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.Executor;
+import java.util.concurrent.FutureTask;
 import java.util.function.BooleanSupplier;
 
 /** A single photo snapshot. Never redirect pending edits when the reader changes pages. */
@@ -40,6 +42,8 @@ final class PhotoExifDialog {
     private Map<String,String> pending;
     private final boolean legacyMedia;
     private final Runnable reloadOriginal;
+    private FutureTask<Void> readTask;
+    private volatile boolean dismissed;
 
     PhotoExifDialog(Activity activity,HomePhotoId item,String name,Executor executor,BooleanSupplier current,Runnable closed){
         this.activity=activity;
@@ -54,7 +58,7 @@ final class PhotoExifDialog {
         dialog=Appearance.dialog(activity).setTitle(text(R.string.pb_reader_exif_info))
                 .setView(scroll).setNegativeButton(text(R.string.pb_action_close),null)
                 .setPositiveButton(text(R.string.pb_exif_edit),null).show();
-        dialog.setOnDismissListener(d->closed.run());
+        dialog.setOnDismissListener(d->{cancelRead();closed.run();});
         Appearance.styleDialog(activity,dialog);
         action=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
         close=dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
@@ -67,9 +71,11 @@ final class PhotoExifDialog {
         action.setVisibility(View.GONE);
         line(text(R.string.pb_reader_photo_loading),false);
         Context app=activity.getApplicationContext();
-        executor.execute(()->{
+        readTask=new FutureTask<>(()->{
             try{
-                PhotoExif snapshot=PhotoExif.open(app,item.source(),item.id());
+                PhotoExif snapshot=PhotoExif.open(app,item.source(),item.id(),()->{
+                    if(dismissed)throw new InterruptedIOException();
+                });
                 activity.runOnUiThread(()->{
                     if(!active())return;
                     if(!afterPermission && !current.getAsBoolean()){dismiss();return;}
@@ -78,17 +84,25 @@ final class PhotoExifDialog {
                     if(afterPermission && snapshot.editable && !snapshot.needsOriginal)edit();
                 });
             }catch(Exception | OutOfMemoryError failure){
+                if(dismissed)return;
                 activity.runOnUiThread(()->{
                     if(!active())return;
                     body.removeAllViews();
                     line(text(R.string.pb_exif_read),false);
                 });
             }
-        });
+        },null);
+        executor.execute(readTask);
+    }
+
+    // Only cancel the snapshot. The worker owns its stream, and commits run independently.
+    private void cancelRead(){
+        dismissed=true;
+        if(readTask!=null)readTask.cancel(true);
     }
 
     private boolean active(){return dialog.isShowing() && !activity.isDestroyed() && !activity.isFinishing();}
-    void dismiss(){dialog.dismiss();}
+    void dismiss(){cancelRead();dialog.dismiss();}
 
     private TextView line(String value,boolean title){
         TextView view=new TextView(activity);

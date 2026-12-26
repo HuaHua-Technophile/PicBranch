@@ -175,20 +175,167 @@ public final class ReaderNavigationTest {
         runner.waitForIdleSync();
     }
 
+    private void awaitFittedImage(ActivityScenario<GalleryActivity> screen){
+        assertMark(screen,"A0");
+        // The 480 × 300 fixture retains its aspect ratio. A warm 256 × 256 crop
+        // would reject even a valid swipe before the full image has arrived.
+        waitFor(screen,a->{
+            ZoomImage image=GalleryDeviceTest.readerImage(a);
+            var drawable=image==null?null:image.getDrawable();
+            return a.hasWindowFocus() && drawable!=null && drawable.getIntrinsicHeight()>0
+                    && Math.abs(drawable.getIntrinsicWidth()/(float)drawable.getIntrinsicHeight()-1.6f)<.01f;
+        });
+    }
+
+    private static void closeDetails(ActivityScenario<GalleryActivity> screen){
+        waitFor(screen,a->{
+            View title=setting(R.string.pb_reader_exif_info);
+            return title!=null && title.hasWindowFocus() && !a.hasWindowFocus()
+                    && title.getDisplay().getDisplayId()==a.getWindow().getDecorView().getDisplay().getDisplayId();
+        });
+        screen.onActivity(a->{
+            View dialog=setting(R.string.pb_reader_exif_info).getRootView();
+            assertTrue(dialog.findViewById(android.R.id.button2).performClick());
+        });
+        waitFor(screen,a->a.hasWindowFocus() && setting(R.string.pb_reader_exif_info)==null);
+    }
+
+    private static Object field(Object owner,String name)throws Exception {
+        var f=owner.getClass().getDeclaredField(name);
+        f.setAccessible(true);
+        return f.get(owner);
+    }
+
+    @Test public void dismissedDetailsDoNotBlockReaderLookups() throws Exception {
+        exerciseDismissedDetails(false);
+    }
+
+    @Test public void dismissedQueuedDetailsNeverReopenSlowSource() throws Exception {
+        exerciseDismissedDetails(true);
+    }
+
+    private void exerciseDismissedDetails(boolean ignoresInterrupt) throws Exception {
+        assertEquals("dev.picbranch.audit",context.getPackageName());
+        var gate=new java.util.concurrent.CountDownLatch(1);
+        var started=new java.util.concurrent.CountDownLatch(1);
+        var cancelledRead=new java.util.concurrent.CountDownLatch(1);
+        var opened=new java.util.concurrent.atomic.AtomicInteger();
+        var reads=new java.util.concurrent.atomic.AtomicInteger();
+        var closed=new java.util.concurrent.atomic.AtomicInteger();
+        var interrupted=new java.util.concurrent.atomic.AtomicInteger();
+        var unit=java.util.concurrent.TimeUnit.MILLISECONDS;
+        byte[] bytes=UiImageFixture.png(0xff547885,480,300);
+        Source fake=new Source(){
+            public String root(){return "";}
+            public void list(String parent,Sink sink,Cancel cancel){throw new AssertionError("no enumeration");}
+            public InputStream open(String id)throws IOException{
+                if(!"A0".equals(id))throw new IOException("Synthetic image A0 only");
+                opened.incrementAndGet();
+                return new java.io.FilterInputStream(new java.io.ByteArrayInputStream(bytes)){
+                    @Override public int read(byte[] b,int off,int len)throws IOException{
+                        reads.incrementAndGet();
+                        started.countDown();
+                        try{
+                            if(!gate.await(14000,unit))throw new IOException("fixture timeout");
+                        }catch(InterruptedException e){
+                            interrupted.incrementAndGet();
+                            cancelledRead.countDown();
+                            if(!ignoresInterrupt){
+                                Thread.currentThread().interrupt();
+                                throw new java.io.InterruptedIOException();
+                            }
+                            // Simulate a provider that clears interruption and finishes one block.
+                            try{
+                                if(!gate.await(14000,unit))throw new IOException("fixture timeout");
+                            }catch(InterruptedException again){throw new java.io.InterruptedIOException();}
+                        }
+                        return super.read(b,off,Math.min(16,len));
+                    }
+                    @Override public void close()throws IOException{
+                        closed.incrementAndGet();
+                        super.close();
+                    }
+                };
+            }
+            public void close(){}
+        };
+        Prefs prefs=new Prefs(context);
+        String oldFit=prefs.fit();
+        prefs.setFit("contain");
+        try(var screen=open("A0")){
+            awaitFittedImage(screen);
+            var activity=new AtomicReference<GalleryActivity>();
+            screen.onActivity(activity::set);
+            var queue=(java.util.concurrent.ExecutorService)field(activity.get(),"lookups");
+            var metadata=(java.util.concurrent.ExecutorService)field(activity.get(),"exifReads");
+            queue.submit(()->{}).get(2000,unit);
+            var catalog=dev.picbranch.App.get(context).catalog();
+            Object pool=field(catalog,"readers");
+            var current=pool.getClass().getDeclaredField("current");
+            current.setAccessible(true);
+            var constructor=current.getType().getDeclaredConstructor(String.class,Source.class,long.class);
+            constructor.setAccessible(true);
+            Object synthetic=constructor.newInstance(key,fake,0L);
+            synchronized(pool){
+                assertNull("Use a clean isolated test process",current.get(pool));
+                current.set(pool,synthetic);
+            }
+            try{
+                for(int i=0;i<3;i++){
+                    dragUp(screen,false);
+                    if(i==0)assertTrue("EXIF did not reach synthetic stream",started.await(2400,unit));
+                    closeDetails(screen);
+                }
+                var probe=queue.submit(()->{});
+                probe.get(650,unit);
+                assertTrue("No cancellation reached the active stream",cancelledRead.await(900,unit));
+                // A barrier after the three reads checks both queued cancellation and worker reuse.
+                var drained=metadata.submit(()->{return Thread.currentThread().isInterrupted();});
+                if(!ignoresInterrupt)drained.get(900,unit);
+                int closedBeforeRelease=closed.get(),cancelled=interrupted.get();
+                gate.countDown();
+                boolean leakedInterrupt=drained.get(3000,unit);
+                String evidence="ignoresInterrupt="+ignoresInterrupt+" closedBeforeRelease="+closedBeforeRelease
+                        +" interrupted="+cancelled+" opens="+opened.get()+" closes="+closed.get()+" reads="+reads.get();
+                android.util.Log.i("ReaderDetails",evidence);
+                assertFalse("Next lookup inherited cancellation: "+evidence,leakedInterrupt);
+                assertEquals(evidence,opened.get(),closed.get());
+                assertTrue(evidence,cancelled>0);
+                if(ignoresInterrupt){
+                    assertEquals("Dismissed queued tasks opened a stream: "+evidence,1,opened.get());
+                    assertEquals("Read continued after dismissal: "+evidence,1,reads.get());
+                }else{
+                    assertEquals(evidence,opened.get(),closedBeforeRelease);
+                }
+                screen.onActivity(a->assertNull(setting(R.string.pb_reader_exif_info)));
+                int previousOpens=opened.get();
+                dragUp(screen,false);
+                waitFor(screen,a->{
+                    View title=setting(R.string.pb_reader_exif_info);
+                    if(title==null || !title.hasWindowFocus())return false;
+                    View dialog=title.getRootView();
+                    return find(dialog,v->v instanceof TextView t && v.isShown() && "A0.png".contentEquals(t.getText()))!=null
+                            && find(dialog,v->v instanceof TextView t && v.isShown() && t.getText().toString().contains("480 × 300"))!=null;
+                });
+                closeDetails(screen);
+                assertEquals(previousOpens+1,opened.get());
+                assertEquals(opened.get(),closed.get());
+                assertMark(screen,"A0");
+            }finally{
+                gate.countDown();
+                synchronized(pool){
+                    if(current.get(pool)==synthetic)current.set(pool,null);
+                }
+            }
+        }finally{gate.countDown();prefs.setFit(oldFit);}
+    }
+
     @Test public void upwardSwipeOpensDetailsOnlyOnFittedPage() {
         Prefs prefs=new Prefs(context);
         String previousFit=prefs.fit();
         prefs.setFit("contain");
         try(var screen=open("A0")){
-            assertMark(screen,"A0");
-            // The 480 × 300 fixture retains its aspect ratio. A warm 256 × 256 crop
-            // would reject even a valid swipe before the full image has arrived.
-            waitFor(screen,a->{
-                ZoomImage image=GalleryDeviceTest.readerImage(a);
-                var drawable=image==null?null:image.getDrawable();
-                return drawable!=null && drawable.getIntrinsicHeight()>0
-                        && Math.abs(drawable.getIntrinsicWidth()/(float)drawable.getIntrinsicHeight()-1.6f)<.01f;
-            });
+            awaitFittedImage(screen);
             dragUp(screen,true);
             screen.onActivity(a->{
                 assertTrue(a.hasWindowFocus());
@@ -204,16 +351,7 @@ public final class ReaderNavigationTest {
                 GalleryDeviceTest.readerImage(a).restore(null);
             });
             dragUp(screen,false);
-            waitFor(screen,a->{
-                View title=setting(R.string.pb_reader_exif_info);
-                return title!=null && title.hasWindowFocus() && !a.hasWindowFocus()
-                        && title.getDisplay().getDisplayId()==a.getWindow().getDecorView().getDisplay().getDisplayId();
-            });
-            screen.onActivity(a->{
-                View dialog=setting(R.string.pb_reader_exif_info).getRootView();
-                assertTrue(dialog.findViewById(android.R.id.button2).performClick());
-            });
-            waitFor(screen,GalleryActivity::hasWindowFocus);
+            closeDetails(screen);
             assertMark(screen,"A0");
         }finally{prefs.setFit(previousFit);}
     }

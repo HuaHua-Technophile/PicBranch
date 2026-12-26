@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory;
 import androidx.exifinterface.media.ExifInterface;
 import dev.picbranch.App;
 import dev.picbranch.Diagnostics;
+import dev.picbranch.core.Cancel;
 import dev.picbranch.source.ExifTarget;
 import java.io.*;
 import java.nio.file.Files;
@@ -46,10 +47,14 @@ final class PhotoExif {
     }
 
     static PhotoExif open(Context context,String key,String id)throws IOException{
+        return open(context,key,id,()->{});
+    }
+
+    static PhotoExif open(Context context,String key,String id,Cancel cancel)throws IOException{
         try{
-            return snapshot(context,key,id,true,(file,hash)->new PhotoExif(file,key,id,hash,false,context));
+            return snapshot(context,key,id,true,cancel,(file,hash)->new PhotoExif(file,key,id,hash,false,context));
         }catch(OriginalUnavailable redacted){
-            return snapshot(context,key,id,false,(file,hash)->new PhotoExif(file,key,id,hash,true,context));
+            return snapshot(context,key,id,false,cancel,(file,hash)->new PhotoExif(file,key,id,hash,true,context));
         }
     }
 
@@ -71,7 +76,8 @@ final class PhotoExif {
         return app.catalog().open(key,id);
     }
 
-    private static <T>T snapshot(Context context,String key,String id,boolean original,Work<T> work)throws IOException{
+    private static <T>T snapshot(Context context,String key,String id,boolean original,Cancel cancel,Work<T> work)throws IOException{
+        cancel.check();
         App app=App.get(context);
         if(!app.sources().canShowImport(key))throw new IOException();
         MessageDigest hash;
@@ -79,16 +85,23 @@ final class PhotoExif {
         catch(NoSuchAlgorithmException impossible){throw new IOException(impossible);}
         File file=File.createTempFile("exif-", ".img",context.getCacheDir());
         try{
+            cancel.check();
             try(InputStream in=input(app,key,id,original); OutputStream out=new FileOutputStream(file)){
                 byte[] block=new byte[65536];
                 int total=0;
-                for(int n;(n=in.read(block))!=-1;){
+                while(true){
+                    // A provider may swallow the interrupt while opening or reading a stream.
+                    cancel.check();
+                    int n=in.read(block);
+                    cancel.check();
+                    if(n<0)break;
                     if(n==0 || (total+=n)>64*1024*1024)throw new IOException();
                     if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
                     hash.update(block,0,n);
                     out.write(block,0,n);
                 }
             }
+            cancel.check();
             return work.run(file,hash.digest());
         }finally{file.delete();}
     }
@@ -153,7 +166,7 @@ final class PhotoExif {
         if(needsOriginal || !editable || changes.isEmpty())throw new IOException();
         var edits=new LinkedHashMap<>(changes);
         synchronized(COMMIT){
-            snapshot(context,key,id,true,(file,hash)->{
+            snapshot(context,key,id,true,()->{},(file,hash)->{
                 if(!Arrays.equals(hash,digest))throw new IOException();
                 ExifTarget target=App.get(context).sources().exifTarget(key,id);
                 File backup=File.createTempFile("exif-recovery-", ".img",context.getNoBackupFilesDir());
