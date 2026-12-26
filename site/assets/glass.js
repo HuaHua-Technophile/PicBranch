@@ -57,9 +57,9 @@ view.prepend(buffer);
 const slimBar = {
   refraction: 0.007, aberration: 0, bevelDepth: 0.084, bevelWidth: 0.108,
   frost: 4.2, shadow: true, specular: true, reveal: "none",
-  tilt: false, tiltFactor: 5, tiltEase: 400, draggable: false,
+  tilt: false, tiltFactor: 0, tiltEase: 400, draggable: false,
   interaction: "none", interactionStrength: 5, interactionRadius: 2.4,
-  interactionViscosity: 0.5, magnify: 1.3,
+  interactionViscosity: 0.5, magnify: 1,
   tint: "rgba(0,0,0,0.02)", helper: false
 };
 function isSlim({width, height}) {
@@ -70,9 +70,9 @@ function material(slim, fixed) {
   return {
     refraction: 0.008, aberration: 0, bevelDepth: 0.08, bevelWidth: 0.15,
     frost: 4, shadow: fixed, specular: true, reveal: "none",
-    tilt: fixed, tiltFactor: 0.5, tiltEase: 500, draggable: false,
+    tilt: false, tiltFactor: 0, tiltEase: 500, draggable: false,
     interaction: "none", interactionStrength: 0.5, interactionRadius: 0.35,
-    interactionViscosity: 0.65, magnify: fixed ? 1.15 : 1.02,
+    interactionViscosity: 0.65, magnify: 1,
     tint: night() ? "rgba(0,0,0,0.32)" : "rgba(255,255,255,0.32)", helper: false
   };
 }
@@ -83,10 +83,7 @@ function updateMaterial(item, slim, fixed) {
   // liquidGL shares initial options across all nodes for one selector.
   item.options = { ...item.options, ...next };
   item.setTint(next.tint);
-  if (item._activated) {
-    if (fixed) item.setTilt(next.tilt);
-    else item.setShadow(next.shadow);
-  }
+  if (item._activated && !fixed) item.setShadow(next.shadow);
 }
 const panes = [...view.querySelectorAll(".card-lens")];
 let cardLenses = [];
@@ -96,18 +93,11 @@ proxy.className = "hh-lens";
 let lens;
 let revision = 0;
 let frame = 0;
-function syncTilt() {
-  header.style.setProperty("--lens-transform", proxy.style.transform);
-}
-const tilt = new MutationObserver(syncTilt);
 function align() {
   frame = 0;
   positionArtwork();
   if (!stage.contains(proxy)) return;
-  // Measure the resting box so an active tilt never feeds back into layout.
-  header.style.removeProperty("--lens-transform");
   const r = header.getBoundingClientRect();
-  syncTilt();
   if (lens) updateMaterial(lens, isSlim(r), true);
   else proxy.toggleAttribute("data-slim", isSlim(r));
   Object.assign(proxy.style, {
@@ -121,8 +111,6 @@ function schedule() {
 }
 function clearOptics() {
   root.dataset.optics = "frost";
-  tilt.disconnect();
-  header?.style.removeProperty("--lens-transform");
   delete root.dataset.cards;
   for (const item of cardLenses) item.destroy();
   cardLenses = [];
@@ -161,7 +149,6 @@ function refresh() {
     });
     lens = Array.isArray(created) ? created[0] : created;
     if (!lens?.renderer || !stage.querySelector("canvas")) return failed();
-    tilt.observe(proxy, { attributes: true, attributeFilter: ["style"] });
     for (const pane of panes) {
       pane.toggleAttribute("data-slim", isSlim(pane.getBoundingClientRect()));
     }
