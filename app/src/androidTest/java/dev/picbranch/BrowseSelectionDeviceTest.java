@@ -462,29 +462,38 @@ public final class BrowseSelectionDeviceTest {
         }
     }
 
-    private void drag(Activity activity,View from,View to,boolean back,boolean cancel){
+    private static int[] center(View view){
+        int[] point=new int[2];
+        view.getLocationInWindow(point);
+        point[0]+=view.getWidth()/2;
+        point[1]+=view.getHeight()/2;
+        return point;
+    }
+
+    private long startDrag(Activity activity,View from,View to){
         requireDisplay();
         assertEquals("dev.picbranch.audit",activity.getPackageName());
         assertEquals(displayId,activity.getDisplay().getDisplayId());
         assertTrue(activity.hasWindowFocus());
-        int[] a=new int[2],b=new int[2];
-        from.getLocationInWindow(a);
-        to.getLocationInWindow(b);
-        a[0]+=from.getWidth()/2;a[1]+=from.getHeight()/2;
-        b[0]+=to.getWidth()/2;b[1]+=to.getHeight()/2;
+        int[] a=center(from),b=center(to);
         assertTrue(Math.abs(a[0]-b[0])>64*activity.getResources().getDisplayMetrics().density);
         long start=SystemClock.uptimeMillis();
-        int[] end=back?a:b;
         touch(activity,start,MotionEvent.ACTION_DOWN,a);
         // A single fast move must reach the grid before LibraryFrame can change tabs.
         touch(activity,start,MotionEvent.ACTION_MOVE,b);
+        return start;
+    }
+
+    private void drag(Activity activity,View from,View to,boolean back,boolean cancel){
+        long start=startDrag(activity,from,to);
+        int[] end=center(back?from:to);
         if(cancel){
             assertTrue(find(from,v->v instanceof SelectionMark).isSelected());
             assertTrue(find(to,v->v instanceof SelectionMark).isSelected());
             assertTrue(checked(from,false));
             assertCount(activity,activity instanceof MainActivity?1:0);
         }
-        if(back)touch(activity,start,MotionEvent.ACTION_MOVE,a);
+        if(back)touch(activity,start,MotionEvent.ACTION_MOVE,end);
         touch(activity,start,cancel?MotionEvent.ACTION_CANCEL:MotionEvent.ACTION_UP,end);
         if(cancel)assertFalse(find(from,v->v instanceof SelectionMark).isSelected());
     }
@@ -494,44 +503,143 @@ public final class BrowseSelectionDeviceTest {
         try{activity.dispatchTouchEvent(event);}finally{event.recycle();}
     }
 
-    @Test public void explorerGridDragPreviewsThenCommitsOrCancels() throws Exception {
+    private void dragOutside(Activity activity,View from,View to,int[] outside,boolean reenter){
+        assertTrue(checked(from,false) && checked(to,true));
+        long start=startDrag(activity,from,to);
+        View mark=find(from,v->v instanceof SelectionMark);
+        assertTrue("Drag did not start",mark.isSelected());
+        if(reenter){
+            touch(activity,start,MotionEvent.ACTION_MOVE,outside);
+            assertFalse("Preview survived outside the grid",mark.isSelected());
+            touch(activity,start,MotionEvent.ACTION_MOVE,center(to));
+        }
+        touch(activity,start,MotionEvent.ACTION_UP,reenter?center(to):outside);
+        assertCount(activity,1);
+        assertFalse(mark.isSelected());
+        assertTrue(checked(from,false) && checked(to,true));
+    }
+
+    private void withSelectionGrid(Consumer<ExplorerActivity> test) throws Exception {
         Context context=instrumentation.getTargetContext();
         String key="drag-"+UUID.randomUUID();
         try(Index index=new Index(context)){
             index.scan(key,new Source(){
                 public String root(){return "root";}
                 public void list(String directory,Sink sink,Cancel cancel)throws IOException{
-                    for(String id:List.of("Alpha","Beta","Gamma","Delta"))
-                        sink.accept(new Entry(id,id+".png","image/png",false,1,1));
+                    for(int i=0;i<60;i++)
+                        sink.accept(new Entry("Sim"+i,"Sim"+i+".png","image/png",false,1,1));
                 }
                 public InputStream open(String id){throw new UnsupportedOperationException();}
                 public void close(){}
             },()->{},()->{});
             try(VirtualActivity<MainActivity> home=launchHome();
                 VirtualActivity<ExplorerActivity> screen=home.openExplorer(key)){
-                await(screen,a->entry(a,"Alpha.png")!=null && shown(a,R.id.pb_selection_start));
+                await(screen,a->entry(a,"Sim")!=null && shown(a,R.id.pb_selection_start));
                 screen.onActivity(a->assertTrue(a.findViewById(R.id.pb_selection_start).performClick()));
-                await(screen,a->a.hasWindowFocus() && checked(entry(a,"Alpha.png"),false)
-                        && !((RecyclerView)entry(a,"Alpha.png").getParent()).hasPendingAdapterUpdates());
-                screen.onActivity(a->{
-                    RecyclerView grid=(RecyclerView)entry(a,"Alpha.png").getParent();
-                    View first=grid.findViewHolderForAdapterPosition(0).itemView;
-                    View second=grid.findViewHolderForAdapterPosition(1).itemView;
-                    drag(a,first,second,false,true);
-                    assertCount(a,0);
-                    assertTrue(checked(first,false) && checked(second,false));
-                    drag(a,first,second,true,false);
-                    assertCount(a,1);
-                    assertTrue(checked(first,true) && checked(second,false));
-                    drag(a,second,first,false,false);
-                    assertCount(a,2);
-                    assertTrue(checked(first,true) && checked(second,true));
-                    drag(a,first,second,false,false);
-                    assertCount(a,0);
-                    assertTrue(checked(first,false) && checked(second,false));
-                });
+                await(screen,a->a.hasWindowFocus() && checked(entry(a,"Sim"),false)
+                        && !((RecyclerView)entry(a,"Sim").getParent()).hasPendingAdapterUpdates()
+                        && a.findViewById(R.id.pb_selection_count).isLaidOut()
+                        && find(a.getWindow().getDecorView(),v->v instanceof ExplorerChrome c && !c.blocksAlbumTouches())!=null);
+                screen.onActivity(test);
             }finally{index.clear(key);}
         }
+    }
+
+    @Test public void releaseUnderFloatingToolbarDoesNotSelectObscuredRows() throws Exception {
+        withSelectionGrid(a->{
+            RecyclerView grid=(RecyclerView)entry(a,"Sim").getParent();
+            int cols=((androidx.recyclerview.widget.GridLayoutManager)grid.getLayoutManager()).getSpanCount();
+            assertTrue(cols>=2);
+            int[] stop=center(a.findViewById(R.id.pb_selection_count)),origin=new int[2];
+            grid.getLocationInWindow(origin);
+            int localY=stop[1]-origin[1];
+            assertTrue("Toolbar must overlap the grid",localY>0 && localY<grid.getPaddingTop());
+            View first=grid.findViewHolderForAdapterPosition(0).itemView;
+            grid.scrollBy(0,first.getTop()-localY+12);
+            View behind=grid.findChildViewUnder(stop[0]-origin[0],localY);
+            assertNotNull("Expected a real tile behind the toolbar",behind);
+            assertTrue(grid.getChildAdapterPosition(behind)<cols);
+            View from=grid.findViewHolderForAdapterPosition(cols).itemView;
+            View to=grid.findViewHolderForAdapterPosition(cols+1).itemView;
+            assertTrue(to.performClick());
+            dragOutside(a,from,to,stop,false);
+            dragOutside(a,from,to,stop,true);
+            // Android can coalesce the out-of-bounds sample and the return into one MOVE.
+            long start=startDrag(a,from,to);
+            int[] end=center(to);
+            MotionEvent batch=MotionEvent.obtain(start,SystemClock.uptimeMillis(),MotionEvent.ACTION_MOVE,stop[0],stop[1],0);
+            try{
+                batch.addBatch(SystemClock.uptimeMillis(),end[0],end[1],1f,1f,0);
+                assertEquals(1,batch.getHistorySize());
+                a.dispatchTouchEvent(batch);
+            }finally{batch.recycle();}
+            assertFalse(find(from,v->v instanceof SelectionMark).isSelected());
+            touch(a,start,MotionEvent.ACTION_UP,end);
+            assertCount(a,1);
+            assertTrue(checked(from,false) && checked(to,true));
+            assertTrue(checked(behind,false));
+            drag(a,from,to,false,false);
+            assertCount(a,2);
+            assertTrue(checked(from,true) && checked(to,true));
+        });
+    }
+
+    @Test public void smallBoundaryExcursionDisarmsSelectionButAllowsVerticalScroll() throws Exception {
+        withSelectionGrid(a->{
+            requireDisplay();
+            assertEquals("dev.picbranch.audit",a.getPackageName());
+            assertEquals(displayId,a.getDisplay().getDisplayId());
+            assertTrue(a.hasWindowFocus());
+            RecyclerView grid=(RecyclerView)entry(a,"Sim").getParent();
+            View first=grid.findViewHolderForAdapterPosition(0).itemView;
+            View second=grid.findViewHolderForAdapterPosition(1).itemView;
+            int[] origin=new int[2];
+            grid.getLocationInWindow(origin);
+            int edge=origin[1]+grid.getPaddingTop();
+            int[] down={center(first)[0],edge+1},outside={down[0],edge-1};
+            int[] adjacent={center(second)[0],edge+1};
+            int slop=android.view.ViewConfiguration.get(a).getScaledTouchSlop();
+            assertTrue(slop>2);
+            assertSame(first,grid.findChildViewUnder(down[0]-origin[0],down[1]-origin[1]));
+            for(int[] end:new int[][]{down,adjacent}){
+                long start=SystemClock.uptimeMillis();
+                touch(a,start,MotionEvent.ACTION_DOWN,down);
+                touch(a,start,MotionEvent.ACTION_MOVE,outside);
+                touch(a,start,MotionEvent.ACTION_MOVE,end);
+                touch(a,start,MotionEvent.ACTION_UP,end);
+                assertCount(a,0);
+                assertTrue(checked(first,false) && checked(second,false));
+            }
+            int top=first.getTop();
+            long start=SystemClock.uptimeMillis();
+            touch(a,start,MotionEvent.ACTION_DOWN,down);
+            touch(a,start,MotionEvent.ACTION_MOVE,outside);
+            touch(a,start,MotionEvent.ACTION_MOVE,new int[]{down[0],edge-2*slop});
+            touch(a,start,MotionEvent.ACTION_MOVE,new int[]{down[0],edge-4*slop});
+            touch(a,start,MotionEvent.ACTION_CANCEL,outside);
+            assertTrue("Vertical scrolling was intercepted",first.getTop()<top);
+            assertCount(a,0);
+        });
+    }
+
+    @Test public void explorerGridDragPreviewsThenCommitsOrCancels() throws Exception {
+        withSelectionGrid(a->{
+            RecyclerView grid=(RecyclerView)entry(a,"Sim").getParent();
+            View first=grid.findViewHolderForAdapterPosition(0).itemView;
+            View second=grid.findViewHolderForAdapterPosition(1).itemView;
+            drag(a,first,second,false,true);
+            assertCount(a,0);
+            assertTrue(checked(first,false) && checked(second,false));
+            drag(a,first,second,true,false);
+            assertCount(a,1);
+            assertTrue(checked(first,true) && checked(second,false));
+            drag(a,second,first,false,false);
+            assertCount(a,2);
+            assertTrue(checked(first,true) && checked(second,true));
+            drag(a,first,second,false,false);
+            assertCount(a,0);
+            assertTrue(checked(first,false) && checked(second,false));
+        });
     }
 
     @Test @SdkSuppress(minSdkVersion = 34)
@@ -629,6 +737,14 @@ public final class BrowseSelectionDeviceTest {
                     drag(a,first,second,false,true);
                     assertCount(a,1);
                     assertTrue(checked(first,false) && checked(second,true));
+                    RecyclerView grid=a.findViewById(R.id.pb_home_system_feed);
+                    assertTrue(grid.getPaddingBottom()>0);
+                    int[] dock=new int[2];
+                    grid.getLocationInWindow(dock);
+                    dock[0]+=grid.getWidth()/2;
+                    dock[1]+=grid.getHeight()-grid.getPaddingBottom()/2;
+                    dragOutside(a,first,second,dock,false);
+                    dragOutside(a,first,second,dock,true);
                     drag(a,first,second,false,false);
                     assertTrue(shown(a,R.id.pb_home_system_feed));
                     assertCount(a,2);
