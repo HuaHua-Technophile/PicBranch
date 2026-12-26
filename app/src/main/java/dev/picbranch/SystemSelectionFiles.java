@@ -1,15 +1,16 @@
 package dev.picbranch;
 
 import android.content.ContentResolver;
+import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.IntentSender;
 import android.database.Cursor;
 import android.net.Uri;
-import android.os.Build;
 import android.provider.MediaStore;
 import androidx.annotation.RequiresApi;
 import dev.picbranch.core.Entry;
+import dev.picbranch.core.FileCopy;
 import dev.picbranch.core.LocalizedIOException;
 import dev.picbranch.source.Sources;
 import dev.picbranch.source.SystemAlbum;
@@ -17,10 +18,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
-import java.util.Set;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.Consumer;
 
 /** Updates selected row URIs with MediaStore and writes copies through pending inserts. */
@@ -63,9 +64,13 @@ final class SystemSelectionFiles {
             validate(change.source(),entry);
             String name=desiredName(change,index);
             String path=desiredPath(change,original);
-            verifyVacant(original,name,path);
+            // Repeat the check just before each write. A consent dialog or earlier copies
+            // can leave ample time for a second app to add a conflicting file.
+            NameChecks current=new NameChecks();
+            current.reserve(name,ContentUris.parseId(original),change.kind()==ExplorerMutation.Batch.RENAME);
+            verifyVacant(folder(original,path),current);
             if(change.kind()==ExplorerMutation.Batch.COPY){
-                copy(entry,original,path);
+                copy(change.source(),entry,original,path);
                 completed.accept(entry);
             }else{
                 ContentValues values=new ContentValues();
@@ -73,8 +78,8 @@ final class SystemSelectionFiles {
                 else values.put(PATH,path);
                 if(resolver.update(original,values,null,null)!=1)
                     throw new LocalizedIOException(R.string.pb_error_file_operation);
-                completed.accept(entry);
                 verifyResult(original,name,path);
+                completed.accept(entry);
             }
         }
     }
@@ -83,18 +88,23 @@ final class SystemSelectionFiles {
         if(change.entries().isEmpty() || change.entries().size()>2000)
             throw new LocalizedIOException(R.string.pb_selection_batch_limit);
         List<Uri> uris=new ArrayList<>();
-        Set<String> destinations=new HashSet<>();
+        Map<Folder,NameChecks> destinations=new LinkedHashMap<>();
         for(int index=0;index<change.entries().size();index++){
             Entry entry=change.entries().get(index);
             Uri uri=validate(change.source(),entry);
             String name=desiredName(change,index),path=desiredPath(change,uri);
             if(change.kind()!=ExplorerMutation.Batch.RENAME && !validPath(path,entry.isVideo()))
                 throw new LocalizedIOException(R.string.pb_source_move_unavailable);
-            if(!destinations.add(MediaStore.getVolumeName(uri)+"\n"+path+"\n"+name.toLowerCase(Locale.ROOT)))
+            // validate() constrains all rows to one album. Compare that folder even if
+            // scoped storage filters a Files query or the target differs only in case.
+            if(index==0 && change.kind()!=ExplorerMutation.Batch.RENAME && path.equalsIgnoreCase(location(uri)[1]))
                 throw new LocalizedIOException(R.string.pb_source_move_conflict,name);
-            verifyVacant(uri,name,path);
+            destinations.computeIfAbsent(folder(uri,path),ignored->new NameChecks())
+                    .reserve(name,ContentUris.parseId(uri),change.kind()==ExplorerMutation.Batch.RENAME);
             uris.add(uri);
         }
+        // Scan each destination only once per preflight, even for thousands of items.
+        for(var target:destinations.entrySet())verifyVacant(target.getKey(),target.getValue());
         return uris;
     }
 
@@ -121,8 +131,8 @@ final class SystemSelectionFiles {
         throw new LocalizedIOException(R.string.pb_source_photo_no_access);
     }
 
-    private static boolean validPath(String path,boolean videos){
-        if(path==null || path.isEmpty() || !path.endsWith("/") || path.indexOf('\\')>=0)return false;
+    static boolean validPath(String path,boolean videos){
+        if(path==null || path.isEmpty() || !path.endsWith("/") || path.contains("//") || path.indexOf('\\')>=0)return false;
         String[] parts=path.split("/");
         if(parts.length==0)return false;
         for(String part:parts)if(part.isEmpty() || part.startsWith("."))return false;
@@ -130,18 +140,34 @@ final class SystemSelectionFiles {
                 || (videos?"Movies":"Pictures").equalsIgnoreCase(parts[0]);
     }
 
-    private void verifyVacant(Uri original,String name,String path)throws IOException{
-        String volume=MediaStore.getVolumeName(original);
-        boolean video=original.getPathSegments().contains("video");
-        Uri collection=video?MediaStore.Video.Media.getContentUri(volume):MediaStore.Images.Media.getContentUri(volume);
-        try(Cursor rows=resolver.query(collection,new String[]{MediaStore.MediaColumns._ID,NAME},
-                PATH+"=?",new String[]{path},null)){
+    private record Folder(Uri collection,String path) {}
+
+    private static Folder folder(Uri original,String path){
+        // Pictures and videos share a namespace on disk, including mixed rename batches.
+        return new Folder(MediaStore.Files.getContentUri(MediaStore.getVolumeName(original)),path);
+    }
+
+    static final class NameChecks {
+        private final Map<String,Long> allowed=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+
+        void reserve(String name,long original,boolean rename)throws IOException{
+            if(allowed.putIfAbsent(name,rename?original:-1L)!=null)
+                throw new LocalizedIOException(R.string.pb_source_move_conflict,name);
+        }
+
+        void check(String name,long id)throws IOException{
+            if(name==null)return;
+            Long owner=allowed.get(name);
+            if(owner==null || owner>=0 && owner==id)return;
+            throw new LocalizedIOException(R.string.pb_source_move_conflict,name);
+        }
+    }
+
+    private void verifyVacant(Folder folder,NameChecks checks)throws IOException{
+        try(Cursor rows=resolver.query(folder.collection(),new String[]{MediaStore.MediaColumns._ID,NAME},
+                PATH+"=?",new String[]{folder.path()},null)){
             if(rows==null)throw new LocalizedIOException(R.string.pb_source_album_unreadable);
-            while(rows.moveToNext()){
-                if(name.equalsIgnoreCase(rows.getString(1))
-                        && !Uri.withAppendedPath(collection,Long.toString(rows.getLong(0))).equals(original))
-                    throw new LocalizedIOException(R.string.pb_source_move_conflict,name);
-            }
+            while(rows.moveToNext())checks.check(rows.getString(1),rows.getLong(0));
         }
     }
 
@@ -151,7 +177,7 @@ final class SystemSelectionFiles {
             throw new LocalizedIOException(R.string.pb_selection_system_result_changed);
     }
 
-    private void copy(Entry entry,Uri original,String path)throws IOException{
+    private void copy(String source,Entry entry,Uri original,String path)throws IOException{
         String volume=MediaStore.getVolumeName(original);
         Uri collection=entry.isVideo()?MediaStore.Video.Media.getContentUri(volume):MediaStore.Images.Media.getContentUri(volume);
         ContentValues draft=new ContentValues();
@@ -166,22 +192,27 @@ final class SystemSelectionFiles {
             verifyResult(created,entry.name,path);
             try(InputStream input=resolver.openInputStream(original); OutputStream output=resolver.openOutputStream(created,"w")){
                 if(input==null || output==null)throw new LocalizedIOException(R.string.pb_error_file_operation);
-                long written=0;
-                byte[] block=new byte[64*1024];
-                for(int count;(count=input.read(block))!=-1;){
-                    output.write(block,0,count);
-                    written+=count;
-                }
-                if(entry.size>=0 && entry.size!=written)
-                    throw new LocalizedIOException(R.string.pb_source_photo_changed);
+                FileCopy.transfer(input,output,entry.size);
             }
+            validate(source,entry);
             ContentValues visible=new ContentValues();
             visible.put(MediaStore.MediaColumns.IS_PENDING,0);
             if(resolver.update(created,visible,null,null)!=1)
                 throw new LocalizedIOException(R.string.pb_error_file_operation);
             committed=true;
-        }finally{
-            if(!committed)try{resolver.delete(created,null,null);}catch(RuntimeException ignored){/* The draft still belongs to this app. */}
+            verifyResult(created,entry.name,path);
+        }catch(IOException | RuntimeException failure){
+            // A published file may have been renamed or edited. Never delete it on a failed readback.
+            if(!committed){
+                try{
+                    if(resolver.delete(created,MediaStore.MediaColumns.IS_PENDING+"=?",new String[]{"1"})!=1)
+                        throw new IOException("Pending copy could not be removed");
+                }catch(IOException | RuntimeException cleanup){
+                    failure.addSuppressed(cleanup);
+                    throw new LocalizedIOException(R.string.pb_source_copy_uncertain,failure);
+                }
+            }
+            throw failure;
         }
     }
 }

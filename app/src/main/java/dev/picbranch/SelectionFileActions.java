@@ -6,23 +6,25 @@ import android.app.AlertDialog;
 import android.os.Build;
 import dev.picbranch.core.Entry;
 import dev.picbranch.source.MediaAlbumSource;
-import dev.picbranch.source.SystemAlbum;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.Executor;
-import java.util.concurrent.Executors;
+import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /** Shared action eligibility and dialogs for an identified set of files from one source. */
 final class SelectionFileActions {
-    private static final Executor FOLDERS=Executors.newSingleThreadExecutor();
     private final BranchActivity host;
     private final Catalog catalog;
     private AlertDialog folders;
+    private final java.util.function.Supplier<List<ExplorerMoveDialog.Folder>> trail;
 
     SelectionFileActions(BranchActivity host){
+        this(host,List::of);
+    }
+
+    SelectionFileActions(BranchActivity host,java.util.function.Supplier<List<ExplorerMoveDialog.Folder>> trail){
+        this.trail=trail;
         this.host=host;
         catalog=App.get(host).catalog();
     }
@@ -54,65 +56,34 @@ final class SelectionFileActions {
     private void choose(String source,List<Entry> entries,boolean copy,BooleanSupplier valid,
                         Consumer<ExplorerMutation.Change> submit){
         if(!valid.getAsBoolean() || folders!=null)return;
+        BiConsumer<String,String> accept=(target,path)->{
+            if(!valid.getAsBoolean())return;
+            ExplorerMutation.Change change=new ExplorerMutation.Change(
+                    copy?ExplorerMutation.Batch.COPY:ExplorerMutation.Batch.MOVE,source,entries,target,List.of());
+            if(copy){submit.accept(change);return;}
+            AlbumPresentation.show(host,Appearance.dialog(host).setTitle(text(R.string.pb_selection_move))
+                    .setMessage(text(R.string.pb_selection_move_confirm,entries.size(),path))
+                    .setNegativeButton(text(R.string.pb_action_cancel),null)
+                    .setPositiveButton(text(R.string.pb_selection_move),(dialog,which)->{
+                        if(valid.getAsBoolean())submit.accept(change);
+                    }));
+        };
         if(MediaAlbumSource.isMedia(source)){
-            if(Build.VERSION.SDK_INT>=30)chooseMedia(source,entries,copy,valid,submit);
+            if(Build.VERSION.SDK_INT>=30)
+                folders=ExplorerMoveDialog.media(host,copy,entries.size(),
+                        ()->new SystemSelectionFiles(host.getApplicationContext()).destinations(source,entries),
+                        accept,()->folders=null);
             return;
         }
-        String fallback=text(R.string.pb_visual_album_root);
-        String label=new AlbumPresentation(host).title(source,null,fallback);
-        folders=ExplorerMoveDialog.show(host,catalog,source,label,copy,
+        List<ExplorerMoveDialog.Folder> initial=new ArrayList<>(trail.get());
+        if(initial.isEmpty() || initial.get(0).id()!=null){
+            String label=new AlbumPresentation(host).title(source,null,text(R.string.pb_visual_album_root));
+            initial.add(0,new ExplorerMoveDialog.Folder(null,label));
+        }
+        folders=ExplorerMoveDialog.show(host,initial,copy,entries.size(),
+                parent->copy?catalog.listCopyFolders(source,parent):catalog.listMoveFolders(source,parent),
                 parent->entries.stream().noneMatch(entry->catalog.atMoveDestination(source,entry,parent)),
-                (target,path)->confirm(source,entries,copy,target,path,valid,submit),()->folders=null);
-    }
-
-    @androidx.annotation.RequiresApi(30)
-    private void chooseMedia(String source,List<Entry> entries,boolean copy,BooleanSupplier valid,
-                             Consumer<ExplorerMutation.Change> submit){
-        FOLDERS.execute(()->{
-            try{
-                List<SystemAlbum> albums=new SystemSelectionFiles(host.getApplicationContext()).destinations(source,entries);
-                host.runOnUiThread(()->{
-                    if(!available(valid))return;
-                    int action=copy?R.string.pb_selection_copy:R.string.pb_selection_move;
-                    if(albums.isEmpty()){
-                        AlbumPresentation.show(host,Appearance.dialog(host).setTitle(text(action))
-                                .setMessage(text(R.string.pb_selection_no_media_destination))
-                                .setPositiveButton(text(R.string.pb_action_close),null));
-                        return;
-                    }
-                    List<String> labels=new ArrayList<>();
-                    List<Runnable> commands=new ArrayList<>();
-                    for(SystemAlbum album:albums){
-                        labels.add(album.label()+" · "+album.directory);
-                        commands.add(()->confirm(source,entries,copy,album.directory,album.label(),valid,submit));
-                    }
-                    folders=AlbumPresentation.actions(host,text(action),labels,commands);
-                    folders.setOnDismissListener(dialog->folders=null);
-                });
-            }catch(IOException | RuntimeException failure){
-                host.runOnUiThread(()->{
-                    if(available(valid))android.widget.Toast.makeText(host,AppLanguage.error(failure,
-                            R.string.pb_error_file_operation),android.widget.Toast.LENGTH_LONG).show();
-                });
-            }
-        });
-    }
-
-    private boolean available(BooleanSupplier valid){
-        return !host.isDestroyed() && !host.isFinishing() && folders==null && valid.getAsBoolean();
-    }
-
-    private void confirm(String source,List<Entry> entries,boolean copy,String target,String label,
-                         BooleanSupplier valid,Consumer<ExplorerMutation.Change> submit){
-        if(!valid.getAsBoolean())return;
-        int action=copy?R.string.pb_selection_copy:R.string.pb_selection_move;
-        int prompt=copy?R.string.pb_selection_copy_confirm:R.string.pb_selection_move_confirm;
-        AlbumPresentation.show(host,Appearance.dialog(host).setTitle(text(action))
-                .setMessage(text(prompt,entries.size(),label)).setNegativeButton(text(R.string.pb_action_cancel),null)
-                .setPositiveButton(text(action),(dialog,which)->{
-                    if(valid.getAsBoolean())submit.accept(new ExplorerMutation.Change(
-                            copy?ExplorerMutation.Batch.COPY:ExplorerMutation.Batch.MOVE,source,entries,target,List.of()));
-                }));
+                accept,()->folders=null);
     }
 
     void close(){if(folders!=null)folders.dismiss();}

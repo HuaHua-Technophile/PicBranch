@@ -80,6 +80,8 @@
   "favorites_shot": "Favorites",
   "home_selection_shot": "Multi-select on the home screen",
   "explorer_selection_shot": "Multi-select in the file browser",
+  "transfer_picker_intro": "When copying or moving files, search the subfolders of the current folder or tap a folder in the path to go back. Search system albums by name or path. PicBranch asks for a second confirmation only when moving files.",
+  "transfer_picker_shot": "Choosing a copy destination (light theme, simulated folders)",
   "home_traversal_shot": "All photos in custom albums",
   "system_list_shot": "System album list",
   "system_traversal_shot": "Timeline demo",

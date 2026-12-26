@@ -80,6 +80,8 @@
   "favorites_shot": "Favoritos",
   "home_selection_shot": "Selección múltiple en el inicio",
   "explorer_selection_shot": "Selección múltiple en el explorador",
+  "transfer_picker_intro": "Al copiar o mover archivos, busca subcarpetas en la carpeta actual o toca una carpeta de la ruta para volver a ella. Puedes buscar álbumes del sistema por nombre o ruta. PicBranch solo pide una segunda confirmación al mover archivos.",
+  "transfer_picker_shot": "Elegir dónde copiar (tema claro, carpetas simuladas)",
   "home_traversal_shot": "Todas las fotos de álbumes personalizados",
   "system_list_shot": "Lista del álbum del sistema",
   "system_traversal_shot": "Ejemplo de cronología",

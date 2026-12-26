@@ -75,6 +75,8 @@
 
 相册首页和资源管理器的「多选」都在顶栏第一行，紧靠「搜索」左侧。点「多选」或长按条目即可进入选择模式。点条目切换选中状态，顶栏显示已选数量。只选一项时，顶栏以图标显示该条目的可用操作。进入和退出多选时，两套顶栏的文字与图标会过渡。已选数量和可用操作随选择更新。在资源管理器中，可批量删除有权限删除的条目。批量重命名可预览前缀和编号，并保留原扩展名。在可写的 Android 系统本地目录或 SMB 共享中，可将文件移动或复制到同一来源内的其他文件夹。Android 11 及以上也支持重命名已授权的系统媒体，以及移动或复制同类型媒体到同一存储卷的已有相册。选中照片或视频后可加入播放队列，按照片和视频分别播放。窄屏上，顶栏会缩小按钮间距，必要时分行显示操作图标，无需左右滑动。点关闭按钮或按系统返回退出多选。 [首页多选](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/home-selection.webp?v=2.39.0) · [资源管理器多选](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/explorer-selection.webp?v=2.39.0)
 
+复制或移动文件时，可搜索当前文件夹下的子文件夹，或点路径中的文件夹名返回上级。系统相册可按名称或路径搜索。选好目标后，复制无需再次确认，移动仍需确认。 [复制目标选择（浅色模式，模拟目录演示）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/transfer-picker.webp?v=2.40.0)
+
 <a name="从画册到下一张"></a>
 
 ## 🗂️ 从画册到下一张
@@ -140,13 +142,13 @@
 
 ## 📦 安装与校验
 
-需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.22.1 的文件名，校验测试版时请换成下载的 APK 文件名。
+需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.40.0 的文件名，校验测试版时请换成下载的 APK 文件名。
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.39.2.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.40.0.apk
 ~~~
 
-稳定版 2.39.2（版本码 87）沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.39.2 更新说明](docs/release-2.39.2.md) · [样片目录与出处](docs/demo-album.md)
+稳定版 2.40.0（版本码 88）沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.40.0 更新说明](docs/release-2.40.0.md) · [样片目录与出处](docs/demo-album.md)
 
 > 「删除这张图片」删除来源中的原文件。系统相册在 Android 11 及以上由系统确认一次。本地文件夹或 SMB 由图枝确认一次。操作前请核对文件名和所在目录。
 
@@ -177,7 +179,7 @@ Get-FileHash -Algorithm SHA256 .\PicBranch-2.39.2.apk
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ~~~
 
-Linux 或 macOS 执行 `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug`。Windows 脚本生成 `dist/PicBranch-2.39.2-debug.apk`，Gradle 使用 `PICBRANCH_BUILD_DIR` 指定的输出目录，默认位于系统临时目录。
+Linux 或 macOS 执行 `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug`。Windows 脚本生成 `dist/PicBranch-2.40.0-debug.apk`，Gradle 使用 `PICBRANCH_BUILD_DIR` 指定的输出目录，默认位于系统临时目录。
 
 | 如果你想了解 | 入口 |
 | --- | --- |

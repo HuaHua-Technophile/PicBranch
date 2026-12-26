@@ -469,8 +469,7 @@ public final class MainActivity extends BranchActivity {
             updateSelection();
             return;
         }
-        if(result.kind()!=ExplorerMutation.Batch.COPY)
-            for(Entry entry:result.completed())selection.remove(new HomePhotoId(source,entry.id).packed());
+        for(Entry entry:result.completed())selection.remove(new HomePhotoId(source,entry.id).packed());
         if(shelf.traversal() && selection.active()){
             if(selection.count()==0 || result.completed().size()==result.attempted().size() && result.error()==null)endSelection();
             else updateSelection();

@@ -215,7 +215,11 @@ public final class ExplorerActivity extends BranchActivity {
         presentation=new AlbumPresentation(this);order=presentation.order(key);descending=presentation.descending(key);
         ExplorerMutation previous=(ExplorerMutation)getLastNonConfigurationInstance();
         mutation=previous==null?new ExplorerMutation(this):previous;
-        fileActions=new SelectionFileActions(this);
+        fileActions=new SelectionFileActions(this,()->{
+            List<ExplorerMoveDialog.Folder> path=new ArrayList<>();
+            for(Folder f:trail)path.add(new ExplorerMoveDialog.Folder(f.id,f.id==null?presentation.title(key,null,f.name):f.name));
+            return path;
+        });
         if(saved!=null){
             pendingId=saved.getString("pendingId");pendingName=saved.getString("pendingName");
             pendingBatchIds=saved.getStringArrayList("pendingBatchIds");
@@ -1139,8 +1143,11 @@ public final class ExplorerActivity extends BranchActivity {
                     .setPositiveButton(AppLanguage.text(R.string.pb_action_close),null));
         }
         if(completed>0 && result.kind()!=ExplorerMutation.Batch.COPY)entriesCommitted(result.completed());
-        else readDirectory();
-        if(all)clearSelection();
+        else{
+            for(Entry entry:result.completed())forgetSelectedEntry(entry.id,entry.directory);
+            readDirectory();
+        }
+        if(all || selection.count()==0)clearSelection();
         adapter.selectionChanged(selection.active());
         selectionChrome();
         showDeleteFeedback(message,false);
