@@ -1,6 +1,22 @@
 package dev.picbranch.ui;
 
 import android.Manifest;
+import android.app.Activity;
+import android.app.ActivityOptions;
+import android.app.AlertDialog;
+import android.app.UiAutomation;
+import android.view.View;
+import android.widget.Switch;
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
+import androidx.test.runner.lifecycle.Stage;
+import dev.picbranch.AlbumPresentation;
+import dev.picbranch.AppLanguage;
+import dev.picbranch.MainActivity;
+import dev.picbranch.R;
+import dev.picbranch.core.BrowseOrder;
+import dev.picbranch.core.HomePhotoId;
+import java.util.ArrayList;
+import java.util.concurrent.FutureTask;
 import android.app.Instrumentation;
 import android.content.ContentResolver;
 import android.content.ContentValues;
@@ -213,6 +229,182 @@ public final class ReaderPlaybackLifecycleTest {
             }
             resolver.delete(photo,null,null);
         }
+    }
+
+    @Test @SdkSuppress(minSdkVersion=34)
+    public void systemAlbumStartsSequentialEveryOpen() throws Exception { systemReader(false); }
+
+    @Test @SdkSuppress(minSdkVersion=34)
+    public void systemFeedStartsSequentialEveryOpen() throws Exception { systemReader(true); }
+
+    private void systemReader(boolean feed) throws Exception {
+        Instrumentation runner=InstrumentationRegistry.getInstrumentation();
+        Context app=runner.getTargetContext();
+        Sources sources=App.get(app).sources();
+        int display=Integer.parseInt(InstrumentationRegistry.getArguments().getString("virtualDisplayId","-1"));
+        assertTrue(display>0);
+        assertEquals("dev.picbranch.audit",app.getPackageName());
+        assertEquals(Sources.LibraryAccess.NONE,sources.libraryAccess());
+        ContentResolver resolver=app.getContentResolver();
+        List<Uri> samples=new ArrayList<>();
+        String folder="Pictures/PB-Order-"+UUID.randomUUID()+"/";
+        String album=null;
+        UiAutomation auth=null;
+        MainActivity[] launcher={null};
+        try{
+            for(int i=0;i<2;i++){
+                ContentValues values=new ContentValues();
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME,"sample-"+i+".png");
+                values.put(MediaStore.MediaColumns.MIME_TYPE,"image/png");
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH,folder);
+                values.put(MediaStore.MediaColumns.IS_PENDING,1);
+                Uri sample=resolver.insert(MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),values);
+                assertNotNull(sample);
+                samples.add(sample);
+                try(OutputStream out=resolver.openOutputStream(sample)){
+                    out.write(UiImageFixture.png(i==0?0xff247583:0xffea9858,120,90));
+                }
+                values.clear();
+                values.put(MediaStore.MediaColumns.IS_PENDING,0);
+                assertEquals(1,resolver.update(sample,values,null,null));
+            }
+            auth=runner.getUiAutomation(UiAutomation.FLAG_DONT_USE_ACCESSIBILITY);
+            auth.adoptShellPermissionIdentity(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED);
+            sources.invalidateSystemAlbums();
+            List<SystemAlbum> visible=sources.systemAlbums();
+            assertEquals("Only the two dedicated samples may be visible",1,visible.size());
+            assertEquals(folder,visible.get(0).directory);
+            assertEquals(2,visible.get(0).count);
+            album=visible.get(0).key;
+            String key=feed?Catalog.SYSTEM_FEED:album;
+            String id=samples.get(0).toString();
+            Intent launch=new Intent(app,GalleryActivity.class).putExtra("key",key).putExtra("label","Atlas")
+                    .putExtra("openId",feed?new HomePhotoId(album,id).packed():id).putExtra("fromExplorer",true)
+                    .putExtra(AlbumPresentation.SORT,BrowseOrder.NAME.name()).putExtra(AlbumPresentation.DESC,false);
+            ReaderOptions global=new ReaderOptions(app);
+            global.put("random",true);
+            global.put("slideRandom",true);
+            global.put("flow","pages");
+            var optionsField=GalleryActivity.class.getDeclaredField("readerOptions");
+            var playbackField=GalleryActivity.class.getDeclaredField("playback");
+            var randomField=ReaderPlayback.class.getDeclaredField("randomMode");
+            var show=GalleryActivity.class.getDeclaredMethod("showReaderSettings",ReaderSettings.Panel.class);
+            var dialogField=GalleryActivity.class.getDeclaredField("readerDialog");
+            for(var field:List.of(optionsField,playbackField,randomField,dialogField))field.setAccessible(true);
+            show.setAccessible(true);
+            long deadline=SystemClock.uptimeMillis()+2500;
+            DeviceUi.foreground();
+            awaitHost(runner,MainActivity.class,display,deadline,host->{
+                if(!host.hasWindowFocus())return false;
+                launcher[0]=host;
+                host.startActivity(new Intent(launch),ActivityOptions.makeBasic().setLaunchDisplayId(display).toBundle());
+                return true;
+            });
+            GalleryActivity[] first={null};
+            AlertDialog[] options={null};
+            for(int run=0;run<2;run++){
+                boolean reopen=run==1;
+                awaitHost(runner,GalleryActivity.class,display,deadline,host->{
+                    if(!host.hasWindowFocus() || currentPhoto(host)==null || reopen && first[0]==host)return false;
+                    assertEquals(key,host.getIntent().getStringExtra("key"));
+                    assertEquals(0,GalleryDeviceTest.pager(host).getCurrentItem());
+                    assertEquals(2,GalleryDeviceTest.pager(host).getAdapter().getItemCount());
+                    ReaderOptions local=(ReaderOptions)optionsField.get(host);
+                    assertFalse(local.random());
+                    assertFalse(local.flag("slideRandom",true));
+                    assertFalse(randomField.getBoolean(playbackField.get(host)));
+                    assertTrue(global.random());
+                    assertTrue(global.flag("slideRandom",false));
+                    android.util.Log.i("PicBranchDemo",(reopen?"reader-reopened":"reader-sequential")+" display="+display);
+                    if(reopen){host.finish();return true;}
+                    first[0]=host;
+                    show.invoke(host,ReaderSettings.Panel.ALL);
+                    options[0]=(AlertDialog)dialogField.get(host);
+                    options[0].getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+                    return true;
+                });
+                if(reopen)break;
+                awaitHost(runner,GalleryActivity.class,display,deadline,host->{
+                    View window=options[0].getWindow().getDecorView();
+                    if(!window.isAttachedToWindow() || !window.hasWindowFocus())return false;
+                    assertSame(first[0],host);
+                    assertEquals(display,window.getDisplay().getDisplayId());
+                    assertEquals("dev.picbranch.audit",window.getContext().getPackageName());
+                    Switch pages=toggle(window,AppLanguage.text(R.string.pb_settings_shuffle_pages));
+                    Switch slides=toggle(window,AppLanguage.text(R.string.pb_settings_shuffle_slideshow));
+                    assertNotNull(pages);
+                    assertNotNull(slides);
+                    assertFalse(pages.isChecked());
+                    assertFalse(slides.isChecked());
+                    ReaderOptions local=(ReaderOptions)optionsField.get(host);
+                    for(boolean enabled:new boolean[]{true,false,true}){
+                        pages.performClick();
+                        slides.performClick();
+                        assertEquals(enabled,pages.isChecked());
+                        assertEquals(enabled,slides.isChecked());
+                        assertEquals(enabled,local.random());
+                        assertEquals(enabled,local.flag("slideRandom",!enabled));
+                        assertEquals(enabled,randomField.getBoolean(playbackField.get(host)));
+                        assertTrue(global.random());
+                        assertTrue(global.flag("slideRandom",false));
+                    }
+                    options[0].dismiss();
+                    android.util.Log.i("PicBranchDemo","reader-manual-shuffle display="+display);
+                    return true;
+                });
+                awaitHost(runner,GalleryActivity.class,display,deadline,host->{
+                    if(!host.hasWindowFocus())return false;
+                    assertTrue(((ReaderOptions)optionsField.get(host)).random());
+                    host.startActivity(new Intent(launch),ActivityOptions.makeBasic().setLaunchDisplayId(display).toBundle());
+                    host.finish();
+                    return true;
+                });
+            }
+        }finally{
+            if(launcher[0]!=null)runner.runOnMainSync(()->launcher[0].finishAndRemoveTask());
+            if(auth!=null)auth.dropShellPermissionIdentity();
+            if(album!=null){
+                new ReadingProgress(app).clear(album);
+                if(feed)new ReadingProgress(app).clear(Catalog.SYSTEM_FEED);
+            }
+            for(Uri sample:samples){
+                if(album!=null)HistoryTestData.removeVisit(app,album,sample.toString());
+                resolver.delete(sample,null,null);
+            }
+        }
+    }
+
+    private interface Probe<A> { boolean check(A host) throws Exception; }
+
+    private static <A extends Activity> void awaitHost(Instrumentation runner,Class<A> type,int display,long deadline,
+                                                       Probe<A> probe) throws Exception {
+        do{
+            FutureTask<Boolean> check=new FutureTask<>(()->{
+                for(Activity activity:ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)){
+                    if(!type.isInstance(activity) || activity.isFinishing())continue;
+                    assertEquals("dev.picbranch.audit",activity.getPackageName());
+                    var actual=activity.getWindowManager().getDefaultDisplay();
+                    assertTrue(actual.isValid());
+                    assertEquals(display,actual.getDisplayId());
+                    assertEquals("scrcpy",actual.getName());
+                    return probe.check(type.cast(activity));
+                }
+                return false;
+            });
+            runner.runOnMainSync(check);
+            if(check.get())return;
+            SystemClock.sleep(20);
+        }while(SystemClock.uptimeMillis()<deadline);
+        fail("No matching reader state on the verified virtual display");
+    }
+
+    private static Switch toggle(View view,String name){
+        if(view instanceof Switch sw && name.contentEquals(sw.getText()))return sw;
+        if(view instanceof ViewGroup group)for(int i=0;i<group.getChildCount();i++){
+            Switch found=toggle(group.getChildAt(i),name);
+            if(found!=null)return found;
+        }
+        return null;
     }
 
     private static ZoomImage currentPhoto(GalleryActivity activity){
