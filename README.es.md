@@ -155,10 +155,10 @@ En **Lectura y navegación**, elige una plantilla con la ruta y oculta las herra
 
 ## 📦 Instalación y verificación
 
-Requiere Android 8.0 o posterior. Descarga el APK y su archivo `.sha256` de la misma página. Comprueba la suma SHA-256 antes de instalar. La versión estable 2.41.0 (código de versión 90) conserva el certificado de firma para actualizar una instalación estable anterior. La versión de prueba y la estable pueden coexistir y guardan por separado la configuración y el historial. [Novedades 2.41.0 (chino e inglés)](docs/release-2.41.0.md)
+Requiere Android 8.0 o posterior. Descarga el APK y su archivo `.sha256` de la misma página. Comprueba la suma SHA-256 antes de instalar. La versión estable 2.41.1 (código de versión 91) conserva el certificado de firma para actualizar una instalación estable anterior. La versión de prueba y la estable pueden coexistir y guardan por separado la configuración y el historial. [Novedades 2.41.1 (chino e inglés)](docs/release-2.41.1.md)
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.41.0.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.41.1.apk
 ```
 
 ### 🛠️ Compilación desde el código fuente
@@ -175,7 +175,7 @@ En Windows, usa este comando.
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-El script de Windows genera el APK de depuración en `dist/PicBranch-2.41.0-debug.apk`.
+El script de Windows genera el APK de depuración en `dist/PicBranch-2.41.1-debug.apk`.
 
 ## 🧪 Prueba la versión de desarrollo
 

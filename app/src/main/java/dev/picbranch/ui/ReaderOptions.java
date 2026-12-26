@@ -2,27 +2,67 @@ package dev.picbranch.ui;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Bundle;
+import dev.picbranch.Catalog;
 import dev.picbranch.Prefs;
+import dev.picbranch.source.MediaAlbumSource;
 
 /** Reading controls shared by the gallery and the Settings entry point. */
 public final class ReaderOptions {
     private static final String ALLOW_SCREEN_TIMEOUT = "sleep";
 
+    private static final String SYSTEM_SHUFFLE="reader.systemShuffle";
+    private final Bundle sessionShuffle;
     private final SharedPreferences store;
     private final Prefs legacy;
-    public ReaderOptions(Context context) {
+    public ReaderOptions(Context context) { this(context,null); }
+
+    // A fresh system photo viewer starts in browse order. Only recreation inherits its switches.
+    static ReaderOptions forGallery(Context context,String source,Bundle saved){
+        if(!Catalog.SYSTEM_FEED.equals(source) && !MediaAlbumSource.isMedia(source))return new ReaderOptions(context);
+        Bundle restored=saved==null?null:saved.getBundle(SYSTEM_SHUFFLE);
+        return new ReaderOptions(context,restored==null?new Bundle():new Bundle(restored));
+    }
+
+    private ReaderOptions(Context context,Bundle sessionShuffle) {
+        this.sessionShuffle=sessionShuffle;
         store=context.getApplicationContext().getSharedPreferences("reader-controls",Context.MODE_PRIVATE);
         legacy=new Prefs(context);
     }
     public void listen(SharedPreferences.OnSharedPreferenceChangeListener listener){store.registerOnSharedPreferenceChangeListener(listener);}
     public void unlisten(SharedPreferences.OnSharedPreferenceChangeListener listener){store.unregisterOnSharedPreferenceChangeListener(listener);}
     public String text(String key,String fallback) { return store.getString(key,fallback); }
-    public boolean flag(String key,boolean fallback) { return store.getBoolean(key,fallback); }
+    private boolean local(String key){
+        return sessionShuffle!=null && ("random".equals(key) || "slideRandom".equals(key));
+    }
+    void saveShuffle(Bundle state){
+        if(sessionShuffle!=null)state.putBundle(SYSTEM_SHUFFLE,new Bundle(sessionShuffle));
+    }
+    boolean clearSessionShuffle(){
+        if(sessionShuffle==null)return false;
+        sessionShuffle.clear();
+        return true;
+    }
+    public boolean flag(String key,boolean fallback) {
+        return local(key)?sessionShuffle.getBoolean(key,false):store.getBoolean(key,fallback);
+    }
     public int number(String key,int fallback) { return store.getInt(key,fallback); }
     public void put(String key,String value) { store.edit().putString(key,value).apply(); }
-    public void put(String key,boolean value) { store.edit().putBoolean(key,value).apply(); }
+    public void put(String key,boolean value) {
+        if(local(key))sessionShuffle.putBoolean(key,value);
+        else store.edit().putBoolean(key,value).apply();
+    }
     public void put(String key,int value) { store.edit().putInt(key,value).apply(); }
-    public void reset(){store.edit().clear().apply();legacy.resetReadingControls();}
+    public void reset(){
+        if(sessionShuffle==null)store.edit().clear().apply();
+        else{
+            clearSessionShuffle();
+            SharedPreferences.Editor edit=store.edit();
+            for(String key:store.getAll().keySet())if(!local(key))edit.remove(key);
+            edit.apply();
+        }
+        legacy.resetReadingControls();
+    }
     void resetNavigation(){
         legacy.resetReaderTap();
         remove("flow","boundary","transition","random","single","double");
@@ -34,7 +74,10 @@ public final class ReaderOptions {
     void resetSlideshow(){remove("seconds","slideLoop","slideProgress","slideRandom");}
     private void remove(String... keys){
         SharedPreferences.Editor edit=store.edit();
-        for(String key:keys)edit.remove(key);
+        for(String key:keys){
+            if(local(key))sessionShuffle.remove(key);
+            else edit.remove(key);
+        }
         edit.apply();
     }
     public boolean film() { return flag("film",legacy.viewer().equals("filmstrip")); }

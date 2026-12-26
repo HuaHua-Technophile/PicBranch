@@ -215,7 +215,7 @@ public final class GalleryActivity extends BranchActivity {
         ordered=Catalog.homeFeed(key) || browseOrder!=BrowseOrder.DEFAULT || browseDescending || browseParent!=null || browseDirect
                 || key.startsWith("media.") && getIntent().hasExtra(AlbumPresentation.SORT);
         prefs=new Prefs(this);
-        readerOptions=new ReaderOptions(this);
+        readerOptions=ReaderOptions.forGallery(this,key,saved);
         renderOptions=new RenderOptions(this);
         decodeKey=renderOptions.decodeKey();
         marks=new ReadingProgress(this);
@@ -1780,6 +1780,7 @@ public final class GalleryActivity extends BranchActivity {
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         SelectionPlayback.save(getIntent(),out);
+        if(readerOptions!=null)readerOptions.saveShuffle(out);
         if (rows == null) return;
         (waiting!=null?waiting:capture()).save(out);
         out.putBoolean("toolsVisible",toolsVisible);
@@ -1868,7 +1869,15 @@ public final class GalleryActivity extends BranchActivity {
                 cell.addView(name, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
             }
             cell.setForeground(feedback(R.color.pb_accent, null));
-            cell.setOnClickListener(v -> showPage(getBindingAdapterPosition()));
+            cell.setOnClickListener(v -> {
+                int position=getBindingAdapterPosition();
+                if(position<0 || position>=rows.count)return;
+                if(readerOptions.clearSessionShuffle()){
+                    playback.updateMode();
+                    updateTransition();
+                }
+                showPage(position);
+            });
             cell.setFocusable(true);
         }
     }
