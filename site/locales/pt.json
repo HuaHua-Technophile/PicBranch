@@ -80,6 +80,8 @@
   "favorites_shot": "Favoritos",
   "home_selection_shot": "Seleção múltipla na tela inicial",
   "explorer_selection_shot": "Seleção múltipla no explorador",
+  "home_photo_selection_intro": "Em Todas as fotos na tela inicial, a opção Abrir foto não aparece mais no canto superior direito ao selecionar uma única foto. Para vê-la, saia da seleção múltipla e toque na foto. A fila de reprodução funciona como antes. Selecione fotos ou vídeos e toque no ícone de três linhas com um sinal de mais para adicionar os itens à fila temporária e abri-la. Se ainda houver itens na fila, toque novamente em Seleção múltipla e depois em ▶ para reabri-la.",
+  "home_photo_selection_shot": "Uma foto selecionada na tela inicial (demonstração com blocos coloridos)",
   "transfer_picker_intro": "Ao copiar ou mover arquivos, procure subpastas na pasta atual ou toque em uma pasta no caminho para voltar a ela. Você pode buscar álbuns do sistema por nome ou caminho. O PicBranch só pede uma segunda confirmação ao mover arquivos.",
   "transfer_picker_shot": "Escolha do destino da cópia (tema claro, pastas simuladas)",
   "home_traversal_shot": "Todas as fotos dos álbuns personalizados",

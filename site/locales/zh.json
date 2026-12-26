@@ -80,6 +80,8 @@
   "favorites_shot": "收藏",
   "home_selection_shot": "首页多选",
   "explorer_selection_shot": "资源管理器多选",
+  "home_photo_selection_intro": "在首页「全部图片」中只选一张照片时，右上角不再显示「打开照片」。要看大图，先退出多选，再点照片。播放队列的用法不变。选好照片或视频，点三条横线带加号的图标，即可加入并打开临时播放队列。队列里还有内容时，重新进入多选，点 ▶ 就能再次打开队列。",
+  "home_photo_selection_shot": "首页选中一张照片（模拟色块演示）",
   "transfer_picker_intro": "复制或移动文件时，可搜索当前文件夹下的子文件夹，或点路径中的文件夹名返回上级。系统相册可按名称或路径搜索。选好目标后，复制无需再次确认，移动仍需确认。",
   "transfer_picker_shot": "复制目标选择（浅色模式，模拟目录演示）",
   "home_traversal_shot": "自定义相册全部图片",

@@ -109,7 +109,8 @@ public final class SelectionPlaybackDeviceTest {
             options.put("flow","pages");
             options.put("random",true);
             options.put("slideLoop",true);
-            options.put("seconds",2);
+            int interval="1".equals(InstrumentationRegistry.getArguments().getString("queueIntervalSeconds"))?1:2;
+            options.put("seconds",interval);
             List<Entry> entries = List.of(
                     new Entry(media.get(2).toString(),"zulu.png","image/png",false,-1,-1),
                     new Entry(media.get(0).toString(),"alpha.png","image/png",false,-1,-1));
@@ -118,7 +119,7 @@ public final class SelectionPlaybackDeviceTest {
             try (ActivityScenario<GalleryActivity> player = ActivityScenario.launch(intent)) {
                 awaitPhoto(player,0,"zulu.png");
                 awaitPhoto(player,1,"alpha.png");
-                SystemClock.sleep(2350);
+                SystemClock.sleep(interval*1000L+350);
                 player.onActivity(activity -> assertTrue(photo(activity,1,"alpha.png")));
             }
         } finally {

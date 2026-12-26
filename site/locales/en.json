@@ -80,6 +80,8 @@
   "favorites_shot": "Favorites",
   "home_selection_shot": "Multi-select on the home screen",
   "explorer_selection_shot": "Multi-select in the file browser",
+  "home_photo_selection_intro": "In All photos on the home screen, selecting one photo no longer shows Open photo in the upper right. Exit selection mode and tap the photo to view it. The playback queue works as before. Select photos or videos and tap the three lines with a plus sign to add them to the temporary queue and open it. If the queue still has items, tap Select multiple again, then ▶ to reopen it.",
+  "home_photo_selection_shot": "One photo selected on the home screen (demo with color blocks)",
   "transfer_picker_intro": "When copying or moving files, search the subfolders of the current folder or tap a folder in the path to go back. Search system albums by name or path. PicBranch asks for a second confirmation only when moving files.",
   "transfer_picker_shot": "Choosing a copy destination (light theme, simulated folders)",
   "home_traversal_shot": "All photos in custom albums",

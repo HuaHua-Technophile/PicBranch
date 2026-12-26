@@ -80,6 +80,8 @@
   "favorites_shot": "Favoris",
   "home_selection_shot": "Sélection multiple sur l’accueil",
   "explorer_selection_shot": "Sélection multiple dans l’explorateur",
+  "home_photo_selection_intro": "Dans « Toutes les photos » sur l’accueil, le bouton « Ouvrir la photo » en haut à droite ne s’affiche plus quand une seule photo est sélectionnée. Pour la voir, quittez la sélection multiple et touchez la photo. La file de lecture fonctionne comme avant. Sélectionnez des photos ou des vidéos, puis touchez l’icône à trois lignes avec un signe plus pour les ajouter à la file temporaire et l’ouvrir. Si elle contient encore des éléments, touchez à nouveau « Sélection multiple », puis ▶ pour la rouvrir.",
+  "home_photo_selection_shot": "Une photo sélectionnée sur l’accueil (démonstration avec des aplats de couleur)",
   "transfer_picker_intro": "Pour copier ou déplacer des fichiers, recherchez un sous-dossier du dossier actuel ou touchez un dossier du chemin pour y revenir. Vous pouvez rechercher les albums système par nom ou par chemin. PicBranch ne demande une deuxième confirmation que pour les déplacements.",
   "transfer_picker_shot": "Choix du dossier de copie (thème clair, dossiers simulés)",
   "home_traversal_shot": "Toutes les photos des albums personnalisés",

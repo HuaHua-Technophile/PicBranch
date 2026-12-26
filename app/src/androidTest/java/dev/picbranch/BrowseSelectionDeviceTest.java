@@ -456,11 +456,23 @@ public final class BrowseSelectionDeviceTest {
     public void homePhotoFeedKeepsSearchAndOpensThePhotoAfterSelection() throws Exception {
         Context context = instrumentation.getTargetContext();
         ContentResolver resolver = context.getContentResolver();
+        String demo=InstrumentationRegistry.getArguments().getString("selectionLocale");
+        String language=AppLanguage.selection(context), mode=Appearance.mode(context);
         String fixture = "PicBranch-Selection-" + UUID.randomUUID().toString().substring(0, 8);
         String lake = fixture + "-lake.png", coast = fixture + "-coast.png";
         List<Uri> photos = new ArrayList<>();
         UiAutomation permissionAutomation = null;
         try {
+            if(demo!=null){
+                assertTrue(List.of("zh","en","es","pt","fr","ja","ru").contains(demo));
+                Appearance.mode(context,"light");
+                AppLanguage.set(context,demo.equals("zh")?"zh-Hans":demo);
+                long deadline=SystemClock.uptimeMillis()+5000;
+                while(!demo.equals(AppLanguage.locale().getLanguage()) && SystemClock.uptimeMillis()<deadline)
+                    SystemClock.sleep(40);
+                assertEquals(demo,AppLanguage.locale().getLanguage());
+                assertEquals(Sources.LibraryAccess.NONE,App.get(context).sources().libraryAccess());
+            }
             for (String name : List.of(lake, coast)) {
                 ContentValues attributes = new ContentValues();
                 attributes.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
@@ -504,6 +516,7 @@ public final class BrowseSelectionDeviceTest {
                 screen.onActivity(activity -> {
                     assertTrue(activity.findViewById(R.id.pb_toolbar_search).performClick());
                     EditText input = activity.findViewById(R.id.pb_search_input);
+                    input.setShowSoftInputOnFocus(false);
                     input.setText(fixture);
                 });
                 await(screen, activity -> entry(activity, lake) != null && entry(activity, coast) != null
@@ -513,6 +526,8 @@ public final class BrowseSelectionDeviceTest {
                     assertTrue(row.performLongClick());
                     assertCount(activity, 1);
                     assertTrue(checked(row, true));
+                    assertNull(selectionAction(activity,R.string.pb_selection_open_photo));
+                    assertNotNull(selectionAction(activity,R.string.pb_selection_add_queue));
                     assertTrue(entry(activity, coast).performClick());
                     assertCount(activity, 2);
                     assertNotNull(selectionAction(activity,R.string.pb_action_delete));
@@ -520,8 +535,23 @@ public final class BrowseSelectionDeviceTest {
                     assertNull(selectionAction(activity,R.string.pb_selection_open_photo));
                     assertTrue(row.performClick());
                     assertCount(activity, 1);
-                    assertNotNull(selectionAction(activity,R.string.pb_selection_open_photo));
+                    assertNull(selectionAction(activity,R.string.pb_selection_open_photo));
+                    assertNotNull(selectionAction(activity,R.string.pb_selection_add_queue));
                     assertTrue(checked(row, false));
+                });
+                if(demo!=null){
+                    SystemClock.sleep(600);
+                    screen.onActivity(activity->{
+                        assertTrue(activity.hasWindowFocus());
+                        assertEquals(displayId,activity.getDisplay().getDisplayId());
+                        assertCount(activity,1);
+                        assertEquals(2,photos.size());
+                        assertNotNull(selectionAction(activity,R.string.pb_selection_add_queue));
+                        android.util.Log.i("PicBranchDemo","selection-ready "+demo+" display="+displayId);
+                    });
+                    SystemClock.sleep(1600);
+                }
+                screen.onActivity(activity -> {
                     activity.onBackPressed();
                 });
                 await(screen, activity -> {
@@ -541,6 +571,10 @@ public final class BrowseSelectionDeviceTest {
         } finally {
             if (permissionAutomation != null) permissionAutomation.dropShellPermissionIdentity();
             for (Uri photo : photos) resolver.delete(photo, null, null);
+            if(demo!=null){
+                Appearance.mode(context,mode);
+                AppLanguage.set(context,language);
+            }
         }
     }
 
