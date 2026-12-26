@@ -25,6 +25,7 @@ import android.os.SystemClock;
 import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.view.Display;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -330,10 +331,17 @@ public final class BrowseSelectionDeviceTest {
         named.setTitle(second, null, "Atlas B");
         try (VirtualActivity<MainActivity> screen = launchHome()) {
             screen.onActivity(activity -> activity.selectTab(HomeNavigation.CUSTOM));
-            await(screen, activity -> row(activity, first) != null && row(activity, second) != null);
+            await(screen, activity -> row(activity, first) != null && row(activity, second) != null
+                    && row(activity, Catalog.FAVORITES) != null);
             screen.onActivity(activity -> {
                 assertSelectionBesideSearch(activity);
+                View favorites = row(activity, Catalog.FAVORITES);
+                assertTrue(favorites.isClickable());
+                assertFalse(favorites.isLongClickable());
                 assertTrue(row(activity, first).performLongClick());
+                assertFalse(favorites.isClickable());
+                assertFalse(favorites.isFocusable());
+                assertFalse(favorites.createAccessibilityNodeInfo().isCheckable());
                 assertCount(activity, 1);
                 assertNotNull(selectionAction(activity,R.string.pb_action_edit_title));
             });
@@ -348,6 +356,8 @@ public final class BrowseSelectionDeviceTest {
                 assertCount(activity, 0);
                 activity.onBackPressed();
                 assertFalse(shown(activity, R.id.pb_selection_count));
+                assertTrue(row(activity, Catalog.FAVORITES).isClickable());
+                assertTrue(row(activity, Catalog.FAVORITES).isFocusable());
                 assertTrue(activity.findViewById(R.id.pb_selection_start).performClick());
                 assertCount(activity, 0);
                 assertTrue(row(activity, first).performClick());
@@ -452,6 +462,78 @@ public final class BrowseSelectionDeviceTest {
         }
     }
 
+    private void drag(Activity activity,View from,View to,boolean back,boolean cancel){
+        requireDisplay();
+        assertEquals("dev.picbranch.audit",activity.getPackageName());
+        assertEquals(displayId,activity.getDisplay().getDisplayId());
+        assertTrue(activity.hasWindowFocus());
+        int[] a=new int[2],b=new int[2];
+        from.getLocationInWindow(a);
+        to.getLocationInWindow(b);
+        a[0]+=from.getWidth()/2;a[1]+=from.getHeight()/2;
+        b[0]+=to.getWidth()/2;b[1]+=to.getHeight()/2;
+        assertTrue(Math.abs(a[0]-b[0])>64*activity.getResources().getDisplayMetrics().density);
+        long start=SystemClock.uptimeMillis();
+        int[] end=back?a:b;
+        touch(activity,start,MotionEvent.ACTION_DOWN,a);
+        // A single fast move must reach the grid before LibraryFrame can change tabs.
+        touch(activity,start,MotionEvent.ACTION_MOVE,b);
+        if(cancel){
+            assertTrue(find(from,v->v instanceof SelectionMark).isSelected());
+            assertTrue(find(to,v->v instanceof SelectionMark).isSelected());
+            assertTrue(checked(from,false));
+            assertCount(activity,activity instanceof MainActivity?1:0);
+        }
+        if(back)touch(activity,start,MotionEvent.ACTION_MOVE,a);
+        touch(activity,start,cancel?MotionEvent.ACTION_CANCEL:MotionEvent.ACTION_UP,end);
+        if(cancel)assertFalse(find(from,v->v instanceof SelectionMark).isSelected());
+    }
+
+    private static void touch(Activity activity,long start,int action,int[] point){
+        MotionEvent event=MotionEvent.obtain(start,SystemClock.uptimeMillis(),action,point[0],point[1],0);
+        try{activity.dispatchTouchEvent(event);}finally{event.recycle();}
+    }
+
+    @Test public void explorerGridDragPreviewsThenCommitsOrCancels() throws Exception {
+        Context context=instrumentation.getTargetContext();
+        String key="drag-"+UUID.randomUUID();
+        try(Index index=new Index(context)){
+            index.scan(key,new Source(){
+                public String root(){return "root";}
+                public void list(String directory,Sink sink,Cancel cancel)throws IOException{
+                    for(String id:List.of("Alpha","Beta","Gamma","Delta"))
+                        sink.accept(new Entry(id,id+".png","image/png",false,1,1));
+                }
+                public InputStream open(String id){throw new UnsupportedOperationException();}
+                public void close(){}
+            },()->{},()->{});
+            try(VirtualActivity<MainActivity> home=launchHome();
+                VirtualActivity<ExplorerActivity> screen=home.openExplorer(key)){
+                await(screen,a->entry(a,"Alpha.png")!=null && shown(a,R.id.pb_selection_start));
+                screen.onActivity(a->assertTrue(a.findViewById(R.id.pb_selection_start).performClick()));
+                await(screen,a->a.hasWindowFocus() && checked(entry(a,"Alpha.png"),false)
+                        && !((RecyclerView)entry(a,"Alpha.png").getParent()).hasPendingAdapterUpdates());
+                screen.onActivity(a->{
+                    RecyclerView grid=(RecyclerView)entry(a,"Alpha.png").getParent();
+                    View first=grid.findViewHolderForAdapterPosition(0).itemView;
+                    View second=grid.findViewHolderForAdapterPosition(1).itemView;
+                    drag(a,first,second,false,true);
+                    assertCount(a,0);
+                    assertTrue(checked(first,false) && checked(second,false));
+                    drag(a,first,second,true,false);
+                    assertCount(a,1);
+                    assertTrue(checked(first,true) && checked(second,false));
+                    drag(a,second,first,false,false);
+                    assertCount(a,2);
+                    assertTrue(checked(first,true) && checked(second,true));
+                    drag(a,first,second,false,false);
+                    assertCount(a,0);
+                    assertTrue(checked(first,false) && checked(second,false));
+                });
+            }finally{index.clear(key);}
+        }
+    }
+
     @Test @SdkSuppress(minSdkVersion = 34)
     public void homePhotoFeedKeepsSearchAndOpensThePhotoAfterSelection() throws Exception {
         Context context = instrumentation.getTargetContext();
@@ -539,6 +621,22 @@ public final class BrowseSelectionDeviceTest {
                     assertNull(selectionAction(activity,R.string.pb_selection_open_photo));
                     assertNotNull(selectionAction(activity,R.string.pb_playlist_add));
                     assertTrue(checked(row, false));
+                });
+                await(screen,a->a.hasWindowFocus() && checked(entry(a,lake),false) && checked(entry(a,coast),true)
+                        && !((RecyclerView)a.findViewById(R.id.pb_home_system_feed)).hasPendingAdapterUpdates());
+                screen.onActivity(a->{
+                    View first=entry(a,lake),second=entry(a,coast);
+                    drag(a,first,second,false,true);
+                    assertCount(a,1);
+                    assertTrue(checked(first,false) && checked(second,true));
+                    drag(a,first,second,false,false);
+                    assertTrue(shown(a,R.id.pb_home_system_feed));
+                    assertCount(a,2);
+                    assertTrue(checked(first,true) && checked(second,true));
+                    assertNotNull(selectionAction(a,R.string.pb_playlist_add));
+                    assertTrue(first.performClick());
+                    assertCount(a,1);
+                    assertTrue(checked(first,false) && checked(second,true));
                 });
                 if(demo!=null){
                     SystemClock.sleep(600);

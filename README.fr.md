@@ -93,7 +93,7 @@ Sur l’accueil des albums et dans l’explorateur, le bouton « Sélection mult
 
 Dans « Toutes les photos » sur l’accueil, le bouton « Ouvrir la photo » en haut à droite ne s’affiche plus quand une seule photo est sélectionnée. Pour la voir, quittez la sélection multiple et touchez la photo.
 
-[Une photo sélectionnée sur l’accueil (démonstration avec des aplats de couleur)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/home-photo-selection.webp?v=2.41.0)
+[Une photo sélectionnée sur l’accueil (démonstration avec des aplats de couleur)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/home-photo-selection.webp?v=2.42.0)
 
 Sélectionnez des photos ou vidéos, touchez « Ajouter à une liste » (trois lignes et un signe plus), puis choisissez une liste ou créez-en une. Sur l’accueil, touchez « Listes » au centre de la barre du bas pour voir les listes enregistrées sur cet appareil. L’ancienne file temporaire n’est pas transférée.
 
@@ -147,10 +147,10 @@ Les réglages d’image affichent côte à côte la photo d’origine et l’eff
 Android 8.0 ou version ultérieure. Téléchargez l’APK et son fichier `.sha256`, comparez la somme de contrôle SHA‑256, puis installez l’application. La version stable 2.22.4 (code de version 61) se met à jour sur l’installation existante. La version de test conserve ses propres paramètres et son propre historique. La suppression d’une photo dans PicBranch efface le fichier d’origine à l’emplacement où il est stocké.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.41.1.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.42.0.apk
 ```
 
-[Voir la version stable 2.41.1](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Notes de la version 2.41.1](docs/release-2.41.1.md)
+[Voir la version stable 2.42.0](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Notes de la version 2.42.0](docs/release-2.42.0.md)
 
 ## 🧪 Versions et vérifications du projet
 
@@ -175,7 +175,7 @@ Utilisez JDK 17, Android SDK Platform 37.0 et Build Tools 37.0.0. Le wrapper uti
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-Le script Windows génère l’APK de débogage dans `dist/PicBranch-2.41.1-debug.apk`.
+Le script Windows génère l’APK de débogage dans `dist/PicBranch-2.42.0-debug.apk`.
 
 [Architecture (en chinois)](docs/architecture.md) · [Guide de vérification (en chinois)](docs/verification.md) · [CI Android](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 

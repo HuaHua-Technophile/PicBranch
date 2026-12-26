@@ -42,6 +42,8 @@ final class ZoomImage extends ImageView {
     private TapPolicy tapPolicy;
     private boolean immediateTap,tapOnRelease;
     private java.util.function.IntConsumer pageSwipe;
+    private Runnable detailsSwipe;
+    private boolean detailsCandidate;
     private float downX,downY;
     private boolean multi, consumedPan, pendingAnchor, longPressed;
     private final PictureSurface surface;
@@ -67,6 +69,7 @@ final class ZoomImage extends ImageView {
         tapListener = new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDown(MotionEvent e) { return true; }
             @Override public boolean onDoubleTap(MotionEvent e) {
+                detailsCandidate=false;
                 if(gesturesForReader!=null)gesturesForReader.tap(e.getX()/Math.max(1,getWidth()),e.getY()/Math.max(1,getHeight()),true);
                 else zoomAt(e.getX()/Math.max(1,getWidth()),e.getY()/Math.max(1,getHeight()));
                 return true;
@@ -75,6 +78,7 @@ final class ZoomImage extends ImageView {
                 return dispatchSingleTap(e.getX(),e.getY());
             }
             @Override public boolean onSingleTapUp(MotionEvent e) {
+                detailsCandidate=false;
                 tapOnRelease=immediateTap && !multi && !pinching && !longPressed;
                 return tapOnRelease;
             }
@@ -129,6 +133,7 @@ final class ZoomImage extends ImageView {
             viewportRelease=0;
             invalidate();
             if(touchStarted!=null)touchStarted.run();
+            detailsCandidate=detailsSwipe!=null && fitsPage();
             pinching = false;
             multi=false;consumedPan=false;longPressed=false;downX=event.getX();downY=event.getY();
             boolean immediate=tapPolicy!=null && tapPolicy.immediate(relativeX(downX),relativeY(downY));
@@ -158,6 +163,11 @@ final class ZoomImage extends ImageView {
                 if(Math.abs(dx)>Math.max(36*getResources().getDisplayMetrics().density,getWidth()*.10f)
                         && Math.abs(dx)>Math.abs(dy)*1.35f)pageSwipe.accept(dx<0?1:-1);
             }
+            if(detailsCandidate && detailsSwipe!=null && action==MotionEvent.ACTION_UP && !single
+                    && !multi && !pinching && !longPressed && !viewportDragged && fitsPage()
+                    && ReaderDetailsSwipe.matches(downX,downY,event.getX(),event.getY(),
+                            getHeight(),getResources().getDisplayMetrics().density))detailsSwipe.run();
+            detailsCandidate=false;
             pinching = false;
             if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);
             invalidate();
@@ -202,6 +212,10 @@ final class ZoomImage extends ImageView {
                 text(R.string.pb_reader_tools_toggle),(view,args)->performClick());
     }
     void onPageSwipe(java.util.function.IntConsumer handler){pageSwipe=handler;}
+    void onDetailsSwipe(Runnable handler){detailsSwipe=handler;}
+    private boolean fitsPage(){
+        return !readerScrolling && ReaderDetailsSwipe.fits(zoom,drawnWidth(),drawnHeight(),getWidth(),getHeight());
+    }
     void zoomAt(float x,float y){zoomTo(Math.abs(zoom-initialZoom)<.05f?Math.min(8,initialZoom*2.5f):initialZoom,
             x*getWidth(),y*getHeight());}
     boolean isTracking() { return tracking; }
@@ -211,6 +225,7 @@ final class ZoomImage extends ImageView {
     void readerMotion(boolean scrolling) {
         if(readerScrolling==scrolling)return;
         readerScrolling=scrolling;
+        if(scrolling)detailsCandidate=false;
         invalidate();
     }
 
@@ -291,6 +306,7 @@ final class ZoomImage extends ImageView {
     @Override public void setImageDrawable(Drawable drawable) {
         boolean changed=getDrawable()!=drawable;
         if(surface!=null && changed){
+            detailsCandidate=false;
             surface.clear();
             viewportDragged=false;
             viewportRelease=0;

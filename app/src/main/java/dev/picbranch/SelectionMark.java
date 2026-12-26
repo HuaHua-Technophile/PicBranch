@@ -26,7 +26,19 @@ final class SelectionMark extends View {
         check.lineTo(17, 8.5f);
     }
 
-    void showSelection(boolean active, boolean selected) {
+    private boolean checked;
+
+    void showSelection(boolean active, boolean selected, boolean interactive) {
+        boolean changed = checked != selected;
+        checked = selected;
+        if (!active || !interactive || changed) {
+            animate().cancel();
+            boolean pulse = active && interactive && selected && changed && isAttachedToWindow()
+                    && android.animation.ValueAnimator.areAnimatorsEnabled();
+            setScaleX(pulse ? .78f : 1f);
+            setScaleY(pulse ? .78f : 1f);
+            if (pulse) animate().scaleX(1f).scaleY(1f).setDuration(140).start();
+        }
         setVisibility(active ? VISIBLE : GONE);
         setSelected(selected);
     }

@@ -291,6 +291,15 @@ public final class MainActivity extends BranchActivity {
         updateSelection();
     }
 
+    boolean canSelectPhotos(){
+        return shelf.traversal() && !homePhotoDeletion.mutation.busy() && homePhotoDeletion.pending==null;
+    }
+
+    void togglePhotos(List<Entry> entries){
+        for(Entry item:entries)selection.toggle(item.id);
+        updateSelection();
+    }
+
     boolean selectionContains(String key){return selection.contains(key);}
     boolean selectionMatches(Set<String> keys){return selection.active() && selection.snapshot().equals(keys);}
 

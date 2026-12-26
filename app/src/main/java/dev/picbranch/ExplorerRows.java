@@ -6,7 +6,9 @@ import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -54,7 +56,8 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private final AlbumPresentation presentation;
     private final LongSupplier generation;
     private final Consumer<Entry> open;
-    private final Consumer<Entry> select;
+    private final Consumer<List<Entry>> toggleRange;
+    private final RangeTouch rangeTouch=new RangeTouch();
     private final Predicate<Entry> selected;
     private final boolean pickingCover;
     private final ExplorerMetadata metadata;
@@ -86,7 +89,7 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     ExplorerRows(Activity host,String source,AlbumPresentation presentation,Catalog catalog,LongSupplier generation,
                  boolean listMode,boolean pickingCover,Consumer<Entry> open,
-                 Consumer<Entry> select,Predicate<Entry> selected) {
+                 Consumer<List<Entry>> toggleRange,Predicate<Entry> selected) {
         this.host=host;
         this.source=source;
         this.presentation=presentation;
@@ -94,7 +97,7 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         this.listMode=listMode;
         this.pickingCover=pickingCover;
         this.open=open;
-        this.select=select;
+        this.toggleRange=toggleRange;
         this.selected=selected;
         uiSpacing=UiSpacing.get(host);
         metadata=new ExplorerMetadata(host);
@@ -103,6 +106,7 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     void window(PageWindow window,boolean showLocations){
+        rangeTouch.cancel();
         timeline=PhotoTimeline.NONE;
         scrollDate.reset();
         this.window=window;
@@ -123,6 +127,7 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     boolean replace(int total,int first,List<Entry> primed,PhotoTimeline next){
+        rangeTouch.cancel();
         boolean sameDates=timeline.sameHeaders(next);
         timeline=next;
         long currentGeneration=generation.getAsLong();
@@ -146,6 +151,7 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     void listMode(boolean listMode){
         if(this.listMode==listMode)return;
+        rangeTouch.cancel();
         this.listMode=listMode;
         notifyDataSetChanged();
     }
@@ -194,8 +200,17 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                     headerDate.format(new java.util.Date(time)));
         }
     }
-    @Override public void onAttachedToRecyclerView(RecyclerView recycler){this.recycler=recycler;scrollDate.attach(recycler);}
-    @Override public void onDetachedFromRecyclerView(RecyclerView recycler){scrollDate.detach();this.recycler=null;}
+    @Override public void onAttachedToRecyclerView(RecyclerView recycler){
+        this.recycler=recycler;
+        scrollDate.attach(recycler);
+        recycler.addOnItemTouchListener(rangeTouch);
+    }
+    @Override public void onDetachedFromRecyclerView(RecyclerView recycler){
+        rangeTouch.cancel();
+        recycler.removeOnItemTouchListener(rangeTouch);
+        scrollDate.detach();
+        this.recycler=null;
+    }
     @Override public void onViewAttachedToWindow(RecyclerView.ViewHolder row){
         if(!(row instanceof Holder holder))return;
         holder.updateSelection(false);
@@ -214,6 +229,7 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     void showDeletion(Entry pending,List<Entry> finished){
         if(deleting==pending && deleted.equals(finished))return;
+        rangeTouch.cancel();
         deleting=pending;deleted=List.copyOf(finished);
         if(recycler==null)return;
         for(int i=0;i<recycler.getChildCount();i++){
@@ -225,10 +241,97 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     void selectionChanged(boolean active){
+        rangeTouch.cancel();
         selecting=active && !pickingCover;
+        updateMarks(true);
+    }
+
+    private void updateMarks(boolean announce){
         if(recycler==null)return;
         for(int i=0;i<recycler.getChildCount();i++){
-            if(recycler.getChildViewHolder(recycler.getChildAt(i)) instanceof Holder holder)holder.updateSelection(true);
+            if(recycler.getChildViewHolder(recycler.getChildAt(i)) instanceof Holder holder)holder.updateSelection(announce);
+        }
+    }
+
+    /** Only claim a horizontal start in a multi-select grid. Vertical scrolling stays native. */
+    private final class RangeTouch extends RecyclerView.SimpleOnItemTouchListener {
+        private MediaRange range;
+        private float x,y;
+        private boolean crossed;
+
+        private int hit(MotionEvent event){
+            View child=recycler.findChildViewUnder(event.getX(),event.getY());
+            if(child==null || !(recycler.getChildViewHolder(child) instanceof Holder holder)
+                    || !holder.available())return -1;
+            return timeline.media(holder.getBindingAdapterPosition());
+        }
+
+        private Entry visible(int media){
+            if(media<0 || recycler.hasPendingAdapterUpdates())return null;
+            int row=timeline.row(media,false);
+            if(!(recycler.findViewHolderForAdapterPosition(row) instanceof Holder holder)
+                    || !holder.available() || !sameEntry(holder.bound,window.peek(media)))return null;
+            return holder.bound;
+        }
+
+        @Override public boolean onInterceptTouchEvent(RecyclerView view,MotionEvent event){
+            int action=event.getActionMasked();
+            if(action==MotionEvent.ACTION_DOWN){
+                cancel();
+                if(!selecting || listMode || view.getScrollState()!=RecyclerView.SCROLL_STATE_IDLE)return false;
+                int start=hit(event);
+                Entry item=visible(start);
+                if(!MediaRange.eligible(item))return false;
+                x=event.getX();y=event.getY();
+                range=new MediaRange(start,item,selected.test(item));
+                // LibraryFrame otherwise intercepts the drag to change tabs and clears selection.
+                view.getParent().requestDisallowInterceptTouchEvent(true);
+                return false;
+            }
+            if(range==null)return false;
+            if(action!=MotionEvent.ACTION_MOVE || event.getPointerCount()!=1){
+                cancel();
+                // Cancel the child's pending click too if another finger lands before interception.
+                return action==MotionEvent.ACTION_POINTER_DOWN;
+            }
+            int slop=ViewConfiguration.get(host).getScaledTouchSlop();
+            float dx=Math.abs(event.getX()-x),dy=Math.abs(event.getY()-y);
+            if(dx<=slop && dy<=slop)return false;
+            if(dx<=dy*1.5f){cancel();return false;}
+            move(event);
+            return true;
+        }
+
+        private void move(MotionEvent event){
+            int target=hit(event);
+            if(target<0 || target==range.end())return;
+            if(!range.move(target,this::visible,selected)){cancel();return;}
+            crossed=true;
+            updateMarks(false);
+        }
+
+        @Override public void onTouchEvent(RecyclerView view,MotionEvent event){
+            if(range==null)return;
+            switch(event.getActionMasked()){
+                case MotionEvent.ACTION_MOVE -> move(event);
+                case MotionEvent.ACTION_UP -> {
+                    int target=hit(event);
+                    if(target>=0 && (crossed || target!=range.end())
+                            && range.move(target,this::visible,selected)){
+                        List<Entry> changes=range.changes();
+                        range=null;
+                        crossed=false;
+                        toggleRange.accept(changes);
+                        updateMarks(false);
+                    }else cancel();
+                }
+                default -> cancel();
+            }
+        }
+
+        void cancel(){
+            range=null;
+            if(crossed){crossed=false;updateMarks(false);}
         }
     }
 
@@ -364,11 +467,12 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             }
             ((ThumbnailImage)icon).imageChanged=this::updatePreviewTone;
             tile.setOnClickListener(v->{
-                if(available())(selecting?select:open).accept(bound);
+                if(!available())return;
+                if(selecting)toggleRange.accept(List.of(bound));else open.accept(bound);
             });
             tile.setOnLongClickListener(v->{
                 if(!available() || pickingCover)return false;
-                select.accept(bound);
+                toggleRange.accept(List.of(bound));
                 return true;
             });
         }
@@ -511,7 +615,9 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 preview.addView(selectionMark,position);
             }
             if(selectionMark!=null){
-                selectionMark.showSelection(checkable,checked);
+                boolean previewChecked=checkable && rangeTouch.range!=null
+                        ?rangeTouch.range.preview(bound,checked):checked;
+                selectionMark.showSelection(checkable,previewChecked,announce);
                 if(checkable)selectionMark.bringToFront();
             }
             // The video label stays opposite the check mark while selecting.

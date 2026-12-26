@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.SystemClock;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
@@ -147,6 +148,74 @@ public final class ReaderNavigationTest {
     }
     private void settings(ActivityScenario<GalleryActivity> s,Runnable change){
         s.moveToState(Lifecycle.State.CREATED);change.run();s.moveToState(Lifecycle.State.RESUMED);
+    }
+
+    private static void dragUp(ActivityScenario<GalleryActivity> screen,boolean cancel){
+        int[] point=new int[2];
+        float[] travel=new float[1];
+        waitFor(screen,a->a.hasWindowFocus() && GalleryDeviceTest.readerImage(a)!=null);
+        screen.onActivity(a->{
+            ZoomImage image=GalleryDeviceTest.readerImage(a);
+            image.getLocationOnScreen(point);
+            point[0]+=image.getWidth()/2;
+            point[1]+=Math.round(image.getHeight()*.65f);
+            travel[0]=image.getHeight()*.30f;
+        });
+        // IsolatedRunner dispatches only to the focused test activity on the verified display.
+        var runner=(dev.picbranch.IsolatedRunner)InstrumentationRegistry.getInstrumentation();
+        long start=SystemClock.uptimeMillis();
+        for(int i=0;i<=10;i++){
+            int action=i==0?MotionEvent.ACTION_DOWN:i<10?MotionEvent.ACTION_MOVE:
+                    cancel?MotionEvent.ACTION_CANCEL:MotionEvent.ACTION_UP;
+            MotionEvent event=MotionEvent.obtain(start,SystemClock.uptimeMillis(),action,
+                    point[0],point[1]-travel[0]*i/10,0);
+            try{runner.sendPointerSync(event);}finally{event.recycle();}
+            if(i<10)SystemClock.sleep(12);
+        }
+        runner.waitForIdleSync();
+    }
+
+    @Test public void upwardSwipeOpensDetailsOnlyOnFittedPage() {
+        Prefs prefs=new Prefs(context);
+        String previousFit=prefs.fit();
+        prefs.setFit("contain");
+        try(var screen=open("A0")){
+            assertMark(screen,"A0");
+            // The 480 × 300 fixture retains its aspect ratio. A warm 256 × 256 crop
+            // would reject even a valid swipe before the full image has arrived.
+            waitFor(screen,a->{
+                ZoomImage image=GalleryDeviceTest.readerImage(a);
+                var drawable=image==null?null:image.getDrawable();
+                return drawable!=null && drawable.getIntrinsicHeight()>0
+                        && Math.abs(drawable.getIntrinsicWidth()/(float)drawable.getIntrinsicHeight()-1.6f)<.01f;
+            });
+            dragUp(screen,true);
+            screen.onActivity(a->{
+                assertTrue(a.hasWindowFocus());
+                assertNull(setting(R.string.pb_reader_exif_info));
+                ZoomImage image=GalleryDeviceTest.readerImage(a);
+                image.zoomAt(.5f,.5f);
+                assertTrue(image.snapshot()[0]>1);
+            });
+            dragUp(screen,false);
+            screen.onActivity(a->{
+                assertTrue(a.hasWindowFocus());
+                assertNull(setting(R.string.pb_reader_exif_info));
+                GalleryDeviceTest.readerImage(a).restore(null);
+            });
+            dragUp(screen,false);
+            waitFor(screen,a->{
+                View title=setting(R.string.pb_reader_exif_info);
+                return title!=null && title.hasWindowFocus() && !a.hasWindowFocus()
+                        && title.getDisplay().getDisplayId()==a.getWindow().getDecorView().getDisplay().getDisplayId();
+            });
+            screen.onActivity(a->{
+                View dialog=setting(R.string.pb_reader_exif_info).getRootView();
+                assertTrue(dialog.findViewById(android.R.id.button2).performClick());
+            });
+            waitFor(screen,GalleryActivity::hasWindowFocus);
+            assertMark(screen,"A0");
+        }finally{prefs.setFit(previousFit);}
     }
 
     @Test public void defaultZoomLivesInEffectsAndRetainsInlineSelection(){
