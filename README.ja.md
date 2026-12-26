@@ -2,11 +2,20 @@
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/banner.webp?v=2.39.1"><img src="docs/media/l10n/ja/banner.webp?v=2.39.1" width="1200" alt="PicBranch 2.39.1 のバナー。フォルダーをまとめて閲覧する画面と写真ビューアー"></a>
 </p>
 
+<h1 align="center">🖼️ PicBranch</h1>
+
+<div align="center">
+  <a href="#guide-5"><img alt="Android" src="https://img.shields.io/badge/Android-6252ac?style=flat-square"></a>
+  <a href="#guide-4"><img alt="SMB / NAS" src="https://img.shields.io/badge/SMB%20%2F%20NAS-087c90?style=flat-square"></a>
+  <a href="#guide-2"><img alt="スクリーンショット" src="https://img.shields.io/badge/%E3%82%B9%E3%82%AF%E3%83%AA%E3%83%BC%E3%83%B3%E3%82%B7%E3%83%A7%E3%83%83%E3%83%88-7250bd?style=flat-square"></a>
+</div>
+
 <p align="center">
   <a href="README.md" lang="zh-Hans">简体中文</a> · <a href="README.en.md" lang="en">English</a> · <a href="README.es.md" lang="es">Español</a> · <a href="README.pt.md" lang="pt">Português</a> · <a href="README.fr.md" lang="fr">Français</a> · <strong>日本語</strong> · <a href="README.ru.md" lang="ru">Русский</a>
 </p>
 
-<h1 align="center">🖼️ PicBranch</h1>
+<table>
+<tr><td>
 
 <p align="center">
   <strong>📂 サブフォルダーまでまとめて表示し、フォルダーをまたいで写真を続けてめくれます。</strong><br>
@@ -16,6 +25,9 @@
 <p align="center">
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>最新のテスト版をダウンロード</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">安定版をダウンロード</a>
 </p>
+
+</td></tr>
+</table>
 
 <a name="browse-across-folders"></a>
 
@@ -42,6 +54,8 @@
 - アルバム全体を閲覧すると、`Wetlands` の `10 Lena Delta` の次に `01 Lakes/Wetlands/Channels` の `11 Sundarbans`（11/11）が表示されます。
 
 <a name="device-preview"></a>
+
+<a name="guide-2"></a>
 
 ## 📱 実機スクリーンショット
 
@@ -81,6 +95,8 @@ Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（
 
 <a name="browsing-settings"></a>
 
+<a name="guide-4"></a>
+
 ## 🎛️ 閲覧と設定ガイド
 
 ### 🖼️ 表示とファイルブラウザー
@@ -105,6 +121,8 @@ Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（
 画像調整では元の写真と調整後を並べて確認できます。描画設定には透過部分の色、背景、基本フィルター、サンプリングの選択肢があります。色調、反転、回転は写真の表示に反映されます。
 
 <a name="install-or-build"></a>
+
+<a name="guide-5"></a>
 
 ## 📦 インストールと検証
 

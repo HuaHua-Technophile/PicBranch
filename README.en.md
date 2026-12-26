@@ -2,11 +2,20 @@
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/en/banner.webp?v=2.39.1"><img src="docs/media/l10n/en/banner.webp?v=2.39.1" width="1200" alt="PicBranch 2.39.1 banner with folder traversal and the photo viewer"></a>
 </p>
 
+<h1 align="center"><a name="picbranch"></a>🖼️ PicBranch</h1>
+
+<div align="center">
+  <a href="#guide-4"><img alt="Android" src="https://img.shields.io/badge/Android-6252ac?style=flat-square"></a>
+  <a href="#guide-3"><img alt="SMB / NAS" src="https://img.shields.io/badge/SMB%20%2F%20NAS-087c90?style=flat-square"></a>
+  <a href="#guide-2"><img alt="Screenshots" src="https://img.shields.io/badge/Screenshots-7250bd?style=flat-square"></a>
+</div>
+
 <p align="center">
   <a href="README.md" lang="zh-Hans">简体中文</a> · <strong>English</strong> · <a href="README.es.md" lang="es">Español</a> · <a href="README.pt.md" lang="pt">Português</a> · <a href="README.fr.md" lang="fr">Français</a> · <a href="README.ja.md" lang="ja">日本語</a> · <a href="README.ru.md" lang="ru">Русский</a>
 </p>
 
-<h1 align="center"><a name="picbranch"></a>🖼️ PicBranch</h1>
+<table>
+<tr><td>
 
 <p align="center">
   <strong>Browse across folders, one photo after the next.</strong><br>
@@ -16,6 +25,9 @@
 <p align="center">
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>Download the latest preview</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">Download the stable release</a>
 </p>
+
+</td></tr>
+</table>
 
 **An Android photo viewer for nested folders, local albums, and SMB shares.** Browse by folder or page through photos from a folder and its descendants in one view. Pick up where you left off in the same album.
 
@@ -48,6 +60,8 @@ Use the plus button in Custom albums to add Earth Atlas and sort by name in asce
 
 <a name="device-preview"></a>
 
+<a name="guide-2"></a>
+
 ## 📱 Device preview <a name="device-screenshots"></a>
 
 <p align="center">
@@ -77,6 +91,8 @@ System and custom albums open with All Photos selected on the left of the top ba
 On the albums home screen and in the file browser, Select multiple sits immediately to the left of Search in the first row. Tap it or touch and hold an item to start selecting. Tap items to select or deselect them. The toolbar shows how many you selected. When one item is selected, its available actions appear as icons in the toolbar. The toolbar text and icons transition when you enter or leave selection mode. The count and available actions follow your selection. In the file browser, use Delete on selected entries you have permission to delete. Batch rename previews the prefix and numbering and preserves each original extension. In writable Android local folders or SMB shares, move or copy files to another folder in the same source. Android 11 and later also support renaming authorized system media and moving or copying media of the same type to an existing album on the same storage volume. Add selected photos or videos to the playback queue to play each media type separately. On narrow screens, the toolbar reduces button spacing and wraps actions onto extra rows as needed. No sideways scrolling is required. Tap Close or use Android Back to exit. [Multi-select on the home screen](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-selection.webp?v=2.39.0) · [Multi-select in the file browser](https://huahua-technophile.github.io/PicBranch/media/l10n/en/explorer-selection.webp?v=2.39.0)
 
 When copying or moving files, search the subfolders of the current folder or tap a folder in the path to go back. Search system albums by name or path. PicBranch asks for a second confirmation only when moving files. [Choosing a copy destination (light theme, simulated folders)](https://huahua-technophile.github.io/PicBranch/media/l10n/en/transfer-picker.webp?v=2.40.0)
+
+<a name="guide-3"></a>
 
 ## 🎛️ Browsing and settings reference <a name="browsing-settings"></a>
 
@@ -126,6 +142,8 @@ Change the filter or sampling directly in Settings search. Slideshow timing, pat
 </details>
 
 <a name="install-or-build"></a>
+
+<a name="guide-4"></a>
 
 ## 📦 Install or build <a name="install-and-verify"></a>
 

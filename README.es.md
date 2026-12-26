@@ -2,11 +2,20 @@
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/banner.webp?v=2.39.1"><img src="docs/media/l10n/es/banner.webp?v=2.39.1" width="1200" alt="Banner de PicBranch 2.39.1 con el recorrido de carpetas y el visor de fotos"></a>
 </p>
 
+<h1 align="center"><a name="picbranch"></a>🖼️ PicBranch</h1>
+
+<div align="center">
+  <a href="#guide-4"><img alt="Android" src="https://img.shields.io/badge/Android-6252ac?style=flat-square"></a>
+  <a href="#guide-3"><img alt="SMB / NAS" src="https://img.shields.io/badge/SMB%20%2F%20NAS-087c90?style=flat-square"></a>
+  <a href="#guide-2"><img alt="Capturas" src="https://img.shields.io/badge/Capturas-7250bd?style=flat-square"></a>
+</div>
+
 <p align="center">
   <a href="README.md" lang="zh-Hans">简体中文</a> · <a href="README.en.md" lang="en">English</a> · <strong>Español</strong> · <a href="README.pt.md" lang="pt">Português</a> · <a href="README.fr.md" lang="fr">Français</a> · <a href="README.ja.md" lang="ja">日本語</a> · <a href="README.ru.md" lang="ru">Русский</a>
 </p>
 
-<h1 align="center"><a name="picbranch"></a>🖼️ PicBranch</h1>
+<table>
+<tr><td>
 
 <p align="center">
   <strong>Pasa de una foto a otra, de carpeta en carpeta.</strong><br>
@@ -16,6 +25,9 @@
 <p align="center">
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>Descargar la última versión de prueba</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">Descargar la versión estable</a>
 </p>
+
+</td></tr>
+</table>
 
 **Visor de fotos para Android, carpetas locales y recursos compartidos por SMB 2/3.** Explora por carpetas o recorre todas las fotos de una rama del álbum. Puedes continuar donde lo dejaste.
 
@@ -45,6 +57,8 @@ Añade Earth Atlas con el botón + de Álbumes personalizados y ordena por nombr
 - Al recorrer todo el álbum, pasa de `10 Lena Delta` en `Wetlands` a `11 Sundarbans` en `01 Lakes/Wetlands/Channels` (11/11).
 
 <a name="capturas-de-pantalla"></a>
+
+<a name="guide-2"></a>
 
 ## 📱 Capturas de pantalla en español
 
@@ -77,6 +91,8 @@ En la pantalla de inicio de los álbumes y en el explorador, «Selección múlti
 Al copiar o mover archivos, busca subcarpetas en la carpeta actual o toca una carpeta de la ruta para volver a ella. Puedes buscar álbumes del sistema por nombre o ruta. PicBranch solo pide una segunda confirmación al mover archivos. [Elegir dónde copiar (tema claro, carpetas simuladas)](https://huahua-technophile.github.io/PicBranch/media/l10n/es/transfer-picker.webp?v=2.40.0)
 
 <a name="browsing-settings"></a>
+
+<a name="guide-3"></a>
 
 ## 🎛️ Referencia de navegación y configuración
 
@@ -114,6 +130,8 @@ En **Lectura y navegación**, elige una plantilla con la ruta y oculta las herra
 - El historial se puede consultar por foto o por álbum, para retomar la navegación. Puedes elegir un intervalo para borrar registros. Las fechas se muestran con años de dos cifras. También puedes usar una portada propia, un color del sistema o una imagen de fondo. Las barras superior e inferior se animan al cambiar de vista.
 
 <a name="instalación-y-verificación"></a>
+
+<a name="guide-4"></a>
 
 ## 📦 Instalación y verificación
 

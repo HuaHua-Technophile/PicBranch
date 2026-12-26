@@ -2,11 +2,20 @@
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/fr/banner.webp?v=2.39.1"><img src="docs/media/l10n/fr/banner.webp?v=2.39.1" width="1200" alt="Bannière de PicBranch 2.39.1 avec le parcours des dossiers et la visionneuse de photos"></a>
 </p>
 
+<h1 align="center">🖼️ PicBranch</h1>
+
+<div align="center">
+  <a href="#guide-5"><img alt="Android" src="https://img.shields.io/badge/Android-6252ac?style=flat-square"></a>
+  <a href="#guide-4"><img alt="SMB / NAS" src="https://img.shields.io/badge/SMB%20%2F%20NAS-087c90?style=flat-square"></a>
+  <a href="#guide-2"><img alt="Captures" src="https://img.shields.io/badge/Captures-7250bd?style=flat-square"></a>
+</div>
+
 <p align="center">
   <a href="README.md" lang="zh-Hans">简体中文</a> · <a href="README.en.md" lang="en">English</a> · <a href="README.es.md" lang="es">Español</a> · <a href="README.pt.md" lang="pt">Português</a> · <strong>Français</strong> · <a href="README.ja.md" lang="ja">日本語</a> · <a href="README.ru.md" lang="ru">Русский</a>
 </p>
 
-<h1 align="center">🖼️ PicBranch</h1>
+<table>
+<tr><td>
 
 <p align="center">
   <strong>📂 Parcourez une arborescence et passez d’un dossier à l’autre sans interrompre la lecture.</strong><br>
@@ -16,6 +25,9 @@
 <p align="center">
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>Télécharger la dernière version de test</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">Télécharger la version stable</a>
 </p>
+
+</td></tr>
+</table>
 
 <a name="browse-across-folders"></a>
 
@@ -42,6 +54,8 @@ Ajoutez Earth Atlas avec le bouton + des Albums personnalisés, puis triez par n
 - Dans le parcours de l’album entier, passez de `10 Lena Delta` dans `Wetlands` à `11 Sundarbans` dans `01 Lakes/Wetlands/Channels` (11/11).
 
 <a name="device-preview"></a>
+
+<a name="guide-2"></a>
 
 ## 📱 Captures d’écran sur téléphone
 
@@ -79,6 +93,8 @@ Les albums système s’affichent après autorisation d’Android. Lorsque l’a
 
 Les albums système et personnalisés gardent leurs propres tris. Le tri chronologique utilise la date de prise de vue et, à défaut, la date de modification du fichier. La visionneuse suit le tri choisi. Maintenez le doigt sur un album, puis utilisez les icônes de la barre supérieure pour changer son titre, sa couverture ou sa visibilité. L’historique distingue les photos des albums et permet d’effacer une période. Les années sont indiquées sur deux chiffres.
 
+<a name="guide-4"></a>
+
 ## 🎛️ Navigation et paramètres <a name="browsing-settings"></a>
 
 ### 🖼️ Présentation et explorateur de fichiers
@@ -103,6 +119,8 @@ Feuilletez les photos une à une ou faites-les défiler en continu à l’horizo
 Les réglages d’image affichent côte à côte la photo d’origine et l’effet obtenu. Le rendu permet de régler la transparence, le fond, le filtre de base et l’échantillonnage. Les effets, le miroir ou la rotation modifient l’affichage de la photo.
 
 <a name="install-or-build"></a>
+
+<a name="guide-5"></a>
 
 ## 📦 Installation et vérification
 
