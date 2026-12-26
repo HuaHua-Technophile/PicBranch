@@ -2,11 +2,20 @@
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/banner.webp?v=2.39.1"><img src="docs/media/l10n/zh/banner.webp?v=2.39.1" width="1200" alt="图枝 PicBranch 2.39.1 横幅，展示目录遍历和看图界面"></a>
 </p>
 
+<h1 align="center"><a name="图枝-picbranch"></a>🖼️ 图枝 PicBranch</h1>
+
+<div align="center">
+  <a href="#guide-5"><img alt="Android" src="https://img.shields.io/badge/Android-6252ac?style=flat-square"></a>
+  <a href="#guide-4"><img alt="SMB / NAS" src="https://img.shields.io/badge/SMB%20%2F%20NAS-087c90?style=flat-square"></a>
+  <a href="#guide-2"><img alt="实机截图" src="https://img.shields.io/badge/%E5%AE%9E%E6%9C%BA%E6%88%AA%E5%9B%BE-7250bd?style=flat-square"></a>
+</div>
+
 <p align="center">
   <strong>简体中文</strong> · <a href="README.en.md" lang="en">English</a> · <a href="README.es.md" lang="es">Español</a> · <a href="README.pt.md" lang="pt">Português</a> · <a href="README.fr.md" lang="fr">Français</a> · <a href="README.ja.md" lang="ja">日本語</a> · <a href="README.ru.md" lang="ru">Русский</a>
 </p>
 
-<h1 align="center"><a name="图枝-picbranch"></a>🖼️ 图枝 PicBranch</h1>
+<table>
+<tr><td>
 
 <p align="center">
   <strong>遍历文件夹，跨目录连续翻看照片。</strong><br>
@@ -16,6 +25,9 @@
 <p align="center">
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>下载最新版（测试版）</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">下载稳定版</a>
 </p>
+
+</td></tr>
+</table>
 
 **图枝是一款 Android 图片浏览器。** 从手机文件夹或 NAS 的 SMB 共享打开照片，既可按文件夹逐层找图，也可把当前目录及其子目录连起来翻看。浏览系统相册时也可继续上次阅读。
 
@@ -46,6 +58,8 @@
 
 <a name="android-实机截图"></a>
 <a name="-android-实机截图"></a>
+
+<a name="guide-2"></a>
 
 ## 📱 实机截图 <a name="实机截图"></a>
 
@@ -90,6 +104,8 @@
 按文件夹打开图片时，查看器使用当前文件夹和排序。想在多个文件夹之间翻页，在它们共同的上级点「遍历图片」，再打开其中一张。
 
 打开图片后，可以分页、横向连续看或纵向连续看。默认点图片中央或长按图片，即可展开或收起控制栏。顶栏显示完整文件名和所在路径，点底栏的「发送」可分享图片。长路径可在顶栏内滚动查看。胶片带和进度条可分别显示。底栏的「看图效果」提供左右旋转、水平和垂直翻转、调色与缩放。旋转只影响当前图片，镜像对所有图片生效。读取失败可在画面中央重试。在「屏幕与信息」选择包含路径的信息模板，收起工具后可在照片下方查看来源目录。手动选图后，幻灯片等画面稳定再开始本张的完整间隔。有阅读记录后，长按画册，再点顶栏的「继续上次阅读」图标。[使用指南](docs/usage.md)
+
+<a name="guide-4"></a>
 
 ## 🎛️ 浏览与设置参考 <a name="浏览与设置参考"></a>
 
@@ -139,6 +155,8 @@
 </details>
 
 <a name="安装与校验"></a>
+
+<a name="guide-5"></a>
 
 ## 📦 安装与校验
 

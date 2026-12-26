@@ -2,11 +2,20 @@
   <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ru/banner.webp?v=2.39.1"><img src="docs/media/l10n/ru/banner.webp?v=2.39.1" width="1200" alt="Баннер PicBranch 2.39.1 с просмотром вложенных папок и фотографий"></a>
 </p>
 
+<h1 align="center">🖼️ PicBranch</h1>
+
+<div align="center">
+  <a href="#guide-5"><img alt="Android" src="https://img.shields.io/badge/Android-6252ac?style=flat-square"></a>
+  <a href="#guide-4"><img alt="SMB / NAS" src="https://img.shields.io/badge/SMB%20%2F%20NAS-087c90?style=flat-square"></a>
+  <a href="#guide-2"><img alt="Снимки экрана" src="https://img.shields.io/badge/%D0%A1%D0%BD%D0%B8%D0%BC%D0%BA%D0%B8%20%D1%8D%D0%BA%D1%80%D0%B0%D0%BD%D0%B0-7250bd?style=flat-square"></a>
+</div>
+
 <p align="center">
   <a href="README.md" lang="zh-Hans">简体中文</a> · <a href="README.en.md" lang="en">English</a> · <a href="README.es.md" lang="es">Español</a> · <a href="README.pt.md" lang="pt">Português</a> · <a href="README.fr.md" lang="fr">Français</a> · <a href="README.ja.md" lang="ja">日本語</a> · <strong>Русский</strong>
 </p>
 
-<h1 align="center">🖼️ PicBranch</h1>
+<table>
+<tr><td>
 
 <p align="center">
   <strong>📂 Просматривайте папку со всеми вложенными папками и листайте снимки между ними подряд.</strong><br>
@@ -16,6 +25,9 @@
 <p align="center">
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>Скачать последнюю тестовую версию</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">Скачать стабильную версию</a>
 </p>
+
+</td></tr>
+</table>
 
 <a name="browse-across-folders"></a>
 
@@ -42,6 +54,8 @@
 - При просмотре всего альбома после `10 Lena Delta` из `Wetlands` идёт `11 Sundarbans` из `01 Lakes/Wetlands/Channels` (11/11).
 
 <a name="device-preview"></a>
+
+<a name="guide-2"></a>
 
 ## 📱 Снимки экрана с телефона
 
@@ -81,6 +95,8 @@
 
 <a name="browsing-settings"></a>
 
+<a name="guide-4"></a>
+
 ## 🎛️ Справка по просмотру и настройкам
 
 ### 🖼️ Отображение и файловый менеджер
@@ -105,6 +121,8 @@
 Настройки изображения показывают рядом исходный снимок и результат изменений. Параметры отображения включают фон, прозрачность, основной фильтр и способ масштабирования. Цветокоррекция, отражение и поворот меняют отображение фотографии.
 
 <a name="install-or-build"></a>
+
+<a name="guide-5"></a>
 
 ## 📦 Установка и проверка
 
