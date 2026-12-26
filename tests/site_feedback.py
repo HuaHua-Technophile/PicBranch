@@ -50,6 +50,11 @@ with sync_playwright() as engine:
         expect(page.locator("#message [role=status]")).not_to_be_empty()
         field.fill("https://example.org " * 3)
         expect(send).to_be_enabled()
+        field.fill("https://www.example.org/a HTTPS://WWW.example.org/b www.example.org")
+        expect(send).to_be_enabled()
+        field.fill("https://www.example.org " * 4)
+        expect(send).to_be_disabled()
+        field.fill("https://example.org " * 3)
         grip = page.locator("#message .size-grip")
         grip.press("ArrowUp")
         assert field.evaluate("e => !!e.style.height")
@@ -67,44 +72,49 @@ with sync_playwright() as engine:
               .every(e => e.scrollWidth <= e.clientWidth && e.offsetWidth <= d.clientWidth)
         """)
 
-    page.set_viewport_size({"width": 320, "height": 375})
-    status = page.locator("#message [role=status]")
-    # A long failure message must remain visible without closing the dialog.
-    field.fill("retry")
-    with page.expect_request("**/api/feedback"):
-        send.click()
-    expect(status).to_have_text(page.locator("#message form").get_attribute("data-limit"))
-    expect(status).to_be_in_viewport(ratio=0.99)
-    expect(field).to_have_value("retry")
-
-    for code, key in [(429, "limit"), (409, "duplicate"), (500, "error"),
-                      (200, "error"), (0, "error"), (201, "sent")]:
-        field.fill(" test ")
+        page.set_viewport_size({"width": 320, "height": 375})
+        status = page.locator("#message [role=status]")
+        # A long failure message must remain visible without closing the dialog.
+        field.fill("retry")
         with page.expect_request("**/api/feedback"):
             send.click()
-        expect(clear).to_be_disabled()
+        expect(status).to_have_text(page.locator("#message form").get_attribute("data-limit"))
         expect(status).to_be_in_viewport(ratio=0.99)
-        page.keyboard.press("Escape")
-        expect(receipt).to_be_visible()
-        launch.click()
-        expect(send).to_be_disabled()
-        page.locator("[data-close]").click()
-        assert len(requests) == 1
-        route = requests.pop()
-        assert route.request.post_data_json["content"] == "test"
-        if code:
-            route.fulfill(status=code, json={"ok": code == 201},
-                          headers={"Access-Control-Allow-Origin": "*"})
-        else:
-            route.abort("timedout")
-        expected = page.locator("#message form").get_attribute("data-" + key)
-        expect(receipt).to_have_text(expected)
-        launch.click()
-        expect(receipt).to_be_empty()
-        expect(status).to_have_text(expected)
-        expect(status).to_be_in_viewport(ratio=0.99)
-        expect(field).to_have_value("" if code == 201 else " test ")
+        expect(field).to_have_value("retry")
 
-    page.keyboard.press("Escape")
-    expect(receipt).to_be_empty()
+        unknown = "unknown" if page.locator("#message form").get_attribute("data-unknown") else "error"
+        for code, key in [(429, "limit"), (409, "duplicate"), (500, unknown),
+                          (200, "error"), (0, unknown), (200, "sent"), (201, "sent")]:
+            # Distinct drafts exercise each response even if an earlier one was a duplicate.
+            draft = f" test {code} {key} "
+            field.fill(draft)
+            with page.expect_request("**/api/feedback"):
+                send.click()
+            expect(clear).to_be_disabled()
+            expect(status).to_be_in_viewport(ratio=0.99)
+            page.keyboard.press("Escape")
+            expect(receipt).to_be_visible()
+            launch.click()
+            expect(send).to_be_disabled()
+            page.locator("[data-close]").click()
+            assert len(requests) == 1
+            route = requests.pop()
+            assert route.request.post_data_json["content"] == draft.strip()
+            if code:
+                route.fulfill(status=code, json={"ok": key == "sent"},
+                              headers={"Access-Control-Allow-Origin": "*"})
+            else:
+                route.abort("timedout")
+            expected = page.locator("#message form").get_attribute("data-" + key)
+            expect(receipt).to_have_text(expected)
+            launch.click()
+            expect(receipt).to_be_empty()
+            expect(status).to_have_text(expected)
+            expect(status).to_be_in_viewport(ratio=0.99)
+            expect(field).to_have_value("" if key == "sent" else draft)
+
+        page.keyboard.press("Escape")
+        expect(receipt).to_be_empty()
+        print(locale or "zh", "validation and receipts OK")
+        page.set_viewport_size({"width": 320, "height": 720})
     browser.close()

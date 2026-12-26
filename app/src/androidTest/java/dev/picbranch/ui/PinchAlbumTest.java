@@ -84,9 +84,13 @@ public final class PinchAlbumTest {
         java.util.concurrent.atomic.AtomicBoolean delivered=new java.util.concurrent.atomic.AtomicBoolean();
         View[] label={null};
         await(screen,"Visible header",a -> {
-            label[0]=find(a.getWindow().getDecorView(),v -> v.isShown() && v.isLaidOut() &&
-                    v instanceof android.widget.TextView &&
-                    ((android.widget.TextView)v).getText().toString().contains("验收相册"));
+            // A nested image replaces the album label with its actual parent directory.
+            ZoomImage image=photo(a);
+            View header=find(a.getWindow().getDecorView(),v->v instanceof ReaderHeader && v.isShown());
+            if(!a.hasWindowFocus() || header==null || image==null || image.getContentDescription()==null)return false;
+            String filename=image.getContentDescription().toString();
+            label[0]=find(header,v -> v.isShown() && v.isLaidOut()
+                    && v instanceof android.widget.TextView name && filename.contentEquals(name.getText()));
             if(label[0]==null || label[0].getWidth()==0) return false;
             label[0].getLocationOnScreen(xy);
             xy[0]+=label[0].getWidth()/2;xy[1]+=label[0].getHeight()/2;

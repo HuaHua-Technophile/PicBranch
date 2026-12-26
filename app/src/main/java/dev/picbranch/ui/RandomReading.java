@@ -88,14 +88,28 @@ final class RandomReading {
 
     History snapshot() {
         ArrayList<String> ids=new ArrayList<>();
-        int start=Math.max(0,cursor-31), chars=0, saved=-1;
-        for(int i=start;i<history.size() && ids.size()<48;i++){
-            String id=history.get(i).id();
-            if(id.length()>1024 || chars+id.length()>12000)break;
-            if(i==cursor)saved=ids.size();
-            ids.add(id);chars+=id.length();
+        if(cursor<0 || current().id().length()>1024)return new History(ids,-1);
+        // Keep a contiguous trail around the visible item. Older long paths must not
+        // exhaust the saved-state budget before we reach the cursor or its next replay.
+        int start=cursor,end=cursor,chars=current().id().length();
+        if(cursor+1<history.size() && relative(1).id().length()<=1024){
+            end++;
+            chars+=relative(1).id().length();
         }
-        return new History(ids,saved);
+        while(start>0 && cursor-start<31){
+            int length=history.get(start-1).id().length();
+            if(length>1024 || chars+length>12000)break;
+            chars+=length;
+            start--;
+        }
+        while(end+1<history.size() && end-start+1<48){
+            int length=history.get(end+1).id().length();
+            if(length>1024 || chars+length>12000)break;
+            chars+=length;
+            end++;
+        }
+        for(int i=start;i<=end;i++)ids.add(history.get(i).id());
+        return new History(ids,cursor-start);
     }
 
     void restore(ArrayList<String> ids,int index) {

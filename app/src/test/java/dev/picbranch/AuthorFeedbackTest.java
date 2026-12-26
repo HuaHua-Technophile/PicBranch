@@ -4,6 +4,20 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public final class AuthorFeedbackTest {
+    @Test public void countsUnicodeAndLinksLikeTheWebEditor(){
+        String message="🚀".repeat(2000);
+        assertTrue(AuthorFeedback.canSend(message));
+        assertFalse(AuthorFeedback.canSend(message+"a"));
+        assertFalse(AuthorFeedback.canSend("\u200b\u200d\ufeff\u0085"));
+        assertFalse(AuthorFeedback.canSend("abc\0"));
+        assertTrue(AuthorFeedback.canSend("https://www.example.org/a HTTPS://WWW.example.org/b www.example.org"));
+        assertFalse(AuthorFeedback.canSend("https://www.example.org ".repeat(4)));
+        assertFalse(AuthorFeedback.canSend("www.example.org ".repeat(4)));
+        String draft="🚀".repeat(1950);
+        String combined=AuthorFeedback.compose(draft,true,"old ".repeat(20)+"\nnew",35);
+        assertEquals(draft+"\n\n[PicBranch / Android API 35 / UTC]\nnew",combined);
+        assertTrue(AuthorFeedback.canSend(combined));
+    }
     @Test public void requiresContentWithinTheEditorLimit(){
         assertFalse(AuthorFeedback.canSend(" \n\t "));
         assertTrue(AuthorFeedback.canSend("图枝"));

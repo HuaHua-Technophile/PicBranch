@@ -16,6 +16,54 @@ import org.junit.runner.RunWith;
 
 @RunWith(AndroidJUnit4.class)
 public class PrefsDeviceTest {
+    @Test public void rememberedRotationFollowsIdentityAndConfirmedDeletion(){
+        Context app=ApplicationProvider.getApplicationContext();
+        String prefix="rotation-test-"+UUID.randomUUID();
+        Context sandbox=new ContextWrapper(app){
+            @Override public Context getApplicationContext(){return this;}
+            @Override public SharedPreferences getSharedPreferences(String name,int mode){
+                return app.getSharedPreferences(prefix+name,mode);
+            }
+        };
+        try{
+            Prefs p=new Prefs(sandbox);
+            p.setRotation("one","old.jpg",90);
+            p.setRotation("one","new.jpg",180);
+            p.setRotation("two","old.jpg",270);
+            p.setRememberRotation(false);
+            p.moveRotation("one","old.jpg","one","new.jpg");
+            p.setRememberRotation(true);
+            assertEquals(0,p.rotation("one","old.jpg"));
+            assertEquals(90,p.rotation("one","new.jpg"));
+            assertEquals(270,p.rotation("two","old.jpg"));
+            p.moveRotation("one","new.jpg","one","new.jpg");
+            assertEquals(90,p.rotation("one","new.jpg"));
+            p.moveRotation("one","new.jpg","two","new.jpg");
+            assertEquals(0,p.rotation("one","new.jpg"));
+            assertEquals(90,p.rotation("two","new.jpg"));
+            p.moveRotation("two","unrotated.jpg","two","new.jpg");
+            assertEquals(0,p.rotation("two","new.jpg"));
+            p.setRotation("one","A/sub/1.png",270);
+            p.setRotation("one","B/2.png",90);
+            p.moveFolderRotations("one","A","B",visit->{
+                visit.accept("A/sub/1.png");
+                visit.accept("A/2.png");
+            });
+            assertEquals(0,p.rotation("one","A/sub/1.png"));
+            assertEquals(0,p.rotation("one","B/2.png"));
+            assertEquals(270,p.rotation("one","B/sub/1.png"));
+            p.setRememberRotation(false);
+            p.clearRotations("one",java.util.List.of("B/sub/1.png","absent"));
+            p.setRememberRotation(true);
+            Prefs reopened=new Prefs(sandbox);
+            assertEquals(0,reopened.rotation("one","B/sub/1.png"));
+            assertEquals(270,reopened.rotation("two","old.jpg"));
+        }finally{
+            app.deleteSharedPreferences(prefix+"display-preferences");
+            app.deleteSharedPreferences(prefix+"image-rotations");
+        }
+    }
+
     @Test public void settingsPersistenceRotationIdentityAndActualPaintColor() {
         Context app=ApplicationProvider.getApplicationContext();
         String prefix="prefs-test-"+UUID.randomUUID();

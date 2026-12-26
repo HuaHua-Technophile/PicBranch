@@ -96,7 +96,11 @@ foreach ($case in $Cases) {
         'settings' { @('-e','class','dev.picbranch.SettingsControlsRegressionTest,dev.picbranch.ui.PlaybackSeekBarTest') }
         'theme' { @('-e','class','dev.picbranch.ThemeDeviceTest') }
         'access' { @('-e','class','dev.picbranch.HomeSearchDeviceTest#revokedTreeHidesWarmCoverAndHistoryUntilTheGrantReturns') }
-        'selection' { @('-e','class','dev.picbranch.BrowseSelectionDeviceTest') }
+        'selection' {
+            # The screenshot fixture requires an explicit transferLocale and is run separately.
+            @('-e','class','dev.picbranch.BrowseSelectionDeviceTest',
+              '-e','notClass','dev.picbranch.BrowseSelectionDeviceTest#transferPickerDemo')
+        }
         'benchmark' { @('-e','class','dev.picbranch.index.IndexBenchmarkTest') }
         'decode' { @('-e','class','dev.picbranch.ui.NativeDecodeDeviceTest,dev.picbranch.ui.ExifDecodeDeviceTest,dev.picbranch.ui.ReplacementCacheTest') }
         'grant' { @('-e','class','dev.picbranch.FixtureGrantTest','-e','grantFixture','1','-e','writableFixture','1') }

@@ -6,6 +6,8 @@ import android.content.SharedPreferences;
 import android.os.ParcelFileDescriptor;
 import android.os.Build;
 import android.app.UiAutomation;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
 import java.nio.charset.StandardCharsets;
 import androidx.test.platform.app.InstrumentationRegistry;
 import java.io.IOException;
@@ -15,6 +17,29 @@ import java.io.ByteArrayOutputStream;
 /** Start our public launcher before testing an internal Activity on OEMs that restrict background starts. */
 public final class DeviceUi {
     private DeviceUi() {}
+
+    public static int verifiedDisplay(){
+        return ((IsolatedRunner)InstrumentationRegistry.getInstrumentation()).requireDisplay();
+    }
+
+    /** Never consult the globally active window, even when a device exposes only display 0. */
+    @androidx.annotation.RequiresApi(30)
+    public static AccessibilityNodeInfo focusedWindow(UiAutomation ui,String... owners){
+        int display=verifiedDisplay();
+        var windows=ui.getWindowsOnAllDisplays().get(display);
+        if(windows==null)return null;
+        AccessibilityNodeInfo result=null;
+        for(var window:windows){
+            if(!window.isFocused())continue;
+            if(result!=null || window.getDisplayId()!=display ||
+                    window.getType()!=AccessibilityWindowInfo.TYPE_APPLICATION)return null;
+            var root=window.getRoot();
+            if(root==null || root.getWindowId()!=window.getId() ||
+                    !java.util.Arrays.asList(owners).contains(String.valueOf(root.getPackageName())))return null;
+            result=root;
+        }
+        return result;
+    }
     public static void foreground() throws IOException {
         // Existing UI regressions only use dedicated fixtures. Do not grant broad access
         // to the owner's photos or block unrelated assertions on the new permission sheet.

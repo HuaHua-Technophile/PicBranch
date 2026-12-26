@@ -16,6 +16,9 @@ on:
 permissions:
   contents: read
 
+env:
+  PICBRANCH_CERT_SHA256: eaa4595b78fa800d93b8071b65af2c5778cb22e629eb88d08c8d31029ebe1208
+
 concurrency:
   group: android-${{ github.ref }}
   queue: max
@@ -116,7 +119,7 @@ jobs:
           # Build Tools 37 labels the signer by scheme (for example, "V3.0 Signer").
           certificate="$("$tools/apksigner" verify --print-certs "$output/$apk" |
             sed -nE 's/^(Signer #[0-9]+|V[0-9.]+ Signer):? certificate SHA-256 digest: ([0-9a-f]{64})$/\2/p' | sort -u)"
-          if [[ "$certificate" != eaa4595b78fa800d93b8071b65af2c5778cb22e629eb88d08c8d31029ebe1208 ]]; then
+          if [[ "$certificate" != "$PICBRANCH_CERT_SHA256" ]]; then
             echo "::error::APK signing certificate differs from the published v2.1 certificate"
             exit 1
           fi
@@ -132,7 +135,7 @@ jobs:
           retention-days: 14
 
   publish:
-    if: github.ref_type == 'tag'
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -146,6 +149,10 @@ jobs:
         with:
           name: PicBranch-release
           path: release
+      - name: Prepare APK verification tools
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: 'build-tools;37.0.0'
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -164,10 +171,30 @@ jobs:
             trap 'rm -f -- "$existing/$apk" "$existing/$apk.sha256"; rmdir -- "$existing"' EXIT
             gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir "$existing" \
               --pattern "$apk" --pattern "$apk.sha256"
+            unset GH_TOKEN
             read -r expected filename < "$existing/$apk.sha256"
             actual=$(sha256sum -- "$existing/$apk")
             if [[ "$filename" != "$apk" || "$expected" != "${actual%% *}" ]]; then
               echo "::error::Existing release $GITHUB_REF_NAME has an invalid APK checksum"
+              exit 1
+            fi
+            # Rebuilds can differ byte-for-byte. Verify the published identity against
+            # the signed build for this tag without replacing any existing assets.
+            tools="$ANDROID_HOME/build-tools/37.0.0"
+            apk_identity() {
+              "$tools/aapt" dump badging "$1" |
+                sed -nE "s/^package: name='([^']+)' versionCode='([0-9]+)' versionName='([^']+)'.*/\1 \2 \3/p"
+            }
+            built_identity="$(apk_identity "$apk")"
+            published_identity="$(apk_identity "$existing/$apk")"
+            if [[ -z "$built_identity" || "$published_identity" != "$built_identity" ]]; then
+              echo "::error::Existing release $GITHUB_REF_NAME differs in package, versionCode or versionName"
+              exit 1
+            fi
+            certificate="$("$tools/apksigner" verify --print-certs "$existing/$apk" |
+              sed -nE 's/^(Signer #[0-9]+|V[0-9.]+ Signer):? certificate SHA-256 digest: ([0-9a-f]{64})$/\2/p' | sort -u)"
+            if [[ "$certificate" != "$PICBRANCH_CERT_SHA256" ]]; then
+              echo "::error::Existing release $GITHUB_REF_NAME differs from the published v2.1 certificate"
               exit 1
             fi
             echo "::notice::Verified existing release $GITHUB_REF_NAME"

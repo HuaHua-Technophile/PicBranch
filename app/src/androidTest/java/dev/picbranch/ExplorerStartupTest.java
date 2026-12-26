@@ -195,6 +195,11 @@ public final class ExplorerStartupTest {
             screen.onActivity(a->assertTrue(dialogAction(R.string.pb_explorer_delete_folder_title,android.R.id.button2).performClick()));
             await(screen,"取消危险确认不进入删除状态",a->row(a,SLOW_FOLDER)!=null && row(a,SLOW_FOLDER).isEnabled()
                     && !a.findViewById(R.id.pb_explorer_delete_progress).isShown());
+            // Cancel keeps the current selection. Leave it before the second long press.
+            screen.onActivity(a->{
+                assertTrue(row(a,SLOW_FOLDER).createAccessibilityNodeInfo().isChecked());
+                assertTrue(a.findViewById(R.id.pb_selection_exit).performClick());
+            });
 
             Field executorField=ExplorerMutation.class.getDeclaredField("WORKER");
             executorField.setAccessible(true);
@@ -206,7 +211,7 @@ public final class ExplorerStartupTest {
                 openDeleteConfirmation(screen,SLOW_FOLDER,R.string.pb_explorer_delete_folder_title);
                 screen.onActivity(a->assertTrue(dialogAction(R.string.pb_explorer_delete_folder_title,android.R.id.button1).performClick()));
                 await(screen,"工作线程尚未执行删除，目标已有非模态反馈",a->deletionShown(a,R.string.pb_explorer_deleting_item,SLOW_FOLDER)
-                        && deletionPending(a,SLOW_FOLDER));
+                        && deletionPending(a,SLOW_FOLDER) && !a.findViewById(R.id.pb_selection_count).isShown());
                 screen.onActivity(a->assertTrue(row(a,FIRST_FOLDER).performClick()));
                 await(screen,"删除等待期间可进入另一个文件夹",a->currentFolder(a,FIRST_FOLDER)
                         && deletionShown(a,R.string.pb_explorer_deleting_item,SLOW_FOLDER));
@@ -428,6 +433,7 @@ public final class ExplorerStartupTest {
                 return action.performClick();
             });
             await(screen,"恢复后原搜索就地显示结果",a->retry(a)==null&&row(a,MEDIA_NAME)!=null&&
+                    fixture.catalog.state(fixture.mediaKey()).complete &&
                     "样片".contentEquals(((EditText)a.findViewById(R.id.pb_search_input)).getText()));
             screen.onActivity(a->submit(a,"无匹配测试词"));
             await(screen,"正常无匹配不出现重试",a->retry(a)==null&&find(a.getWindow().getDecorView(),v->v.isShown()&&

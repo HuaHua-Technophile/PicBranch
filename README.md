@@ -83,7 +83,7 @@
 
 裁切时可用键盘切换角点并按方向键微调。移除画册会保留历史、收藏和阅读进度。若 EXIF 写入中断，可确认后另行恢复修改前的图片。
 
-[主题和主题色](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/appearance-choices.webp?v=2.22.1) · [界面与性能](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/interface-choices.webp?v=2.34.0) · [语言选项](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/language.webp?v=2.34.0) · [反馈与诊断日志](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/feedback.webp?v=2.28.0)
+[主题和主题色](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/appearance-choices.webp?v=2.22.1) · [界面与性能](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/interface-choices.webp?v=2.34.0) · [语言选项](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/language.webp?v=2.34.0) · [反馈与诊断日志](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/feedback.webp?v=2.42.2)
 
 在「设置 → 反馈给作者」勾选诊断日志，预览后可单独发送日志，也可附上复现步骤。
 
@@ -180,13 +180,13 @@
 
 ## 📦 安装与校验
 
-需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.42.1 的文件名，校验测试版时请换成下载的 APK 文件名。
+需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.42.2 的文件名，校验测试版时请换成下载的 APK 文件名。
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.42.1.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.42.2.apk
 ~~~
 
-稳定版 2.42.1（版本码 93）沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.42.1 更新说明](docs/release-2.42.1.md) · [样片目录与出处](docs/demo-album.md)
+稳定版 2.42.2（版本码 94）沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.42.2 更新说明](docs/release-2.42.2.md) · [样片目录与出处](docs/demo-album.md)
 
 > 「删除这张图片」删除来源中的原文件。系统相册在 Android 11 及以上由系统确认一次。本地文件夹或 SMB 由图枝确认一次。操作前请核对文件名和所在目录。
 
@@ -217,7 +217,7 @@ Get-FileHash -Algorithm SHA256 .\PicBranch-2.42.1.apk
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ~~~
 
-Linux 或 macOS 执行 `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug`。Windows 脚本生成 `dist/PicBranch-2.42.1-debug.apk`，Gradle 使用 `PICBRANCH_BUILD_DIR` 指定的输出目录，默认位于系统临时目录。
+Linux 或 macOS 执行 `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug`。Windows 脚本生成 `dist/PicBranch-2.42.2-debug.apk`，Gradle 使用 `PICBRANCH_BUILD_DIR` 指定的输出目录，默认位于系统临时目录。
 
 | 如果你想了解 | 入口 |
 | --- | --- |

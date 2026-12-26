@@ -157,7 +157,9 @@ public final class IsolatedRunner extends AndroidJUnitRunner {
             MotionEvent local = MotionEvent.obtain(event);
             try {
                 local.offsetLocation(-origin[0], -origin[1]);
-                owner.dispatchTouchEvent(local);
+                // Start at the verified decor, as Android does, so the window callback
+                // and the activity both see the gesture exactly once. No global injection.
+                owner.getWindow().getDecorView().dispatchTouchEvent(local);
             } finally { local.recycle(); }
         });
     }

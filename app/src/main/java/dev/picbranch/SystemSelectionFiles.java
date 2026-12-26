@@ -31,11 +31,17 @@ final class SystemSelectionFiles {
     private static final String NAME=MediaStore.MediaColumns.DISPLAY_NAME;
     private static final String PATH=MediaStore.MediaColumns.RELATIVE_PATH;
     private final Sources sources;
+    private final Prefs prefs;
+    private final ViewingHistory history;
+    private final ReadingProgress reading;
     private final PlaylistStore playlists;
     private final ContentResolver resolver;
 
     SystemSelectionFiles(Context context){
         sources=App.get(context).sources();
+        prefs=new Prefs(context);
+        history=App.get(context).history();
+        reading=new ReadingProgress(context);
         playlists=PlaylistStore.get(context);
         resolver=context.getContentResolver();
     }
@@ -85,8 +91,13 @@ final class SystemSelectionFiles {
                 String source=change.source();
                 if(change.kind()==ExplorerMutation.Batch.RENAME){
                     PlaylistActions.maintain(()->playlists.renamed(source,entry,entry.id,name));
+                    history.relocate(source,entry.id,entry.id,name);
                 }else{
                     String target=MediaAlbumSource.key(MediaStore.getVolumeName(original),bucket,path);
+                    prefs.moveRotation(source,entry.id,target,entry.id);
+                    prefs.moveMark(source,entry.id,target,entry.id);
+                    reading.relocateMedia(source,target,entry.id);
+                    history.relocateMedia(source,target,entry.id,name,sources.label(target));
                     PlaylistActions.maintain(()->playlists.relocated(source,entry.id,target,entry.id,name));
                 }
                 completed.accept(entry);

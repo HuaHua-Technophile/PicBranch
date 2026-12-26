@@ -154,9 +154,20 @@ final class LocalSource implements Source {
     }
     private static void checkFlags(ContentResolver resolver,Uri document,boolean directory,int flag)throws IOException {
         try(Cursor c=resolver.query(document,new String[]{Document.COLUMN_MIME_TYPE,Document.COLUMN_FLAGS},null,null,null)){
-            if(c==null||!c.moveToFirst()||c.isNull(0)||Document.MIME_TYPE_DIR.equals(c.getString(0))!=directory
+            if(!completeDocument(c,directory)
                     ||(c.getInt(1)&flag)==0)throw new LocalizedIOException(R.string.pb_source_provider_denied);
         }
+    }
+
+    // A provider can return a cached row while loading or alongside an error. Do not
+    // treat it as a fresh confirmation for a mutation, even if it has the expected ID.
+    private static boolean completeDocument(Cursor row,boolean directory){
+        if(row==null || row.getCount()!=1 || !row.moveToFirst() || row.isNull(0)
+                || row.getString(0).trim().isEmpty()
+                || Document.MIME_TYPE_DIR.equals(row.getString(0))!=directory)return false;
+        var extras=row.getExtras();
+        return !extras.getBoolean(DocumentsContract.EXTRA_LOADING)
+                && !extras.containsKey(DocumentsContract.EXTRA_ERROR);
     }
     @Override public String rename(String id,String name,boolean directory) throws IOException {
         if(root().equals(id))throw new LocalizedIOException(R.string.pb_source_root_rename);
@@ -324,15 +335,31 @@ final class LocalSource implements Source {
         String[] columns={Document.COLUMN_MIME_TYPE,Document.COLUMN_FLAGS,Document.COLUMN_DISPLAY_NAME,
                 Document.COLUMN_SIZE,Document.COLUMN_LAST_MODIFIED,Document.COLUMN_DOCUMENT_ID};
         try(Cursor row=resolver.query(item,columns,null,null,null)){
-            if(row==null || row.getCount()!=1 || !row.moveToFirst() || !file.id.equals(row.getString(5)) || row.isNull(0) || Document.MIME_TYPE_DIR.equals(row.getString(0))!=file.directory
-                    || flag!=0 && (row.getInt(1)&flag)==0)
-                throw new LocalizedIOException(R.string.pb_source_provider_denied);
-            if(!file.name.equals(row.getString(2)) || !file.directory && (
-                    file.size>=0 && (row.isNull(3) || file.size!=row.getLong(3))
-                    || file.modified>0 && (row.isNull(4) || file.modified!=row.getLong(4))))
-                throw new LocalizedIOException(R.string.pb_source_selected_item_changed);
+            requireSelectedRow(row,file,flag);
             return new DocumentSnapshot(row.getString(0),row.getInt(1));
         }
+    }
+
+    static void requireSelectedRow(Cursor row,Entry file,int flag)throws IOException{
+        if(!completeDocument(row,file.directory) || !file.id.equals(row.getString(5))
+                || flag!=0 && (row.getInt(1)&flag)==0)
+            throw new LocalizedIOException(R.string.pb_source_provider_denied);
+        if(!file.name.equals(row.getString(2)) || !file.directory && (
+                !matchesType(file,row.getString(0))
+                || file.size>=0 && (row.isNull(3) || file.size!=row.getLong(3))
+                || file.modified>0 && (row.isNull(4) || file.modified!=row.getLong(4))))
+            throw new LocalizedIOException(R.string.pb_source_selected_item_changed);
+    }
+
+    private static boolean matchesType(Entry selected,String actual){
+        // Partial scans may admit an image by extension without a provider type.
+        // A newly reported type must agree with that inference, not just the suffix.
+        if(selected.mime==null || selected.mime.isEmpty())
+            return Sources.indexedFileMime(selected).equalsIgnoreCase(actual);
+        if(selected.mime.equalsIgnoreCase(actual))return true;
+        if(selected.isImage() || !"application/octet-stream".equalsIgnoreCase(actual))return false;
+        Entry generic=new Entry(selected.id,selected.name,"application/octet-stream",false,selected.size,selected.modified);
+        return selected.mime.equalsIgnoreCase(Sources.indexedFileMime(generic));
     }
 
     Uri exifUri(String id)throws IOException{

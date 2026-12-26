@@ -959,13 +959,24 @@ public final class Catalog {
                     else playlists.relocated(alias.key(),entry.id,key,moved,null);
                 }
             });
-            if(!entry.id.equals(moved))index.removeAfterDelete(key,entry.id,false,oldAliases);
             updateMovedIdentity(key,entry.id,moved,target);
-            for(var alias:oldAliases)if(targetAliases.contains(alias))updateMovedIdentity(alias.key(),entry.id,moved,target);
+            for(var alias:oldAliases){
+                if(targetAliases.contains(alias))updateMovedIdentity(alias.key(),entry.id,moved,target);
+                else if(sources.hasPathIds(alias.key()) && alias.movedOutside(entry.id,moved)){
+                    // The old child grant cannot follow this move. Do not transfer its records
+                    // into the wider grant or let a new file at the old path inherit them.
+                    forgetFileIdentity(alias.key(),entry.id);
+                }
+            }
+            if(!entry.id.equals(moved))index.removeAfterDelete(key,entry.id,false,oldAliases);
         }catch(RuntimeException unavailable){Log.w("PicBranch","Could not update the saved state for a moved file");}
     }
 
     private void carryFolderRecords(String key,String from,String to){
+        if(sources.hasPathIds(key)){
+            try{preferences.moveFolderRotations(key,from,to,visit->index.forEachPathPhoto(key,from,visit));}
+            catch(RuntimeException unavailable){Diagnostics.log(Diagnostics.Event.FILE_OP_FAILED,unavailable);}
+        }
         PlaylistActions.maintain(()->playlists.renamedTree(key,from,to));
         reading.renamedFolder(key,from,to);
         history.renamedFolder(key,from,to);
@@ -977,6 +988,7 @@ public final class Catalog {
     }
 
     private void updateRenamedIdentity(String key,String oldId,String newId,String name){
+        preferences.moveRotation(key,oldId,key,newId);
         preferences.moveMark(key,oldId,newId);
         epochs.removed(key,oldId);
         reading.renamed(key,oldId,newId);
@@ -984,6 +996,7 @@ public final class Catalog {
     }
 
     private void updateMovedIdentity(String key,String oldId,String newId,String target){
+        preferences.moveRotation(key,oldId,key,newId);
         preferences.moveMark(key,oldId,newId);
         epochs.removed(key,oldId);
         reading.relocate(key,oldId,newId,target);
@@ -1146,17 +1159,23 @@ public final class Catalog {
         }
     }
 
+    private void forgetFileIdentity(String source,String id){
+        preferences.clearRotations(source,List.of(id));
+        preferences.mark(source,id,false);
+        epochs.removed(source,id);
+        reading.forgetIfCurrent(source,id);
+        history.remove(source,id);
+    }
+
     private void forgetDeletedEntries(String id,boolean directory,Map<String,Index.RemovedDirectory> removed){
         for(var source:removed.entrySet())try{
             String affected=source.getKey();
             if(!directory){
-                preferences.mark(affected,id,false);
-                epochs.removed(affected,id);
-                reading.forgetIfCurrent(affected,id);
-                history.remove(affected,id);
+                forgetFileIdentity(affected,id);
                 continue;
             }
             Index.RemovedDirectory entries=source.getValue();
+            preferences.clearRotations(affected,entries.photos());
             preferences.clearMarks(affected,entries.photos());
             epochs.removed(affected,entries.photos());
             Set<String> photos=new HashSet<>(entries.photos());
@@ -1240,6 +1259,7 @@ public final class Catalog {
         if(ids.isEmpty())return;
         Set<String> removed=new HashSet<>(ids);
         PlaylistActions.maintain(()->playlists.deleted(key,removed));
+        preferences.clearRotations(key,ids);
         preferences.clearMarks(key,ids);
         epochs.removed(key,ids);
         reading.forgetIfRemoved(key,removed,Set.of());

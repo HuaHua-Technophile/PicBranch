@@ -273,6 +273,11 @@ public final class ExplorerActivity extends BranchActivity {
         retry.setOnClickListener(v->{
             if(!readFailed || !active || loading)return;
             files.removeCallbacks(read);
+            // MediaStore pages are read directly. A failed album count otherwise leaves
+            // the old "incomplete" status masking empty searches even after a successful retry.
+            Catalog.State state=catalog.state(key);
+            if(MediaAlbumSource.isMedia(key) && state!=null && !state.scanning && !state.complete)
+                catalog.refresh(key);
             readDirectory();
         });
         LinearLayout.LayoutParams retrySpace=new LinearLayout.LayoutParams(-2,-2);
@@ -939,6 +944,10 @@ public final class ExplorerActivity extends BranchActivity {
                         requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE},DELETE_PERMISSION);
                     }else{
                         mutation.submit(key,entry,null,false);
+                        // A confirmed local delete is non-modal. Only its target is disabled.
+                        // Leaving the grid in selection mode would route every sibling tap
+                        // to toggleRange(), which rejects edits while the mutation runs.
+                        if(mutation.deleting()!=null)clearSelection();
                         showPendingDelete();
                     }
                     selectionChrome();

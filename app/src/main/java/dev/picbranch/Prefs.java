@@ -315,8 +315,11 @@ public final class Prefs {
         edit.apply();
     }
     void moveMark(String source,String oldId,String newId){
-        if(oldId.equals(newId) || !marked(source,oldId))return;
-        imageMarks.edit().remove(imageKey(source,oldId)).putString(imageKey(source,newId),new HomePhotoId(source,newId).packed()).apply();
+        moveMark(source,oldId,source,newId);
+    }
+    void moveMark(String source,String oldId,String target,String newId){
+        if(source.equals(target) && oldId.equals(newId) || !marked(source,oldId))return;
+        imageMarks.edit().remove(imageKey(source,oldId)).putString(imageKey(target,newId),new HomePhotoId(target,newId).packed()).apply();
     }
 
     public int rotation(String sourceKey,String imageId) {
@@ -333,6 +336,41 @@ public final class Prefs {
         else edit.putInt(key,angle);
         edit.apply();
     }
+
+    // Maintenance must include stored angles even while "remember rotation" is switched off.
+    // Moving an unrotated image onto a previously used path must also clear that path's angle.
+    void moveRotation(String source,String id,String target,String newId){
+        if(source.equals(target) && id.equals(newId))return;
+        SharedPreferences.Editor edit=rotations.edit();
+        transferRotation(edit,imageKey(source,id),imageKey(target,newId));
+        edit.apply();
+    }
+
+    private void transferRotation(SharedPreferences.Editor edit,String oldKey,String newKey){
+        int angle=rotations.getInt(oldKey,0);
+        if(angle!=0)edit.remove(oldKey).putInt(newKey,angle);
+        else if(rotations.contains(newKey))edit.remove(newKey);
+    }
+
+    @FunctionalInterface interface PhotoIds {void forEach(java.util.function.Consumer<String> visit);}
+
+    void moveFolderRotations(String source,String oldPath,String newPath,PhotoIds photos){
+        if(oldPath.equals(newPath) || rotations.getAll().isEmpty())return;
+        SharedPreferences.Editor edit=rotations.edit();
+        photos.forEach(id->{
+            String target=newPath+id.substring(oldPath.length());
+            transferRotation(edit,imageKey(source,id),imageKey(source,target));
+        });
+        edit.apply();
+    }
+
+    void clearRotations(String source,java.util.Collection<String> ids){
+        if(ids.isEmpty())return;
+        SharedPreferences.Editor edit=rotations.edit();
+        for(String id:ids)edit.remove(imageKey(source,id));
+        edit.apply();
+    }
+
     private static String imageKey(String source,String id) {
         try {
             MessageDigest hash=MessageDigest.getInstance("SHA-256");

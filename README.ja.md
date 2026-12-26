@@ -79,7 +79,7 @@ Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（
 
 キーボードで切り抜きの角を選択し、矢印キーで微調整できます。アルバムを解除しても履歴、お気に入り、進捗は残ります。EXIF の書き込みが中断した場合は、元の画像を別ファイルとして復元できます。
 
-[テーマとアクセントカラー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/appearance-choices.webp?v=2.22.1) · [インターフェースとパフォーマンス](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/interface-choices.webp?v=2.34.0) · [言語の選択肢](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/language.webp?v=2.34.0) · [フィードバックと診断ログ](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/feedback.webp?v=2.28.0)
+[テーマとアクセントカラー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/appearance-choices.webp?v=2.22.1) · [インターフェースとパフォーマンス](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/interface-choices.webp?v=2.34.0) · [言語の選択肢](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/language.webp?v=2.34.0) · [フィードバックと診断ログ](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/feedback.webp?v=2.42.2)
 
 設定 → 作者に連絡で診断ログにチェックを入れると、送信内容を確認できます。ログだけでも、再現手順を添えても送信できます。
 
@@ -149,10 +149,10 @@ Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（
 Android 8.0 以上に対応しています。APK と対応する `.sha256` ファイルをダウンロードし、SHA‑256 チェックサムを照合してからインストールしてください。安定版 2.22.4（バージョンコード 61）は上書き更新でき、テスト版は別の設定と閲覧履歴を持ちます。 写真を削除すると、保存先にある元のファイルが削除されます。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.42.1.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.42.2.apk
 ```
 
-[安定版 2.42.1 を見る](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [2.42.1 の更新内容](docs/release-2.42.1.md)
+[安定版 2.42.2 を見る](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [2.42.2 の更新内容](docs/release-2.42.2.md)
 
 ## 🧪 テスト版と開発資料
 
@@ -177,7 +177,7 @@ JDK 17、Android SDK Platform 37.0、Build Tools 37.0.0 を用意してくださ
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-Windows のスクリプトはデバッグ用 APK を `dist/PicBranch-2.42.1-debug.apk` に出力します。
+Windows のスクリプトはデバッグ用 APK を `dist/PicBranch-2.42.2-debug.apk` に出力します。
 
 [アーキテクチャ（中国語）](docs/architecture.md) · [検証手順（中国語）](docs/verification.md) · [Android CI](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 

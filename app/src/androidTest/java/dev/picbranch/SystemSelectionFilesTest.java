@@ -13,6 +13,7 @@ import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 import dev.picbranch.core.Entry;
 import dev.picbranch.core.LocalizedIOException;
+import dev.picbranch.source.MediaAlbumSource;
 import dev.picbranch.source.Sources;
 import dev.picbranch.source.SystemAlbum;
 import java.io.OutputStream;
@@ -29,6 +30,27 @@ public final class SystemSelectionFilesTest {
     private static final String PATH=MediaStore.MediaColumns.RELATIVE_PATH;
     private static final String NAME=MediaStore.MediaColumns.DISPLAY_NAME;
 
+    @Test public void longAlbumKeysDoNotOverflowSavedDeleteRequest(){
+        PendingMediaDeletion request=new PendingMediaDeletion();
+        var expected=new java.util.HashSet<String>();
+        for(int i=0;i<2000;i++){
+            String id="content://media/external_primary/images/media/"+i;
+            request.add(MediaAlbumSource.key("external_primary",String.valueOf(i),
+                    "Pictures/"+"nested/".repeat(40)+i+"/"),id);
+            expected.add(id);
+        }
+        var state=new android.os.Bundle();
+        request.save(state);
+        android.os.Parcel parcel=android.os.Parcel.obtain();
+        try{
+            parcel.writeBundle(state);
+            assertTrue(parcel.dataSize()<256*1024);
+            parcel.setDataPosition(0);
+            var restored=parcel.readBundle(getClass().getClassLoader());
+            assertEquals(expected,new java.util.HashSet<>(restored.getStringArrayList("shelf.deleteUris")));
+        }finally{parcel.recycle();}
+    }
+
     @Test public void renamesCopiesAndMovesOnlyTheSelectedOwnedFiles() throws Exception{
         DeviceUi.foreground();
         var instrument=InstrumentationRegistry.getInstrumentation();
@@ -38,6 +60,9 @@ public final class SystemSelectionFilesTest {
         String token="PB-Files-"+UUID.randomUUID();
         String source="Pictures/"+token+"-a/",destination="Pictures/"+token+"-b/",target="Pictures/"+token+"-c/";
         PlaylistStore playlists=PlaylistStore.get(context);
+        Prefs prefs=new Prefs(context);
+        boolean remember=prefs.rememberRotation();
+        List<String> rotationKeys=new ArrayList<>(),rotationIds=new ArrayList<>();
         long saved=0;
         boolean adopted=false;
         try{
@@ -52,6 +77,14 @@ public final class SystemSelectionFilesTest {
             sources.invalidateSystemAlbums();
             String key=sources.systemAlbums().stream().filter(album->source.equals(album.directory))
                     .map(album->album.key).findFirst().orElseThrow();
+            String targetKey=sources.systemAlbums().stream().filter(album->target.equals(album.directory))
+                    .map(album->album.key).findFirst().orElseThrow();
+            rotationKeys.addAll(List.of(key,targetKey));
+            rotationIds.addAll(List.of(first.toString(),second.toString()));
+            prefs.setRememberRotation(true);
+            prefs.setRotation(key,first.toString(),90);
+            prefs.setRotation(targetKey,second.toString(),180);
+            prefs.mark(key,first.toString(),true);
             SystemSelectionFiles files=new SystemSelectionFiles(context);
             List<Entry> originals=read(sources,key,first,second);
             saved=playlists.create(token,SelectionPlayback.tracks(key,originals));
@@ -83,6 +116,7 @@ public final class SystemSelectionFilesTest {
             assertEquals(key,playlists.tracks(saved).get(0).source());
             assertEquals(2,completed.size());
             assertEquals(List.of("existing.png","sample-01.png","sample-02.png"),names(resolver,destination));
+            assertEquals(90,prefs.rotation(key,first.toString()));
             assertEquals(List.of("keep.png","sample-01.png","sample-02.png"),names(resolver,source));
             assertThrows(LocalizedIOException.class,()->files.apply(copy,entry->fail("Duplicate copy completed")));
 
@@ -94,6 +128,10 @@ public final class SystemSelectionFilesTest {
                 assertEquals(R.string.pb_source_move_conflict,rejected.resource());
             }
             assertEquals(List.of("existing.png","sample-02.png"),names(resolver,target));
+            assertEquals(90,prefs.rotation(key,first.toString()));
+            assertEquals(180,prefs.rotation(targetKey,second.toString()));
+            assertTrue(prefs.marked(key,first.toString()));
+            assertFalse(prefs.marked(targetKey,first.toString()));
             assertEquals(List.of("keep.png","sample-01.png","sample-02.png"),names(resolver,source));
             assertEquals(1,resolver.delete(collision,null,null));
 
@@ -106,16 +144,55 @@ public final class SystemSelectionFilesTest {
             String moved=sources.systemAlbums().stream().filter(album->target.equals(album.directory))
                     .map(album->album.key).findFirst().orElseThrow();
             assertEquals(moved,playlists.tracks(saved).get(0).source());
+            assertEquals(targetKey,moved);
+            assertEquals(0,prefs.rotation(key,first.toString()));
+            assertEquals(90,prefs.rotation(moved,first.toString()));
+            assertEquals(0,prefs.rotation(moved,second.toString()));
+            assertFalse(prefs.marked(key,first.toString()));
+            assertTrue(prefs.marked(moved,first.toString()));
+            assertFalse(prefs.marked(moved,second.toString()));
             assertEquals(2,SelectionPlayback.readable(context,playlists.tracks(saved)).size());
             assertEquals(2,completed.size());
             assertEquals(List.of("existing.png","sample-01.png","sample-02.png"),names(resolver,target));
             assertEquals(List.of("keep.png"),names(resolver,source));
             assertNotNull(sources.explorerMedia(key,false).lookup(neighbour.toString()));
+            var request=new PendingMediaDeletion();
+            request.addHome(App.get(context),moved,first.toString());
+            request.addHome(App.get(context),moved,second.toString());
+            var state=new android.os.Bundle();
+            request.save(state);
+            PendingMediaDeletion restored;
+            android.os.Parcel parcel=android.os.Parcel.obtain();
+            try{
+                parcel.writeBundle(state);
+                parcel.setDataPosition(0);
+                restored=PendingMediaDeletion.restore(parcel.readBundle(getClass().getClassLoader()));
+            }finally{parcel.recycle();}
+            prefs.setRotation(moved,second.toString(),180);
             assertEquals(1,resolver.delete(first,null,null));
+            if(sources.libraryAccess()==Sources.LibraryAccess.PARTIAL){
+                // A full-grant request restored after access narrows has no recorded ownership.
+                PendingMediaDeletion narrowed=new PendingMediaDeletion();
+                narrowed.add(moved,first.toString());
+                narrowed.reconcile(App.get(context));
+                assertEquals(90,prefs.rotation(moved,first.toString()));
+                assertTrue(prefs.marked(moved,first.toString()));
+            }
             playlists.reconcileMediaDeletion(context,java.util.Set.of(first.toString(),second.toString()));
             assertEquals(1,playlists.tracks(saved).size());
             assertEquals(second.toString(),playlists.tracks(saved).get(0).entry().id);
+            restored.reconcile(App.get(context));
+            awaitMaintenance();
+            assertEquals(0,prefs.rotation(moved,first.toString()));
+            assertFalse(prefs.marked(moved,first.toString()));
+            assertEquals(180,prefs.rotation(moved,second.toString()));
+            assertEquals(1,playlists.tracks(saved).size());
         }finally{
+            for(String key:rotationKeys){
+                prefs.clearRotations(key,rotationIds);
+                prefs.clearMarks(key,rotationIds);
+            }
+            prefs.setRememberRotation(remember);
             if(saved!=0)playlists.delete(saved);
             for(String path:List.of(source,destination,target)){
                 List<Uri> generated=new ArrayList<>();

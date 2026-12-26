@@ -14,6 +14,9 @@ import javax.net.ssl.HttpsURLConnection;
 
 final class AuthorFeedback {
     private AuthorFeedback() {}
+    static final int LIMIT=2000;
+    private static final java.util.regex.Pattern LINK=java.util.regex.Pattern.compile(
+            "https?://(?:www\\.)?|www\\.",java.util.regex.Pattern.CASE_INSENSITIVE);
 
     static int failureMessage(int status){
         if(status==409)return R.string.pb_fb_duplicate;
@@ -33,8 +36,24 @@ final class AuthorFeedback {
         return draft.substring(start,end);
     }
 
+    static int length(String value){
+        return value.codePointCount(0,value.length());
+    }
+
+    static boolean tooManyLinks(String value){
+        var links=LINK.matcher(value);
+        int count=0;
+        while(links.find())if(++count>3)return true;
+        return false;
+    }
+
     static boolean canSend(String draft){
-        return draft.length()<=2000 && !normalize(draft).isEmpty();
+        if(draft.indexOf('\0')>=0 || length(draft)>LIMIT || tooManyLinks(draft))return false;
+        for(int i=0;i<draft.length();i++){
+            char c=draft.charAt(i);
+            if(!space(c) && c!='\u200b' && c!='\u200d' && c!='\u0085')return true;
+        }
+        return false;
     }
 
     // Keep the exact preview and the payload together. Never shorten the user's text.
@@ -43,10 +62,13 @@ final class AuthorFeedback {
         String body=normalize(draft);
         String prefix=(body.isEmpty()?"":body+"\n\n")+"[PicBranch / Android API "+api+" / UTC]\n";
         String lines=events.trim();
-        int start=0;
-        while(prefix.length()+lines.length()-start>2000){
+        int start=0,remaining=LIMIT-length(prefix);
+        if(remaining<=0)return "";
+        int count=length(lines);
+        while(count>remaining){
             int next=lines.indexOf('\n',start);
             if(next<0)return "";
+            count-=lines.codePointCount(start,next+1);
             start=next+1;
         }
         return lines.isEmpty()?"":prefix+lines.substring(start);

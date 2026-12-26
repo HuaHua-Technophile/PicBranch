@@ -117,6 +117,17 @@ public final class ViewingHistoryTest {
             assertFalse(mark.direct);
             assertEquals(3,mark.position);
             assertEquals(8,mark.total);
+            history.relocateMedia("one","media.target","new","C.jpg","New album");
+            var moved=new ViewingHistory(isolated).recent();
+            assertEquals(2,moved.size());
+            assertEquals("two",moved.get(0).source());
+            assertEquals("media.target",moved.get(1).source());
+            assertEquals("New album",moved.get(1).album());
+            assertEquals("new",moved.get(1).picture().id);
+            assertEquals("C.jpg",moved.get(1).picture().name);
+            assertEquals(originalTime,moved.get(1).time());
+            history.relocateMedia("missing","media.target","new","stale.jpg","Wrong album");
+            assertEquals("C.jpg",history.recent().get(1).picture().name);
         }finally{app.deleteSharedPreferences(file);}
     }
 

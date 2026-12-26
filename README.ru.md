@@ -79,7 +79,7 @@
 
 Выберите угол обрезки с клавиатуры и перемещайте его стрелками. При удалении альбома из списка сохраняются история, избранное и прогресс. После прерывания записи EXIF можно восстановить оригинал в отдельном файле.
 
-[Тема и акцентные цвета](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/appearance-choices.webp?v=2.22.1) · [Интерфейс и производительность](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/interface-choices.webp?v=2.34.0) · [Выбор языка](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/language.webp?v=2.34.0) · [Обратная связь и журнал диагностики](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/feedback.webp?v=2.28.0)
+[Тема и акцентные цвета](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/appearance-choices.webp?v=2.22.1) · [Интерфейс и производительность](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/interface-choices.webp?v=2.34.0) · [Выбор языка](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/language.webp?v=2.34.0) · [Обратная связь и журнал диагностики](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/feedback.webp?v=2.42.2)
 
 В настройках выберите «Написать автору» и отметьте журнал диагностики для просмотра. Отправьте его отдельно или добавьте шаги для воспроизведения ошибки.
 
@@ -149,10 +149,10 @@
 Требуется Android 8.0 или новее. Скачайте APK и соответствующий файл `.sha256`, сравните контрольную сумму SHA‑256 и установите приложение. Стабильная версия 2.22.4 (код версии 61) обновляется поверх установленной, а у тестовой версии отдельные настройки и история просмотра. При удалении фотографии из PicBranch удаляется исходный файл в месте хранения.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.42.1.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.42.2.apk
 ```
 
-[Открыть стабильную версию 2.42.1](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Что нового в 2.42.1](docs/release-2.42.1.md)
+[Открыть стабильную версию 2.42.2](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Что нового в 2.42.2](docs/release-2.42.2.md)
 
 ## 🧪 Тестовая версия и материалы проекта
 
@@ -177,7 +177,7 @@ Get-FileHash -Algorithm SHA256 .\PicBranch-2.42.1.apk
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-Скрипт для Windows сохраняет отладочный APK в `dist/PicBranch-2.42.1-debug.apk`.
+Скрипт для Windows сохраняет отладочный APK в `dist/PicBranch-2.42.2-debug.apk`.
 
 [Архитектура (на китайском)](docs/architecture.md) · [Проверка сборки (на китайском)](docs/verification.md) · [CI для Android](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 

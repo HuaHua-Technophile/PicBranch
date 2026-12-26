@@ -134,13 +134,13 @@ final class LibraryShelf extends LinearLayout {
     private final String[] anchorKey=new String[2];
     private final int[] anchorTop=new int[2],fallbackPosition=new int[2];
     private int section,topInset,bottomInset;
-    private ArrayList<String> pendingMediaUris;
+    private PendingMediaDeletion pendingMedia;
 
     LibraryShelf(MainActivity host, ExecutorService io, Bundle state) {
         super(host);
         this.host=host;
         this.io=io;
-        if(state!=null && host.albumDeletePending())pendingMediaUris=state.getStringArrayList("shelf.deleteUris");
+        if(state!=null && host.albumDeletePending())pendingMedia=PendingMediaDeletion.restore(state);
         spacing=UiSpacing.get(host);
         App app=App.get(host);
         catalog=app.catalog();
@@ -352,7 +352,7 @@ final class LibraryShelf extends LinearLayout {
         if(android.os.Build.VERSION.SDK_INT>=30 && sources.libraryAccess()==Sources.LibraryAccess.FULL
                 && selected.stream().allMatch(album->album.readable && album.count>0))
             actions.add(new SelectionBar.Action(R.drawable.ic_visual_delete,R.string.pb_home_delete_album_photos,
-                    ()->requestSystemDelete(keys,uris->sources.deleteMediaAlbums(albumKeys(selected),uris))));
+                    ()->requestSystemDelete(keys,request->sources.prepareAlbumDeletion(albumKeys(selected),request::add))));
         boolean hidden=presentation.hidden(selected.get(0).key);
         if(selected.stream().allMatch(album->presentation.hidden(album.key)==hidden))
             actions.add(visibilityAction(selected,hidden));
@@ -540,17 +540,20 @@ final class LibraryShelf extends LinearLayout {
                             .row(0,0,text(R.string.pb_home_batch_delete_hint)).scroll())
                     .setPositiveButton(text(R.string.pb_home_open_album),(d,w)->host.openAlbum(album.key,album.title())).setNegativeButton(text(R.string.pb_action_cancel),null));return;
         }
-        requestSystemDelete(selection,uris->sources.deleteMediaAlbums(List.of(album.key),uris));
+        requestSystemDelete(selection,request->sources.prepareAlbumDeletion(List.of(album.key),request::add));
     }
     @FunctionalInterface
-    private interface DeleteRequest { IntentSender prepare(List<String> uris) throws java.io.IOException; }
+    private interface DeleteRequest { IntentSender prepare(PendingMediaDeletion request) throws java.io.IOException; }
 
     private void deleteHomePhotos(Set<String> selection,String source,List<Entry> items){
         if(!host.selectionMatches(selection))return;
         if(source==null){
-            requestSystemDelete(selection,uris->{
+            requestSystemDelete(selection,request->{
                 IntentSender sender=sources.prepareSelectedHomeMediaDelete(items);
-                for(Entry item:items)uris.add(HomePhotoId.unpack(item.id).id());
+                for(Entry item:items){
+                    HomePhotoId photo=HomePhotoId.unpack(item.id);
+                    request.addHome(App.get(host),photo.source(),photo.id());
+                }
                 return sender;
             });
             return;
@@ -584,7 +587,7 @@ final class LibraryShelf extends LinearLayout {
         askingDelete=true;
         io.execute(()->{
             IntentSender sender=null;String error=null;
-            ArrayList<String> requested=new ArrayList<>();
+            PendingMediaDeletion requested=new PendingMediaDeletion();
             try{sender=deletion.prepare(requested);}
             catch(java.io.IOException failure){error=AppLanguage.error(failure,R.string.pb_home_batch_delete_error);}
             catch(RuntimeException failure){error=text(R.string.pb_home_batch_delete_rejected);}
@@ -594,8 +597,9 @@ final class LibraryShelf extends LinearLayout {
                 if(!active || host.isFinishing() || host.isDestroyed())return;
                 if(!host.selectionMatches(selection))return;
                 if(request!=null){
-                    pendingMediaUris=requested;
+                    pendingMedia=requested;
                     host.confirmSystemAlbumDelete(request);
+                    if(!host.albumDeletePending())pendingMedia=null;
                 }
                 else Toast.makeText(host,message==null?text(R.string.pb_home_batch_delete_error):message,Toast.LENGTH_LONG).show();
             });
@@ -655,13 +659,14 @@ final class LibraryShelf extends LinearLayout {
         photos.permissionsChanged();
         loadForAccess(true);
     }
-    void systemDeleteCompleted(){
+    void systemDeleteFinished(boolean approved){
+        PendingMediaDeletion requested=pendingMedia;
+        pendingMedia=null;
+        if(!approved)return;
         // RESULT_OK applies only to the exact URIs submitted, never to later album additions.
-        if(pendingMediaUris!=null){
-            var requested=Set.copyOf(pendingMediaUris);
-            pendingMediaUris=null;
+        if(requested!=null){
             App app=App.get(host);
-            PlaylistActions.maintain(()->PlaylistStore.get(app).reconcileMediaDeletion(app,requested));
+            io.execute(()->requested.reconcile(app));
         }
         photos.systemPhotosChanged();
         loadForAccess(false);
@@ -751,8 +756,7 @@ final class LibraryShelf extends LinearLayout {
     }
     void save(Bundle state) {
         rememberAnchor();
-        if(host.albumDeletePending() && pendingMediaUris!=null)
-            state.putStringArrayList("shelf.deleteUris",pendingMediaUris);
+        if(host.albumDeletePending() && pendingMedia!=null)pendingMedia.save(state);
         state.putBoolean("shelf.favorites",showFavorites);
         photos.save(state);
         state.putBoolean("shelf.showHidden",showingHidden);
