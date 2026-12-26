@@ -1933,6 +1933,11 @@ public final class GalleryActivity extends BranchActivity {
             image.onAccessibleClick(toggleForCurrentPage);
             image.setOnLongClickListener(v->{toggleForCurrentPage.run();return true;});
             image.onTouchStarted(()->{
+                if(!longPage){
+                    String pressedId=id;
+                    image.onDetailsSwipe(fullReady && !imageFailed && pressedId!=null && pressedId.equals(stableId())
+                            ?()->openDetails(pressedId):null);
+                }
                 if(viewer && continuous()==longPage && getBindingAdapterPosition()>=0){
                     playback.selectionStarted();scheduleImageFeedback();
                 }
@@ -1958,6 +1963,11 @@ public final class GalleryActivity extends BranchActivity {
             image.onTapPolicy((x,y)->ReaderTapLayout.of(readerOptions.single())
                     .turnsImmediately(x,y,ReaderTapLayout.of(readerOptions.twice())));
             frame.addView(image, -1, -1);
+        }
+
+        private void openDetails(String pressedId){
+            if(!destroyed && !isFinishing() && !continuous() && fullReady && !imageFailed
+                    && pressedId.equals(id) && currentHolder()==this && image.hasWindowFocus())showPhotoExif();
         }
         void resizeStreamPage(Drawable d,int degrees) {
             if(!longPage)return;

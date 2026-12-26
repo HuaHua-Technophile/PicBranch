@@ -292,7 +292,7 @@ public final class ExplorerActivity extends BranchActivity {
         adapter=new ExplorerRows(this,key,presentation,catalog,()->{
             Catalog.State state=catalog.state(key);
             return state==null?0:state.generation;
-        },listMode,pickingCover,this::enter,this::toggleSelection,
+        },listMode,pickingCover,this::enter,this::toggleRange,
                 entry->selection.contains(selectionKey(entry.id,entry.directory)));
         adapter.bindTimeline(layout);
         syncDisplay();
@@ -454,13 +454,16 @@ public final class ExplorerActivity extends BranchActivity {
         selectionChrome();
     }
 
-    private void toggleSelection(Entry entry){
-        if(pickingCover || deletionTargets(entry) || !mutationsAvailable())return;
+    private void toggleRange(List<Entry> entries){
+        if(pickingCover || !mutationsAvailable() || preparingBatchConsent)return;
+        for(Entry item:entries)if(deletionTargets(item))return;
         pendingSelection=null;
-        String selectedKey=selectionKey(entry.id,entry.directory);
-        selection.toggle(selectedKey);
-        if(selection.contains(selectedKey))selectedEntries.put(selectedKey,entry);
-        else selectedEntries.remove(selectedKey);
+        for(Entry entry:entries){
+            String selectedKey=selectionKey(entry.id,entry.directory);
+            selection.toggle(selectedKey);
+            if(selection.contains(selectedKey))selectedEntries.put(selectedKey,entry);
+            else selectedEntries.remove(selectedKey);
+        }
         adapter.selectionChanged(true);
         selectionChrome();
     }

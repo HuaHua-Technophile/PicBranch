@@ -229,7 +229,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     void selectionChanged(RecyclerView list,boolean active){
         selecting=active;
         for(int index=0;index<list.getChildCount();index++){
-            if(list.getChildViewHolder(list.getChildAt(index)) instanceof AlbumHolder album)album.updateSelection();
+            if(list.getChildViewHolder(list.getChildAt(index)) instanceof AlbumHolder album)album.updateSelection(true);
         }
     }
     String keyAt(int position) {
@@ -419,7 +419,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             ViewCompat.setAccessibilityDelegate(card,new AccessibilityDelegateCompat(){
                 @Override public void onInitializeAccessibilityNodeInfo(View view,AccessibilityNodeInfoCompat info){
                     super.onInitializeAccessibilityNodeInfo(view,info);
-                    if(selecting){
+                    if(selecting && album!=null && !Catalog.FAVORITES.equals(album.key)){
                         info.setSelected(false);
                         info.setCheckable(true);
                         info.setChecked(view.isSelected());
@@ -428,11 +428,16 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             });
         }
 
-        void updateSelection(){
+        void updateSelection(boolean interactive){
             if(album==null)return;
-            boolean selected=selecting && actions.selected(album);
+            boolean favorite=Catalog.FAVORITES.equals(album.key);
+            boolean checkable=selecting && !favorite;
+            boolean selected=checkable && actions.selected(album);
+            itemView.setLongClickable(!favorite);
+            itemView.setClickable(!selecting || !favorite);
+            itemView.setFocusable(!selecting || !favorite);
             itemView.setSelected(selected);
-            selectionMark.showSelection(selecting,selected);
+            selectionMark.showSelection(checkable,selected,interactive);
         }
 
         private boolean stillBound(){
@@ -457,7 +462,7 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             }
             bindText(location,visible.location()?a.location:null);
             mark=a.readable?progress.get(a.key):null;
-            updateSelection();
+            updateSelection(false);
             bindText(count,a.countOrProgressLabel(visible.count(),visible.progress(),mark));
             boolean matchedLocation=!visible.location() && query.needsLocation(a.title(),a.location);
             bindText(status,!a.readable?host.getString(R.string.pb_visual_check_folder_access)
@@ -657,6 +662,6 @@ final class ShelfAlbums extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         }
     }
     @Override public void onViewAttachedToWindow(RecyclerView.ViewHolder holder){
-        if(holder instanceof AlbumHolder album)album.updateSelection();
+        if(holder instanceof AlbumHolder album)album.updateSelection(false);
     }
 }

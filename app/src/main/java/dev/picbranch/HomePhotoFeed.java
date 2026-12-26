@@ -262,7 +262,7 @@ final class HomePhotoFeed extends FrameLayout {
             adapter=new ExplorerRows(host,key,presentation,catalog,()->{
                 Catalog.State stateNow=catalog.state(key);
                 return stateNow==null?0:stateNow.generation;
-            },!grid,false,this::open,this::toggleSelection,
+            },!grid,false,this::open,this::toggleRange,
                     entry->host.selectionContains(entry.id));
             adapter.bindTimeline(layout);
             list.setAdapter(adapter);
@@ -546,11 +546,13 @@ final class HomePhotoFeed extends FrameLayout {
             }
         }
 
-        private void toggleSelection(Entry entry){
-            if(!active)return;
-            if(host.selectionContains(entry.id))selectedItems.remove(entry.id);
-            else selectedItems.put(entry.id,entry);
-            host.toggleSelection(entry.id);
+        private void toggleRange(List<Entry> entries){
+            if(!active || selected!=this || !host.canSelectPhotos())return;
+            for(Entry entry:entries){
+                if(host.selectionContains(entry.id))selectedItems.remove(entry.id);
+                else selectedItems.put(entry.id,entry);
+            }
+            host.togglePhotos(entries);
         }
 
         private void open(Entry entry){

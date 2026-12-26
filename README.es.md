@@ -96,7 +96,7 @@ En la pantalla de inicio de los álbumes y en el explorador, «Selección múlti
 
 En Todas las fotos del inicio, al seleccionar una sola foto ya no aparece Abrir foto en la esquina superior derecha. Para verla, sal de la selección múltiple y toca la foto.
 
-[Una foto seleccionada en el inicio (demostración con bloques de color)](https://huahua-technophile.github.io/PicBranch/media/l10n/es/home-photo-selection.webp?v=2.41.0)
+[Una foto seleccionada en el inicio (demostración con bloques de color)](https://huahua-technophile.github.io/PicBranch/media/l10n/es/home-photo-selection.webp?v=2.42.0)
 
 Selecciona fotos o vídeos, toca Añadir a una lista (tres líneas con un signo más) y elige una lista o crea una. Toca Listas en el centro de la barra inferior del inicio para ver las listas guardadas en el dispositivo. La cola temporal anterior no se migra.
 
@@ -155,10 +155,10 @@ En **Lectura y navegación**, elige una plantilla con la ruta y oculta las herra
 
 ## 📦 Instalación y verificación
 
-Requiere Android 8.0 o posterior. Descarga el APK y su archivo `.sha256` de la misma página. Comprueba la suma SHA-256 antes de instalar. La versión estable 2.41.1 (código de versión 91) conserva el certificado de firma para actualizar una instalación estable anterior. La versión de prueba y la estable pueden coexistir y guardan por separado la configuración y el historial. [Novedades 2.41.1 (chino e inglés)](docs/release-2.41.1.md)
+Requiere Android 8.0 o posterior. Descarga el APK y su archivo `.sha256` de la misma página. Comprueba la suma SHA-256 antes de instalar. La versión estable 2.42.0 (código de versión 92) conserva el certificado de firma para actualizar una instalación estable anterior. La versión de prueba y la estable pueden coexistir y guardan por separado la configuración y el historial. [Novedades 2.42.0 (chino e inglés)](docs/release-2.42.0.md)
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.41.1.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.42.0.apk
 ```
 
 ### 🛠️ Compilación desde el código fuente
@@ -175,7 +175,7 @@ En Windows, usa este comando.
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-El script de Windows genera el APK de depuración en `dist/PicBranch-2.41.1-debug.apk`.
+El script de Windows genera el APK de depuración en `dist/PicBranch-2.42.0-debug.apk`.
 
 ## 🧪 Prueba la versión de desarrollo
 
