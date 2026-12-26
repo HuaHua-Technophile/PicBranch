@@ -14,9 +14,6 @@
   <a href="README.md" lang="zh-Hans">简体中文</a> · <a href="README.en.md" lang="en">English</a> · <a href="README.es.md" lang="es">Español</a> · <a href="README.pt.md" lang="pt">Português</a> · <a href="README.fr.md" lang="fr">Français</a> · <strong>日本語</strong> · <a href="README.ru.md" lang="ru">Русский</a>
 </p>
 
-<table>
-<tr><td>
-
 <p align="center">
   <strong>📂 サブフォルダーまでまとめて表示し、フォルダーをまたいで写真を続けてめくれます。</strong><br>
   端末のアルバム、ローカルフォルダー、NAS の SMB 共有を閲覧できる Android 写真ビューアーです。
@@ -26,21 +23,18 @@
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>最新のテスト版をダウンロード</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">安定版をダウンロード</a>
 </p>
 
-</td></tr>
-</table>
-
 <a name="browse-across-folders"></a>
 
 ## 🧭 サブフォルダーもまとめて閲覧
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.17"><img src="docs/media/earth-atlas-tree.webp?v=2.17" width="620" alt="Earth Atlas のフォルダー構成。4 つの最上位フォルダーに写真が計 11 枚あります。01 Lakes の Wetlands の中に Channels があり、03 Mountains の中に Glaciers があります。"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.17"><img src="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.17" width="620" alt="Earth Atlas のフォルダー構成。4 つの最上位フォルダーに写真が計 11 枚あります。01 Lakes の Wetlands の中に Channels があり、03 Mountains の中に Glaciers があります。"></a>
 </p>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/folders.webp?v=2.39.1"><img src="docs/media/l10n/ja/folders.webp?v=2.39.1" width="31%" alt="Earth Atlas のルートをフォルダー別で表示した画面。4 つのサブフォルダーが並ぶ"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer.webp?v=2.39.1"><img src="docs/media/l10n/ja/explorer.webp?v=2.39.1" width="31%" alt="Earth Atlas のルートから再帰的に表示した 11 枚の写真。元のフォルダー名付き"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/subtree.webp?v=2.39.1"><img src="docs/media/l10n/ja/subtree.webp?v=2.39.1" width="31%" alt="01 Lakes から再帰的に表示した 4 枚の写真。Wetlands と、その中の Channels の写真を含む"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/folders.webp?v=2.39.1"><img src="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/folders.webp?v=2.39.1" width="31%" alt="Earth Atlas のルートをフォルダー別で表示した画面。4 つのサブフォルダーが並ぶ"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer.webp?v=2.39.1"><img src="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer.webp?v=2.39.1" width="31%" alt="Earth Atlas のルートから再帰的に表示した 11 枚の写真。元のフォルダー名付き"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/subtree.webp?v=2.39.1"><img src="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/subtree.webp?v=2.39.1" width="31%" alt="01 Lakes から再帰的に表示した 4 枚の写真。Wetlands と、その中の Channels の写真を含む"></a>
 </p>
 
 <p align="center">フォルダー別 · ルート（11 枚） · 01 Lakes 配下（4 枚）</p>
@@ -60,16 +54,24 @@
 ## 📱 実機スクリーンショット
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/library.webp?v=2.34.0"><img src="docs/media/l10n/ja/library.webp?v=2.34.0" width="30%" alt="カスタムアルバム画面"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader.webp?v=2.23.0"><img src="docs/media/l10n/ja/reader.webp?v=2.23.0" width="30%" alt="01 Lakes/Wetlands/Channels/11 Sundarbans.webp のパスと 11/11 を表示した没入ビューアー"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/settings.webp?v=2.39.0"><img src="docs/media/l10n/ja/settings.webp?v=2.39.0" width="30%" alt="ファイルブラウザーのグリッド間隔設定とサムネイルのプレビュー"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/library.webp?v=2.34.0"><img src="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/library.webp?v=2.34.0" width="31%" alt="カスタムアルバム画面"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader.webp?v=2.23.0"><img src="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader.webp?v=2.23.0" width="31%" alt="01 Lakes/Wetlands/Channels/11 Sundarbans.webp のパスと 11/11 を表示した没入ビューアー"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/settings.webp?v=2.39.0"><img src="https://huahua-technophile.github.io/PicBranch/media/l10n/ja/settings.webp?v=2.39.0" width="31%" alt="ファイルブラウザーのグリッド間隔設定とサムネイルのプレビュー"></a>
 </p>
-
-カスタムアルバムを開くと、サブフォルダ内の写真も表示されます。複数選択して星をタップすると、まとめてお気に入りに登録できます。 [お気に入り](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/favorites.webp?v=2.39.0) · [日付別のカスタムアルバム](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/custom-dates.webp?v=2.33.0) · [スクロール時の日付](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/scroll-date.webp?v=2.33.0)
 
 <p align="center">カスタムアルバム · ビューアー · 設定</p>
 
-Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（1440 × 3200）で確認できます。[サンプルアルバムの構成と画像の出典](docs/demo-album.md) · [フォルダーの詳細表示](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer-details.webp?v=2.24.0) · [階層が深いパスの表示](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/deep-path.webp?v=2.39.1) · [閲覧履歴の表示切り替え](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/history-groups.webp?v=2.22.1) · [文字の背景効果と強さ](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/text-effects.webp?v=2.34.0) · [削除進捗のデモ（分離したテストアプリ）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/delete-progress.webp?v=2.22.1) · [ツールバーを表示したビューアー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-tools.webp?v=2.39.1) · [写真の情報（EXIF のデモ）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-exif.webp?v=2.36.0) · [元の画像の EXIF 編集（デモ）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-exif-edit.webp?v=2.36.0) · [写真の表示効果](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-effects.webp?v=2.35.0) · [閲覧ツールのメニュー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-settings.webp?v=2.35.0) · [画像編集と切り抜き](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/editor.webp?v=2.38.0) · [EXIF 書き込み中断時の復元（デモ）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/recovery.webp?v=2.38.0) · [アルバムの解除（デモ）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/remove-import.webp?v=2.38.0) · [空のフォルダーの実機画像](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/empty-album.webp?v=2.22.1) · [動画再生の実機画像](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/video-shadow.webp?v=2.23.0) · [ランダム切替の効果（テスト用アルバム）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-shuffle.webp?v=2.22.3) · [動画項目のプレビュー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/video-example.webp?v=2.27.1) · [ランダム順の履歴](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/shuffle-history.webp?v=2.23.1)
+カスタムアルバムを開くと、サブフォルダ内の写真も表示されます。複数選択して星をタップすると、まとめてお気に入りに登録できます。
+
+[お気に入り](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/favorites.webp?v=2.39.0) · [日付別のカスタムアルバム](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/custom-dates.webp?v=2.33.0) · [スクロール時の日付](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/scroll-date.webp?v=2.33.0)
+
+Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（1440 × 3200）で確認できます。
+
+- **フォルダーと履歴**　[サンプルアルバムの構成と画像の出典](docs/demo-album.md) · [フォルダーの詳細表示](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer-details.webp?v=2.24.0) · [階層が深いパスの表示](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/deep-path.webp?v=2.39.1) · [閲覧履歴の表示切り替え](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/history-groups.webp?v=2.22.1)
+- **表示と操作**　[文字の背景効果と強さ](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/text-effects.webp?v=2.34.0) · [削除進捗のデモ（分離したテストアプリ）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/delete-progress.webp?v=2.22.1) · [ツールバーを表示したビューアー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-tools.webp?v=2.39.1) · [写真の表示効果](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-effects.webp?v=2.35.0) · [閲覧ツールのメニュー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-settings.webp?v=2.35.0)
+- **写真情報と編集**　[写真の情報（EXIF のデモ）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-exif.webp?v=2.36.0) · [元の画像の EXIF 編集（デモ）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-exif-edit.webp?v=2.36.0) · [画像編集と切り抜き](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/editor.webp?v=2.38.0) · [EXIF 書き込み中断時の復元（デモ）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/recovery.webp?v=2.38.0)
+- **アルバム管理**　[アルバムの解除（デモ）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/remove-import.webp?v=2.38.0) · [空のフォルダーの実機画像](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/empty-album.webp?v=2.22.1)
+- **動画とランダム表示**　[動画再生の実機画像](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/video-shadow.webp?v=2.23.0) · [ランダム切替の効果（テスト用アルバム）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/reader-shuffle.webp?v=2.22.3) · [動画項目のプレビュー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/video-example.webp?v=2.27.1) · [ランダム順の履歴](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/shuffle-history.webp?v=2.23.1)
 
 ファイル名の横の ⓘ をタップすると、写真の情報を確認し、EXIF を編集して元の画像に保存できます。下部バーの左端に送信、右端にその他があります。
 
@@ -81,13 +83,21 @@ Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（
 
 設定 → 作者に連絡で診断ログにチェックを入れると、送信内容を確認できます。ログだけでも、再現手順を添えても送信できます。
 
-システムアルバムとカスタムアルバムでは、上部バーの左側にある「すべての写真」が最初に選ばれています。右側のフォルダーアイコンでアルバム表示に切り替えられます。どちらの上部バーからも「アルバムを並べ替え」と「表示設定」を直接開けます。アルバム、閲覧履歴、設定では、角の丸いフローティングバーを共用します。スマートフォンの縦画面では左右の余白の間いっぱいに広がり、横画面やタブレットでは幅を抑えて中央に配置されます。どちらのアルバム画面でも、2つの切り替えグループは同じ幅です。Redmi K80 Pro の縦画面で間隔を「標準」にすると、アルバムとファイルブラウザーの上部バーの左右にそれぞれ 8 dp の余白が入ります。 [カスタムアルバムのすべての写真](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-traversal.webp?v=2.39.2) · [システムアルバムのリスト](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/system-list.webp?v=2.39.2) · [タイムラインの表示例](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/system-traversal.webp?v=2.39.0) · [ホームの表示設定](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-settings.webp?v=2.39.0) · [並べ替えとタイムライン](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/sort-choices.webp?v=2.39.0)
+システムアルバムとカスタムアルバムでは、上部バーの左側にある「すべての写真」が最初に選ばれています。右側のフォルダーアイコンでアルバム表示に切り替えられます。どちらの上部バーからも「アルバムを並べ替え」と「表示設定」を直接開けます。アルバム、閲覧履歴、設定では、角の丸いフローティングバーを共用します。スマートフォンの縦画面では左右の余白の間いっぱいに広がり、横画面やタブレットでは幅を抑えて中央に配置されます。どちらのアルバム画面でも、2つの切り替えグループは同じ幅です。Redmi K80 Pro の縦画面で間隔を「標準」にすると、アルバムとファイルブラウザーの上部バーの左右にそれぞれ 8 dp の余白が入ります。
 
-アルバムのホーム画面でもファイルブラウザーでも、「複数選択」は上部バーの1行目にある「検索」のすぐ左です。このボタンをタップするか、項目を長押しすると選択を開始できます。項目をタップすると選択と解除を切り替えられます。上部に選択件数が表示されます。1 件だけ選択すると、その項目で使える操作が上部バーにアイコンで表示されます。複数選択の開始時と終了時には、上部バーの文字とアイコンがアニメーションで切り替わります。選択件数と操作は選択内容に応じて更新されます。ファイルブラウザーでは、削除権限がある項目をまとめて削除できます。一括で名前を変更するときは、接頭辞と連番を確認でき、元の拡張子は保持されます。書き込み可能な Android のローカルフォルダーや SMB 共有では、同じソース内の別のフォルダーにファイルを移動またはコピーできます。Android 11 以降では、許可されたシステムメディアの名前を変更し、同じ種類のメディアを同じストレージボリューム上の既存のアルバムに移動またはコピーできます。写真や動画を再生キューに追加すると、種類ごとに再生できます。画面が狭い場合はボタンの間隔が狭まり、必要に応じて操作アイコンが複数行に並びます。横にスクロールする必要はありません。閉じるボタンか Android の戻る操作で終了します。 [ホーム画面での複数選択](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-selection.webp?v=2.39.0) · [ファイルブラウザーでの複数選択](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer-selection.webp?v=2.39.0)
+[カスタムアルバムのすべての写真](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-traversal.webp?v=2.39.2) · [システムアルバムのリスト](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/system-list.webp?v=2.39.2) · [タイムラインの表示例](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/system-traversal.webp?v=2.39.0) · [ホームの表示設定](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-settings.webp?v=2.39.0) · [並べ替えとタイムライン](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/sort-choices.webp?v=2.39.0)
 
-ホームの「すべての写真」で写真を1枚だけ選んだとき、右上に「写真を開く」は表示されなくなりました。写真を見るには、複数選択を終了して写真をタップします。再生キューの使い方は変わりません。写真や動画を選び、横線3本にプラス記号が付いたアイコンをタップすると、一時的な再生キューに追加され、キューが開きます。キューに項目が残っていれば、もう一度「複数選択」をタップしてから ▶ をタップするとキューを開けます。 [ホームで写真を1枚選択（色見本を使ったデモ）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-photo-selection.webp?v=2.40.1)
+アルバムのホーム画面でもファイルブラウザーでも、「複数選択」は上部バーの1行目にある「検索」のすぐ左です。このボタンをタップするか、項目を長押しすると選択を開始できます。項目をタップすると選択と解除を切り替えられます。上部に選択件数が表示されます。1 件だけ選択すると、その項目で使える操作が上部バーにアイコンで表示されます。複数選択の開始時と終了時には、上部バーの文字とアイコンがアニメーションで切り替わります。選択件数と操作は選択内容に応じて更新されます。ファイルブラウザーでは、削除権限がある項目をまとめて削除できます。一括で名前を変更するときは、接頭辞と連番を確認でき、元の拡張子は保持されます。書き込み可能な Android のローカルフォルダーや SMB 共有では、同じソース内の別のフォルダーにファイルを移動またはコピーできます。Android 11 以降では、許可されたシステムメディアの名前を変更し、同じ種類のメディアを同じストレージボリューム上の既存のアルバムに移動またはコピーできます。写真や動画を再生キューに追加すると、種類ごとに再生できます。画面が狭い場合はボタンの間隔が狭まり、必要に応じて操作アイコンが複数行に並びます。横にスクロールする必要はありません。閉じるボタンか Android の戻る操作で終了します。
 
-コピー先や移動先を選ぶときは、現在のフォルダ内のサブフォルダを検索できます。パスのフォルダ名をタップすると、その階層に戻ります。システムアルバムは名前やパスで検索できます。選択後にもう一度確認するのは移動時だけです。 [コピー先の選択（ライトテーマ、模擬フォルダでのデモ）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/transfer-picker.webp?v=2.40.0)
+[ホーム画面での複数選択](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-selection.webp?v=2.39.0) · [ファイルブラウザーでの複数選択](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer-selection.webp?v=2.39.0)
+
+ホームの「すべての写真」で写真を1枚だけ選んだとき、右上に「写真を開く」は表示されなくなりました。写真を見るには、複数選択を終了して写真をタップします。再生キューの使い方は変わりません。写真や動画を選び、横線3本にプラス記号が付いたアイコンをタップすると、一時的な再生キューに追加され、キューが開きます。キューに項目が残っていれば、もう一度「複数選択」をタップしてから ▶ をタップするとキューを開けます。
+
+[ホームで写真を1枚選択（色見本を使ったデモ）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-photo-selection.webp?v=2.40.1)
+
+コピー先や移動先を選ぶときは、現在のフォルダ内のサブフォルダを検索できます。パスのフォルダ名をタップすると、その階層に戻ります。システムアルバムは名前やパスで検索できます。選択後にもう一度確認するのは移動時だけです。
+
+[コピー先の選択（ライトテーマ、模擬フォルダでのデモ）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/transfer-picker.webp?v=2.40.0)
 
 ## 🗂️ アルバムと写真の保存先
 

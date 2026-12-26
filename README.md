@@ -14,9 +14,6 @@
   <strong>简体中文</strong> · <a href="README.en.md" lang="en">English</a> · <a href="README.es.md" lang="es">Español</a> · <a href="README.pt.md" lang="pt">Português</a> · <a href="README.fr.md" lang="fr">Français</a> · <a href="README.ja.md" lang="ja">日本語</a> · <a href="README.ru.md" lang="ru">Русский</a>
 </p>
 
-<table>
-<tr><td>
-
 <p align="center">
   <strong>遍历文件夹，跨目录连续翻看照片。</strong><br>
   图枝是一款 Android 图片浏览器，可把当前文件夹和所有子文件夹中的照片汇入同一视图。
@@ -26,10 +23,7 @@
   <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev"><strong>下载最新版（测试版）</strong></a> · <a href="https://github.com/HuaHua-Technophile/PicBranch/releases/latest">下载稳定版</a>
 </p>
 
-</td></tr>
-</table>
-
-**图枝是一款 Android 图片浏览器。** 从手机文件夹或 NAS 的 SMB 共享打开照片，既可按文件夹逐层找图，也可把当前目录及其子目录连起来翻看。浏览系统相册时也可继续上次阅读。
+<p align="center"><strong>图枝是一款 Android 图片浏览器。</strong> 从手机文件夹或 NAS 的 SMB 共享打开照片，既可按文件夹逐层找图，也可把当前目录及其子目录连起来翻看。浏览系统相册时也可继续上次阅读。</p>
 
 <a name="用一个目录试试两种看法"></a>
 <a name="跨文件夹看图"></a>
@@ -37,13 +31,13 @@
 ## 🧭 跨文件夹看图 <a name="从相册到下一张"></a>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.17"><img src="docs/media/earth-atlas-tree.webp?v=2.17" width="620" alt="Earth Atlas 共有十一张照片和四个一级目录。01 Lakes 下有 Wetlands，Wetlands 下还有 Channels。Glaciers 位于 03 Mountains 内。"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.17"><img src="https://huahua-technophile.github.io/PicBranch/media/earth-atlas-tree.webp?v=2.17" width="620" alt="Earth Atlas 共有十一张照片和四个一级目录。01 Lakes 下有 Wetlands，Wetlands 下还有 Channels。Glaciers 位于 03 Mountains 内。"></a>
 </p>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/folders.webp?v=2.39.1"><img src="docs/media/l10n/zh/folders.webp?v=2.39.1" width="31%" alt="按文件夹查看 Earth Atlas 根目录，显示四个子文件夹"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/explorer.webp?v=2.39.1"><img src="docs/media/l10n/zh/explorer.webp?v=2.39.1" width="31%" alt="从 Earth Atlas 根目录遍历十一张照片，每张标有来源目录"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/subtree.webp?v=2.39.1"><img src="docs/media/l10n/zh/subtree.webp?v=2.39.1" width="31%" alt="从 01 Lakes 遍历四张照片，包含 Wetlands 和更深一层的 Channels"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/folders.webp?v=2.39.1"><img src="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/folders.webp?v=2.39.1" width="31%" alt="按文件夹查看 Earth Atlas 根目录，显示四个子文件夹"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/explorer.webp?v=2.39.1"><img src="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/explorer.webp?v=2.39.1" width="31%" alt="从 Earth Atlas 根目录遍历十一张照片，每张标有来源目录"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/subtree.webp?v=2.39.1"><img src="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/subtree.webp?v=2.39.1" width="31%" alt="从 01 Lakes 遍历四张照片，包含 Wetlands 和更深一层的 Channels"></a>
 </p>
 
 <p align="center">按文件夹 · 整册遍历 11 张 · 01 Lakes 子树 4 张</p>
@@ -64,16 +58,24 @@
 ## 📱 实机截图 <a name="实机截图"></a>
 
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/library.webp?v=2.34.0"><img src="docs/media/l10n/zh/library.webp?v=2.34.0" width="30%" alt="自定义相册页面"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader.webp?v=2.23.0"><img src="docs/media/l10n/zh/reader.webp?v=2.23.0" width="30%" alt="沉浸看图显示 01 Lakes/Wetlands/Channels/11 Sundarbans.webp，页码 11/11"></a>
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/settings.webp?v=2.39.0"><img src="docs/media/l10n/zh/settings.webp?v=2.39.0" width="30%" alt="二级资源管理器的网格间距设置和缩略图预览"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/library.webp?v=2.34.0"><img src="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/library.webp?v=2.34.0" width="31%" alt="自定义相册页面"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader.webp?v=2.23.0"><img src="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader.webp?v=2.23.0" width="31%" alt="沉浸看图显示 01 Lakes/Wetlands/Channels/11 Sundarbans.webp，页码 11/11"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/settings.webp?v=2.39.0"><img src="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/settings.webp?v=2.39.0" width="31%" alt="二级资源管理器的网格间距设置和缩略图预览"></a>
 </p>
-
-进入自定义画册后，默认遍历子文件夹。多选时点星标可以批量收藏。 [收藏](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/favorites.webp?v=2.39.0) · [自定义相册按日分组](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/custom-dates.webp?v=2.33.0) · [滚动日期浮签](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/scroll-date.webp?v=2.33.0)
 
 <p align="center">自定义相册 · 看图 · 设置</p>
 
-红米 K80 Pro 浅色实拍。点图打开原图（1440 × 3200）。 [样片目录和出处](docs/demo-album.md) · [文件夹详情实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/explorer-details.webp?v=2.24.0) · [深层路径实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/deep-path.webp?v=2.39.1) · [看图历史切换](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/history-groups.webp?v=2.22.1) · [文字衬托模式与强度](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/text-effects.webp?v=2.34.0) · [删除进度演示（隔离测试）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/delete-progress.webp?v=2.22.1) · [展开看图工具栏实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader-tools.webp?v=2.39.1) · [图片信息（EXIF 演示）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader-exif.webp?v=2.36.0) · [编辑原图 EXIF（演示）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader-exif-edit.webp?v=2.36.0) · [看图效果实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader-effects.webp?v=2.35.0) · [看图工具菜单](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader-settings.webp?v=2.35.0) · [编辑图片与裁切](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/editor.webp?v=2.38.0) · [EXIF 中断恢复（演示）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/recovery.webp?v=2.38.0) · [移除画册确认（演示）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/remove-import.webp?v=2.38.0) · [空目录提示实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/empty-album.webp?v=2.22.1) · [视频播放实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/video-shadow.webp?v=2.23.0) · [随机切换动效（隔离样片）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader-shuffle.webp?v=2.22.3) · [视频条目预览](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/video-example.webp?v=2.27.1) · [随机翻页历史示意](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/shuffle-history.webp?v=2.23.1)
+进入自定义画册后，默认遍历子文件夹。多选时点星标可以批量收藏。
+
+[收藏](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/favorites.webp?v=2.39.0) · [自定义相册按日分组](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/custom-dates.webp?v=2.33.0) · [滚动日期浮签](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/scroll-date.webp?v=2.33.0)
+
+红米 K80 Pro 浅色实拍。点图打开原图（1440 × 3200）。
+
+- **目录与历史**　[样片目录和出处](docs/demo-album.md) · [文件夹详情实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/explorer-details.webp?v=2.24.0) · [深层路径实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/deep-path.webp?v=2.39.1) · [看图历史切换](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/history-groups.webp?v=2.22.1)
+- **显示与操作**　[文字衬托模式与强度](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/text-effects.webp?v=2.34.0) · [删除进度演示（隔离测试）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/delete-progress.webp?v=2.22.1) · [展开看图工具栏实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader-tools.webp?v=2.39.1) · [看图效果实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader-effects.webp?v=2.35.0) · [看图工具菜单](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader-settings.webp?v=2.35.0)
+- **图片信息与编辑**　[图片信息（EXIF 演示）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader-exif.webp?v=2.36.0) · [编辑原图 EXIF（演示）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader-exif-edit.webp?v=2.36.0) · [编辑图片与裁切](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/editor.webp?v=2.38.0) · [EXIF 中断恢复（演示）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/recovery.webp?v=2.38.0)
+- **画册管理**　[移除画册确认（演示）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/remove-import.webp?v=2.38.0) · [空目录提示实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/empty-album.webp?v=2.22.1)
+- **视频与随机翻页**　[视频播放实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/video-shadow.webp?v=2.23.0) · [随机切换动效（隔离样片）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader-shuffle.webp?v=2.22.3) · [视频条目预览](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/video-example.webp?v=2.27.1) · [随机翻页历史示意](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/shuffle-history.webp?v=2.23.1)
 
 点文件名右侧的 ⓘ 可查看图片信息。点「编辑 EXIF」可修改拍摄时间、相机和镜头信息、作者、版权或描述，然后点「保存到原图」直接更新当前文件。底栏左侧是「发送」，右侧是「更多」。
 
@@ -85,13 +87,21 @@
 
 在「设置 → 反馈给作者」勾选诊断日志，预览后可单独发送日志，也可附上复现步骤。
 
-系统相册和自定义相册默认选中顶栏左侧的「全部图片」。点右侧的文件夹图标可按画册浏览。两栏顶栏都可直接打开「首页排序」和「显示设置」。相册、看图历史和设置共用圆角悬浮顶栏。手机竖屏时铺满两侧留边之间的区域，横屏和平板上居中收窄。每个相册页的两组切换按钮宽度一致。红米 K80 Pro 竖屏使用标准间距时，相册首页和资源管理器的顶栏左右各留 8 dp。 [自定义相册全部图片](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/home-traversal.webp?v=2.39.2) · [系统相册列表](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/system-list.webp?v=2.39.2) · [时间轴分组演示](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/system-traversal.webp?v=2.39.0) · [一级显示设置](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/home-settings.webp?v=2.39.0) · [排序与时间轴](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/sort-choices.webp?v=2.39.0)
+系统相册和自定义相册默认选中顶栏左侧的「全部图片」。点右侧的文件夹图标可按画册浏览。两栏顶栏都可直接打开「首页排序」和「显示设置」。相册、看图历史和设置共用圆角悬浮顶栏。手机竖屏时铺满两侧留边之间的区域，横屏和平板上居中收窄。每个相册页的两组切换按钮宽度一致。红米 K80 Pro 竖屏使用标准间距时，相册首页和资源管理器的顶栏左右各留 8 dp。
 
-相册首页和资源管理器的「多选」都在顶栏第一行，紧靠「搜索」左侧。点「多选」或长按条目即可进入选择模式。点条目切换选中状态，顶栏显示已选数量。只选一项时，顶栏以图标显示该条目的可用操作。进入和退出多选时，两套顶栏的文字与图标会过渡。已选数量和可用操作随选择更新。在资源管理器中，可批量删除有权限删除的条目。批量重命名可预览前缀和编号，并保留原扩展名。在可写的 Android 系统本地目录或 SMB 共享中，可将文件移动或复制到同一来源内的其他文件夹。Android 11 及以上也支持重命名已授权的系统媒体，以及移动或复制同类型媒体到同一存储卷的已有相册。选中照片或视频后可加入播放队列，按照片和视频分别播放。窄屏上，顶栏会缩小按钮间距，必要时分行显示操作图标，无需左右滑动。点关闭按钮或按系统返回退出多选。 [首页多选](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/home-selection.webp?v=2.39.0) · [资源管理器多选](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/explorer-selection.webp?v=2.39.0)
+[自定义相册全部图片](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/home-traversal.webp?v=2.39.2) · [系统相册列表](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/system-list.webp?v=2.39.2) · [时间轴分组演示](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/system-traversal.webp?v=2.39.0) · [一级显示设置](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/home-settings.webp?v=2.39.0) · [排序与时间轴](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/sort-choices.webp?v=2.39.0)
 
-在首页「全部图片」中只选一张照片时，右上角不再显示「打开照片」。要看大图，先退出多选，再点照片。播放队列的用法不变。选好照片或视频，点三条横线带加号的图标，即可加入并打开临时播放队列。队列里还有内容时，重新进入多选，点 ▶ 就能再次打开队列。 [首页选中一张照片（模拟色块演示）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/home-photo-selection.webp?v=2.40.1)
+相册首页和资源管理器的「多选」都在顶栏第一行，紧靠「搜索」左侧。点「多选」或长按条目即可进入选择模式。点条目切换选中状态，顶栏显示已选数量。只选一项时，顶栏以图标显示该条目的可用操作。进入和退出多选时，两套顶栏的文字与图标会过渡。已选数量和可用操作随选择更新。在资源管理器中，可批量删除有权限删除的条目。批量重命名可预览前缀和编号，并保留原扩展名。在可写的 Android 系统本地目录或 SMB 共享中，可将文件移动或复制到同一来源内的其他文件夹。Android 11 及以上也支持重命名已授权的系统媒体，以及移动或复制同类型媒体到同一存储卷的已有相册。选中照片或视频后可加入播放队列，按照片和视频分别播放。窄屏上，顶栏会缩小按钮间距，必要时分行显示操作图标，无需左右滑动。点关闭按钮或按系统返回退出多选。
 
-复制或移动文件时，可搜索当前文件夹下的子文件夹，或点路径中的文件夹名返回上级。系统相册可按名称或路径搜索。选好目标后，复制无需再次确认，移动仍需确认。 [复制目标选择（浅色模式，模拟目录演示）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/transfer-picker.webp?v=2.40.0)
+[首页多选](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/home-selection.webp?v=2.39.0) · [资源管理器多选](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/explorer-selection.webp?v=2.39.0)
+
+在首页「全部图片」中只选一张照片时，右上角不再显示「打开照片」。要看大图，先退出多选，再点照片。播放队列的用法不变。选好照片或视频，点三条横线带加号的图标，即可加入并打开临时播放队列。队列里还有内容时，重新进入多选，点 ▶ 就能再次打开队列。
+
+[首页选中一张照片（模拟色块演示）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/home-photo-selection.webp?v=2.40.1)
+
+复制或移动文件时，可搜索当前文件夹下的子文件夹，或点路径中的文件夹名返回上级。系统相册可按名称或路径搜索。选好目标后，复制无需再次确认，移动仍需确认。
+
+[复制目标选择（浅色模式，模拟目录演示）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/transfer-picker.webp?v=2.40.0)
 
 <a name="从画册到下一张"></a>
 
