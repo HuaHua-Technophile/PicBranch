@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/banner.webp?v=2.39.1"><img src="docs/media/l10n/zh/banner.webp?v=2.39.1" width="1200" alt="图枝 PicBranch 2.39.1 横幅，展示目录遍历和看图界面"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/banner.webp?v=2.39.1"><img src="https://huahua-technophile.github.io/PicBranch/media/l10n/zh/banner.webp?v=2.39.1" width="1200" alt="图枝 PicBranch 2.39.1 横幅，展示目录遍历和看图界面"></a>
 </p>
 
 <h1 align="center"><a name="图枝-picbranch"></a>🖼️ 图枝 PicBranch</h1>

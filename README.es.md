@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/banner.webp?v=2.39.1"><img src="docs/media/l10n/es/banner.webp?v=2.39.1" width="1200" alt="Banner de PicBranch 2.39.1 con el recorrido de carpetas y el visor de fotos"></a>
+  <a href="https://huahua-technophile.github.io/PicBranch/media/l10n/es/banner.webp?v=2.39.1"><img src="https://huahua-technophile.github.io/PicBranch/media/l10n/es/banner.webp?v=2.39.1" width="1200" alt="Banner de PicBranch 2.39.1 con el recorrido de carpetas y el visor de fotos"></a>
 </p>
 
 <h1 align="center"><a name="picbranch"></a>🖼️ PicBranch</h1>
