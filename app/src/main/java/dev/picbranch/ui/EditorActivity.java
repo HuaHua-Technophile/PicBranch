@@ -356,13 +356,19 @@ public final class EditorActivity extends BranchActivity {
         enable(forward,(!redo.isEmpty() || boardRedo) && !saving);
     }
     private static void enable(View v,boolean enabled){v.setEnabled(enabled);v.setAlpha(enabled?1:.34f);}
+    private Future<?> pendingPreview;
     private void render(){
+        if(pendingPreview!=null)pendingPreview.cancel(false);
         int request=++revision;ready=false;update();
-        var ops=new ArrayList<>(history);
+        // Render only the suffix after the last confirmed preview. Undo, redo and
+        // branch changes may invalidate this prefix. Export always replays the full list.
+        boolean reuse=lastGoodImage!=null && history.size()>=lastGood.size()
+                && history.subList(0,lastGood.size()).equals(lastGood);
+        var ops=new ArrayList<>(history.subList(reuse?lastGood.size():0,history.size()));
         if(draft!=null)ops.add(draft);
-        if(ops.isEmpty()){show(original);return;}
-        Bitmap base=original;
-        worker.execute(()->{
+        Bitmap base=reuse?lastGoodImage:original;
+        if(ops.isEmpty()){show(base);return;}
+        pendingPreview=worker.submit(()->{
             if(request!=revision)return;
             try{
                 Bitmap out=EditorSource.render(base.copy(Bitmap.Config.ARGB_8888,true),ops);
@@ -422,77 +428,30 @@ public final class EditorActivity extends BranchActivity {
         if(onClose!=null)onClose.run();
         super.onDestroy();
     }
-    private static final class Counter extends java.io.OutputStream {
-        long size;
-        @Override public void write(int b){size++;}
-        @Override public void write(byte[] b,int offset,int length){size+=length;}
-    }
     private void exportOptions(){
         if(!ready || saving)return;
         if(Build.VERSION.SDK_INT<29 && checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
                 !=PackageManager.PERMISSION_GRANTED){
             requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE},18);return;
         }
-        LinearLayout options=new LinearLayout(this);options.setOrientation(LinearLayout.VERTICAL);
-        options.setPadding(dp(20),dp(8),dp(20),0);
-        Spinner format=new Spinner(this),size=new Spinner(this);
-        format.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,
-                new String[]{"JPEG · 100%","JPEG · 90%","JPEG · 75%","PNG"}));
-        format.setSelection(shown.hasAlpha()?3:1);
-        options.addView(format,-1,dp(52));
-        int edge=Math.max(source.width,source.height);
-        ArrayList<Integer> edges=new ArrayList<>();ArrayList<String> sizes=new ArrayList<>();
-        for(int n:new int[]{edge,4096,2560,1920,1280,720}){
-            if(n>edge || edges.contains(n) || (double)source.width*source.height*n/edge*n/edge>32_000_000)continue;
-            edges.add(n);sizes.add(n==edge?getString(R.string.ed_original):n+" px");
-        }
-        size.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,sizes));
-        options.addView(size,-1,dp(52));
-        TextView estimate=new TextView(this);options.addView(estimate,-1,-2);
-        AdapterView.OnItemSelectedListener changes=new AdapterView.OnItemSelectedListener(){
-            @Override public void onNothingSelected(AdapterView<?> parent){}
-            @Override public void onItemSelected(AdapterView<?> parent,View view,int position,long item){
-                int n=edges.get(size.getSelectedItemPosition());
-                float scale=(float)n/edge;
-                android.util.Size dimensions=new android.util.Size(Math.max(1,Math.round(source.width*scale)),
-                        Math.max(1,Math.round(source.height*scale)));
-                for(EditorOp step:history)dimensions=step.outputSize(dimensions);
-                int w=dimensions.getWidth(),h=dimensions.getHeight();
-                double areaRatio=(double)w*h/shown.getWidth()/shown.getHeight();
-                estimate.setText("≈ "+w+" × "+h+" px");
-                int fmt=format.getSelectedItemPosition();
-                Bitmap sample=shown;
-                worker.execute(()->{
-                    try{
-                        var bytes=new Counter();
-                        if(sample.compress(fmt==3?Bitmap.CompressFormat.PNG:Bitmap.CompressFormat.JPEG,quality(fmt),bytes)){
-                            String value=android.text.format.Formatter.formatShortFileSize(getApplicationContext(),
-                                    (long)(bytes.size*areaRatio));
-                            runOnUiThread(()->{if(!isDestroyed() && estimate.isAttachedToWindow())
-                                estimate.setText("≈ "+w+" × "+h+" px · "+value);});
-                        }
-                    }catch(RuntimeException | OutOfMemoryError ignored){ /* Size estimate is optional. */ }
-                });
-            }
-        };
-        format.setOnItemSelectedListener(changes);size.setOnItemSelectedListener(changes);
-        new AlertDialog.Builder(this).setTitle(R.string.ed_copy).setView(options)
-            .setMessage(R.string.ed_notice).setNegativeButton(android.R.string.cancel,null)
-            .setPositiveButton(R.string.ed_save,(d,i)->export(edges.get(size.getSelectedItemPosition()),format.getSelectedItemPosition())).show();
+        new EditorExportOptions(this,source,shown,history,worker,this::export);
     }
-    private static int quality(int fmt){return fmt==1?90:fmt==2?75:100;}
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){
         super.onRequestPermissionsResult(code,permissions,grants);
         if(code==18 && grants.length>0 && grants[0]==PackageManager.PERMISSION_GRANTED)exportOptions();
     }
-    private void export(int edge,int format){
+    private void export(EditorExport.Options options){
         if(saving)return;
         saving=true;spinner.setVisibility(View.VISIBLE);update();
         var steps=new ArrayList<>(history);
         worker.execute(()->{
             try {
-                Bitmap output=EditorSource.render(source.decode(getApplicationContext(),edge),steps);
-                try {verifyAccess();EditorExport.publish(getApplicationContext(),output,format==3,quality(format));}
+                Bitmap output=EditorSource.render(source.decode(getApplicationContext(),options.edge()),steps);
+                try {
+                    EditorExport.flattenOwned(output,options);
+                    verifyAccess();
+                    EditorExport.publish(getApplicationContext(),output,options,ignored->verifyAccess());
+                }
                 finally {output.recycle();}
                 runOnUiThread(()->{if(!isDestroyed()){message(R.string.ed_done);setResult(RESULT_OK);finish();}});
             }catch(Exception | OutOfMemoryError e){

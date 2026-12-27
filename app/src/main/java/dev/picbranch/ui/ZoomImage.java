@@ -12,6 +12,7 @@ import android.os.SystemClock;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
+import android.view.ViewConfiguration;
 import android.widget.ImageView;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
@@ -40,6 +41,11 @@ final class ZoomImage extends ImageView {
     interface TapPolicy { boolean immediate(float x,float y); }
     private Taps gesturesForReader;
     private TapPolicy tapPolicy;
+    private TapPolicy deferDouble;
+    private boolean pendingDouble;
+    private float doubleX,doubleY;
+    private long pressStart;
+    private final int touchSlop;
     private boolean immediateTap,tapOnRelease;
     private java.util.function.IntConsumer pageSwipe;
     private Runnable detailsSwipe;
@@ -59,6 +65,7 @@ final class ZoomImage extends ImageView {
 
     ZoomImage(Context context) {
         super(context);
+        touchSlop=ViewConfiguration.get(context).getScaledTouchSlop();
         surface=new PictureSurface(this);
         options=new RenderOptions(context);
         viewportPaper=Appearance.color(context,R.color.pb_viewer);
@@ -70,8 +77,15 @@ final class ZoomImage extends ImageView {
             @Override public boolean onDown(MotionEvent e) { return true; }
             @Override public boolean onDoubleTap(MotionEvent e) {
                 detailsCandidate=false;
-                if(gesturesForReader!=null)gesturesForReader.tap(e.getX()/Math.max(1,getWidth()),e.getY()/Math.max(1,getHeight()),true);
-                else zoomAt(e.getX()/Math.max(1,getWidth()),e.getY()/Math.max(1,getHeight()));
+                float x=relativeX(e.getX()),y=relativeY(e.getY());
+                // GestureDetector confirms a double tap on the second DOWN. Side effects
+                // must wait until the second UP, while preset zoom keeps its original timing.
+                if(deferDouble!=null && deferDouble.immediate(x,y)){
+                    doubleX=x;doubleY=y;
+                    // e is the first DOWN. downX/downY already belong to the second DOWN.
+                    pendingDouble=!readerScrolling && sameDoubleCell(downX,downY);
+                }else if(gesturesForReader!=null)gesturesForReader.tap(x,y,true);
+                else zoomAt(x,y);
                 return true;
             }
             @Override public boolean onSingleTapConfirmed(MotionEvent e) {
@@ -128,6 +142,8 @@ final class ZoomImage extends ImageView {
         int action = event.getActionMasked();
         if(action!=MotionEvent.ACTION_DOWN && !tracking)return true;
         if (action == MotionEvent.ACTION_DOWN) {
+            pendingDouble=false;
+            pressStart=event.getEventTime();
             tracking=true;
             viewportDragged=false;
             viewportRelease=0;
@@ -150,10 +166,21 @@ final class ZoomImage extends ImageView {
             multi=true;
             getParent().requestDisallowInterceptTouchEvent(true);
         }
+        if(pendingDouble){
+            if(action==MotionEvent.ACTION_CANCEL || event.getPointerCount()!=1 || multi
+                    || event.getEventTime()-pressStart>=ViewConfiguration.getLongPressTimeout()
+                    || movedBeyondTap(event.getX(),event.getY())
+                    || action==MotionEvent.ACTION_UP && !sameDoubleCell(event.getX(),event.getY()))pendingDouble=false;
+            for(int i=0;pendingDouble && i<event.getHistorySize();i++)
+                if(movedBeyondTap(event.getHistoricalX(i),event.getHistoricalY(i)))pendingDouble=false;
+        }
         pinch.onTouchEvent(event);
         gestures.onTouchEvent(event);
         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
             boolean single=action==MotionEvent.ACTION_UP && tapOnRelease;
+            boolean doubleReleased=pendingDouble && action==MotionEvent.ACTION_UP && !multi && !pinching
+                    && !longPressed && !viewportDragged && !readerScrolling;
+            pendingDouble=false;
             tapOnRelease=false;
             tracking=false;
             viewportRelease=action==MotionEvent.ACTION_UP && viewportDragged && ValueAnimator.areAnimatorsEnabled()
@@ -171,7 +198,8 @@ final class ZoomImage extends ImageView {
             pinching = false;
             if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);
             invalidate();
-            if(single)dispatchSingleTap(downX,downY);
+            if(doubleReleased && gesturesForReader!=null)gesturesForReader.tap(doubleX,doubleY,true);
+            else if(single)dispatchSingleTap(downX,downY);
             if (released!=null) released.run();
         }
         return true;
@@ -180,6 +208,19 @@ final class ZoomImage extends ImageView {
     void onTap(java.util.function.Consumer<Float> listener) { tap=listener; }
     void onGesture(Taps listener){gesturesForReader=listener;}
     void onTapPolicy(TapPolicy policy){tapPolicy=policy;}
+    void deferDoubleTap(TapPolicy policy){deferDouble=policy;}
+
+    private boolean sameDoubleCell(float x,float y){
+        if(x<0 || y<0 || x>=getWidth() || y>=getHeight())return false;
+        return third(doubleX)==third(relativeX(x)) && third(doubleY)==third(relativeY(y));
+    }
+
+    private static int third(float value){return value<1f/3f?0:value<2f/3f?1:2;}
+
+    private boolean movedBeyondTap(float x,float y){
+        float dx=x-downX,dy=y-downY;
+        return dx*dx+dy*dy>touchSlop*touchSlop;
+    }
 
     private float relativeX(float x){return x/Math.max(1,getWidth());}
     private float relativeY(float y){return y/Math.max(1,getHeight());}
@@ -200,6 +241,7 @@ final class ZoomImage extends ImageView {
     }
 
     void resetTouchRecognition(){
+        pendingDouble=false;
         cancelDetection(true);
         tapOnRelease=false;
         tracking=false;
@@ -225,7 +267,7 @@ final class ZoomImage extends ImageView {
     void readerMotion(boolean scrolling) {
         if(readerScrolling==scrolling)return;
         readerScrolling=scrolling;
-        if(scrolling)detailsCandidate=false;
+        if(scrolling){detailsCandidate=false;pendingDouble=false;}
         invalidate();
     }
 

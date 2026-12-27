@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="markup_solid_mask">实心遮挡</string>
+    <string name="markup_mask_hint">拖出矩形，用黑色盖住选区。</string>
+</resources>

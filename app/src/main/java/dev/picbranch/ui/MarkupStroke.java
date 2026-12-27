@@ -18,13 +18,30 @@ final class MarkupStroke {
     final float width;
     private final int color;
     private final float[] xy;
+    private final int boardWidth,boardHeight;
 
     MarkupStroke(Shape shape, Texture texture, float width, int color, float[] points) {
+        this(shape,texture,width,color,points,0,0);
+    }
+
+    MarkupStroke(Shape shape, Texture texture, float width, int color, float[] points,int boardWidth,int boardHeight) {
+        this.boardWidth=boardWidth;
+        this.boardHeight=boardHeight;
         this.shape = shape;
         this.texture = texture;
         this.width = width;
         this.color = color;
         xy = points.clone();
+    }
+
+    boolean solidMask(){return shape==Shape.FILL && texture==Texture.BLACK;}
+
+    // Project the whole covered preview pixel to the export. Rounding only at export
+    // could reveal a strip of an edge that appeared completely black in the preview.
+    private static int edge(float point,int preview,int output,boolean upper){
+        int basis=preview>0?preview:output;
+        long pixel=upper?(long)Math.ceil(point*basis):(long)Math.floor(point*basis);
+        return (int)((pixel*output+(upper?basis-1:0))/basis);
     }
 
     // Snapshot only a small grid before modifying input. Never construct a self-referencing shader.
@@ -105,6 +122,19 @@ final class MarkupStroke {
 
     void draw(Canvas canvas, Bitmap grid) {
         int w = canvas.getWidth(), h = canvas.getHeight();
+        if(solidMask()){
+            if(xy.length<4 || xy[0]==xy[2] || xy[1]==xy[3])return;
+            // Fully cover every intersected pixel, including fractional boundaries.
+            // No antialiasing, brush alpha, or sampled source pixels on the mask edge.
+            Paint solid=new Paint();
+            solid.setColor(android.graphics.Color.BLACK);
+            solid.setAntiAlias(false);
+            canvas.drawRect(edge(Math.min(xy[0],xy[2]),boardWidth,w,false),
+                    edge(Math.min(xy[1],xy[3]),boardHeight,h,false),
+                    edge(Math.max(xy[0],xy[2]),boardWidth,w,true),
+                    edge(Math.max(xy[1],xy[3]),boardHeight,h,true),solid);
+            return;
+        }
         float size = Math.max(1f, Math.min(w, h) * width);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setColor(texture == Texture.BLACK ? 0xff000000 : color);

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ed_export_format">格式</string>
+    <string name="ed_export_webp">无损 WebP</string>
+    <string name="ed_export_quality">JPEG 质量</string>
+    <string name="ed_export_background">JPEG 透明区域填色</string>
+    <string name="ed_export_white">白色</string>
+    <string name="ed_export_black">黑色</string>
+    <string name="ed_export_size">导出尺寸</string>
+    <string name="ed_export_max">最大可用</string>
+    <string name="ed_export_full">不缩小</string>
+</resources>

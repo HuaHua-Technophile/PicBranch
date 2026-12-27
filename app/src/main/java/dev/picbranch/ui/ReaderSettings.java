@@ -70,8 +70,7 @@ public final class ReaderSettings {
     }
     public static AlertDialog singleTapChoice(Activity host,ReaderOptions prefs,Runnable changed){
         TapChoice choice=new TapChoice(host,prefs,true,changed);
-        return DialogChoice.create(host,choice.title(),ReaderTapLayout.labels(),choice.selected(),choice.defaultIndex(),
-                choice::apply,choice::preview);
+        return choice.create();
     }
     private int space(int n){return UiSpacing.pxFor(host,n);}
     private AlertDialog open() {
@@ -288,7 +287,13 @@ public final class ReaderSettings {
     }
     private void addTapChoice(boolean single){
         TapChoice choice=new TapChoice(host,p,single,changed);
-        choices(choice.title(),ReaderTapLayout.labels(),choice.selected(),choice.defaultIndex(),choice::apply,choice::preview);
+        label(choice.title(),14);
+        DialogChoice button=new DialogChoice(host,choice.title(),ReaderTapLayout.labels(),choice.selected(),
+                choice.defaultIndex(),choice::apply,choice::preview);
+        button.setOnClickListener(v->DialogChoice.show(host,new TapChoice(host,p,single,()->{
+            button.select(choice.selected());changed.run();
+        }).create()));
+        body.addView(button,-1,-2);
     }
 
     private record TapChoice(Activity host,ReaderOptions options,boolean single,Runnable changed){
@@ -296,13 +301,24 @@ public final class ReaderSettings {
         String current(){return single?options.single():options.twice();}
         int selected(){return ReaderTapLayout.of(current()).ordinal();}
         int defaultIndex(){return (single?ReaderTapLayout.SIDES:ReaderTapLayout.ZOOM).ordinal();}
+        AlertDialog create(){
+            return DialogChoice.create(host,title(),ReaderTapLayout.labels(),selected(),defaultIndex(),
+                    this::apply,this::preview);
+        }
         void apply(int index){
+            if(ReaderTapLayout.at(index)==ReaderTapLayout.CUSTOM){
+                TapGrid.show(host,title(),current(),single,this::save);
+                return;
+            }
             String key=ReaderTapLayout.at(index).key();
+            save(key);
+        }
+        void save(String key){
             if(key.equals(current()))return;
             options.put(single?"single":"double",key);
             changed.run();
         }
-        Drawable preview(int index){return SettingsIllustrations.readerTap(host,ReaderTapLayout.at(index));}
+        Drawable preview(int index){return SettingsIllustrations.readerTap(host,ReaderTapLayout.at(index),current());}
     }
     private static int selected(String[] values,String current){
         return Math.max(0,Arrays.asList(values).indexOf(current));

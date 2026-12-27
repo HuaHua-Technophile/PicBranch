@@ -90,7 +90,15 @@ public final class EditorDeviceTest {
         var pool=readers.get(catalog);
         var connector=pool.getClass().getDeclaredField("connector");connector.setAccessible(true);
         Object previous=connector.get(pool);
-        byte[] png=UiImageFixture.png(0xff178572,720,480);
+        byte[] png;
+        if(InstrumentationRegistry.getArguments().containsKey("editLocale")){
+            try(InputStream in=app.getResources().openRawResource(R.drawable.pb_preview_malaspina);
+                ByteArrayOutputStream copy=new ByteArrayOutputStream()){
+                byte[] data=new byte[8192];
+                for(int n;(n=in.read(data))!=-1;)copy.write(data,0,n);
+                png=copy.toByteArray();
+            }
+        }else png=UiImageFixture.png(0xff178572,720,480);
         Source sample=new Source(){
             public String root(){return "";}
             public void list(String d,Sink sink,Cancel cancel){}
@@ -105,6 +113,116 @@ public final class EditorDeviceTest {
                 .putExtra("key",key).putExtra("id","fixture.png").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))){
             test.accept(scenario);
         }finally{connector.set(pool,previous);}
+    }
+
+    @Test public void autoLightSupportsTouchCancelKeysAndAccessibleStrength()throws Exception{
+        withEditor(scenario->{
+            click(scenario,R.string.ed_adjust);
+            long deadline=SystemClock.uptimeMillis()+5000;
+            boolean[] ready={false};
+            while(!ready[0] && SystemClock.uptimeMillis()<deadline){
+                scenario.onActivity(a->{
+                    View auto=find(a.panel,a.getString(R.string.ed_auto_light));
+                    ready[0]=a.hasWindowFocus() && auto instanceof android.widget.Button && auto.isShown()
+                            && auto.getGlobalVisibleRect(new Rect());
+                });
+                if(!ready[0])SystemClock.sleep(40);
+            }
+            assertTrue("Auto light is missing from the first adjustment group",ready[0]);
+            scenario.onActivity(a->{
+                assertEquals(DeviceUi.verifiedDisplay(),a.panel.getDisplay().getDisplayId());
+                View auto=find(a.panel,a.getString(R.string.ed_auto_light));
+                assertTrue(auto.performClick());
+                PlaybackSeekBar bar=(PlaybackSeekBar)find(a.panel,a.getString(R.string.ed_auto_light));
+                assertEquals(100,bar.getProgress());
+                assertTrue(a.hasDraft.getAsBoolean());
+                android.os.Bundle args=new android.os.Bundle();
+                args.putFloat(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE,55);
+                assertTrue(bar.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo
+                        .AccessibilityAction.ACTION_SET_PROGRESS.getId(),args));
+                assertEquals(55,bar.getProgress());
+                assertTrue(bar.onKeyDown(KeyEvent.KEYCODE_DPAD_RIGHT,
+                        new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_DPAD_RIGHT)));
+                int before=bar.getProgress();
+                assertTrue(before>55);
+                long down=SystemClock.uptimeMillis();
+                for(int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_MOVE,MotionEvent.ACTION_CANCEL}){
+                    MotionEvent e=MotionEvent.obtain(down,SystemClock.uptimeMillis(),action,
+                            bar.getWidth()*(action==MotionEvent.ACTION_DOWN?.6f:.15f),bar.getHeight()/2f,0);
+                    try{bar.dispatchTouchEvent(e);}finally{e.recycle();}
+                    if(action==MotionEvent.ACTION_MOVE)assertTrue(bar.getProgress()<before);
+                }
+                assertEquals(before,bar.getProgress());
+                assertTrue(auto.performClick());
+                assertEquals(0,bar.getProgress());
+                assertFalse(a.hasDraft.getAsBoolean());
+                assertTrue(auto.performClick());
+                assertEquals(100,bar.getProgress());
+            });
+            click(scenario,android.R.string.cancel);
+            scenario.onActivity(a->assertFalse(a.hasDraft.getAsBoolean()));
+        });
+    }
+
+    @Test @androidx.test.filters.SdkSuppress(minSdkVersion=29)
+    public void previewAndCopyOptionsStayOnTheSamePhoto()throws Exception{
+        try(var scene=new EditorScene()){
+            withEditor(screen->{
+                click(screen,R.string.ed_adjust);
+                click(screen,R.string.ed_auto_light);
+                snapshot(screen,scene,"editor-light");
+                click(screen,android.R.string.ok);
+                click(screen,R.string.ed_mark);
+                click(screen,R.string.ed_mosaic);
+                click(screen,R.string.markup_solid_mask);
+                screen.onActivity(a->{
+                    assertTrue(a.hasWindowFocus());
+                    assertEquals(DeviceUi.verifiedDisplay(),a.getWindowManager().getDefaultDisplay().getDisplayId());
+                    MarkupBoard board=(MarkupBoard)a.stage.getChildAt(1);
+                    long t=SystemClock.uptimeMillis();
+                    for(int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_MOVE,MotionEvent.ACTION_UP}){
+                        boolean first=action==MotionEvent.ACTION_DOWN;
+                        MotionEvent event=MotionEvent.obtain(t,t+(first?0:16),action,board.getWidth()*(first?.09f:.48f),
+                                board.getHeight()*(first?.78f:.87f),0);
+                        try{board.dispatchTouchEvent(event);}finally{event.recycle();}
+                    }
+                    assertTrue(board.canUndo());
+                });
+                snapshot(screen,scene,"editor-mask");
+                click(screen,android.R.string.cancel);
+                click(screen,R.string.ed_save);
+                snapshot(screen,scene,"editor-copy");
+                screen.onActivity(a->assertFalse(a.hasWindowFocus()));
+            });
+        }
+    }
+
+    private static void snapshot(ActivityScenario<EditorActivity> screen,EditorScene scene,String name){
+        SystemClock.sleep(scene.language==null?300:780);
+        screen.onActivity(a->{assertNotNull(a.current());scene.ready(a,name);});
+        if(scene.language!=null)SystemClock.sleep(1600);
+    }
+
+    @Test public void confirmedPreviewIsNotReplayedOnEveryAdjustment()throws Exception{
+        var calls=new java.util.concurrent.atomic.AtomicInteger();
+        withEditor(screen->{
+            click(screen,android.R.string.cancel);
+            screen.onActivity(a->a.commit(b->{calls.incrementAndGet();b.eraseColor(Color.BLUE);return b;}));
+            click(screen,R.string.ed_adjust);
+            screen.onActivity(a->a.preview(b->{b.setPixel(0,0,Color.RED);return b;}));
+            long deadline=SystemClock.uptimeMillis()+3000;
+            boolean[] ready={false};
+            while(!ready[0]&&SystemClock.uptimeMillis()<deadline){
+                screen.onActivity(a->ready[0]=a.current().getPixel(0,0)==Color.RED);
+                SystemClock.sleep(25);
+            }
+            assertTrue(ready[0]);
+            assertEquals(1,calls.get());
+            click(screen,android.R.string.cancel);
+            screen.onActivity(a->assertEquals(Color.BLUE,a.current().getPixel(0,0)));
+            click(screen,R.string.ed_undo);
+            screen.onActivity(a->assertNotEquals(Color.BLUE,a.current().getPixel(0,0)));
+        });
     }
 
     @Test public void damagedInputIsRejectedBeforeExport()throws Exception{
@@ -183,6 +301,46 @@ public final class EditorDeviceTest {
                     if(height==640)assertTrue(msg,area.getHeight()>=a.dp(240));
                 }
             });
+        });
+    }
+
+    @Test @androidx.test.filters.SdkSuppress(minSdkVersion=30)
+    public void exportDialogChangesFormatAndCancelsWithoutChangingTheEdit()throws Exception{
+        withEditor(scenario->{
+            click(scenario,R.string.ed_rotate);
+            click(scenario,android.R.string.ok);
+            click(scenario,R.string.ed_save);
+            var dialog=new java.util.concurrent.atomic.AtomicReference<View>();
+            long deadline=SystemClock.uptimeMillis()+5000;
+            while(dialog.get()==null && SystemClock.uptimeMillis()<deadline){
+                scenario.onActivity(a->{
+                    for(View root:android.view.inspector.WindowInspector.getGlobalWindowViews()){
+                        if(root.hasWindowFocus() && root.getDisplay().getDisplayId()==a.getDisplay().getDisplayId()
+                                && find(root,a.getString(R.string.ed_export_format))!=null)dialog.set(root);
+                    }
+                });
+                SystemClock.sleep(30);
+            }
+            assertNotNull(dialog.get());
+            scenario.onActivity(a->{
+                View root=dialog.get();
+                assertTrue(root.hasWindowFocus());
+                find(root,"JPEG").performClick();
+                View quality=find(root,a.getString(R.string.ed_export_quality));
+                assertTrue(quality.isShown());
+                var high=(android.widget.RadioButton)find(root,"95%");
+                high.performClick();
+                assertTrue(high.isChecked());
+                find(root,"PNG").performClick();
+                assertFalse(quality.isShown());
+                var webp=(android.widget.RadioButton)find(root,a.getString(R.string.ed_export_webp));webp.performClick();assertTrue(webp.isChecked());
+                assertFalse(quality.isShown());
+                find(root,"JPEG").performClick();
+                assertTrue(high.isChecked() && high.isShown());
+                assertTrue(root.findViewById(android.R.id.button2).performClick());
+            });
+            click(scenario,R.string.ed_undo);
+            scenario.onActivity(a->assertEquals(720,a.current().getWidth()));
         });
     }
 

@@ -14,10 +14,11 @@ public enum ReaderTapLayout {
     ZOOM("zoom",R.string.pb_settings_tap_zoom,Action.ZOOM),
     NEXT("next",R.string.pb_settings_next_image,Action.NEXT),
     PREVIOUS("prev",R.string.pb_settings_previous_image,Action.PREVIOUS),
-    NONE("none",R.string.pb_settings_do_nothing,Action.NONE);
+    NONE("none",R.string.pb_settings_do_nothing,Action.NONE),
+    CUSTOM("grid",R.string.tap_grid,Action.NONE);
 
     public enum Action {
-        PREVIOUS, NEXT, TOOLS, ZOOM, NONE;
+        PREVIOUS, NEXT, TOOLS, ZOOM, NONE, INFO, FAVORITE;
         boolean turnsPage(){return this==PREVIOUS || this==NEXT;}
     }
 
@@ -39,8 +40,36 @@ public enum ReaderTapLayout {
     }
 
     public static ReaderTapLayout of(String key){
+        if(isGrid(key))return CUSTOM;
         for(ReaderTapLayout layout:LAYOUTS)if(layout.key.equals(key))return layout;
         return NONE;
+    }
+
+    // Stored codes are independent of enum ordinals and localized labels.
+    private static final String CODES="pntz-if";
+    private static final Action[] GRID_ACTIONS={Action.PREVIOUS,Action.NEXT,Action.TOOLS,
+            Action.ZOOM,Action.NONE,Action.INFO,Action.FAVORITE};
+    static boolean isGrid(String key){
+        if(key==null || key.length()!=14 || !key.startsWith("grid:"))return false;
+        for(int i=5;i<14;i++)if(CODES.indexOf(key.charAt(i))<0)return false;
+        return true;
+    }
+    static String encode(Action[] cells){
+        if(cells.length!=9)throw new IllegalArgumentException();
+        StringBuilder key=new StringBuilder("grid:");
+        for(Action action:cells)key.append(CODES.charAt(java.util.Arrays.asList(GRID_ACTIONS).indexOf(action)));
+        return key.toString();
+    }
+    private static int axis(float value){return value<1f/3f?0:value<2f/3f?1:2;}
+    public static Action resolve(String key,float x,float y){
+        if(!isGrid(key))return of(key).hit(x,y);
+        return GRID_ACTIONS[CODES.indexOf(key.charAt(5+3*axis(y)+axis(x)))];
+    }
+    static boolean immediate(String single,String twice,float x,float y){
+        // Explicit double-tap assignments must stay reachable in every custom cell.
+        if(isGrid(single)||isGrid(twice))
+            return resolve(single,x,y).turnsPage() && resolve(twice,x,y)==Action.NONE;
+        return of(single).turnsImmediately(x,y,of(twice));
     }
 
     public static String[] labels(){

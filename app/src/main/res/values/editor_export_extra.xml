@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ed_export_format">Format</string>
+    <string name="ed_export_webp">Lossless WebP</string>
+    <string name="ed_export_quality">JPEG quality</string>
+    <string name="ed_export_background">Transparent areas in JPEG</string>
+    <string name="ed_export_white">White</string>
+    <string name="ed_export_black">Black</string>
+    <string name="ed_export_size">Output size</string>
+    <string name="ed_export_max">Maximum</string>
+    <string name="ed_export_full">No downscaling</string>
+</resources>

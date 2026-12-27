@@ -1,0 +1,6 @@
+<resources>
+    <string name="tap_grid">Cuadrícula 3 × 3</string>
+    <string name="tap_grid_hint">Toca una zona para asignar una acción y pulsa Aplicar. Mantén pulsado para ver u ocultar las herramientas.</string>
+    <string name="tap_favorite">Alternar favorito</string>
+    <string name="tap_position">Fila %1$d, columna %2$d</string>
+</resources>

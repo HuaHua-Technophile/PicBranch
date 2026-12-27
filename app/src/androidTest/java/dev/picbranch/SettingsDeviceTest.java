@@ -608,7 +608,7 @@ public class SettingsDeviceTest {
         screen.onActivity(activity->{
             View dialog=singleTapDialog(title);
             ListView choices=(ListView)find(dialog,view->view instanceof ListView);
-            assertEquals(9,choices.getCount());
+            assertEquals(10,choices.getCount());
             assertEquals(vertical,choices.getItemAtPosition(choices.getCheckedItemPosition()));
             View cancelButton=text(dialog,cancel);
             assertNotNull(cancelButton);
