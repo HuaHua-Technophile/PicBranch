@@ -23,6 +23,8 @@ import static dev.picbranch.ui.MarkupLabel.Style;
 
 final class MarkupTools {
     private static final int GOLD=0xffffbb00;
+    // Keep pixelation first and the rectangular mask beside it, before decorative patterns.
+    private static final int MASK_INDEX=1;
     private static final int[] COLORS={0xffef4444,0xffff822e,0xffffd34d,0xff3bd671,0xff31dbef,
             0xff3686ff,0xffa474ed,0xffff71ad,Color.WHITE,Color.BLACK};
     private final EditorActivity host;
@@ -110,9 +112,16 @@ final class MarkupTools {
             String[] symbols={"▦","⬡","╱╱","◩","◉","⠿","♥","🥝","🍉","🌸","★","■"};
             android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
             paint.setTextSize(h*.76f);
-            paint.setColor(index==Texture.BLACK.ordinal()-1?Color.BLACK:Color.WHITE);
+            paint.setColor(Color.WHITE);
             paint.setTextAlign(android.graphics.Paint.Align.CENTER);
-            c.drawText(symbols[index],w/2f,(h-paint.ascent()-paint.descent())/2,paint);
+            if(index==MASK_INDEX){
+                c.drawRect(w*.08f,h*.12f,w*.92f,h*.88f,paint);
+                paint.setColor(Color.BLACK);
+                c.drawRect(w*.13f,h*.20f,w*.87f,h*.80f,paint);
+            }else{
+                int pattern=index>MASK_INDEX?index-1:index;
+                c.drawText(symbols[pattern],w/2f,(h-paint.ascent()-paint.descent())/2,paint);
+            }
         }else{
             new MarkupLabel("Aa",.5f,.5f,index==Style.REPEAT.ordinal()?.27f:.44f,
                     index==Style.REPEAT.ordinal()?-25:0,Color.WHITE,255,Style.values()[index],false).draw(c);
@@ -205,21 +214,40 @@ final class MarkupTools {
             host.boardControls(()->board.step(-1),()->board.step(1),board.canUndo(),board.canRedo());
         };
         board.changed.run();
-        item(controls,host.getString(R.string.markup_size),null);
+        TextView size=item(controls,host.getString(R.string.markup_size),null);
         slider(controls,R.string.markup_size,mosaic?90:12,mosaic?350:100,v->board.width=Math.max(2,v)/1000f);
+        View thickness=controls.getChildAt(controls.getChildCount()-1);
+        TextView hint=new TextView(host);
+        hint.setTextColor(Color.WHITE);
+        hint.setTextSize(13);
+        hint.setText(R.string.markup_mask_hint);
+        hint.setVisibility(View.GONE);
+        controls.addView(hint,new LinearLayout.LayoutParams(0,-2,1));
         LinearLayout options=row(true);
         TextView erase=item(controls,host.getString(R.string.markup_eraser),null);
         erase.setOnClickListener(t->{
+            board.cancelStroke();
+            size.setVisibility(View.VISIBLE);
+            thickness.setVisibility(View.VISIBLE);
+            hint.setVisibility(View.GONE);
             board.texture=Texture.ERASE;
             board.shape=Shape.PEN;
             erase.setSelected(true);
             erase.setTextColor(GOLD);
             choose(options,-1);
         });
-        String[] names=host.getResources().getStringArray(mosaic?R.array.markup_patterns:R.array.markup_pens);
-        choices(options,names,0,i->{
-            board.texture=mosaic?Texture.values()[i+1]:Texture.NONE;
-            board.shape=mosaic?Shape.PEN:Shape.values()[i];
+        var names=new java.util.ArrayList<>(java.util.Arrays.asList(
+                host.getResources().getStringArray(mosaic?R.array.markup_patterns:R.array.markup_pens)));
+        if(mosaic)names.add(MASK_INDEX,host.getString(R.string.markup_solid_mask));
+        choices(options,names.toArray(new String[0]),0,i->{
+            board.cancelStroke();
+            boolean mask=mosaic && i==MASK_INDEX;
+            int pattern=i>MASK_INDEX?i-1:i;
+            board.texture=mask?Texture.BLACK:mosaic?Texture.values()[pattern+1]:Texture.NONE;
+            board.shape=mask?Shape.FILL:mosaic?Shape.PEN:Shape.values()[i];
+            size.setVisibility(mask?View.GONE:View.VISIBLE);
+            thickness.setVisibility(mask?View.GONE:View.VISIBLE);
+            hint.setVisibility(mask?View.VISIBLE:View.GONE);
             erase.setSelected(false);
             erase.setTextColor(Color.WHITE);
         });

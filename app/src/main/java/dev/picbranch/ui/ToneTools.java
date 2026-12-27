@@ -52,6 +52,7 @@ final class ToneTools {
     private final Map<String,Cube> cubes=new LinkedHashMap<>();
     private String custom;
     private final Bitmap thumb;
+    private final int[] autoLight;
 
     static void open(EditorActivity host,boolean filters) { new ToneTools(host,filters); }
 
@@ -59,11 +60,22 @@ final class ToneTools {
         this.host=host;
         this.filters=filters;
         host.panel.setBackgroundColor(0xff000000);
-        thumb=filters?host.thumbnail():null;
+        Bitmap sample=host.thumbnail();
+        thumb=filters?sample:null;
+        if(filters)autoLight=null;
+        else{
+            // Freeze the adjustment before the first preview. Replaying it must not
+            // remeasure a different histogram at export resolution.
+            int w=sample.getWidth(),h=sample.getHeight();
+            int[] pixels=new int[w*h];
+            sample.getPixels(pixels,0,w,0,0,w,h);
+            autoLight=ToneAutoLight.curve(pixels);
+            if(sample!=host.current())sample.recycle();
+        }
         favorites=host.getSharedPreferences("photo.filters",0);
         labels=host.getResources().getStringArray(R.array.tone_labels);
         groups=host.getResources().getStringArray(filters?R.array.tone_filters:R.array.tone_groups);
-        value[MIX]=100;
+        value[MIX]=filters?100:0;
         for(int[] a:anchors) resetCurve(a);
         slider=new LinearLayout(host);
         slider.setGravity(Gravity.CENTER_VERTICAL);
@@ -161,6 +173,12 @@ final class ToneTools {
         p.setStrokeWidth(1.7f);
         p.setColor(0xfff3f3f3);
         switch(id){
+            case MIX -> {
+                c.drawLine(3,21,15,9,p);
+                c.drawLine(4,5,10,5,p);c.drawLine(7,2,7,8,p);
+                c.drawLine(15,16,21,16,p);c.drawLine(18,13,18,19,p);
+                c.drawLine(17,4,21,4,p);c.drawLine(19,2,19,6,p);
+            }
             case LIGHT,BRIGHT,HIGH,LOW,WHITE,BLACK,CONTRAST -> {
                 float radius=id==BRIGHT||id==LIGHT?5:10;
                 c.drawCircle(12,12,radius,p);
@@ -273,6 +291,15 @@ final class ToneTools {
             return;
         }
         int start=START[index],end=START[index+1];
+        if(start==LIGHT){
+            Button auto=button(row,host.getString(R.string.ed_auto_light),()->{
+                boolean turnOff=current==MIX && value[MIX]>0;
+                select(MIX);
+                if(turnOff || value[MIX]==0){change(turnOff?0:100);sync();}
+            });
+            auto.setTag(MIX);
+            auto.setCompoundDrawables(null,glyph(MIX),null,null);
+        }
         if(start==HSL){
             swatches=strip();
             View wrap=(View)swatches.getParent();
@@ -296,6 +323,7 @@ final class ToneTools {
         }
         button(row,labels[35],()->{
             Arrays.fill(value,START[group],START[group+1],0);
+            if(START[group]==LIGHT)value[MIX]=0;
             sync();render();
         });
         select(start);
@@ -303,7 +331,7 @@ final class ToneTools {
 
     private void select(int id){
         current=id;
-        if(!filters)mark(row,id<HSL?id:id-band*3);
+        if(!filters)mark(row,id<HSL||id==MIX?id:id-band*3);
         if(id>=HSL&&id<MIX){
             for(int i=0;i<8;i++){
                 Button b=(Button)swatches.getChildAt(i);
@@ -315,7 +343,8 @@ final class ToneTools {
         boolean angle=id==ANGLE||id==HI_HUE||id==LO_HUE;
         bar.setMin((id<SHARP || id==CLARITY || id==VIGNETTE || id>=HSL&&id<MIX)?-100:0);
         bar.setMax(angle?360:100);
-        bar.setContentDescription(labels[id==MIX?32:id<HSL?id:id-band*3]);
+        bar.setContentDescription(id==MIX&&!filters?host.getString(R.string.ed_auto_light):
+                labels[id==MIX?32:id<HSL?id:id-band*3]);
         sync();
     }
 
@@ -339,10 +368,10 @@ final class ToneTools {
                     :selected<0?null:profile(selected,amount));
             return;
         }
-        boolean changed=false;
+        boolean changed=value[MIX]!=0;
         for(int i=0;i<MIX;i++)changed|=value[i]!=0;
         for(int[] curve:anchors) for(int i=0;i<256;i++)changed|=curve[i]>=0&&curve[i]!=i;
-        host.preview(changed?new Recipe(value,anchors):null);
+        host.preview(changed?new Recipe(value,anchors,autoLight,value[MIX]):null);
     }
 
     static void resetCurve(int[] a){
@@ -457,15 +486,21 @@ final class ToneTools {
         final int[][] maps=new int[3][256];
         final float[][] split=new float[2][3];
         final float[] light=new float[256];
-        final boolean hsl,neighbor;
+        final boolean hsl,neighbor,lookupOnly;
         final int grainSize;
 
         Recipe(int[] v,int[][] curves){
-            boolean color=false;
+            this(v,curves,null,0);
+        }
+
+        Recipe(int[] v,int[][] curves,int[] autoLight,int strength){
+            boolean color=false,lookup=true;
             for(int i=0;i<MIX;i++){
                 p[i]=v[i]*.01f;
                 if(i>=HSL&&v[i]!=0)color=true;
+                if(v[i]!=0 && i!=EXP && i!=CONTRAST && i!=FADE)lookup=false;
             }
+            lookupOnly=lookup;
             hsl=color;
             neighbor=v[SHARP]!=0||v[CLARITY]!=0||v[LUMA]!=0||v[CHROMA]!=0;
             grainSize=1+v[SIZE]/15;
@@ -479,7 +514,8 @@ final class ToneTools {
             for(int c=0;c<3;c++){
                 int[] channel=curves==null?null:lut(curves[c+1]);
                 for(int i=0;i<256;i++){
-                    int n=clip(((i*exposure-127.5f)*(1+p[CONTRAST])+127.5f)*(1-.42f*p[FADE])+62*p[FADE]);
+                    float input=autoLight==null?i:i+(autoLight[i]-i)*strength*.01f;
+                    int n=clip(((input*exposure-127.5f)*(1+p[CONTRAST])+127.5f)*(1-.42f*p[FADE])+62*p[FADE]);
                     maps[c][i]=curves==null?n:channel[master[n]];
                 }
                 split[0][c]=p[LO_SAT]*(hue(v[LO_HUE]/60f-2*c)-.5f)*130;
@@ -489,6 +525,22 @@ final class ToneTools {
 
         @Override public Bitmap apply(Bitmap image){
             int w=image.getWidth(),h=image.getHeight();
+            if(lookupOnly){
+                int lines=Math.min(h,Math.min(32,Math.max(1,65536/w)));
+                int[] pixels=new int[w*lines];
+                int[] red=maps[0],green=maps[1],blue=maps[2];
+                for(int y=0;y<h;y+=lines){
+                    if(Thread.currentThread().isInterrupted())throw new java.util.concurrent.CancellationException();
+                    int rows=Math.min(lines,h-y);
+                    image.getPixels(pixels,0,w,0,y,w,rows);
+                    for(int i=0;i<w*rows;i++){
+                        int c=pixels[i];
+                        pixels[i]=(c&0xff000000)|(red[c>>>16&255]<<16)|(green[c>>>8&255]<<8)|blue[c&255];
+                    }
+                    image.setPixels(pixels,0,w,0,y,w,rows);
+                }
+                return image;
+            }
             int[] prev=new int[w],row=new int[w],next=new int[w],out=new int[w];
             image.getPixels(row,0,w,0,0,w,1);
             System.arraycopy(row,0,prev,0,w);

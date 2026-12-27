@@ -1,0 +1,6 @@
+<resources>
+    <string name="tap_grid">Grille 3 × 3</string>
+    <string name="tap_grid_hint">Touchez une zone pour choisir une action, puis appliquez. Un appui long affiche ou masque les outils.</string>
+    <string name="tap_favorite">Basculer le favori</string>
+    <string name="tap_position">Ligne %1$d, colonne %2$d</string>
+</resources>

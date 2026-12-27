@@ -1954,8 +1954,9 @@ public final class GalleryActivity extends BranchActivity {
                 if (!viewer || continuous()!=longPage || getBindingAdapterPosition()<0) return;
                 if(longPage)streamIndex=getBindingAdapterPosition();
                 if(getBindingAdapterPosition()!=readerIndex())return;
-                ReaderTapLayout layout=ReaderTapLayout.of(twice?readerOptions.twice():readerOptions.single());
-                switch(layout.hit(x,y)){
+                switch(ReaderTapLayout.resolve(twice?readerOptions.twice():readerOptions.single(),x,y)){
+                    case INFO -> showPhotoExif();
+                    case FAVORITE -> toggleMark();
                     case PREVIOUS -> move(-1);
                     case NEXT -> move(1);
                     case ZOOM -> image.zoomAt(x,y);
@@ -1963,8 +1964,11 @@ public final class GalleryActivity extends BranchActivity {
                     case NONE -> {}
                 }
             });
-            image.onTapPolicy((x,y)->ReaderTapLayout.of(readerOptions.single())
-                    .turnsImmediately(x,y,ReaderTapLayout.of(readerOptions.twice())));
+            image.onTapPolicy((x,y)->ReaderTapLayout.immediate(readerOptions.single(),readerOptions.twice(),x,y));
+            image.deferDoubleTap((x,y)->switch(ReaderTapLayout.resolve(readerOptions.twice(),x,y)){
+                case FAVORITE, INFO -> true;
+                default -> false;
+            });
             frame.addView(image, -1, -1);
         }
 

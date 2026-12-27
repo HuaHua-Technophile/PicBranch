@@ -69,7 +69,7 @@ Captures sur un Redmi K80 Pro en thème clair. Ouvrez une capture pour la voir �
 
 - **Dossiers et historique**　[Dossiers et crédits de l’album de démonstration](docs/demo-album.md) · [Capture des dossiers en mode Détails](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/explorer-details.webp?v=2.24.0) · [Capture d’un chemin imbriqué](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/deep-path.webp?v=2.39.1) · [Vues de l’historique](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/history-groups.webp?v=2.22.1)
 - **Affichage et commandes**　[Options de contraste du texte](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/text-effects.webp?v=2.34.0) · [Démo de la progression de la suppression (appli de test isolée)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/delete-progress.webp?v=2.22.1) · [Visionneuse avec les outils affichés](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-tools.webp?v=2.39.1) · [Effets photo](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-effects.webp?v=2.35.0) · [Menu des outils de la visionneuse](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-settings.webp?v=2.35.0)
-- **Informations et retouche**　[Informations sur la photo (démo EXIF)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-exif.webp?v=2.36.0) · [Modifier les données EXIF de l’original (démo)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-exif-edit.webp?v=2.36.0) · [Éditeur et recadrage](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/editor.webp?v=2.38.0) · [Récupération EXIF (démo)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/recovery.webp?v=2.38.0)
+- **Informations et retouche**　[Informations sur la photo (démo EXIF)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-exif.webp?v=2.36.0) · [Modifier les données EXIF de l’original (démo)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-exif-edit.webp?v=2.36.0) · [Éditeur et recadrage](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/editor.webp?v=2.38.0) · [Lumière automatique](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/editor-light.webp?v=2.43.0) · [Masque opaque](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/editor-mask.webp?v=2.43.0) · [Enregistrer une copie](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/editor-copy.webp?v=2.43.0) · [Grille tactile](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/tap-grid.webp?v=2.43.0) · [Récupération EXIF (démo)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/recovery.webp?v=2.38.0)
 - **Gestion des albums**　[Retrait d’un album (démo)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/remove-import.webp?v=2.38.0) · [Capture d’un dossier vide](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/empty-album.webp?v=2.22.1)
 - **Vidéo et lecture aléatoire**　[Capture de la lecture vidéo](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/video-shadow.webp?v=2.23.0) · [Transition aléatoire (album de test)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-shuffle.webp?v=2.22.3) · [Aperçu d’un élément vidéo](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/video-example.webp?v=2.27.1) · [Historique du mode aléatoire](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/shuffle-history.webp?v=2.23.1)
 
@@ -147,10 +147,10 @@ Les réglages d’image affichent côte à côte la photo d’origine et l’eff
 Android 8.0 ou version ultérieure. Téléchargez l’APK et son fichier `.sha256`, comparez la somme de contrôle SHA‑256, puis installez l’application. La version stable 2.22.4 (code de version 61) se met à jour sur l’installation existante. La version de test conserve ses propres paramètres et son propre historique. La suppression d’une photo dans PicBranch efface le fichier d’origine à l’emplacement où il est stocké.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.42.2.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.43.0.apk
 ```
 
-[Voir la version stable 2.42.2](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Notes de la version 2.42.2](docs/release-2.42.2.md)
+[Voir la version stable 2.43.0](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Notes de la version 2.43.0](docs/release-2.43.0.md)
 
 ## 🧪 Versions et vérifications du projet
 
@@ -175,7 +175,7 @@ Utilisez JDK 17, Android SDK Platform 37.0 et Build Tools 37.0.0. Le wrapper uti
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-Le script Windows génère l’APK de débogage dans `dist/PicBranch-2.42.2-debug.apk`.
+Le script Windows génère l’APK de débogage dans `dist/PicBranch-2.43.0-debug.apk`.
 
 [Architecture (en chinois)](docs/architecture.md) · [Guide de vérification (en chinois)](docs/verification.md) · [CI Android](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 

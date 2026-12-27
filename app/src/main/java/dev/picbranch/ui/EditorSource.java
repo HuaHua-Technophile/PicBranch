@@ -25,14 +25,28 @@ final class EditorSource {
         }
     }
 
+    private static final int MAX_BYTES=64*1024*1024;
+    static final int MAX_PIXELS=32_000_000;
+
     static EditorSource read(InputStream stream) throws IOException {
-        ByteArrayOutputStream bytes=new ByteArrayOutputStream();
-        byte[] buf=new byte[65536];
-        for(int n;(n=stream.read(buf))!=-1;){
-            if(n==0 || bytes.size()+n>64*1024*1024 || Thread.currentThread().isInterrupted())throw new IOException();
-            bytes.write(buf,0,n);
+        // Read into the owned buffer. Avoid a second 64 MiB copy at the limit.
+        byte[] bytes=new byte[65536];
+        int length=0;
+        while(true){
+            if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+            if(length==bytes.length){
+                int next=stream.read();
+                if(next<0)break;
+                if(length==MAX_BYTES)throw new IOException();
+                bytes=java.util.Arrays.copyOf(bytes,Math.min(MAX_BYTES,length*2));
+                bytes[length++]=(byte)next;
+            }
+            int n=stream.read(bytes,length,Math.min(65536,bytes.length-length));
+            if(n<0)break;
+            if(n==0)throw new IOException();
+            length+=n;
         }
-        return new EditorSource(bytes.toByteArray());
+        return new EditorSource(length==bytes.length?bytes:java.util.Arrays.copyOf(bytes,length));
     }
 
     private EditorSource(byte[] data) throws IOException {
@@ -51,10 +65,17 @@ final class EditorSource {
         width=w;height=h;info=metadata;
     }
 
+    static android.util.Size dimensions(int width,int height,int edge){
+        if(edge<=0)throw new IllegalArgumentException();
+        double scale=Math.min(1d,(double)edge/Math.max(width,height));
+        return new android.util.Size(Math.max(1,(int)Math.round(width*scale)),
+                Math.max(1,(int)Math.round(height*scale)));
+    }
+
     Bitmap decode(Context context,int edge) throws Exception {
-        float scale=Math.min(1f,(float)edge/Math.max(width,height));
-        int w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));
-        if((long)w*h>32_000_000L)throw new IOException();
+        var size=dimensions(width,height,edge);
+        int w=size.getWidth(),h=size.getHeight();
+        if((long)w*h>MAX_PIXELS)throw new IOException();
         if(Build.VERSION.SDK_INT>=28){
             return ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(data)),(decoder,header,source)->{
                 decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
@@ -70,16 +91,24 @@ final class EditorSource {
     }
 
     static Bitmap render(Bitmap owned,List<EditorOp> ops) throws IOException {
-        for(EditorOp op:ops){
-            if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
-            Bitmap next=op.apply(owned);
-            if(next==null)throw new IOException();
-            if(next!=owned)owned.recycle();
-            if(!next.isMutable() || next.getConfig()!=Bitmap.Config.ARGB_8888){
-                owned=next.copy(Bitmap.Config.ARGB_8888,true);
-                next.recycle();
-            }else owned=next;
-        }
-        return owned;
+        if(owned==null)throw new IOException();
+        try{
+            for(EditorOp op:ops){
+                if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+                Bitmap next=op.apply(owned);
+                if(next==null)throw new IOException();
+                if(next!=owned)owned.recycle();
+                owned=next;
+                if(!owned.isMutable() || owned.getConfig()!=Bitmap.Config.ARGB_8888){
+                    Bitmap mutable=owned.copy(Bitmap.Config.ARGB_8888,true);
+                    if(mutable==null)throw new IOException();
+                    owned.recycle();
+                    owned=mutable;
+                }
+            }
+            Bitmap result=owned;
+            owned=null;
+            return result;
+        }finally{if(owned!=null)owned.recycle();}
     }
 }

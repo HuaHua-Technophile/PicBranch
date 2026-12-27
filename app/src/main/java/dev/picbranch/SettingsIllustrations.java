@@ -98,7 +98,7 @@ public final class SettingsIllustrations {
         canvas.drawText(characters,x,y-(paint.ascent()+paint.descent())/2,paint);
     }
 
-    public static Drawable readerTap(Context context,ReaderTapLayout layout){
+    public static Drawable readerTap(Context context,ReaderTapLayout layout,String current){
         return DisplayChoiceRow.preview(context,64,39,canvas->{
             Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
             int accent=Appearance.color(context,R.color.pb_accent);
@@ -111,6 +111,21 @@ public final class SettingsIllustrations {
             paint.setStyle(Paint.Style.STROKE);
             canvas.drawRoundRect(left,top,right,bottom,4,4,paint);
             paint.setStyle(Paint.Style.FILL);
+            if(layout==ReaderTapLayout.CUSTOM){
+                for(int i=1;i<3;i++){
+                    canvas.drawLine(left+20*i,top,left+20*i,bottom,paint);
+                    canvas.drawLine(left,top+35*i/3f,right,top+35*i/3f,paint);
+                }
+                paint.setColor(ink);
+                for(int i=0;i<9;i++){
+                    int level=canvas.save();
+                    canvas.translate(12+20*(i%3),top+35*(i/3+.5f)/3);
+                    canvas.scale(.8f,.8f);
+                    tapGlyph(canvas,paint,ReaderTapLayout.resolve(current,(i%3+.5f)/3,(i/3+.5f)/3),0,0,false);
+                    canvas.restoreToCount(level);
+                }
+                return;
+            }
             boolean vertical=layout.vertical();
             float extent=vertical?bottom-top:right-left;
             float origin=vertical?top:left;
@@ -168,6 +183,10 @@ public final class SettingsIllustrations {
                 canvas.drawLine(x+1.5f,y+1.5f,x+4,y+4,paint);
             }
             case NONE -> canvas.drawLine(x-3,y,x+3,y,paint);
+            case INFO,FAVORITE -> {
+                paint.setTextSize(10);
+                canvas.drawText(action==ReaderTapLayout.Action.INFO?"ⓘ":"★",x-5,y+4,paint);
+            }
         }
         paint.setStrokeCap(Paint.Cap.BUTT);
     }

@@ -10,7 +10,7 @@ import java.util.List;
 import static dev.picbranch.ui.MarkupStroke.*;
 
 final class MarkupBoard extends View {
-    private final EditorActivity host;
+    private final java.util.function.Supplier<Bitmap> image;
     private final ArrayList<MarkupStroke> history=new ArrayList<>();
     private int count;
     private float[] points=new float[256];
@@ -41,8 +41,12 @@ final class MarkupBoard extends View {
     Runnable changed;
 
     MarkupBoard(EditorActivity host) {
-        super(host);
-        this.host=host;
+        this(host,host::current);
+    }
+
+    MarkupBoard(android.content.Context context,java.util.function.Supplier<Bitmap> image){
+        super(context);
+        this.image=image;
         setLayerType(View.LAYER_TYPE_SOFTWARE,null);
     }
 
@@ -62,6 +66,10 @@ final class MarkupBoard extends View {
     }
 
     static Bitmap render(Bitmap source,Canvas canvas,List<MarkupStroke> strokes) {
+        if(strokes.stream().allMatch(MarkupStroke::solidMask)){
+            for(MarkupStroke stroke:strokes)stroke.draw(canvas,null);
+            return source;
+        }
         // CLEAR operates on this transparent layer, never on the source image.
         canvas.saveLayer(0,0,canvas.getWidth(),canvas.getHeight(),null);
         GridCache cache=new GridCache();
@@ -84,7 +92,7 @@ final class MarkupBoard extends View {
             Canvas c=new Canvas(layer);
             for(int i=0;i<count;i++) {
                 MarkupStroke stroke=history.get(i);
-                stroke.draw(c,preview.forStroke(host.current(),stroke.texture,stroke.width));
+                stroke.draw(c,preview.forStroke(image.get(),stroke.texture,stroke.width));
             }
         }
     }
@@ -96,10 +104,13 @@ final class MarkupBoard extends View {
     }
 
     private MarkupStroke stroke(){
-        return new MarkupStroke(shape,texture,width,color,Arrays.copyOf(points,end));
+        return new MarkupStroke(shape,texture,width,color,Arrays.copyOf(points,end),getWidth(),getHeight());
     }
 
+    void cancelStroke(){if(end>0)reset();}
+
     private void reset(){
+        if(end>0 && getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);
         end=0;
         grid=null;
         invalidate();
@@ -117,7 +128,7 @@ final class MarkupBoard extends View {
         switch(e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN -> {
                 reset();
-                grid=preview.forStroke(host.current(),texture,width);
+                grid=preview.forStroke(image.get(),texture,width);
                 add(e.getX(),e.getY());
                 getParent().requestDisallowInterceptTouchEvent(true);
             }
@@ -126,6 +137,12 @@ final class MarkupBoard extends View {
                 for(int i=0;i<e.getHistorySize();i++) add(e.getHistoricalX(i),e.getHistoricalY(i));
                 add(e.getX(),e.getY());
                 if(e.getActionMasked()==MotionEvent.ACTION_UP) {
+                    if(shape==Shape.FILL && texture==Texture.BLACK
+                            && (points[0]==points[2] || points[1]==points[3])){
+                        // An empty box must not consume an undo slot or discard redo history.
+                        reset();
+                        return true;
+                    }
                     ensureLayer();
                     history.subList(count,history.size()).clear();
                     MarkupStroke stroke=stroke();

@@ -27,6 +27,45 @@ public final class PreviewVersionTest {
     @org.junit.Before public void keepDecodeWorkersActive() throws Exception {
         dev.picbranch.DeviceUi.foreground();
     }
+    @Test public void lateDecodeCannotReplaceEvictedNewerVersionAndReopenHasIndependentOrder(){
+        Context app=ApplicationProvider.getApplicationContext();
+        assertEquals("dev.picbranch.audit",app.getPackageName());
+        String db="preview-fixture-"+UUID.randomUUID()+".db";
+        try{
+            try(var old=app.openOrCreateDatabase(db,Context.MODE_PRIVATE,null)){
+                old.execSQL("CREATE TABLE previews (sequence INTEGER PRIMARY KEY AUTOINCREMENT, identity TEXT UNIQUE, version INTEGER NOT NULL)");
+                old.execSQL("INSERT INTO previews(identity,version) VALUES('A',9000),('offline',74)");
+                old.setVersion(1);
+            }
+            try(PreviewVersions writer=new PreviewVersions(app,db); PreviewVersions disk=new PreviewVersions(app,db)){
+                assertEquals(Long.valueOf(9000),writer.find("A"));
+                writer.record("A",103);
+                waitForVersion(disk,"A",103);
+                // Separate batches stay below the executor's bounded backlog. All 257 writes
+                // must have passed the worker before the older completion arrives.
+                for(int i=0;i<257;i++){
+                    writer.record("other"+i,104+i);
+                    if(i%64==63 || i==256)waitForVersion(disk,"other"+i,104+i);
+                }
+                writer.record("A",101);
+                assertEquals(Long.valueOf(103),writer.find("A"));
+                writer.record("barrier",500);
+                waitForVersion(disk,"barrier",500);
+                assertEquals(Long.valueOf(103),disk.find("A"));
+                assertEquals(Long.valueOf(74),disk.find("offline"));
+            }
+            try(PreviewVersions fresh=new PreviewVersions(app,db); PreviewVersions disk=new PreviewVersions(app,db)){
+                assertEquals(Long.valueOf(103),fresh.find("A"));
+                fresh.record("A",-12);
+                waitForVersion(disk,"A",-12);
+                fresh.record("A",-14);
+                fresh.record("barrier",1);
+                waitForVersion(disk,"barrier",1);
+                assertEquals(Long.valueOf(-12),disk.find("A"));
+            }
+        }finally{app.deleteDatabase(db);}
+    }
+
     @Test public void offlineUnversionedPreviewSurvivesNewGenerationAndNewBytesReplaceIt() {
         Context context = ApplicationProvider.getApplicationContext();
         String key = "preview.test." + UUID.randomUUID();
