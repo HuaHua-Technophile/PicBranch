@@ -189,7 +189,8 @@ public final class ExplorerNavigationTest {
                         RecyclerView list=recycler(a);
                         View title=list.findViewHolderForAdapterPosition(0).itemView;
                         assertTrue(ViewCompat.isAccessibilityHeading(title));
-                        assertFalse(title.isClickable());
+                        assertTrue(title.isClickable());
+                        assertTrue(title.getContentDescription().toString().contains(a.getString(R.string.pb_group_select)));
                         assertEquals(((GridLayoutManager)list.getLayoutManager()).getSpanCount(),
                                 ((GridLayoutManager.LayoutParams)title.getLayoutParams()).getSpanSize());
                         assertTrue(a.findViewById(R.id.pb_explorer_list_mode).performClick());
@@ -1222,6 +1223,7 @@ public final class ExplorerNavigationTest {
 
                 layoutToolbar(bar,220);
                 assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_search_close));
+                assertToolbarControl(bar,bar.findViewById(R.id.pb_search_date));
                 assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_explorer_cancel_scan));
                 assertViewPair(bar,folders,scope);
                 View editor=bar.findViewById(R.id.pb_search_input);
@@ -1231,6 +1233,7 @@ public final class ExplorerNavigationTest {
 
                 layoutToolbar(bar,160);
                 assertToolbarControl(bar,visibleToolbarAction(bar,R.string.pb_search_close),36);
+                assertToolbarControl(bar,bar.findViewById(R.id.pb_search_date),36);
                 assertToolbarControl(bar,cancelInSearch,36);
                 assertViewPair(bar,folders,scope);
                 assertFalse(Rect.intersects(toolbarBounds(bar,scope),toolbarBounds(bar,cancelInSearch)));

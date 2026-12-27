@@ -1,0 +1,7 @@
+<resources>
+    <string name="selection_preview">Ver seleção</string>
+    <string name="selection_share_failed">Não foi possível compartilhar todas as fotos. Verifique o acesso e o espaço. Até 256 fotos de 512 MB cada.</string>
+    <string name="hide_recents">Ocultar prévias em aplicativos recentes</string>
+    <string name="hide_recents_legacy">Ocultar prévias recentes e bloquear capturas e gravações de tela</string>
+    <string name="recents_alias">Privacidade recentes captura prévia</string>
+</resources>

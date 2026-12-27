@@ -236,6 +236,9 @@ final class SettingsPanel extends ScrollView {
         Switch dockLabels=toggle(text(R.string.pb_settings_home_navigation_labels),prefs.homeNavigationLabels(),
                 prefs::setHomeNavigationLabels,text(R.string.pb_settings_alias_home_navigation_labels));
         inlineUpdates.add(()->dockLabels.setChecked(prefs.homeNavigationLabels()));
+        Switch privacy=toggle(text(Build.VERSION.SDK_INT>=33?R.string.hide_recents:R.string.hide_recents_legacy),
+                prefs.hideRecents(),prefs::hideRecents,text(R.string.recents_alias));
+        inlineUpdates.add(()->privacy.setChecked(prefs.hideRecents()));
         LinearLayout threads=SettingsSlider.row(host,text(R.string.pb_settings_scan_threads),1,4,prefs.scanThreads(),prefs::setScanThreads);
         rowBackground(threads);
         body.addView(threads);

@@ -120,6 +120,7 @@ final class HomePhotoFeed extends FrameLayout {
     void search(String value){selected.search(value.trim());}
 
     void selectionChanged(boolean active){
+        selected.restoreLocated=null;
         selected.adapter.selectionChanged(active);
         if(active)selected.selectedItems.keySet().removeIf(key->!host.selectionContains(key));
         else selected.selectedItems.clear();
@@ -147,6 +148,9 @@ final class HomePhotoFeed extends FrameLayout {
             actions.addAll(0,fileActions.actions(first.source(),originals,()->host.selectionMatches(keys),host::changeHomePhotos));
         }
         FavoriteSelection.add(actions,host,prefs,pane.key,items,()->host.selectionMatches(keys),host::finishFavorites);
+        SelectionPhotos.add(actions,host,pane.key,items,()->host.selectionMatches(keys));
+        SelectionLocation.add(actions,host,pane.key,items,()->host.selectionMatches(keys),()->
+                host.afterLocation(()->{if(pane==selected) pane.restoreLocated=items.get(0);}));
         if(SelectionPlayback.canQueue(items))actions.add(new SelectionBar.Action(R.drawable.ic_selection_queue,
                 R.string.pb_playlist_add,()->{
                     if(host.selectionMatches(keys)){
@@ -227,6 +231,7 @@ final class HomePhotoFeed extends FrameLayout {
         private final GridLayoutManager layout;
         private final ExplorerRows adapter;
         private final Map<String,Entry> selectedItems=new LinkedHashMap<>();
+        private Entry restoreLocated;
         private final Button message;
         private final TextView scanStatus;
         private final GridThumbnailSpacing edges=new GridThumbnailSpacing();
@@ -265,6 +270,11 @@ final class HomePhotoFeed extends FrameLayout {
             },!grid,false,this::open,this::toggleRange,
                     entry->host.selectionContains(entry.id));
             adapter.bindTimeline(layout);
+            new GridPinch(list,layout,adapter::pinchKey,columns->{
+                scrollRevision++;
+                display.setThumbnailColumns(columns);
+                presentationChanged();
+            });
             list.setAdapter(adapter);
             list.addOnScrollListener(new RecyclerView.OnScrollListener(){
                 @Override public void onScrollStateChanged(RecyclerView view,int state){
@@ -329,6 +339,7 @@ final class HomePhotoFeed extends FrameLayout {
 
         void stop(boolean clear){
             if(active){
+                restoreLocated=null;
                 remember();
                 list.stopScroll();
                 active=false;
@@ -336,6 +347,7 @@ final class HomePhotoFeed extends FrameLayout {
                 removeCallbacks(read);
                 posted=again=false;
                 cancelRead();
+                adapter.cancelTouches();
                 window.pauseReads();
             }
             if(clear && window.size()>0)newWindow();
@@ -359,6 +371,7 @@ final class HomePhotoFeed extends FrameLayout {
 
         void search(String value){
             if(query.equals(value))return;
+            restoreLocated=null;
             remember();
             list.stopScroll();
             query=value;
@@ -399,6 +412,7 @@ final class HomePhotoFeed extends FrameLayout {
             CancellationSignal signal=new CancellationSignal();
             loading=signal;
             String filter=query;
+            Entry returning=restoreLocated;
             Anchor anchor=currentAnchor();
             int scroll=scrollRevision;
             boolean idle=list.getScrollState()==RecyclerView.SCROLL_STATE_IDLE;
@@ -419,11 +433,22 @@ final class HomePhotoFeed extends FrameLayout {
                     int first=next/PageWindow.BLOCK*PageWindow.BLOCK;
                     List<Entry> page=total==0?List.of():catalog.explorerPage(key,null,true,false,order,descending,
                             first,PageWindow.BLOCK,filter,signal);
+                    Entry rechecked=SelectionLocation.revalidate(returning,page,()->{
+                        if(total==0 || signal.isCanceled())return null;
+                        int position=catalog.explorerPosition(key,null,true,false,order,descending,returning.id,false,filter,signal);
+                        if(position<0 || position>=total || signal.isCanceled())return null;
+                        List<Entry> one=catalog.explorerPage(key,null,true,false,order,descending,position,1,filter,signal);
+                        return one.isEmpty()?null:one.get(0);
+                    });
                     int restore=next;
                     host.runOnUiThread(()->{
                         if(!active || loading!=signal)return;
                         adapter.scrollDates(order);
                         boolean same=adapter.replace(total,first,page,days);
+                        if(returning!=null && returning==restoreLocated){
+                            restoreLocated=null;
+                            if(rechecked!=null && host.canRestoreLocatedPhoto())toggleRange(List.of(rechecked));
+                        }
                         if(total>0 && !same && idle && scroll==scrollRevision
                                 && list.getScrollState()==RecyclerView.SCROLL_STATE_IDLE)
                             layout.scrollToPositionWithOffset(days.row(restore,anchor.header()),anchor.offset());

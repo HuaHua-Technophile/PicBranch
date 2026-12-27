@@ -91,9 +91,9 @@ Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（
 
 [ホーム画面での複数選択](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-selection.webp?v=2.39.0) · [ファイルブラウザーでの複数選択](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/explorer-selection.webp?v=2.39.0)
 
-ホームの「すべての写真」で写真を1枚だけ選んだとき、右上に「写真を開く」は表示されなくなりました。写真を見るには、複数選択を終了して写真をタップします。
+グリッドをピンチして列数を変更できます。タイムラインの日付をタップするとグループを一括選択、もう一度タップすると解除します。カレンダーで年や期間を指定し、ファイル名も組み合わせて検索できます。1 件選択すると元のフォルダに移動できます。虫眼鏡で写真を確認し、選択を保ったまま戻ってまとめて共有できます。
 
-[ホームで写真を1枚選択（色見本を使ったデモ）](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-photo-selection.webp?v=2.42.0)
+[フォルダの場所](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/home-photo-selection.webp?v=2.44.0) · [日付で一括選択・共有](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/selected-actions.webp?v=2.44.0) · [選択した写真を表示](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/selected-preview.webp?v=2.44.0) · [日付フィルター](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/date-filter.webp?v=2.44.0) · [履歴のプライバシー](https://huahua-technophile.github.io/PicBranch/media/l10n/ja/recent-privacy.webp?v=2.44.0)
 
 写真や動画を選択し、横線3本とプラス記号の「再生リストに追加」をタップします。既存のリストを選ぶか、新しいリストを作成します。ホーム下部中央の「再生リスト」から端末に保存したリストを開けます。旧版の一時キューは引き継がれません。
 
@@ -149,10 +149,10 @@ Redmi K80 Pro でライトテーマにして撮影。画像を開くと原寸（
 Android 8.0 以上に対応しています。APK と対応する `.sha256` ファイルをダウンロードし、SHA‑256 チェックサムを照合してからインストールしてください。安定版 2.22.4（バージョンコード 61）は上書き更新でき、テスト版は別の設定と閲覧履歴を持ちます。 写真を削除すると、保存先にある元のファイルが削除されます。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.43.0.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.44.0.apk
 ```
 
-[安定版 2.43.0 を見る](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [2.43.0 の更新内容](docs/release-2.43.0.md)
+[安定版 2.44.0 を見る](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [2.44.0 の更新内容](docs/release-2.44.0.md)
 
 ## 🧪 テスト版と開発資料
 
@@ -177,7 +177,7 @@ JDK 17、Android SDK Platform 37.0、Build Tools 37.0.0 を用意してくださ
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-Windows のスクリプトはデバッグ用 APK を `dist/PicBranch-2.43.0-debug.apk` に出力します。
+Windows のスクリプトはデバッグ用 APK を `dist/PicBranch-2.44.0-debug.apk` に出力します。
 
 [アーキテクチャ（中国語）](docs/architecture.md) · [検証手順（中国語）](docs/verification.md) · [Android CI](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 

@@ -30,6 +30,7 @@ public final class PageWindow {
     private final Loaded loaded;
     private final Runnable loadFailed;
     private boolean closed,paused;
+    private RangeRead rangeRead;
     private int epoch;
     int count;
 
@@ -79,15 +80,80 @@ public final class PageWindow {
         return null;
     }
 
+    public interface RangeFilter { boolean accepts(int index,Entry entry); }
+
+    /** Read a full group in bounded batches. Yield to pending viewport reads between batches.
+     * A null result signals an incomplete, changed or inaccessible range. */
+    public void readRange(int first,int length,RangeFilter filter,java.util.function.Consumer<List<Entry>> complete){
+        cancelRange();
+        if(closed || paused || first<0 || length<=0 || length>count-first){complete.accept(null);return;}
+        rangeRead=new RangeRead(first,length,filter,complete);
+        reader.execute(rangeRead);
+    }
+
+    private final class RangeRead implements Runnable {
+        private static final int CHUNK=8*BLOCK;
+        final CancellationSignal token=new CancellationSignal();
+        final int first,length;
+        final RangeFilter filter;
+        final java.util.function.Consumer<List<Entry>> complete;
+        final java.util.ArrayList<Entry> result;
+        final java.util.HashSet<String> identities=new java.util.HashSet<>();
+        RangeRead(int first,int length,RangeFilter filter,java.util.function.Consumer<List<Entry>> complete){
+            this.first=first;this.length=length;this.filter=filter;this.complete=complete;
+            result=new java.util.ArrayList<>(Math.min(length,CHUNK));
+        }
+        @Override public void run(){
+            try{
+                token.throwIfCanceled();
+                int offset=first+result.size(),amount=Math.min(CHUNK,length-result.size());
+                List<Entry> rows=source.read(offset,amount,token);
+                if(rows==null || rows.size()!=amount){report(null);return;}
+                for(Entry row:rows){
+                    token.throwIfCanceled();
+                    if(row==null || row.id==null || !identities.add(row.id) || !filter.accepts(result.size(),row)){
+                        report(null);return;
+                    }
+                    result.add(row);
+                }
+                if(result.size()==length)report(result);
+                else if(!token.isCanceled())reader.execute(this);
+            }catch(RuntimeException inaccessible){report(null);}
+        }
+        private void report(List<Entry> snapshot){
+            main.post(()->{
+                if(rangeRead!=this || token.isCanceled())return;
+                rangeRead=null;
+                // Compare at most MAX_PAGES * BLOCK cached identities, including newly bound rows.
+                if(snapshot!=null)for(var page:pages.entrySet()){
+                    int index=page.getKey()*BLOCK-first;
+                    for(Entry entry:page.getValue()){
+                        if(index>=0 && index<length && !sameEntry(entry,snapshot.get(index))){complete.accept(null);return;}
+                        index++;
+                    }
+                }
+                complete.accept(snapshot);
+            });
+        }
+    }
+
+    public void cancelRange(){
+        if(rangeRead!=null){
+            rangeRead.token.cancel();
+            reader.getQueue().remove(rangeRead);
+            rangeRead=null;
+        }
+    }
+
     private void fetch(int block){
         if (!pending.containsKey(block)) {
             // Discard the oldest request the user flung past, leaving one slot for the latest viewport.
             if (reader.getQueue().size() >= MAX_PAGES) {
-                Runnable obsolete = reader.getQueue().poll();
-                if (obsolete instanceof Fetch) {
-                    Fetch old = (Fetch)obsolete;
+                for(Runnable obsolete:reader.getQueue()){
+                    if(!(obsolete instanceof Fetch old) || !reader.getQueue().remove(old))continue;
                     pending.remove(old.block,old);
                     old.signal.cancel();
+                    break;
                 }
             }
             Fetch fetch = new Fetch(block, epoch);
@@ -140,6 +206,7 @@ public final class PageWindow {
     }
 
     private void cancelReads(){
+        cancelRange();
         epoch++;
         // The current read may still hold a SQLite connection after its runnable leaves the queue.
         for(Fetch fetch:pending.values())fetch.signal.cancel();

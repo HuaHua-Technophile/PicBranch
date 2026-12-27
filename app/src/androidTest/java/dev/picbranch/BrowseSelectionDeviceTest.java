@@ -519,6 +519,150 @@ public final class BrowseSelectionDeviceTest {
         assertTrue(checked(from,false) && checked(to,true));
     }
 
+    private static RecyclerView photoGrid(Activity activity){
+        View item=entry(activity,"Set");
+        return item!=null && item.getParent() instanceof RecyclerView grid?grid:null;
+    }
+
+    private static boolean countIs(Activity activity,int count){
+        TextView label=activity.findViewById(R.id.pb_selection_count);
+        return label!=null && label.isShown() && AppLanguage.text(R.string.pb_selection_count,count).contentEquals(label.getText());
+    }
+
+    private void pinch(Activity activity,RecyclerView grid,boolean cancel){
+        requireDisplay();
+        assertEquals(displayId,activity.getDisplay().getDisplayId());
+        assertTrue(activity.hasWindowFocus());
+        int[] xy=new int[2];grid.getLocationInWindow(xy);
+        float x=xy[0]+grid.getWidth()*.5f;
+        float y=xy[1]+grid.getPaddingTop()+(grid.getHeight()-grid.getPaddingTop()-grid.getPaddingBottom())*.36f;
+        boolean shelf=grid.getAdapter() instanceof ShelfAlbums;
+        float width=grid.getWidth();
+        if(shelf){
+            View card=row(activity,Catalog.FAVORITES);
+            card.getLocationInWindow(xy);
+            width=card.getWidth();
+            x=xy[0]+width/2;y=xy[1]+card.getHeight()*.5f;
+        }
+        var pointers=new MotionEvent.PointerProperties[2];
+        var coords=new MotionEvent.PointerCoords[2];
+        for(int i=0;i<2;i++){
+            pointers[i]=new MotionEvent.PointerProperties();
+            pointers[i].id=i;pointers[i].toolType=MotionEvent.TOOL_TYPE_FINGER;
+            coords[i]=new MotionEvent.PointerCoords();coords[i].y=y;
+            coords[i].pressure=1;coords[i].size=.5f;
+        }
+        long start=SystemClock.uptimeMillis();
+        int index=1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT;
+        int[] actions={MotionEvent.ACTION_DOWN,index|MotionEvent.ACTION_POINTER_DOWN,MotionEvent.ACTION_MOVE,
+                index|MotionEvent.ACTION_POINTER_UP,cancel?MotionEvent.ACTION_CANCEL:MotionEvent.ACTION_UP};
+        for(int i=0;i<actions.length;i++){
+            float radius=width*(i<2?.16f:.24f);
+            coords[0].x=x-radius;coords[1].x=x+radius;
+            var event=MotionEvent.obtain(start,start+5L*i,actions[i],i==0 || i==4?1:2,pointers,coords,0,0,1,1,
+                    0,0,android.view.InputDevice.SOURCE_TOUCHSCREEN,0);
+            try{activity.dispatchTouchEvent(event);}finally{event.recycle();}
+            if(i<4)assertEquals(3,shelf?new Prefs(activity).homeColumns():new ExplorerDisplay(activity).thumbnailColumns());
+        }
+    }
+
+    @Test public void albumPinchKeepsPhotoColumnsAndDoesNotOpenTheTouchedCard()throws Exception{
+        Context context=instrumentation.getTargetContext();
+        Prefs prefs=new Prefs(context);
+        prefs.setHomeColumns(3);
+        int photoColumns=new ExplorerDisplay(context).thumbnailColumns();
+        try(VirtualActivity<MainActivity> screen=launchHome()){
+            screen.onActivity(a->a.selectTab(HomeNavigation.CUSTOM));
+            await(screen,a->{
+                View album=row(a,Catalog.FAVORITES);
+                return a.hasWindowFocus() && album!=null && album.isShown() && album.getWidth()>0
+                        && album.getParent() instanceof RecyclerView grid && !grid.hasPendingAdapterUpdates()
+                        && grid.getScrollState()==RecyclerView.SCROLL_STATE_IDLE;
+            });
+            screen.onActivity(a->{
+                var grid=(RecyclerView)row(a,Catalog.FAVORITES).getParent();
+                pinch(a,grid,true);
+                assertEquals(3,prefs.homeColumns());
+                pinch(a,grid,false);
+            });
+            await(screen,a->{
+                View album=row(a,Catalog.FAVORITES);
+                return a.hasWindowFocus() && album!=null && album.isShown()
+                        && album.getParent() instanceof RecyclerView grid && !grid.isLayoutRequested()
+                        && ((androidx.recyclerview.widget.GridLayoutManager)grid.getLayoutManager()).getSpanCount()==2;
+            });
+            assertEquals(2,new Prefs(context).homeColumns());
+            assertEquals(photoColumns,new ExplorerDisplay(context).thumbnailColumns());
+        }
+    }
+
+    @Test public void dateGroupSelectsBeyondTheFirstPageAndPinchCommitsOnlyOnRelease()throws Exception{
+        Context context=instrumentation.getTargetContext();
+        Prefs prefs=new Prefs(context);
+        prefs.setCustomTimeline(true);prefs.setExplorerGrid("grid");
+        ExplorerDisplay display=new ExplorerDisplay(context);
+        int previous=display.thumbnailColumns();
+        display.setThumbnailColumns(3);
+        String key="timeline-"+UUID.randomUUID();
+        new AlbumPresentation(context).sort(key,BrowseOrder.MODIFIED,false);
+        try(Index index=new Index(context)){
+            index.scan(key,new Source(){
+                public String root(){return "root";}
+                public void list(String directory,Sink sink,Cancel cancel)throws IOException{
+                    for(int i=0;i<131;i++)
+                        sink.accept(new Entry("Set"+i,"Set"+i+".png","image/png",false,1,
+                                1700000000000L+(i==130?3*86400000L:0)));
+                }
+                public InputStream open(String id)throws IOException{throw new IOException("no pixels");}
+                public void close(){}
+            },()->{},()->{});
+            try(VirtualActivity<MainActivity> home=launchHome();
+                VirtualActivity<ExplorerActivity> screen=home.openExplorer(key)){
+                await(screen,a->photoGrid(a)!=null && a.hasWindowFocus());
+                screen.onActivity(a->assertTrue(a.findViewById(R.id.pb_explorer_scope).performClick()));
+                await(screen,a->{
+                    RecyclerView list=photoGrid(a);
+                    return list!=null && !list.hasPendingAdapterUpdates() &&
+                            ((ExplorerRows)list.getAdapter()).timeline().groupSize(0)==130;
+                });
+                screen.onActivity(a->assertTrue(entry(a,"Set").performLongClick()));
+                await(screen,a->countIs(a,1) && !photoGrid(a).hasPendingAdapterUpdates());
+                screen.onActivity(a->assertTrue(photoGrid(a).findViewHolderForAdapterPosition(0).itemView.performClick()));
+                await(screen,a->countIs(a,130));
+                List<Entry> firstPage=index.explorerPage(key,null,true,false,BrowseOrder.MODIFIED,false,
+                        0,dev.picbranch.ui.PageWindow.BLOCK);
+                screen.onActivity(a->{
+                    View title=photoGrid(a).findViewHolderForAdapterPosition(0).itemView;
+                    assertTrue(title.isSelected());
+                    assertTrue(title.getContentDescription().toString().endsWith(a.getString(R.string.pb_group_unselect)));
+                    ExplorerRows adapter=(ExplorerRows)photoGrid(a).getAdapter();
+                    adapter.replace(131,0,firstPage,adapter.timeline());
+                });
+                await(screen,a->!photoGrid(a).hasPendingAdapterUpdates() && countIs(a,130));
+                screen.onActivity(a->{
+                    View title=photoGrid(a).findViewHolderForAdapterPosition(0).itemView;
+                    assertTrue(title.getContentDescription().toString().endsWith(a.getString(R.string.pb_group_toggle)));
+                    assertTrue(title.performClick());
+                });
+                await(screen,a->countIs(a,0) && !photoGrid(a).hasPendingAdapterUpdates()
+                        && find(a.getWindow().getDecorView(),v->v instanceof ExplorerChrome c && !c.blocksAlbumTouches())!=null);
+                screen.onActivity(a->{
+                    pinch(a,photoGrid(a),true);
+                    assertEquals(3,display.thumbnailColumns());
+                    pinch(a,photoGrid(a),false);
+                    assertEquals(2,display.thumbnailColumns());
+                });
+                await(screen,a->photoGrid(a)!=null && !photoGrid(a).isLayoutRequested()
+                        && ((androidx.recyclerview.widget.GridLayoutManager)photoGrid(a).getLayoutManager()).getSpanCount()==2
+                        && countIs(a,0));
+            }finally{index.clear(key);}
+        }finally{
+            display.setThumbnailColumns(previous);
+            context.getSharedPreferences("album-presentation",Context.MODE_PRIVATE).edit()
+                    .remove("order."+key).remove("desc."+key).apply();
+        }
+    }
+
     private void withSelectionGrid(Consumer<ExplorerActivity> test) throws Exception {
         Context context=instrumentation.getTargetContext();
         String key="drag-"+UUID.randomUUID();
@@ -642,6 +786,87 @@ public final class BrowseSelectionDeviceTest {
         });
     }
 
+    private View previewControl(Predicate<View> match){
+        for(View root:android.view.inspector.WindowInspector.getGlobalWindowViews()){
+            if(root.hasWindowFocus() && root.isShown() && root.getDisplay()!=null
+                    && root.getDisplay().getDisplayId()==displayId){
+                View found=find(root,match);
+                if(found!=null)return found;
+            }
+        }
+        return null;
+    }
+
+    private void photoScene(VirtualActivity<MainActivity> screen,String name){
+        String language=InstrumentationRegistry.getArguments().getString("selectionLocale");
+        if(language==null)return;
+        SystemClock.sleep(600);
+        screen.onActivity(a->{
+            assertEquals(language,AppLanguage.locale().getLanguage());
+            assertEquals(displayId,a.getDisplay().getDisplayId());
+            assertNotNull(previewControl(v->v.isShown()&&v.hasWindowFocus()));
+            Bundle status=new Bundle();
+            status.putString("editorPreview",name+"-"+language);
+            instrumentation.sendStatus(2,status);
+        });
+        SystemClock.sleep(1550);
+    }
+    private void verifyPreviewAndShare(VirtualActivity<MainActivity> screen,String first,String last)throws Exception{
+        photoScene(screen,"selected-actions");
+        screen.onActivity(a->{
+            assertCount(a,2);
+            assertTrue(a.hasWindowFocus());
+            assertTrue(selectionAction(a,R.string.selection_preview).performClick());
+        });
+        await(screen,a->!a.hasWindowFocus() && previewControl(v->v instanceof android.widget.ImageView image
+                && image.getDrawable()!=null && String.valueOf(v.getContentDescription()).startsWith(first))!=null);
+        photoScene(screen,"selected-preview");
+        screen.onActivity(a->{
+            View picture=previewControl(v->v instanceof android.widget.ImageView
+                    && String.valueOf(v.getContentDescription()).startsWith(first));
+            android.widget.ImageView zoom=(android.widget.ImageView)picture;
+            float before=zoom.getImageMatrix().mapRadius(1f);
+            assertTrue(picture.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK,null));
+            assertTrue("Preview must really zoom",zoom.getImageMatrix().mapRadius(1f)>before*1.5f);
+            assertTrue(previewControl(v->v instanceof android.widget.Button b &&
+                    a.getString(R.string.pb_settings_next_image).contentEquals(b.getText())).performClick());
+        });
+        await(screen,a->previewControl(v->v instanceof android.widget.ImageView image
+                && image.getDrawable()!=null && String.valueOf(v.getContentDescription()).startsWith(last))!=null);
+        screen.onActivity(a->assertTrue(previewControl(v->v instanceof android.widget.Button b &&
+                a.getString(R.string.pb_action_back).contentEquals(b.getText())).performClick()));
+        await(screen,a->a.hasWindowFocus() && checked(entry(a,first),true) && checked(entry(a,last),true));
+        var capture=((IsolatedRunner)instrumentation).captureReaderShare();
+        screen.onActivity(a->{
+            assertCount(a,2);
+            assertTrue(selectionAction(a,R.string.pb_reader_send).performClick());
+        });
+        Intent send=capture.get(8,java.util.concurrent.TimeUnit.SECONDS).getParcelableExtra(Intent.EXTRA_INTENT);
+        assertEquals(Intent.ACTION_SEND_MULTIPLE,send.getAction());
+        assertEquals("image/*",send.getType());
+        assertEquals(Intent.FLAG_GRANT_READ_URI_PERMISSION,send.getFlags());
+        ArrayList<Uri> streams=send.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+        assertEquals(2,streams.size());
+        assertEquals(2,send.getClipData().getItemCount());
+        for(int i=0;i<2;i++){
+            Uri uri=streams.get(i);
+            assertEquals(uri,send.getClipData().getItemAt(i).getUri());
+            assertEquals("dev.picbranch.audit.reader.share",uri.getAuthority());
+            try(InputStream input=instrumentation.getTargetContext().getContentResolver().openInputStream(uri)){
+                var bmp=android.graphics.BitmapFactory.decodeStream(input);
+                if(InstrumentationRegistry.getArguments().containsKey("selectionLocale")){
+                    Bitmap reference=android.graphics.BitmapFactory.decodeResource(instrumentation.getTargetContext().getResources(),
+                            i==0?R.drawable.pb_preview_namib:R.drawable.pb_preview_atlantic);
+                    assertEquals(reference.getWidth(),bmp.getWidth());
+                    assertEquals(reference.getPixel(0,0),bmp.getPixel(0,0));
+                    reference.recycle();
+                }else assertEquals(i==0?0xfff06835:0xff156784,bmp.getPixel(0,0));
+                bmp.recycle();
+            }
+        }
+        await(screen,a->a.hasWindowFocus() && checked(entry(a,first),true) && checked(entry(a,last),true));
+    }
+
     @Test @SdkSuppress(minSdkVersion = 34)
     public void homePhotoFeedKeepsSearchAndOpensThePhotoAfterSelection() throws Exception {
         Context context = instrumentation.getTargetContext();
@@ -673,8 +898,10 @@ public final class BrowseSelectionDeviceTest {
                         attributes);
                 assertNotNull(photo);
                 photos.add(photo);
-                Bitmap sample = Bitmap.createBitmap(24, 18, Bitmap.Config.ARGB_8888);
-                sample.eraseColor(name.equals(lake) ? 0xff156784 : 0xfff06835);
+                Bitmap sample = demo==null ? Bitmap.createBitmap(24, 18, Bitmap.Config.ARGB_8888)
+                        :android.graphics.BitmapFactory.decodeResource(context.getResources(),
+                                name.equals(lake)?R.drawable.pb_preview_atlantic:R.drawable.pb_preview_namib);
+                if(demo==null)sample.eraseColor(name.equals(lake) ? 0xff156784 : 0xfff06835);
                 try (OutputStream output = resolver.openOutputStream(photo)) {
                     assertTrue(sample.compress(Bitmap.CompressFormat.PNG, 100, output));
                 } finally {
@@ -700,6 +927,7 @@ public final class BrowseSelectionDeviceTest {
                 assertTrue(input.read()>=0);
             }
             new Prefs(context).setHomeTraversal(true, true);
+            if(demo!=null)new Prefs(context).setSystemTimeline(true);
             try (VirtualActivity<MainActivity> screen = launchHome()) {
                 await(screen, activity -> shown(activity, R.id.pb_home_system_feed)
                         && shown(activity, R.id.pb_toolbar_search));
@@ -750,11 +978,16 @@ public final class BrowseSelectionDeviceTest {
                     assertCount(a,2);
                     assertTrue(checked(first,true) && checked(second,true));
                     assertNotNull(selectionAction(a,R.string.pb_playlist_add));
+                });
+                verifyPreviewAndShare(screen,coast,lake);
+                screen.onActivity(a->{
+                    View first=entry(a,lake),second=entry(a,coast);
                     assertTrue(first.performClick());
                     assertCount(a,1);
                     assertTrue(checked(first,false) && checked(second,true));
                 });
                 if(demo!=null){
+                    photoScene(screen,"home-photo-selection");
                     SystemClock.sleep(600);
                     screen.onActivity(activity->{
                         assertTrue(activity.hasWindowFocus());
@@ -774,6 +1007,13 @@ public final class BrowseSelectionDeviceTest {
                     return input.isShown() && fixture.contentEquals(input.getText())
                             && !shown(activity, R.id.pb_selection_count) && entry(activity, lake) != null;
                 });
+                if(demo!=null){
+                    screen.onActivity(a->assertTrue(a.findViewById(R.id.pb_search_date).performClick()));
+                    await(screen,a->previewControl(v->v.getId()==android.R.id.button1)!=null);
+                    photoScene(screen,"date-filter");
+                    screen.onActivity(a->assertTrue(previewControl(v->v.getId()==android.R.id.button2).performClick()));
+                    await(screen,Activity::hasWindowFocus);
+                }
                 Instrumentation.ActivityMonitor reader = instrumentation.addMonitor(GalleryActivity.class.getName(),
                         null, true);
                 try {
@@ -1052,7 +1292,9 @@ public final class BrowseSelectionDeviceTest {
     private static void assertCount(Activity activity, int expected) {
         TextView count = activity.findViewById(R.id.pb_selection_count);
         assertTrue(count != null && count.isShown());
-        assertEquals(AppLanguage.text(R.string.pb_selection_count, expected), count.getText().toString());
+        String label=AppLanguage.text(R.string.pb_selection_count,expected);
+        assertEquals(label,count.getContentDescription());
+        assertTrue(label.contentEquals(count.getText()) || Integer.toString(expected).contentEquals(count.getText()));
     }
 
     private static void assertSelectionBesideSearch(Activity activity) {

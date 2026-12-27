@@ -18,6 +18,34 @@ public abstract class BranchActivity extends Activity {
     private UiSpacing interfaceSpacing;
     private LocaleList legacyLocales;
     private WindowBack windowBack;
+    private Prefs privacy;
+    private boolean protectedWindow;
+    private long foregroundEpoch;
+    long foregroundEpoch(){return foregroundEpoch;}
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener privacyChanges=
+            (store,key)->{if(key==null || "hideRecents".equals(key))applyRecentsPolicy();};
+    private java.lang.ref.WeakReference<android.app.Dialog> temporary=new java.lang.ref.WeakReference<>(null);
+
+    void trackTemporary(android.app.Dialog dialog){
+        android.app.Dialog previous=temporary.get();
+        if(previous!=null && previous!=dialog && previous.isShowing())previous.dismiss();
+        temporary=new java.lang.ref.WeakReference<>(dialog);
+    }
+
+    private void applyRecentsPolicy(){
+        boolean hide=privacy.hideRecents();
+        if(Build.VERSION.SDK_INT>=33)setRecentsScreenshotEnabled(!hide);
+        else if(hide && !protectedWindow){
+            int flag=android.view.WindowManager.LayoutParams.FLAG_SECURE;
+            if((getWindow().getAttributes().flags&flag)==0){
+                getWindow().addFlags(flag);
+                protectedWindow=true;
+            }
+        }else if(!hide && protectedWindow){
+            getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+            protectedWindow=false;
+        }
+    }
 
     protected enum BackPriority { NONE, PAGE, OVERLAY }
 
@@ -96,6 +124,17 @@ public abstract class BranchActivity extends Activity {
         if(preference.gray())setTheme(R.style.BranchTheme_Gray);
         getTheme().applyStyle(Appearance.widgetStyle(preference.accent()),true);
         super.onCreate(state);
+        privacy=new Prefs(this);
+        privacy.listen(privacyChanges);
+        applyRecentsPolicy();
+    }
+
+    @Override protected void onPause(){
+        foregroundEpoch++;
+        android.app.Dialog active=temporary.get();
+        if(active!=null)active.dismiss();
+        temporary.clear();
+        super.onPause();
     }
 
     @Override protected void onResume(){
@@ -111,6 +150,7 @@ public abstract class BranchActivity extends Activity {
     }
 
     @Override protected void onDestroy(){
+        if(privacy!=null)privacy.unlisten(privacyChanges);
         if(Build.VERSION.SDK_INT>=33 && windowBack!=null)windowBack.update(BackPriority.NONE);
         super.onDestroy();
     }

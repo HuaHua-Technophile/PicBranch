@@ -140,6 +140,7 @@ final class ExplorerChrome extends LinearLayout {
                 new AlbumToolbarMotion.Actions(scopeModes,viewModes,sort,display,selectionStart,refresh),backButton);
         controls.addView(toolbar,new FrameLayout.LayoutParams(-1,-2));
         search=new TopSearch(host,onQuery,closeSearch);
+        search.enableDates(true);
         search.setPaddingRelative(space(4),0,space(4),0);
         search.setVisibility(GONE);
         searchCancel=new ChromeIconButton(host,R.drawable.ic_explorer_close,AppLanguage.text(R.string.pb_explorer_cancel_scan),refreshScan);
@@ -462,8 +463,9 @@ final class ExplorerChrome extends LinearLayout {
         boolean scanning=searchCancel.getVisibility()==VISIBLE;
         // Keep Back, Clear and the query usable even with the IME and scan controls visible.
         boolean showSelection=selectionStart.getVisibility()==VISIBLE;
-        boolean inlineSelection=showSelection && available>=4*target;
-        int reserved=3+(inlineSelection?1:0);
+        int required=search.requiredSlots();
+        boolean inlineSelection=showSelection && available>=(required+1)*target;
+        int reserved=required+(inlineSelection?1:0);
         boolean inlineScope=showScope && available>=(reserved+2+(scanning?1:0))*target;
         boolean inlineCancel=available>=(reserved+(inlineScope?2:0)+1)*target;
         boolean footerSelection=showSelection && !inlineSelection;

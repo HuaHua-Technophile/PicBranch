@@ -26,6 +26,7 @@ import dev.picbranch.core.Entry;
 import dev.picbranch.core.HomePhotoId;
 import dev.picbranch.core.Source;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -181,6 +182,20 @@ public final class Sources {
         if (key.startsWith("local.")) return new LocalSource(context.getContentResolver(), readableTree(record));
         SmbEndpoint endpoint = CredentialVault.unseal(key, record);
         return new SmbSource(endpoint, SmbSource.config().build());
+    }
+
+    @FunctionalInterface public interface ShareRead {void read(InputStream in)throws IOException;}
+
+    /** Only the completed, revalidated copy may leave the private cache. */
+    public static void readForShare(Source source,Entry entry,ShareRead copy)throws IOException{
+        if(!entry.isImage())throw new LocalizedIOException(R.string.pb_source_selected_item_changed);
+        if(source instanceof SmbSource smb){
+            smb.readForShare(entry,copy);
+            return;
+        }
+        if(source instanceof LocalSource local)local.checkShareItem(entry);
+        try(InputStream in=source.open(entry.id)){copy.read(in);}
+        if(source instanceof LocalSource local)local.checkShareItem(entry);
     }
 
     public Uri videoUri(String key,String id) throws IOException {

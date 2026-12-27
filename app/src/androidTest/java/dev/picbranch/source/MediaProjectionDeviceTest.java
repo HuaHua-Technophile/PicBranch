@@ -247,6 +247,53 @@ public class MediaProjectionDeviceTest {
     }
 
     @Test @SdkSuppress(minSdkVersion=29)
+    public void dateFilterMatchesMediaStoreEvenWhenCaseOrderingIsRejected()throws Exception{
+        String query="@2024-02-29 海_";
+        var date=dev.picbranch.core.PhotoSearch.parse(query);
+        try(SQLiteDatabase db=SQLiteDatabase.create(null)){
+            db.execSQL("CREATE TABLE fixture(_id INTEGER,_display_name TEXT,mime_type TEXT,_size INTEGER,date_modified INTEGER,"
+                    +"datetaken INTEGER,bucket_id TEXT,relative_path TEXT,volume_name TEXT,media_type INTEGER,is_pending INTEGER,is_trashed INTEGER)");
+            long floor=date.from()/1000;
+            Object[][] items={
+                    {10,"海_1.jpg","image/jpeg",80,floor-1,date.from(),"42","DCIM/Camera/","external_primary",1,0,0},
+                    {11,"海_2.jpg","image/jpeg",80,floor,date.until(),"42","DCIM/Camera/","external_primary",1,0,0},
+                    {12,"海_3.mp4","video/mp4",90,date.until()/1000-1,null,"42","DCIM/Camera/","external_primary",3,0,0},
+                    {13,"海x4.jpg","image/jpeg",80,floor,0,"42","DCIM/Camera/","external_primary",1,0,0},
+                    {14,"海_5.jpg","image/jpeg",80,floor,-1,"42","DCIM/Other/","external_primary",1,0,0},
+                    {15,"海_6.jpg","image/jpeg",80,null,null,"42","DCIM/Camera/","external_primary",1,0,0}
+            };
+            for(Object[] item:items)db.execSQL("INSERT INTO fixture VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",item);
+            for(boolean restricted:new boolean[]{false,true}){
+                ContentResolver resolver=wrap(new Provider(){
+                    @Override public Cursor query(Uri u,String[] columns,Bundle args,CancellationSignal cancel){
+                        String sort=args.getString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER);
+                        if(restricted && sort.contains("CASE"))throw new IllegalArgumentException("Only column orders allowed");
+                        String filter=args.getString(ContentResolver.QUERY_ARG_SQL_SELECTION);
+                        String[] bound=args.getStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS);
+                        return db.query("fixture",columns,filter,bound,null,null,sort);
+                    }
+                });
+                var album=new MediaAlbumSource(resolver,MediaAlbumSource.key("external_primary","42","DCIM/Camera/"),true);
+                var library=new MediaAlbumSource(resolver,List.of(),true);
+                assertEquals(2,album.count(query));
+                assertEquals(4,album.count("@2024"));
+                assertEquals(0,album.count("@2023"));
+                assertEquals(3,library.count(query));
+                for(var source:List.of(album,library)){
+                    int n=source.count(query);
+                    assertEquals(n,source.timeline(BrowseOrder.TAKEN,true,query,null).count);
+                    for(int i=0;i<n;i++){
+                        var item=source.page(i,1,BrowseOrder.TAKEN,true,query,null).get(0);
+                        assertEquals(i,source.position(item.id,BrowseOrder.TAKEN,true,query,null));
+                    }
+                }
+                assertTrue(album.page(0,1,BrowseOrder.TAKEN,true,query,null).get(0).isVideo());
+                assertEquals("海_1.jpg",album.page(1,1,BrowseOrder.TAKEN,true,query,null).get(0).name);
+            }
+        }
+    }
+
+    @Test @SdkSuppress(minSdkVersion=29)
     public void filteredMediaPagesAndRanksStayInTheirAlbumDuringTimeSortFallback()throws Exception{
         try(SQLiteDatabase db=SQLiteDatabase.create(null)){
             db.execSQL("CREATE TABLE fixture(_id INTEGER,_display_name TEXT,mime_type TEXT,_size INTEGER,date_modified INTEGER,"

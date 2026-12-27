@@ -96,9 +96,9 @@ On the albums home screen and in the file browser, Select multiple sits immediat
 
 [Multi-select on the home screen](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-selection.webp?v=2.39.0) · [Multi-select in the file browser](https://huahua-technophile.github.io/PicBranch/media/l10n/en/explorer-selection.webp?v=2.39.0)
 
-In All photos on the home screen, selecting one photo no longer shows Open photo in the upper right. Exit selection mode and tap the photo to view it.
+Pinch the grid to change columns. With the timeline on, tap a date heading to select the group and tap again to deselect. Search by year or date range with the calendar and optionally add a filename. Locate a single item in its folder. Preview selected photos with the magnifier, return without losing your selection, or share them together.
 
-[One photo selected on the home screen (demo with color blocks)](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-photo-selection.webp?v=2.42.0)
+[Locate folder](https://huahua-technophile.github.io/PicBranch/media/l10n/en/home-photo-selection.webp?v=2.44.0) · [Select by date and share](https://huahua-technophile.github.io/PicBranch/media/l10n/en/selected-actions.webp?v=2.44.0) · [Preview selection](https://huahua-technophile.github.io/PicBranch/media/l10n/en/selected-preview.webp?v=2.44.0) · [Date filter](https://huahua-technophile.github.io/PicBranch/media/l10n/en/date-filter.webp?v=2.44.0) · [Recent apps privacy](https://huahua-technophile.github.io/PicBranch/media/l10n/en/recent-privacy.webp?v=2.44.0)
 
 Select photos or videos, tap Add to playlist (three lines and a plus sign), then choose a playlist or create one. Open Playlists in the center of the bottom bar on the home screen to see lists saved on this device. The old temporary queue is not migrated.
 
@@ -167,8 +167,8 @@ Change the filter or sampling directly in Settings search. Slideshow timing, pat
 
 ## 📦 Install or build <a name="install-and-verify"></a>
 
-- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. On Windows, use `Get-FileHash -Algorithm SHA256 .\PicBranch-2.43.0.apk`. Stable 2.43.0 (version code 95) uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.43.0 release notes](docs/release-2.43.0.md)
-- **Build the current source.** Use JDK 17, Android SDK Platform 37.0, and Build Tools 37.0.0. The wrapper uses Gradle 9.9.4. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')` on Windows. The Windows script writes the debug APK to `dist/PicBranch-2.43.0-debug.apk`.
+- **Install on Android 8.0 or later.** Download the APK and its matching `.sha256` file from the same release page and compare the checksum before installing. On Windows, use `Get-FileHash -Algorithm SHA256 .\PicBranch-2.44.0.apk`. Stable 2.44.0 (version code 96) uses the existing signing certificate for in-place updates. The preview installs alongside the stable app and keeps its own settings and history. [2.44.0 release notes](docs/release-2.44.0.md)
+- **Build the current source.** Use JDK 17, Android SDK Platform 37.0, and Build Tools 37.0.0. The wrapper uses Gradle 9.9.4. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` on Linux or macOS, or `.\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')` on Windows. The Windows script writes the debug APK to `dist/PicBranch-2.44.0-debug.apk`.
 
 <a name="try-the-development-build"></a>
 

@@ -26,7 +26,26 @@ public final class PhotoTimelineTest {
         assertEquals(midnight,days.date(2));
         assertEquals(-1,days.date(5));
         assertEquals(midnight,days.date(8));
+        assertEquals(1,days.groupSize(0));
+        assertEquals(0,days.groupSize(1));
+        assertEquals(2,days.groupSize(2));
+        assertEquals(2,days.groupSize(5));
+        assertEquals(1,days.groupSize(8));
+        assertTrue(days.sameDay(2,midnight+1));
+        assertFalse(days.sameDay(2,midnight-1));
+        assertTrue(days.sameDay(5,-1));
+        assertFalse(days.sameDay(5,midnight));
         assertFalse(days.sameHeaders(PhotoTimeline.NONE));
+    }
+
+    @Test public void pinchThresholdsAreReciprocalAndClampAtTheAvailableDensities(){
+        assertEquals(3,GridPinch.columns(3,1.1f));
+        assertEquals(2,GridPinch.columns(3,1.3f));
+        assertEquals(4,GridPinch.columns(3,1/1.3f));
+        assertEquals(2,GridPinch.columns(4,1.7f));
+        assertEquals(4,GridPinch.columns(2,1/1.7f));
+        assertEquals(2,GridPinch.columns(2,2f));
+        assertEquals(4,GridPinch.columns(4,.3f));
     }
 
     @Test public void detailsAndThumbnailColumnsResetAfterHeadersAcrossPageBoundaries(){

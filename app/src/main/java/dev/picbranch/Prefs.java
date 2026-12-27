@@ -54,6 +54,8 @@ public final class Prefs {
     }
 
     static final String HOME_NAVIGATION_LABELS="homeNavigationLabels";
+    boolean hideRecents(){return settings.getBoolean("hideRecents",false);}
+    void hideRecents(boolean hide){settings.edit().putBoolean("hideRecents",hide).apply();}
     private final SharedPreferences settings, rotations, imageMarks;
     private int lastHue = Integer.MIN_VALUE, lastBrightness;
     private boolean lastNegative, lastMonochrome;

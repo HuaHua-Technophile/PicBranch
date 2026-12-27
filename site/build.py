@@ -35,7 +35,7 @@ INTERFACE_SCREENS = ("library", "reader", "settings")
 SCREENS = TRAVERSAL_SCREENS + INTERFACE_SCREENS
 SUPPLEMENTAL_SCREENS = ("custom-dates", "scroll-date", "favorites", "explorer-details", "deep-path", "history-groups", "text-effects", "delete-progress",
                         "appearance-choices", "interface-choices", "language", "feedback", "home-traversal", "system-list", "system-traversal",
-                        "home-settings", "sort-choices", "home-selection", "home-photo-selection", "playlists", "playlist-detail", "explorer-selection", "transfer-picker", "reader-tools", "reader-exif", "reader-exif-edit", "reader-effects", "reader-settings", "editor", "editor-light", "editor-mask", "editor-copy", "tap-grid", "recovery", "remove-import", "reader-shuffle", "shuffle-history", "empty-album", "video-shadow", "video-example")
+                        "home-settings", "sort-choices", "home-selection", "home-photo-selection", "selected-actions", "selected-preview", "date-filter", "recent-privacy", "playlists", "playlist-detail", "explorer-selection", "transfer-picker", "reader-tools", "reader-exif", "reader-exif-edit", "reader-effects", "reader-settings", "editor", "editor-light", "editor-mask", "editor-copy", "tap-grid", "recovery", "remove-import", "reader-shuffle", "shuffle-history", "empty-album", "video-shadow", "video-example")
 COVER = "media/cover.jpg"
 COVER_WIDTH = 1084
 COVER_HEIGHT = 887
@@ -126,6 +126,10 @@ def render_page(template, locale, copy, version, style_revision, directory_art, 
         "scroll_date_src": base + images["scroll-date"],
         "favorites_src": base + images["favorites"],
         "home_selection_src": base + images["home-selection"],
+        "selected_actions_src": base + images["selected-actions"],
+        "selected_preview_src": base + images["selected-preview"],
+        "date_filter_src": base + images["date-filter"],
+        "recent_privacy_src": base + images["recent-privacy"],
         "home_photo_selection_src": base + images["home-photo-selection"],
         "playlists_src": base + images["playlists"],
         "playlist_detail_src": base + images["playlist-detail"],

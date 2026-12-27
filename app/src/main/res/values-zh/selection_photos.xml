@@ -1,0 +1,7 @@
+<resources>
+    <string name="selection_preview">预览已选</string>
+    <string name="selection_share_failed">无法发送全部照片。请检查访问权限与空间，每次最多 256 张，单张不超过 512 MB。</string>
+    <string name="hide_recents">隐藏最近任务中的画面</string>
+    <string name="hide_recents_legacy">隐藏最近任务画面并禁止截屏和录屏</string>
+    <string name="recents_alias">隐私 最近任务 截图 预览</string>
+</resources>

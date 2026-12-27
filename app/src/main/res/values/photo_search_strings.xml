@@ -1,0 +1,5 @@
+<resources>
+    <string name="pb_search_date">Date taken</string>
+    <string name="pb_search_date_clear">Clear dates</string>
+    <string name="pb_search_date_hint">Uses the modified date when the capture date is missing. Both dates are included. You can add a filename after @2025 or @2025-01-01..2025-03-31.</string>
+</resources>

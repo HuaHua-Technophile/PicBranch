@@ -2,6 +2,7 @@
     <item type="id" name="pb_reader_bottom_shadow"/>
     <item type="id" name="pb_toolbar_search"/>
     <item name="pb_search_input" type="id"/>
+    <item name="pb_search_date" type="id"/>
     <item name="pb_window_blur" type="id"/>
     <item name="pb_font_watch" type="id"/>
     <item name="pb_font_state" type="id"/>

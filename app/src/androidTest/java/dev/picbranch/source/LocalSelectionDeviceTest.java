@@ -21,6 +21,60 @@ public final class LocalSelectionDeviceTest {
             |Document.FLAG_SUPPORTS_MOVE;
     private static final Entry PICK=new Entry("opaque-id","frame.png","image/png",false,123,456);
 
+    @Test @androidx.test.filters.SdkSuppress(minSdkVersion=29)
+    public void readOnlyShareRechecksTheExactDocumentBeforeAndAfterCopy()throws Exception{
+        android.content.Context context=ApplicationProvider.getApplicationContext();
+        String authority=context.getPackageName()+".read-only";
+        android.net.Uri tree=DocumentsContract.buildTreeDocumentUri(authority,"root");
+        var info=new android.content.pm.ProviderInfo();
+        info.authority=authority;
+        int[] opened={0},checked={0};
+        long[] modified={PICK.modified};
+        String[] reported={PICK.id};
+        java.io.File file=java.io.File.createTempFile("selected",".png",context.getCacheDir());
+        try{
+            java.nio.file.Files.write(file.toPath(),new byte[(int)PICK.size]);
+            var provider=new android.content.ContentProvider(){
+                public boolean onCreate(){return true;}
+                public android.database.Cursor query(android.net.Uri uri,String[] cols,String s,String[] args,String order){
+                    assertEquals(PICK.id,DocumentsContract.getDocumentId(uri));
+                    checked[0]++;
+                    var result=new MatrixCursor(cols);
+                    result.addRow(new Object[]{PICK.mime,0,PICK.name,PICK.size,modified[0],reported[0]});
+                    return result;
+                }
+                public android.os.ParcelFileDescriptor openFile(android.net.Uri uri,String mode)throws java.io.FileNotFoundException{
+                    assertEquals("r",mode);
+                    assertEquals(PICK.id,DocumentsContract.getDocumentId(uri));
+                    opened[0]++;
+                    return android.os.ParcelFileDescriptor.open(file,android.os.ParcelFileDescriptor.MODE_READ_ONLY);
+                }
+                public String getType(android.net.Uri uri){return PICK.mime;}
+                public android.net.Uri insert(android.net.Uri uri,android.content.ContentValues values){throw new AssertionError();}
+                public int update(android.net.Uri uri,android.content.ContentValues v,String s,String[] a){throw new AssertionError();}
+                public int delete(android.net.Uri uri,String s,String[] a){throw new AssertionError();}
+            };
+            provider.attachInfo(context,info);
+            try(var local=new LocalSource(android.content.ContentResolver.wrap(provider),tree)){
+                Sources.readForShare(local,PICK,in->assertEquals(0,in.read()));
+                assertEquals(2,checked[0]);
+                reported[0]="neighbor-id";
+                assertThrows(IOException.class,()->Sources.readForShare(local,PICK,in->{throw new AssertionError();}));
+                reported[0]=PICK.id;
+                modified[0]++;
+                assertThrows(IOException.class,()->Sources.readForShare(local,PICK,in->{throw new AssertionError();}));
+                assertEquals(1,opened[0]);
+                modified[0]=PICK.modified;
+                assertThrows(IOException.class,()->Sources.readForShare(local,PICK,in->{
+                    assertEquals(0,in.read());
+                    modified[0]++;
+                }));
+                assertEquals(2,opened[0]);
+                assertEquals(PICK.size,file.length());
+            }
+        }finally{org.junit.Assert.assertTrue(file.delete());}
+    }
+
     private static MatrixCursor row(String type){
         return row(PICK,type);
     }
