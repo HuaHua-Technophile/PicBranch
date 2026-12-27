@@ -144,5 +144,6 @@
   "fb_sent": "Mensagem enviada ao autor",
   "fb_duplicate": "Já recebemos esta mensagem.",
   "fb_limit": "Muitas mensagens. Tente mais tarde.",
+  "fb_unknown": "Entrega não confirmada. O texto foi mantido. Tentar novamente pode enviar a mensagem duas vezes.",
   "fb_error": "Falha no envio. Verifique a conexão e o texto e tente novamente."
 }

@@ -1,12 +1,15 @@
 from argparse import ArgumentParser
+from collections import Counter
 from hashlib import sha256
 from html import escape
+from html.parser import HTMLParser
 import json
 import os
 from pathlib import Path
 import re
 import shutil
 from string import Template
+from urllib.parse import urljoin
 from xml.etree import ElementTree
 
 
@@ -172,6 +175,84 @@ def sitemap():
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{locations}\n</urlset>\n'
 
 
+def validate_copy(locale, copy, reference):
+    def check(key, value):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"{locale}: missing translation for {key}")
+
+    for key in reference.keys() - {"figures"}:
+        check(key, copy.get(key))
+    for screen in SCREENS:
+        labels = copy.get("figures", {}).get(screen)
+        if not isinstance(labels, list) or len(labels) != 3:
+            raise ValueError(f"{locale}: expected title, caption and alt for {screen}")
+        for label in labels:
+            check(screen, label)
+
+
+class PageCheck(HTMLParser):
+    """Check the rendered HTML, including relative links on nested language pages."""
+
+    def __init__(self, locale):
+        super().__init__()
+        self.locale = locale
+        self.base = SITE_URL + locale_path(locale)
+        self.languages = []
+        self.downloads = []
+        self.screens = []
+        self.thumbnails = []
+        self.ids = set()
+        self.targets = set()
+        self.anchor = None
+
+    def require(self, condition, message):
+        if not condition:
+            raise ValueError(f"{self.locale}: {message}")
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if "id" in attrs:
+            self.require(attrs["id"] not in self.ids, f"duplicate id {attrs['id']}")
+            self.ids.add(attrs["id"])
+        if tag == "html":
+            self.require(attrs.get("lang") == LOCALES[self.locale][0], "wrong document language")
+        if tag == "a":
+            href = attrs["href"]
+            self.anchor = urljoin(self.base, href)
+            if href.startswith("#"):
+                self.targets.add(href[1:])
+            if "lang" in attrs:
+                self.languages.append((attrs["lang"], attrs.get("hreflang"), self.anchor, attrs.get("aria-current")))
+            if "button" in attrs.get("class", "").split():
+                self.downloads.append(self.anchor)
+            if "/l10n/" in href:
+                self.screens.append(self.anchor)
+        if tag == "img" and "/l10n/" in attrs["src"]:
+            self.require(self.anchor == urljoin(self.base, attrs["src"]), "screenshot and original differ")
+            self.require(attrs.get("alt", "").strip(), "missing screenshot alt")
+            self.thumbnails.append(self.anchor)
+
+    def handle_endtag(self, tag):
+        if tag == "a":
+            self.anchor = None
+
+    def verify(self, page, images):
+        self.feed(page)
+        self.close()
+        expected = [(lang, lang, SITE_URL + locale_path(code), "page" if code == self.locale else None)
+                    for code, (lang, _, _) in LOCALES.items()]
+        self.require(self.languages == expected, "incorrect language menu")
+        self.require(self.downloads == [PREVIEW_URL, STABLE_URL] * 2, "incorrect download links")
+        self.require(self.targets <= self.ids, f"missing anchor targets {self.targets - self.ids}")
+        thumbnails = ["home-traversal", *SCREENS]
+        self.require(self.thumbnails == [SITE_URL + images[name] for name in thumbnails],
+                     "missing or misplaced screenshot thumbnails")
+        # The hero also links to the home traversal image listed in the gallery.
+        expected_links = [SITE_URL + images[name] for name in [*images, "home-traversal"]]
+        self.require(Counter(self.screens) == Counter(expected_links),
+                     "missing or incorrect localized screenshot links")
+
+
 def build(output):
     media = PROJECT_DIR / "docs/media"
     screenshots = {}
@@ -210,13 +291,15 @@ def build(output):
             digest.update(path.relative_to(assets).as_posix().encode())
             digest.update(sha256(path.read_bytes()).digest())
     style_revision = digest.hexdigest()[:10]
+    reference = json.loads((SITE_DIR / "locales/en.json").read_text(encoding="utf-8"))
     for locale in LOCALES:
         copy = json.loads((SITE_DIR / "locales" / f"{locale}.json").read_text(encoding="utf-8"))
+        validate_copy(locale, copy, reference)
+        html = render_page(template, locale, copy, version_match[1], style_revision, directory_art, screenshots[locale])
+        PageCheck(locale).verify(html, screenshots[locale])
         page = output / locale_path(locale) / "index.html"
         page.parent.mkdir(parents=True, exist_ok=True)
-        page.write_text(render_page(template, locale, copy, version_match[1], style_revision, directory_art,
-                                    screenshots[locale]),
-                        encoding="utf-8")
+        page.write_text(html, encoding="utf-8")
 
     shutil.copy2(stylesheet, output / "style.css")
     shutil.copytree(assets, output / "assets", ignore=shutil.ignore_patterns("*.woff2", "fonts.css"), dirs_exist_ok=True)

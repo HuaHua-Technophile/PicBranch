@@ -20,6 +20,9 @@ function showResult() {
   }
 }
 let pending = false;
+let duplicate = null;
+let recent = null;
+let retryTimer;
 // HTML counts UTF-16 units, while the feedback service counts Unicode code points.
 const limit = message.maxLength;
 // Keep overlong pasted text editable rather than silently cutting a draft.
@@ -36,10 +39,13 @@ function refresh() {
   const visible = message.value.replace(/[\u200b\u200d\ufeff\u0085]/gu, '').trim();
   const length = Array.from(message.value).length;
   const excessLinks = (message.value.match(/https?:\/\/(?:www\.)?|www\./gi) || []).length > 3;
-  send.disabled = pending || !visible || length > limit || excessLinks || message.value.includes('\0');
+  const alreadyReceived = message.value.trim() === duplicate;
+  send.disabled = pending || alreadyReceived || message.value.trim() === recent ||
+    !visible || length > limit || excessLinks || message.value.includes('\0');
   count.textContent = length + ' / ' + limit;
   if (message.value.includes('\0')) status.textContent = form.dataset.error;
   else if (excessLinks) status.textContent = linkHint[document.documentElement.lang.split('-')[0]] || linkHint.en;
+  else if (alreadyReceived) status.textContent = form.dataset.duplicate;
 }
 
 document.querySelectorAll('[data-message]').forEach(button => {
@@ -54,6 +60,7 @@ close.addEventListener('click', () => dialog.close());
 dialog.addEventListener('close', () => { if (pending) showResult(); });
 clear.addEventListener('click', () => {
   if (pending) return;
+  duplicate = null;
   message.value = '';
   status.textContent = '';
   refresh();
@@ -68,6 +75,14 @@ form.addEventListener('submit', async event => {
   event.preventDefault();
   refresh();
   if (send.disabled) return;
+  const content = message.value.trim();
+  // A fast failure can finish between two taps. Only debounce the same payload.
+  recent = content;
+  clearTimeout(retryTimer);
+  retryTimer = setTimeout(() => {
+    recent = null;
+    refresh();
+  }, 450);
   message.readOnly = pending = true;
   refresh();
   status.textContent = form.dataset.pending;
@@ -78,18 +93,28 @@ form.addEventListener('submit', async event => {
     const response = await fetch('https://pc.hua31.com/api/feedback', {
       method: 'POST', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
       signal: controller.signal, headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({project: 'picbranch', version: form.dataset.version, content: message.value.trim()})
+      body: JSON.stringify({project: 'picbranch', version: form.dataset.version, content})
     });
-    if ([200, 201].includes(response.status) && (await response.json()).ok === true) {
-      message.value = '';
-      status.textContent = form.dataset.sent;
-      if (dialog.open) close.focus();
+    if (response.status === 200 || response.status === 201) {
+      const receipt = await response.json();
+      if (receipt?.ok === true) {
+        if (message.value.trim() === content) message.value = '';
+        status.textContent = form.dataset.sent;
+        if (dialog.open) close.focus();
+      } else {
+        status.textContent = receipt?.ok === false ? form.dataset.error : form.dataset.unknown;
+      }
+    } else if (response.status === 409) {
+      duplicate = content;
+      status.textContent = form.dataset.duplicate;
     } else {
-      status.textContent = response.status === 409 ? form.dataset.duplicate :
-        response.status === 429 ? form.dataset.limit : form.dataset.error;
+      const rejected = response.status >= 400 && response.status < 500 && response.status !== 408;
+      status.textContent = response.status === 429 ? form.dataset.limit :
+        rejected ? form.dataset.error : form.dataset.unknown;
     }
   } catch {
-    status.textContent = form.dataset.error;
+    // A timeout or unreadable receipt can happen after the server accepted the message.
+    status.textContent = form.dataset.unknown;
   } finally {
     clearTimeout(timeout);
     message.readOnly = pending = false;

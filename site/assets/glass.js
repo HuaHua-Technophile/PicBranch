@@ -1,5 +1,5 @@
-import liquidGL from "./liquidGL.js";
 import { createArtSurface } from "./art.js";
+let liquidGL;
 const reader = document.querySelector(".panel.with-scroll .el-scrollbar__wrap") || document.querySelector(".panel");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const opaque = matchMedia("(prefers-reduced-transparency: reduce)");
@@ -119,7 +119,7 @@ function clearOptics() {
   lens = undefined;
   stage.replaceChildren();
 }
-function refresh() {
+async function refresh() {
   const ticket = ++revision;
   clearOptics();
   function failed() {
@@ -130,6 +130,8 @@ function refresh() {
   paintArtwork();
   if (root.dataset.mode === "oled" || !header || reduce.matches || opaque.matches || contrast.matches || document.hidden) return;
   try {
+    liquidGL ??= (await import("./liquidGL.js")).default;
+    if (ticket !== revision || reduce.matches || opaque.matches || contrast.matches || document.hidden) return;
     stage.append(proxy);
     align();
     const common = {

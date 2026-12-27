@@ -144,5 +144,6 @@
   "fb_sent": "Sent to the author",
   "fb_duplicate": "This message was already received.",
   "fb_limit": "Too many messages. Try again later.",
+  "fb_unknown": "Delivery unconfirmed. Your text is still here. Retrying may send it twice.",
   "fb_error": "Couldn’t send. Check your connection and message, then try again."
 }
