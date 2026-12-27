@@ -1,0 +1,6 @@
+<resources>
+    <string name="pb_group_select">Sélectionner le groupe</string>
+    <string name="pb_group_unselect">Désélectionner le groupe</string>
+    <string name="pb_group_cancel">Annuler la sélection du groupe</string>
+    <string name="pb_group_toggle">Inverser la sélection du groupe</string>
+</resources>

@@ -94,7 +94,8 @@ public final class IsolatedRunner extends AndroidJUnitRunner {
     @Override public ActivityResult execStartActivity(Context who, IBinder thread, IBinder token,
             Activity target, Intent intent, int requestCode, Bundle options) {
         var capture=pendingShare;
-        if(capture!=null && target instanceof dev.picbranch.ui.GalleryActivity
+        if(capture!=null && (target instanceof dev.picbranch.ui.GalleryActivity
+                || target instanceof MainActivity || target instanceof ExplorerActivity)
                 && requestCode<0 && Intent.ACTION_CHOOSER.equals(intent.getAction())
                 && target.hasWindowFocus() && TARGET.equals(target.getPackageName())
                 && target.getWindowManager().getDefaultDisplay().getDisplayId()==requireDisplay()){

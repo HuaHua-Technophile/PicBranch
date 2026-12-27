@@ -95,9 +95,9 @@
 
 [首页多选](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/home-selection.webp?v=2.39.0) · [资源管理器多选](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/explorer-selection.webp?v=2.39.0)
 
-在首页「全部图片」中只选一张照片时，右上角不再显示「打开照片」。要看大图，先退出多选，再点照片。
+在照片网格中双指捏合或张开可调整列数。开启时间线后，点日期标题可选中整组，再点取消。搜索时点日历选择拍摄年份或日期范围，还能同时输入文件名。只选一项时可定位到所在目录。选中照片后，点放大镜逐张预览，返回仍保留勾选，点发送可一起分享。
 
-[首页选中一张照片（模拟色块演示）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/home-photo-selection.webp?v=2.42.0)
+[定位所在目录](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/home-photo-selection.webp?v=2.44.0) · [按日期多选与分享](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/selected-actions.webp?v=2.44.0) · [预览已选](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/selected-preview.webp?v=2.44.0) · [拍摄日期筛选](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/date-filter.webp?v=2.44.0) · [最近任务隐私](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/recent-privacy.webp?v=2.44.0)
 
 多选照片或视频，点三条横线带加号的「加入播放列表」，选择已有列表或新建一个。点首页底栏中央的「播放列表」，可查看本机保存的列表。旧版临时队列不会迁移。
 
@@ -180,13 +180,13 @@
 
 ## 📦 安装与校验
 
-需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.43.0 的文件名，校验测试版时请换成下载的 APK 文件名。
+需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.44.0 的文件名，校验测试版时请换成下载的 APK 文件名。
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.43.0.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.44.0.apk
 ~~~
 
-稳定版 2.43.0（版本码 95）沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.43.0 更新说明](docs/release-2.43.0.md) · [样片目录与出处](docs/demo-album.md)
+稳定版 2.44.0（版本码 96）沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.44.0 更新说明](docs/release-2.44.0.md) · [样片目录与出处](docs/demo-album.md)
 
 > 「删除这张图片」删除来源中的原文件。系统相册在 Android 11 及以上由系统确认一次。本地文件夹或 SMB 由图枝确认一次。操作前请核对文件名和所在目录。
 
@@ -217,7 +217,7 @@ Get-FileHash -Algorithm SHA256 .\PicBranch-2.43.0.apk
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ~~~
 
-Linux 或 macOS 执行 `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug`。Windows 脚本生成 `dist/PicBranch-2.43.0-debug.apk`，Gradle 使用 `PICBRANCH_BUILD_DIR` 指定的输出目录，默认位于系统临时目录。
+Linux 或 macOS 执行 `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug`。Windows 脚本生成 `dist/PicBranch-2.44.0-debug.apk`，Gradle 使用 `PICBRANCH_BUILD_DIR` 指定的输出目录，默认位于系统临时目录。
 
 | 如果你想了解 | 入口 |
 | --- | --- |

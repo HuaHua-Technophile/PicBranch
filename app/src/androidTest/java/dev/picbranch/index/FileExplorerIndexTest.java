@@ -31,10 +31,106 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public final class FileExplorerIndexTest {
+    @Test public void locationUsesOpaqueAncestryAndSourceIdentity()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="locate-"+UUID.randomUUID()+".db";
+        try(Index index=new Index(context,db)){
+            for(String source:List.of("first","second")){
+                index.scan(source,new Tree(){
+                    @Override public void list(String folder,Sink sink,Cancel cancel)throws IOException{
+                        if(folder.equals(root())){
+                            sink.accept(new Entry("opaque:"+source,"A","",true,-1,-1));
+                            sink.accept(new Entry("sibling","same.png","image/png",false,100,1));
+                        }else if(folder.equals("opaque:"+source)){
+                            sink.accept(new Entry("unrelated-id","B / C","",true,-1,-1));
+                        }else{
+                            sink.accept(new Entry("D/X","same.png","image/png",false,100,1));
+                            sink.accept(new Entry("movie","same.mp4","video/mp4",false,120,1));
+                        }
+                    }
+                },()->{},()->{});
+            }
+            for(String source:List.of("first","second")){
+                var path=index.containingFolders(source,"D/X",false,null);
+                assertEquals(2,path.size());
+                assertEquals("opaque:"+source,path.get(0).id);
+                assertEquals("unrelated-id",path.get(1).id);
+                assertEquals("B / C",path.get(1).name);
+                assertTrue(index.containingFolders(source,"sibling",false,null).isEmpty());
+                assertEquals("unrelated-id",index.containingFolders(source,"movie",true,null).get(1).id);
+                assertNull(index.containingFolders(source,"D/X",true,null));
+                assertNull(index.containingFolders(source,"missing",false,null));
+            }
+            SQLiteDatabase writable=index.getWritableDatabase();
+            writable.execSQL("UPDATE folders SET parent='dunrelated-id' WHERE source='first' AND id='opaque:first'");
+            assertNull("A cycle must not resolve as the album root",index.containingFolders("first","D/X",false,null));
+            writable.execSQL("DELETE FROM folders WHERE source='first' AND id='opaque:first'");
+            assertNull(index.containingFolders("first","D/X",false,null));
+            assertEquals(2,index.containingFolders("second","D/X",false,null).size());
+            CancellationSignal signal=new CancellationSignal();
+            signal.cancel();
+            assertThrows(OperationCanceledException.class,()->index.containingFolders("second","D/X",false,signal));
+        }finally{context.deleteDatabase(db);}
+    }
     private abstract static class Tree implements Source {
         @Override public String root(){return "root";}
         @Override public InputStream open(String id){throw new AssertionError("枚举文件时不应读取文件内容");}
         @Override public void close(){}
+    }
+
+    @Test public void dateFilterMatchesCurrentScopeAndCrossSourceAnchors()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="dates-"+UUID.randomUUID()+".db";
+        String query="@2024-02-29..2024-02-29 海_";
+        var date=dev.picbranch.core.PhotoSearch.parse(query);
+        var a=new HomeImport("local.dateA","saf/provider","","A");
+        var b=new HomeImport("local.dateB","saf/provider","","B");
+        try(Index index=new Index(context,db)){
+            for(var grant:List.of(a,b)){
+                index.scan(grant.key(),new Tree(){
+                    @Override public void list(String id,Sink sink,Cancel cancel)throws IOException{
+                        if("root".equals(id)){
+                            sink.accept(new Entry("dir","海_","",true,-1,date.from()));
+                            sink.accept(new Entry("txt","海_.txt","text/plain",false,1,date.from()));
+                            sink.accept(new Entry("unknown","海_.jpg","image/jpeg",false,1,-1));
+                            sink.accept(new Entry("not","海0.jpg","image/jpeg",false,1,date.from()));
+                            sink.accept(new Entry("last","海_末.jpg","image/jpeg",false,1,date.until()-1));
+                            sink.accept(new Entry("after","海_外.jpg","image/jpeg",false,1,date.until()));
+                            sink.accept(new Entry("clip","海_短.mp4","video/mp4",false,1,date.from()));
+                        }else sink.accept(new Entry("inner","海_内.jpg","image/jpeg",false,1,date.from()-1));
+                    }
+                },()->{},()->{});
+            }
+            index.getWritableDatabase().execSQL("UPDATE images SET taken=? WHERE source=? AND id='inner'",
+                    new Object[]{date.from(),b.key()});
+            var both=List.of(a,b);
+            for(var order:List.of(BrowseOrder.NAME,BrowseOrder.TAKEN,BrowseOrder.DEFAULT,BrowseOrder.SIZE)){
+                for(boolean desc:new boolean[]{false,true}){
+                    for(boolean flat:new boolean[]{false,true}){
+                        int n=flat?3:2;
+                        assertEquals(n,index.explorerCount(b.key(),null,flat,true,query,null));
+                        var page=index.explorerPage(b.key(),null,flat,true,order,desc,0,9,query,null);
+                        assertEquals(n,page.size());
+                        for(int i=0;i<n;i++)assertEquals(i,index.explorerPosition(b.key(),null,flat,true,order,desc,
+                                page.get(i).id,false,query,null));
+                        assertTrue(ids(page).containsAll(List.of("clip","last")));
+                        assertEquals(flat,ids(page).contains("inner"));
+                    }
+                    assertEquals(2,index.homePhotoCount(both,query,null));
+                    var page=index.homePhotos(both,order,desc,query,0,9,null);
+                    assertEquals(2,page.size());
+                    for(int i=0;i<2;i++){
+                        assertEquals(i,index.homePhotoPosition(both,order,desc,query,HomePhotoId.unpack(page.get(i).id),null));
+                        assertEquals(page.get(i).id,index.homePhotos(both,order,desc,query,i,1,null).get(0).id);
+                    }
+                }
+            }
+            assertEquals(3,index.timeline(b.key(),null,true,BrowseOrder.TAKEN,true,query,null).count);
+            assertEquals(2,index.homeTimeline(both,BrowseOrder.TAKEN,true,query,null,null).count);
+            assertEquals(1,index.explorerCount(b.key(),"dir",true,false,query,null));
+            assertEquals(2,index.homePhotos(List.of(b),BrowseOrder.NAME,true,query,0,3,null).size());
+            assertEquals(0,index.homePhotoCount(both,"@2023",null));
+        }finally{context.deleteDatabase(db);}
     }
 
     @Test public void pathPhotoIdsRespectExactFolderBoundaries()throws Exception{

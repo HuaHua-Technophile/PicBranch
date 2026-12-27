@@ -1,0 +1,5 @@
+<resources>
+    <string name="pb_search_date">Date de prise de vue</string>
+    <string name="pb_search_date_clear">Effacer les dates</string>
+    <string name="pb_search_date_hint">À défaut, la date de modification est utilisée. Les deux dates sont incluses. Vous pouvez ajouter un nom de fichier après @2025 ou @2025-01-01..2025-03-31.</string>
+</resources>

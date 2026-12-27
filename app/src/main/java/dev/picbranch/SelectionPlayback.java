@@ -30,6 +30,12 @@ public final class SelectionPlayback {
     public record Track(String source, Entry entry) {
         HomePhotoId identity() { return new HomePhotoId(source, entry.id); }
         public String packedId() { return identity().packed(); }
+        public boolean samePhoto(Track fresh){
+            Entry now=fresh.entry();
+            return source.equals(fresh.source()) && entry.id.equals(now.id) && now.isImage()
+                    && entry.name.equals(now.name) && entry.size==now.size && entry.modified==now.modified
+                    && java.util.Objects.equals(entry.mime,now.mime);
+        }
     }
 
     public static synchronized void deleted(String source,String id){

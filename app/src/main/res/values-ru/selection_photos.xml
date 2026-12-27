@@ -1,0 +1,7 @@
+<resources>
+    <string name="selection_preview">Просмотр выбранного</string>
+    <string name="selection_share_failed">Не удалось отправить все фото. Проверьте доступ и свободное место. До 256 фото по 512 МБ.</string>
+    <string name="hide_recents">Скрыть снимки в недавних приложениях</string>
+    <string name="hide_recents_legacy">Скрыть недавние снимки и запретить снимки и запись экрана</string>
+    <string name="recents_alias">Приватность недавние приложения снимки экрана</string>
+</resources>

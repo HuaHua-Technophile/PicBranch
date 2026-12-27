@@ -1,0 +1,101 @@
+package dev.picbranch;
+
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inspector.WindowInspector;
+import android.widget.EditText;
+import android.widget.NumberPicker;
+import android.widget.TextView;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.filters.SdkSuppress;
+import androidx.test.platform.app.InstrumentationRegistry;
+import java.util.function.Predicate;
+import org.junit.Rule;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+@SdkSuppress(minSdkVersion=29)
+public final class PhotoDateDeviceTest {
+    @Rule public DisplayPrefsRule prefs=new DisplayPrefsRule();
+
+    private static View find(View v,Predicate<View> predicate){
+        if(v==null || !v.isShown())return null;
+        if(predicate.test(v))return v;
+        if(v instanceof ViewGroup group)for(int i=0;i<group.getChildCount();i++){
+            View match=find(group.getChildAt(i),predicate);
+            if(match!=null)return match;
+        }
+        return null;
+    }
+
+    private static void await(ActivityScenario<MainActivity> screen,Predicate<View> step){
+        long deadline=SystemClock.uptimeMillis()+6000;
+        int display=DeviceUi.verifiedDisplay();
+        boolean[] done={false};
+        while(!done[0] && SystemClock.uptimeMillis()<deadline){
+            screen.onActivity(a->{
+                assertEquals("dev.picbranch.audit",a.getPackageName());
+                assertEquals(display,a.getWindowManager().getDefaultDisplay().getDisplayId());
+                for(View root:WindowInspector.getGlobalWindowViews()){
+                    if(root.getDisplay()==null || root.getDisplay().getDisplayId()!=display || !root.hasWindowFocus())continue;
+                    if(step.test(root)){done[0]=true;return;}
+                }
+            });
+            if(!done[0])SystemClock.sleep(45);
+        }
+        assertTrue("Date control on the focused virtual screen",done[0]);
+    }
+
+    private static void press(ActivityScenario<MainActivity> screen,int id){
+        await(screen,root->{
+            View button=root.findViewById(id);
+            return button!=null && button.isShown() && button.isEnabled() && button.performClick();
+        });
+    }
+
+    private static void verify(ActivityScenario<MainActivity> screen,String expected){
+        await(screen,root->{
+            EditText input=root.findViewById(R.id.pb_search_input);
+            return input!=null && input.isShown() && expected.contentEquals(input.getText());
+        });
+    }
+
+    @Test public void yearPickerRespectsCancelAndKeepsFilenameOnClear()throws Exception{
+        DeviceUi.foreground();
+        new Prefs(InstrumentationRegistry.getInstrumentation().getTargetContext()).setHomeTraversal(true,true);
+        try(var screen=ActivityScenario.launch(MainActivity.class)){
+            screen.onActivity(a->{
+                a.selectTab(HomeNavigation.SYSTEM);
+                ((EditText)a.findViewById(R.id.pb_search_input)).setShowSoftInputOnFocus(false);
+            });
+            press(screen,R.id.pb_toolbar_search);
+            await(screen,root->{
+                EditText input=root.findViewById(R.id.pb_search_input);
+                if(input==null || !input.isShown())return false;
+                input.setText("海_50%");
+                return true;
+            });
+            press(screen,R.id.pb_search_date);
+            press(screen,android.R.id.button2);
+            verify(screen,"海_50%");
+            press(screen,R.id.pb_search_date);
+            await(screen,root->{
+                View year=find(root,v->v instanceof TextView t && t.isClickable()
+                        && t.getText().toString().startsWith(AppLanguage.text(R.string.pb_date_year)));
+                return year!=null && year.performClick();
+            });
+            await(screen,root->{
+                var year=(NumberPicker)find(root,v->v instanceof NumberPicker);
+                if(year==null)return false;
+                year.setValue(2024);
+                return root.findViewById(android.R.id.button1).performClick();
+            });
+            press(screen,android.R.id.button1);
+            verify(screen,"@2024 海_50%");
+            press(screen,R.id.pb_search_date);
+            press(screen,android.R.id.button3);
+            verify(screen,"海_50%");
+        }
+    }
+}

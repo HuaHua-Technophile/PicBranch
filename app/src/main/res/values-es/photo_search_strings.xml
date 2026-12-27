@@ -1,0 +1,5 @@
+<resources>
+    <string name="pb_search_date">Fecha de captura</string>
+    <string name="pb_search_date_clear">Quitar fechas</string>
+    <string name="pb_search_date_hint">Si falta la fecha de captura, se usa la de modificación. Se incluyen ambos días. Puedes añadir un nombre de archivo tras @2025 o @2025-01-01..2025-03-31.</string>
+</resources>

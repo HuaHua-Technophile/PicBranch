@@ -94,9 +94,9 @@ Na tela inicial dos álbuns e no explorador, o botão «Seleção múltipla» fi
 
 [Seleção múltipla na tela inicial](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-selection.webp?v=2.39.0) · [Seleção múltipla no explorador](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/explorer-selection.webp?v=2.39.0)
 
-Em Todas as fotos na tela inicial, a opção Abrir foto não aparece mais no canto superior direito ao selecionar uma única foto. Para vê-la, saia da seleção múltipla e toque na foto.
+Faça o gesto de pinça para ajustar as colunas. Na linha do tempo, toque na data para marcar ou desmarcar o grupo. Use o calendário para buscar por ano ou período e, se quiser, acrescente o nome do arquivo. Localize um item na pasta de origem. Use a lupa para conferir as fotos sem perder a seleção e compartilhe todas juntas.
 
-[Uma foto selecionada na tela inicial (demonstração com blocos coloridos)](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-photo-selection.webp?v=2.42.0)
+[Localizar pasta](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/home-photo-selection.webp?v=2.44.0) · [Selecionar por data e compartilhar](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/selected-actions.webp?v=2.44.0) · [Ver seleção](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/selected-preview.webp?v=2.44.0) · [Filtrar por data](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/date-filter.webp?v=2.44.0) · [Privacidade nos recentes](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/recent-privacy.webp?v=2.44.0)
 
 Selecione fotos ou vídeos, toque em Adicionar à lista (três linhas com um sinal de mais) e escolha uma lista ou crie outra. Na tela inicial, toque em Listas no centro da barra inferior para ver as listas salvas no aparelho. A fila temporária anterior não é migrada.
 
@@ -155,10 +155,10 @@ Em **Leitura e navegação**, escolha um modelo com o caminho e feche as ferrame
 
 ## 📦 Instalação e verificação
 
-Requer Android 8.0 ou posterior. Baixe o APK e o arquivo `.sha256` correspondente na mesma página. Confira a soma SHA-256 antes de instalar. A versão estável 2.43.0 (código de versão 95) mantém o certificado de assinatura para atualizar uma versão estável anterior. As versões de teste e estável podem coexistir e guardam configurações e histórico próprios. [Novidades 2.43.0 (chinês e inglês)](docs/release-2.43.0.md)
+Requer Android 8.0 ou posterior. Baixe o APK e o arquivo `.sha256` correspondente na mesma página. Confira a soma SHA-256 antes de instalar. A versão estável 2.44.0 (código de versão 96) mantém o certificado de assinatura para atualizar uma versão estável anterior. As versões de teste e estável podem coexistir e guardam configurações e histórico próprios. [Novidades 2.44.0 (chinês e inglês)](docs/release-2.44.0.md)
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.43.0.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.44.0.apk
 ```
 
 ### 🛠️ Compilação a partir do código-fonte
@@ -175,7 +175,7 @@ No Windows, use este comando.
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-O script do Windows gera o APK de depuração em `dist/PicBranch-2.43.0-debug.apk`.
+O script do Windows gera o APK de depuração em `dist/PicBranch-2.44.0-debug.apk`.
 
 ## 🧪 Experimente a versão de desenvolvimento
 

@@ -1,0 +1,7 @@
+<resources>
+    <string name="selection_preview">選択した写真を表示</string>
+    <string name="selection_share_failed">すべての写真を送信できません。権限と空き容量を確認してください。最大 256 枚、1 枚 512 MB までです。</string>
+    <string name="hide_recents">最近使ったアプリのプレビューを隠す</string>
+    <string name="hide_recents_legacy">履歴のプレビューを隠し、画面の撮影と録画を禁止</string>
+    <string name="recents_alias">プライバシー 履歴 スクリーンショット プレビュー</string>
+</resources>

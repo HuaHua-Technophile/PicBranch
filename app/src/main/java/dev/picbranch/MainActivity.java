@@ -41,6 +41,7 @@ public final class MainActivity extends BranchActivity {
     private static final int DELETE_ALBUM = 73;
     private static final int CHANGE_HOME_SELECTION = 74;
     private final BrowseSelection selection=new BrowseSelection();
+    private Runnable afterLocation;
     private boolean askingForPhotos;
     private boolean albumDeletePending;
     private static final class HomePhotoDeletion {
@@ -256,6 +257,7 @@ public final class MainActivity extends BranchActivity {
             case HomeNavigation.HISTORY -> getString(R.string.pb_home_search_history);
             default -> getString(R.string.pb_home_search_settings);
         };
+        topSearch.enableDates((tab==HomeNavigation.SYSTEM || tab==HomeNavigation.CUSTOM) && shelf.traversal());
         topSearch.open(hint,input,focus);
     }
     void closeSearch(){
@@ -301,6 +303,8 @@ public final class MainActivity extends BranchActivity {
     }
 
     boolean selectionContains(String key){return selection.contains(key);}
+    void afterLocation(Runnable recheck){afterLocation=recheck;}
+    boolean canRestoreLocatedPhoto(){return !selection.active() && canSelectPhotos();}
     boolean selectionMatches(Set<String> keys){return selection.active() && selection.snapshot().equals(keys);}
 
     void importsRemoved(java.util.Set<String> removed){
@@ -398,7 +402,12 @@ public final class MainActivity extends BranchActivity {
         boolean favorites=tab==HomeNavigation.CUSTOM && shelf.hasFavoriteMedia();
         boolean videos=favorites || tab==HomeNavigation.SYSTEM && !shelf.traversal() && sources.showSystemVideos();
         boolean invalidated=selection.refreshMediaAccess(sources.libraryAccess(),sources.videoAccess(),videos);
-        if((tab==HomeNavigation.SYSTEM || favorites) && invalidated)endSelection();
+        Runnable recheck=afterLocation;
+        afterLocation=null;
+        if((tab==HomeNavigation.SYSTEM || favorites) && invalidated){
+            endSelection();
+            if(recheck!=null && sources.libraryAccess()!=Sources.LibraryAccess.NONE)recheck.run();
+        }
     }
 
     // Never inflate the settings controls in the middle of a swipe or after a pause.

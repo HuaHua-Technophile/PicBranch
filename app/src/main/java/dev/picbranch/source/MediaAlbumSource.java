@@ -24,7 +24,7 @@ import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.core.PhotoTimeline;
 import dev.picbranch.core.Entry;
 import dev.picbranch.core.HomePhotoId;
-import dev.picbranch.core.NameSearch;
+import dev.picbranch.core.PhotoSearch;
 import dev.picbranch.core.Sink;
 import dev.picbranch.core.Source;
 import java.io.IOException;
@@ -287,7 +287,7 @@ public final class MediaAlbumSource implements Source {
     private Cursor query(String[] projection,String condition,String arg,int offset,int limit,String order) throws IOException {
         return query(projection,condition,arg,offset,limit,order,null,null);
     }
-    private Cursor query(String[] projection,String condition,String arg,int offset,int limit,String order,String pattern,
+    private Cursor query(String[] projection,String condition,String arg,int offset,int limit,String order,PhotoSearch pattern,
                          CancellationSignal signal) throws IOException {
         List<String> args=new ArrayList<>();
         String selection=albumSelection(args);
@@ -295,9 +295,19 @@ public final class MediaAlbumSource implements Source {
             selection+=" AND "+condition;
             if(arg!=null)args.add(arg);
         }
-        if(pattern!=null){
+        if(pattern!=null && pattern.like()!=null){
             selection+=" AND "+NAME+" LIKE ? ESCAPE '\\'";
-            args.add(pattern);
+            args.add(pattern.like());
+        }
+        if(pattern!=null && pattern.dated()){
+            // MediaStore DATE_TAKEN uses milliseconds, DATE_MODIFIED uses seconds.
+            // Some providers reject CASE expressions. Filter each stream using plain column predicates.
+            selection+=" AND ((datetaken>=? AND datetaken<?) OR ((datetaken IS NULL OR datetaken<=0)"
+                    +" AND date_modified>=? AND date_modified<?))";
+            args.add(Long.toString(pattern.from()));
+            args.add(Long.toString(pattern.until()));
+            args.add(Long.toString((pattern.from()+999)/1000));
+            args.add(Long.toString((pattern.until()+999)/1000));
         }
         Bundle params=new Bundle();
         params.putString(ContentResolver.QUERY_ARG_SQL_SELECTION,selection);
@@ -358,7 +368,7 @@ public final class MediaAlbumSource implements Source {
         return count(search,null);
     }
     public int count(String search,CancellationSignal signal) throws IOException {
-        String pattern=NameSearch.likePattern(search);
+        PhotoSearch pattern=PhotoSearch.parse(search);
         CancellationSignal cancellation=signal;
         try(Cursor c=query(new String[]{ID},null,null,0,-1,ID+" DESC",pattern,cancellation)){
             return c.getCount();
@@ -386,7 +396,7 @@ public final class MediaAlbumSource implements Source {
         return page(offset,limit,sort,desc,search,null);
     }
     public List<Entry> page(int offset,int limit,BrowseOrder sort,boolean desc,String search,CancellationSignal signal) throws IOException {
-        String pattern=NameSearch.likePattern(search);
+        PhotoSearch pattern=PhotoSearch.parse(search);
         CancellationSignal cancellation=signal;
         if(sort!=BrowseOrder.TAKEN)return pageWithOrder(offset,limit,order(sort,desc),pattern,cancellation);
         try{return pageWithOrder(offset,limit,order(sort,desc),pattern,cancellation);}
@@ -400,7 +410,7 @@ public final class MediaAlbumSource implements Source {
             return page;
         }
     }
-    private List<Entry> pageWithOrder(int offset,int limit,String order,String pattern,CancellationSignal signal) throws IOException {
+    private List<Entry> pageWithOrder(int offset,int limit,String order,PhotoSearch pattern,CancellationSignal signal) throws IOException {
         if(offset<0||limit<0)throw new IllegalArgumentException("无效分页");
         if(limit==0)return Collections.emptyList();
         List<Entry> list=new ArrayList<>(Math.min(96,limit));
@@ -412,7 +422,7 @@ public final class MediaAlbumSource implements Source {
     }
     /** Reuse the exact feed filter, ordering and capture fallback without materializing entries. */
     public PhotoTimeline timeline(BrowseOrder sort,boolean desc,String search,CancellationSignal signal)throws IOException{
-        String pattern=NameSearch.likePattern(search);
+        PhotoSearch pattern=PhotoSearch.parse(search);
         PhotoTimeline.Builder days=new PhotoTimeline.Builder(java.time.ZoneId.systemDefault());
         Cursor timestamps;
         try{
@@ -438,7 +448,7 @@ public final class MediaAlbumSource implements Source {
     }
 
     private interface PhotoVisitor { boolean visit(Cursor row,int index); }
-    private void visitInCaptureOrder(boolean desc,String pattern,CancellationSignal signal,PhotoVisitor visitor)throws IOException{
+    private void visitInCaptureOrder(boolean desc,PhotoSearch pattern,CancellationSignal signal,PhotoVisitor visitor)throws IOException{
         // Merge the two dated streams if a media provider only accepts column names in ORDER BY.
         String direction=desc?" DESC":" ASC";
         String missing="(datetaken IS NULL OR datetaken<=0)";
@@ -488,7 +498,7 @@ public final class MediaAlbumSource implements Source {
     public Entry lookup(String id) throws IOException {
         return lookup(id,null,null);
     }
-    private Entry lookup(String id,String pattern,CancellationSignal signal) throws IOException {
+    private Entry lookup(String id,PhotoSearch pattern,CancellationSignal signal) throws IOException {
         long n=rowId(id);
         try(Cursor c=query(ITEM,ID+"=?",Long.toString(n),0,-1,ID+" DESC",pattern,signal)){
             if(!c.moveToFirst())return null;
@@ -511,7 +521,7 @@ public final class MediaAlbumSource implements Source {
         return position(id,sort,desc,search,null);
     }
     public int position(String id,BrowseOrder sort,boolean desc,String search,CancellationSignal signal) throws IOException {
-        String pattern=NameSearch.likePattern(search);
+        PhotoSearch pattern=PhotoSearch.parse(search);
         CancellationSignal cancellation=signal;
         if(library)return libraryPosition(id,sort,desc,pattern,cancellation);
         if(sort==BrowseOrder.DEFAULT && desc){
@@ -567,7 +577,7 @@ public final class MediaAlbumSource implements Source {
         return result;
     }
 
-    private int libraryPosition(String id,BrowseOrder sort,boolean desc,String pattern,CancellationSignal signal)throws IOException{
+    private int libraryPosition(String id,BrowseOrder sort,boolean desc,PhotoSearch pattern,CancellationSignal signal)throws IOException{
         HomePhotoId photo=HomePhotoId.unpack(id);
         if(photo==null)return -1;
         long wanted;

@@ -1,0 +1,7 @@
+<resources>
+    <string name="selection_preview">Preview selection</string>
+    <string name="selection_share_failed">Could not share all photos. Check access and space. Up to 256 photos, 512 MB each.</string>
+    <string name="hide_recents">Hide previews in recent apps</string>
+    <string name="hide_recents_legacy">Hide recent app previews and block screenshots and recording</string>
+    <string name="recents_alias">Privacy recent apps screenshots previews</string>
+</resources>

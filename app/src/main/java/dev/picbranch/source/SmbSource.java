@@ -213,6 +213,24 @@ final class SmbSource implements Source {
         }
     }
 
+    void readForShare(Entry entry,Sources.ShareRead copy)throws IOException{
+        if(!SmbEndpoint.validName(entry.name) || !entry.name.equals(entry.id.substring(entry.id.lastIndexOf('/')+1)))
+            throw new LocalizedIOException(R.string.pb_source_selected_item_changed);
+        // Query and read one handle so a path swap cannot direct the copy to another file.
+        // The parent check uses READ_ATTRIBUTES only. No modification request is issued.
+        checkMutableFolder(moveParent(entry.id));
+        try(File handle=share().openFile(endpoint.remote(entry.id),
+                EnumSet.of(AccessMask.FILE_READ_DATA,AccessMask.FILE_READ_ATTRIBUTES),null,SMB2ShareAccess.ALL,
+                SMB2CreateDisposition.FILE_OPEN,EnumSet.of(SMB2CreateOptions.FILE_NON_DIRECTORY_FILE,
+                        SMB2CreateOptions.FILE_OPEN_REPARSE_POINT))){
+            checkSelectedEntry(handle,entry);
+            try(InputStream in=handle.getInputStream()){
+                copy.read(in);
+                checkSelectedEntry(handle,entry);
+            }
+        }catch(RuntimeException problem){throw failure(problem);}
+    }
+
     android.media.MediaDataSource openVideo(String id) throws IOException {
         String remote=endpoint.remote(id);
         try {

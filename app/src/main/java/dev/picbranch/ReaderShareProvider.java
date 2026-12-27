@@ -67,15 +67,37 @@ public final class ReaderShareProvider extends FileProvider {
         return limit;
     }
 
-    static synchronized File copy(App app,String key,Entry entry) throws IOException {
+    static synchronized void checkCapacity(App app,java.util.List<SelectionPlayback.Track> tracks)throws IOException{
+        File folder=new File(app.getCacheDir(),"outgoing-images");
+        if(!folder.mkdirs() && !folder.isDirectory())throw new IOException();
+        long free=remaining(folder,2*MAX_BYTES,257-tracks.size());
+        if(free<=0)throw new IOException();
+        for(var track:tracks){
+            long size=track.entry().size;
+            if(size>MAX_BYTES || size>free)throw new IOException();
+            free-=Math.max(0,size);
+        }
+    }
+
+    static File copy(App app,String key,Entry entry) throws IOException {
+        File result=null;
+        try(Source source=app.sources().connect(key)){
+            result=copy(app,source,entry);
+            return result;
+        }catch(IOException|RuntimeException failure){
+            if(result!=null)discard(result);
+            throw failure;
+        }
+    }
+
+    static synchronized File copy(App app,Source source,Entry entry) throws IOException {
         File folder=new File(app.getCacheDir(),"outgoing-images");
         if(!folder.mkdirs() && !folder.isDirectory())throw new IOException();
         long limit=Math.min(MAX_BYTES,remaining(folder,2*MAX_BYTES));
         if(limit<=0 || entry.size>limit)throw new IOException();
         File copy=File.createTempFile("photo-",suffix(entry.name),folder);
-        try(Source source=app.sources().connect(key);InputStream in=source.open(entry.id);
-            FileOutputStream out=new FileOutputStream(copy)){
-            transfer(in,out,entry.size,limit);
+        try(FileOutputStream out=new FileOutputStream(copy)){
+            dev.picbranch.source.Sources.readForShare(source,entry,in->transfer(in,out,entry.size,limit));
         }catch(IOException | RuntimeException failure){
             expire(copy,RETENTION);
             throw failure;

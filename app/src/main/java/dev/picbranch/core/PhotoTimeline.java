@@ -9,12 +9,14 @@ public final class PhotoTimeline {
     public static final PhotoTimeline NONE=new Builder(ZoneId.of("UTC")).build();
     private final int[] starts;
     private final long[] dates;
+    private final ZoneId zone;
     public final int count;
 
-    private PhotoTimeline(int[] starts,long[] dates,int count){
+    private PhotoTimeline(int[] starts,long[] dates,int count,ZoneId zone){
         this.starts=starts;
         this.dates=dates;
         this.count=count;
+        this.zone=zone;
     }
 
     public static BrowseOrder basis(BrowseOrder order){
@@ -49,7 +51,7 @@ public final class PhotoTimeline {
         }
 
         public PhotoTimeline build(){
-            return new PhotoTimeline(Arrays.copyOf(starts,groups),Arrays.copyOf(dates,groups),count);
+            return new PhotoTimeline(Arrays.copyOf(starts,groups),Arrays.copyOf(dates,groups),count,zone);
         }
     }
 
@@ -79,6 +81,18 @@ public final class PhotoTimeline {
 
     public boolean header(int row){return find(row)>=0;}
     public long date(int row){return dates[find(row)];}
+    /** A date can recur in name/size order. Only select the run below this heading. */
+    public int groupSize(int row){
+        int group=find(row);
+        if(group<0)return 0;
+        return (group+1<starts.length?starts[group+1]:count)-starts[group];
+    }
+    public boolean sameDay(int row,long millis){
+        long first=date(row);
+        if(first<=0 || millis<=0)return first<=0 && millis<=0;
+        return Instant.ofEpochMilli(first).atZone(zone).toLocalDate()
+                .equals(Instant.ofEpochMilli(millis).atZone(zone).toLocalDate());
+    }
     public int media(int row){
         int index=find(row);
         return index>=0?starts[index]:row-(~index);

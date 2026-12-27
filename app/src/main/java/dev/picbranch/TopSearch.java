@@ -1,5 +1,6 @@
 package dev.picbranch;
 
+import android.app.Activity;
 import android.content.Context;
 import android.animation.ValueAnimator;
 import android.os.Build;
@@ -18,7 +19,8 @@ import java.util.function.Consumer;
 final class TopSearch extends LinearLayout {
     private static final int QUERY_DELAY_MS=150;
     private final EditText input;
-    private final ChromeIconButton back,clear;
+    private final ChromeIconButton back,clear,date;
+    private PhotoDateDialog dates;
     private final Consumer<String> onQuery;
     private final Runnable dispatch=this::submit;
     private final Runnable focus=this::showKeyboard;
@@ -55,6 +57,10 @@ final class TopSearch extends LinearLayout {
         input.setImeOptions(EditorInfo.IME_ACTION_SEARCH|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         addView(input,new LayoutParams(0,target,1));
 
+        date=button(R.drawable.ic_search_date,AppLanguage.text(R.string.pb_search_date),this::chooseDate);
+        date.setId(R.id.pb_search_date);
+        date.setVisibility(GONE);
+        addView(date,target,target);
         clear=button(R.drawable.ic_explorer_close,AppLanguage.text(R.string.pb_search_clear),()->input.setText(""));
         clear.setVisibility(INVISIBLE);
         addView(clear,target,target);
@@ -64,6 +70,12 @@ final class TopSearch extends LinearLayout {
             @Override public void onTextChanged(CharSequence text,int start,int before,int count){}
             @Override public void afterTextChanged(Editable text){
                 clear.setVisibility(text.length()==0?INVISIBLE:VISIBLE);
+                if(date.getVisibility()==VISIBLE){
+                    var filter=dev.picbranch.core.PhotoSearch.parse(text.toString());
+                    boolean active=filter!=null && filter.dated();
+                    date.setSelected(active);
+                    date.style(active,active?R.color.pb_accent:R.color.pb_text);
+                }
                 if(opening || getVisibility()!=VISIBLE)return;
                 removeCallbacks(dispatch);
                 if(text.length()==0)submit();else postDelayed(dispatch,QUERY_DELAY_MS);
@@ -77,6 +89,22 @@ final class TopSearch extends LinearLayout {
             hideKeyboard();
             return true;
         });
+    }
+
+    void enableDates(boolean enable){date.setVisibility(enable?VISIBLE:GONE);}
+
+    private void chooseDate(){
+        if(!(getContext() instanceof Activity host) || host.isFinishing() || host.isDestroyed())return;
+        removeCallbacks(focus);
+        hideKeyboard();
+        if(dates!=null)dates.dismiss();
+        dates=new PhotoDateDialog(host,query(),value->{
+            if(!isShown())return;
+            input.setText(value);
+            input.setSelection(value.length());
+            submit();
+        });
+        dates.show();
     }
 
     void open(String hint,String query,boolean focusInput){
@@ -98,6 +126,7 @@ final class TopSearch extends LinearLayout {
     }
 
     void close(){
+        if(dates!=null){dates.dismiss();dates=null;}
         resetMotion();
         removeCallbacks(dispatch);
         removeCallbacks(focus);
@@ -126,17 +155,22 @@ final class TopSearch extends LinearLayout {
     }
 
     @Override protected void onDetachedFromWindow(){
+        if(dates!=null){dates.dismiss();dates=null;}
         resetMotion();
         removeCallbacks(dispatch);
         removeCallbacks(focus);
         super.onDetachedFromWindow();
     }
 
+    int requiredSlots(){return date.getVisibility()==VISIBLE?4:3;}
+
     @Override protected void onMeasure(int widthSpec,int heightSpec){
         if(MeasureSpec.getMode(widthSpec)!=MeasureSpec.UNSPECIFIED){
             int available=Math.max(0,MeasureSpec.getSize(widthSpec)-getPaddingLeft()-getPaddingRight());
-            int slot=Math.min(dp(ChromeIconButton.TARGET_DP),available/3);
+            int slot=Math.min(dp(ChromeIconButton.TARGET_DP),available/requiredSlots());
             back.getLayoutParams().width=slot;
+            date.getLayoutParams().width=slot;
+            date.fitSlot(slot);
             clear.getLayoutParams().width=slot;
             back.fitSlot(slot);
             clear.fitSlot(slot);

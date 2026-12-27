@@ -575,6 +575,11 @@ public final class Catalog {
     Map<String,Index.FolderPreview> explorerFolderPreviews(String key,Map<String,String> choices,CancellationSignal signal){
         return index.explorerFolderPreviews(key,choices,signal);
     }
+    List<Entry> containingFolders(String key,String id,boolean video,CancellationSignal signal){
+        // A MediaStore key already identifies the exact volume, bucket and directory.
+        // Its selected row is revalidated by the regular album query before display.
+        return MediaAlbumSource.isMedia(key)?List.of():index.containingFolders(key,id,video,signal);
+    }
     int explorerCount(String key,String parent,boolean flat,boolean includeVideos){
         return explorerCount(key,parent,flat,includeVideos,null);
     }

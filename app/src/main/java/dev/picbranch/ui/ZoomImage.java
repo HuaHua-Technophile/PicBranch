@@ -248,10 +248,13 @@ final class ZoomImage extends ImageView {
         pinching=false;
     }
     void onAccessibleClick(Runnable listener){
+        onAccessibleClick(listener,text(R.string.pb_reader_tools_toggle));
+    }
+    void onAccessibleClick(Runnable listener,String label){
         accessibleClick=listener;
         setFocusable(true);
         ViewCompat.replaceAccessibilityAction(this,AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
-                text(R.string.pb_reader_tools_toggle),(view,args)->performClick());
+                label,(view,args)->performClick());
     }
     void onPageSwipe(java.util.function.IntConsumer handler){pageSwipe=handler;}
     void onDetailsSwipe(Runnable handler){detailsSwipe=handler;}

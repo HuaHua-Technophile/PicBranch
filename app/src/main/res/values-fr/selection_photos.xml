@@ -1,0 +1,7 @@
+<resources>
+    <string name="selection_preview">Aperçu de la sélection</string>
+    <string name="selection_share_failed">Envoi incomplet. Vérifiez les autorisations et l’espace disponible. Maximum 256 photos de 512 Mo chacune.</string>
+    <string name="hide_recents">Masquer les aperçus dans les applications récentes</string>
+    <string name="hide_recents_legacy">Masquer les aperçus récents et bloquer les captures et enregistrements d’écran</string>
+    <string name="recents_alias">Confidentialité applications récentes captures aperçu</string>
+</resources>

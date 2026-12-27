@@ -91,9 +91,9 @@
 
 [Множественный выбор на главном экране](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/home-selection.webp?v=2.39.0) · [Множественный выбор в проводнике](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer-selection.webp?v=2.39.0)
 
-Теперь при выборе одной фотографии в разделе «Все фотографии» на главном экране кнопка «Открыть фото» справа вверху не появляется. Чтобы посмотреть фото, выйдите из режима выбора и нажмите на фотографию.
+Сводите или разводите пальцы, чтобы менять число столбцов. В ленте нажмите дату для выбора группы или отмены выбора. В календаре задайте год или период и при желании добавьте имя файла. Откройте исходную папку одного элемента. Лупа позволяет просмотреть фотографии без потери выбора и отправить их вместе.
 
-[На главном экране выбрано одно фото (демонстрация с цветными блоками)](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/home-photo-selection.webp?v=2.42.0)
+[Найти папку](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/home-photo-selection.webp?v=2.44.0) · [Выбор по дате и отправка](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/selected-actions.webp?v=2.44.0) · [Просмотр выбранного](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/selected-preview.webp?v=2.44.0) · [Фильтр по дате](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/date-filter.webp?v=2.44.0) · [Недавние приложения](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/recent-privacy.webp?v=2.44.0)
 
 Выберите фотографии или видео, нажмите «Добавить в плейлист» (три полоски с плюсом) и выберите плейлист или создайте новый. Чтобы открыть сохранённые на устройстве списки, нажмите «Плейлисты» в центре нижней панели главного экрана. Старая временная очередь не переносится.
 
@@ -149,10 +149,10 @@
 Требуется Android 8.0 или новее. Скачайте APK и соответствующий файл `.sha256`, сравните контрольную сумму SHA‑256 и установите приложение. Стабильная версия 2.22.4 (код версии 61) обновляется поверх установленной, а у тестовой версии отдельные настройки и история просмотра. При удалении фотографии из PicBranch удаляется исходный файл в месте хранения.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.43.0.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.44.0.apk
 ```
 
-[Открыть стабильную версию 2.43.0](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Что нового в 2.43.0](docs/release-2.43.0.md)
+[Открыть стабильную версию 2.44.0](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Что нового в 2.44.0](docs/release-2.44.0.md)
 
 ## 🧪 Тестовая версия и материалы проекта
 
@@ -177,7 +177,7 @@ Get-FileHash -Algorithm SHA256 .\PicBranch-2.43.0.apk
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-Скрипт для Windows сохраняет отладочный APK в `dist/PicBranch-2.43.0-debug.apk`.
+Скрипт для Windows сохраняет отладочный APK в `dist/PicBranch-2.44.0-debug.apk`.
 
 [Архитектура (на китайском)](docs/architecture.md) · [Проверка сборки (на китайском)](docs/verification.md) · [CI для Android](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 

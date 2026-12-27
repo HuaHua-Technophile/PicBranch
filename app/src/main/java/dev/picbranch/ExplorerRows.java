@@ -15,18 +15,23 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.GridLayoutManager;
 import dev.picbranch.ExplorerDisplay.Field;
 import dev.picbranch.ExplorerDisplay.FieldLayout;
 import dev.picbranch.ExplorerDisplay.FolderMarker;
 import dev.picbranch.core.Entry;
+import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.core.PhotoTimeline;
 import dev.picbranch.index.Index.FolderPreview;
 import dev.picbranch.ui.AlbumCover;
 import dev.picbranch.ui.PageWindow;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.StringJoiner;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
@@ -67,7 +72,11 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private RecyclerView recycler;
     private PageWindow window;
     private final ScrollDate scrollDate=new ScrollDate(position->window==null?null:window.peek(timeline.media(position)));
-    void scrollDates(dev.picbranch.core.BrowseOrder order){scrollDate.order(order);}
+    private BrowseOrder dateOrder;
+    private final Catalog catalog;
+    private int loadingGroup=-1;
+    private final HashMap<Integer,List<Entry>> selectedGroups=new HashMap<>();
+    void scrollDates(BrowseOrder order){dateOrder=order;scrollDate.order(order);}
     private Entry deleting;
     private List<Entry> deleted=List.of();
     private long renderedGeneration=Long.MIN_VALUE;
@@ -92,6 +101,7 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                  Consumer<List<Entry>> toggleRange,Predicate<Entry> selected) {
         this.host=host;
         this.source=source;
+        this.catalog=catalog;
         this.presentation=presentation;
         this.generation=generation;
         this.listMode=listMode;
@@ -106,7 +116,8 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     void window(PageWindow window,boolean showLocations){
-        rangeTouch.cancel();
+        cancelTouches();
+        selectedGroups.clear();
         timeline=PhotoTimeline.NONE;
         scrollDate.reset();
         this.window=window;
@@ -127,7 +138,8 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     boolean replace(int total,int first,List<Entry> primed,PhotoTimeline next){
-        rangeTouch.cancel();
+        cancelTouches();
+        selectedGroups.clear();
         boolean sameDates=timeline.sameHeaders(next);
         timeline=next;
         long currentGeneration=generation.getAsLong();
@@ -145,13 +157,17 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             if(first>0)pageChanged(0,first);
             int end=first+primed.size();
             if(end<total)pageChanged(end,total-end);
+            // The retained first page may contain a header whose other pages were dropped.
+            if(selecting && recycler!=null)for(int i=0;i<recycler.getChildCount();i++){
+                if(recycler.getChildViewHolder(recycler.getChildAt(i)) instanceof DateHolder date)date.refresh();
+            }
         }
         return unchanged;
     }
 
     void listMode(boolean listMode){
         if(this.listMode==listMode)return;
-        rangeTouch.cancel();
+        cancelTouches();
         this.listMode=listMode;
         notifyDataSetChanged();
     }
@@ -181,24 +197,11 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     @Override public int getItemViewType(int position){return timeline.header(position)?HEADER:listMode?1:0;}
     @Override public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent,int type){
         if(type!=HEADER)return new Holder(new Tile(type==1));
-        TextView title=new TextView(host);
-        title.setTextColor(Appearance.color(host,R.color.pb_text));
-        title.setTextSize(16);
-        title.setTypeface(title.getTypeface(),android.graphics.Typeface.BOLD);
-        int inset=uiSpacing.px(host,16);
-        title.setPaddingRelative(inset,inset,inset,uiSpacing.px(host,8));
-        title.setLayoutParams(new RecyclerView.LayoutParams(-1,-2));
-        androidx.core.view.ViewCompat.setAccessibilityHeading(title,true);
-        return new RecyclerView.ViewHolder(title){};
+        return new DateHolder(new LinearLayout(host));
     }
     @Override public void onBindViewHolder(RecyclerView.ViewHolder row,int position){
         if(row instanceof Holder holder)holder.bind(window.get(timeline.media(position)));
-        else{
-            if(headerDate==null)headerDate=DisplayDates.date(java.text.DateFormat.LONG);
-            long time=timeline.date(position);
-            ((TextView)row.itemView).setText(time<=0?AppLanguage.text(R.string.pb_timeline_unknown):
-                    headerDate.format(new java.util.Date(time)));
-        }
+        else ((DateHolder)row).bind(position);
     }
     @Override public void onAttachedToRecyclerView(RecyclerView recycler){
         this.recycler=recycler;
@@ -206,12 +209,13 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         recycler.addOnItemTouchListener(rangeTouch);
     }
     @Override public void onDetachedFromRecyclerView(RecyclerView recycler){
-        rangeTouch.cancel();
+        cancelTouches();
         recycler.removeOnItemTouchListener(rangeTouch);
         scrollDate.detach();
         this.recycler=null;
     }
     @Override public void onViewAttachedToWindow(RecyclerView.ViewHolder row){
+        if(row instanceof DateHolder date)date.refresh();
         if(!(row instanceof Holder holder))return;
         holder.updateSelection(false);
         holder.bindFolderPreview();
@@ -229,7 +233,7 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     void showDeletion(Entry pending,List<Entry> finished){
         if(deleting==pending && deleted.equals(finished))return;
-        rangeTouch.cancel();
+        cancelTouches();
         deleting=pending;deleted=List.copyOf(finished);
         if(recycler==null)return;
         for(int i=0;i<recycler.getChildCount();i++){
@@ -241,16 +245,133 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     void selectionChanged(boolean active){
-        rangeTouch.cancel();
+        cancelTouches();
         selecting=active && !pickingCover;
+        if(!selecting)selectedGroups.clear();
         updateMarks(true);
     }
 
     private void updateMarks(boolean announce){
         if(recycler==null)return;
         for(int i=0;i<recycler.getChildCount();i++){
-            if(recycler.getChildViewHolder(recycler.getChildAt(i)) instanceof Holder holder)holder.updateSelection(announce);
+            var child=recycler.getChildViewHolder(recycler.getChildAt(i));
+            if(child instanceof Holder holder)holder.updateSelection(announce);
+            if(announce && child instanceof DateHolder date)date.refresh();
         }
+    }
+
+    String pinchKey(int row){
+        if(window==null || listMode || row<0 || row>=getItemCount() || timeline.header(row))return null;
+        Entry item=window.peek(timeline.media(row));
+        return item==null?null:(item.directory?"d":"f")+item.id;
+    }
+
+    void cancelTouches(){
+        rangeTouch.cancel();
+        if(loadingGroup<0)return;
+        window.cancelRange();
+        int old=loadingGroup;
+        loadingGroup=-1;
+        refreshGroup(old);
+    }
+
+    private void refreshGroup(int row){
+        if(recycler!=null && recycler.findViewHolderForAdapterPosition(row) instanceof DateHolder holder)holder.refresh();
+    }
+
+    private final class DateHolder extends RecyclerView.ViewHolder {
+        final TextView title=new TextView(host);
+        final SelectionMark mark=new SelectionMark(host);
+        final ProgressBar loading=new ProgressBar(host,null,android.R.attr.progressBarStyleSmall);
+        DateHolder(LinearLayout line){
+            super(line);
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            line.setMinimumHeight(dp(48));
+            int inset=uiSpacing.px(host,16);
+            line.setPaddingRelative(inset,uiSpacing.px(host,8),inset,uiSpacing.px(host,8));
+            line.setLayoutParams(new RecyclerView.LayoutParams(-1,-2));
+            androidx.core.view.ViewCompat.setAccessibilityHeading(line,true);
+            title.setTextColor(Appearance.color(host,R.color.pb_text));
+            title.setTextSize(16);
+            title.setTypeface(title.getTypeface(),android.graphics.Typeface.BOLD);
+            title.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            line.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+            loading.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            line.addView(mark,dp(24),dp(24));
+            line.addView(loading,dp(24),dp(24));
+            if(!pickingCover){
+                line.setFocusable(true);
+                line.setOnClickListener(v->chooseGroup(getBindingAdapterPosition()));
+                line.setOnLongClickListener(v->{chooseGroup(getBindingAdapterPosition());return true;});
+            }
+        }
+        void bind(int row){
+            if(headerDate==null)headerDate=DisplayDates.date(java.text.DateFormat.LONG);
+            long time=timeline.date(row);
+            String date=time<=0?AppLanguage.text(R.string.pb_timeline_unknown):headerDate.format(new java.util.Date(time));
+            title.setText(date+" · "+timeline.groupSize(row));
+            refresh();
+        }
+        void refresh(){
+            int row=getBindingAdapterPosition();
+            if(row<0 || !timeline.header(row))return;
+            boolean busy=loadingGroup==row;
+            loading.setVisibility(busy?View.VISIBLE:View.GONE);
+            GroupState state=selecting?groupState(row):GroupState.INCOMPLETE;
+            boolean full=state==GroupState.FULL;
+            mark.showSelection(!pickingCover && !busy && state!=GroupState.UNKNOWN,full,false);
+            itemView.setSelected(full);
+            itemView.setContentDescription(pickingCover?title.getText():title.getText()+" · "+AppLanguage.text(
+                    busy?R.string.pb_group_cancel:state==GroupState.UNKNOWN?R.string.pb_group_toggle:
+                            full?R.string.pb_group_unselect:R.string.pb_group_select));
+        }
+    }
+
+    private enum GroupState { FULL, INCOMPLETE, UNKNOWN }
+
+    private GroupState groupState(int row){
+        int first=timeline.media(row),size=timeline.groupSize(row);
+        List<Entry> group=selectedGroups.get(first);
+        for(int i=0;i<size;i++){
+            Entry item=group==null?window.peek(first+i):group.get(i);
+            if(item==null)return GroupState.UNKNOWN;
+            if(!selected.test(item))return GroupState.INCOMPLETE;
+        }
+        return GroupState.FULL;
+    }
+
+    private void chooseGroup(int row){
+        if(row<0 || !timeline.header(row) || pickingCover || recycler==null
+                || recycler.hasPendingAdapterUpdates() || deleting!=null || !deleted.isEmpty())return;
+        boolean repeat=loadingGroup==row;
+        cancelTouches();
+        if(repeat)return;
+        int first=timeline.media(row),size=timeline.groupSize(row);
+        int before=first>0?1:0,after=first+size<timeline.count?1:0;
+        var state=catalog.state(source);
+        BrowseOrder order=dateOrder;
+        loadingGroup=row;
+        refreshGroup(row);
+        PhotoTimeline days=timeline;
+        window.readRange(first-before,before+size+after,(i,item)->{
+            long millis=PhotoTimeline.timestamp(order,item.taken,item.modified);
+            return MediaRange.eligible(item) && days.sameDay(row,millis)==(i>=before && i<before+size);
+        },items->{
+            loadingGroup=-1;
+            refreshGroup(row);
+            if(host.isDestroyed() || host.isFinishing() || recycler==null || !recycler.isShown()
+                    || !recycler.hasWindowFocus())return;
+            if(items==null || state!=catalog.state(source)){
+                Toast.makeText(host,R.string.pb_source_photo_changed,Toast.LENGTH_SHORT).show();
+                return;
+            }
+            List<Entry> group=items.subList(before,before+size);
+            ArrayList<Entry> add=new ArrayList<>();
+            for(Entry item:group)if(!selected.test(item))add.add(item);
+            if(add.isEmpty())selectedGroups.remove(first);
+            else selectedGroups.put(first,group);
+            toggleRange.accept(add.isEmpty()?group:add);
+        });
     }
 
     /** Only claim a horizontal start in a multi-select grid. Vertical scrolling stays native. */
@@ -434,6 +555,12 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     final class Holder extends RecyclerView.ViewHolder {
+        private Runnable removeLocation;
+        void highlightLocation(RecyclerView grid,String target){
+            if(bound==null || bound.directory || !target.equals(bound.id))return;
+            if(removeLocation!=null)removeLocation.run();
+            removeLocation=SelectionLocation.highlight(grid,itemView);
+        }
         private final ImageView icon;
         private final ThumbnailFrame thumbnail;
         private final FrameLayout preview;
@@ -577,6 +704,10 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 labels.setTitleLines(titleLines);
             }
             Entry previous=bound;
+            if(removeLocation!=null && !sameEntry(previous,entry)){
+                removeLocation.run();
+                removeLocation=null;
+            }
             bound=entry;
             boolean sameDirectory=entry!=null && entry.directory && previous!=null && previous.directory
                     && entry.id.equals(previous.id);

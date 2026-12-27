@@ -331,6 +331,11 @@ final class LocalSource implements Source {
 
     private record DocumentSnapshot(String mime,int flags) {}
 
+    void checkShareItem(Entry file)throws IOException{
+        // Share does not require write/delete flags or a filename-derived document ID.
+        checkSelectedDocument(document(file.id),file,0);
+    }
+
     private DocumentSnapshot checkSelectedDocument(Uri item,Entry file,int flag) throws IOException {
         String[] columns={Document.COLUMN_MIME_TYPE,Document.COLUMN_FLAGS,Document.COLUMN_DISPLAY_NAME,
                 Document.COLUMN_SIZE,Document.COLUMN_LAST_MODIFIED,Document.COLUMN_DOCUMENT_ID};

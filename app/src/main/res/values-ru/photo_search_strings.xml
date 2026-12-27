@@ -1,0 +1,5 @@
+<resources>
+    <string name="pb_search_date">Дата съёмки</string>
+    <string name="pb_search_date_clear">Сбросить даты</string>
+    <string name="pb_search_date_hint">Если дата съёмки неизвестна, используется дата изменения. Обе даты включены. После @2025 или @2025-01-01..2025-03-31 можно указать имя файла.</string>
+</resources>

@@ -102,6 +102,7 @@ public final class ExplorerDisplay {
         return ThumbnailTitle.clampLines(settings.getInt(THUMBNAIL_TITLE_LINES,ThumbnailTitle.DEFAULT_LINES));
     }
     int thumbnailColumns(){return clamp(settings.getInt(COLUMNS,COLUMNS_DEFAULT),2,4);}
+    void setThumbnailColumns(int columns){settings.edit().putInt(COLUMNS,clamp(columns,2,4)).apply();}
     ThumbnailRatio thumbnailRatio(){return ThumbnailRatio.fromLabel(settings.getString(RATIO,null));}
     DisplayDensity density(){return DisplayDensity.fromName(settings.getString(DENSITY,null));}
     ThumbnailSpacing savedSpacing(){return ThumbnailSpacing.saved(settings.getString(SPACING,null));}

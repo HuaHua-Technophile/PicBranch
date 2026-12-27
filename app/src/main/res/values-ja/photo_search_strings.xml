@@ -1,0 +1,5 @@
+<resources>
+    <string name="pb_search_date">撮影日</string>
+    <string name="pb_search_date_clear">日付を解除</string>
+    <string name="pb_search_date_hint">撮影日がない場合は更新日を使用します。開始日と終了日も含みます。@2025 または @2025-01-01..2025-03-31 の後にスペースとファイル名を入力できます。</string>
+</resources>

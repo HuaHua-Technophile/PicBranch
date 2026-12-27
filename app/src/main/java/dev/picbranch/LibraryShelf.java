@@ -190,6 +190,12 @@ final class LibraryShelf extends LinearLayout {
         });
         list.setLayoutManager(layout);
         list.addItemDecoration(thumbnailEdges);
+        new GridPinch(list,layout,pos->adapter.isAlbum(pos)?adapter.keyAt(pos):null,columns->{
+            prefs.setHomeColumns(columns);
+            adapter.configure(true);
+            layout.setSpanCount(columns);
+            thumbnailEdges.configure(list,prefs.homeThumbnailSpacing());
+        });
         list.setAdapter(adapter);
         FrameLayout body=new FrameLayout(host);
         body.addView(list,-1,-1);

@@ -79,6 +79,20 @@ public class SmbIntegrationTest {
         assertEquals(Set.of("a/同名.jpg", "b/同名.jpg", "b/深/图.png"), images);
     }
 
+    @Test public void shareReadRejectsChangedItemAndDoesNotReadItsSibling() throws Exception {
+        try(SmbSource source=openFixture(new Gate())){
+            var items=new java.util.ArrayList<dev.picbranch.core.Entry>();
+            source.list("a",items::add,()->{});
+            assertEquals(1,items.size());
+            var item=items.get(0);
+            assertEquals("a/同名.jpg",item.id);
+            var stale=new dev.picbranch.core.Entry(item.id,item.name,item.mime,false,item.size,item.modified+1);
+            assertThrows(IOException.class,()->Sources.readForShare(source,stale,in->fail("stale item was read")));
+            Sources.readForShare(source,item,in->assertEquals(item.size,in.readAllBytes().length));
+            compareManifest(source);
+        }
+    }
+
     @Test public void manifestCancellationAndTransportLoss() throws Exception {
         Gate network = new Gate();
         long disconnected;
