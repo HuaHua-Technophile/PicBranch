@@ -14,6 +14,12 @@
   --ink:#fbffff; --muted:#dbecea; --base:#101f24; --surface:#142428;
   --line:#d7fbf844; --tint:#00000052; --on-accent:#091e21;
 }
+@media (prefers-color-scheme:dark) {
+  :root:not([data-scheme]) {
+    --ink:#fbffff; --muted:#dbecea; --base:#101f24; --surface:#142428;
+    --line:#d7fbf844; --tint:#00000052; --on-accent:#091e21;
+  }
+}
 :root[data-mode=oled] { --base:#000; --surface:#000; --tint:#000 }
 :root { --accent:var(--art-accent,light-dark(#075746,#8ce3c1)) }
 * { box-sizing:border-box }
@@ -92,6 +98,8 @@ p+p,h2+p { margin-top:14px }
 .actions { margin:25px 0 16px }
 .button { min-height:48px; justify-content:center; padding:11px 20px; border-radius:14px; font-weight:700; line-height:1.45; text-align:center; border:1px solid var(--accent); background:var(--tint) }
 .primary { background:var(--accent); color:var(--on-accent) }
+/* Keep white text legible on the light system-blue swatch. */
+:root[data-scheme=light][data-system-accent] .primary { background:color-mix(in srgb,var(--accent) 94%,black) }
 .dot { margin-right:10px }
 .hero-art { position:relative; padding:6% 2% 6% 13% }
 .hero-art>img { border-radius:var(--radius); box-shadow:0 20px 46px #071b2230 }
@@ -114,7 +122,7 @@ article+article,.development { margin-top:24px }
 .screen-grid .phone { width:min(90%,260px); margin:auto }
 figcaption { margin-top:20px }
 figcaption strong { display:block; font-size:1.12rem; margin-bottom:6px }
-.credits a { display:inline-block; padding-block:6px }
+.credits a { display:inline-block; max-width:100%; padding-block:9px }
 .reader-details>div,.faq details,.development { border-top:1px solid var(--line); padding-top:15px }
 .faq details { padding-bottom:15px }
 .faq summary { font-weight:bold }
@@ -143,21 +151,41 @@ figcaption strong { display:block; font-size:1.12rem; margin-bottom:6px }
   .header-content { padding:4px 7px }
   .brand { font-size:1rem; gap:6px }
   body { gap:8px }
-  .screen-grid { grid-template-columns:1fr }
-  .screen-grid figure { display:grid; grid-template-columns:44% 1fr; gap:16px; align-items:center }
-  figcaption { margin:0; font-size:.9rem }
   .actions { gap:7px }
-  .button { font-size:.86rem; padding:9px; flex-grow:1 }
+  .button { font-size:.86rem; padding:9px; flex-grow:1; text-wrap:balance }
 }
 @media(max-width:390px) {
   .header-content .brand img { display:none }
   .header-content .brand { font-size:.88rem }
   .tools summary { padding-inline:5px; min-width:37px }
 }
-@media(max-width:360px) {
+@media (scripting:enabled) {
+  #art-menu:empty { width:34px }
+  .hh-choice[hidden] { display:block; visibility:hidden; width:108px; height:36px }
+  @media (max-width:760px) { .hh-choice[hidden] { width:40px; height:40px } }
+}
+@media (scripting:none) {
+  [data-message],#compact-nav,#art-menu { display:none }
+  @media (max-width:1160px) {
+    .header-content { flex-wrap:wrap; row-gap:0 }
+    .header-content>nav { display:flex; order:1; width:100%; flex-wrap:wrap; justify-content:space-evenly; row-gap:0 }
+  }
+}
+/* Leave room for long words in captions as the available text width changes. */
+.traversal,.screens .surface { container-type:inline-size }
+@container (max-width:35em) {
+  .screen-grid { grid-template-columns:minmax(0,1fr) }
+  .screen-grid figure { display:flex; gap:16px; align-items:center }
+  .screen-grid .phone { flex:0 1 44%; min-width:36% }
+  figcaption { flex:1 0 min-content; max-width:calc(64% - 16px); margin:0; font-size:.9rem; overflow-wrap:break-word }
+}
+@container (max-width:19em) {
   .screen-grid figure { display:block }
   .screen-grid .phone { width:75% }
-  figcaption { margin-top:16px }
+  figcaption { max-width:none; margin-top:16px }
+}
+@supports not (container-type:inline-size) {
+  @media(max-width:640px) { .screen-grid { grid-template-columns:minmax(0,1fr) } }
 }
 @media(prefers-reduced-transparency:reduce),(forced-colors:active) {
   .hh-optics,.hh-sky { display:none }
@@ -187,7 +215,7 @@ figcaption strong { display:block; font-size:1.12rem; margin-bottom:6px }
     }
     .faq details[open]::details-content { block-size:auto; opacity:1 }
   }
-  .tools details::details-content { transition:content-visibility .14s allow-discrete }
+  .tools details:not([open])::details-content { transition:content-visibility .14s allow-discrete }
   .tools .menu { opacity:0; translate:0 -4px; transition:opacity .14s ease,translate .14s ease }
   .tools details:not([open]) .menu { pointer-events:none }
   .tools details[open] .menu { opacity:1; translate:none }

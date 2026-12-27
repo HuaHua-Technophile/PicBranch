@@ -6355,7 +6355,12 @@ fn fs() -> @location(0) vec4<f32> {
       }
 
       const canvasRect = this.canvas.getBoundingClientRect();
-      if (canvasRect.left || canvasRect.top) {
+      if ((canvasRect.left || canvasRect.top) && this.canvas.parentElement?.classList.contains("card-buffer")) {
+        // The shared viewport follows a scrolling parent. Move it without relayout.
+        const parent = this.canvas.parentElement.getBoundingClientRect();
+        const zoom = this.canvas.currentCSSZoom || 1;
+        this.canvas.style.transform = `translate(${-parent.left / zoom}px, ${-parent.top / zoom}px)`;
+      } else if (canvasRect.left || canvasRect.top) {
         this.canvas.style.left = `${parseFloat(this.canvas.style.left) - canvasRect.left}px`;
         this.canvas.style.top = `${parseFloat(this.canvas.style.top) - canvasRect.top}px`;
       }

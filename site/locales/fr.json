@@ -144,5 +144,6 @@
   "fb_sent": "Message envoyé à l’auteur",
   "fb_duplicate": "Ce message a déjà été reçu.",
   "fb_limit": "Trop de messages. Réessayez plus tard.",
+  "fb_unknown": "Envoi non confirmé. Votre texte est conservé. Un nouvel essai peut créer un doublon.",
   "fb_error": "Échec de l’envoi. Vérifiez votre connexion et le texte puis réessayez."
 }

@@ -21,6 +21,7 @@ $alternates
   <link rel="icon" type="image/png" href="${base}media/icon.png">
   <link rel="stylesheet" href="${base}style.css?v=$style_revision">
   <link rel="stylesheet" href="${base}assets/art.css?v=$style_revision">
+  <link rel="modulepreload" href="${base}assets/art.js?v=$style_revision">
   <script type="importmap">
     {"imports":{"./${base}assets/liquidGL.js":"./${base}assets/liquidGL.js?v=$style_revision","./${base}assets/art.js":"./${base}assets/art.js?v=$style_revision","./${base}assets/glass.js":"./${base}assets/glass.js?v=$style_revision"}}
   </script>
@@ -59,7 +60,7 @@ $alternates
         <button class="hh-cycle" type="button"></button>
       </div>
       <div class="tools">
-        <details id="compact-nav">
+        <details id="compact-nav" name="header-menu">
           <summary aria-label="$project_navigation" title="$project_navigation">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
           </summary>
@@ -71,7 +72,7 @@ $alternates
           </nav>
         </details>
         <span id="art-menu"></span>
-        <details id="languages">
+        <details id="languages" name="header-menu">
           <summary aria-label="$website_language" title="$website_language">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
             <span>$lang</span>
@@ -184,7 +185,7 @@ $traversal_figures
       </section>
     </section>
 
-    <section class="screens" aria-labelledby="screens-title">
+    <section class="screens" id="interface" aria-labelledby="screens-title">
       <div class="wrap surface">
         <div class="section-heading">
           <h2 id="screens-title">$screens_title</h2>
@@ -277,7 +278,7 @@ $interface_figures
   </div>
   <div id="message-result" role="status"></div>
   <dialog id="message" aria-labelledby="message-title" aria-describedby="message-notice">
-    <form data-version="$version" data-pending="$fb_pending" data-sent="$fb_sent" data-duplicate="$fb_duplicate" data-limit="$fb_limit" data-error="$fb_error">
+    <form data-version="$version" data-pending="$fb_pending" data-sent="$fb_sent" data-duplicate="$fb_duplicate" data-limit="$fb_limit" data-error="$fb_error" data-unknown="$fb_unknown">
       <div class="message-scroll">
         <div class="message-fields">
           <small>PicBranch · v$version</small>

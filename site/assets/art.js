@@ -7557,8 +7557,7 @@ function createArtSurface(surface, canvas) {
         const excess = Math.max(0, height - width);
         const pan = Math.min(excess, width * 0.14, range * 0.06);
         const x = excess / 2 + (progress - 0.5) * pan;
-        surface.style.top = -y + 'px';
-        surface.style.left = -x + 'px';
+        surface.style.transform = `translate(${-x}px, ${-y}px)`;
     }
     // Resize the existing square immediately while the expensive repaint is debounced.
     function layout() {
@@ -7775,6 +7774,7 @@ var Ig = [
 			let e = getComputedStyle(n).colorScheme.replace(/\bonly\b/g, "").trim();
 			f.value = e === "dark" || e !== "light" && d.matches, p.value = (n.dataset.mode || n.dataset.theme) === "oled", y.value = S();
 			let t = x.value || (s.value < 0 ? y.value : jg[s.value][Number(f.value)]);
+			n.toggleAttribute("data-system-accent", !x.value && s.value < 0);
 			n.style.setProperty("--art-accent", t), b.value = _.value ? x.value || (s.value < 0 ? t : String(s.value)) : "-1", n.dataset.artColor !== b.value && (n.dataset.artColor = b.value), window.dispatchEvent(new Event("palette-updated")), m.value && On(k);
 		}
 		function w(e) {
