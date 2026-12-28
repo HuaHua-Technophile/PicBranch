@@ -30,4 +30,13 @@
     <string name="ed_full">Plein écran</string>
     <string name="ed_landscape">Paysage</string>
     <string name="ed_movie">Cinéma</string>
+    <string name="ed_export_format">Format</string>
+    <string name="ed_export_webp">WebP sans perte</string>
+    <string name="ed_export_quality">Qualité JPEG</string>
+    <string name="ed_export_background">Zones transparentes en JPEG</string>
+    <string name="ed_export_white">Blanc</string>
+    <string name="ed_export_black">Noir</string>
+    <string name="ed_export_size">Dimensions</string>
+    <string name="ed_export_max">Maximum</string>
+    <string name="ed_export_full">Sans réduction</string>
 </resources>

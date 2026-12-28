@@ -15,7 +15,6 @@ import dev.picbranch.core.Entry;
 import dev.picbranch.core.LocalizedIOException;
 import dev.picbranch.source.MediaAlbumSource;
 import dev.picbranch.source.Sources;
-import dev.picbranch.source.SystemAlbum;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;

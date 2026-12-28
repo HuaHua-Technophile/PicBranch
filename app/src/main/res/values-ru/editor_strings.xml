@@ -30,4 +30,13 @@
     <string name="ed_full">Во весь экран</string>
     <string name="ed_landscape">Альбомная</string>
     <string name="ed_movie">Кино</string>
+    <string name="ed_export_format">Формат</string>
+    <string name="ed_export_webp">WebP без потерь</string>
+    <string name="ed_export_quality">Качество JPEG</string>
+    <string name="ed_export_background">Прозрачные области в JPEG</string>
+    <string name="ed_export_white">Белый</string>
+    <string name="ed_export_black">Чёрный</string>
+    <string name="ed_export_size">Размер изображения</string>
+    <string name="ed_export_max">Максимум</string>
+    <string name="ed_export_full">Без уменьшения</string>
 </resources>

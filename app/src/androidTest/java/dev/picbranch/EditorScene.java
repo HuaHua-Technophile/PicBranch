@@ -2,7 +2,6 @@ package dev.picbranch;
 
 import android.app.Activity;
 import android.os.Bundle;
-import android.os.SystemClock;
 import android.view.inspector.WindowInspector;
 import androidx.test.platform.app.InstrumentationRegistry;
 import static org.junit.Assert.*;

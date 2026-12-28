@@ -9,7 +9,6 @@ import dev.picbranch.EffectText;
 
 import dev.picbranch.BranchActivity;
 import dev.picbranch.GlassPane;
-import android.app.Activity;
 import android.animation.ValueAnimator;
 import android.app.AlertDialog;
 import android.content.Intent;

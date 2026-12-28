@@ -228,4 +228,5 @@
         <item>暗調</item>
         <item>シャーロット</item>
     </string-array>
+    <string name="ed_auto_light">明るさ自動補正</string>
 </resources>

@@ -55,4 +55,6 @@
         <item>Negro</item>
     </string-array>
     <string name="markup_import">Importar imagen como pegatina</string>
+    <string name="markup_solid_mask">Rectángulo negro</string>
+    <string name="markup_mask_hint">Arrastra para cubrir la zona de negro.</string>
 </resources>

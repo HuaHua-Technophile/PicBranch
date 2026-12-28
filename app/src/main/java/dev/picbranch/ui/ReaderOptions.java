@@ -82,7 +82,6 @@ public final class ReaderOptions {
     }
     public boolean film() { return flag("film",legacy.viewer().equals("filmstrip")); }
     public boolean seek() { return flag("seek",legacy.viewer().equals("seek")); }
-    void inheritNavigation() { store.edit().remove("film").remove("seek").apply(); }
     public String flow() { return text("flow","pages"); }
     public boolean continuous() { return !"pages".equals(flow()); }
     public String boundary() { return text("boundary","none"); }

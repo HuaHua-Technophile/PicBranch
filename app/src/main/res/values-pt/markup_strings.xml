@@ -55,4 +55,6 @@
         <item>Preto</item>
     </string-array>
     <string name="markup_import">Importar imagem como adesivo</string>
+    <string name="markup_solid_mask">Retângulo preto</string>
+    <string name="markup_mask_hint">Arraste para cobrir a área de preto.</string>
 </resources>

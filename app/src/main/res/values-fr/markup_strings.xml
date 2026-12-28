@@ -55,4 +55,6 @@
         <item>Noir</item>
     </string-array>
     <string name="markup_import">Importer une image comme autocollant</string>
+    <string name="markup_solid_mask">Masque noir</string>
+    <string name="markup_mask_hint">Faites glisser pour noircir la zone.</string>
 </resources>

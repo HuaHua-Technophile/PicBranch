@@ -30,4 +30,13 @@
     <string name="ed_full">Tela cheia</string>
     <string name="ed_landscape">Paisagem</string>
     <string name="ed_movie">Cinema</string>
+    <string name="ed_export_format">Formato</string>
+    <string name="ed_export_webp">WebP sem perdas</string>
+    <string name="ed_export_quality">Qualidade JPEG</string>
+    <string name="ed_export_background">Áreas transparentes no JPEG</string>
+    <string name="ed_export_white">Branco</string>
+    <string name="ed_export_black">Preto</string>
+    <string name="ed_export_size">Tamanho de saída</string>
+    <string name="ed_export_max">Máximo</string>
+    <string name="ed_export_full">Sem redução</string>
 </resources>

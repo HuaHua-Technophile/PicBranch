@@ -260,7 +260,6 @@ final class HistoryPane extends FrameLayout {
             return row!=null && row.moveToFirst();
         } catch(RuntimeException unavailable){return false;}
     }
-    private int dp(int size){return Math.round(size*getResources().getDisplayMetrics().density);}
     private int space(int size){return spacing.px(getContext(),size);}
     private TextView text(int size,int color){
         TextView label=new TextView(host);

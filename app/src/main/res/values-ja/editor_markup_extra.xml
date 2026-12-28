@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="markup_solid_mask">黒塗り</string>
-    <string name="markup_mask_hint">ドラッグして範囲を黒く塗りつぶします。</string>
-</resources>

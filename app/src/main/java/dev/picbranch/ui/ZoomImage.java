@@ -36,7 +36,6 @@ final class ZoomImage extends ImageView {
     private Runnable accessibleClick, drawableChanged;
     private String fit = "contain";
     private int angle;
-    private java.util.function.Consumer<Float> tap;
     interface Taps { void tap(float x,float y,boolean doubleTap); }
     interface TapPolicy { boolean immediate(float x,float y); }
     private Taps gesturesForReader;
@@ -205,7 +204,6 @@ final class ZoomImage extends ImageView {
         return true;
     }
 
-    void onTap(java.util.function.Consumer<Float> listener) { tap=listener; }
     void onGesture(Taps listener){gesturesForReader=listener;}
     void onTapPolicy(TapPolicy policy){tapPolicy=policy;}
     void deferDoubleTap(TapPolicy policy){deferDouble=policy;}
@@ -227,7 +225,6 @@ final class ZoomImage extends ImageView {
 
     private boolean dispatchSingleTap(float x,float y){
         if(gesturesForReader!=null)gesturesForReader.tap(relativeX(x),relativeY(y),false);
-        else if(tap!=null)tap.accept(relativeX(x));
         return reportTouchClick();
     }
 

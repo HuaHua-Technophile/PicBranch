@@ -16,7 +16,7 @@ public final class ExplorerDisplay {
     private static final String SPACING="thumbnailSpacing",FOLDER_MARKER="folderMarker";
     private static final String FIELD_ORDER="fieldOrder",FILE_NAME="showFileName";
     private static final String THUMBNAIL_TITLE_LINES="thumbnailTitleLines";
-    static final int TITLE_DEFAULT=DisplayTextSize.NAME.defaultSp,DETAIL_DEFAULT=DisplayTextSize.DETAIL.defaultSp,COLUMNS_DEFAULT=3;
+    static final int COLUMNS_DEFAULT=3;
     static final boolean VIDEOS_DEFAULT=false,OVERLAY_DEFAULT=true;
     static final ThumbnailSpacing SPACING_DEFAULT=ThumbnailSpacing.NONE;
 

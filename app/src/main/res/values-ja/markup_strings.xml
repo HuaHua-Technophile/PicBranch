@@ -55,4 +55,6 @@
         <item>黒</item>
     </string-array>
     <string name="markup_import">画像をステッカーとして読み込む</string>
+    <string name="markup_solid_mask">黒塗り</string>
+    <string name="markup_mask_hint">ドラッグして範囲を黒く塗りつぶします。</string>
 </resources>

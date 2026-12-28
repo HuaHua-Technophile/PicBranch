@@ -55,4 +55,6 @@
         <item>Black</item>
     </string-array>
     <string name="markup_import">Import image as sticker</string>
+    <string name="markup_solid_mask">Black box</string>
+    <string name="markup_mask_hint">Drag to cover an area in black.</string>
 </resources>

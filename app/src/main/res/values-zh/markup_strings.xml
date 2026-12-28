@@ -55,4 +55,6 @@
         <item>黑色</item>
     </string-array>
     <string name="markup_import">导入图片作为贴纸</string>
+    <string name="markup_solid_mask">实心遮挡</string>
+    <string name="markup_mask_hint">拖出矩形，用黑色盖住选区。</string>
 </resources>
