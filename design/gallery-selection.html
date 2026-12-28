@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="color-scheme" content="only dark"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>图枝 · 多选照片预览原型</title>
+<style>
+:root{color-scheme:only dark;--line:#ffffff1a;--mint:#a4f5d2}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 30% 28%,#18302c,transparent 57%),black;color:#f1f5f4;font:15px/1.6 "Microsoft YaHei UI",system-ui,sans-serif}a{color:var(--mint);text-underline-offset:5px}body>header,main{width:min(1040px,94vw);margin:auto}body>header{display:flex;align-items:center;justify-content:space-between;padding:21px 0;border-bottom:1px solid var(--line);gap:10px;flex-wrap:wrap}header b{letter-spacing:2px;font-size:12px;color:var(--mint)}main{display:grid;grid-template-columns:minmax(340px,425px) 1fr;align-items:center;gap:7vw;padding:28px 0}.phone{height:min(770px,86vh);min-height:570px;position:relative;isolation:isolate;background:#060808;border:1px solid #465455;box-shadow:0 0 0 6px #111515,0 25px 80px #0009;border-radius:34px;overflow:hidden}.stack{display:flex;flex-direction:column;height:100%}.row{display:flex;align-items:center;gap:8px}button,input,select{font:inherit;min-height:40px;color:inherit;background:#ffffff0c;border:1px solid var(--line);border-radius:14px;padding:7px 12px;cursor:pointer}button:disabled{opacity:.42;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #ffeabc;outline-offset:-3px}button:enabled:hover{background-color:#ffffff1d}.grow{flex:1;min-width:0}.top{padding:14px 13px 10px;font-size:14px}.top strong{font-size:17px}.accent,.accent:enabled:hover{background:var(--mint);color:#11332d;font-weight:bold}.tools{padding:0 12px 12px;font-size:13px}.tools input{cursor:text;min-width:0;flex:1}.tools select{max-width:34%;padding:6px}small,.muted{color:#9aaca9;font-size:13px}#grid{overflow:auto;scrollbar-width:thin;display:grid;align-content:start;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px 8px 16px}#grid button{border:0;border-radius:10px;position:relative;aspect-ratio:1/1.23;min-width:0;padding:0;text-align:left;isolation:isolate;overflow:hidden}#grid img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}#grid button:after{position:absolute;content:"";inset:0;z-index:-1;background:linear-gradient(transparent 30%,#00000025 50%,#000e)}#grid button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--mint)}.label{position:absolute;left:8px;right:5px;bottom:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}.label small{display:block;color:#d3ddda;font-size:11px}.number{position:absolute;top:7px;right:7px;background:#090a0bbb;border:1px solid #fff9;width:24px;height:24px;border-radius:50%;text-align:center;font-weight:bold;color:#07241d}[aria-pressed=true] .number{background:var(--mint);border:none}.source{font-size:12px;color:#cee2dc;padding:11px 13px;border-top:1px solid var(--line)}.source button{font-size:12px}h1{font-size:clamp(26px,3vw,36px);line-height:1.25;margin:10px 0 16px}h2{font-size:17px;margin:0 0 6px}aside p{color:#b7c8c5;margin:7px 0 17px}aside section{padding:16px 0;border-bottom:1px solid var(--line)}aside b{color:var(--mint);font-size:13px}#order{display:flex;gap:8px;flex-wrap:wrap;min-height:55px}#order button{font-size:12px;max-width:100%;text-align:left}.reset{margin-top:18px}.phone [hidden]{display:none!important}#large{background:black;position:absolute;inset:0}#large figure{position:relative;margin:0;touch-action:pan-y;min-height:0}#large img{width:100%;height:100%;position:absolute;inset:0;object-fit:contain}#large .row{justify-content:space-between}.caption{padding:10px 16px 0;overflow-wrap:anywhere}.caption span{color:#b9cec6;display:block;font-size:13px}.actions{padding:16px 12px 22px}#picture{transition:opacity .16s}.empty{grid-column:1/-1;text-align:center;margin-top:34px}.empty button{margin-top:16px}#large:not([hidden]){animation:appear .18s ease-out}@keyframes appear{from{opacity:.5;transform:translateY(12px)}}@media(max-width:760px){main{grid-template-columns:1fr;padding:16px 0 28px;gap:22px;max-width:430px}.phone{height:80svh;min-height:min(520px,96svh)}.top{padding:12px 10px 9px}.top strong{font-size:15px}.row{gap:6px}button{padding:6px 9px}.label{font-size:12px}.label small{font-size:10px}.source{padding:8px}body>header{font-size:13px;padding:12px 0}#large .actions{font-size:13px}}@media(max-height:530px){.phone{height:96svh;min-height:300px}.top,.actions,.caption{padding-block:5px}.caption{font-size:13px}.phone button{min-height:35px}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body><header><b>PICBRANCH　/　未上线原型</b><a href="gallery-study-2.html#new-13">返回竞品对照</a></header>
+<main><div class="phone">
+<section class="stack" id="browse"><div class="row top"><strong class="grow" id="total" aria-live="polite"></strong><button id="clear">清空</button><button class="accent" id="preview">预览已选</button></div>
+<div class="tools row"><input type="search" id="search" aria-label="文件名或目录" placeholder="文件名或目录"><select id="year" aria-label="拍摄年份"><option value="">全部年份</option></select><button id="reverse" aria-label="切换时间顺序">新到旧</button></div>
+<div id="grid" class="grow"></div><div class="row source"><span id="status" class="grow"></span><button id="resetFilters">重置筛选</button></div></section>
+<section class="stack" id="large" hidden tabindex="-1"><div class="top row"><button id="back">‹ 返回</button><strong id="pos" aria-live="polite"></strong><button id="locate">所在目录</button></div>
+<figure class="grow"><img id="picture" alt="" draggable="false"></figure><div class="caption"><strong id="file"></strong><span id="folder"></span></div>
+<div class="actions row"><button id="prev">上一张</button><button id="drop">取消选中</button><button id="next">下一张</button></div></section></div>
+<aside><b>交互验证　/　同名照片</b><h1>多选时核对照片</h1><p>两张照片都叫「地平线.jpg」，却分属不同任务。点「预览已选」，左右滑动或按方向键切换。取消一张，再返回核对选区。试试先按年份筛选再预览。</p>
+<section><h2>已选顺序</h2><div id="order"></div><small>点任意一项直接看大图。筛选只改变网格里的结果，预览包含所有已选照片。</small></section>
+<section><h2>目录定位</h2><p>大图中点「所在目录」，可以看同一目录下的其他照片。点「返回搜索」回到原结果，保留原来的排序、滚动位置和选择。</p><small>沿用项目中 NASA 样片，文件名与目录是演示数据。这里不会写入手机或修改原图。</small></section>
+<button class="reset" id="restart">重新体验</button></aside></main>
+<script src="content.js"></script>
+<script>
+const $=id=>document.getElementById(id),byId=id=>photos.find(p=>p.id===id),picked=new Set
+let originId=null,originY=0,current=null,desc=true,folder=null,scroll=0,saved=null,lastFocus=null
+for(const y of Array.from(new Set(photos.map(p=>p.date.slice(0,4)))).sort().reverse())$('year').add(new Option(y,y))
+const filters=()=>[$('search').value,$('year').value,desc]
+function render(){
+ const [text,y]=filters(),items=photos.filter(p=>folder?p.dir===folder:(p.file+' '+p.dir+' '+p.title).toLowerCase().includes(text.trim().toLowerCase())&&p.date.startsWith(y)).sort((a,b)=>(desc?-1:1)*a.date.localeCompare(b.date)||a.id.localeCompare(b.id))
+ $('total').textContent='已选 '+picked.size+' 项';$('clear').disabled=$('preview').disabled=!picked.size
+ $('reverse').textContent=desc?'新到旧':'旧到新'
+ $('status').textContent=folder?folder:'显示 '+items.length+' 张 · 其中已选 '+items.filter(p=>picked.has(p.id)).length+' 项'
+ $('resetFilters').textContent=folder?'返回搜索':'重置筛选'
+ $('year').disabled=$('search').disabled=!!folder
+ const g=$('grid'),top=g.scrollTop;g.replaceChildren();g.style.gridTemplateColumns=items.length===2?'repeat(2,minmax(0,1fr))':''
+ for(const p of items){const b=document.createElement('button');b.dataset.id=p.id;b.setAttribute('aria-label',p.dir+' '+p.file);b.setAttribute('aria-pressed',picked.has(p.id))
+ b.innerHTML='<img src="'+p.url+'" alt=""><span class="number">'+(picked.has(p.id)?[...picked].indexOf(p.id)+1:'')+'</span><span class="label">'+p.file+'<small>'+p.dir.split('/').pop()+'</small></span>'
+ b.onclick=()=>{picked.has(p.id)?picked.delete(p.id):picked.add(p.id);render();g.querySelector('[data-id="'+p.id+'"]').focus({preventScroll:true})};g.append(b)}
+ if(!items.length){g.innerHTML='<div class="empty">没有匹配的照片<br><button>清除条件</button></div>';g.querySelector('button').onclick=()=>{resetFilters();$('search').focus()}}
+ g.scrollTop=top
+ $('order').replaceChildren()
+ Array.from(picked).forEach((id,i)=>{let b=document.createElement('button'),p=byId(id);b.textContent=(i+1)+' · '+p.dir.split('/').pop()+' / '+p.file;b.dataset.id=id;b.onclick=()=>openAt(id,b);$('order').append(b)})
+ if(!picked.size)$('order').textContent='点网格里的照片开始选择'
+}
+function resetFilters(){if(folder){folder=null;$('search').placeholder='文件名或目录';let [q,y,d,t]=saved;$('search').value=q;$('year').value=y;desc=d;render();$('grid').scrollTop=t;return}
+ $('year').value=$('search').value='';$('grid').scrollTop=0;render()}
+function openAt(id,from){
+ if(!picked.has(id))return
+ if(!current||from){originY=window.scrollY;originId=from?id:null;lastFocus=from||document.activeElement;scroll=$('grid').scrollTop;$('browse').inert=true;$('large').hidden=false;$('back').focus({preventScroll:true});document.querySelector('.phone').scrollIntoView({block:'nearest'})}
+ current=id;let p=byId(id),i=[...picked].indexOf(id)
+ $('pos').textContent=(i+1)+' / '+picked.size;$('file').textContent=p.file+' · '+p.title;$('folder').textContent=p.dir+' · '+p.date
+ $('picture').src=p.url;$('picture').alt=p.title;$('prev').disabled=!i;$('next').disabled=i===picked.size-1
+}
+function leave(returnToSource=true){current=null;$('large').hidden=true;$('browse').inert=false;render();$('grid').scrollTop=scroll
+ const dest=lastFocus?.isConnected&&!lastFocus.disabled?lastFocus:$('preview').disabled?$('resetFilters'):$('preview')
+ const orig=originId&&returnToSource?$('order').querySelector('[data-id="'+originId+'"]'):null
+ if(orig){orig.focus({preventScroll:true});window.scrollTo(0,originY);orig.scrollIntoView({block:'nearest'})}else {dest.focus({preventScroll:true});document.querySelector('.phone').scrollIntoView({block:'nearest'})}
+ originId=null}
+function move(n){if(!current)return;const owner=document.activeElement;openAt([...picked][[...picked].indexOf(current)+n]);if(owner.disabled)(n>0?$('prev'):$('next')).focus()}
+$('preview').onclick=()=>openAt([...picked][0]);$('clear').onclick=()=>{picked.clear();render();($('grid').querySelector('button')||$('resetFilters')).focus()}
+$('search').oninput=$('year').onchange=()=>{$('grid').scrollTop=0;render()}
+$('resetFilters').onclick=resetFilters;$('reverse').onclick=()=>{desc=!desc;$('grid').scrollTop=0;render()}
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('back').onclick=()=>leave()
+$('locate').onclick=()=>{let p=byId(current);if(!folder)saved=[...filters(),scroll];folder=p.dir;scroll=0;$('search').value=$('year').value='';$('search').placeholder='当前目录';leave(false);$('grid').querySelector('[data-id="'+p.id+'"]').focus()}
+$('drop').onclick=()=>{let i=[...picked].indexOf(current);picked.delete(current);if(!picked.size){leave();return}render();openAt([...picked][Math.min(i,picked.size-1)])}
+document.addEventListener('keydown',e=>{if(!current)return;if(e.key==='Escape')leave();if(e.key==='ArrowRight')move(1);if(e.key==='ArrowLeft')move(-1)})
+let start=null;const pic=$('picture')
+// Stop horizontal momentum from consuming the next tap, without blocking vertical scroll.
+pic.addEventListener('touchmove',e=>{
+ if(!start||e.touches.length!==1||!e.cancelable)return
+ const t=e.touches[0],dx=Math.abs(t.clientX-start[0]),dy=Math.abs(t.clientY-start[1])
+ if(dx>6&&dx>dy*1.4)e.preventDefault()
+},{passive:false})
+pic.onpointerdown=e=>{if(!e.isPrimary){start=null;return}start=[e.clientX,e.clientY];pic.setPointerCapture(e.pointerId)}
+pic.onpointerup=e=>{if(!start)return;let dx=e.clientX-start[0],dy=e.clientY-start[1];start=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.4)move(dx>0?-1:1)}
+pic.onpointercancel=()=>start=null
+function init(){if(current)leave(false);$('search').placeholder='文件名或目录';picked.clear();folder=saved=null;desc=true;$('search').value='地平线';$('year').value='';photos.filter(p=>p.file==='地平线.jpg').forEach(p=>picked.add(p.id));render();$('grid').scrollTop=0}
+$('restart').onclick=()=>{init();document.querySelector('.phone').scrollIntoView({block:'nearest'});$('preview').focus({preventScroll:true})};init()
+</script></body></html>

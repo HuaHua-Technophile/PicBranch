@@ -248,7 +248,7 @@ class PageCheck(HTMLParser):
         self.require(self.languages == expected, "incorrect language menu")
         self.require(self.downloads == [PREVIEW_URL, STABLE_URL] * 2, "incorrect download links")
         self.require(self.targets <= self.ids, f"missing anchor targets {self.targets - self.ids}")
-        thumbnails = ["home-traversal", *SCREENS]
+        thumbnails = ["home-traversal", *SCREENS, "reader-tools", "editor"]
         self.require(self.thumbnails == [SITE_URL + images[name] for name in thumbnails],
                      "missing or misplaced screenshot thumbnails")
         # The hero also links to the home traversal image listed in the gallery.

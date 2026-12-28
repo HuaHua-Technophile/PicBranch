@@ -115,6 +115,33 @@ public final class EditorDeviceTest {
         }finally{connector.set(pool,previous);}
     }
 
+    @Test public void narrowEditorHeaderScrollsToSaveAndMoreWithoutClippingLabels()throws Exception{
+        withEditor(screen->{
+            click(screen,android.R.string.cancel);
+            screen.onActivity(a->{
+                View decor=a.getWindow().getDecorView();
+                TextView save=(TextView)find(decor,a.getString(R.string.ed_save));
+                View more=find(decor,a.getString(R.string.pb_action_more));
+                assertNotNull(save);
+                assertNotNull(more);
+                ViewGroup header=(ViewGroup)more.getParent();
+                assertSame(header,save.getParent());
+                android.widget.HorizontalScrollView viewport=(android.widget.HorizontalScrollView)header.getParent();
+                int width=a.dp(160);
+                viewport.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
+                viewport.layout(0,0,width,viewport.getMeasuredHeight());
+                assertTrue(header.getWidth()>viewport.getWidth());
+                assertTrue(save.getWidth()>=a.dp(64));
+                assertEquals(0,save.getLayout().getEllipsisCount(0));
+                assertEquals(save.getText().length(),save.getLayout().getLineEnd(0));
+                viewport.scrollTo(more.getRight()-viewport.getWidth(),0);
+                assertTrue(more.getRight()<=viewport.getScrollX()+viewport.getWidth());
+                assertTrue(more.getWidth()>=a.dp(48));
+            });
+        });
+    }
+
     @Test public void autoLightSupportsTouchCancelKeysAndAccessibleStrength()throws Exception{
         withEditor(scenario->{
             click(scenario,R.string.ed_adjust);
@@ -329,6 +356,8 @@ public final class EditorDeviceTest {
                 View quality=find(root,a.getString(R.string.ed_export_quality));
                 assertTrue(quality.isShown());
                 var high=(android.widget.RadioButton)find(root,"95%");
+                assertSame(quality.getParent(),high.getParent().getParent());
+                assertTrue(((View)quality.getParent()).getParent() instanceof android.widget.HorizontalScrollView);
                 high.performClick();
                 assertTrue(high.isChecked());
                 find(root,"PNG").performClick();

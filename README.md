@@ -217,7 +217,7 @@ Get-FileHash -Algorithm SHA256 .\PicBranch-2.44.0.apk
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ~~~
 
-Linux 或 macOS 执行 `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug`。Windows 脚本生成 `dist/PicBranch-2.44.0-debug.apk`，Gradle 使用 `PICBRANCH_BUILD_DIR` 指定的输出目录，默认位于系统临时目录。
+Linux 或 macOS 执行 `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug`。Windows 脚本生成 `dist/PicBranch-2.45.0-debug.apk`，Gradle 使用 `PICBRANCH_BUILD_DIR` 指定的输出目录，默认位于系统临时目录。
 
 | 如果你想了解 | 入口 |
 | --- | --- |

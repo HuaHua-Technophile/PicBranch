@@ -150,17 +150,14 @@ public final class InlineChoice {
         scroll.setFillViewport(true);
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.addView(strip,-2,-2);
-        scroll.addOnLayoutChangeListener(new View.OnLayoutChangeListener(){
-            @Override public void onLayoutChange(View view,int left,int top,int right,int bottom,
-                                                 int oldLeft,int oldTop,int oldRight,int oldBottom){
-                if(scroll.getWidth()==0)return;
-                scroll.removeOnLayoutChangeListener(this);
-                View selected=selection.get();
-                if(selected!=null){
-                    int offset=Math.min(group.getLeft()+selected.getLeft(),
-                            Math.max(scroll.getScrollX(),group.getLeft()+selected.getRight()-scroll.getWidth()));
-                    scroll.scrollTo(offset,0);
-                }
+        scroll.addOnLayoutChangeListener((view,left,top,right,bottom,oldLeft,oldTop,oldRight,oldBottom)->{
+            // A narrower split-screen viewport can hide the selected value after rotation or resize.
+            if(scroll.getWidth()==0 || right-left==oldRight-oldLeft)return;
+            View selected=selection.get();
+            if(selected!=null){
+                int offset=Math.min(group.getLeft()+selected.getLeft(),
+                        Math.max(scroll.getScrollX(),group.getLeft()+selected.getRight()-scroll.getWidth()));
+                scroll.scrollTo(offset,0);
             }
         });
         if(action==null){

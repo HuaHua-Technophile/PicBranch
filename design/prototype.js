@@ -37,6 +37,12 @@
       return JSON.stringify([state.scheme, state.source, state.filter]);
     }
 
+    function scrollUnits(scroll, pixels) {
+      // Tablet previews are rendered with CSS zoom; scrollTop uses local layout pixels.
+      const scale = scroll.getBoundingClientRect().height / scroll.offsetHeight;
+      return pixels / (scale || 1);
+    }
+
     function rememberGrid() {
       if (state.screen !== 'grid') return;
       const scroll = stage.querySelector('.scroll');
@@ -46,7 +52,7 @@
       positions.set(gridKey(), {
         top: scroll.scrollTop,
         id: anchor?.dataset.id,
-        offset: anchor ? anchor.getBoundingClientRect().top - top : 0
+        offset: anchor ? scrollUnits(scroll, anchor.getBoundingClientRect().top - top) : 0
       });
     }
 
@@ -62,15 +68,15 @@
       if (saved) {
         scroll.scrollTop = saved.top;
         const anchor = findCard(scroll, saved.id);
-        if (anchor) scroll.scrollTop += anchor.getBoundingClientRect().top - scroll.getBoundingClientRect().top - saved.offset;
+        if (anchor) scroll.scrollTop += scrollUnits(scroll, anchor.getBoundingClientRect().top - scroll.getBoundingClientRect().top) - saved.offset;
       }
       if (revealSelected) {
         const card = findCard(scroll, state.idx);
         if (!card) return;
         const box = card.getBoundingClientRect();
         const view = scroll.getBoundingClientRect();
-        if (box.top < view.top) scroll.scrollTop += box.top - view.top;
-        else if (box.bottom > view.bottom) scroll.scrollTop += box.bottom - view.bottom;
+        if (box.top < view.top) scroll.scrollTop += scrollUnits(scroll, box.top - view.top);
+        else if (box.bottom > view.bottom) scroll.scrollTop += scrollUnits(scroll, box.bottom - view.bottom);
       }
     }
 
@@ -216,7 +222,7 @@
         case 'year': {
           const heading = [...stage.querySelectorAll('[data-year-heading]')].find(el => el.dataset.yearHeading === data.year);
           const scroll = heading?.closest('.scroll');
-          if (scroll) scroll.scrollTop += heading.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
+          if (scroll) scroll.scrollTop += scrollUnits(scroll, heading.getBoundingClientRect().top - scroll.getBoundingClientRect().top);
           break;
         }
       }

@@ -175,7 +175,7 @@ Utilisez JDK 17, Android SDK Platform 37.0 et Build Tools 37.0.0. Le wrapper uti
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-Le script Windows génère l’APK de débogage dans `dist/PicBranch-2.44.0-debug.apk`.
+Le script Windows génère l’APK de débogage dans `dist/PicBranch-2.45.0-debug.apk`.
 
 [Architecture (en chinois)](docs/architecture.md) · [Guide de vérification (en chinois)](docs/verification.md) · [CI Android](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 

@@ -152,17 +152,29 @@ final class PlaylistPane extends LinearLayout {
         readable=Set.of();
         controls.removeAllViews();
         selected=null;
-        rows.setVisibility(GONE);
+        listVisible(rows,false);
         heading.setVisibility(GONE);
-        library.setVisibility(GONE);
+        listVisible(library,false);
         empty.setVisibility(GONE);
     }
 
     private void reveal(View view){
-        if(!android.animation.ValueAnimator.areAnimatorsEnabled())return;
+        stopReveal(view);
+        if(!view.isShown() || !android.animation.ValueAnimator.areAnimatorsEnabled())return;
         view.setAlpha(.65f);
         view.setTranslationY(dp(8));
         view.animate().translationY(0).alpha(1).setDuration(175).start();
+    }
+
+    private void listVisible(View view,boolean visible){
+        if(!visible)stopReveal(view);
+        view.setVisibility(visible?VISIBLE:GONE);
+    }
+
+    private void stopReveal(View view){
+        view.animate().cancel();
+        view.setAlpha(1);
+        view.setTranslationY(0);
     }
 
     private void render(){
@@ -171,8 +183,8 @@ final class PlaylistPane extends LinearLayout {
         boolean blank=detail?tracks.isEmpty():lists.isEmpty();
         heading.setVisibility(detail?VISIBLE:GONE);
         controls.setVisibility(detail&&!blank?VISIBLE:GONE);
-        library.setVisibility(!detail&&!blank?VISIBLE:GONE);
-        rows.setVisibility(detail&&!blank?VISIBLE:GONE);
+        listVisible(library,!detail&&!blank);
+        listVisible(rows,detail&&!blank);
         empty.setVisibility(blank?VISIBLE:GONE);
         empty.setText(detail?text(R.string.pb_playlist_hint):text(R.string.pb_playlist_empty)+"\n\n"+text(R.string.pb_playlist_create));
         empty.setOnClickListener(detail?null:v->create());
@@ -247,7 +259,7 @@ final class PlaylistPane extends LinearLayout {
     }
 
     private void open(Summary list){
-        library.setVisibility(GONE);
+        listVisible(library,false);
         rows.scrollToPosition(0);
         current=list.id();
         navigationChanged.run();

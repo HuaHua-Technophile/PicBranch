@@ -2,8 +2,11 @@ package dev.picbranch.ui;
 
 import static dev.picbranch.AppLanguage.text;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
+import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -91,6 +94,7 @@ final class ReaderFilmstrip extends RecyclerView {
             return;
         }
         if (!active) {
+            stopScroll();
             if (getAdapter() != null) {
                 setAdapter(null);
                 getRecycledViewPool().clear();
@@ -100,15 +104,24 @@ final class ReaderFilmstrip extends RecyclerView {
             return;
         }
         if (getAdapter() == null) setAdapter(frames);
+        boolean animate = false;
         if (selected != requested) {
             int old = selected;
             selected = requested;
+            animate = !centerPending && !hasPendingAdapterUpdates() && valid(old) && Math.abs(selected - old) == 1;
             if (valid(old)) frames.notifyItemChanged(old, SELECTION);
             if (valid(selected)) frames.notifyItemChanged(selected, SELECTION);
             centerPending = true;
         }
         if (centerPending && getWidth() > 0 && valid(selected)) {
-            layout.scrollToPositionWithOffset(selected, Math.max(0, (getWidth() - cellWidth) / 2));
+            stopScroll();
+            View target = layout.findViewByPosition(selected);
+            if (animate && target != null && isShown() && ValueAnimator.areAnimatorsEnabled()) {
+                int distance = (layout.getDecoratedLeft(target) + layout.getDecoratedRight(target) - getWidth()) / 2;
+                smoothScrollBy(distance, 0, new DecelerateInterpolator(), 180);
+            } else {
+                layout.scrollToPositionWithOffset(selected, Math.max(0, (getWidth() - cellWidth) / 2));
+            }
             centerPending = false;
         }
     }

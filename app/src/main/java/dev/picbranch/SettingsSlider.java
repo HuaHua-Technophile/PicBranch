@@ -290,10 +290,19 @@ public final class SettingsSlider {
         }
 
         @Override protected void onDetachedFromWindow() {
+            if (trackingTouch) {
+                long now = android.os.SystemClock.uptimeMillis();
+                MotionEvent cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0, 0, 0);
+                try { onTouchEvent(cancel); }
+                finally { cancel.recycle(); }
+                if (trackingTouch) selection.onStopTrackingTouch(this);
+            }
             motion.cancel();
             displayed = getProgress();
             tip.hide();
             super.onDetachedFromWindow();
+            // Search results can reparent a row before its committed adjustment has finished drawing.
+            settle();
         }
 
         @Override public boolean onTouchEvent(MotionEvent event) {

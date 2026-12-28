@@ -16,7 +16,7 @@ mountPalette(document.getElementById('art-menu'));
 
 // A preference change also applies to an already running popup or swatch
 // animation. The palette handles cancelled close animations in its own code.
-const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const motion = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)');
 motion.addEventListener('change', () => {
   if (!motion.matches) return;
   for (const dialog of document.querySelectorAll('dialog.art-popup')) {

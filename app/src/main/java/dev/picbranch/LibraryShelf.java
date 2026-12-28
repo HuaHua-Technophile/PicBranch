@@ -15,6 +15,7 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.core.view.ViewCompat;
@@ -120,7 +121,7 @@ final class LibraryShelf extends LinearLayout {
     private final Button manageAccess,requestAccess;
     private final LinearLayout manageBar;
     private final TextView partialMediaStatus,noMediaStatus;
-    private final FrameLayout permissionArea;
+    private final ScrollView permissionArea;
     private final HomePhotoFeed photos;
     private AlertDialog sortDialog,recoveryDialog;
     private boolean recoveryCheck;
@@ -201,13 +202,16 @@ final class LibraryShelf extends LinearLayout {
         body.addView(list,-1,-1);
         photos=new HomePhotoFeed(host,state);
         body.addView(photos,-1,-1);
-        permissionArea=new FrameLayout(host);
+        permissionArea=new ScrollView(host);
+        permissionArea.setFillViewport(true);
+        FrameLayout permissionContent=new FrameLayout(host);
+        permissionArea.addView(permissionContent,-1,-2);
         requestAccess=permissionButton(GlassPane.Layer.SELECTED);
         noMediaStatus=accessSummary();
         FrameLayout.LayoutParams cardLayout=new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER);
         cardLayout.setMarginStart(space(16));
         cardLayout.setMarginEnd(space(16));
-        permissionArea.addView(permissionCard(),cardLayout);
+        permissionContent.addView(permissionCard(),cardLayout);
         body.addView(permissionArea,-1,-1);
         addView(body,new LayoutParams(-1,0,1));
         if(state!=null){

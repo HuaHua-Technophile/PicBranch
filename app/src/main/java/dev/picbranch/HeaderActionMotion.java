@@ -152,7 +152,8 @@ final class HeaderActionMotion {
         // Wait for the final slots once. Subsequent frames only transform individual icons.
         preDraw=()->{
             removePreDraw();
-            start(direction,replacing);
+            if(header.isShown() && ValueAnimator.areAnimatorsEnabled())start(direction,replacing);
+            else finish();
             return true;
         };
         header.getViewTreeObserver().addOnPreDrawListener(preDraw);

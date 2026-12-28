@@ -166,6 +166,47 @@ public final class ReadingToolsTest {
         });
     }
 
+    @Test public void narrowReaderActionsScrollAsOneRowAndRecoverFixedEndsOnResize(){
+        Context base=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(()->{
+            Configuration config=new Configuration();
+            config.setLocale(Locale.FRENCH);
+            config.fontScale=2f;
+            Context context=base.createConfigurationContext(config);
+            float density=context.getResources().getDisplayMetrics().density;
+            int target=Math.round(48*density);
+            ReaderPageControls controls=new ReaderPageControls(context);
+            TextView send=(TextView)controls.getChildAt(0),more=(TextView)controls.getChildAt(2);
+            for(int width:new int[]{160,720}){
+                int pixels=Math.round(width*density);
+                controls.measure(View.MeasureSpec.makeMeasureSpec(pixels,View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(Math.round(100*density),View.MeasureSpec.AT_MOST));
+                controls.layout(0,0,pixels,controls.getMeasuredHeight());
+                assertTrue(send.getWidth()>=target && more.getWidth()>=target);
+                assertWholeText("send at "+width,send);
+                assertWholeText("more at "+width,more);
+                assertEquals(1,send.getLayout().getLineCount());
+                assertEquals(1,more.getLayout().getLineCount());
+                if(width==160){
+                    assertEquals(1,controls.getChildCount());
+                    android.widget.HorizontalScrollView viewport=(android.widget.HorizontalScrollView)controls.getChildAt(0);
+                    assertSame(send.getParent(),more.getParent());
+                    assertTrue(viewport.getChildAt(0).getWidth()>viewport.getWidth());
+                    assertTrue(send.getLeft()>=viewport.getScrollX());
+                    assertTrue(send.getRight()<=viewport.getScrollX()+viewport.getWidth());
+                    viewport.scrollTo(more.getRight()-viewport.getWidth(),0);
+                    assertTrue(more.getRight()<=viewport.getScrollX()+viewport.getWidth());
+                }else{
+                    assertEquals(3,controls.getChildCount());
+                    assertSame(controls,send.getParent());
+                    assertSame(controls,more.getParent());
+                    assertTrue(controls.getChildAt(1).getWidth()>=target);
+                    assertEquals(pixels,more.getRight());
+                }
+            }
+        });
+    }
+
     private static void assertWholeText(String scenario,TextView label){
         android.text.Layout layout=label.getLayout();
         assertTrue(scenario,layout!=null && layout.getLineCount()>0 && label.getWidth()>0);

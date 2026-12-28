@@ -243,6 +243,34 @@ public final class AppearanceNavigationDeviceTest {
         return Math.abs(markerCenter-item[0]-target.getWidth()/2f)<2;
     }
 
+    @Test public void dockIndicatorFollowsMirroredItemsWithoutResizing()throws Exception{
+        Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        String custom=AppLanguage.text(R.string.pb_home_custom);
+        DeviceUi.foreground();
+        try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(intent(app,MainActivity.class))){
+            screen.onActivity(a->{
+                dock(a).setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+                a.selectTab(HomeNavigation.CUSTOM);
+            });
+            await(screen,"LTR selection settled",a->indicatorCentered(dock(a),custom));
+            int[] geometry=new int[3];
+            screen.onActivity(a->{
+                View navigation=dock(a);
+                geometry[0]=navigation.getWidth();
+                geometry[1]=navigation.getHeight();
+                geometry[2]=description(navigation,custom).getLeft();
+                navigation.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            });
+            await(screen,"RTL layout settled",a->description(dock(a),custom).getLeft()!=geometry[2]
+                    && !dock(a).isLayoutRequested());
+            screen.onActivity(a->{
+                assertEquals(geometry[0],dock(a).getWidth());
+                assertEquals(geometry[1],dock(a).getHeight());
+                assertTrue(indicatorCentered(dock(a),custom));
+            });
+        }
+    }
+
     @Test public void dockLabelsUpdateImmediatelyFromSettingsAndSettingsSearch() throws Exception {
         Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
         SharedPreferences store=app.getSharedPreferences("display-preferences",Context.MODE_PRIVATE);

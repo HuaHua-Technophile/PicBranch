@@ -14,6 +14,7 @@ import android.provider.MediaStore;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
@@ -64,6 +65,17 @@ public class SystemShelfTest {
                 assertFalse(card.isShown());
                 a.selectTab(HomeNavigation.SYSTEM);
                 assertTrue(card.isShown());
+                ScrollView permission=(ScrollView)area.getParent();
+                int width=Math.round(240*a.getResources().getDisplayMetrics().density);
+                int viewport=Math.round(100*a.getResources().getDisplayMetrics().density);
+                int height=permission.getPaddingTop()+viewport+permission.getPaddingBottom();
+                permission.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(height,View.MeasureSpec.EXACTLY));
+                permission.layout(0,0,width,height);
+                assertTrue("The access card must remain scrollable in a short window",permission.canScrollVertically(1));
+                permission.scrollTo(0,area.getHeight());
+                assertTrue("The whole grant action fits after scrolling",
+                        card.getTop()+action.getBottom()<=permission.getScrollY()+viewport);
             });
         }
     }

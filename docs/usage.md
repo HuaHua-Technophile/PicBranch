@@ -2,7 +2,7 @@
 
 图枝是一款适用于 Android 手机和平板的图片浏览器。首页底栏可切换「系统相册」「自定义相册」和「看图历史」，也可进入设置。点「自定义相册」顶栏的加号，可添加本地文件夹或 SMB 共享。系统相册和自定义相册默认选中顶栏左侧的「全部图片」。点右侧的文件夹图标可按画册浏览。两栏可各自选用缩略图或详细信息，也可从顶栏直接打开「首页排序」和「显示设置」。点画册可进入二级资源管理器。滤镜和旋转仅改变显示。「删除这张图片」会删除来源中的原文件。
 
-[下载最新版（测试版）](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev) · [下载稳定版](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [交互原型](../design/reader/index.html)
+[下载最新版（测试版）](https://github.com/HuaHua-Technophile/PicBranch/releases/tag/dev) · [下载稳定版](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [2.1 历史交互原型](../design/reader/index.html)
 
 ## 反馈问题
 
