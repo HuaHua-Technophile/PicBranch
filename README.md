@@ -73,7 +73,7 @@
 
 - **目录与历史**　[样片目录和出处](docs/demo-album.md) · [文件夹详情实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/explorer-details.webp?v=2.24.0) · [深层路径实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/deep-path.webp?v=2.39.1) · [看图历史切换](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/history-groups.webp?v=2.22.1)
 - **显示与操作**　[文字衬托模式与强度](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/text-effects.webp?v=2.34.0) · [删除进度演示（隔离测试）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/delete-progress.webp?v=2.22.1) · [展开看图工具栏实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader-tools.webp?v=2.39.1) · [看图效果实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader-effects.webp?v=2.35.0) · [看图工具菜单](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader-settings.webp?v=2.35.0)
-- **图片信息与编辑**　[图片信息（EXIF 演示）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader-exif.webp?v=2.36.0) · [编辑原图 EXIF（演示）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader-exif-edit.webp?v=2.36.0) · [编辑图片与裁切](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/editor.webp?v=2.38.0) · [自动调光](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/editor-light.webp?v=2.43.0) · [实心遮挡](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/editor-mask.webp?v=2.43.0) · [另存副本](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/editor-copy.webp?v=2.43.0) · [自定义九宫格](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/tap-grid.webp?v=2.43.0) · [EXIF 中断恢复（演示）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/recovery.webp?v=2.38.0)
+- **图片信息与编辑**　[图片信息（EXIF 演示）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader-exif.webp?v=2.36.0) · [编辑原图 EXIF（演示）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader-exif-edit.webp?v=2.36.0) · [编辑图片与裁切](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/editor.webp?v=2.45.0) · [自动调光](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/editor-light.webp?v=2.45.0) · [实心遮挡](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/editor-mask.webp?v=2.45.0) · [另存副本](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/editor-copy.webp?v=2.45.0) · [自定义九宫格](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/tap-grid.webp?v=2.43.0) · [EXIF 中断恢复（演示）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/recovery.webp?v=2.38.0)
 - **画册管理**　[移除画册确认（演示）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/remove-import.webp?v=2.38.0) · [空目录提示实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/empty-album.webp?v=2.22.1)
 - **视频与随机翻页**　[视频播放实拍](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/video-shadow.webp?v=2.23.0) · [随机切换动效（隔离样片）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/reader-shuffle.webp?v=2.22.3) · [视频条目预览](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/video-example.webp?v=2.27.1) · [随机翻页历史示意](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/shuffle-history.webp?v=2.23.1)
 
@@ -101,11 +101,11 @@
 
 多选照片或视频，点三条横线带加号的「加入播放列表」，选择已有列表或新建一个。点首页底栏中央的「播放列表」，可查看本机保存的列表。旧版临时队列不会迁移。
 
-[播放列表（演示数据）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/playlists.webp?v=2.41.0)
+[播放列表（演示数据）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/playlists.webp?v=2.45.0)
 
 点条目可从这里播放。长按右侧手柄上下拖动即可排序。点手柄或使用读屏操作可上移或下移条目，也可以聚焦手柄后按 Ctrl + ↑ 或 Ctrl + ↓。列表只引用原文件，移除条目、重命名或删除列表都不会改动原文件。失去读取权限后，图枝隐藏文件名和缩略图，显示「文件暂不可用」。
 
-[列表详情（演示数据）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/playlist-detail.webp?v=2.41.0)
+[列表详情（演示数据）](https://huahua-technophile.github.io/PicBranch/media/l10n/zh/playlist-detail.webp?v=2.45.0)
 
 复制或移动文件时，可搜索当前文件夹下的子文件夹，或点路径中的文件夹名返回上级。系统相册可按名称或路径搜索。选好目标后，复制无需再次确认，移动仍需确认。
 
@@ -180,13 +180,13 @@
 
 ## 📦 安装与校验
 
-需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.44.0 的文件名，校验测试版时请换成下载的 APK 文件名。
+需要 **Android 8.0 或更高版本**。在所选版本的发布页下载 APK 和同名的 `.sha256` 文件。Windows 可用 `Get-FileHash` 校验。以下示例使用稳定版 2.45.0 的文件名，校验测试版时请换成下载的 APK 文件名。
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.44.0.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.45.0.apk
 ~~~
 
-稳定版 2.44.0（版本码 96）沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.44.0 更新说明](docs/release-2.44.0.md) · [样片目录与出处](docs/demo-album.md)
+稳定版 2.45.0（版本码 98）沿用既有的发布签名，可覆盖安装。测试版以「图枝测试版」独立安装，使用独立的设置和记录。[2.45.0 更新说明](docs/release-2.45.0.md) · [样片目录与出处](docs/demo-album.md)
 
 > 「删除这张图片」删除来源中的原文件。系统相册在 Android 11 及以上由系统确认一次。本地文件夹或 SMB 由图枝确认一次。操作前请核对文件名和所在目录。
 

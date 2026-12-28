@@ -10,7 +10,7 @@
 - 介绍网站重新编排目录示意、操作说明、阅读器与编辑器预览，并扩大补充截图链接的可点击区域。大字号下导航支持换行。减弱动效、强制颜色和减弱透明度设置变化后，相应的装饰动效会立即停止。
 - 历史交互原型修正缩放平板预览中的年份定位及阅读后返回位置。
 
-本轮包含此前未正式发布的 2.44.1 动效整改。Android 实机动效、截图及安装验收尚待完成。
+本版包含此前未单独发布的 2.44.1 动效修复。Redmi K80 Pro 上的 9 项专项回归全部通过，覆盖底栏镜像布局、胶片带动画、窄屏操作和设置控件等场景。滚动版已从 2.44.0 覆盖升级到 2.45.0，安装包校验一致。已更新编辑器和播放列表 6 个场景的七语实机截图。未在这台手机上切换到正式版或重跑全部设备用例。
 
 ## English
 
@@ -22,4 +22,4 @@
 - The website reorganizes directory illustrations, instructions and reader/editor previews, with larger touch targets for supplemental screenshots. Navigation wraps at larger text sizes. Decorative effects stop promptly when reduced-motion, forced-colors or reduced-transparency preferences change.
 - Fixed year jumps and return-to-photo positioning in the scaled tablet view of the historical interactive prototype.
 
-This build includes the previous, unpublished 2.44.1 motion fixes. Android device motion, screenshots and installation still await verification.
+This release includes the motion fixes from the unpublished 2.44.1 build. All nine targeted tests passed on a Redmi K80 Pro, covering mirrored navigation, filmstrip animation, narrow layouts and settings controls. The rolling preview was upgraded in place from 2.44.0 to 2.45.0 and the installed APK checksum matched. We updated device screenshots for six editor and playlist views in all seven languages. We did not switch this phone to the stable channel or rerun the full device suite.
