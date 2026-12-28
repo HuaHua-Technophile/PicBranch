@@ -5,10 +5,10 @@ import os
 import tempfile
 from pathlib import Path
 
-from PIL import Image, ImageDraw
-
 
 def populate(root, count):
+    from PIL import Image, ImageDraw
+
     paths = ["a/同名.jpg", "b/同名.jpg", "b/深/图.png"]
     paths += [f"b/深/组{i % 8}/照片{i:04}.jpg" for i in range(count)]
     for i, relative in enumerate(paths):
@@ -22,23 +22,16 @@ def populate(root, count):
     (root / "ignore.txt").write_text("fixture", encoding="utf-8")
 
 
-if __name__ == "__main__":
+def smb2_server(port, name, root, password, *, read_only):
     from impacket.ntlm import compute_lmhash, compute_nthash
     from impacket import smb3structs
     from impacket.nt_errors import STATUS_END_OF_FILE
     from impacket.smbserver import SimpleSMBServer
 
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--port", type=int, default=18445)
-    parser.add_argument("--extra", type=int, default=189)
-    config = parser.parse_args()
-    root = Path(tempfile.gettempdir()) / "PicBranchTools" / "fixture"
-    for name, extra in [("small", 0), ("album", config.extra)]:
-        populate(root / name, extra)
     logging.disable(logging.CRITICAL)
-    server = SimpleSMBServer(listenAddress="127.0.0.1", listenPort=config.port)
-    server.addShare("GALLERY", str(root), readOnly="yes")
-    server.addCredential("fixture", 0, compute_lmhash("local-fixture"), compute_nthash("local-fixture"))
+    server = SimpleSMBServer(listenAddress="127.0.0.1", listenPort=port)
+    server.addShare(name, str(root), readOnly=read_only)
+    server.addCredential("fixture", 0, compute_lmhash(password), compute_nthash(password))
     server.setSMB2Support(True)
 
     if os.name == "nt":
@@ -65,4 +58,15 @@ if __name__ == "__main__":
         return commands, packets, status
 
     original_read = server.getServer().hookSmb2Command(smb3structs.SMB2_READ, read_response)
-    server.start()
+    return server
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--port", type=int, default=18445)
+    parser.add_argument("--extra", type=int, default=189)
+    config = parser.parse_args()
+    root = Path(tempfile.gettempdir()) / "PicBranchTools" / "fixture"
+    for name, extra in [("small", 0), ("album", config.extra)]:
+        populate(root / name, extra)
+    smb2_server(config.port, "GALLERY", root, "local-fixture", read_only="yes").start()

@@ -6,9 +6,12 @@ import android.content.SharedPreferences;
 import android.os.ParcelFileDescriptor;
 import android.os.Build;
 import android.app.UiAutomation;
+import android.view.View;
+import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 import java.nio.charset.StandardCharsets;
+import java.util.function.Predicate;
 import androidx.test.platform.app.InstrumentationRegistry;
 import java.io.IOException;
 import java.io.InputStream;
@@ -17,6 +20,30 @@ import java.io.ByteArrayOutputStream;
 /** Start our public launcher before testing an internal Activity on OEMs that restrict background starts. */
 public final class DeviceUi {
     private DeviceUi() {}
+
+    public static View find(View root, Predicate<View> matches) {
+        return find(root, matches, view -> true);
+    }
+
+    public static View findOrNull(View root, Predicate<View> matches) {
+        return find(root, matches, view -> view != null);
+    }
+
+    public static View findShown(View root, Predicate<View> matches) {
+        return find(root, matches, view -> view != null && view.isShown());
+    }
+
+    private static View find(View root, Predicate<View> matches, Predicate<View> visit) {
+        if (!visit.test(root)) return null;
+        if (matches.test(root)) return root;
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = find(group.getChildAt(i), matches, visit);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
 
     public static int verifiedDisplay(){
         return ((IsolatedRunner)InstrumentationRegistry.getInstrumentation()).requireDisplay();

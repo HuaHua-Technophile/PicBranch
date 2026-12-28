@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import static dev.picbranch.DeviceUi.findShown;
+
 import android.graphics.Rect;
 import android.os.SystemClock;
 import android.view.View;
@@ -66,7 +68,7 @@ public final class SettingsSearchDeviceTest {
                 DisplayFonts.Size savedGrid=prefs.homeFonts().thumbnails();
                 TextView nameHeading=label(dialog,"名称字号");
                 ViewGroup group=(ViewGroup)nameHeading.getParent();
-                android.widget.SeekBar sizes=(android.widget.SeekBar)find(group,v->v instanceof android.widget.SeekBar);
+                android.widget.SeekBar sizes=(android.widget.SeekBar)findShown(group,v->v instanceof android.widget.SeekBar);
                 assertNotNull(sizes);
                 HomeDisplayOptionsTest.setStep(sizes,4);
                 assertEquals(18,prefs.homeFonts().list().title());
@@ -249,7 +251,7 @@ public final class SettingsSearchDeviceTest {
             screen.onActivity(a->openResult(settings(a),"自定义颜色","画质与背景"));
             await(screen,"透明区域使用自定义色时直接定位 RGB",a->{
                 View root=dialog(a,"渲染设置");
-                return inViewport(find(root,v->v instanceof EditText && "RGB 颜色".equals(v.getContentDescription())));
+                return inViewport(findShown(root,v->v instanceof EditText && "RGB 颜色".equals(v.getContentDescription())));
             });
             closeDialog(screen,"渲染设置");
 
@@ -378,7 +380,7 @@ public final class SettingsSearchDeviceTest {
             });
             await(screen,"全局恢复需确认",a->{
                 View reset=dialog(a,title);
-                return find(reset,v->v instanceof TextView text && text.getText().toString().contains("全局设置"))!=null;
+                return findShown(reset,v->v instanceof TextView text && text.getText().toString().contains("全局设置"))!=null;
             });
             screen.onActivity(a->assertTrue(label(dialog(a,title),"取消").performClick()));
             await(screen,"取消恢复后返回搜索",a->dialog(a,title)==null);
@@ -473,14 +475,14 @@ public final class SettingsSearchDeviceTest {
     }
 
     private static TextView pathText(View result,String path){
-        return (TextView)find(result,v->v instanceof TextView text && text.getText().toString().contains(path));
+        return (TextView)findShown(result,v->v instanceof TextView text && text.getText().toString().contains(path));
     }
 
     private static void search(ActivityScenario<SettingsActivity> screen,String query){
         screen.onActivity(a->{
             EditText input=editor(a);
             if(!input.isShown()){
-                View button=find(a.getWindow().getDecorView(),v->"搜索".equals(v.getContentDescription()));
+                View button=findShown(a.getWindow().getDecorView(),v->"搜索".equals(v.getContentDescription()));
                 assertNotNull(button);
                 assertTrue(button.performClick());
             }
@@ -493,7 +495,7 @@ public final class SettingsSearchDeviceTest {
     private static EditText editor(SettingsActivity activity){return activity.findViewById(R.id.pb_search_input);}
 
     private static SettingsPanel settings(SettingsActivity activity){
-        return (SettingsPanel)find(activity.getWindow().getDecorView(),v->v instanceof SettingsPanel);
+        return (SettingsPanel)findShown(activity.getWindow().getDecorView(),v->v instanceof SettingsPanel);
     }
 
     private static View dialog(SettingsActivity activity,String title){
@@ -513,7 +515,7 @@ public final class SettingsSearchDeviceTest {
             for(View row=titleView;row!=settings&&row!=null;row=row.getParent() instanceof View p?p:null){
                 if(!row.isClickable())continue;
                 boolean matches=true;
-                for(String part:path)matches&=find(row,v->v instanceof TextView t && t.getText().toString().contains(part))!=null;
+                for(String part:path)matches&=findShown(row,v->v instanceof TextView t && t.getText().toString().contains(part))!=null;
                 if(matches)return row;
             }
         }
@@ -534,7 +536,7 @@ public final class SettingsSearchDeviceTest {
     }
 
     private static TextView label(View root,String text){
-        return (TextView)find(root,v->v instanceof TextView t && text.contentEquals(t.getText()));
+        return (TextView)findShown(root,v->v instanceof TextView t && text.contentEquals(t.getText()));
     }
 
     private static RadioButton radio(View root,String text){
@@ -544,20 +546,9 @@ public final class SettingsSearchDeviceTest {
     }
 
     private static RadioButton visibleRadio(View root,String text){
-        return (RadioButton)find(root,v->v instanceof RadioButton b && text.contentEquals(b.getText()));
+        return (RadioButton)findShown(root,v->v instanceof RadioButton b && text.contentEquals(b.getText()));
     }
 
-    private static View find(View view,Predicate<View> match){
-        if(view==null||!view.isShown())return null;
-        if(match.test(view))return view;
-        if(view instanceof ViewGroup group){
-            for(int i=0;i<group.getChildCount();i++){
-                View found=find(group.getChildAt(i),match);
-                if(found!=null)return found;
-            }
-        }
-        return null;
-    }
 
     private static void await(ActivityScenario<SettingsActivity> screen,String message,Predicate<SettingsActivity> ready){
         boolean[] done={false};

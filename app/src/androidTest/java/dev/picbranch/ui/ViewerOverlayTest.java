@@ -1,5 +1,7 @@
 package dev.picbranch.ui;
 
+import static dev.picbranch.DeviceUi.findOrNull;
+
 import dev.picbranch.AppLanguage;
 import dev.picbranch.R;
 import static org.junit.Assert.*;
@@ -55,7 +57,6 @@ import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Predicate;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -108,7 +109,7 @@ public final class ViewerOverlayTest {
     private static void waitForHeaderIdle(ActivityScenario<GalleryActivity> screen){
         long[] stable={-1,0};
         GalleryDeviceTest.waitFor(screen,a->{
-            View header=find(a.getWindow().getDecorView(),v->v instanceof ReaderHeader);
+            View header=findOrNull(a.getWindow().getDecorView(),v->v instanceof ReaderHeader);
             long now=SystemClock.uptimeMillis();
             if(stable[0]!=header.getHeight() || header.isLayoutRequested()){
                 stable[0]=header.getHeight();
@@ -134,7 +135,7 @@ public final class ViewerOverlayTest {
             var trace=new java.util.concurrent.CopyOnWriteArrayList<Integer>();
             int[] frame=new int[3];
             screen.onActivity(a->{
-                View header=find(a.getWindow().getDecorView(),v->v instanceof ReaderHeader);
+                View header=findOrNull(a.getWindow().getDecorView(),v->v instanceof ReaderHeader);
                 ViewPager2 pager=GalleryDeviceTest.pager(a);
                 frame[0]=pager.getHeight();
                 frame[1]=header.getHeight();
@@ -169,7 +170,7 @@ public final class ViewerOverlayTest {
             screen.onActivity(a->GalleryDeviceTest.pager(a).setCurrentItem(2,false));
             waitForHeaderIdle(screen);
             screen.onActivity(a->{
-                View header=find(a.getWindow().getDecorView(),v->v instanceof ReaderHeader);
+                View header=findOrNull(a.getWindow().getDecorView(),v->v instanceof ReaderHeader);
                 assertEquals(frame[1],header.getHeight());
                 assertEquals(frame[0],GalleryDeviceTest.pager(a).getHeight());
                 assertNotNull(visible(a,"页2.png"));
@@ -186,7 +187,7 @@ public final class ViewerOverlayTest {
             screen.onActivity(a->assertTrue(visible(a,AppLanguage.text(R.string.pb_reader_tools_title)).performClick()));
             GalleryDeviceTest.waitFor(screen,a->{
                 for(View root:WindowInspector.getGlobalWindowViews()){
-                    ListView list=(ListView)find(root,v->v instanceof ListView && v.isShown());
+                    ListView list=(ListView)findOrNull(root,v->v instanceof ListView && v.isShown());
                     if(list==null)continue;
                     for(int i=0;i<list.getChildCount();i++){
                         int position=list.getFirstVisiblePosition()+i;
@@ -198,7 +199,7 @@ public final class ViewerOverlayTest {
             });
             GalleryDeviceTest.waitFor(screen,a->{
                 for(View root:WindowInspector.getGlobalWindowViews()){
-                    Switch toggle=(Switch)find(root,v->v instanceof Switch sw && v.isShown()
+                    Switch toggle=(Switch)findOrNull(root,v->v instanceof Switch sw && v.isShown()
                             && AppLanguage.text(R.string.pb_settings_keep_screen_on).contentEquals(sw.getText()));
                     if(toggle==null)continue;
                     assertTrue(toggle.isChecked());
@@ -412,7 +413,7 @@ public final class ViewerOverlayTest {
     }
 
     private static EffectText effectTitle(GalleryActivity activity,String name){
-        return (EffectText)find(activity.getWindow().getDecorView(),
+        return (EffectText)findOrNull(activity.getWindow().getDecorView(),
                 view->view instanceof EffectText label && label.isShown() && name.contentEquals(label.getText()));
     }
 
@@ -488,10 +489,10 @@ public final class ViewerOverlayTest {
                 screen.onActivity(a->assertTrue(visible(a,AppLanguage.text(R.string.pb_reader_effects)).performClick()));
                 GalleryDeviceTest.waitFor(screen,a->{
                     for(View root:WindowInspector.getGlobalWindowViews()){
-                        View turn=find(root,v->v.isShown() && AppLanguage.text(R.string.pb_reader_rotate_right).equals(v.getContentDescription()));
+                        View turn=findOrNull(root,v->v.isShown() && AppLanguage.text(R.string.pb_reader_rotate_right).equals(v.getContentDescription()));
                         if(turn==null)continue;
                         assertTrue(turn.performClick());
-                        View done=find(root,v->v instanceof TextView t && AppLanguage.text(R.string.pb_action_done).contentEquals(t.getText()));
+                        View done=findOrNull(root,v->v instanceof TextView t && AppLanguage.text(R.string.pb_action_done).contentEquals(t.getText()));
                         return done!=null && done.performClick();
                     }
                     return false;
@@ -609,17 +610,11 @@ public final class ViewerOverlayTest {
         GalleryDeviceTest.waitFor(screen,a->actualPhoto(a,continuous)!=null);
     }
     private static View visible(GalleryActivity a,String label){
-        return find(a.getWindow().getDecorView(),v->v.isShown() && (label.equals(v.getContentDescription())
+        return findOrNull(a.getWindow().getDecorView(),v->v.isShown() && (label.equals(v.getContentDescription())
                 || v instanceof TextView && label.contentEquals(((TextView)v).getText())));
     }
     private static ReaderFilmstrip filmstrip(GalleryActivity a){
-        return (ReaderFilmstrip)find(a.getWindow().getDecorView(),v->v instanceof ReaderFilmstrip);
-    }
-    private static View find(View v,Predicate<View> predicate){
-        if(v==null||predicate.test(v))return v;
-        if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){
-            View result=find(g.getChildAt(i),predicate);if(result!=null)return result;}
-        return null;
+        return (ReaderFilmstrip)findOrNull(a.getWindow().getDecorView(),v->v instanceof ReaderFilmstrip);
     }
     private static ZoomImage actualPhoto(GalleryActivity a,boolean continuous){
         RecyclerView list;
@@ -631,7 +626,7 @@ public final class ViewerOverlayTest {
         }
         RecyclerView.ViewHolder h=list.findViewHolderForAdapterPosition(2);
         if(h==null)return null;
-        ZoomImage v=(ZoomImage)find(h.itemView,child->child instanceof ZoomImage);
+        ZoomImage v=(ZoomImage)findOrNull(h.itemView,child->child instanceof ZoomImage);
         if(v==null || !v.isLaidOut() || !(v.getDrawable() instanceof BitmapDrawable d))return null;
         return d.getBitmap().getWidth()==IMAGE_W && d.getBitmap().getHeight()==IMAGE_H?v:null;
     }

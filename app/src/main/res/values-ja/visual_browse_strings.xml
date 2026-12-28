@@ -7,7 +7,6 @@
     <string name="pb_visual_parent_folder">親フォルダ</string>
     <string name="pb_visual_parent_path">フォルダ：%1$s</string>
     <string name="pb_visual_album_root">アルバムのルート</string>
-    <string name="pb_visual_open_item_menu">項目のメニューを開く · ⋮</string>
     <string name="pb_visual_delete_children">このフォルダとすべてのサブフォルダ内の項目を含みます</string>
     <string name="pb_visual_access_photos">写真：%1$s</string>
     <string name="pb_visual_access_videos">動画：%1$s</string>

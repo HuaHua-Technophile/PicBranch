@@ -1,5 +1,7 @@
 package dev.picbranch.ui;
 
+import static dev.picbranch.DeviceUi.find;
+
 import dev.picbranch.AppLanguage;
 import dev.picbranch.R;
 import android.content.Context;
@@ -30,7 +32,6 @@ import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.function.Predicate;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -297,14 +298,4 @@ public final class ReaderLoadDeviceTest {
         return null;
     }
 
-    private static View find(View view,Predicate<View> test){
-        if(test.test(view))return view;
-        if(view instanceof ViewGroup group){
-            for(int i=0;i<group.getChildCount();i++){
-                View found=find(group.getChildAt(i),test);
-                if(found!=null)return found;
-            }
-        }
-        return null;
-    }
 }

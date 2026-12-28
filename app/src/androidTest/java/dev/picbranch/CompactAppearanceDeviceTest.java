@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import static dev.picbranch.DeviceUi.find;
+
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -245,16 +247,6 @@ public final class CompactAppearanceDeviceTest {
         return find(activity.getWindow().getDecorView(),v->v.isShown() && value.equals(v.getContentDescription()));
     }
 
-    private static View find(View view,Predicate<View> match){
-        if(match.test(view))return view;
-        if(view instanceof ViewGroup group){
-            for(int i=0;i<group.getChildCount();i++){
-                View result=find(group.getChildAt(i),match);
-                if(result!=null)return result;
-            }
-        }
-        return null;
-    }
 
     private static boolean laidOut(View view){return view!=null && view.getWidth()>0 && view.getHeight()>0;}
 

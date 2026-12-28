@@ -45,7 +45,6 @@
     <string name="pb_explorer_indexed_size">Размер по индексу</string>
     <string name="pb_explorer_list_description">Список файлов</string>
     <string name="pb_explorer_loading">Чтение папки…</string>
-    <string name="pb_explorer_more_actions">%1$s, другие действия</string>
     <string name="pb_explorer_name_and_extension">Имя файла / расширение</string>
     <string name="pb_explorer_no_fields">Поля не выбраны</string>
     <string name="pb_explorer_no_images">Изображения не найдены</string>

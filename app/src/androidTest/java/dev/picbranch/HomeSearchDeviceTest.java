@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import static dev.picbranch.DeviceUi.find;
+
 import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
@@ -399,14 +401,6 @@ public final class HomeSearchDeviceTest {
     }
     private static View described(Activity a,String text){
         return find(a.getWindow().getDecorView(),v->v.isShown() && text.contentEquals(String.valueOf(v.getContentDescription())));
-    }
-    private static View find(View view,Predicate<View> accepts){
-        if(accepts.test(view))return view;
-        if(view instanceof ViewGroup group)for(int i=0;i<group.getChildCount();i++){
-            View found=find(group.getChildAt(i),accepts);
-            if(found!=null)return found;
-        }
-        return null;
     }
     private static <A extends Activity> void await(ActivityScenario<A> screen,String phase,Predicate<A> check){
         long deadline=SystemClock.uptimeMillis()+8000;

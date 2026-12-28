@@ -1,8 +1,9 @@
 package dev.picbranch;
 
+import static dev.picbranch.DeviceUi.findShown;
+
 import android.os.SystemClock;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.EditText;
 import android.widget.NumberPicker;
@@ -19,15 +20,6 @@ import static org.junit.Assert.*;
 public final class PhotoDateDeviceTest {
     @Rule public DisplayPrefsRule prefs=new DisplayPrefsRule();
 
-    private static View find(View v,Predicate<View> predicate){
-        if(v==null || !v.isShown())return null;
-        if(predicate.test(v))return v;
-        if(v instanceof ViewGroup group)for(int i=0;i<group.getChildCount();i++){
-            View match=find(group.getChildAt(i),predicate);
-            if(match!=null)return match;
-        }
-        return null;
-    }
 
     private static void await(ActivityScenario<MainActivity> screen,Predicate<View> step){
         long deadline=SystemClock.uptimeMillis()+6000;
@@ -81,12 +73,12 @@ public final class PhotoDateDeviceTest {
             verify(screen,"海_50%");
             press(screen,R.id.pb_search_date);
             await(screen,root->{
-                View year=find(root,v->v instanceof TextView t && t.isClickable()
+                View year=findShown(root,v->v instanceof TextView t && t.isClickable()
                         && t.getText().toString().startsWith(AppLanguage.text(R.string.pb_date_year)));
                 return year!=null && year.performClick();
             });
             await(screen,root->{
-                var year=(NumberPicker)find(root,v->v instanceof NumberPicker);
+                var year=(NumberPicker)findShown(root,v->v instanceof NumberPicker);
                 if(year==null)return false;
                 year.setValue(2024);
                 return root.findViewById(android.R.id.button1).performClick();

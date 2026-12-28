@@ -18,7 +18,6 @@
     <string name="pb_reader_apply_separator">"Appliquer le séparateur"</string>
     <string name="pb_reader_use_custom_template">Utiliser un modèle personnalisé</string>
     <string name="pb_reader_template_variables">Variables disponibles %1$s</string>
-    <string name="pb_reader_caption_preview">"Aperçu : %1$s"</string>
     <string name="pb_reader_sample_folder">"Voyage"</string>
     <string name="pb_reader_sample_file">Photo.jpg</string>
     <string name="pb_reader_photo_removed_from_album">Cette photo n’est pas disponible dans cet album</string>

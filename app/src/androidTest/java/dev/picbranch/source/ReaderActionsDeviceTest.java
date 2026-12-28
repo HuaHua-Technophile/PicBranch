@@ -1,5 +1,7 @@
 package dev.picbranch.source;
 
+import static dev.picbranch.DeviceUi.findShown;
+
 import static dev.picbranch.AppLanguage.text;
 import static org.junit.Assert.*;
 
@@ -7,7 +9,6 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.SystemClock;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -63,11 +64,11 @@ public final class ReaderActionsDeviceTest {
             try(ActivityScenario<GalleryActivity> screen=ActivityScenario.launch(launch)){
                 await(screen,"open tools",a->{
                     View root=a.getWindow().getDecorView();
-                    View image=find(root,v->v instanceof ImageView i && i.getDrawable()!=null
+                    View image=findShown(root,v->v instanceof ImageView i && i.getDrawable()!=null
                             && fixture.id.contentEquals(i.getContentDescription()==null?"":i.getContentDescription()));
                     return a.hasWindowFocus() && image!=null && image.performClick();
                 });
-                await(screen,"source path instead of album alias",a->find(a.getWindow().getDecorView(),
+                await(screen,"source path instead of album alias",a->findShown(a.getWindow().getDecorView(),
                         v->v.isShown() && v instanceof TextView t && t.getText().toString()
                                 .endsWith("127.0.0.1:18447/"+fixture.share))!=null);
                 click(screen,R.string.pb_reader_mark);
@@ -93,7 +94,7 @@ public final class ReaderActionsDeviceTest {
                 click(screen,R.string.pb_reader_rename);
                 await(screen,"rename",a->{
                     View window=dialogWindow(a);
-                    EditText field=(EditText)find(window,v->v instanceof EditText);
+                    EditText field=(EditText)findShown(window,v->v instanceof EditText);
                     if(field==null)return false;
                     assertEquals(fixture.id,field.getText().toString());
                     field.setShowSoftInputOnFocus(false);
@@ -101,7 +102,7 @@ public final class ReaderActionsDeviceTest {
                     return window.findViewById(android.R.id.button1).performClick();
                 });
                 await(screen,"new identity",a->prefs.marked(key,renamed)
-                        && find(a.getWindow().getDecorView(),v->v instanceof TextView t
+                        && findShown(a.getWindow().getDecorView(),v->v instanceof TextView t
                         && renamed.contentEquals(t.getText()))!=null);
                 assertFalse(prefs.marked(key,fixture.id));
                 try(InputStream in=source.open(renamed)){verify(in,fixture.expected);}
@@ -152,7 +153,7 @@ public final class ReaderActionsDeviceTest {
     private void click(ActivityScenario<GalleryActivity> screen,int label){
         await(screen,text(label),a->{
             if(!a.hasWindowFocus())return false;
-            View action=find(a.getWindow().getDecorView(),v->v.isClickable() && (text(label).equals(v.getContentDescription())
+            View action=findShown(a.getWindow().getDecorView(),v->v.isClickable() && (text(label).equals(v.getContentDescription())
                     || v instanceof TextView t && text(label).contentEquals(t.getText())));
             return action!=null && action.performClick();
         });
@@ -168,13 +169,4 @@ public final class ReaderActionsDeviceTest {
         fail("Timed out: "+name);
     }
 
-    private static View find(View root,Predicate<View> predicate){
-        if(root==null || !root.isShown())return null;
-        if(predicate.test(root))return root;
-        if(root instanceof ViewGroup group)for(int i=0;i<group.getChildCount();i++){
-            View result=find(group.getChildAt(i),predicate);
-            if(result!=null)return result;
-        }
-        return null;
-    }
 }

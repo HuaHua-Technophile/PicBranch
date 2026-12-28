@@ -3,6 +3,7 @@ package dev.picbranch.ui;
 import dev.picbranch.Diagnostics;
 
 import android.content.Context;
+import android.graphics.drawable.Drawable;
 import android.widget.ImageView;
 
 import com.bumptech.glide.Glide;
@@ -191,18 +192,18 @@ final class PhotoRequests {
         registered = true;
     }
 
-    static RequestBuilder<android.graphics.drawable.Drawable> thumbnail(RequestManager manager, Photo photo) {
+    static RequestBuilder<Drawable> thumbnail(RequestManager manager, Photo photo) {
         return thumbnail(manager,photo,true);
     }
-    static RequestBuilder<android.graphics.drawable.Drawable> thumbnail(RequestManager manager, Photo photo, boolean crop) {
+    static RequestBuilder<Drawable> thumbnail(RequestManager manager, Photo photo, boolean crop) {
         return thumbnail(manager,photo,crop,THUMB_SIZE,THUMB_SIZE);
     }
-    static RequestBuilder<android.graphics.drawable.Drawable> thumbnail(RequestManager manager, Photo photo,
+    static RequestBuilder<Drawable> thumbnail(RequestManager manager, Photo photo,
             boolean crop,int width,int height) {
         return thumbnail(manager,photo,crop?ThumbnailForm.CROP:ThumbnailForm.FIT,width,height,true);
     }
 
-    static RequestBuilder<android.graphics.drawable.Drawable> listThumbnail(RequestManager manager,Photo photo){
+    static RequestBuilder<Drawable> listThumbnail(RequestManager manager,Photo photo){
         return thumbnail(manager,photo,ThumbnailForm.ROW,THUMB_SIZE,THUMB_SIZE,true);
     }
 
@@ -212,7 +213,7 @@ final class PhotoRequests {
         final String cacheSuffix;
         ThumbnailForm(String cacheSuffix){this.cacheSuffix=cacheSuffix;}
 
-        RequestBuilder<android.graphics.drawable.Drawable> configure(RequestBuilder<android.graphics.drawable.Drawable> request){
+        RequestBuilder<Drawable> configure(RequestBuilder<Drawable> request){
             return switch(this){
                 case CROP -> request.optionalCenterCrop().downsample(ThumbDecode.INSTANCE);
                 case FIT -> request.optionalCenterInside();
@@ -222,9 +223,9 @@ final class PhotoRequests {
         }
     }
 
-    private static RequestBuilder<android.graphics.drawable.Drawable> thumbnail(RequestManager manager,Photo photo,
+    private static RequestBuilder<Drawable> thumbnail(RequestManager manager,Photo photo,
             ThumbnailForm form,int width,int height,boolean reportFailure){
-        RequestBuilder<android.graphics.drawable.Drawable> fresh = manager.load(photo).override(width,height)
+        RequestBuilder<Drawable> fresh = manager.load(photo).override(width,height)
             .diskCacheStrategy(ENCODABLE_RESOURCE).dontAnimate();
         fresh=form.configure(fresh);
         if(reportFailure)fresh=fresh.addListener(PREVIEW_ERRORS);
@@ -232,39 +233,39 @@ final class PhotoRequests {
         if(raw)fresh=fresh.set(NativePictureDecoder.MODE,NativePictureDecoder.NATIVE|NativePictureDecoder.THUMB);
         if (photo.modified > 0) return fresh;
         String identity=PreviewVersions.identity(photo,width,height,true)+form.cacheSuffix+(raw?":raw":"");
-        RequestBuilder<android.graphics.drawable.Drawable> old=cached(manager,photo,identity,width,height,form);
+        RequestBuilder<Drawable> old=cached(manager,photo,identity,width,height,form);
         if(raw)old=old.set(NativePictureDecoder.MODE,NativePictureDecoder.NATIVE|NativePictureDecoder.THUMB);
         return fresh.thumbnail(old)
             .addListener(recordSuccess(identity,photo.generation));
     }
 
     // A cache-only probe in full() is allowed to miss, so only attach to actual thumbnail loads.
-    private static final RequestListener<android.graphics.drawable.Drawable> PREVIEW_ERRORS =
-            new RequestListener<android.graphics.drawable.Drawable>() {
+    private static final RequestListener<Drawable> PREVIEW_ERRORS =
+            new RequestListener<Drawable>() {
                 @Override public boolean onLoadFailed(GlideException err, Object model,
-                        Target<android.graphics.drawable.Drawable> target, boolean first) {
+                        Target<Drawable> target, boolean first) {
                     Diagnostics.log(Diagnostics.Event.PREVIEW_FAILED);
                     return false;
                 }
-                @Override public boolean onResourceReady(android.graphics.drawable.Drawable d, Object model,
-                        Target<android.graphics.drawable.Drawable> target, DataSource src, boolean first) {
+                @Override public boolean onResourceReady(Drawable d, Object model,
+                        Target<Drawable> target, DataSource src, boolean first) {
                     return false;
                 }
             };
 
-    private static RequestBuilder<android.graphics.drawable.Drawable> cached(RequestManager manager, Photo photo,
+    private static RequestBuilder<Drawable> cached(RequestManager manager, Photo photo,
             String identity,int w,int h,ThumbnailForm form){
-        RequestBuilder<android.graphics.drawable.Drawable> request = manager.load(new Preview(photo,identity)).override(w,h)
+        RequestBuilder<Drawable> request = manager.load(new Preview(photo,identity)).override(w,h)
             .diskCacheStrategy(ENCODABLE_RESOURCE).onlyRetrieveFromCache(true).dontAnimate();
         return form.configure(request);
     }
-    private static RequestListener<android.graphics.drawable.Drawable> recordSuccess(String identity, long generation) {
-        return new RequestListener<android.graphics.drawable.Drawable>() {
-            @Override public boolean onLoadFailed(GlideException err, Object model, Target<android.graphics.drawable.Drawable> t, boolean first) {
+    private static RequestListener<Drawable> recordSuccess(String identity, long generation) {
+        return new RequestListener<Drawable>() {
+            @Override public boolean onLoadFailed(GlideException err, Object model, Target<Drawable> t, boolean first) {
                 return false;
             }
-            @Override public boolean onResourceReady(android.graphics.drawable.Drawable d, Object model,
-                    Target<android.graphics.drawable.Drawable> t, DataSource src, boolean first) {
+            @Override public boolean onResourceReady(Drawable d, Object model,
+                    Target<Drawable> t, DataSource src, boolean first) {
                 previews.record(identity,generation);
                 return false;
             }
@@ -272,15 +273,15 @@ final class PhotoRequests {
     }
 
     static void full(RequestManager manager, Photo photo, ImageView target, int width, int height,
-                     com.bumptech.glide.request.RequestListener<android.graphics.drawable.Drawable> listener) {
+                     RequestListener<Drawable> listener) {
         int[] size = displaySize(width, height, Runtime.getRuntime().maxMemory());
         dev.picbranch.render.RenderOptions config=new dev.picbranch.render.RenderOptions(target.getContext());
-        RequestBuilder<android.graphics.drawable.Drawable> fresh=fullRequest(manager,photo,size,config).listener(listener);
+        RequestBuilder<Drawable> fresh=fullRequest(manager,photo,size,config).listener(listener);
         boolean nativeMode=nativeMode(config);
-        RequestBuilder<android.graphics.drawable.Drawable> warm = thumbnail(manager,photo,ThumbnailForm.CROP,THUMB_SIZE,THUMB_SIZE,false).onlyRetrieveFromCache(true);
+        RequestBuilder<Drawable> warm = thumbnail(manager,photo,ThumbnailForm.CROP,THUMB_SIZE,THUMB_SIZE,false).onlyRetrieveFromCache(true);
         if (photo.modified <= 0) {
             String identity = PreviewVersions.identity(photo,size[0],size[1],false)+(nativeMode?config.decodeKey():"");
-            RequestBuilder<android.graphics.drawable.Drawable> historic=cached(manager,photo,identity,size[0],size[1],ThumbnailForm.FIT);
+            RequestBuilder<Drawable> historic=cached(manager,photo,identity,size[0],size[1],ThumbnailForm.FIT);
             if(nativeMode)historic=historic.dontTransform().set(NativePictureDecoder.MODE,nativeFlags(config)).diskCacheStrategy(DiskCacheStrategy.DATA);
             if(config.legacyPixels())historic=historic.disallowHardwareConfig();
             warm=historic.thumbnail(warm);
@@ -289,7 +290,7 @@ final class PhotoRequests {
         fresh.thumbnail(warm).into(target);
     }
 
-    static Target<android.graphics.drawable.Drawable> preloadFull(RequestManager manager,Photo photo,Context context,int[] size){
+    static Target<Drawable> preloadFull(RequestManager manager,Photo photo,Context context,int[] size){
         return fullRequest(manager,photo,size,new dev.picbranch.render.RenderOptions(context))
                 .priority(Priority.LOW).preload();
     }
@@ -304,9 +305,9 @@ final class PhotoRequests {
                 |(config.legacyPixels()?NativePictureDecoder.SOFTWARE_SAMPLES:0);
     }
 
-    private static RequestBuilder<android.graphics.drawable.Drawable> fullRequest(RequestManager manager,Photo photo,int[] size,
+    private static RequestBuilder<Drawable> fullRequest(RequestManager manager,Photo photo,int[] size,
             dev.picbranch.render.RenderOptions config){
-        RequestBuilder<android.graphics.drawable.Drawable> fresh = manager.load(photo).override(size[0], size[1]).optionalCenterInside()
+        RequestBuilder<Drawable> fresh = manager.load(photo).override(size[0], size[1]).optionalCenterInside()
             .diskCacheStrategy(ENCODABLE_RESOURCE).dontAnimate();
         if(nativeMode(config))fresh=fresh.dontTransform().set(NativePictureDecoder.MODE,nativeFlags(config)).diskCacheStrategy(DiskCacheStrategy.DATA);
         if(config.legacyPixels())fresh=fresh.disallowHardwareConfig();

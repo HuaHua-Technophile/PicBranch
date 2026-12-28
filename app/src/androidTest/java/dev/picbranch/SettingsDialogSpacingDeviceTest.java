@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import static dev.picbranch.DeviceUi.find;
+
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -552,14 +554,6 @@ public final class SettingsDialogSpacingDeviceTest {
                 && description.contentEquals(String.valueOf(view.getContentDescription())));
     }
 
-    private static View find(View view,Predicate<View> predicate){
-        if(predicate.test(view))return view;
-        if(view instanceof ViewGroup group)for(int i=0;i<group.getChildCount();i++){
-            View match=find(group.getChildAt(i),predicate);
-            if(match!=null)return match;
-        }
-        return null;
-    }
 
     private static void await(ActivityScenario<SettingsActivity> screen,Predicate<SettingsActivity> condition){
         boolean[] done={false};

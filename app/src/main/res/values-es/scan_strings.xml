@@ -10,5 +10,4 @@
     <string name="pb_scan_reading_capture">Leyendo fechas de captura…</string>
     <string name="pb_scan_capture_partial">Carpeta escaneada. Algunas fechas de captura no están disponibles.</string>
     <string name="pb_scan_deleted_partial">Foto eliminada. El índice aún está incompleto.</string>
-    <string name="pb_scan_cleared">Índice de aplicaciones borrado</string>
 </resources>

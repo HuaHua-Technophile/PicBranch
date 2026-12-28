@@ -1,5 +1,7 @@
 package dev.picbranch.render;
 
+import static dev.picbranch.DeviceUi.find;
+
 import static dev.picbranch.AppLanguage.text;
 import static org.junit.Assert.*;
 import android.app.AlertDialog;
@@ -8,7 +10,6 @@ import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.CheckBox;
 import android.widget.LinearLayout;
@@ -23,7 +24,6 @@ import dev.picbranch.SettingsActivity;
 import dev.picbranch.ui.ReaderOptions;
 import dev.picbranch.ui.ReaderSettings;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Predicate;
 import org.junit.Rule;
 import org.junit.Test;
 
@@ -205,15 +205,5 @@ public final class ReaderPanelsDeviceTest {
     private static void reset(AlertDialog dialog){assertTrue(dialog.getButton(AlertDialog.BUTTON_NEUTRAL).performClick());}
     private static TextView label(AlertDialog dialog,int id){
         return (TextView)find(dialog.getWindow().getDecorView(),v->v instanceof TextView t && text(id).contentEquals(t.getText()));
-    }
-    private static View find(View v,Predicate<View> matches){
-        if(matches.test(v))return v;
-        if(v instanceof ViewGroup group){
-            for(int i=0;i<group.getChildCount();i++){
-                View child=find(group.getChildAt(i),matches);
-                if(child!=null)return child;
-            }
-        }
-        return null;
     }
 }

@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import static dev.picbranch.DeviceUi.findOrNull;
+
 import static org.junit.Assert.*;
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -99,12 +101,12 @@ public final class ThemeDeviceTest {
             screen.onActivity(a -> {
                 boolean dark = expectedMode(a);
                 assertBackground(content(a), dark);
-                TextView title=(TextView)find(content(a),view->view instanceof TextView label
+                TextView title=(TextView)findOrNull(content(a),view->view instanceof TextView label
                         && AppLanguage.text(R.string.pb_app_name).contentEquals(label.getText()));
                 assertNotNull(title);
                 assertEquals(dark ? DARK_TEXT : LIGHT_TEXT, title.getCurrentTextColor());
                 assertTrue("顶栏文字保留清晰边缘",title.getShadowRadius()>0);
-                assertNull(find(content(a),v->v.isShown() && "添加连接".equals(v.getContentDescription())));
+                assertNull(findOrNull(content(a),v->v.isShown() && "添加连接".equals(v.getContentDescription())));
                 View bottom=action(content(a),"系统相册");
                 for(String label:new String[]{"系统相册","自定义相册","播放列表","看图历史","设置"}){
                     View button=action(content(a),label);
@@ -119,7 +121,7 @@ public final class ThemeDeviceTest {
                     assertTrue("玻璃底栏文字使用较轻的默认衬托",radiusDp>0f && radiusDp<=1.25f);
                 }
                 assertEquals(5,((ViewGroup)bottom.getParent()).getChildCount());
-                GlassPane dock=(GlassPane)find(content(a),v->v instanceof HomeNavigation);
+                GlassPane dock=(GlassPane)findOrNull(content(a),v->v instanceof HomeNavigation);
                 assertTrue("浮动底栏带有局部投影",dock.getElevation()>0);
                 assertTrue(dock.findViewById(R.id.pb_dock_selection).isShown());
                 View top=content(a).findViewById(R.id.pb_home_view_toggle);
@@ -137,7 +139,7 @@ public final class ThemeDeviceTest {
                 assertSame(modeGroup.getParent(),display.getParent());
                 assertEquals(modeGroup.getTop(),display.getTop());
                 assertTrue(display.getDrawable().getIntrinsicWidth()<display.getWidth()/2);
-                View separateList=find(content(a),view->view!=top && view instanceof ImageButton && view.isShown()
+                View separateList=findOrNull(content(a),view->view!=top && view instanceof ImageButton && view.isShown()
                         && AppLanguage.text(R.string.pb_home_album_list).equals(view.getContentDescription()));
                 assertNotNull(separateList);
                 assertSame(modeGroup,separateList.getParent());
@@ -155,7 +157,7 @@ public final class ThemeDeviceTest {
             screen.onActivity(a->assertTrue(icon(content(a),"显示设置").performClick()));
             await(screen,"首页显示的透光卡片",5000,a->{
                 for(View root:WindowInspector.getGlobalWindowViews()){
-                    View ratio=find(root,v->v.isShown() && "1:1".equals(v.getContentDescription()));
+                    View ratio=findOrNull(root,v->v.isShown() && "1:1".equals(v.getContentDescription()));
                     if(ratio==null || !ratio.isLaidOut())continue;
                     assertTranslucentGlass(root,expectedMode(a));
                     // The selection is painted once by the row. Walking the individual
@@ -188,14 +190,14 @@ public final class ThemeDeviceTest {
                 assertTrue(action(content(a), "自定义相册").performClick());
             });
             await(screen,"自定义相册顶栏的添加入口",5000,a->{
-                LibraryFrame frame=(LibraryFrame)find(content(a),v->v instanceof LibraryFrame);
-                View add=find(frame.header,v->v.isShown() && "添加连接".equals(v.getContentDescription()));
-                assertNull(find(frame.content,v->v.isShown() && "添加连接".equals(v.getContentDescription())));
+                LibraryFrame frame=(LibraryFrame)findOrNull(content(a),v->v instanceof LibraryFrame);
+                View add=findOrNull(frame.header,v->v.isShown() && "添加连接".equals(v.getContentDescription()));
+                assertNull(findOrNull(frame.content,v->v.isShown() && "添加连接".equals(v.getContentDescription())));
                 return add instanceof ImageButton && add.isEnabled() && add.isClickable() && add.performClick();
             });
             await(screen, "连接方式", 5000, a -> {
                 for (View root : WindowInspector.getGlobalWindowViews()) {
-                    View smb = find(root, v -> v.isShown()
+                    View smb = findOrNull(root, v -> v.isShown()
                             && "连接 SMB 共享，访问电脑或 NAS 上的共享目录".equals(v.getContentDescription()));
                     if (smb != null && smb.isLaidOut()){
                         assertTranslucentGlass(root,night[0]);
@@ -256,7 +258,7 @@ public final class ThemeDeviceTest {
                     shuffle.setChecked(true);
                     View history=root.findViewById(R.id.pb_visual_random_back);
                     text(history,AppLanguage.text(R.string.pb_reader_keep_history_hint));
-                    assertNull(find(history,View::isClickable));
+                    assertNull(findOrNull(history,View::isClickable));
                 });
                 assertTrue(reader.random());
                 screen.onActivity(a->assertTrue(action(panel[0].getWindow().getDecorView(),"单击分区").performClick()));
@@ -419,7 +421,7 @@ public final class ThemeDeviceTest {
 
     private static boolean chooseInline(AlertDialog dialog,String description,boolean dark){
         View root=dialog.getWindow().getDecorView();
-        RadioButton choice=(RadioButton)find(root,v->v instanceof RadioButton && v.isShown()
+        RadioButton choice=(RadioButton)findOrNull(root,v->v instanceof RadioButton && v.isShown()
                 && description.contentEquals(String.valueOf(v.getContentDescription())));
         if(choice==null || !choice.isLaidOut())return false;
         assertTranslucentGlass(root,dark);
@@ -476,7 +478,7 @@ public final class ThemeDeviceTest {
     }
 
     private static EditText settingsEditor(AlertDialog dialog,String title){
-        return (EditText)find(dialog.getWindow().getDecorView(),view->view instanceof EditText &&
+        return (EditText)findOrNull(dialog.getWindow().getDecorView(),view->view instanceof EditText &&
                 title.contentEquals(String.valueOf(view.getContentDescription())));
     }
 
@@ -518,7 +520,7 @@ public final class ThemeDeviceTest {
         assertEquals("样片 ${file}",reader.template());
         View sample=dialog.findViewById(R.id.pb_visual_caption_sample);
         assertNotNull(sample);
-        assertNotNull(find(sample,view->view instanceof TextView &&
+        assertNotNull(findOrNull(sample,view->view instanceof TextView &&
                 "样片 06 Malaspina Glacier.webp".contentEquals(String.valueOf(view.getContentDescription()))));
     }
 
@@ -550,7 +552,7 @@ public final class ThemeDeviceTest {
     @android.annotation.TargetApi(29)
     private static boolean chooseIllustratedTap(ReaderOptions reader){
         for(View root:WindowInspector.getGlobalWindowViews()){
-            View option=find(root,v->v instanceof CheckedTextView choice && choice.isShown() && choice.isLaidOut()
+            View option=findOrNull(root,v->v instanceof CheckedTextView choice && choice.isShown() && choice.isLaidOut()
                     && "左侧后翻，其余前翻".contentEquals(choice.getText()));
             if(!(option instanceof CheckedTextView row) || !(row.getParent() instanceof ListView list))continue;
             assertNotNull(row.getCompoundDrawablesRelative()[0]);
@@ -768,14 +770,14 @@ public final class ThemeDeviceTest {
     private static boolean selected(GalleryActivity a) {
         ViewPager2 p=pager(a);
         return p!=null && p.isShown() && p.getCurrentItem()==1
-                && find(content(a),v -> v instanceof TextView && v.isShown()
+                && findOrNull(content(a),v -> v instanceof TextView && v.isShown()
                     && "叶片.png".contentEquals(((TextView)v).getText()))!=null;
     }
     private static View content(Activity a) {
         return ((ViewGroup)a.findViewById(android.R.id.content)).getChildAt(0);
     }
     private static RecyclerView grid(GalleryActivity a) {
-        return (RecyclerView)find(content(a),v -> v instanceof RecyclerView && "图片网格".equals(v.getContentDescription()));
+        return (RecyclerView)findOrNull(content(a),v -> v instanceof RecyclerView && "图片网格".equals(v.getContentDescription()));
     }
     private static View tile(GalleryActivity a,int position) {
         RecyclerView g=grid(a);
@@ -783,14 +785,14 @@ public final class ThemeDeviceTest {
         return h==null ? null : h.itemView;
     }
     private static ViewPager2 pager(GalleryActivity a) {
-        return (ViewPager2)find(content(a),v -> v instanceof ViewPager2);
+        return (ViewPager2)findOrNull(content(a),v -> v instanceof ViewPager2);
     }
     private static ImageView photo(GalleryActivity a) {
         ViewPager2 p=pager(a);
         if (p==null || !p.isShown()) return null;
         RecyclerView inner=(RecyclerView)p.getChildAt(0);
         RecyclerView.ViewHolder holder=inner.findViewHolderForAdapterPosition(p.getCurrentItem());
-        return holder==null ? null : (ImageView)find(holder.itemView,v -> v instanceof ImageView);
+        return holder==null ? null : (ImageView)findOrNull(holder.itemView,v -> v instanceof ImageView);
     }
     private static float zoom(GalleryActivity a) {
         ImageView v=photo(a);
@@ -811,46 +813,34 @@ public final class ThemeDeviceTest {
     @android.annotation.TargetApi(29)
     private static View dialog() {
         for (View root : WindowInspector.getGlobalWindowViews()) {
-            if (root.isShown() && root.isLaidOut() && find(root,v -> v instanceof EditText
+            if (root.isShown() && root.isLaidOut() && findOrNull(root,v -> v instanceof EditText
                     && v.isLaidOut() && "服务器地址".equals(v.getContentDescription()))!=null)
                 return root;
         }
         return null;
     }
     private static EditText field(View root,String label) {
-        EditText input=(EditText)find(root,v -> v instanceof EditText && label.equals(v.getContentDescription()));
+        EditText input=(EditText)findOrNull(root,v -> v instanceof EditText && label.equals(v.getContentDescription()));
         assertNotNull("输入项 " + label,input);
         return input;
     }
     private static TextView text(View root,String value) {
-        TextView t=(TextView)find(root,v -> v instanceof TextView && v.isShown()
+        TextView t=(TextView)findOrNull(root,v -> v instanceof TextView && v.isShown()
                 && value.contentEquals(((TextView)v).getText()));
         assertNotNull("界面文案 " + value,t);
         return t;
     }
     private static View icon(View root,String label) {
-        View button=find(root,v -> v instanceof ImageButton && v.isShown() && label.equals(v.getContentDescription()));
+        View button=findOrNull(root,v -> v instanceof ImageButton && v.isShown() && label.equals(v.getContentDescription()));
         assertNotNull(label,button);
         assertTrue(button.isEnabled());
         return button;
     }
     private static View action(View root,String label) {
-        View button=find(root,v -> v.isShown() && v.isClickable() && label.equals(v.getContentDescription()));
+        View button=findOrNull(root,v -> v.isShown() && v.isClickable() && label.equals(v.getContentDescription()));
         assertNotNull(label,button);
         assertTrue(button.isEnabled());
         return button;
-    }
-    private static View find(View root, Predicate<View> check) {
-        if (root == null) return null;
-        if (check.test(root)) return root;
-        if (root instanceof ViewGroup) {
-            ViewGroup group=(ViewGroup)root;
-            for (int i=0;i<group.getChildCount();i++) {
-                View match=find(group.getChildAt(i),check);
-                if (match!=null) return match;
-            }
-        }
-        return null;
     }
     private static <A extends Activity> void await(ActivityScenario<A> screen,String what,long timeout,Predicate<A> done) {
         long until=SystemClock.uptimeMillis()+timeout;

@@ -1,5 +1,7 @@
 package dev.picbranch.ui;
 
+import static dev.picbranch.DeviceUi.find;
+
 import dev.picbranch.AppLanguage;
 import dev.picbranch.R;
 import android.content.Context;
@@ -175,17 +177,6 @@ public class GalleryDeviceTest {
             android.graphics.Rect image=new android.graphics.Rect();
             return v.getGlobalVisibleRect(image) && image.contains(viewport.centerX(),viewport.centerY());
         });
-    }
-    private static View find(View root, Predicate<View> matches) {
-        if (matches.test(root)) return root;
-        if (root instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup)root;
-            for (int i=0;i<group.getChildCount();i++) {
-                View found = find(group.getChildAt(i),matches);
-                if (found != null) return found;
-            }
-        }
-        return null;
     }
     static void waitFor(ActivityScenario<GalleryActivity> scenario, Predicate<GalleryActivity> check) {
         long until = SystemClock.uptimeMillis() + Integer.parseInt(

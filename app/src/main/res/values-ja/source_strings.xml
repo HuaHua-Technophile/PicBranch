@@ -47,7 +47,6 @@
     <string name="pb_source_delete_confirm">Android での削除を確認します。</string>
     <string name="pb_source_photo_not_deleted">Android は写真を削除しませんでした。</string>
     <string name="pb_source_photo_still_present">写真はまだアルバムに残っています。</string>
-    <string name="pb_source_album_delete_limit">このアルバムには 2,000 枚以上の写真が収録されています。小さなグループに分けて削除します。</string>
     <string name="pb_source_album_nothing_to_delete">このアルバムには削除する写真はありません。</string>
     <string name="pb_source_photo_not_renamed">Android は写真の名前を変更しませんでした。</string>
     <string name="pb_source_photo_write_permission">写真の編集には許可が必要です。</string>
@@ -55,7 +54,6 @@
     <string name="pb_source_smb_reopen">共有が切断されました。もう一度開きます。</string>
     <string name="pb_source_smb_status">SMB リクエストが失敗しました (0x%1$s)。</string>
     <string name="pb_source_smb_read">SMB 共有を読み取れませんでした。ネットワークを確認し、再度開きます。</string>
-    <string name="pb_source_smb_link_delete">このフォルダーは共有リンクであるため、安全に削除できません。</string>
     <string name="pb_source_smb_delete_uncertain">削除が完了していない可能性があります。更新して確認してください。</string>
     <string name="pb_source_smb_unsafe">このフォルダーには、安全にスキャンできないアイテムが含まれています。</string>
     <string name="pb_source_video_closed">ビデオソースは閉じられています。</string>

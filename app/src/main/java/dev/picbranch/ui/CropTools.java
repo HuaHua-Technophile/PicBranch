@@ -162,11 +162,7 @@ final class CropTools extends View {
             System.arraycopy(quad,0,points,0,8);
             System.arraycopy(levels,0,values,0,3);
             ratio=aspect;
-            ratioButton.setTextColor(Color.WHITE);
-            ratioButton.setSelected(false);
-            ratioButton=button;
-            ratioButton.setTextColor(AMBER);
-            ratioButton.setSelected(true);
+            selectRatio(button);
             refresh();
         }
     }
@@ -203,14 +199,17 @@ final class CropTools extends View {
     private boolean warped(){
         return !java.util.Arrays.equals(points,UNIT) || values[0]!=0 || values[1]!=0 || values[2]!=0;
     }
+    private void selectRatio(TextView button){
+        ratioButton.setTextColor(Color.WHITE);
+        ratioButton.setSelected(false);
+        ratioButton=button;
+        button.setSelected(true);
+        button.setTextColor(AMBER);
+    }
     private TextView ratio(LinearLayout row,String title,float r){
         TextView button=host.button(row,title,()->{});
         button.setOnClickListener(v->{
-            ratioButton.setTextColor(Color.WHITE);
-            ratioButton.setSelected(false);
-            ratioButton=button;
-            button.setSelected(true);
-            button.setTextColor(AMBER);
+            selectRatio(button);
             aspect(r<0?(float)getWidth()/getHeight():r);
             remember();
         });
@@ -247,11 +246,7 @@ final class CropTools extends View {
     private void clear(){
         box.set(0,0,1,1);ratio=0;free=false;
         System.arraycopy(UNIT,0,points,0,8);java.util.Arrays.fill(values,0);
-        ratioButton.setSelected(false);
-        ratioButton.setTextColor(Color.WHITE);
-        ratioButton=freeRatio;
-        ratioButton.setSelected(true);
-        ratioButton.setTextColor(AMBER);
+        selectRatio(freeRatio);
         ratios.scrollTo(0,0);
     }
     private void aspect(float wanted){

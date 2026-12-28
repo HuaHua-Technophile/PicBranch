@@ -1,5 +1,7 @@
 package dev.picbranch.ui;
 
+import static dev.picbranch.DeviceUi.findOrNull;
+
 import dev.picbranch.AppLanguage;
 import dev.picbranch.R;
 import static org.junit.Assert.*;
@@ -14,7 +16,6 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.view.PixelCopy;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -192,7 +193,7 @@ public class DisplayAdjustmentTest {
         if (pager==null || !pager.isShown() || pager.getCurrentItem()!=index
                 || pager.getScrollState()!=ViewPager2.SCROLL_STATE_IDLE) return null;
         RecyclerView.ViewHolder h=((RecyclerView)pager.getChildAt(0)).findViewHolderForAdapterPosition(index);
-        return h==null ? null : (ZoomImage)find(h.itemView,v -> v instanceof ZoomImage);
+        return h==null ? null : (ZoomImage)findOrNull(h.itemView,v -> v instanceof ZoomImage);
     }
     private static void awaitUi(ActivityScenario<GalleryActivity> screen,BooleanSupplier condition) {
         GalleryDeviceTest.waitFor(screen,a -> condition.getAsBoolean());
@@ -202,19 +203,9 @@ public class DisplayAdjustmentTest {
         return null;
     }
     private static View description(View root,String text) {
-        return find(root,v -> v.isShown() && text.equals(v.getContentDescription()));
+        return findOrNull(root,v -> v.isShown() && text.equals(v.getContentDescription()));
     }
     private static TextView text(View root,String text) {
-        return (TextView)find(root,v -> v.isShown() && v instanceof TextView && text.contentEquals(((TextView)v).getText()));
-    }
-    private static View find(View root,Predicate<View> check) {
-        if (root==null || check.test(root)) return root;
-        if (root instanceof ViewGroup) {
-            ViewGroup g=(ViewGroup)root;
-            for (int i=0;i<g.getChildCount();i++) {
-                View result=find(g.getChildAt(i),check); if(result!=null) return result;
-            }
-        }
-        return null;
+        return (TextView)findOrNull(root,v -> v.isShown() && v instanceof TextView && text.contentEquals(((TextView)v).getText()));
     }
 }

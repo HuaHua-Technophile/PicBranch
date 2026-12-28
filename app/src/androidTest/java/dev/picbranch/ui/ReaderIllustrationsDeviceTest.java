@@ -1,10 +1,11 @@
 package dev.picbranch.ui;
 
+import static dev.picbranch.DeviceUi.find;
+
 import android.app.AlertDialog;
 import android.graphics.Bitmap;
 import android.graphics.drawable.BitmapDrawable;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.RadioButton;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -14,7 +15,6 @@ import dev.picbranch.DeviceUi;
 import dev.picbranch.DisplayPrefsRule;
 import dev.picbranch.R;
 import dev.picbranch.SettingsActivity;
-import java.util.function.Predicate;
 import org.junit.Rule;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -97,14 +97,4 @@ public final class ReaderIllustrationsDeviceTest {
         return result;
     }
 
-    private static View find(View view,Predicate<View> match){
-        if(match.test(view))return view;
-        if(view instanceof ViewGroup group){
-            for(int i=0;i<group.getChildCount();i++){
-                View child=find(group.getChildAt(i),match);
-                if(child!=null)return child;
-            }
-        }
-        return null;
-    }
 }

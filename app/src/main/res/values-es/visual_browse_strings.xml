@@ -7,7 +7,6 @@
     <string name="pb_visual_parent_folder">Carpeta superior</string>
     <string name="pb_visual_parent_path">Carpeta: %1$s</string>
     <string name="pb_visual_album_root">Raíz del álbum</string>
-    <string name="pb_visual_open_item_menu">Abrir el menú del elemento · ⋮</string>
     <string name="pb_visual_delete_children">Incluye todos los elementos de esta carpeta y sus subcarpetas</string>
     <string name="pb_visual_access_photos">Fotos: %1$s</string>
     <string name="pb_visual_access_videos">Vídeos: %1$s</string>

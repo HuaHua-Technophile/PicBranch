@@ -679,18 +679,6 @@ public final class Sources {
         if(result==null)invalidateSystemAlbums();
         return result;
     }
-    public IntentSender deleteMediaAlbum(String key) throws IOException {
-        return deleteMediaAlbums(List.of(key));
-    }
-    public IntentSender deleteMediaAlbums(List<String> keys) throws IOException {
-        return deleteMediaAlbums(keys,new ArrayList<>());
-    }
-    public IntentSender deleteMediaAlbums(List<String> keys,List<String> requested) throws IOException {
-        List<String> uris=new ArrayList<>();
-        IntentSender sender=prepareAlbumDeletion(keys,(key,id)->uris.add(id));
-        requested.addAll(uris);
-        return sender;
-    }
     public IntentSender prepareAlbumDeletion(List<String> keys,java.util.function.BiConsumer<String,String> added) throws IOException {
         if(Build.VERSION.SDK_INT<30 || libraryAccess()!=LibraryAccess.FULL)
             throw new LocalizedIOException(R.string.pb_source_batch_delete_permission);
