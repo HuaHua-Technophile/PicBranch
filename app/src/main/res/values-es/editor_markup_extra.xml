@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="markup_solid_mask">Rectángulo negro</string>
-    <string name="markup_mask_hint">Arrastra para cubrir la zona de negro.</string>
-</resources>

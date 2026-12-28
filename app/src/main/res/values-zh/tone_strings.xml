@@ -228,4 +228,5 @@
         <item>暗调</item>
         <item>夏洛蒂</item>
     </string-array>
+    <string name="ed_auto_light">自动调光</string>
 </resources>

@@ -17,4 +17,38 @@
     <item name="pb_explorer_delete_feedback" type="id"/>
     <item name="pb_explorer_delete_progress" type="id"/>
     <item name="pb_centered_label_padding" type="id" />
+    <item type="id" name="pb_history_grouping" />
+    <item name="pb_playlist_tab" type="id"/>
+    <item name="pb_playlist_create" type="id"/>
+    <item name="pb_playlist_rows" type="id"/>
+    <item name="pb_playlist_handle" type="id"/>
+    <item name="pb_playlist_remove" type="id"/>
+    <item name="pb_playlist_name" type="id"/>
+    <item name="pb_home_view_toggle" type="id" />
+    <item name="pb_home_scope_albums" type="id" />
+    <item name="pb_home_scope_all_photos" type="id" />
+    <item name="pb_home_view_list" type="id" />
+    <item name="pb_home_sort" type="id" />
+    <item name="pb_home_display" type="id" />
+    <item name="pb_home_system_feed" type="id" />
+    <item name="pb_home_custom_feed" type="id" />
+    <item name="pb_explorer_toolbar" type="id" />
+    <item name="pb_explorer_display" type="id" />
+    <item name="pb_explorer_sort" type="id" />
+    <item name="pb_explorer_refresh" type="id" />
+    <item name="pb_explorer_path_scroll" type="id" />
+    <item name="pb_explorer_count" type="id" />
+    <item name="pb_explorer_grid_mode" type="id" />
+    <item name="pb_explorer_list_mode" type="id" />
+    <item name="pb_explorer_folder_mode" type="id" />
+    <item name="pb_explorer_path_current" type="id" />
+    <item name="pb_selection_start" type="id" />
+    <item name="pb_selection_exit" type="id" />
+    <item name="pb_selection_count" type="id" />
+    <item type="id" name="pb_visual_transition_sample" />
+    <item type="id" name="pb_visual_random_back" />
+    <item type="id" name="pb_visual_caption_sample" />
+    <item type="id" name="pb_visual_color_request" />
+    <item type="id" name="pb_visual_zoom_viewport" />
+    <item type="id" name="pb_reader_comparison" />
 </resources>

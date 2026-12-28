@@ -228,4 +228,5 @@
         <item>Sombre</item>
         <item>Charlotte</item>
     </string-array>
+    <string name="ed_auto_light">Lumière auto</string>
 </resources>

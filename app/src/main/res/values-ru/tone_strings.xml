@@ -228,4 +228,5 @@
         <item>Тёмный</item>
         <item>Шарлотта</item>
     </string-array>
+    <string name="ed_auto_light">Автосвет</string>
 </resources>

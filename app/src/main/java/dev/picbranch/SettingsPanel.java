@@ -38,7 +38,6 @@ import androidx.core.view.OneShotPreDrawListener;
 import dev.picbranch.render.RenderChoices;
 import dev.picbranch.render.RenderOptions;
 import dev.picbranch.SettingsSearchCatalog.Entry;
-import dev.picbranch.SettingsSearchCatalog.Mode;
 import dev.picbranch.SettingsSearchCatalog.Panel;
 import dev.picbranch.ui.ReaderOptions;
 import dev.picbranch.ui.ReaderSettings;

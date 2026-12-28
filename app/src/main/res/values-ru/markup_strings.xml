@@ -55,4 +55,6 @@
         <item>Чёрный</item>
     </string-array>
     <string name="markup_import">Импортировать изображение как стикер</string>
+    <string name="markup_solid_mask">Чёрная заливка</string>
+    <string name="markup_mask_hint">Проведите пальцем, чтобы закрасить область чёрным.</string>
 </resources>

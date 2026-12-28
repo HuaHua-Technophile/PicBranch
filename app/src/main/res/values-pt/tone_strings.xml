@@ -228,4 +228,5 @@
         <item>Escuro</item>
         <item>Charlotte</item>
     </string-array>
+    <string name="ed_auto_light">Luz automática</string>
 </resources>
