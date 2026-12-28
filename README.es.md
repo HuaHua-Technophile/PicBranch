@@ -175,7 +175,7 @@ En Windows, usa este comando.
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-El script de Windows genera el APK de depuración en `dist/PicBranch-2.44.0-debug.apk`.
+El script de Windows genera el APK de depuración en `dist/PicBranch-2.45.0-debug.apk`.
 
 ## 🧪 Prueba la versión de desarrollo
 

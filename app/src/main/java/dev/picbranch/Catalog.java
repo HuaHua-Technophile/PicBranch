@@ -1289,27 +1289,6 @@ public final class Catalog {
         }
         await(task);
     }
-    public void clearIndex() throws IOException {
-        Future<?> task;
-        synchronized(this){
-            captureReviews.clear();
-            for(Run run:new ArrayList<>(runs.values())) if(!MediaAlbumSource.isMedia(run.key)){
-                stop(run);runs.remove(run.key);if(active==run)active=null;
-            }
-            if(!MediaAlbumSource.isMedia(currentKey)){currentKey=null;retireReader();}
-            sources.invalidateSystemAlbums();
-            task=writer.submit(()->{
-                index.clearAll();
-                synchronized(this){
-                    for(String key:new ArrayList<>(states.keySet()))if(!MediaAlbumSource.isMedia(key)&&!runs.containsKey(key)){
-                        states.put(key,new State(0,R.string.pb_scan_cleared,false,false,++revision,++generation));
-                    }
-                    notifyListeners();
-                }
-            });
-        }
-        await(task);
-    }
     private static void await(Future<?> operation) throws IOException {
         try{operation.get();}
         catch(InterruptedException stop){Thread.currentThread().interrupt();throw new InterruptedIOException("操作被中断");}

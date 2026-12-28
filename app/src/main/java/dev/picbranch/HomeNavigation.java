@@ -46,6 +46,7 @@ final class HomeNavigation extends GlassPane {
     private int itemMinimumHeight;
     private int selectedIndex=-1;
     private ValueAnimator selectionMotion, visibilityMotion;
+    private float selectionTargetX, selectionTargetWidth;
     private boolean shown=true;
     private int scrollDistance;
 
@@ -129,29 +130,36 @@ final class HomeNavigation extends GlassPane {
         if(selectedIndex>=0)items[selectedIndex].highlight(false,animate);
         selectedIndex=next;
         items[selectedIndex].highlight(true,animate);
-        positionSelection(animate);
+        positionSelection(animate,false);
     }
     @Override protected void onLayout(boolean changed,int l,int t,int r,int b){
         super.onLayout(changed,l,t,r,b);
-        if(changed || selection.getVisibility()!=VISIBLE)positionSelection(false);
+        positionSelection(false,!changed);
         if(changed && !shown && visibilityMotion==null)setTranslationY(hiddenOffset());
     }
     @Override protected void onDetachedFromWindow(){
         prefs.unlisten(labelsChanged);
-        positionSelection(false);
+        positionSelection(false,false);
         cancelVisibilityMotion();
         settleVisibility();
         for(int i=0;i<items.length;i++)items[i].highlight(i==selectedIndex,false);
         super.onDetachedFromWindow();
     }
-    private void positionSelection(boolean animate){
-        cancelSelectionMotion();
-        if(selectedIndex<0 || selection.getWidth()==0 || row.getWidth()==0)return;
+    private void positionSelection(boolean animate,boolean keepMotion){
+        if(selectedIndex<0 || selection.getWidth()==0 || selection.getHeight()==0 || row.getWidth()==0){
+            cancelSelectionMotion();
+            return;
+        }
         DockItem target=items[selectedIndex];
         float left=row.getLeft()+target.getLeft()+selectionInset-selection.getLeft();
         float width=target.getWidth()-space(4);
         float height=row.getHeight()-space(4);
         selection.setScaleY(height/selection.getHeight());
+        // A mirrored layout changes the plate's origin. Only tab changes start a new animation.
+        if(keepMotion && selectionMotion!=null && left==selectionTargetX && width==selectionTargetWidth)return;
+        cancelSelectionMotion();
+        selectionTargetX=left;
+        selectionTargetWidth=width;
         if(!animate || !dockAnimationEnabled() || selection.getVisibility()!=VISIBLE){
             selection.setVisibility(VISIBLE);
             placeSelection(left,width);

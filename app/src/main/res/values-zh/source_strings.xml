@@ -47,7 +47,6 @@
     <string name="pb_source_delete_confirm">需要系统删除确认</string>
     <string name="pb_source_photo_not_deleted">系统未删除该照片</string>
     <string name="pb_source_photo_still_present">该照片仍在相册中</string>
-    <string name="pb_source_album_delete_limit">此相册超过 2000 张，请分批删除</string>
     <string name="pb_source_album_nothing_to_delete">此相册已没有可删除的照片</string>
     <string name="pb_source_photo_not_renamed">系统未重命名该照片</string>
     <string name="pb_source_photo_write_permission">需要照片写入授权</string>
@@ -55,7 +54,6 @@
     <string name="pb_source_smb_reopen">共享已断开，请重新打开</string>
     <string name="pb_source_smb_status">SMB 请求失败（0x%1$s）</string>
     <string name="pb_source_smb_read">无法读取 SMB 共享，请检查网络并重新打开</string>
-    <string name="pb_source_smb_link_delete">文件夹是共享链接，无法安全删除</string>
     <string name="pb_source_smb_delete_uncertain">删除可能未完成，请刷新后核对。</string>
     <string name="pb_source_smb_unsafe">目录包含无法安全遍历的条目</string>
     <string name="pb_source_video_closed">视频来源已关闭</string>

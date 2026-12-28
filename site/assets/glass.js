@@ -14,7 +14,7 @@ document.body.prepend(surface);
 const artwork = createArtSurface(surface, sky);
 let resolution = 2;
 function positionArtwork() {
-  artwork.position(reader);
+  if (!document.hidden && !opaque.matches && !contrast.matches) artwork.position(reader);
 }
 function paintArtwork() {
   const bg = root.dataset.mode === 'oled' ? '#000' : '';
@@ -127,8 +127,9 @@ async function refresh() {
     ++revision;
     clearOptics();
   }
+  if (document.hidden || opaque.matches || contrast.matches) return;
   paintArtwork();
-  if (root.dataset.mode === "oled" || !header || reduce.matches || opaque.matches || contrast.matches || document.hidden) return;
+  if (root.dataset.mode === "oled" || !header || reduce.matches) return;
   try {
     liquidGL ??= (await import("./liquidGL.js")).default;
     if (ticket !== revision || reduce.matches || opaque.matches || contrast.matches || document.hidden) return;
@@ -195,7 +196,7 @@ if (reader) for (const child of reader.children) extent.observe(child);
 if (reader) {
   document.addEventListener("scroll", (event) => {
     if (event.target !== reader) return;
-    positionArtwork();
+    if (!reduce.matches && root.dataset.mode !== "oled") positionArtwork();
     // Refresh the newly exposed strip in the same scroll event, even on
     // slow GPUs where the library's animation ticker may miss a frame.
     cardLenses[0]?.renderer?.render();
@@ -237,11 +238,11 @@ window.addEventListener("resize", () => {
   positionArtwork();
   renew();
 });
-document.addEventListener("visibilitychange", renew);
 function changeTheme() {
   clearTimeout(settle);
   refresh();
 }
+document.addEventListener("visibilitychange", changeTheme);
 new MutationObserver(changeTheme).observe(root, { attributes: true, attributeFilter: ["data-mode", "data-scheme", "data-artwork", "data-art-color"] });
-for (const media of [reduce, opaque, contrast]) media.addEventListener("change", renew);
+for (const media of [reduce, opaque, contrast]) media.addEventListener("change", changeTheme);
 refresh();

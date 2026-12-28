@@ -177,7 +177,7 @@ Get-FileHash -Algorithm SHA256 .\PicBranch-2.44.0.apk
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-Скрипт для Windows сохраняет отладочный APK в `dist/PicBranch-2.44.0-debug.apk`.
+Скрипт для Windows сохраняет отладочный APK в `dist/PicBranch-2.45.0-debug.apk`.
 
 [Архитектура (на китайском)](docs/architecture.md) · [Проверка сборки (на китайском)](docs/verification.md) · [CI для Android](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 

@@ -1,5 +1,7 @@
 package dev.picbranch.ui;
 
+import static dev.picbranch.DeviceUi.find;
+
 import dev.picbranch.AppLanguage;
 import dev.picbranch.R;
 import android.app.Instrumentation;
@@ -13,7 +15,6 @@ import android.provider.DocumentsContract;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewGroup;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -118,17 +119,6 @@ public final class PinchAlbumTest {
         RecyclerView inner=(RecyclerView)pager.getChildAt(0);
         RecyclerView.ViewHolder selected = inner.findViewHolderForAdapterPosition(0);
         return selected == null ? null : (ZoomImage)find(selected.itemView,v -> v instanceof ZoomImage);
-    }
-    private static View find(View root,Predicate<View> match) {
-        if (match.test(root)) return root;
-        if (root instanceof ViewGroup) {
-            ViewGroup group=(ViewGroup)root;
-            for (int i=0;i<group.getChildCount();i++) {
-                View result=find(group.getChildAt(i),match);
-                if (result != null) return result;
-            }
-        }
-        return null;
     }
     private static void await(ActivityScenario<GalleryActivity> screen,String message,Predicate<GalleryActivity> condition) {
         long end = SystemClock.uptimeMillis()+12000;

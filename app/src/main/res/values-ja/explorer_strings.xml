@@ -45,7 +45,6 @@
     <string name="pb_explorer_indexed_size">インデックス上のサイズ</string>
     <string name="pb_explorer_list_description">ファイル一覧</string>
     <string name="pb_explorer_loading">フォルダーを読み込み中…</string>
-    <string name="pb_explorer_more_actions">%1$s、その他の操作</string>
     <string name="pb_explorer_name_and_extension">ファイル名/拡張子</string>
     <string name="pb_explorer_no_fields">表示項目が選択されていません</string>
     <string name="pb_explorer_no_images">画像が見つかりませんでした</string>

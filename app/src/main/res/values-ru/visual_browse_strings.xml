@@ -7,7 +7,6 @@
     <string name="pb_visual_parent_folder">Родительская папка</string>
     <string name="pb_visual_parent_path">Папка: %1$s</string>
     <string name="pb_visual_album_root">Корень альбома</string>
-    <string name="pb_visual_open_item_menu">Открыть меню элемента · ⋮</string>
     <string name="pb_visual_delete_children">Включает все элементы этой папки и её подпапок</string>
     <string name="pb_visual_access_photos">Фото: %1$s</string>
     <string name="pb_visual_access_videos">Видео: %1$s</string>

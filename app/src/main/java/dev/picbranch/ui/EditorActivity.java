@@ -76,6 +76,9 @@ public final class EditorActivity extends BranchActivity {
         if(key==null || id==null){finish();return;}
         ScrollView tools=new ScrollView(this);
         tools.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        HorizontalScrollView headerViewport=new HorizontalScrollView(this);
+        headerViewport.setFillViewport(true);
+        headerViewport.setHorizontalScrollBarEnabled(false);
         HorizontalScrollView nav=new HorizontalScrollView(this);
         LinearLayout root=new LinearLayout(this){
             @Override protected void onMeasure(int widthSpec,int heightSpec){
@@ -86,7 +89,7 @@ public final class EditorActivity extends BranchActivity {
                 super.onMeasure(widthSpec,heightSpec);
                 if(MeasureSpec.getMode(heightSpec)!=MeasureSpec.EXACTLY)return;
                 int room=MeasureSpec.getSize(heightSpec)-getPaddingTop()-getPaddingBottom()
-                        -header.getMeasuredHeight()-nav.getMeasuredHeight();
+                        -headerViewport.getMeasuredHeight()-nav.getMeasuredHeight();
                 // Split the last few rows of space instead of giving every pixel to controls.
                 int limit=Math.max(0,Math.min(room/2,dp(60)));
                 limit=Math.max(limit,room-dp(96));
@@ -105,7 +108,7 @@ public final class EditorActivity extends BranchActivity {
         });
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                 |View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-        header=row();root.addView(header,-1,-2);
+        header=row();headerViewport.addView(header,-2,-2);root.addView(headerViewport,-1,-2);
         area=new FrameLayout(this){
             @Override protected void onMeasure(int widthSpec,int heightSpec){
                 // The weighted area has its final dimensions before its children are measured.
@@ -225,8 +228,7 @@ public final class EditorActivity extends BranchActivity {
         forward=icon(header,R.string.ed_redo,R.drawable.ic_ed_redo,()->move(true));
         spacer(header);
         save=button(header,R.string.ed_save,this::saveCurrent);
-        save.setMaxLines(1);save.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        save.setMaxWidth(dp(100));save.setMinWidth(dp(64));save.setTextColor(Color.BLACK);
+        save.setSingleLine(true);save.setMinWidth(dp(64));save.setTextColor(Color.BLACK);
         pill(save,GOLD,false);
         icon(header,R.string.pb_action_more,R.drawable.ic_ed_more,this::more);
         TextView compare=icon(actions,R.string.ed_compare,R.drawable.ic_ed_compare,()->compare(comparison.getVisibility()!=View.VISIBLE));

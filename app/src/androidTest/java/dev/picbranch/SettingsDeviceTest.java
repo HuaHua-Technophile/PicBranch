@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import static dev.picbranch.DeviceUi.findOrNull;
+
 import static org.junit.Assert.*;
 import android.content.Context;
 import android.content.Intent;
@@ -68,7 +70,7 @@ public class SettingsDeviceTest {
 
     private static void assertAnimatedChoice(View root,int title,String choice){
         String description=AppLanguage.text(R.string.pb_settings_control_desc,AppLanguage.text(title),choice);
-        View button=find(root,view->view instanceof RadioButton && description.contentEquals(String.valueOf(view.getContentDescription())));
+        View button=findOrNull(root,view->view instanceof RadioButton && description.contentEquals(String.valueOf(view.getContentDescription())));
         assertNotNull(description,button);
         assertTrue(description,button.getParent() instanceof AnimatedRadioGroup);
     }
@@ -91,14 +93,14 @@ public class SettingsDeviceTest {
 
     private static BitmapDrawable choicePreview(View root,int title,String choice){
         String description=AppLanguage.text(R.string.pb_settings_control_desc,AppLanguage.text(title),choice);
-        RadioButton option=(RadioButton)find(root,view->view instanceof RadioButton && description.contentEquals(String.valueOf(view.getContentDescription())));
+        RadioButton option=(RadioButton)findOrNull(root,view->view instanceof RadioButton && description.contentEquals(String.valueOf(view.getContentDescription())));
         assertNotNull(description,option);
         assertEquals(choice,option.getText().toString());
         View heading=text(root,AppLanguage.text(title));
-        View viewport=find((View)heading.getParent(),v->v instanceof android.widget.HorizontalScrollView);
+        View viewport=findOrNull((View)heading.getParent(),v->v instanceof android.widget.HorizontalScrollView);
         assertNotNull(viewport);
-        assertSame(option,find(viewport,v->v==option));
-        assertNull(find(viewport,v->v==heading));
+        assertSame(option,findOrNull(viewport,v->v==option));
+        assertNull(findOrNull(viewport,v->v==heading));
         assertEquals(LinearLayout.HORIZONTAL,((LinearLayout)heading.getParent()).getOrientation());
         assertTrue("The measured choice provides a 48 dp target",
                 option.getMeasuredHeight()>=Math.round(48*option.getResources().getDisplayMetrics().density));
@@ -186,17 +188,17 @@ public class SettingsDeviceTest {
                 screen.onActivity(a->{
                     View root=dialog(focused);
                     assertFalse(((android.widget.CheckBox)text(root,attach)).isChecked());
-                    assertNull(find(root,log));
+                    assertNull(findOrNull(root,log));
                     assertFalse(root.findViewById(android.R.id.button1).isEnabled());
                     text(root,attach).performClick();
                 });
-                await(screen,attach,()->find(dialog(focused),log)!=null);
+                await(screen,attach,()->findOrNull(dialog(focused),log)!=null);
                 if(capture){
                     SystemClock.sleep(550);
                     screen.onActivity(a->{
                         View root=dialog(focused);
                         assertNotNull(root);
-                        assertNotNull(find(root,log));
+                        assertNotNull(findOrNull(root,log));
                         assertEquals(display,root.getDisplay().getDisplayId());
                         assertEquals("dev.picbranch.audit",a.getPackageName());
                     });
@@ -213,7 +215,7 @@ public class SettingsDeviceTest {
                     draft.setText(new String(new char[2000]).replace((char)0,'A'));
                     assertFalse(send.isEnabled());
                     text(root,attach).performClick();
-                    assertNull(find(root,log));
+                    assertNull(findOrNull(root,log));
                     assertTrue(send.isEnabled());
                     assertEquals(2000,draft.length());
                     draft.setText("");
@@ -228,7 +230,7 @@ public class SettingsDeviceTest {
                 screen.onActivity(a->{
                     View root=dialog(focused);
                     assertFalse(((android.widget.CheckBox)text(root,attach)).isChecked());
-                    assertNull(find(root,log));
+                    assertNull(findOrNull(root,log));
                     assertTrue(root.findViewById(android.R.id.button2).performClick());
                 });
             }
@@ -290,7 +292,7 @@ public class SettingsDeviceTest {
                     assertTrue(radio.isChecked());
                     assertNull("选择视图时不会打开高级显示面板",dialog(v->v.findViewById(cardId)==null && text(v,title)!=null));
                 }
-                SettingsPanel settings=(SettingsPanel)find(root,v->v instanceof SettingsPanel);
+                SettingsPanel settings=(SettingsPanel)findOrNull(root,v->v instanceof SettingsPanel);
                 settings.search("位置索引");
                 assertTrue(controls[0].isShown());
                 assertFalse(controls[1].isShown());
@@ -330,7 +332,7 @@ public class SettingsDeviceTest {
                 home.performClick();explorer.performClick();
                 assertTrue(home.isChecked() && explorer.isChecked());
                 assertEquals("directories",prefs.home());assertEquals("list",prefs.explorerGrid());
-                SettingsPanel panel=(SettingsPanel)find(root,v->v instanceof SettingsPanel);
+                SettingsPanel panel=(SettingsPanel)findOrNull(root,v->v instanceof SettingsPanel);
                 panel.search("位置索引");
                 assertTrue(home.isShown());
                 assertFalse(explorer.isShown());
@@ -371,7 +373,7 @@ public class SettingsDeviceTest {
                 assertNotNull(text(row,threadLabel(targetThreads)));
                 assertEquals("拖动结束后状态描述同步",threadLabel(targetThreads),
                         String.valueOf(ViewCompat.getStateDescription(threads)));
-                SettingsPanel panel=(SettingsPanel)find(root,v->v instanceof SettingsPanel);
+                SettingsPanel panel=(SettingsPanel)findOrNull(root,v->v instanceof SettingsPanel);
                 panel.search("导入字体");
                 assertTrue(root.findViewById(R.id.pb_settings_import_font_action).isShown());
                 assertFalse(threads.isShown());
@@ -404,7 +406,7 @@ public class SettingsDeviceTest {
             int[] narrowWidth={0};
             screen.onActivity(a->{
                 View root=a.getWindow().getDecorView();
-                SettingsPanel panel=(SettingsPanel)find(root,v->v instanceof SettingsPanel);
+                SettingsPanel panel=(SettingsPanel)findOrNull(root,v->v instanceof SettingsPanel);
                 RadioButton follow=option(root,"跟随"), portrait=option(root,"竖屏");
                 RadioGroup group=(RadioGroup)follow.getParent();
                 TextView heading=text(root,"屏幕方向");
@@ -469,7 +471,7 @@ public class SettingsDeviceTest {
     }
 
     private static RadioButton option(View root,String name){
-        View view=find(root,v->v instanceof RadioButton b && name.contentEquals(b.getText()));
+        View view=findOrNull(root,v->v instanceof RadioButton b && name.contentEquals(b.getText()));
         assertNotNull(name,view);
         return (RadioButton)view;
     }
@@ -563,8 +565,8 @@ public class SettingsDeviceTest {
                 Switch inverse=(Switch)text(root,"负片"), gray=(Switch)text(root,"黑白");
                 inverse.performClick(); gray.performClick();
                 assertTrue("负片开关",inverse.isChecked()); assertTrue("黑白开关",gray.isChecked());
-                ((SeekBar)find(root,v -> "色调".equals(v.getContentDescription()))).setProgress(90);
-                ((SeekBar)find(root,v -> "亮度".equals(v.getContentDescription()))).setProgress(25);
+                ((SeekBar)findOrNull(root,v -> "色调".equals(v.getContentDescription()))).setProgress(90);
+                ((SeekBar)findOrNull(root,v -> "亮度".equals(v.getContentDescription()))).setProgress(25);
                 assertTrue(p.negative()); assertTrue(p.monochrome());
                 assertEquals(90,p.hue()); assertEquals(25,p.brightness());
             });
@@ -607,7 +609,7 @@ public class SettingsDeviceTest {
         await(screen,"单击选项已打开",()->singleTapDialog(title)!=null);
         screen.onActivity(activity->{
             View dialog=singleTapDialog(title);
-            ListView choices=(ListView)find(dialog,view->view instanceof ListView);
+            ListView choices=(ListView)findOrNull(dialog,view->view instanceof ListView);
             assertEquals(10,choices.getCount());
             assertEquals(vertical,choices.getItemAtPosition(choices.getCheckedItemPosition()));
             View cancelButton=text(dialog,cancel);
@@ -629,15 +631,15 @@ public class SettingsDeviceTest {
         screen.onActivity(activity->assertTrue(readerTapChoice(readerTitle,title).performClick()));
         await(screen,"两处入口显示同一个选中动作",()->singleTapDialog(title)!=null);
         screen.onActivity(activity->{
-            ListView options=(ListView)find(singleTapDialog(title),view->view instanceof ListView);
+            ListView options=(ListView)findOrNull(singleTapDialog(title),view->view instanceof ListView);
             assertEquals(zoom,options.getItemAtPosition(options.getCheckedItemPosition()));
         });
     }
 
     private static View readerTapChoice(String readerTitle,String title){
         View window=dialog(root->text(root,readerTitle)!=null
-                && find(root,view->view.isClickable() && title.contentEquals(String.valueOf(view.getContentDescription())))!=null);
-        return find(window,view->view.isClickable() && title.contentEquals(String.valueOf(view.getContentDescription())));
+                && findOrNull(root,view->view.isClickable() && title.contentEquals(String.valueOf(view.getContentDescription())))!=null);
+        return findOrNull(window,view->view.isClickable() && title.contentEquals(String.valueOf(view.getContentDescription())));
     }
 
     private static View singleTapRow(SettingsActivity activity){
@@ -655,7 +657,7 @@ public class SettingsDeviceTest {
             screen.onActivity(activity->{
                 View row=singleTapRow(activity);
                 ready[0]=row!=null && row.isLaidOut() && text(row,layout.label())!=null;
-                View summary=find(row,view->view instanceof TextView value
+                View summary=findOrNull(row,view->view instanceof TextView value
                         && !AppLanguage.text(R.string.pb_settings_single_tap_regions).contentEquals(value.getText()));
                 actual[0]=(summary instanceof TextView label?label.getText():"无摘要")
                         +" / ReaderOptions="+new ReaderOptions(activity).single();
@@ -667,7 +669,7 @@ public class SettingsDeviceTest {
     }
 
     private static View singleTapDialog(String title){
-        return dialog(root->text(root,title)!=null && find(root,view->view instanceof ListView)!=null);
+        return dialog(root->text(root,title)!=null && findOrNull(root,view->view instanceof ListView)!=null);
     }
 
     @Test public void videoSpeedCanCancelAndResetBeforePlaybackIsReady() throws Exception {
@@ -680,8 +682,8 @@ public class SettingsDeviceTest {
             screen.recreate();
             clickSpeedControl(screen);
             screen.onActivity(a->{
-                View root=dialog(v->text(v,"播放倍速")!=null && find(v,t->t instanceof ListView)!=null);
-                ListView options=(ListView)find(root,t->t instanceof ListView);
+                View root=dialog(v->text(v,"播放倍速")!=null && findOrNull(v,t->t instanceof ListView)!=null);
+                ListView options=(ListView)findOrNull(root,t->t instanceof ListView);
                 assertEquals("1.5×",options.getItemAtPosition(options.getCheckedItemPosition()));
                 assertTrue(text(root,"取消").performClick());
             });
@@ -697,15 +699,15 @@ public class SettingsDeviceTest {
     private static void clickSpeedControl(ActivityScenario<VideoActivity> screen){
         await(screen,"倍速弹窗关闭",()->dialog(v->text(v,"播放倍速")!=null)==null);
         screen.onActivity(a->clickRow(a.getWindow().getDecorView(),"倍速 1.5×"));
-        await(screen,"倍速弹窗打开",()->dialog(v->text(v,"播放倍速")!=null && find(v,t->t instanceof ListView)!=null)!=null);
+        await(screen,"倍速弹窗打开",()->dialog(v->text(v,"播放倍速")!=null && findOrNull(v,t->t instanceof ListView)!=null)!=null);
     }
 
     private static void choose(ActivityScenario<?> screen,String setting,String option) {
         screen.onActivity(a -> clickRow(a.getWindow().getDecorView(),setting));
-        await(screen,setting,() -> dialog(v -> find(v,t -> t instanceof ListView)!=null)!=null);
+        await(screen,setting,() -> dialog(v -> findOrNull(v,t -> t instanceof ListView)!=null)!=null);
         screen.onActivity(a -> {
-            View root=dialog(v -> find(v,t -> t instanceof ListView)!=null);
-            ListView options=(ListView)find(root,t -> t instanceof ListView);
+            View root=dialog(v -> findOrNull(v,t -> t instanceof ListView)!=null);
+            ListView options=(ListView)findOrNull(root,t -> t instanceof ListView);
             for (int i=0; i<options.getCount(); i++) {
                 if (option.equals(options.getItemAtPosition(i))) {
                     View child=options.getChildAt(i-options.getFirstVisiblePosition());
@@ -728,15 +730,15 @@ public class SettingsDeviceTest {
         return null;
     }
     private static TextView text(View v,String value) {
-        return (TextView)find(v, child -> child instanceof TextView
+        return (TextView)findOrNull(v, child -> child instanceof TextView
                 && value.contentEquals(((TextView)child).getText()));
     }
     private static SeekBar slider(View row) {
-        return (SeekBar)find(row, child -> child instanceof SeekBar);
+        return (SeekBar)findOrNull(row, child -> child instanceof SeekBar);
     }
     private static SeekBar threadSlider(View root) {
         String title=AppLanguage.text(R.string.pb_settings_scan_threads);
-        return (SeekBar)find(root,child->child instanceof SeekBar bar
+        return (SeekBar)findOrNull(root,child->child instanceof SeekBar bar
                 && title.contentEquals(bar.getContentDescription()));
     }
     private static void assertScanThreadSlider(View root,int threads) {
@@ -764,17 +766,6 @@ public class SettingsDeviceTest {
         int id=threads<=1?R.string.pb_settings_threads_one:threads==2?R.string.pb_settings_threads_two
                 :threads==3?R.string.pb_settings_threads_three:R.string.pb_settings_threads_four;
         return AppLanguage.text(id);
-    }
-    private static View find(View v,Predicate<View> match) {
-        if (v==null || match.test(v)) return v;
-        if (v instanceof ViewGroup) {
-            ViewGroup group=(ViewGroup)v;
-            for (int i=0;i<group.getChildCount();i++) {
-                View result=find(group.getChildAt(i),match);
-                if (result!=null) return result;
-            }
-        }
-        return null;
     }
     private static void await(ActivityScenario<?> screen,String name,
                               java.util.function.BooleanSupplier present) {

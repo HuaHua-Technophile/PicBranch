@@ -130,26 +130,21 @@ const sizeLabels = {
 let fitHeight = 0, startY = 0, startHeight = 0
 function startSize(event) {
   if (!event.isPrimary || event.button !== 0) return
-  const grip = event.currentTarget
   grip.setPointerCapture(event.pointerId)
   startY = event.clientY
   startHeight = message.offsetHeight
-  const dialog = message.closest('dialog, .feedback-dialog')
-  if (dialog) {
-    const style = getComputedStyle(dialog)
-    const innerLimit = parseFloat(style.maxHeight) - parseFloat(style.borderTopWidth) - parseFloat(style.borderBottomWidth)
-    const fields = form.querySelector('.message-fields')
-    const actions = form.querySelector('.actions')
-    fitHeight = startHeight + innerLimit - fields.offsetHeight - actions.offsetHeight
-  }
+  const style = getComputedStyle(dialog)
+  const innerLimit = parseFloat(style.maxHeight) - parseFloat(style.borderTopWidth) - parseFloat(style.borderBottomWidth)
+  const fields = form.querySelector('.message-fields')
+  const actions = form.querySelector('.actions')
+  fitHeight = startHeight + innerLimit - fields.offsetHeight - actions.offsetHeight
 }
 function dragSize(event) {
-  if (!event.isPrimary || !event.currentTarget.hasPointerCapture(event.pointerId)) return
+  if (!event.isPrimary || !grip.hasPointerCapture(event.pointerId)) return
   // The dialog stays centered until it reaches its height limit, then scrolls.
   const edge = startHeight - Math.min(startHeight, fitHeight) / 2 + event.clientY - startY
   const height = edge < fitHeight / 2 ? edge * 2 : edge + fitHeight / 2
   message.style.height = Math.max(96, height) + 'px'
-
 }
 function keySize(event) {
   if (!['ArrowUp','ArrowDown','Home','End','Enter'].includes(event.key)) return

@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import static dev.picbranch.DeviceUi.find;
+
 import android.app.AlertDialog;
 import android.app.Instrumentation;
 import android.content.Context;
@@ -1610,11 +1612,6 @@ public final class ExplorerNavigationTest {
             String actual=String.valueOf(v.getContentDescription());
             return v.isShown() && (actual.equals(label) || actual.startsWith(label+AppLanguage.text(R.string.pb_explorer_accessibility_separator)));
         });
-    }
-    private static View find(View v,Predicate<View> test){
-        if(test.test(v))return v;
-        if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++){View result=find(g.getChildAt(i),test);if(result!=null)return result;}}
-        return null;
     }
     private static View displayReset(ExplorerActivity activity){
         // ExplorerChrome also owns a hidden "reset" action for the cover picker. It finishes

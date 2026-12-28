@@ -52,7 +52,7 @@ final class PlaylistRows extends RecyclerView {
         setClipToPadding(false);
         rows=new Adapter<>(){
             @Override public int getItemCount(){return order.size();}
-            @Override public Row onCreateViewHolder(ViewGroup parent,int type){return new Row(new LinearLayout(host));}
+            @Override public Row onCreateViewHolder(ViewGroup parent,int type){return new Row(new TrackLine());}
             @Override public void onBindViewHolder(Row row,int index){row.bind(index);}
             @Override public void onBindViewHolder(Row row,int index,List<Object> payloads){
                 if(payloads.contains(POSITION) && row.bound==order.get(index))row.position(index);
@@ -164,6 +164,24 @@ final class PlaylistRows extends RecyclerView {
 
     private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
 
+    /** Keeps full-size action targets without exhausting the title column on a narrow window. */
+    private final class TrackLine extends LinearLayout {
+        final LinearLayout actions=new LinearLayout(host);
+        final int target=dp(ChromeIconButton.TARGET_DP);
+
+        TrackLine(){super(host);}
+
+        @Override protected void onMeasure(int widthSpec,int heightSpec){
+            if(MeasureSpec.getMode(widthSpec)!=MeasureSpec.UNSPECIFIED){
+                int labels=dp(Math.round(110*Math.max(1,getResources().getConfiguration().fontScale)));
+                boolean narrow=MeasureSpec.getSize(widthSpec)<dp(60)+labels+2*target;
+                int orientation=narrow?VERTICAL:HORIZONTAL;
+                if(actions.getOrientation()!=orientation)actions.setOrientation(orientation);
+            }
+            super.onMeasure(widthSpec,heightSpec);
+        }
+    }
+
     private final class Row extends ViewHolder {
         private final ImageView cover=new ImageView(host);
         private final TextView title=new TextView(host),detail=new TextView(host);
@@ -172,7 +190,7 @@ final class PlaylistRows extends RecyclerView {
         private boolean available;
         private int up=-1,down=-1;
 
-        Row(LinearLayout line){
+        Row(TrackLine line){
             super(line);
             LayoutParams margins=new LayoutParams(-1,-2);
             margins.setMargins(dp(2),0,dp(2),UiSpacing.pxFor(host,6));
@@ -215,9 +233,9 @@ final class PlaylistRows extends RecyclerView {
                 drag.startDrag(this);
                 return true;
             });
-            int target=dp(ChromeIconButton.TARGET_DP);
-            line.addView(discard,target,target);
-            line.addView(handle,target,target);
+            line.actions.addView(discard,line.target,line.target);
+            line.actions.addView(handle,line.target,line.target);
+            line.addView(line.actions,LinearLayout.LayoutParams.WRAP_CONTENT,LinearLayout.LayoutParams.WRAP_CONTENT);
             OnKeyListener keys=(view,key,event)->{
                 if(!event.hasModifiers(KeyEvent.META_CTRL_ON)
                         || key!=KeyEvent.KEYCODE_DPAD_UP && key!=KeyEvent.KEYCODE_DPAD_DOWN)return false;

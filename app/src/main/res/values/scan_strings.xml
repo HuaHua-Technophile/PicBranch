@@ -10,5 +10,4 @@
     <string name="pb_scan_reading_capture">Reading capture dates…</string>
     <string name="pb_scan_capture_partial">Folder scanned. Some capture dates are unavailable.</string>
     <string name="pb_scan_deleted_partial">Photo deleted. The index is still incomplete.</string>
-    <string name="pb_scan_cleared">App index cleared</string>
 </resources>

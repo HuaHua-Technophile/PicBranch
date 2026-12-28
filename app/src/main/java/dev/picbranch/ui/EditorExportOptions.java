@@ -4,14 +4,12 @@ import android.app.AlertDialog;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.os.Build;
-import android.view.Gravity;
 import android.view.View;
-import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import dev.picbranch.Appearance;
+import dev.picbranch.InlineChoice;
 import dev.picbranch.R;
 import dev.picbranch.ui.EditorExport.Choice;
 import dev.picbranch.ui.EditorExport.Format;
@@ -79,13 +77,14 @@ final class EditorExportOptions {
         body.addView(estimate,-1,-2);
         ScrollView scroller=new ScrollView(host);
         scroller.addView(body,-1,-2);
-        AlertDialog dialog=new AlertDialog.Builder(host).setTitle(R.string.ed_copy)
+        AlertDialog dialog=Appearance.dialog(host).setTitle(R.string.ed_copy)
                 .setView(scroller)
                 .setNegativeButton(R.string.pb_action_cancel,null)
                 .setPositiveButton(R.string.ed_save,(d,i)->save.accept(options())).create();
         dialog.setOnDismissListener(d->revision++);
         refreshSizes();
         dialog.show();
+        Appearance.styleSettingsDialog(host,dialog);
     }
 
     private LinearLayout column(){
@@ -95,29 +94,7 @@ final class EditorExportOptions {
     }
 
     private void row(LinearLayout parent,int label,String[] values,int current,IntConsumer choose){
-        TextView title=new TextView(host);
-        title.setText(label);title.setTextSize(14);
-        title.setPadding(0,host.dp(6),0,0);
-        parent.addView(title,-1,-2);
-        HorizontalScrollView scroll=new HorizontalScrollView(host);
-        RadioGroup group=new RadioGroup(host);
-        group.setOrientation(LinearLayout.HORIZONTAL);
-        for(int i=0;i<values.length;i++){
-            RadioButton option=new RadioButton(host);
-            option.setId(View.generateViewId());
-            option.setSingleLine(true);option.setTextSize(14);
-            option.setGravity(Gravity.CENTER_VERTICAL);
-            option.setText(values[i]);option.setMinHeight(host.dp(48));
-            option.setPaddingRelative(0,0,host.dp(9),0);
-            group.addView(option,-2,-2);
-            if(i==current)group.check(option.getId());
-        }
-        group.setOnCheckedChangeListener((g,id)->{
-            View checked=g.findViewById(id);
-            if(checked!=null)choose.accept(g.indexOfChild(checked));
-        });
-        scroll.addView(group,-2,-2);
-        parent.addView(scroll,-1,-2);
+        InlineChoice.addHorizontal(parent,host.getString(label),values,current,null,choose);
     }
 
     private void refreshSizes(){

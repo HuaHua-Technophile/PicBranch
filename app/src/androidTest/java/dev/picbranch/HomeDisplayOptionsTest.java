@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import static dev.picbranch.DeviceUi.findOrNull;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Instrumentation;
@@ -225,13 +227,13 @@ public final class HomeDisplayOptionsTest {
     }
 
     private static RadioButton previewOption(AlertDialog dialog,String label){
-        return (RadioButton)find(dialog.getWindow().getDecorView(),
+        return (RadioButton)findOrNull(dialog.getWindow().getDecorView(),
                 v->v instanceof RadioButton && label.equals(v.getContentDescription()));
     }
 
     private static void chooseDisplayMode(AlertDialog dialog,int label) {
         String expected=AppLanguage.text(label);
-        View option=find(dialog.getWindow().getDecorView(),v->v instanceof RadioButton button
+        View option=findOrNull(dialog.getWindow().getDecorView(),v->v instanceof RadioButton button
                 && v.getParent() instanceof SegmentedChoice && expected.contentEquals(button.getText()));
         assertNotNull(expected,option);
         assertTrue(option.performClick());
@@ -311,7 +313,7 @@ public final class HomeDisplayOptionsTest {
     }
 
     private static SeekBar sizeSlider(AlertDialog panel,DisplayTextSize type){
-        return (SeekBar)find(panel.getWindow().getDecorView(),v->v instanceof SeekBar
+        return (SeekBar)findOrNull(panel.getWindow().getDecorView(),v->v instanceof SeekBar
                 && type.label().contentEquals(v.getContentDescription()));
     }
 
@@ -389,7 +391,7 @@ public final class HomeDisplayOptionsTest {
         }
     }
     private static void openFromToolbar(MainActivity activity){
-        View button=find(activity.getWindow().getDecorView(),
+        View button=findOrNull(activity.getWindow().getDecorView(),
                 v->v.isShown() && "显示设置".equals(v.getContentDescription()));
         assertNotNull(button);
         assertTrue(button.performClick());
@@ -431,7 +433,7 @@ public final class HomeDisplayOptionsTest {
         await(s,"未显示画册封面展示信息",a->inDialog("位置")!=null && inDialog("张数")!=null);
     }
     private static HomeFieldOptions fieldList(){
-        return (HomeFieldOptions)find(dialogRoot(),v->v instanceof HomeFieldOptions);
+        return (HomeFieldOptions)findOrNull(dialogRoot(),v->v instanceof HomeFieldOptions);
     }
     private static <A extends Activity> void await(ActivityScenario<A> s,String error,Predicate<A> ready){
         boolean[] yes={false};long end=SystemClock.elapsedRealtime()+5500;
@@ -440,18 +442,13 @@ public final class HomeDisplayOptionsTest {
     }
     private static View dialogRoot(){
         for(View root:WindowInspector.getGlobalWindowViews())
-            if(root.isShown()&&find(root,v->v instanceof HomeFieldOptions)!=null)return root;
+            if(root.isShown()&&findOrNull(root,v->v instanceof HomeFieldOptions)!=null)return root;
         return null;
     }
     private static View inDialog(String name){
         return named(dialogRoot(),name);
     }
     private static View named(View root,String label){
-        return find(root,v->label.equals(v.getContentDescription()) || v instanceof TextView t && label.contentEquals(t.getText()));
-    }
-    private static View find(View root,Predicate<View> matches){
-        if(root==null||matches.test(root))return root;
-        if(root instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){View n=find(g.getChildAt(i),matches);if(n!=null)return n;}
-        return null;
+        return findOrNull(root,v->label.equals(v.getContentDescription()) || v instanceof TextView t && label.contentEquals(t.getText()));
     }
 }

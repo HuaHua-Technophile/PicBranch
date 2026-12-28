@@ -1,11 +1,12 @@
 package dev.picbranch;
 
+import static dev.picbranch.DeviceUi.findShown;
+
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Intent;
 import android.os.SystemClock;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import androidx.recyclerview.widget.RecyclerView;
@@ -25,7 +26,6 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
-import java.util.function.Predicate;
 import org.junit.Rule;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -35,22 +35,13 @@ public final class SelectionLocationDeviceTest {
     private final Instrumentation ins=InstrumentationRegistry.getInstrumentation();
     private final String key="explorer-fixture."+UUID.randomUUID();
 
-    private static View find(View v,Predicate<View> matches){
-        if(v==null || !v.isShown())return null;
-        if(matches.test(v))return v;
-        if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){
-            View match=find(g.getChildAt(i),matches);
-            if(match!=null)return match;
-        }
-        return null;
-    }
     private static View named(Activity a,String title){
         String separator=AppLanguage.text(R.string.pb_explorer_accessibility_separator);
-        return find(a.getWindow().getDecorView(),v->title.equals(v.getContentDescription())
+        return findShown(a.getWindow().getDecorView(),v->title.equals(v.getContentDescription())
                 || String.valueOf(v.getContentDescription()).startsWith(title+separator));
     }
     private static RecyclerView list(Activity a){
-        return (RecyclerView)find(a.getWindow().getDecorView(),v->v instanceof RecyclerView);
+        return (RecyclerView)findShown(a.getWindow().getDecorView(),v->v instanceof RecyclerView);
     }
     private void await(String step,BooleanSupplier ready){
         long deadline=SystemClock.uptimeMillis()+8000;

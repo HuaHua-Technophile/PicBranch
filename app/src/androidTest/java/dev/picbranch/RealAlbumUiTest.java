@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import static dev.picbranch.DeviceUi.find;
+
 import static org.junit.Assert.*;
 import android.app.Instrumentation;
 import android.content.Context;
@@ -19,7 +21,6 @@ import android.provider.DocumentsContract;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.ImageView;
 import androidx.recyclerview.widget.RecyclerView;
@@ -362,16 +363,5 @@ public final class RealAlbumUiTest {
         RecyclerView inner = (RecyclerView)pager.getChildAt(0);
         RecyclerView.ViewHolder holder = inner.findViewHolderForAdapterPosition(index);
         return holder == null ? null : (ImageView)find(holder.itemView, v -> v instanceof ImageView);
-    }
-    private static View find(View root, Predicate<View> matches) {
-        if (matches.test(root)) return root;
-        if (root instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup)root;
-            for (int i=0; i<group.getChildCount(); i++) {
-                View v = find(group.getChildAt(i),matches);
-                if (v != null) return v;
-            }
-        }
-        return null;
     }
 }

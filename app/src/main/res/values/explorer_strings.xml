@@ -45,7 +45,6 @@
     <string name="pb_explorer_indexed_size">Indexed size</string>
     <string name="pb_explorer_list_description">File browser list</string>
     <string name="pb_explorer_loading">Reading folder…</string>
-    <string name="pb_explorer_more_actions">%1$s, more actions</string>
     <string name="pb_explorer_name_and_extension">Filename / extension</string>
     <string name="pb_explorer_no_fields">No fields selected</string>
     <string name="pb_explorer_no_images">No images found</string>

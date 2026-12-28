@@ -177,7 +177,7 @@ JDK 17、Android SDK Platform 37.0、Build Tools 37.0.0 を用意してくださ
 .\build.ps1 -Tasks @('assembleDebug','assembleDebugAndroidTest','testDebugUnitTest','lintDebug')
 ```
 
-Windows のスクリプトはデバッグ用 APK を `dist/PicBranch-2.44.0-debug.apk` に出力します。
+Windows のスクリプトはデバッグ用 APK を `dist/PicBranch-2.45.0-debug.apk` に出力します。
 
 [アーキテクチャ（中国語）](docs/architecture.md) · [検証手順（中国語）](docs/verification.md) · [Android CI](https://github.com/HuaHua-Technophile/PicBranch/actions/workflows/android.yml?query=branch%3Amain)
 

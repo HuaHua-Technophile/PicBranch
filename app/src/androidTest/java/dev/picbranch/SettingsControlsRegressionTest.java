@@ -89,6 +89,37 @@ public final class SettingsControlsRegressionTest {
         }finally{pixels.recycle();}
     }
 
+    @Test public void reparentedSliderDeliversCommittedSettlement()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            screen.onActivity(host->{
+                int[] saved={1},settled={0};
+                var row=SettingsSlider.row(host,"Test",1,4,1,value->saved[0]=value);
+                SettingsSlider.onSettled(row,()->settled[0]++);
+                var root=(ViewGroup)host.findViewById(android.R.id.content);
+                root.addView(row);
+                SeekBar slider=(SeekBar)find(row,v->v instanceof SeekBar);
+                try{
+                    row.measure(View.MeasureSpec.makeMeasureSpec(root.getWidth(),View.MeasureSpec.EXACTLY),0);
+                    row.layout(0,0,root.getWidth(),row.getMeasuredHeight());
+                    assertTrue(slider.onKeyDown(KeyEvent.KEYCODE_PLUS,new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_PLUS)));
+                    assertEquals(2,saved[0]);
+                    if(android.animation.ValueAnimator.areAnimatorsEnabled())assertEquals(0,settled[0]);
+                    long down=android.os.SystemClock.uptimeMillis();
+                    float right=slider.getWidth()-slider.getPaddingRight();
+                    sendTouch(slider,down,MotionEvent.ACTION_DOWN,slider.getPaddingLeft());
+                    sendTouch(slider,down,MotionEvent.ACTION_MOVE,right);
+                    assertEquals(4,slider.getProgress());
+                    assertEquals(2,saved[0]);
+                }finally{
+                    root.removeView(row);
+                }
+                assertEquals("Detaching a committed adjustment must settle once",1,settled[0]);
+                assertEquals("The interrupted gesture must restore the committed value",2,slider.getProgress());
+            });
+        }
+    }
+
     @Test public void fontSliderCancelsDragAndPersistsKeyboardAndTouch()throws Exception {
         android.content.Context app=ApplicationProvider.getApplicationContext();
         InterfaceFontSize previous=InterfaceFontSize.get(app);
@@ -274,6 +305,28 @@ public final class SettingsControlsRegressionTest {
                 group.measure(View.MeasureSpec.makeMeasureSpec(narrow,View.MeasureSpec.EXACTLY),0);
                 assertEquals("Stretched padding must not become part of the minimum width",
                         narrow,group.getMeasuredWidth());
+            });
+        }
+    }
+
+    @Test public void narrowingChoiceStripKeepsTheCurrentValueVisible()throws Exception{
+        DeviceUi.foreground();
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            screen.onActivity(host->{
+                android.widget.LinearLayout body=new android.widget.LinearLayout(host);
+                android.widget.RadioGroup group=InlineChoice.addHorizontal(body,"Options",
+                        new String[]{"Automatic","Portrait","Landscape"},2,null,index->{});
+                android.widget.HorizontalScrollView viewport=(android.widget.HorizontalScrollView)((View)group.getParent()).getParent();
+                float density=host.getResources().getDisplayMetrics().density;
+                View choice=group.getChildAt(2);
+                for(int width:new int[]{720,160}){
+                    int pixels=Math.round(width*density);
+                    viewport.measure(View.MeasureSpec.makeMeasureSpec(pixels,View.MeasureSpec.EXACTLY),0);
+                    viewport.layout(0,0,pixels,viewport.getMeasuredHeight());
+                    assertEquals(choice.getId(),group.getCheckedRadioButtonId());
+                    assertTrue(group.getLeft()+choice.getLeft()>=viewport.getScrollX());
+                    assertTrue(group.getLeft()+choice.getRight()<=viewport.getScrollX()+viewport.getWidth());
+                }
             });
         }
     }

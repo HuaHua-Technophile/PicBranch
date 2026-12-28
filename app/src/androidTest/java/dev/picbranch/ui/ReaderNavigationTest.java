@@ -482,6 +482,43 @@ public final class ReaderNavigationTest {
         }
     }
 
+    @Test public void adjacentFilmstripSelectionMovesSmoothlyAndSettlesOnThePhoto(){
+        String first=index.page(key,12,1).get(0).id;
+        String next=index.page(key,13,1).get(0).id;
+        try(ActivityScenario<GalleryActivity> screen=open(first)){
+            assertMark(screen,first);
+            waitFor(screen,a->GalleryDeviceTest.readerImage(a)!=null && GalleryDeviceTest.readerImage(a).performClick());
+            waitFor(screen,a->filmstripCentered(a,12));
+            boolean[] moving={false};
+            screen.onActivity(a->{
+                ReaderFilmstrip strip=(ReaderFilmstrip)label(a,AppLanguage.text(R.string.pb_reader_filmstrip_a11y));
+                strip.addOnScrollListener(new RecyclerView.OnScrollListener(){
+                    @Override public void onScrollStateChanged(RecyclerView recycler,int state){
+                        if(state==RecyclerView.SCROLL_STATE_SETTLING)moving[0]=true;
+                    }
+                });
+                GalleryDeviceTest.pageKey(a,1);
+            });
+            assertMark(screen,next);
+            waitFor(screen,a->filmstripCentered(a,13));
+            screen.onActivity(a->{
+                assertEquals(android.animation.ValueAnimator.areAnimatorsEnabled(),moving[0]);
+                GalleryDeviceTest.pageKey(a,1);
+                GalleryDeviceTest.pageKey(a,-1);
+            });
+            assertMark(screen,next);
+            waitFor(screen,a->filmstripCentered(a,13));
+        }
+    }
+
+    private static boolean filmstripCentered(GalleryActivity a,int position){
+        ReaderFilmstrip strip=(ReaderFilmstrip)label(a,AppLanguage.text(R.string.pb_reader_filmstrip_a11y));
+        if(strip==null || strip.hasPendingAdapterUpdates() || strip.getScrollState()!=RecyclerView.SCROLL_STATE_IDLE)return false;
+        RecyclerView.ViewHolder holder=strip.findViewHolderForAdapterPosition(position);
+        return holder!=null && holder.itemView.isSelected()
+                && Math.abs(holder.itemView.getLeft()+holder.itemView.getRight()-strip.getWidth())<=2;
+    }
+
     @Test public void shuffleTransitionsVisitOnlyTheTwoEndpoints(){
         options.put("random",true);
         options.put("randomBack","history");

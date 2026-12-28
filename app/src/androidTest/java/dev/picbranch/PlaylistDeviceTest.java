@@ -400,6 +400,59 @@ public final class PlaylistDeviceTest {
         } finally { runner.removeMonitor(monitor); }
     }
 
+    @Test public void returningDuringPlaylistRevealClearsItsTransform() throws Exception {
+        prepared(samples(3));
+        await("Return while the details list is entering", root -> {
+            View rows = root.findViewById(R.id.pb_playlist_rows);
+            if (rows == null || !rows.isShown()) return false;
+            rows.animate().cancel();
+            rows.setAlpha(.65f);
+            rows.setTranslationY(20f);
+            rows.animate().alpha(1).translationY(0).setDuration(175).start();
+            home.onBackPressed();
+            assertFalse(rows.isShown());
+            assertEquals(1f, rows.getAlpha(), 0f);
+            assertEquals(0f, rows.getTranslationY(), 0f);
+            return true;
+        });
+    }
+
+    @Test public void narrowPlaylistRowsPreserveTitleAndBothActionTargets() throws Exception {
+        List<Track> tracks=samples(3);
+        prepared(tracks);
+        await("Playlist row adapts between narrow and wide windows",root->{
+            View item=row(root,0);
+            if(item==null)return false;
+            View remove=item.findViewById(R.id.pb_playlist_remove);
+            View reorder=item.findViewById(R.id.pb_playlist_handle);
+            View title=named(item,tracks.get(0).entry().name);
+            assertNotNull(title);
+            float density=home.getResources().getDisplayMetrics().density;
+            int target=Math.round(48*density);
+            for(int dp:new int[]{220,600,220}){
+                int width=Math.round(dp*density);
+                item.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
+                item.layout(0,0,width,item.getMeasuredHeight());
+                assertEquals(target,remove.getWidth());
+                assertEquals(target,reorder.getWidth());
+                assertEquals(target,remove.getHeight());
+                assertEquals(target,reorder.getHeight());
+                if(dp==220){
+                    assertEquals(remove.getLeft(),reorder.getLeft());
+                    assertTrue(remove.getBottom()<=reorder.getTop());
+                    assertTrue("Readable title width at 220 dp",title.getWidth()>=Math.round(90*density));
+                }else{
+                    assertEquals(remove.getTop(),reorder.getTop());
+                    if(remove.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL)
+                        assertTrue(reorder.getRight()<=remove.getLeft());
+                    else assertTrue(remove.getRight()<=reorder.getLeft());
+                }
+            }
+            return true;
+        });
+    }
+
     @Test public void dragCancelRestoresOrder() throws Exception {
         List<Track> tracks = samples(3);
         long id = prepared(tracks);

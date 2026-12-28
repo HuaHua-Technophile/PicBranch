@@ -18,7 +18,6 @@
     <string name="pb_reader_apply_separator">"Применить разделитель"</string>
     <string name="pb_reader_use_custom_template">Использовать собственный шаблон</string>
     <string name="pb_reader_template_variables">Доступные переменные %1$s</string>
-    <string name="pb_reader_caption_preview">"Пример: %1$s"</string>
     <string name="pb_reader_sample_folder">"Путешествие"</string>
     <string name="pb_reader_sample_file">Фото.jpg</string>
     <string name="pb_reader_photo_removed_from_album">Это фото сейчас недоступно в альбоме</string>

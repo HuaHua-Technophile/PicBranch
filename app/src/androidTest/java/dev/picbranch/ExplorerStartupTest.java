@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import static dev.picbranch.DeviceUi.find;
+
 import android.content.ContentProvider;
 import android.content.ContentResolver;
 import android.content.ContentValues;
@@ -19,7 +21,6 @@ import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.provider.DocumentsContract;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.view.inspector.WindowInspector;
 import android.widget.Button;
@@ -469,16 +470,6 @@ public final class ExplorerStartupTest {
                 && image.getDrawable() instanceof BitmapDrawable)!=null;
     }
 
-    private static View find(View view,Predicate<View> match){
-        if(match.test(view))return view;
-        if(view instanceof ViewGroup group){
-            for(int i=0;i<group.getChildCount();i++){
-                View found=find(group.getChildAt(i),match);
-                if(found!=null)return found;
-            }
-        }
-        return null;
-    }
 
     private static void await(ActivityScenario<ExplorerActivity> screen,String message,Predicate<ExplorerActivity> ready){
         boolean[] done={false};

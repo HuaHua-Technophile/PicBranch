@@ -177,7 +177,6 @@ public final class Prefs {
             snapshot.putBoolean(HOME_FIELD_MODES_MIGRATED,true).apply();
         }
     }
-    public void setHomeShowName(boolean v){setHomeShows(HomeField.NAME,v);}
     public void setHomeShowLocation(boolean v){setHomeShows(HomeField.LOCATION,v);}
     public void setHomeShowCount(boolean v){setHomeShows(HomeField.COUNT,v);}
     public void setHomeCrop(boolean v){settings.edit().putBoolean("homeCrop",v).apply();}

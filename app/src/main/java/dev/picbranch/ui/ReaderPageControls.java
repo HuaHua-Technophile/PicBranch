@@ -1,10 +1,12 @@
 package dev.picbranch.ui;
 
 import android.content.Context;
+import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.View;
 import android.widget.Button;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
@@ -15,9 +17,12 @@ import java.util.function.Supplier;
 /** Distribute extra width across all actions. Keep every action readable and reachable at larger font scales. */
 final class ReaderPageControls extends LinearLayout {
     private final LinearLayout row;
-    private final Button sendButton,mark,moreButton;
+    private final Button sendButton,deleteButton,mark,renameButton,effectsButton,moreButton;
     private Supplier<String> selected;
     private boolean marked;
+    private boolean scrollAll;
+    private View revealAfterResize;
+    private final Rect revealBounds=new Rect();
 
     ReaderPageControls(Context context){
         super(context);
@@ -32,12 +37,51 @@ final class ReaderPageControls extends LinearLayout {
         middle.addView(row,LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
         sendButton=action(R.string.pb_reader_send,R.drawable.ic_reader_send);
         addView(middle,new LayoutParams(0,LayoutParams.WRAP_CONTENT,1));
-        action(R.string.pb_reader_delete,R.drawable.ic_visual_delete);
+        deleteButton=action(R.string.pb_reader_delete,R.drawable.ic_visual_delete);
         mark=action(R.string.pb_reader_mark,R.drawable.ic_reader_mark);
-        action(R.string.pb_reader_rename,R.drawable.ic_visual_rename);
-        action(R.string.pb_reader_effects,R.drawable.ic_settings_image_adjustments);
+        renameButton=action(R.string.pb_reader_rename,R.drawable.ic_visual_rename);
+        effectsButton=action(R.string.pb_reader_effects,R.drawable.ic_settings_image_adjustments);
         moreButton=action(R.string.pb_reader_more,R.drawable.ic_explorer_more);
         moreButton.setContentDescription(context.getString(R.string.pb_reader_tools_title));
+    }
+
+    @Override protected void onMeasure(int widthSpec,int heightSpec){
+        boolean compact=MeasureSpec.getMode(widthSpec)!=MeasureSpec.UNSPECIFIED
+                && naturalWidth(sendButton)+naturalWidth(moreButton)+dp(48)>MeasureSpec.getSize(widthSpec);
+        if(scrollAll!=compact){
+            // Fixed ends leave no usable scrolling viewport in an extremely narrow window.
+            View focused=findFocus();
+            scrollAll=compact;
+            if(compact){
+                removeView(sendButton);
+                removeView(moreButton);
+                row.addView(sendButton,0);
+                row.addView(moreButton);
+            }else{
+                row.removeView(sendButton);
+                row.removeView(moreButton);
+                addView(sendButton,0);
+                addView(moreButton);
+            }
+            if(focused!=null)focused.requestFocus();
+            revealAfterResize=focused!=null?focused:compact?sendButton:null;
+        }
+        super.onMeasure(widthSpec,heightSpec);
+    }
+
+    @Override protected void onLayout(boolean changed,int left,int top,int right,int bottom){
+        super.onLayout(changed,left,top,right,bottom);
+        View reveal=revealAfterResize;
+        revealAfterResize=null;
+        if(reveal!=null && reveal.getParent()==row){
+            revealBounds.set(0,0,reveal.getWidth(),reveal.getHeight());
+            reveal.requestRectangleOnScreen(revealBounds,true);
+        }
+    }
+
+    private int naturalWidth(Button button){
+        return Math.max(dp(48),(int)Math.ceil(android.text.Layout.getDesiredWidth(button.getText(),button.getPaint()))
+                +button.getCompoundPaddingLeft()+button.getCompoundPaddingRight());
     }
 
     void bind(Supplier<String> selected,Runnable send,Runnable delete,Runnable toggle,
@@ -45,11 +89,10 @@ final class ReaderPageControls extends LinearLayout {
         this.selected=selected;
         sendButton.setOnClickListener(v->send.run());
         moreButton.setOnClickListener(v->tools.run());
-        Runnable[] actions={delete,toggle,rename,effects};
-        for(int i=0;i<actions.length;i++){
-            Runnable action=actions[i];
-            row.getChildAt(i).setOnClickListener(v->action.run());
-        }
+        deleteButton.setOnClickListener(v->delete.run());
+        mark.setOnClickListener(v->toggle.run());
+        renameButton.setOnClickListener(v->rename.run());
+        effectsButton.setOnClickListener(v->effects.run());
     }
 
     void marked(boolean value){

@@ -1,5 +1,7 @@
 package dev.picbranch;
 
+import static dev.picbranch.DeviceUi.findOrNull;
+
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
@@ -25,7 +27,6 @@ import java.io.FileOutputStream;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
-import java.util.function.Predicate;
 import org.junit.Assume;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -73,7 +74,7 @@ public final class HomeBackgroundDeviceTest {
                     float density=a.getResources().getDisplayMetrics().density;
                     assertPlain(caption);
                     if(!list){
-                        TextView title=(TextView)find(caption,v->v instanceof ThumbnailTitle);
+                        TextView title=(TextView)findOrNull(caption,v->v instanceof ThumbnailTitle);
                         caption.setThumbnailInsets(true);
                         caption.setTone(true,true,TextEffect.DEFAULT);
                         assertEquals(Color.WHITE,title.getCurrentTextColor());
@@ -176,8 +177,8 @@ public final class HomeBackgroundDeviceTest {
             int[] result={PixelCopy.ERROR_UNKNOWN};
             try{
                 screen.onActivity(activity->{
-                    LibraryFrame frame=(LibraryFrame)find(activity.getWindow().getDecorView(),view->view instanceof LibraryFrame);
-                    View bar=top?frame.header:find(frame.chrome,view->view instanceof HomeNavigation);
+                    LibraryFrame frame=(LibraryFrame)findOrNull(activity.getWindow().getDecorView(),view->view instanceof LibraryFrame);
+                    View bar=top?frame.header:findOrNull(frame.chrome,view->view instanceof HomeNavigation);
                     assertNotNull(bar);
                     int[] position=new int[2];
                     bar.getLocationInWindow(position);
@@ -307,19 +308,9 @@ public final class HomeBackgroundDeviceTest {
     }
 
     private static View text(View root, String label) {
-        return find(root, v -> v.isShown() && v instanceof TextView t && label.contentEquals(t.getText()));
+        return findOrNull(root, v -> v.isShown() && v instanceof TextView t && label.contentEquals(t.getText()));
     }
 
-    private static View find(View root, Predicate<View> predicate) {
-        if (root == null || predicate.test(root)) return root;
-        if (root instanceof ViewGroup group) {
-            for (int i=0;i<group.getChildCount();i++) {
-                View match = find(group.getChildAt(i), predicate);
-                if (match != null) return match;
-            }
-        }
-        return null;
-    }
 
     private static void await(String step, BooleanSupplier done) {
         Instrumentation ins = InstrumentationRegistry.getInstrumentation();

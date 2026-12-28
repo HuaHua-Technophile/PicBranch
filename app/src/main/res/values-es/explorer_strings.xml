@@ -45,7 +45,6 @@
     <string name="pb_explorer_indexed_size">Tamaño indexado</string>
     <string name="pb_explorer_list_description">Lista del explorador de archivos</string>
     <string name="pb_explorer_loading">Leyendo carpeta…</string>
-    <string name="pb_explorer_more_actions">%1$s, más acciones</string>
     <string name="pb_explorer_name_and_extension">Nombre de archivo / extensión</string>
     <string name="pb_explorer_no_fields">Ningún campo seleccionado</string>
     <string name="pb_explorer_no_images">No se encontraron imágenes</string>

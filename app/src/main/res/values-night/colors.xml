@@ -10,7 +10,6 @@
     <color name="pb_placeholder">#121814</color>
     <color name="pb_viewer">#000000</color>
     <color name="pb_on_viewer">#F2F4F0</color>
-    <color name="pb_scrim">#DA000000</color>
     <color name="pb_ripple">#4093D6AC</color>
     <color name="pb_home_tint">#12221A</color>
     <color name="pb_accent_blue">#9CCAFF</color>

@@ -1,11 +1,12 @@
 package dev.picbranch;
 
+import static dev.picbranch.DeviceUi.find;
+
 import static org.junit.Assert.*;
 
 import android.content.Intent;
 import android.os.SystemClock;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.lifecycle.Lifecycle;
@@ -97,14 +98,6 @@ public final class GalleryAnchorDeviceTest {
                 && ExplorerStartupTest.MEDIA_NAME.equals(String.valueOf(image.getContentDescription())))!=null;
     }
 
-    private static View find(View root,Predicate<View> predicate){
-        if(predicate.test(root))return root;
-        if(root instanceof ViewGroup group)for(int i=0;i<group.getChildCount();i++){
-            View match=find(group.getChildAt(i),predicate);
-            if(match!=null)return match;
-        }
-        return null;
-    }
 
     private static void await(ActivityScenario<GalleryActivity> reader,String description,Predicate<GalleryActivity> condition){
         boolean[] result={false};

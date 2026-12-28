@@ -45,7 +45,6 @@
     <string name="pb_explorer_indexed_size">已索引大小</string>
     <string name="pb_explorer_list_description">资源管理器列表</string>
     <string name="pb_explorer_loading">正在读取目录…</string>
-    <string name="pb_explorer_more_actions">%1$s，更多操作</string>
     <string name="pb_explorer_name_and_extension">文件名／扩展名</string>
     <string name="pb_explorer_no_fields">未选择展示字段</string>
     <string name="pb_explorer_no_images">未找到图片</string>

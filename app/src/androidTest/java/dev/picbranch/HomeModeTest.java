@@ -1,12 +1,13 @@
 package dev.picbranch;
 
+import static dev.picbranch.DeviceUi.find;
+
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Context;
 import android.os.SystemClock;
 import android.provider.DocumentsContract;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.ImageView;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
@@ -161,16 +162,6 @@ public class HomeModeTest {
             });
             return ok[0];
         });
-    }
-    private static View find(View view,Predicate<View> matches) {
-        if(matches.test(view))return view;
-        if(view instanceof ViewGroup){
-            ViewGroup group=(ViewGroup)view;
-            for(int i=0;i<group.getChildCount();i++){
-                View found=find(group.getChildAt(i),matches);if(found!=null)return found;
-            }
-        }
-        return null;
     }
     private static void waitUntil(String step,BooleanSupplier test){
         long end=SystemClock.uptimeMillis()+16000;

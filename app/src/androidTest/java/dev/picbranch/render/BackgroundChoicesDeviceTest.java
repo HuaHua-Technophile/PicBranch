@@ -1,5 +1,7 @@
 package dev.picbranch.render;
 
+import static dev.picbranch.DeviceUi.find;
+
 import static org.junit.Assert.*;
 import android.app.AlertDialog;
 import android.content.*;
@@ -16,7 +18,6 @@ import dev.picbranch.MainActivity;
 import java.util.HashSet;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Predicate;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -75,11 +76,5 @@ public class BackgroundChoicesDeviceTest {
                 pixels.add(bitmap.getPixel(x,2));pixels.add(bitmap.getPixel(x,bitmap.getHeight()-3));}
             return pixels;
         }finally{bitmap.recycle();}
-    }
-    private static View find(View root,Predicate<View> check){
-        if(check.test(root))return root;
-        if(root instanceof ViewGroup){ViewGroup g=(ViewGroup)root;for(int i=0;i<g.getChildCount();i++){
-            View child=find(g.getChildAt(i),check);if(child!=null)return child;}}
-        return null;
     }
 }

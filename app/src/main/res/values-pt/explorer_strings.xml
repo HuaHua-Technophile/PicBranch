@@ -45,7 +45,6 @@
     <string name="pb_explorer_indexed_size">Tamanho indexado</string>
     <string name="pb_explorer_list_description">Lista do navegador de arquivos</string>
     <string name="pb_explorer_loading">Lendo pasta…</string>
-    <string name="pb_explorer_more_actions">%1$s, mais ações</string>
     <string name="pb_explorer_name_and_extension">Nome do arquivo / extensão</string>
     <string name="pb_explorer_no_fields">Nenhum campo selecionado</string>
     <string name="pb_explorer_no_images">Nenhuma imagem encontrada</string>

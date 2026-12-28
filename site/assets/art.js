@@ -7807,7 +7807,7 @@ var Ig = [
 			let n = t.currentCSSZoom || 1;
 			t.style.left = Math.max(4, Math.min((innerWidth - 4) / n, e.right / n + 24) - t.offsetWidth) + "px", t.style.top = Math.max(8, Math.min((innerHeight - 8) / n - t.offsetHeight, e.bottom / n + 10)) + "px";
 		}
-		let j = matchMedia("(prefers-reduced-motion: reduce)"), ee = [{
+		let j = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)"), ee = [{
 			opacity: 0,
 			transform: "translateY(-8px) scale(.95)"
 		}, {
@@ -7836,7 +7836,7 @@ var Ig = [
 			let n = t.querySelector(e)?.getBoundingClientRect();
 			n && On(() => {
 				let r = t.querySelector(e);
-				if (!r || !t.open) return;
+				if (!r || !t.open || j.matches) return;
 				let i = r.getBoundingClientRect();
 				if (!i.width || !i.height) return;
 				let a = n.left - i.left, o = n.top - i.top;

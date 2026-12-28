@@ -47,7 +47,6 @@
     <string name="pb_source_delete_confirm">Confirmez la suppression dans Android.</string>
     <string name="pb_source_photo_not_deleted">Android n\'a pas supprimé la photo.</string>
     <string name="pb_source_photo_still_present">La photo est toujours dans l\'album.</string>
-    <string name="pb_source_album_delete_limit">Cet album contient plus de 2 000 photos. Supprimez-les en petits groupes.</string>
     <string name="pb_source_album_nothing_to_delete">Il n\'y a plus de photos à supprimer dans cet album.</string>
     <string name="pb_source_photo_not_renamed">Android n\'a pas renommé la photo.</string>
     <string name="pb_source_photo_write_permission">Une autorisation est requise pour modifier la photo.</string>
@@ -55,7 +54,6 @@
     <string name="pb_source_smb_reopen">Le partage a été déconnecté. Rouvrez-le.</string>
     <string name="pb_source_smb_status">La requête SMB a échoué (0x%1$s).</string>
     <string name="pb_source_smb_read">Impossible de lire le partage SMB. Vérifiez le réseau et ouvrez-le à nouveau.</string>
-    <string name="pb_source_smb_link_delete">Ce dossier est un lien de partage et ne peut pas être supprimé en toute sécurité.</string>
     <string name="pb_source_smb_delete_uncertain">Suppression incertaine. Actualisez et vérifiez.</string>
     <string name="pb_source_smb_unsafe">Ce dossier contient des éléments qui ne peuvent pas être analysés en toute sécurité.</string>
     <string name="pb_source_video_closed">La source vidéo est fermée.</string>

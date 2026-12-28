@@ -1,5 +1,7 @@
 package dev.picbranch.source;
 
+import static dev.picbranch.DeviceUi.findShown;
+
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.Instrumentation;
 import android.app.UiAutomation;
@@ -18,7 +20,6 @@ import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -48,7 +49,6 @@ import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
-import java.util.function.Predicate;
 import org.junit.Assume;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -348,7 +348,7 @@ public class DeleteFixtureDeviceTest {
                 try(ActivityScenario<GalleryActivity> screen=ActivityScenario.launch(album)){
                     View[] root={null};screen.onActivity(a->root[0]=a.getWindow().getDecorView());
                     waitOnUi(screen,"点击图库中唯一且名称相符的图片",()->{
-                        View target=find(root[0],v->("打开 "+fixture.id).equals(v.getContentDescription()));
+                        View target=findShown(root[0],v->("打开 "+fixture.id).equals(v.getContentDescription()));
                         return target!=null&&target.performClick();
                     });
                     showDeleteFor(screen,fixture.id);
@@ -367,17 +367,6 @@ public class DeleteFixtureDeviceTest {
             }finally{testIndex.clear(key);}
         }finally{Arrays.fill(fixture.password,'\0');app.sources().forget(key);}
     }
-    private static View find(View v,Predicate<View> matches){
-        if(v==null||!v.isShown())return null;
-        if(matches.test(v))return v;
-        if(v instanceof ViewGroup){
-            ViewGroup group=(ViewGroup)v;
-            for(int i=0;i<group.getChildCount();i++){
-                View found=find(group.getChildAt(i),matches);if(found!=null)return found;
-            }
-        }
-        return null;
-    }
     private static boolean textIs(View v,String exact){
         return v instanceof TextView && exact.contentEquals(((TextView)v).getText());
     }
@@ -386,7 +375,7 @@ public class DeleteFixtureDeviceTest {
             if(root.isShown() && root.hasWindowFocus() && root.getDisplay()!=null
                     && root.getDisplay().getDisplayId()==DeviceUi.verifiedDisplay()
                     && "dev.picbranch.audit".equals(root.getContext().getPackageName())
-                    && find(root,v->textIs(v,title))!=null)return root;
+                    && findShown(root,v->textIs(v,title))!=null)return root;
         }
         return null;
     }
@@ -410,7 +399,7 @@ public class DeleteFixtureDeviceTest {
             View image=dev.picbranch.ui.GalleryDeviceTest.visibleReaderImage(a);
             if(!(image instanceof ImageView photo) || !id.equals(image.getContentDescription())
                     || photo.getDrawable()==null)return false;
-            View delete=find(a.getWindow().getDecorView(),v->v instanceof android.widget.Button
+            View delete=findShown(a.getWindow().getDecorView(),v->v instanceof android.widget.Button
                     && textIs(v,a.getString(R.string.pb_reader_delete)));
             if(delete!=null)return delete.isEnabled() && delete.performClick();
             image.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK,null);
@@ -421,7 +410,7 @@ public class DeleteFixtureDeviceTest {
         waitOnUi(screen,approve?"确认":"取消",()->{
             View root=windowContaining("删除原文件？");if(root==null)return false;
             String exact="将从原位置删除「"+id+"」。删除后可能无法恢复。";
-            if(find(root,v->v instanceof TextView t && (textIs(v,exact) ||
+            if(findShown(root,v->v instanceof TextView t && (textIs(v,exact) ||
                     t.getText().toString().startsWith(exact+"\n\n")))==null)
                 throw new AssertionError("拒绝操作：确认框没有指向本次生成的唯一标记图片");
             View choice=root.findViewById(approve?android.R.id.button1:android.R.id.button2);

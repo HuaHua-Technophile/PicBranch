@@ -10,6 +10,7 @@ import dev.picbranch.EffectText;
 import dev.picbranch.BranchActivity;
 import dev.picbranch.GlassPane;
 import android.app.Activity;
+import android.animation.ValueAnimator;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
@@ -491,7 +492,7 @@ public final class GalleryActivity extends BranchActivity {
         } else {
             detachedIndex=index;
             if(pager.getAdapter()==null)return;
-            String effect=readerOptions.transition();
+            String effect=ValueAnimator.areAnimatorsEnabled()?readerOptions.transition():"none";
             boolean animate=direction!=0 && index!=pager.getCurrentItem() && !"none".equals(effect);
             // Only an ordinary neighbouring step can use ViewPager2's physical scroll.
             boolean nativeStep=animate && (queuedPhotos!=null || !readerOptions.random()) && index==pager.getCurrentItem()+direction;
@@ -530,7 +531,7 @@ public final class GalleryActivity extends BranchActivity {
         } finally {attachingReader=false;}
     }
     private void updateTransition() {
-        String transition=readerOptions.transition();
+        String transition=ValueAnimator.areAnimatorsEnabled()?readerOptions.transition():"none";
         boolean nativeSwipe=(queuedPhotos!=null || !readerOptions.random() && readerOptions.boundary().equals("none"))
                 && !transition.equals("none");
         if(pager.isUserInputEnabled()!=nativeSwipe)pager.setUserInputEnabled(nativeSwipe);

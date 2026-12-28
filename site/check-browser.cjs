@@ -72,6 +72,21 @@ async function check(browser, mobile) {
         return [...nodes].some(node => node.scrollWidth > node.clientWidth + 1);
       });
       assert(!overflow, lang + ' overflow at ' + width);
+      const layout = await page.evaluate(() => {
+        const directory = document.querySelector('.directory').getBoundingClientRect();
+        const firstStep = document.querySelector('.workflow-steps article').getBoundingClientRect();
+        const previews = Array.from(document.querySelectorAll('.screen-previews a'));
+        return {
+          directoryPlaced: innerWidth <= 800 ? directory.bottom <= firstStep.top :
+            Math.abs(directory.top - firstStep.top) < 2 && directory.right <= firstStep.right + 1,
+          smallLinks: Array.from(document.querySelectorAll('.shot-links a')).filter(link => link.getBoundingClientRect().height < 44).length,
+          previews: previews.filter(link => link.querySelector('img').src === link.href).length,
+          previewsFit: previews.every(link => link.getBoundingClientRect().width <= link.parentElement.clientWidth),
+          captionsFit: [...document.querySelectorAll('.screen-previews figcaption')].every(caption => caption.scrollWidth <= caption.clientWidth + 1),
+          previewsSideBySide: previews[0].parentElement.offsetTop === previews[1].parentElement.offsetTop && previews[0].parentElement.offsetLeft < previews[1].parentElement.offsetLeft,
+        };
+      });
+      assert.deepEqual(layout, {directoryPlaced: true, smallLinks: 0, previews: 2, previewsFit: true, captionsFit: true, previewsSideBySide: true}, lang + ' visual layout at ' + width);
       // The longest heading used to leave its final letter on a separate line.
       if (lang === 'ru') {
         const lines = await page.locator('#interface figcaption strong').first().evaluate(el => {
@@ -84,6 +99,16 @@ async function check(browser, mobile) {
         assert.equal(lines, 1, 'split Russian caption at ' + width);
       }
     }
+    // Explicit text enlargement stresses narrow and expanded navigation layouts.
+    await page.setViewportSize({width: mobile ? 320 : 1161, height: mobile ? 740 : 500});
+    const enlarged = await page.addStyleTag({content: ':root {font-size:32px !important}'});
+    assert(await page.evaluate(() => [...document.querySelectorAll('header, .header-content, main, .actions, .surface, .shot-links, footer')].every(node => node.scrollWidth <= node.clientWidth + 1)), lang + ' 200% text overflow');
+    assert(await page.locator('#compact-nav summary').isVisible(), lang + ' compact navigation at 200%');
+    await activate(page.locator('#compact-nav summary'));
+    assert(await page.locator('#compact-nav a[href="#reader"]').isVisible(), lang + ' compact reader link at 200%');
+    await page.keyboard.press('Escape');
+    await enlarged.evaluate(style => style.remove());
+    await page.setViewportSize({width: mobile ? 375 : 1440, height: mobile ? 740 : 960});
     await activate(menu);
     await page.keyboard.press('Tab');
     assert(await page.locator('#languages a').first().evaluate(el => el === document.activeElement));
@@ -101,6 +126,16 @@ async function check(browser, mobile) {
     await page.goBack();
     await page.waitForSelector('#screenshots .phone:focus');
     assert(Math.abs((await image.boundingBox()).y - before.y) < 2, lang + ' image return');
+
+    await navigate('reader');
+    const editor = page.locator('.screen-previews .phone').last();
+    await editor.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => [...document.querySelectorAll('.screen-previews img')].every(img => img.complete && img.naturalWidth === 1440 && img.naturalHeight === 3200));
+    const editorUrl = await editor.evaluate(link => link.href);
+    await activate(editor);
+    await page.waitForURL(editorUrl);
+    await page.goBack();
+    await page.waitForSelector('.screen-previews .phone:focus');
 
     await navigate('download');
     await activate(menu);
@@ -182,12 +217,75 @@ async function checkFeedback(browser) {
   }
 }
 
+async function checkMotion(browser, mobile) {
+  const page = await localPage(browser, mobile, {reducedMotion: 'no-preference'});
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(base + (mobile ? 'ja/' : 'en/'));
+  await page.waitForFunction(() => document.documentElement.dataset.optics);
+  const menu = page.locator('#languages summary');
+  await menu.click();
+  await page.keyboard.press('Escape');
+  assert.equal(await menu.evaluate(el => el.parentElement.open), false);
+  await page.locator('.faq summary').first().click();
+  assert.equal(await page.locator('.faq details').first().evaluate(el => el.open), true);
+  await page.locator('.faq summary').first().click();
+  assert.equal(await page.locator('.faq details').first().evaluate(el => el.open), false);
+  await page.locator('.hero [data-message]').click();
+  await page.locator('#message [data-close]').click();
+  await page.locator('.hero [data-message]').click();
+  assert.equal(await page.locator('#message').evaluate(el => el.open), true);
+  await page.keyboard.press('Escape');
+
+  // Switch the OS preference during a palette animation, before the resize debounce.
+  await page.evaluate(() => {
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    motion.addEventListener('change', () => {
+      window.motionState = [document.documentElement.dataset.optics,
+        document.querySelector('.art-popup').getAnimations({subtree: true}).length];
+    });
+    document.querySelector('.art-trigger').click();
+  });
+  await page.waitForSelector('.art-popup[open]');
+  await page.emulateMedia({reducedMotion: 'reduce'});
+  await page.waitForFunction(() => window.motionState);
+  assert.deepEqual(await page.evaluate(() => window.motionState), ['frost', 0]);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.art-popup[open]', {state: 'hidden'});
+
+  // Forced colors must also disable JS-driven palette animations and decorative rendering.
+  await page.emulateMedia({reducedMotion: 'no-preference', forcedColors: 'active'});
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.optics === 'frost');
+  const surface = page.locator('.hh-sky canvas');
+  assert.deepEqual(await surface.evaluate(el => [el.width, el.height]), [300, 150]);
+  await page.evaluate(() => {
+    const animate = Element.prototype.animate;
+    window.animated = 0;
+    Element.prototype.animate = function (...args) {
+      window.animated++;
+      return animate.apply(this, args);
+    };
+    document.querySelector('.art-trigger').click();
+  });
+  await page.waitForSelector('.art-popup[open]');
+  await page.locator('.art-colors button').nth(1).click();
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.art-popup[open]', {state: 'hidden'});
+  assert.equal(await page.evaluate(() => window.animated), 0);
+  assert.deepEqual(errors, []);
+  await page.close();
+  console.log('Motion, preference changes and forced colors', mobile ? 'touch' : 'desktop', 'OK');
+}
+
 async function main() {
   assert(process.argv[2], 'Pass the generated site directory');
   const browser = await chromium.launch({channel: process.env.BROWSER_CHANNEL || undefined});
   try {
     await checkFeedback(browser);
     if (process.argv.includes('--feedback-only')) return;
+    await checkMotion(browser, false);
+    await checkMotion(browser, true);
     await check(browser, true);
     await check(browser, false);
     await checkStatic(browser, true);

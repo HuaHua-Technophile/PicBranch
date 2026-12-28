@@ -7,7 +7,6 @@
     <string name="pb_visual_parent_folder">Pasta superior</string>
     <string name="pb_visual_parent_path">Pasta: %1$s</string>
     <string name="pb_visual_album_root">Raiz do álbum</string>
-    <string name="pb_visual_open_item_menu">Abrir o menu do item · ⋮</string>
     <string name="pb_visual_delete_children">Inclui todos os itens desta pasta e das subpastas</string>
     <string name="pb_visual_access_photos">Fotos: %1$s</string>
     <string name="pb_visual_access_videos">Vídeos: %1$s</string>
