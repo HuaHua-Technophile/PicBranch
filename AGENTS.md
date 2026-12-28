@@ -111,6 +111,7 @@
 
 ## 构建与发布
 
+- 已授权的开发与发布任务直接推进。按实测结果同步修改文档、翻译、截图说明和安装示例，无需逐句确认。通过必要检查后按仓库规则提交、合并、发布并核验产物。遇到重大产品取舍、数据丢失风险或超出授权范围的操作再确认。
 - 使用仓库 Gradle Wrapper 固定的版本。提交前运行 `:app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:lintDebug`，完成对应实机验收。跨模块改动交叉复核。性能对照区分冷开、缓存重开和后台索引。
 - 同批实质功能、交互、数据兼容或底层修复统一更新 `app/build.gradle` 的 `versionName` 和 `versionCode`。明显改造升级次版本，兼容性修复可升补丁。正式版 `versionCode` 必须递增。纯文档、截图或维护性改动可只走主线验证。
 - `main` 推送通过检查后更新滚动测试版。实质改动在当轮完成正式发布。主线编译通过后为同一提交推送匹配的 `v<versionName>` 标签，由 Actions 签名并发布 APK 和 SHA-256，读回核对。

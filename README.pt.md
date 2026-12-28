@@ -72,7 +72,7 @@ Capturas de um Redmi K80 Pro com tema claro. Toque em uma captura para abrir o o
 
 - **Pastas e histórico**　[Pastas e créditos do álbum de exemplo](docs/demo-album.md) · [Captura das pastas em Detalhes](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/explorer-details.webp?v=2.24.0) · [Captura de um caminho aninhado](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/deep-path.webp?v=2.39.1) · [Modos do histórico](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/history-groups.webp?v=2.22.1)
 - **Exibição e controles**　[Opções de contraste do texto](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/text-effects.webp?v=2.34.0) · [Demonstração do progresso da exclusão (app de teste isolado)](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/delete-progress.webp?v=2.22.1) · [Visualizador com as ferramentas abertas](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader-tools.webp?v=2.39.1) · [Efeitos de imagem](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader-effects.webp?v=2.35.0) · [Menu de ferramentas do visualizador](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader-settings.webp?v=2.35.0)
-- **Informações e edição**　[Informações da foto (demonstração EXIF)](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader-exif.webp?v=2.36.0) · [Editar EXIF do original (demonstração)](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader-exif-edit.webp?v=2.36.0) · [Editor e recorte de fotos](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/editor.webp?v=2.38.0) · [Luz automática](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/editor-light.webp?v=2.43.0) · [Máscara opaca](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/editor-mask.webp?v=2.43.0) · [Salvar cópia](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/editor-copy.webp?v=2.43.0) · [Grade de toque](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/tap-grid.webp?v=2.43.0) · [Recuperação EXIF (demonstração)](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/recovery.webp?v=2.38.0)
+- **Informações e edição**　[Informações da foto (demonstração EXIF)](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader-exif.webp?v=2.36.0) · [Editar EXIF do original (demonstração)](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader-exif-edit.webp?v=2.36.0) · [Editor e recorte de fotos](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/editor.webp?v=2.45.0) · [Luz automática](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/editor-light.webp?v=2.45.0) · [Máscara opaca](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/editor-mask.webp?v=2.45.0) · [Salvar cópia](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/editor-copy.webp?v=2.45.0) · [Grade de toque](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/tap-grid.webp?v=2.43.0) · [Recuperação EXIF (demonstração)](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/recovery.webp?v=2.38.0)
 - **Gestão de álbuns**　[Remover álbum (demonstração)](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/remove-import.webp?v=2.38.0) · [Captura de uma pasta vazia](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/empty-album.webp?v=2.22.1)
 - **Vídeo e ordem aleatória**　[Captura da reprodução de vídeo](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/video-shadow.webp?v=2.23.0) · [Transição aleatória (álbum de teste)](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/reader-shuffle.webp?v=2.22.3) · [Prévia do item de vídeo](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/video-example.webp?v=2.27.1) · [Histórico da ordem aleatória](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/shuffle-history.webp?v=2.23.1)
 
@@ -100,11 +100,11 @@ Faça o gesto de pinça para ajustar as colunas. Na linha do tempo, toque na dat
 
 Selecione fotos ou vídeos, toque em Adicionar à lista (três linhas com um sinal de mais) e escolha uma lista ou crie outra. Na tela inicial, toque em Listas no centro da barra inferior para ver as listas salvas no aparelho. A fila temporária anterior não é migrada.
 
-[Listas (dados de demonstração)](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/playlists.webp?v=2.41.0)
+[Listas (dados de demonstração)](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/playlists.webp?v=2.45.0)
 
 Toque em um item para iniciar a reprodução a partir dele. Mantenha o controle da direita pressionado e arraste para mudar a ordem. Para mover o item para cima ou para baixo, toque no controle, use o leitor de tela ou pressione Ctrl + ↑ ou Ctrl + ↓ com o foco no controle. As listas só fazem referência aos arquivos. Remover um item, renomear ou excluir uma lista não altera os originais. Sem acesso de leitura, o nome e a miniatura ficam ocultos e aparece “Arquivo indisponível”.
 
-[Detalhes da lista (dados de demonstração)](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/playlist-detail.webp?v=2.41.0)
+[Detalhes da lista (dados de demonstração)](https://huahua-technophile.github.io/PicBranch/media/l10n/pt/playlist-detail.webp?v=2.45.0)
 
 Ao copiar ou mover arquivos, procure subpastas na pasta atual ou toque em uma pasta no caminho para voltar a ela. Você pode buscar álbuns do sistema por nome ou caminho. O PicBranch só pede uma segunda confirmação ao mover arquivos.
 
@@ -155,10 +155,10 @@ Em **Leitura e navegação**, escolha um modelo com o caminho e feche as ferrame
 
 ## 📦 Instalação e verificação
 
-Requer Android 8.0 ou posterior. Baixe o APK e o arquivo `.sha256` correspondente na mesma página. Confira a soma SHA-256 antes de instalar. A versão estável 2.44.0 (código de versão 96) mantém o certificado de assinatura para atualizar uma versão estável anterior. As versões de teste e estável podem coexistir e guardam configurações e histórico próprios. [Novidades 2.44.0 (chinês e inglês)](docs/release-2.44.0.md)
+Requer Android 8.0 ou posterior. Baixe o APK e o arquivo `.sha256` correspondente na mesma página. Confira a soma SHA-256 antes de instalar. A versão estável 2.45.0 (código de versão 98) mantém o certificado de assinatura para atualizar uma versão estável anterior. As versões de teste e estável podem coexistir e guardam configurações e histórico próprios. [Novidades 2.45.0 (chinês e inglês)](docs/release-2.45.0.md)
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.44.0.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.45.0.apk
 ```
 
 ### 🛠️ Compilação a partir do código-fonte

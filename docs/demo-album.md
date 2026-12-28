@@ -56,4 +56,4 @@ Earth Atlas 用十一张 NASA 公开影像演示目录浏览。四个一级目�
 
 ### 2.38.0 实机演示
 
-[裁切角点](media/l10n/zh/editor.webp?v=2.38.0)使用 Earth Atlas 的 Sundarbans 样片，键盘已选中左上角。[移除画册](media/l10n/zh/remove-import.webp?v=2.38.0)展示隔离包中的确认框，没有移除个人画册。[EXIF 中断恢复](media/l10n/zh/recovery.webp?v=2.38.0)使用预置的测试恢复标记。图中的时间是样片标记生成时间，未对手机执行断电操作。
+2.45.0 的[裁切界面](media/l10n/zh/editor.webp?v=2.45.0)、自动调光、实心遮挡和另存副本截图使用 NASA 的马拉斯皮纳冰川样片。播放列表及详情使用隔离测试包生成的演示图片。[移除画册](media/l10n/zh/remove-import.webp?v=2.38.0)展示隔离包中的确认框，没有移除个人画册。[EXIF 中断恢复](media/l10n/zh/recovery.webp?v=2.38.0)使用预置的测试恢复标记。图中的时间是样片标记生成时间，未对手机执行断电操作。

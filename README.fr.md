@@ -69,7 +69,7 @@ Captures sur un Redmi K80 Pro en thème clair. Ouvrez une capture pour la voir �
 
 - **Dossiers et historique**　[Dossiers et crédits de l’album de démonstration](docs/demo-album.md) · [Capture des dossiers en mode Détails](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/explorer-details.webp?v=2.24.0) · [Capture d’un chemin imbriqué](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/deep-path.webp?v=2.39.1) · [Vues de l’historique](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/history-groups.webp?v=2.22.1)
 - **Affichage et commandes**　[Options de contraste du texte](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/text-effects.webp?v=2.34.0) · [Démo de la progression de la suppression (appli de test isolée)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/delete-progress.webp?v=2.22.1) · [Visionneuse avec les outils affichés](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-tools.webp?v=2.39.1) · [Effets photo](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-effects.webp?v=2.35.0) · [Menu des outils de la visionneuse](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-settings.webp?v=2.35.0)
-- **Informations et retouche**　[Informations sur la photo (démo EXIF)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-exif.webp?v=2.36.0) · [Modifier les données EXIF de l’original (démo)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-exif-edit.webp?v=2.36.0) · [Éditeur et recadrage](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/editor.webp?v=2.38.0) · [Lumière automatique](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/editor-light.webp?v=2.43.0) · [Masque opaque](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/editor-mask.webp?v=2.43.0) · [Enregistrer une copie](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/editor-copy.webp?v=2.43.0) · [Grille tactile](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/tap-grid.webp?v=2.43.0) · [Récupération EXIF (démo)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/recovery.webp?v=2.38.0)
+- **Informations et retouche**　[Informations sur la photo (démo EXIF)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-exif.webp?v=2.36.0) · [Modifier les données EXIF de l’original (démo)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-exif-edit.webp?v=2.36.0) · [Éditeur et recadrage](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/editor.webp?v=2.45.0) · [Lumière automatique](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/editor-light.webp?v=2.45.0) · [Masque opaque](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/editor-mask.webp?v=2.45.0) · [Enregistrer une copie](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/editor-copy.webp?v=2.45.0) · [Grille tactile](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/tap-grid.webp?v=2.43.0) · [Récupération EXIF (démo)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/recovery.webp?v=2.38.0)
 - **Gestion des albums**　[Retrait d’un album (démo)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/remove-import.webp?v=2.38.0) · [Capture d’un dossier vide](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/empty-album.webp?v=2.22.1)
 - **Vidéo et lecture aléatoire**　[Capture de la lecture vidéo](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/video-shadow.webp?v=2.23.0) · [Transition aléatoire (album de test)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/reader-shuffle.webp?v=2.22.3) · [Aperçu d’un élément vidéo](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/video-example.webp?v=2.27.1) · [Historique du mode aléatoire](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/shuffle-history.webp?v=2.23.1)
 
@@ -97,11 +97,11 @@ Pincez la grille pour changer le nombre de colonnes. Dans la chronologie, touche
 
 Sélectionnez des photos ou vidéos, touchez « Ajouter à une liste » (trois lignes et un signe plus), puis choisissez une liste ou créez-en une. Sur l’accueil, touchez « Listes » au centre de la barre du bas pour voir les listes enregistrées sur cet appareil. L’ancienne file temporaire n’est pas transférée.
 
-[Listes (données de démonstration)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/playlists.webp?v=2.41.0)
+[Listes (données de démonstration)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/playlists.webp?v=2.45.0)
 
 Touchez un élément pour démarrer la lecture à cet endroit. Maintenez la poignée de droite et faites-la glisser pour modifier l’ordre. Touchez la poignée ou utilisez le lecteur d’écran pour monter ou descendre un élément. Au clavier, placez le focus sur la poignée et appuyez sur Ctrl + ↑ ou Ctrl + ↓. Les listes contiennent des références aux fichiers. Retirer un élément, renommer ou supprimer une liste ne modifie pas les originaux. Sans accès en lecture, « Fichier indisponible » remplace le nom et la vignette.
 
-[Détail de la liste (données de démonstration)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/playlist-detail.webp?v=2.41.0)
+[Détail de la liste (données de démonstration)](https://huahua-technophile.github.io/PicBranch/media/l10n/fr/playlist-detail.webp?v=2.45.0)
 
 Pour copier ou déplacer des fichiers, recherchez un sous-dossier du dossier actuel ou touchez un dossier du chemin pour y revenir. Vous pouvez rechercher les albums système par nom ou par chemin. PicBranch ne demande une deuxième confirmation que pour les déplacements.
 
@@ -147,10 +147,10 @@ Les réglages d’image affichent côte à côte la photo d’origine et l’eff
 Android 8.0 ou version ultérieure. Téléchargez l’APK et son fichier `.sha256`, comparez la somme de contrôle SHA‑256, puis installez l’application. La version stable 2.22.4 (code de version 61) se met à jour sur l’installation existante. La version de test conserve ses propres paramètres et son propre historique. La suppression d’une photo dans PicBranch efface le fichier d’origine à l’emplacement où il est stocké.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.44.0.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.45.0.apk
 ```
 
-[Voir la version stable 2.44.0](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Notes de la version 2.44.0](docs/release-2.44.0.md)
+[Voir la version stable 2.45.0](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Notes de la version 2.45.0](docs/release-2.45.0.md)
 
 ## 🧪 Versions et vérifications du projet
 

@@ -69,7 +69,7 @@
 
 - **Папки и история**　[Структура и источники фотографий демонстрационного альбома](docs/demo-album.md) · [Снимок списка папок с подробностями](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/explorer-details.webp?v=2.24.0) · [Снимок вложенного пути](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/deep-path.webp?v=2.39.1) · [Режимы истории просмотра](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/history-groups.webp?v=2.22.1)
 - **Отображение и управление**　[Режим и сила контраста текста](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/text-effects.webp?v=2.34.0) · [Демонстрация хода удаления (изолированное тестовое приложение)](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/delete-progress.webp?v=2.22.1) · [Просмотр с открытой панелью инструментов](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-tools.webp?v=2.39.1) · [Эффекты просмотра](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-effects.webp?v=2.35.0) · [Меню инструментов просмотра](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-settings.webp?v=2.35.0)
-- **Сведения и редактирование**　[Информация о фото (пример EXIF)](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-exif.webp?v=2.36.0) · [Изменение EXIF оригинала (пример)](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-exif-edit.webp?v=2.36.0) · [Редактор и обрезка фото](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/editor.webp?v=2.38.0) · [Автосвет](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/editor-light.webp?v=2.43.0) · [Сплошная маска](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/editor-mask.webp?v=2.43.0) · [Сохранение копии](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/editor-copy.webp?v=2.43.0) · [Сетка касаний](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/tap-grid.webp?v=2.43.0) · [Восстановление EXIF (пример)](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/recovery.webp?v=2.38.0)
+- **Сведения и редактирование**　[Информация о фото (пример EXIF)](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-exif.webp?v=2.36.0) · [Изменение EXIF оригинала (пример)](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-exif-edit.webp?v=2.36.0) · [Редактор и обрезка фото](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/editor.webp?v=2.45.0) · [Автосвет](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/editor-light.webp?v=2.45.0) · [Сплошная маска](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/editor-mask.webp?v=2.45.0) · [Сохранение копии](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/editor-copy.webp?v=2.45.0) · [Сетка касаний](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/tap-grid.webp?v=2.43.0) · [Восстановление EXIF (пример)](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/recovery.webp?v=2.38.0)
 - **Управление альбомами**　[Подтверждение удаления альбома из списка (пример)](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/remove-import.webp?v=2.38.0) · [Снимок пустой папки](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/empty-album.webp?v=2.22.1)
 - **Видео и случайный порядок**　[Снимок воспроизведения видео](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/video-shadow.webp?v=2.23.0) · [Случайный переход (тестовый альбом)](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/reader-shuffle.webp?v=2.22.3) · [Предпросмотр видеоэлемента](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/video-example.webp?v=2.27.1) · [История случайного порядка](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/shuffle-history.webp?v=2.23.1)
 
@@ -97,11 +97,11 @@
 
 Выберите фотографии или видео, нажмите «Добавить в плейлист» (три полоски с плюсом) и выберите плейлист или создайте новый. Чтобы открыть сохранённые на устройстве списки, нажмите «Плейлисты» в центре нижней панели главного экрана. Старая временная очередь не переносится.
 
-[Плейлисты (демоданные)](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/playlists.webp?v=2.41.0)
+[Плейлисты (демоданные)](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/playlists.webp?v=2.45.0)
 
 Нажмите на элемент, чтобы начать воспроизведение с него. Удерживайте маркер справа и перетащите его для изменения порядка. Чтобы переместить элемент вверх или вниз, нажмите на маркер или воспользуйтесь действиями программы экранного доступа. С клавиатуры переведите фокус на маркер и нажмите Ctrl + ↑ или Ctrl + ↓. Плейлист хранит только ссылки на файлы. Удаление элемента, переименование или удаление плейлиста не затрагивает оригиналы. Если доступ на чтение потерян, вместо имени и миниатюры появится надпись «Файл недоступен».
 
-[Содержимое плейлиста (демоданные)](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/playlist-detail.webp?v=2.41.0)
+[Содержимое плейлиста (демоданные)](https://huahua-technophile.github.io/PicBranch/media/l10n/ru/playlist-detail.webp?v=2.45.0)
 
 При копировании или перемещении файлов можно искать вложенные папки в текущей папке. Нажмите на папку в пути, чтобы вернуться к ней. Системные альбомы можно искать по названию или пути. PicBranch запрашивает повторное подтверждение только при перемещении файлов.
 
@@ -149,10 +149,10 @@
 Требуется Android 8.0 или новее. Скачайте APK и соответствующий файл `.sha256`, сравните контрольную сумму SHA‑256 и установите приложение. Стабильная версия 2.22.4 (код версии 61) обновляется поверх установленной, а у тестовой версии отдельные настройки и история просмотра. При удалении фотографии из PicBranch удаляется исходный файл в месте хранения.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PicBranch-2.44.0.apk
+Get-FileHash -Algorithm SHA256 .\PicBranch-2.45.0.apk
 ```
 
-[Открыть стабильную версию 2.44.0](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Что нового в 2.44.0](docs/release-2.44.0.md)
+[Открыть стабильную версию 2.45.0](https://github.com/HuaHua-Technophile/PicBranch/releases/latest) · [Что нового в 2.45.0](docs/release-2.45.0.md)
 
 ## 🧪 Тестовая версия и материалы проекта
 
