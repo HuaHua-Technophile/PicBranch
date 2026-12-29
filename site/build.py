@@ -289,6 +289,10 @@ def build(output):
     template = Template((SITE_DIR / "index.html").read_text(encoding="utf-8"))
     stylesheet = SITE_DIR / "style.css"
     assets = SITE_DIR / "assets"
+    manifest = json.loads((assets / "huahua-ui.json").read_text(encoding="utf-8"))
+    for name, expected in manifest["sha256"].items():
+        if sha256((assets / name).read_bytes()).hexdigest() != expected:
+            raise SystemExit(f"Shared UI asset differs from manifest: {name}")
     digest = sha256(stylesheet.read_bytes())
     for path in sorted(assets.rglob("*")):
         if path.is_file():
