@@ -1,4 +1,4 @@
-import { createArtSurface } from "./art.js";
+import { createArtSurface, slim, stable, viewportProfile, glassTint } from "./art.js";
 let liquidGL;
 const reader = document.querySelector(".panel.with-scroll .el-scrollbar__wrap") || document.querySelector(".panel");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
@@ -17,8 +17,7 @@ function positionArtwork() {
   if (!document.hidden && !opaque.matches && !contrast.matches) artwork.position(reader);
 }
 function paintArtwork() {
-  const bg = root.dataset.mode === 'oled' ? '#000' : '';
-  resolution = artwork.paint(Number(root.dataset.artwork || 0), night(), root.dataset.artColor ?? '-1', bg, reduce.matches);
+  resolution = artwork.paint(Number(root.dataset.artwork || 0), night(), root.dataset.artColor ?? '-1', '', reduce.matches);
   positionArtwork();
 }
 
@@ -54,36 +53,12 @@ buffer.ariaHidden = "true";
 view.classList.add("card-view");
 view.prepend(buffer);
 // Use the full, untransformed border box, never the visible scroll slice.
-const slimBar = {
-  refraction: 0.007, aberration: 0, bevelDepth: 0.084, bevelWidth: 0.108,
-  frost: 4.2, shadow: true, specular: true, reveal: "none",
-  tilt: false, tiltFactor: 0, tiltEase: 400, draggable: false,
-  interaction: "none", interactionStrength: 5, interactionRadius: 2.4,
-  interactionViscosity: 0.5, magnify: 1,
-  tint: "rgba(0,0,0,0.02)", helper: false
-};
-function isSlim({width, height}) {
-  return height > 0 && height <= 160 && width >= height * 4;
+function isTall(rect) {
+  return rect.height > reader.clientHeight;
 }
-function material(slim, fixed) {
-  if (slim) return slimBar;
-  return {
-    refraction: 0.008, aberration: 0, bevelDepth: 0.08, bevelWidth: 0.15,
-    frost: 4, shadow: fixed, specular: true, reveal: "none",
-    tilt: false, tiltFactor: 0, tiltEase: 500, draggable: false,
-    interaction: "none", interactionStrength: 0.5, interactionRadius: 0.35,
-    interactionViscosity: 0.65, magnify: 1,
-    tint: night() ? "rgba(0,0,0,0.32)" : "rgba(255,255,255,0.32)", helper: false
-  };
-}
-function updateMaterial(item, slim, fixed) {
-  if (item.el.hasAttribute("data-slim") === slim) return;
-  item.el.toggleAttribute("data-slim", slim);
-  const next = material(slim, fixed);
-  // liquidGL shares initial options across all nodes for one selector.
-  item.options = { ...item.options, ...next };
-  item.setTint(next.tint);
-  if (item._activated && !fixed) item.setShadow(next.shadow);
+function material(tall, fixed) {
+  const profile = fixed ? slim : tall ? viewportProfile : stable;
+  return { ...profile, tint: glassTint(night()), interaction: "none", specular: false, shadow: fixed };
 }
 const panes = [...view.querySelectorAll(".card-lens")];
 let cardLenses = [];
@@ -98,8 +73,6 @@ function align() {
   positionArtwork();
   if (!stage.contains(proxy)) return;
   const r = header.getBoundingClientRect();
-  if (lens) updateMaterial(lens, isSlim(r), true);
-  else proxy.toggleAttribute("data-slim", isSlim(r));
   Object.assign(proxy.style, {
     left: r.x + "px", top: r.y + "px", width: r.width + "px", height: r.height + "px",
     borderRadius: getComputedStyle(header).borderTopLeftRadius
@@ -128,8 +101,9 @@ async function refresh() {
     clearOptics();
   }
   if (document.hidden || opaque.matches || contrast.matches) return;
+  if (root.dataset.mode === "oled") return;
   paintArtwork();
-  if (root.dataset.mode === "oled" || !header || reduce.matches) return;
+  if (!header || reduce.matches) return;
   try {
     liquidGL ??= (await import("./liquidGL.js")).default;
     if (ticket !== revision || reduce.matches || opaque.matches || contrast.matches || document.hidden) return;
@@ -137,14 +111,13 @@ async function refresh() {
     align();
     const common = {
       content: false,
-      stack: false,
       snapshot: ".hh-sky",
       zIndex: 1,
       resolution: Math.min(2, resolution),
     };
     const created = liquidGL({
       ...common,
-      ...material(proxy.hasAttribute("data-slim"), true),
+      ...material(false, true),
       target: ".hh-optics > .hh-lens",
       on: { init() {
         if (ticket === revision) root.dataset.optics = "liquid";
@@ -153,15 +126,14 @@ async function refresh() {
     lens = Array.isArray(created) ? created[0] : created;
     if (!lens?.renderer || !stage.querySelector("canvas")) return failed();
     for (const pane of panes) {
-      pane.toggleAttribute("data-slim", isSlim(pane.getBoundingClientRect()));
+      pane.toggleAttribute("data-tall", isTall(pane.getBoundingClientRect()));
     }
-    for (const slim of [false, true]) {
-      const target = ".surface > .card-lens" + (slim ? "[data-slim]" : ":not([data-slim])");
+    for (const tall of [false, true]) {
+      const target = ".surface > .card-lens" + (tall ? "[data-tall]" : ":not([data-tall])");
       if (!view.querySelector(target)) continue;
       const sections = liquidGL({
         ...common, target, zIndex: 2,
-        ...material(slim, false),
-        localShadow: true,
+        ...material(tall, false),
         on: { init() {
           if (ticket === revision) root.dataset.cards = "liquid";
         } }
@@ -187,7 +159,12 @@ if (header) observer.observe(header);
 const cardSizes = new ResizeObserver(entries => {
   for (const {target} of entries) {
     const item = cardLenses.find(item => item.el === target);
-    if (item) updateMaterial(item, isSlim(target.getBoundingClientRect()), false);
+    const tall = isTall(target.getBoundingClientRect());
+    if (item && target.hasAttribute("data-tall") !== tall) {
+      target.toggleAttribute("data-tall", tall);
+      item.options = { ...item.options, ...material(tall, false) };
+      item.setTint(item.options.tint);
+    }
   }
 });
 for (const pane of panes) cardSizes.observe(pane);

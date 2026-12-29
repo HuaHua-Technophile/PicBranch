@@ -3138,8 +3138,7 @@ const liquidGL = (() => {
 
           vec4 final    = refrCol;
 
-          // White and black washes can share a single canvas.
-          final.rgb = mix(final.rgb, u_tint.rgb, u_tint.a);
+          final.rgb = mix(final.rgb, final.rgb * u_tint.rgb, u_tint.a);
 
           if (u_specular) {
             vec2 lp1 = vec2(sin(u_time*0.2), cos(u_time*0.3))*0.6 + 0.5;
@@ -3916,7 +3915,7 @@ fn fs(in: VSOut) -> @location(0) vec4<f32> {
 
   var finalCol = refrCol;
 
-  finalCol = vec4<f32>(mix(finalCol.rgb, u.tint.rgb, u.tint.a), finalCol.a);
+  finalCol = vec4<f32>(mix(finalCol.rgb, finalCol.rgb * u.tint.rgb, u.tint.a), finalCol.a);
 
   if (u.specular > 0.5) {
     let lp1 = vec2<f32>(sin(u.time * 0.2), cos(u.time * 0.3)) * 0.6 + vec2<f32>(0.5);
@@ -6149,11 +6148,7 @@ fn fs() -> @location(0) vec4<f32> {
             renderer.canvas.style.visibility = active ? "visible" : "hidden";
           }
           if (!active) continue;
-          // Non-overlapping cards sample only the decorative snapshot. A
-          // clipped canvas from a different scroll layer is not their backdrop.
-          const inputs = renderer.lenses.every(l => l.options.stack === false)
-            ? [] : lower;
-          if (renderer._needsFrame(inputs)) renderer._renderFrame(inputs);
+          if (renderer._needsFrame(lower)) renderer._renderFrame(lower);
           lower.push(renderer);
         }
       } finally {
@@ -6355,12 +6350,7 @@ fn fs() -> @location(0) vec4<f32> {
       }
 
       const canvasRect = this.canvas.getBoundingClientRect();
-      if ((canvasRect.left || canvasRect.top) && this.canvas.parentElement?.classList.contains("card-buffer")) {
-        // The shared viewport follows a scrolling parent. Move it without relayout.
-        const parent = this.canvas.parentElement.getBoundingClientRect();
-        const zoom = this.canvas.currentCSSZoom || 1;
-        this.canvas.style.transform = `translate(${-parent.left / zoom}px, ${-parent.top / zoom}px)`;
-      } else if (canvasRect.left || canvasRect.top) {
+      if (canvasRect.left || canvasRect.top) {
         this.canvas.style.left = `${parseFloat(this.canvas.style.left) - canvasRect.left}px`;
         this.canvas.style.top = `${parseFloat(this.canvas.style.top) - canvasRect.top}px`;
       }
@@ -6711,7 +6701,7 @@ fn fs() -> @location(0) vec4<f32> {
       ];
       const prior = this._frameLensRects;
       let stackRegion = null;
-      if (prior.length && lens.options.stack !== false) {
+      if (prior.length) {
         let minX = Infinity,
           minY = Infinity,
           maxX = -Infinity,
@@ -8262,12 +8252,6 @@ fn fs() -> @location(0) vec4<f32> {
 
       if (enabled) {
         this.el.style.boxShadow = SHADOW_VAL;
-        // A real scrolling child already casts a shadow in the right layer.
-        // Never duplicate it on the fixed renderer anchor.
-        if (this.options.localShadow) {
-          this._syncShadowMode(true);
-          return;
-        }
 
         if (!this._shadowEl) {
           this._shadowEl = document.createElement("div");

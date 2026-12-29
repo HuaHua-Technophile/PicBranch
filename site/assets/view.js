@@ -1,5 +1,4 @@
-// art.js and art.css are built by llm-pareto-frontier/scripts/export-palette.mjs (static).
-import { mountPalette, mountScrollbar } from './art.js';
+import { mountPalette, mountScrollbar, mountThemeChoice } from './art.js';
 
 const root = document.documentElement;
 const strings = {
@@ -29,26 +28,14 @@ function setMode(value) {
   root.dataset.mode = value;
   try { localStorage.setItem('picbranch-mode', value); } catch {}
 }
-const choice = document.querySelector('.hh-choice');
-const cycle = choice.querySelector('.hh-cycle');
-const modes = [...choice.querySelectorAll('[data-value]')];
-choice.setAttribute('aria-label', words[0]);
-modes.forEach((button, i) => {
-  button.title = button.ariaLabel = [words[1], words[2], 'OLED'][i];
-  button.onclick = () => setMode(button.dataset.value);
+const choice = mountThemeChoice(document.querySelector('#theme-choice'), {
+  labels: [words[1], words[2], 'OLED', words[0]],
+  mode: root.dataset.followSystem ? 'system' : root.dataset.mode,
+  onChange: setMode,
 });
-function renderTheme() {
-  const index = modes.findIndex(button => button.dataset.value === root.dataset.mode);
-  const current = modes[index];
-  const next = modes[(index + 1) % modes.length];
-  modes.forEach((button,i) => button.setAttribute('aria-pressed', index === i));
-  cycle.replaceChildren(current.firstElementChild.cloneNode(true));
-  cycle.title = cycle.ariaLabel = current.title + ' → ' + next.title;
-  cycle.onclick = () => next.click();
-}
-new MutationObserver(renderTheme).observe(root, {attributeFilter: ['data-mode']});
-renderTheme();
-choice.hidden = false;
+new MutationObserver(() => {
+  choice.update({ mode: root.dataset.followSystem ? 'system' : root.dataset.mode });
+}).observe(root, {attributeFilter: ['data-mode', 'data-follow-system']});
 document.querySelector('#compact-nav').addEventListener('click', event => {
   if (event.target.closest('a')) event.currentTarget.open = false;
 });
