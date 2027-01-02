@@ -13,8 +13,11 @@ surface.append(sky);
 document.body.prepend(surface);
 const artwork = createArtSurface(surface, sky);
 let resolution = 2;
+function skyHidden() {
+  return opaque.matches || contrast.matches || root.dataset.mode === "oled";
+}
 function positionArtwork() {
-  if (!document.hidden && !opaque.matches && !contrast.matches) artwork.position(reader);
+  if (!document.hidden && !skyHidden()) artwork.position(reader);
 }
 function paintArtwork() {
   resolution = artwork.paint(Number(root.dataset.artwork || 0), night(), root.dataset.artColor ?? '-1', '', reduce.matches);
@@ -37,12 +40,13 @@ if (!view) {
   view.append(...reader.childNodes);
   reader.append(view);
 }
-const cards = [...view.querySelectorAll(".surface")];
-for (const card of cards) {
+const panes = [];
+for (const card of view.querySelectorAll(".surface")) {
   const pane = document.createElement("span");
   pane.className = "card-lens";
   pane.ariaHidden = "true";
   card.append(pane);
+  panes.push(pane);
 }
 // Keep the shared drawing buffer inside the same scroll layer as its cards.
 // Native compositor scrolling then moves the last frame with the content;
@@ -60,7 +64,6 @@ function material(tall, fixed) {
   const profile = fixed ? slim : tall ? viewportProfile : stable;
   return { ...profile, tint: glassTint(night()), interaction: "none", specular: false, shadow: fixed };
 }
-const panes = [...view.querySelectorAll(".card-lens")];
 let cardLenses = [];
 const header = document.querySelector(".masthead");
 const proxy = document.createElement("span");
@@ -100,13 +103,18 @@ async function refresh() {
     ++revision;
     clearOptics();
   }
-  if (document.hidden || opaque.matches || contrast.matches) return;
-  if (root.dataset.mode === "oled") return;
+  if (skyHidden()) {
+    // Release the previously rendered bitmap while the sky is hidden.
+    sky.removeAttribute("width");
+    sky.removeAttribute("height");
+    return;
+  }
+  if (document.hidden) return;
   paintArtwork();
   if (!header || reduce.matches) return;
   try {
     liquidGL ??= (await import("./liquidGL.js")).default;
-    if (ticket !== revision || reduce.matches || opaque.matches || contrast.matches || document.hidden) return;
+    if (ticket !== revision || reduce.matches || skyHidden() || document.hidden) return;
     stage.append(proxy);
     align();
     const common = {
@@ -141,7 +149,7 @@ async function refresh() {
       if (sections) cardLenses.push(...(Array.isArray(sections) ? sections : [sections]));
     }
     const shared = cardLenses[0]?.renderer;
-    if (!shared || cardLenses.length !== cards.length ||
+    if (!shared || cardLenses.length !== panes.length ||
         cardLenses.some(item => item.renderer !== shared)) return failed();
     buffer.append(shared.canvas);
     for (const renderer of [lens.renderer, shared]) {
@@ -169,39 +177,37 @@ const cardSizes = new ResizeObserver(entries => {
 });
 for (const pane of panes) cardSizes.observe(pane);
 const extent = new ResizeObserver(positionArtwork);
-if (reader) for (const child of reader.children) extent.observe(child);
-if (reader) {
-  document.addEventListener("scroll", (event) => {
-    if (event.target !== reader) return;
-    if (!reduce.matches && root.dataset.mode !== "oled") positionArtwork();
-    // Refresh the newly exposed strip in the same scroll event, even on
-    // slow GPUs where the library's animation ticker may miss a frame.
-    cardLenses[0]?.renderer?.render();
-  }, { passive: true, capture: true });
-  document.addEventListener("wheel", (event) => {
-    if (!reader || event.ctrlKey || event.shiftKey || event.defaultPrevented || !(event.target instanceof Element)) return;
-    if (!event.target.closest(".masthead") || event.target.closest("input,select,dialog,.menu")) return;
-    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? reader.clientHeight : 1;
-    reader.scrollTop += event.deltaY * unit;
-  }, { passive: true });
-  document.addEventListener("keydown", (event) => {
-    if (!reader || event.target !== document.body || event.ctrlKey || event.altKey || event.metaKey) return;
-    const page = reader.clientHeight * 0.9;
-    const steps = {
-      PageUp: -page,
-      PageDown: page,
-      " ": event.shiftKey ? -page : page,
-      Home: -reader.scrollHeight,
-      End: reader.scrollHeight,
-      ArrowDown: 40,
-      ArrowUp: -40
-    };
-    if (Object.hasOwn(steps, event.key)) {
-      event.preventDefault();
-      reader.scrollTop += steps[event.key];
-    }
-  });
-}
+for (const child of reader.children) extent.observe(child);
+document.addEventListener("scroll", (event) => {
+  if (event.target !== reader) return;
+  if (!reduce.matches) positionArtwork();
+  // Refresh the newly exposed strip in the same scroll event, even on
+  // slow GPUs where the library's animation ticker may miss a frame.
+  cardLenses[0]?.renderer?.render();
+}, { passive: true, capture: true });
+document.addEventListener("wheel", (event) => {
+  if (event.ctrlKey || event.shiftKey || event.defaultPrevented || !(event.target instanceof Element)) return;
+  if (!event.target.closest(".masthead") || event.target.closest("input,select,dialog,.menu")) return;
+  const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? reader.clientHeight : 1;
+  reader.scrollTop += event.deltaY * unit;
+}, { passive: true });
+document.addEventListener("keydown", (event) => {
+  if (event.target !== document.body || event.ctrlKey || event.altKey || event.metaKey) return;
+  const page = reader.clientHeight * 0.9;
+  const steps = {
+    PageUp: -page,
+    PageDown: page,
+    " ": event.shiftKey ? -page : page,
+    Home: -reader.scrollHeight,
+    End: reader.scrollHeight,
+    ArrowDown: 40,
+    ArrowUp: -40
+  };
+  if (Object.hasOwn(steps, event.key)) {
+    event.preventDefault();
+    reader.scrollTop += steps[event.key];
+  }
+});
 window.addEventListener("pageshow", schedule);
 document.fonts.ready.then(schedule);
 document.addEventListener("animationend", schedule);
