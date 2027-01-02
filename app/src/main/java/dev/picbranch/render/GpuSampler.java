@@ -7,7 +7,8 @@ import android.annotation.TargetApi;
 @TargetApi(33)
 final class GpuSampler {
     private Bitmap last;
-    private String kind;
+    private String kind,lastFilter;
+    private int lastGamma;
     private RuntimeShader shader;
     private static String source(String sampling) {
         String sample;
@@ -39,9 +40,10 @@ final class GpuSampler {
             BitmapShader texture=new BitmapShader(bitmap,Shader.TileMode.CLAMP,Shader.TileMode.CLAMP);
             texture.setFilterMode("linear".equals(type)?BitmapShader.FILTER_MODE_LINEAR:BitmapShader.FILTER_MODE_NEAREST);
             shader.setInputShader("src",texture);last=bitmap;
-        }
+        }else if(gamma==lastGamma && filter.equals(lastFilter))return shader;
         shader.setFloatUniform("inverseGamma",100f/gamma);
         shader.setFloatUniform("mode","sharp".equals(filter)?2f:"light".equals(filter)?1f:0f);
+        lastGamma=gamma;lastFilter=filter;
         return shader;
     }
     void clear(){last=null;shader=null;kind=null;}

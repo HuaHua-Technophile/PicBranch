@@ -491,8 +491,9 @@ public final class MediaAlbumSource implements Source {
         PhotoSearch pattern=PhotoSearch.parse(search);
         PhotoTimeline.Builder days=new PhotoTimeline.Builder(java.time.ZoneId.systemDefault());
         if(sort==BrowseOrder.NAME){
-            try(Cursor rows=nameCursor(pattern,signal)){
-                for(Named item:names(rows,desc,signal,c->captureTime(c,5)))days.add(item.value());
+            try(Cursor rows=query(new String[]{MODIFIED,NAME,"datetaken"},null,null,0,-1,ID+" DESC"+volumeTie(),pattern,signal)){
+                for(Named item:names(rows,desc,signal,c->PhotoTimeline.timestamp(sort,timestamp(c,2,1),timestamp(c,0,1000))))
+                    days.add(item.value());
                 check(signal);
                 return days.build();
             }catch(RuntimeException changed){throw queryFailure(changed,R.string.pb_source_album_changed,signal);}

@@ -64,6 +64,7 @@ public final class Index extends SQLiteOpenHelper {
             +" WHERE source=?1 AND supersedes_photo=1 UNION SELECT c.id FROM folder_conflicts c"
             +" CROSS JOIN images i ON i.source=c.source AND i.id=c.id WHERE c.source=?1 AND c.folder_wins=1";
     private static final String HIDDEN_PHOTO_COUNT="(SELECT count(*) FROM ("+HIDDEN_PHOTOS+"))";
+    private static final String LAST_SLOT="(SELECT total-1 FROM roots WHERE source=?1)";
     private static final String PHOTO_COLUMNS="SELECT i.id,i.name,i.mime,i.bytes,i.modified,f.id,f.name,i.taken,i.created,i.accessed,i.changed";
     private static final String PHOTO_PARENT=" LEFT JOIN folders f ON f.source=i.source AND i.parent<>'' AND f.id=substr(i.parent,2) ";
     private final LruCache<DirectoryKey,DirectorySummary> directorySummaries=new LruCache<>(DIRECTORY_CACHE_ROWS){
@@ -332,7 +333,7 @@ public final class Index extends SQLiteOpenHelper {
         String candidate="SELECT slot FROM images WHERE source=?1 AND parent="+HERE+" AND slot "+(direction<0?"<":">")
                 +" (SELECT slot FROM images WHERE source=?1 AND id=?2)"+(visible?PHOTOS_VISIBLE:"")
                 +" ORDER BY slot "+(direction<0?"DESC":"ASC")+" LIMIT 1";
-        return slot(visible?"SELECT slot-"+conflictsBefore("candidate.slot")+" FROM ("+candidate+") candidate":candidate,key,id);
+        return slot(visible?"SELECT slot-"+conflictsBefore("candidate.slot",false)+" FROM ("+candidate+") candidate":candidate,key,id);
     }
 
     public int adjacentFolder(String key,String id,int direction) {
@@ -349,7 +350,7 @@ public final class Index extends SQLiteOpenHelper {
         String candidate="SELECT "+(direction<0?"lastSlot":"firstSlot")+" AS slot FROM borders WHERE firstSlot "+(direction<0?"<":">")
                 +" (SELECT MIN(slot) FROM images WHERE source=?1 AND parent="+HERE+filter+") ORDER BY firstSlot "
                 +(direction<0?"DESC":"ASC")+" LIMIT 1";
-        String sql=bounds+(visible?"SELECT slot-"+conflictsBefore("candidate.slot")+" FROM ("+candidate+") candidate":candidate);
+        String sql=bounds+(visible?"SELECT slot-"+conflictsBefore("candidate.slot",false)+" FROM ("+candidate+") candidate":candidate);
         return slot(sql,key,id);
     }
 
@@ -363,16 +364,23 @@ public final class Index extends SQLiteOpenHelper {
                 new String[]{key,Integer.toString(offset),Integer.toString(limit)},limit,signal);
     }
 
-    private List<Entry> visibleRootPhotoPage(String key,int offset,int limit,CancellationSignal signal){
-        // Seek to the minimum possible physical slot. Only earlier conflicts can move the logical page forward.
+    private List<Entry> visibleRootPhotoPage(String key,boolean desc,int offset,int limit,CancellationSignal signal){
+        // Seek from the requested end, skipping one visible row per conflict already passed.
+        String[] args={key,Integer.toString(offset),Integer.toString(limit)};
+        if(desc){
+            String start=LAST_SLOT+"-?2";
+            String sql="SELECT "+BROWSE_FIELDS+",0,taken FROM images WHERE source=?1 AND slot<="+start
+                    +PHOTOS_VISIBLE+" ORDER BY slot DESC LIMIT ?3 OFFSET "+conflictsBefore(start,true);
+            return readBrowse(sql,args,limit,signal);
+        }
         String sql=PHOTO_COLUMNS+" FROM images i"+PHOTO_PARENT+"WHERE i.source=?1 AND i.slot>=?2"
-                +photoVisibility("i.")+" ORDER BY i.slot LIMIT ?3 OFFSET "+conflictsBefore("?2");
-        return readPhotoPage(sql,new String[]{key,Integer.toString(offset),Integer.toString(limit)},limit,signal);
+                +photoVisibility("i.")+" ORDER BY i.slot LIMIT ?3 OFFSET "+conflictsBefore("?2",false);
+        return readPhotoPage(sql,args,limit,signal);
     }
 
-    private static String conflictsBefore(String slot){
+    private static String conflictsBefore(String slot,boolean desc){
         return "(SELECT count(*) FROM ("+HIDDEN_PHOTOS+") x CROSS JOIN images hidden"
-                +" ON hidden.source=?1 AND hidden.id=x.id WHERE hidden.slot<"+slot+")";
+                +" ON hidden.source=?1 AND hidden.id=x.id WHERE hidden.slot"+(desc?">":"<")+slot+")";
     }
 
     private List<Entry> readPhotoPage(String sql,String[] args,int limit,CancellationSignal signal){
@@ -743,9 +751,9 @@ public final class Index extends SQLiteOpenHelper {
                     +PHOTOS_VISIBLE+" ORDER BY "+orderBy+" LIMIT ? OFFSET ?",
                     new String[]{key,parentKey(parent),Integer.toString(limit),Integer.toString(offset)},limit,signal);
         }
-        if(order==BrowseOrder.DEFAULT && !desc && extras==ExtraFiles.PHOTOS && pattern==null){
-            if(scope==Scope.ITEMS)return children(key,parent,offset,limit,signal);
-            if(scope==Scope.RECURSIVE && parent==null)return visibleRootPhotoPage(key,offset,limit,signal);
+        if(order==BrowseOrder.DEFAULT && extras==ExtraFiles.PHOTOS && pattern==null){
+            if(scope==Scope.ITEMS && !desc)return children(key,parent,offset,limit,signal);
+            if(scope==Scope.RECURSIVE && parent==null)return visibleRootPhotoPage(key,desc,offset,limit,signal);
         }
         if(order==BrowseOrder.NAME && scope==Scope.RECURSIVE && parent==null && !extras.includesFiles() && !dated(pattern)){
             return readBrowse(rootNamePageSql(desc,pattern),
@@ -1141,9 +1149,9 @@ public final class Index extends SQLiteOpenHelper {
         if(order==BrowseOrder.DEFAULT && !desc && extras==ExtraFiles.PHOTOS && pattern==null){
             if(scope==Scope.ITEMS)return childPosition(key,parent,id,folder,signal);
         }
-        if(order==BrowseOrder.DEFAULT && !desc && scope==Scope.RECURSIVE && parent==null
+        if(order==BrowseOrder.DEFAULT && scope==Scope.RECURSIVE && parent==null
                 && extras==ExtraFiles.PHOTOS && pattern==null){
-            String sql="SELECT i.slot-"+conflictsBefore("i.slot")
+            String sql="SELECT "+(desc?LAST_SLOT+"-":"")+"i.slot-"+conflictsBefore("i.slot",desc)
                     +" FROM images i WHERE i.source=?1 AND i.id=?2"+photoVisibility("i.");
             try(Cursor c=rawBrowseQuery(sql,new String[]{key,id},signal)){
                 return c.moveToFirst()?c.getInt(0):-1;

@@ -16,6 +16,19 @@ public final class PhotoTimelineTest {
         assertEquals(-1,PhotoTimeline.timestamp(BrowseOrder.MODIFIED,100,-1));
     }
 
+    @Test public void localDaysMatchCalendarAcrossOffsetChangesAndEpoch(){
+        ZoneId zone=ZoneId.of("America/New_York");
+        long dst=Instant.parse("2026-03-08T07:00:00Z").toEpochMilli();
+        long[] times={1,18000000,dst-1,dst,dst+21*3600000L,Long.MAX_VALUE};
+        for(long first:times){
+            var builder=new PhotoTimeline.Builder(zone);
+            builder.add(first);
+            var timeline=builder.build();
+            for(long time:times)assertEquals(Instant.ofEpochMilli(first).atZone(zone).toLocalDate()
+                    .equals(Instant.ofEpochMilli(time).atZone(zone).toLocalDate()),timeline.sameDay(0,time));
+        }
+    }
+
     @Test public void localMidnightAndUnknownDatesSplitAdjacentRuns(){
         var builder=new PhotoTimeline.Builder(ZoneId.of("Asia/Shanghai"));
         long midnight=Instant.parse("2026-01-10T16:00:00Z").toEpochMilli();

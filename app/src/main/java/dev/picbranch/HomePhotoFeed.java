@@ -48,6 +48,7 @@ final class HomePhotoFeed extends FrameLayout {
     private Pane selected;
     private AlertDialog sortDialog;
     private Sources.LibraryAccess previousAccess=Sources.LibraryAccess.NONE;
+    private Set<String> readableImports=Set.of();
     private List<String> previousImports=List.of();
 
     HomePhotoFeed(MainActivity host,Bundle state){
@@ -101,14 +102,15 @@ final class HomePhotoFeed extends FrameLayout {
             custom.stop(true);
             favorites.stop(true);
             var removed=new java.util.HashSet<>(previousImports);
-            removed.removeAll(imports);
+            readableImports=new java.util.HashSet<>(imports);
+            removed.removeAll(readableImports);
             for(String key:removed)catalog.invalidateImport(key);
             if(!removed.isEmpty())host.importsRemoved(removed);
         }
         previousImports=imports;
     }
 
-    List<String> readableImports(){return previousImports;}
+    Set<String> readableImports(){return readableImports;}
 
     void favoritesChanged(){
         favorites.stop(true);
@@ -411,13 +413,27 @@ final class HomePhotoFeed extends FrameLayout {
                             :catalog.homeTimeline(key,order,descending,filter,signal);
                     int total=grouped?days.count:catalog.explorerCount(key,null,true,false,filter,signal);
                     int next=total==0?0:Math.min(anchor.position(),total-1);
+                    int start=next/PageWindow.BLOCK*PageWindow.BLOCK;
+                    List<Entry> loaded=total==0?List.of():catalog.explorerPage(key,null,true,false,order,descending,
+                            start,PageWindow.BLOCK,filter,signal);
                     if(total>0 && anchor.id()!=null){
-                        int located=catalog.explorerPosition(key,null,true,false,order,descending,anchor.id(),false,filter,signal);
-                        if(located>=0)next=Math.min(located,total-1);
+                        int located=-1;
+                        for(int i=0;i<loaded.size() && start+i<total;i++){
+                            if(anchor.id().equals(loaded.get(i).id)){located=start+i;break;}
+                        }
+                        if(located<0){
+                            signal.throwIfCanceled();
+                            located=catalog.explorerPosition(key,null,true,false,order,descending,anchor.id(),false,filter,signal);
+                            if(located>=0){
+                                located=Math.min(located,total-1);
+                                start=located/PageWindow.BLOCK*PageWindow.BLOCK;
+                                loaded=catalog.explorerPage(key,null,true,false,order,descending,start,PageWindow.BLOCK,filter,signal);
+                            }
+                        }
+                        if(located>=0)next=located;
                     }
-                    int first=next/PageWindow.BLOCK*PageWindow.BLOCK;
-                    List<Entry> page=total==0?List.of():catalog.explorerPage(key,null,true,false,order,descending,
-                            first,PageWindow.BLOCK,filter,signal);
+                    int first=start;
+                    List<Entry> page=loaded;
                     Entry rechecked=SelectionLocation.revalidate(returning,page,()->{
                         if(total==0 || signal.isCanceled())return null;
                         int position=catalog.explorerPosition(key,null,true,false,order,descending,returning.id,false,filter,signal);
