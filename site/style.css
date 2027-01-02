@@ -292,7 +292,6 @@ figcaption strong { display:block; font-size:1.12rem; margin-bottom:6px }
 .message-scroll.with-scroll,.message-scroll.with-scroll>.el-scrollbar {
   display:flex; flex-direction:column; min-height:0;
 }
-:root[data-mode=oled] dialog.art-popup { background:#000 }
 @supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)) {
   /* Keep the menu's backdrop root outside the header so it can blur page text. */
   :root:not([data-mode=oled]):not([data-optics=liquid]) .masthead { background:transparent }
@@ -301,7 +300,7 @@ figcaption strong { display:block; font-size:1.12rem; margin-bottom:6px }
   }
   :root:not([data-mode=oled]):not([data-optics=liquid]) .masthead::before,
   :root:not([data-mode=oled]):not([data-cards=liquid]) .surface,
-  :root:not([data-mode=oled]) :is(#message,dialog.art-popup),
+  :root:not([data-mode=oled]) #message,
   :root:not([data-mode=oled]) :is(.menu,#message-result:not(:empty)) {
     background:color-mix(in srgb,var(--surface) 60%,transparent);
     -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px);
@@ -309,7 +308,7 @@ figcaption strong { display:block; font-size:1.12rem; margin-bottom:6px }
 }
 @media(prefers-reduced-transparency:reduce),(forced-colors:active) {
   :root .masthead::before { display:none }
-  :root :is(.surface,.masthead,.menu,#message,dialog.art-popup,#message-result:not(:empty)) {
+  :root :is(.surface,.masthead,.menu,#message,#message-result:not(:empty)) {
     background:var(--surface) !important;
     -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
   }
