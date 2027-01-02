@@ -224,10 +224,14 @@ async function checkGallery(page) {
   const selected = () => page.locator('html').getAttribute('data-artwork');
   await trigger.click();
   await gallery.first().waitFor();
+  assert.equal(await page.locator('.panel.with-scroll .el-scrollbar__wrap').count(), 1);
   const first = await order();
+  assert(await page.locator('.art-popup').evaluate(el =>
+    el.getBoundingClientRect().height <= Math.min(480, innerHeight * 0.68) + 1 &&
+    [...el.querySelectorAll('*')].every(node => getComputedStyle(node).position !== 'sticky')));
   assert(await gallery.locator('canvas').evaluateAll(items =>
-    items.length === 40 && items.every(el => el.width === 320 && el.height === 200)));
-  assert.deepEqual([...first].sort((a, b) => a - b), Array.from({length: 40}, (_, i) => i));
+    items.length === 60 && items.every(el => el.width === 320 && el.height === 200)));
+  assert.deepEqual([...first].sort((a, b) => a - b), Array.from({length: 60}, (_, i) => i));
   await page.keyboard.press('Escape');
   await page.locator('.art-popup').waitFor({state: 'hidden'});
   await trigger.click();
@@ -241,6 +245,7 @@ async function checkGallery(page) {
   await page.waitForFunction(() => document.querySelector('.art-gallery button:last-child canvas')?.dataset.variant);
   const id = await gallery.last().getAttribute('data-art-id');
   await gallery.last().click();
+  await page.locator('html[data-artwork="' + id + '"]').waitFor({state: 'attached'});
   assert.equal(await selected(), id);
   assert.deepEqual(await order(), first);
   const colors = page.locator('.art-swatches button');
@@ -255,7 +260,7 @@ async function checkGallery(page) {
   await gallery.first().waitFor();
   assert.deepEqual(await order(), first);
   await page.reload();
-  await trigger.waitFor();
+  await page.locator('html[data-artwork="' + id + '"]').waitFor({state: 'attached'});
   assert.equal(await selected(), id);
   await trigger.click();
   assert.equal(await page.locator('.art-gallery [aria-pressed=true]').getAttribute('data-art-id'), id);
