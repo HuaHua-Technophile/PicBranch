@@ -230,8 +230,8 @@ async function checkGallery(page) {
     el.getBoundingClientRect().height <= Math.min(480, innerHeight * 0.68) + 1 &&
     [...el.querySelectorAll('*')].every(node => getComputedStyle(node).position !== 'sticky')));
   assert(await gallery.locator('canvas').evaluateAll(items =>
-    items.length === 60 && items.every(el => el.width === 320 && el.height === 200)));
-  assert.deepEqual([...first].sort((a, b) => a - b), Array.from({length: 60}, (_, i) => i));
+    items.length === 80 && items.every(el => el.width === 320 && el.height === 200)));
+  assert.deepEqual([...first].sort((a, b) => a - b), Array.from({length: 80}, (_, i) => i));
   await page.keyboard.press('Escape');
   await page.locator('.art-popup').waitFor({state: 'hidden'});
   await trigger.click();
