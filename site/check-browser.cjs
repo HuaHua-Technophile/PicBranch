@@ -217,6 +217,39 @@ async function checkFeedback(browser) {
   }
 }
 
+async function checkGallery(page) {
+  const trigger = page.locator('.art-trigger');
+  const gallery = page.locator('.art-gallery button');
+  const order = () => gallery.evaluateAll(items => items.map(el => Number(el.dataset.artId)));
+  const selected = () => page.locator('html').getAttribute('data-artwork');
+  await trigger.click();
+  await gallery.first().waitFor();
+  const first = await order();
+  assert.deepEqual([...first].sort((a, b) => a - b), Array.from({length: 40}, (_, i) => i));
+  await page.keyboard.press('Escape');
+  await page.locator('.art-popup').waitFor({state: 'hidden'});
+  await trigger.click();
+  await gallery.first().waitFor();
+  assert.notDeepEqual(await order(), first);
+  assert.equal(await page.locator('.art-follow input').isChecked(), false);
+  await page.locator('.art-remember').click();
+  await gallery.last().scrollIntoViewIfNeeded();
+  assert(await page.locator('.art-content').evaluate(el => el.scrollTop > 0));
+  await page.waitForFunction(() => document.querySelector('.art-gallery button:last-child canvas')?.dataset.variant);
+  const id = await gallery.last().getAttribute('data-art-id');
+  await gallery.last().click();
+  assert.equal(await selected(), id);
+  await page.reload();
+  await trigger.waitFor();
+  assert.equal(await selected(), id);
+  await trigger.click();
+  assert.equal(await page.locator('.art-gallery [aria-pressed=true]').getAttribute('data-art-id'), id);
+  await page.locator('.art-remember').click();
+  await page.reload();
+  await trigger.waitFor();
+  assert.notEqual(await selected(), id);
+}
+
 async function checkMotion(browser, mobile) {
   const page = await localPage(browser, mobile, {reducedMotion: 'no-preference'});
   const errors = [];
@@ -253,10 +286,10 @@ async function checkMotion(browser, mobile) {
   await page.keyboard.press('Escape');
   await page.waitForSelector('.art-popup[open]', {state: 'hidden'});
 
+  await checkGallery(page);
   // Forced colors must also disable JS-driven palette animations and decorative rendering.
   await page.emulateMedia({reducedMotion: 'no-preference', forcedColors: 'active'});
-  await page.reload();
-  await page.waitForFunction(() => document.documentElement.dataset.optics === 'frost');
+  await page.waitForFunction(() => document.querySelector('.hh-sky canvas')?.width === 300);
   const surface = page.locator('.hh-sky canvas');
   assert.deepEqual(await surface.evaluate(el => [el.width, el.height]), [300, 150]);
   await page.evaluate(() => {

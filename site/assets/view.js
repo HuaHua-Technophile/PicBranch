@@ -1,4 +1,4 @@
-import { mountPalette, mountScrollbar, mountThemeChoice } from './art.js';
+import { mountPalette, mountScrollbar, mountThemeChoice, reducedMotion } from './art.js';
 
 const root = document.documentElement;
 const strings = {
@@ -13,14 +13,9 @@ const strings = {
 const words = strings[root.lang.split('-')[0]].split('|');
 mountPalette(document.getElementById('art-menu'));
 
-// A preference change also applies to an already running popup or swatch
-// animation. The palette handles cancelled close animations in its own code.
-const motion = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)');
-motion.addEventListener('change', () => {
-  if (!motion.matches) return;
-  for (const dialog of document.querySelectorAll('dialog.art-popup')) {
-    for (const animation of dialog.getAnimations({ subtree: true })) animation.cancel();
-  }
+// The shared animation tracker does not own CSS transitions inside the popup.
+reducedMotion.addEventListener('change', () => {
+  if (reducedMotion.matches) document.querySelector('.art-popup')?.getAnimations({ subtree: true }).forEach(a => a.cancel());
 });
 
 function setMode(value) {
