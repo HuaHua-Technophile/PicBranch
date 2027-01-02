@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pb_source_no_delete">このソースはファイルの削除をサポートしていません。</string>
-    <string name="pb_source_no_folder_delete">このソースはフォルダーの削除をサポートしていません。</string>
     <string name="pb_source_no_rename">このソースは名前の変更をサポートしていません。</string>
     <string name="pb_source_item_gone">このアイテムはインデックス化されなくなりました。</string>
     <string name="pb_source_photo_gone">この画像はインデックスに登録されていません。</string>
@@ -25,7 +23,6 @@
     <string name="pb_source_delete_permissions">この項目を削除できませんでした。ファイルとその権限を確認してください。</string>
     <string name="pb_source_delete_provider">ファイルプロバイダーはこのアイテムを削除しませんでした。</string>
     <string name="pb_source_provider_denied">ファイルプロバイダーはこの操作を許可していません。</string>
-    <string name="pb_source_root_rename">ソースフォルダーの名前を親から変更します。</string>
     <string name="pb_source_rename_provider">ファイルプロバイダーはこのアイテムの名前を変更しませんでした。</string>
     <string name="pb_source_rename_permissions">アイテムの名前を変更できませんでした。名前とその権限を確認してください。</string>
     <string name="pb_source_address_invalid">有効なホスト、ポート、共有名を入力します。</string>

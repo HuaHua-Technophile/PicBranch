@@ -53,7 +53,7 @@ final class ZoomImage extends ImageView {
     private boolean multi, consumedPan, pendingAnchor, longPressed;
     private final PictureSurface surface;
     private RenderOptions options;
-    private android.graphics.ColorFilter baseFilter, effectiveFilter;
+    private android.graphics.ColorFilter effectiveFilter;
     private boolean flipX,flipY;
     private float initialZoom=1;
     private int initialAnchor=4;
@@ -271,23 +271,23 @@ final class ZoomImage extends ImageView {
         invalidate();
     }
 
-    void render(String nextFit, int degrees, android.graphics.ColorFilter filter) {
-        if (!fit.equals(nextFit) || degrees!=angle) {
-            fit=nextFit;
-            angle=degrees;
-            resetPosition();
+    void render(String nextFit,int degrees,android.graphics.ColorFilter filter,RenderOptions settings){
+        boolean reset=!fit.equals(nextFit) || angle!=degrees;
+        fit=nextFit;
+        angle=degrees;
+        if(settings!=null){
+            options=settings;
+            flipX=settings.flipX();flipY=settings.flipY();
+            float z=settings.fixedScale()?settings.zoomPercent()/100f:1;
+            int anchor=settings.fixedPosition()?settings.anchor():4;
+            reset|=initialZoom!=z || initialAnchor!=anchor;
+            initialZoom=z;initialAnchor=anchor;
         }
-        baseFilter=filter;
-        effectiveFilter=options==null?filter:options.colorFilter(filter);
+        if(reset)resetPosition();
+        effectiveFilter=options.colorFilter(filter);
         setColorFilter(effectiveFilter);
         applyTransform();
-    }
-    void applyOptions(RenderOptions p){
-        options=p;flipX=p.flipX();flipY=p.flipY();
-        float z=p.fixedScale()?p.zoomPercent()/100f:1;
-        int anchor=p.fixedPosition()?p.anchor():4;
-        if(initialZoom!=z || initialAnchor!=anchor){initialZoom=z;initialAnchor=anchor;resetPosition();}
-        effectiveFilter=p.colorFilter(baseFilter);setColorFilter(effectiveFilter);applyTransform();invalidate();
+        invalidate();
     }
     private void resetPosition(){zoom=initialZoom;centerX=0;centerY=0;pendingAnchor=true;}
 
@@ -322,8 +322,8 @@ final class ZoomImage extends ImageView {
         if(state==null){resetPosition();applyTransform();return;}
         pendingAnchor=false;
         zoom = Math.max(.1f, Math.min(16, state[0]));
-        centerX = state == null ? 0 : state[1];
-        centerY = state == null ? 0 : state[2];
+        centerX=state[1];
+        centerY=state[2];
         applyTransform();
     }
 

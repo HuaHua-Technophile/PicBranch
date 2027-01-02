@@ -22,27 +22,21 @@ final class PendingDelete {
     void attach(Consumer<Result> next){listener=next;deliver();}
     void detach(){listener=null;}
     void prepare(Catalog catalog,String source,Entry item){
-        start(catalog,source,item.id,item,false,null);
+        start(catalog,source,item,true,false);
     }
-    void start(Catalog catalog,String source,String file,boolean finishSystem){
-        start(catalog,source,file,null,finishSystem,null);
-    }
-    void deleteIndexed(Catalog catalog,String source,Entry selected){
-        start(catalog,source,selected.id,null,false,selected);
-    }
-    private void start(Catalog catalog,String source,String file,Entry unconfirmed,boolean finishSystem,Entry selected){
-        if(busy() || file==null)return;
+    void start(Catalog catalog,String source,Entry selected,boolean prepare,boolean finishSystem){
+        if(busy() || selected==null)return;
         busy=true;
         WORK.execute(()->{
             IntentSender consent=null;
             Exception error=null;
             try {
-                if(unconfirmed!=null)consent=catalog.prepareMediaDelete(source,file);
-                else if(finishSystem)catalog.finishSystemDelete(source,file);
-                else if(selected!=null)catalog.deleteIndexedFile(source,selected);
-                else catalog.deleteConfirmed(source,file);
+                if(prepare)consent=catalog.prepareMediaDelete(source,selected);
+                else if(finishSystem)catalog.finishSystemDelete(source,selected);
+                else if(!source.startsWith("media."))catalog.deleteIndexedFile(source,selected);
+                else catalog.deleteConfirmed(source,selected);
             } catch(IOException|RuntimeException e){error=e;}
-            Result result=new Result(source,file,unconfirmed,consent,error);
+            Result result=new Result(source,selected.id,prepare?selected:null,consent,error);
             main.post(()->{pending=result;deliver();});
         });
     }

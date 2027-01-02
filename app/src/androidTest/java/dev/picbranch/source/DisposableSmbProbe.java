@@ -1,6 +1,7 @@
 package dev.picbranch.source;
 
 import dev.picbranch.core.Source;
+import dev.picbranch.core.Entry;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -35,14 +36,15 @@ public final class DisposableSmbProbe {
     SmbSource connect() throws IOException {
         return new SmbSource(new SmbEndpoint("127.0.0.1",18447,share,"","","fixture",password),SmbSource.config().build());
     }
-    void verifyExactFile(Source source) throws IOException {
-        List<String> found=new ArrayList<>();
+    Entry verifyExactFile(Source source) throws IOException {
+        List<Entry> found=new ArrayList<>();
         source.list(source.root(),e->{
             assertFalse(e.directory);
             assertEquals(expected.length,e.size);
-            found.add(e.id);
+            assertEquals(id,e.id);
+            found.add(e);
         },()->{});
-        assertEquals(java.util.Collections.singletonList(id),found);
+        assertEquals(1,found.size());
         try(InputStream in=source.open(id)){
             byte[] bytes=new byte[expected.length];
             int pos=0;
@@ -53,6 +55,7 @@ public final class DisposableSmbProbe {
             }
             assertEquals(-1,in.read());assertArrayEquals(expected,bytes);
         }
+        return found.get(0);
     }
     void verifyDeleted(Source source) throws IOException {
         source.list(source.root(),e->{throw new AssertionError("夹具非空");},()->{});
@@ -62,8 +65,7 @@ public final class DisposableSmbProbe {
         DisposableSmbProbe fixture=new DisposableSmbProbe(Files.readAllBytes(Paths.get(
                 System.getenv("TEMP"),"PicBranchTools","delete-fixture-token")));
         try(Source source=fixture.connect()){
-            fixture.verifyExactFile(source);
-            source.deleteFile(fixture.id);
+            source.deleteSelected(fixture.verifyExactFile(source));
             fixture.verifyDeleted(source);
         }finally{Arrays.fill(fixture.password,'\0');}
         System.out.println("PASS SMB: unique file contents and single-item manifest verified before delete; empty after close");

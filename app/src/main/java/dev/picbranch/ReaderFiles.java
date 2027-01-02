@@ -133,7 +133,7 @@ public final class ReaderFiles {
                 String key=target.key;
                 String id;
                 if(MediaAlbumSource.isMedia(key)){
-                    IntentSender consent=catalog.renameMedia(key,item.id,name,approved);
+                    IntentSender consent=catalog.renameMedia(key,item,name,approved);
                     if(consent!=null){
                         deliver(()->{writing=false;request(target,name,consent);});
                         return;

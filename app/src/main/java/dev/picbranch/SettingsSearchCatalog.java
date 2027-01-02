@@ -252,7 +252,8 @@ final class SettingsSearchCatalog {
                 text(R.string.pb_settings_alias_shuffle_back),text(R.string.pb_settings_shuffle_back),
                 text(R.string.pb_settings_shuffle_draw_again),text(R.string.pb_settings_shuffle_history)));
         d.section(R.string.pb_settings_touch,text(R.string.pb_settings_alias_touch));
-        String gestures=text(R.string.pb_settings_alias_gestures)+" "+String.join(" ",ReaderTapLayout.labels());
+        String gestures=String.join(" ",text(R.string.pb_settings_alias_gestures),String.join(" ",ReaderTapLayout.labels()),
+                text(R.string.tap_previous_random),text(R.string.tap_next_random));
         d.setting(R.string.pb_settings_single_tap_regions,text(R.string.pb_settings_alias_single_tap)+" "+
                 text(R.string.pb_settings_tap_sides_shortcut)+" "+gestures);
         d.setting(R.string.pb_settings_double_tap,text(R.string.pb_settings_alias_double_tap)+" "+gestures);

@@ -132,7 +132,7 @@ public final class ExplorerNavigationTest {
         }));
         assertTrue("界面重建后收到原操作结果",delivered.await(5,TimeUnit.SECONDS));
         assertEquals(0,obsoleteCalls.get());
-        assertEquals("missing",received.get().id());
+        assertEquals("missing",received.get().entry().id);
         assertNull(received.get().consent());
         assertNull("失败的删除不会回报成功项目",received.get().deleted());
         assertNotNull(received.get().error());

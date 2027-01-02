@@ -130,11 +130,7 @@ final class SystemSelectionFiles {
     }
 
     private Uri validate(String album,Entry entry)throws IOException{
-        Entry actual=sources.explorerMedia(album,entry.isVideo()).lookup(entry.id);
-        if(actual==null || !actual.name.equals(entry.name) || !actual.mime.equals(entry.mime)
-                || actual.size!=entry.size || actual.modified!=entry.modified)
-            throw new LocalizedIOException(R.string.pb_source_photo_changed);
-        return Uri.parse(actual.id);
+        return sources.explorerMedia(album,entry.isVideo()).checkedUri(entry);
     }
 
     private String desiredName(ExplorerMutation.Change change,int index){

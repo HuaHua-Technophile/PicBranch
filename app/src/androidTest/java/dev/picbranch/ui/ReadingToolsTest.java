@@ -94,7 +94,7 @@ public final class ReadingToolsTest {
         });
     }
     private static void size(ZoomImage i,String mode,int rotation,int w,int h) {
-        i.render(mode,rotation,null);
+        i.render(mode,rotation,null,null);
         RectF r=new RectF(0,0,i.getDrawable().getIntrinsicWidth(),i.getDrawable().getIntrinsicHeight());
         i.getImageMatrix().mapRect(r);
         assertEquals(mode,w,r.width(),.05);

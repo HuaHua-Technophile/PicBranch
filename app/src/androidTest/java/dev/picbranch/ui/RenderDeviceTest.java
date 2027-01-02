@@ -43,10 +43,10 @@ public final class RenderDeviceTest {
         try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(new Intent(app,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))){
             screen.onActivity(a->{ZoomImage v=new ZoomImage(a);image[0]=v;
                 ((FrameLayout)a.findViewById(android.R.id.content)).addView(v,new FrameLayout.LayoutParams(SIDE,SIDE,Gravity.CENTER));
-                v.setImageBitmap(grid);v.applyOptions(o);});
+                v.setImageBitmap(grid);v.render("contain",0,null,o);});
             for(int radius=1;radius<=3;radius++){
                 final int kernel=radius;
-                o.set("sampling",new String[]{"linear","cubic","lanczos"}[radius-1]);screen.onActivity(a->image[0].applyOptions(o));
+                o.set("sampling",new String[]{"linear","cubic","lanczos"}[radius-1]);screen.onActivity(a->image[0].render("contain",0,null,o));
                 inspect(screen,image[0],"kernel "+kernel,b->{
                     int worst=0;
                     for(int x=11;x<SIDE-12;x+=3){
@@ -60,7 +60,7 @@ public final class RenderDeviceTest {
             // layer and a worker-owned snapshot. Physical API26–32 performance is a separate run.
             SoftwarePixels.prepare(grid);
             o.set("sampling","cubic");
-            screen.onActivity(a->{image[0].setLayerType(View.LAYER_TYPE_SOFTWARE,null);image[0].applyOptions(o);});
+            screen.onActivity(a->{image[0].setLayerType(View.LAYER_TYPE_SOFTWARE,null);image[0].render("contain",0,null,o);});
             inspect(screen,image[0],"software viewport cubic",b->{
                 for(int x=11;x<SIDE-12;x+=3)if(Math.abs((PixelKernel.sample(rgb,12,12,(x+.5f)/12-.5f,6,2)&255)
                         -Color.red(b.getPixel(x,72)))>5)return false;
@@ -69,11 +69,11 @@ public final class RenderDeviceTest {
             screen.onActivity(a->image[0].setLayerType(View.LAYER_TYPE_NONE,null));
             o.set("sampling","linear");o.set("background","custom");o.set("color",0xff820ec2);
             o.set("transparency","white");
-            screen.onActivity(a->{image[0].setImageBitmap(logo);image[0].applyOptions(o);});
+            screen.onActivity(a->{image[0].setImageBitmap(logo);image[0].render("contain",0,null,o);});
             inspect(screen,image[0],"background and transparency",b->close(b.getPixel(2,2),0xff820ec2)
                     && close(b.getPixel(5,72),Color.WHITE) && close(b.getPixel(90,72),0xff4878b4));
             o.set("transparency","black");o.set("background","auto");o.set("gamma",200);
-            screen.onActivity(a->image[0].applyOptions(o));
+            screen.onActivity(a->image[0].render("contain",0,null,o));
             inspect(screen,image[0],"dominant color and nonlinear gamma",b->close(b.getPixel(2,2),0xff4878b4)
                     && close(b.getPixel(4,72),Color.BLACK) && close(b.getPixel(90,72),0xff87afd6));
             screen.onActivity(a->image[0].readerMotion(true));
@@ -82,11 +82,11 @@ public final class RenderDeviceTest {
             screen.onActivity(a->image[0].readerMotion(false));
             inspect(screen,image[0],"nonlinear gamma restores when motion ends",b->close(b.getPixel(90,72),0xff87afd6));
             o.set("gamma",100);o.set("background","blur");o.set("flipX",true);
-            screen.onActivity(a->image[0].applyOptions(o));
+            screen.onActivity(a->image[0].render("contain",0,null,o));
             inspect(screen,image[0],"mirror and blurred paper",b->close(b.getPixel(138,72),Color.BLACK)
                     && close(b.getPixel(25,72),0xff4878b4) && Color.blue(b.getPixel(120,4))>120);
             o.set("flipX",false);o.set("fixedScale",true);o.set("zoom",200);o.set("fixedPosition",true);o.set("anchor",8);
-            screen.onActivity(a->{image[0].setImageBitmap(grid);image[0].applyOptions(o);
+            screen.onActivity(a->{image[0].setImageBitmap(grid);image[0].render("contain",0,null,o);
                 RectF rect=new RectF(0,0,image[0].getDrawable().getIntrinsicWidth(),image[0].getDrawable().getIntrinsicHeight());
                 image[0].getImageMatrix().mapRect(rect);assertEquals(288,rect.width(),.5f);
                 assertEquals(144,rect.right,.5f);assertEquals(144,rect.bottom,.5f);});

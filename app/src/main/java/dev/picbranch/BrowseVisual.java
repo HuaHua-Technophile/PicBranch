@@ -34,6 +34,15 @@ final class BrowseVisual {
         return label;
     }
 
+    static int emptySearch(Catalog.State state,String query,boolean resolved){
+        if(!resolved)return R.string.pb_explorer_searching;
+        if(state!=null && state.capturePending){
+            var filter=dev.picbranch.core.PhotoSearch.parse(query);
+            if(filter!=null && filter.sized())return R.string.pb_explorer_searching;
+        }
+        return R.string.pb_explorer_no_results;
+    }
+
     static int scanLabel(Catalog.State state){
         if(state==null)return 0;
         if(state.statusId==R.string.pb_scan_cancelled || state.statusId==R.string.pb_scan_index_error

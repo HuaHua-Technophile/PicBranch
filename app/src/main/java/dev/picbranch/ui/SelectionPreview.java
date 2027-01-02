@@ -121,7 +121,7 @@ public final class SelectionPreview {
                 if(!dialog.isShowing() || host.isDestroyed() || token!=revision)return;
                 if(available.isEmpty() || !photo.samePhoto(available.get(0))){failed();return;}
                 Prefs prefs=new Prefs(host);
-                image.render("contain",prefs.rotation(photo.source(),id.id()),prefs.colorFilter());
+                image.render("contain",prefs.rotation(photo.source(),id.id()),prefs.colorFilter(),null);
                 var state=app.catalog().state(photo.source());
                 var request=new PhotoRequests.Photo(photo.source(),available.get(0).entry(),
                         state==null?app.catalog().nextCoverGeneration():state.generation);

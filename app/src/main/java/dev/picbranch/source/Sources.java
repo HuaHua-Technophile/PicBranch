@@ -633,13 +633,13 @@ public final class Sources {
         }
     }
 
-    public IntentSender prepareMediaDelete(String key,String id) throws IOException {
-        if(!MediaAlbumSource.isMedia(key) || id==null)throw new LocalizedIOException(R.string.pb_source_album_required);
-        return mediaForItem(key,id).prepareDelete(id);
+    public IntentSender prepareMediaDelete(String key,Entry item) throws IOException {
+        if(!MediaAlbumSource.isMedia(key) || item==null)throw new LocalizedIOException(R.string.pb_source_album_required);
+        return mediaForItem(key,item.id).prepareDelete(item);
     }
-    public void deleteConfirmed(String key,String id) throws IOException {
+    public void deleteConfirmed(String key,Entry item) throws IOException {
         if(MediaAlbumSource.isMedia(key)){
-            mediaForItem(key,id).deleteConfirmed(id);
+            mediaForItem(key,item.id).deleteConfirmed(item);
             return;
         }
         throw new LocalizedIOException(R.string.pb_source_album_required);
@@ -664,8 +664,8 @@ public final class Sources {
         String record=key.startsWith("local.")?records.getString(key,null):null;
         return record!=null && "com.android.externalstorage.documents".equals(Uri.parse(record).getAuthority());
     }
-    public IntentSender renameMedia(String key,String id,String name,boolean approved) throws IOException {
-        IntentSender result=mediaForItem(key,id).renamePhoto(id,name,approved);
+    public IntentSender renameMedia(String key,Entry item,String name,boolean approved) throws IOException {
+        IntentSender result=mediaForItem(key,item.id).renamePhoto(item,name,approved);
         if(result==null)invalidateSystemAlbums();
         return result;
     }
@@ -712,17 +712,13 @@ public final class Sources {
                 source=explorerMedia(key,video);
                 sources.put(key,source);
             }
-            Entry actual=source.lookup(id);
-            if(actual==null || !actual.name.equals(item.name) || !actual.mime.equals(item.mime)
-                    || actual.size!=item.size || actual.modified!=item.modified)
-                throw new LocalizedIOException(R.string.pb_source_photo_changed);
-            uris.add(Uri.parse(id));
+            uris.add(source.checkedUri(feed==null?item:item.withIdentity(id)));
         }
         return MediaAlbumSource.requestSelectedDeletion(context.getContentResolver(),uris);
     }
-    public void finishSystemDelete(String key,String id) throws IOException {
+    public void finishSystemDelete(String key,Entry item) throws IOException {
         if(!MediaAlbumSource.isMedia(key))throw new LocalizedIOException(R.string.pb_source_album_required);
-        mediaForItem(key,id).finishDelete(id);
+        mediaForItem(key,item.id).finishDelete(item);
     }
 
     private static String key(String kind, String... parts) {

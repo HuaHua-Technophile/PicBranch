@@ -464,9 +464,25 @@ public final class MediaAlbumSource implements Source {
     }
     private int namePosition(String id,long wanted,boolean desc,PhotoSearch pattern,CancellationSignal signal)throws IOException{
         try(Cursor rows=nameCursor(pattern,signal)){
-            List<Named> order=names(rows,desc,signal,c->c.getLong(0)==wanted && id.equals(entry(c).id)?1:0);
-            for(int i=0;i<order.size();i++)if(order.get(i).value()!=0)return i;
-            return -1;
+            while(rows.moveToNext()){
+                if((rows.getPosition()&63)==0)check(signal);
+                if(rows.getLong(0)==wanted && id.equals(entry(rows).id))break;
+            }
+            check(signal);
+            if(rows.isAfterLast())return -1;
+            int target=rows.getPosition(),rank=0;
+            String key=BrowseOrder.nameKey(str(rows,1));
+            // Count predecessors in the same cursor. Equal names keep provider order in both directions.
+            rows.moveToPosition(-1);
+            while(rows.moveToNext()){
+                int position=rows.getPosition();
+                if((position&63)==0)check(signal);
+                int comparison=BrowseOrder.nameKey(str(rows,1)).compareTo(key);
+                if(desc)comparison=-comparison;
+                if(comparison<0 || comparison==0 && position<target)rank++;
+            }
+            check(signal);
+            return rank;
         }catch(RuntimeException changed){throw queryFailure(changed,R.string.pb_source_album_changed,signal);}
     }
 
@@ -687,9 +703,29 @@ public final class MediaAlbumSource implements Source {
             return in;
         }catch(SecurityException|IllegalArgumentException|java.io.FileNotFoundException e){throw new LocalizedIOException(R.string.pb_source_photo_open);}
     }
-    IntentSender prepareDelete(String id) throws IOException {
-        if(lookup(id)==null)throw new LocalizedIOException(R.string.pb_source_photo_no_access);
-        Uri item=Uri.parse(id);
+    public Uri checkedUri(Entry selected)throws IOException{
+        Entry actual=lookup(selected.id);
+        if(selected.directory || actual==null || !actual.name.equals(selected.name) || !actual.mime.equals(selected.mime)
+                || actual.size!=selected.size || actual.modified!=selected.modified)
+            throw new LocalizedIOException(R.string.pb_source_photo_changed);
+        return Uri.parse(actual.id);
+    }
+
+    // The system permission dialog can outlive the Activity. Never rebuild its target from a later selection.
+    public static Bundle saveSelection(Entry entry){
+        if(entry==null)return null;
+        Bundle item=new Bundle();
+        item.putString("id",entry.id);item.putString("name",entry.name);item.putString("mime",entry.mime);
+        item.putLong("size",entry.size);item.putLong("modified",entry.modified);
+        return item;
+    }
+    public static Entry restoreSelection(Bundle item){
+        return item==null?null:new Entry(item.getString("id"),item.getString("name"),item.getString("mime"),
+                false,item.getLong("size"),item.getLong("modified")).asSystemMedia();
+    }
+
+    IntentSender prepareDelete(Entry selected) throws IOException {
+        Uri item=checkedUri(selected);
         try {
             if(Build.VERSION.SDK_INT>=30)return MediaStore.createDeleteRequest(resolver,Collections.singleton(item)).getIntentSender();
             // Android 10 checks writes on the item URI before processing an empty update.
@@ -702,18 +738,17 @@ public final class MediaAlbumSource implements Source {
             throw new LocalizedIOException(R.string.pb_source_photo_delete_permission);
         } catch(IllegalArgumentException unavailable){throw new LocalizedIOException(R.string.pb_source_delete_rejected);}
     }
-    void deleteConfirmed(String id) throws IOException {
+    void deleteConfirmed(Entry selected) throws IOException {
         if(Build.VERSION.SDK_INT>=30)throw new LocalizedIOException(R.string.pb_source_delete_confirm);
-        if(lookup(id)==null)throw new LocalizedIOException(R.string.pb_source_photo_no_access);
+        Uri item=checkedUri(selected);
         try{
-            if(resolver.delete(Uri.parse(id),null,null)!=1)throw new LocalizedIOException(R.string.pb_source_photo_not_deleted);
+            if(resolver.delete(item,null,null)!=1)throw new LocalizedIOException(R.string.pb_source_photo_not_deleted);
         }catch(SecurityException denied){throw new LocalizedIOException(R.string.pb_source_photo_delete_permission);}
         catch(IllegalArgumentException unavailable){throw new LocalizedIOException(R.string.pb_source_delete_rejected);}
     }
-    void finishDelete(String id) throws IOException {
-        rowId(id);
-        if(Build.VERSION.SDK_INT==29)deleteConfirmed(id);
-        if(lookup(id)!=null)throw new LocalizedIOException(R.string.pb_source_photo_still_present);
+    void finishDelete(Entry selected) throws IOException {
+        if(Build.VERSION.SDK_INT==29)deleteConfirmed(selected);
+        if(lookup(selected.id)!=null)throw new LocalizedIOException(R.string.pb_source_photo_still_present);
     }
     static final int MAX_DELETE_REQUEST=2000;
     void appendAlbumPhotos(Collection<Uri> photos,java.util.function.Consumer<Uri> added) throws IOException {
@@ -740,9 +775,8 @@ public final class MediaAlbumSource implements Source {
             throw new LocalizedIOException(R.string.pb_source_delete_rejected);
         }
     }
-    IntentSender renamePhoto(String id,String name,boolean approved) throws IOException {
-        if(lookup(id)==null)throw new LocalizedIOException(R.string.pb_source_photo_no_access);
-        Uri item=Uri.parse(id);
+    IntentSender renamePhoto(Entry selected,String name,boolean approved) throws IOException {
+        Uri item=checkedUri(selected);
         ContentValues values=new ContentValues();
         values.put(NAME,name);
         try{

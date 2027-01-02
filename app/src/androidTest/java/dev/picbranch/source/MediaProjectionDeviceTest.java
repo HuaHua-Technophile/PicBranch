@@ -20,6 +20,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SdkSuppress;
 import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.core.HomePhotoId;
+import dev.picbranch.core.LocalizedIOException;
 import dev.picbranch.core.PhotoSearch;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -44,21 +45,60 @@ public class MediaProjectionDeviceTest {
     }
 
     @Test @SdkSuppress(minSdkVersion=29)
+    public void sameUriReplacementBlocksDeleteAndRenameAfterConsent()throws Exception{
+        Object[] original={17,"original.jpg","image/jpeg",123L,456L};
+        Object[] current=original.clone();
+        AtomicInteger writes=new AtomicInteger();
+        ContentResolver resolver=wrap(new Provider(){
+            @Override public Cursor query(Uri uri,String[] projection,Bundle args,CancellationSignal cancel){
+                MatrixCursor rows=new MatrixCursor(projection);
+                rows.addRow(current);
+                return rows;
+            }
+            @Override public int update(Uri uri,ContentValues values,String where,String[] args){
+                writes.incrementAndGet();return 1;
+            }
+            @Override public int delete(Uri uri,String where,String[] args){
+                writes.incrementAndGet();return 1;
+            }
+        });
+        var album=new MediaAlbumSource(resolver,MediaAlbumSource.key("external_primary","42","Camera/"));
+        String id="content://media/external_primary/images/media/17";
+        var saved=MediaAlbumSource.saveSelection(album.lookup(id));
+        var selected=MediaAlbumSource.restoreSelection(saved);
+        assertEquals(Uri.parse(id),album.checkedUri(selected));
+        var video=new dev.picbranch.core.Entry("video","old.jpg","video/mp4",false,123,456).asSystemMedia();
+        assertTrue(MediaAlbumSource.restoreSelection(MediaAlbumSource.saveSelection(video)).isVideo());
+        Object[] changed={17,"another.jpg","image/png",124L,457L};
+        for(int i=1;i<changed.length;i++){
+            current[i]=changed[i];
+            assertThrows(LocalizedIOException.class,()->album.prepareDelete(selected));
+            assertThrows(LocalizedIOException.class,()->album.renamePhoto(selected,"new.jpg",true));
+            if(android.os.Build.VERSION.SDK_INT==29)
+                assertThrows(LocalizedIOException.class,()->album.finishDelete(selected));
+            current[i]=original[i];
+        }
+        assertEquals(0,writes.get());
+        assertNull(album.renamePhoto(selected,"new.jpg",true));
+        assertEquals(1,writes.get());
+    }
+
+    @Test @SdkSuppress(minSdkVersion=29)
     public void numericNamesAreSortedBeforeMediaPaging()throws Exception{
         ContentResolver resolver=wrap(new Provider(){
             @Override public Cursor query(Uri u,String[] fields,Bundle args,CancellationSignal cancel){
                 assertFalse(args.containsKey(ContentResolver.QUERY_ARG_LIMIT));
                 MatrixCursor rows=new MatrixCursor(fields);
-                for(int n:new int[]{100,28,3})rows.addRow(new Object[]{n,"A_"+n+".jpg","image/jpeg",3,1,86400000L*n});
+                for(int n:new int[]{100,28,9,3})rows.addRow(new Object[]{n,n==9?"a_3.JPG":"A_"+n+".jpg","image/jpeg",3,1,86400000L*n});
                 return rows;
             }
         });
         MediaAlbumSource album=new MediaAlbumSource(resolver,MediaAlbumSource.key("external_primary","7","Pictures/"));
         for(boolean desc:new boolean[]{false,true}){
             int i=0;
-            for(int n:desc?new int[]{100,28,3}:new int[]{3,28,100}){
+            for(int n:desc?new int[]{100,28,9,3}:new int[]{9,3,28,100}){
                 var item=album.page(i,1,BrowseOrder.NAME,desc).get(0);
-                assertEquals("A_"+n+".jpg",item.name);
+                assertEquals("content://media/external_primary/images/media/"+n,item.id);
                 assertEquals(i++,album.position(item.id,BrowseOrder.NAME,desc));
             }
         }
@@ -135,7 +175,7 @@ public class MediaProjectionDeviceTest {
     }
     @Test @SdkSuppress(minSdkVersion=29)
     public void libraryAnchorUsesTheFullIdentityAcrossVolumesAndCaptureFallback() throws Exception {
-        Object[] other={7,"A.jpg","image/jpeg",3,1,9000,"7","Pictures/","abcd-1234"};
+        Object[] other={7,"c.JPG","image/jpeg",3,1,9000,"7","Pictures/","abcd-1234"};
         Object[] earlier={8,"B.jpg","image/jpeg",3,1,8000,"7","Pictures/","external_primary"};
         Object[] target={7,"C.jpg","image/jpeg",3,1,7000,"7","Pictures/","external_primary"};
         ContentResolver resolver=wrap(new Provider(){
@@ -157,6 +197,7 @@ public class MediaProjectionDeviceTest {
         String album=MediaAlbumSource.key("external_primary","7","Pictures/");
         String id=new HomePhotoId(album,uri).packed();
         assertEquals(2,source.position(id,BrowseOrder.NAME,false));
+        assertEquals(1,source.position(id,BrowseOrder.NAME,true));
         assertEquals(2,source.position(id,BrowseOrder.TAKEN,true));
         String moved=MediaAlbumSource.key("external_primary","7","DCIM/");
         assertEquals(-1,source.position(new HomePhotoId(moved,uri).packed(),BrowseOrder.NAME,false));
@@ -313,6 +354,8 @@ public class MediaProjectionDeviceTest {
                 }
             }
             String uri="content://media/external_primary/images/media/";
+            assertEquals(0,mixed.position(uri+"1",BrowseOrder.NAME,true,query));
+            assertEquals(-1,mixed.position(uri+"4",BrowseOrder.NAME,true,query));
             assertEquals(-1,mixed.position(uri+"4",BrowseOrder.DEFAULT,true,query));
             String wanted=new HomePhotoId(albumKey,uri+"2").packed();
             var marks=java.util.Set.of(wanted,new HomePhotoId(albumKey,uri+"4").packed(),new HomePhotoId(hidden,uri+"9").packed());

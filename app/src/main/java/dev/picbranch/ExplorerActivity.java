@@ -77,7 +77,8 @@ public final class ExplorerActivity extends BranchActivity {
     private ThumbnailRatio thumbnailRatio;
     private DisplayDensity displayDensity;
     private ThumbnailSpacing thumbnailSpacing;
-    private String coverFolder,pendingId,pendingName;
+    private String coverFolder,pendingName;
+    private Entry pendingItem;
     private ArrayList<String> pendingBatchIds;
     private boolean preparingBatchConsent;
     private SelectionFileActions fileActions;
@@ -230,7 +231,7 @@ public final class ExplorerActivity extends BranchActivity {
             return path;
         });
         if(saved!=null){
-            pendingId=saved.getString("pendingId");pendingName=saved.getString("pendingName");
+            pendingItem=MediaAlbumSource.restoreSelection(saved.getBundle("pendingItem"));pendingName=saved.getString("pendingName");
             pendingBatchIds=saved.getStringArrayList("pendingBatchIds");
             pendingChange=ExplorerMutation.Change.restore(saved.getBundle("pendingSelectionChange"));
             preparingBatchConsent=saved.getBoolean("preparingBatchConsent");
@@ -612,7 +613,7 @@ public final class ExplorerActivity extends BranchActivity {
         }
         if(selection.active() && mayRestoreSelection())
             ExplorerSelectionState.save(out,key,folder().id,searchQuery,recursiveListing(),includeVideos,selectedEntries.values());
-        out.putString("pendingId",pendingId);out.putString("pendingName",pendingName);
+        out.putBundle("pendingItem",MediaAlbumSource.saveSelection(pendingItem));out.putString("pendingName",pendingName);
         out.putStringArrayList("pendingBatchIds",pendingBatchIds);
         if(pendingChange!=null)out.putBundle("pendingSelectionChange",pendingChange.save());
         out.putBoolean("preparingBatchConsent",preparingBatchConsent);
@@ -912,7 +913,7 @@ public final class ExplorerActivity extends BranchActivity {
     }
 
     private boolean mutationsAvailable(){
-        return pendingId==null && pendingBatchIds==null && pendingChange==null && !mutation.busy();
+        return pendingItem==null && pendingBatchIds==null && pendingChange==null && !mutation.busy();
     }
 
     private List<SelectionBar.Action> itemActions(Entry entry){
@@ -1037,7 +1038,7 @@ public final class ExplorerActivity extends BranchActivity {
                     if(!entry.directory && MediaAlbumSource.isMedia(key) && android.os.Build.VERSION.SDK_INT<29
                             && checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
                             !=android.content.pm.PackageManager.PERMISSION_GRANTED){
-                        pendingId=entry.id;pendingName=null;
+                        pendingItem=entry;pendingName=null;
                         requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE},DELETE_PERMISSION);
                     }else{
                         mutation.submit(key,entry,null,false);
@@ -1191,19 +1192,19 @@ public final class ExplorerActivity extends BranchActivity {
             return;
         }
         if(result.consent()!=null){
-            pendingId=result.id();pendingName=result.name();
+            pendingItem=result.entry();pendingName=result.name();
             selectionChrome();
             try{startIntentSenderForResult(result.consent(),WRITE_PHOTO,null,0,0,0);return;}
             catch(IntentSender.SendIntentException failure){
-                pendingId=null;pendingName=null;
+                pendingItem=null;pendingName=null;
                 Toast.makeText(this,AppLanguage.text(R.string.pb_error_open_system_permission),Toast.LENGTH_LONG).show();
             }
         }else if(result.error()!=null){
             Toast.makeText(this,AppLanguage.error(result.error(),R.string.pb_error_file_operation),Toast.LENGTH_LONG).show();
         }
         else{
-            if(result.name()==null && selection.remove(selectionKey(result.id(),false))){
-                selectedEntries.remove(selectionKey(result.id(),false));
+            if(result.name()==null && selection.remove(selectionKey(result.entry().id,false))){
+                selectedEntries.remove(selectionKey(result.entry().id,false));
                 adapter.selectionChanged(selection.active());
             }
             Toast.makeText(this,result.name()==null?AppLanguage.text(R.string.pb_notice_file_deleted):AppLanguage.text(R.string.pb_notice_file_renamed),Toast.LENGTH_SHORT).show();
@@ -1291,18 +1292,18 @@ public final class ExplorerActivity extends BranchActivity {
             selectionChrome();
             return;
         }
-        if(request!=WRITE_PHOTO || pendingId==null)return;
-        String id=pendingId,name=pendingName;pendingId=null;pendingName=null;
-        if(result==RESULT_OK)mutation.submit(key,new Entry(id,"","",false,-1,-1),name,true);
+        if(request!=WRITE_PHOTO || pendingItem==null)return;
+        Entry item=pendingItem;String name=pendingName;pendingItem=null;pendingName=null;
+        if(result==RESULT_OK)mutation.submit(key,item,name,true);
         else if(name==null)Toast.makeText(this,AppLanguage.text(R.string.pb_notice_delete_cancelled),Toast.LENGTH_SHORT).show();
         selectionChrome();
     }
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] grants){
         super.onRequestPermissionsResult(request,permissions,grants);
-        if(request!=DELETE_PERMISSION || pendingId==null)return;
-        String id=pendingId;pendingId=null;
+        if(request!=DELETE_PERMISSION || pendingItem==null)return;
+        Entry item=pendingItem;pendingItem=null;
         if(grants.length>0 && grants[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)
-            mutation.submit(key,new Entry(id,"","",false,-1,-1),null,false);
+            mutation.submit(key,item,null,false);
         else Toast.makeText(this,AppLanguage.text(R.string.pb_notice_delete_permission_denied),Toast.LENGTH_SHORT).show();
         selectionChrome();
     }
@@ -1365,7 +1366,6 @@ public final class ExplorerActivity extends BranchActivity {
         selectionChrome();
         int n=rows==null?0:rows.size();Catalog.State s=catalog.state(key);
         boolean scanning=s!=null&&s.scanning;
-        String message=s==null?AppLanguage.text(R.string.pb_explorer_reading):s.status();
         boolean showNotice=!readFailed && resolved && s!=null && s.complete && emptyScanRevision==s.revision;
         boolean mediaOnly=recursiveListing() || MediaAlbumSource.isMedia(key);
         boolean filtering=!searchQuery.isEmpty();
@@ -1378,15 +1378,18 @@ public final class ExplorerActivity extends BranchActivity {
         noticeTitle.setText(includeVideos?AppLanguage.text(R.string.pb_explorer_no_media):AppLanguage.text(R.string.pb_explorer_no_images));
         noPictures.setVisibility(showNotice?View.VISIBLE:View.GONE);
         updateRetry();
-        boolean incomplete=s!=null && !s.complete;
-        boolean actualEmpty=!showNotice && !readFailed && !filtering && !incomplete && !scanning && resolved;
-        emptyFolderSurface(n==0 && actualEmpty);
-        String incompleteMessage=incomplete && s.capturePending?AppLanguage.text(scanLabel):message;
-        empty.setText(incomplete?incompleteMessage:filtering?(resolved?AppLanguage.text(R.string.pb_explorer_no_results):AppLanguage.text(R.string.pb_explorer_searching))
-                :!resolved?AppLanguage.text(R.string.pb_explorer_loading):AppLanguage.text(R.string.pb_explorer_empty_folder));
-        BrowseVisual.icon(empty,incomplete?BrowseVisual.scanIcon(s):filtering?R.drawable.ic_search:actualEmpty?R.drawable.ic_home_folder:0);
+        boolean showEmpty=n==0 && !showNotice && !readFailed;
+        empty.setVisibility(showEmpty?View.VISIBLE:View.GONE);
+        if(showEmpty){
+            boolean incomplete=s!=null && !s.complete;
+            boolean actualEmpty=!filtering && !incomplete && !scanning && resolved;
+            emptyFolderSurface(actualEmpty);
+            int label=incomplete?(s.capturePending?scanLabel:s.statusId):filtering?BrowseVisual.emptySearch(s,searchQuery,resolved)
+                    :resolved?R.string.pb_explorer_empty_folder:R.string.pb_explorer_loading;
+            empty.setText(AppLanguage.text(label));
+            BrowseVisual.icon(empty,incomplete?BrowseVisual.scanIcon(s):filtering?R.drawable.ic_search:actualEmpty?R.drawable.ic_home_folder:0);
+        }
         BrowseVisual.icon(noticeTitle,R.drawable.ic_home_photos);
-        empty.setVisibility(n==0 && !showNotice && !readFailed?View.VISIBLE:View.GONE);
         messages.setVisibility(n==0 || showNotice || readFailed?View.VISIBLE:View.GONE);
         files.setVisibility(n==0?View.GONE:View.VISIBLE);
         files.setContentDescription(listMode?AppLanguage.text(R.string.pb_explorer_list_description):AppLanguage.text(R.string.pb_explorer_grid_description));

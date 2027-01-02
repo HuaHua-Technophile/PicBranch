@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pb_source_no_delete">This source does not support deleting files.</string>
-    <string name="pb_source_no_folder_delete">This source does not support deleting folders.</string>
     <string name="pb_source_no_rename">This source does not support renaming.</string>
     <string name="pb_source_item_gone">This item is no longer indexed.</string>
     <string name="pb_source_photo_gone">This picture is no longer indexed.</string>
@@ -25,7 +23,6 @@
     <string name="pb_source_delete_permissions">Couldn\'t delete this item. Check the file and its permissions.</string>
     <string name="pb_source_delete_provider">The file provider did not delete this item.</string>
     <string name="pb_source_provider_denied">The file provider does not allow this operation.</string>
-    <string name="pb_source_root_rename">Rename the source folder from its parent.</string>
     <string name="pb_source_rename_provider">The file provider did not rename this item.</string>
     <string name="pb_source_rename_permissions">Couldn\'t rename the item. Check the name and its permissions.</string>
     <string name="pb_source_address_invalid">Enter a valid host, port, and share name.</string>

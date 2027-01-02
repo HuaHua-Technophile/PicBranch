@@ -39,11 +39,10 @@ public final class ReaderTransformDeviceTest {
                 boolean x=(mirrors&1)!=0,y=(mirrors&2)!=0;
                 options.set("flipX",x);
                 options.set("flipY",y);
-                image.applyOptions(options);
                 int angle=0;
                 for(int turn=0;turn<4;turn++){
                     String scenario="mirrors="+mirrors+" turn="+turn;
-                    image.render("contain",angle,null);
+                    image.render("contain",angle,null,options);
                     frame.eraseColor(Color.BLACK);
                     image.draw(new Canvas(frame));
                     int[] expected=points[angle/90];

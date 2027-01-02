@@ -117,39 +117,19 @@ final class LocalSource implements Source {
         }
     }
 
-    @Override public void deleteFile(String id) throws IOException {
-        delete(id,false);
-    }
-    @Override public void deleteFolder(String id) throws IOException {
-        delete(id,true);
-    }
     @Override public void deleteSelected(Entry entry) throws IOException {
         if(root().equals(entry.id))throw new LocalizedIOException(R.string.pb_source_root_delete);
         try{
             requireWrite();
-            Uri item=document(entry.id);
-            checkSelectedDocument(item,entry,Document.FLAG_SUPPORTS_DELETE);
-            if(!DocumentsContract.deleteDocument(resolver,item))
-                throw new LocalizedIOException(R.string.pb_source_delete_provider);
+            deleteDocumentChecked(document(entry.id),entry);
         }catch(RuntimeException failure){throw new LocalizedIOException(R.string.pb_source_delete_permissions,failure);}
     }
     private void requireWrite() throws IOException {
         if(resolver.getPersistedUriPermissions().stream().noneMatch(p->tree.equals(p.getUri())&&p.isWritePermission()))
             throw new LocalizedIOException(R.string.pb_source_folder_readonly);
     }
-    private void delete(String id,boolean directory) throws IOException {
-        if(root().equals(id))throw new LocalizedIOException(R.string.pb_source_root_delete);
-        Uri document=DocumentsContract.buildDocumentUriUsingTree(tree,id);
-        try {
-            requireWrite();
-            deleteDocumentChecked(resolver,document,directory);
-        }catch(RuntimeException failure){throw new LocalizedIOException(R.string.pb_source_delete_permissions);}
-    }
-    static void deleteDocumentChecked(ContentResolver resolver,Uri document)throws IOException {
-        deleteDocumentChecked(resolver,document,false);
-    }
-    private static void deleteDocumentChecked(ContentResolver resolver,Uri document,boolean directory)throws IOException {
-        checkFlags(resolver,document,directory,Document.FLAG_SUPPORTS_DELETE);
+    void deleteDocumentChecked(Uri document,Entry entry)throws IOException {
+        checkSelectedDocument(document,entry,Document.FLAG_SUPPORTS_DELETE);
         if(!DocumentsContract.deleteDocument(resolver,document))throw new LocalizedIOException(R.string.pb_source_delete_provider);
     }
     private static void checkFlags(ContentResolver resolver,Uri document,boolean directory,int flag)throws IOException {
@@ -169,18 +149,6 @@ final class LocalSource implements Source {
         return !extras.getBoolean(DocumentsContract.EXTRA_LOADING)
                 && !extras.containsKey(DocumentsContract.EXTRA_ERROR);
     }
-    @Override public String rename(String id,String name,boolean directory) throws IOException {
-        if(root().equals(id))throw new LocalizedIOException(R.string.pb_source_root_rename);
-        try{
-            requireWrite();
-            Uri document=DocumentsContract.buildDocumentUriUsingTree(tree,id);
-            checkFlags(resolver,document,directory,Document.FLAG_SUPPORTS_RENAME);
-            Uri renamed=DocumentsContract.renameDocument(resolver,document,name);
-            if(renamed==null)throw new LocalizedIOException(R.string.pb_source_rename_provider);
-            return DocumentsContract.getDocumentId(renamed);
-        }catch(RuntimeException failure){throw new LocalizedIOException(R.string.pb_source_rename_permissions);}
-    }
-
     @Override public String renameSelected(Entry entry,String name) throws IOException {
         if(root().equals(entry.id) || !SmbEndpoint.validName(name))
             throw new LocalizedIOException(R.string.pb_source_no_rename);
@@ -208,15 +176,9 @@ final class LocalSource implements Source {
         return "com.android.externalstorage.documents".equals(tree.getAuthority());
     }
 
-    @Override public void checkMoveFolder(String id) throws IOException {
-        checkTransferFolder(id,R.string.pb_source_move_unavailable,R.string.pb_source_move_failed);
-    }
-
-    @Override public void checkCopyFolder(String id) throws IOException {
-        checkTransferFolder(id,R.string.pb_source_copy_unavailable,R.string.pb_source_copy_failed);
-    }
-
-    private void checkTransferFolder(String id,int unavailable,int failed) throws IOException {
+    @Override public void checkTransferFolder(String id,boolean copying) throws IOException {
+        int unavailable=copying?R.string.pb_source_copy_unavailable:R.string.pb_source_move_unavailable;
+        int failed=copying?R.string.pb_source_copy_failed:R.string.pb_source_move_failed;
         if(!isExternalStorage() || !Sources.externalStorageContains(root(),id,false))
             throw new LocalizedIOException(unavailable);
         try{
@@ -226,7 +188,7 @@ final class LocalSource implements Source {
     }
 
     @Override public String moveFile(Entry file,String destination) throws IOException {
-        checkMoveFolder(destination);
+        checkTransferFolder(destination,false);
         String parent=moveParent(root(),file);
         if(parent.equals(destination))throw new LocalizedIOException(R.string.pb_source_move_same_folder);
         Uri item=document(file.id);
@@ -239,7 +201,7 @@ final class LocalSource implements Source {
     }
 
     @Override public String copyFile(Entry file,String destination) throws IOException {
-        checkCopyFolder(destination);
+        checkTransferFolder(destination,true);
         String expected=copyDestination(root(),file,destination);
         Set<String> previous=new HashSet<>();
         list(destination,item->{

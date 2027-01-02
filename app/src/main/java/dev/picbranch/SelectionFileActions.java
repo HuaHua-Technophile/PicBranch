@@ -80,7 +80,7 @@ final class SelectionFileActions {
             initial.add(0,new ExplorerMoveDialog.Folder(null,label));
         }
         folders=ExplorerMoveDialog.show(host,initial,copy,entries.size(),
-                parent->copy?catalog.listCopyFolders(source,parent):catalog.listMoveFolders(source,parent),
+                parent->catalog.listDestinationFolders(source,parent,copy),
                 parent->entries.stream().noneMatch(entry->catalog.atMoveDestination(source,entry,parent)),
                 accept,()->folders=null);
     }

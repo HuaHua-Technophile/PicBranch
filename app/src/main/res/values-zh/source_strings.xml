@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pb_source_no_delete">此来源不支持删除</string>
-    <string name="pb_source_no_folder_delete">此来源不支持删除文件夹</string>
     <string name="pb_source_no_rename">此来源不支持重命名</string>
     <string name="pb_source_item_gone">该项目已不在索引中</string>
     <string name="pb_source_photo_gone">该图片已不在索引中</string>
@@ -25,7 +23,6 @@
     <string name="pb_source_delete_permissions">无法删除此项，请检查文件或授权</string>
     <string name="pb_source_delete_provider">文件提供方未删除此项</string>
     <string name="pb_source_provider_denied">文件提供方不允许操作此项</string>
-    <string name="pb_source_root_rename">来源目录需要从其上级目录重命名</string>
     <string name="pb_source_rename_provider">文件提供方未重命名此项</string>
     <string name="pb_source_rename_permissions">无法重命名，请检查名称或授权</string>
     <string name="pb_source_address_invalid">请输入有效的主机、端口和共享名</string>
