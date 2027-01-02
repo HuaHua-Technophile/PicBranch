@@ -241,7 +241,11 @@ async function checkGallery(page) {
   await gallery.last().click();
   assert.equal(await selected(), id);
   assert.deepEqual(await order(), first);
-  await page.locator('.art-swatches button').first().click();
+  const colors = page.locator('.art-swatches button');
+  const colorIds = await colors.evaluateAll(items => items.map(el => Number(el.dataset.colorId)));
+  assert.deepEqual(colorIds.sort((a, b) => a - b), Array.from({length: 12}, (_, i) => i));
+  await page.locator('.art-swatches button[data-color-id="11"]').click();
+  assert.equal(await page.evaluate(() => localStorage.getItem('art-accent')), '11');
   assert.deepEqual(await order(), first);
   await page.keyboard.press('Escape');
   await page.locator('.art-popup').waitFor({state: 'hidden'});
@@ -253,6 +257,7 @@ async function checkGallery(page) {
   assert.equal(await selected(), id);
   await trigger.click();
   assert.equal(await page.locator('.art-gallery [aria-pressed=true]').getAttribute('data-art-id'), id);
+  assert.equal(await page.locator('.art-swatches [aria-pressed=true]').getAttribute('data-color-id'), '11');
   const refreshed = await order();
   assert.equal(String(refreshed[0]), id);
   assert.notDeepEqual(refreshed.slice(1), first.slice(0, -1));
@@ -316,7 +321,7 @@ async function checkMotion(browser, mobile) {
     document.querySelector('.art-trigger').click();
   });
   await page.waitForSelector('.art-popup[open]');
-  await page.locator('.art-colors button').nth(1).click();
+  await page.locator('.art-swatches button[data-color-id="10"]').click();
   await page.keyboard.press('Escape');
   await page.waitForSelector('.art-popup[open]', {state: 'hidden'});
   assert.equal(await page.evaluate(() => window.animated), 0);

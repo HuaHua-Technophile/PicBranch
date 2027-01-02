@@ -6145,63 +6145,86 @@ function t_(e) {
 	return t && n >= e ? n + 1 : n;
 }
 var n_ = [
+	0,
+	8,
+	7,
+	6,
+	5,
+	4,
+	10,
+	11,
+	2,
+	3,
+	1,
+	9
+], r_ = [
 	[
-		"#1557ad",
-		"#98c4ff",
-		"#6860cc"
+		"#1456bf",
+		"#90baff",
+		"#6480ea"
 	],
 	[
-		"#00658c",
-		"#81d4ff",
-		"#00a5b1"
+		"#006e73",
+		"#06e7f0",
+		"#039aad"
 	],
 	[
-		"#206538",
-		"#94e7a2",
-		"#88a12c"
+		"#1d6c00",
+		"#98e787",
+		"#22a350"
 	],
 	[
-		"#00685c",
-		"#68e2ce",
-		"#248baa"
+		"#005944",
+		"#0dd1a4",
+		"#029f8c"
 	],
 	[
-		"#8c5200",
-		"#ffd080",
-		"#dc8924"
+		"#893e01",
+		"#f68d4d",
+		"#c86f01"
 	],
 	[
-		"#ab401c",
-		"#ffb291",
-		"#e57541"
+		"#b42538",
+		"#ffa3a3",
+		"#d95b4a"
 	],
 	[
-		"#a51e54",
-		"#ffabcb",
-		"#ec6081"
+		"#920b60",
+		"#f080b8",
+		"#d45885"
 	],
 	[
-		"#812590",
-		"#e5acff",
-		"#ab58d8"
+		"#88319b",
+		"#e99dfa",
+		"#be60b7"
 	],
 	[
-		"#4932ad",
-		"#bfafff",
-		"#4a6bda"
+		"#5332a7",
+		"#a492fb",
+		"#996edb"
 	],
 	[
-		"#36455a",
-		"#d0daeb",
-		"#727b85"
+		"#2f434d",
+		"#a4bfcd",
+		"#738da0"
+	],
+	[
+		"#805a00",
+		"#ffc763",
+		"#a78401"
+	],
+	[
+		"#525201",
+		"#c0c13c",
+		"#7e9500"
 	]
 ];
-function r_(e) {
+function i_(e) {
 	let t = typeof e == "string" && /^#[a-f0-9]{6}$/i.test(e) ? [
 		e,
 		e,
 		e
-	] : n_[Number(e)];
+	] : r_[Number(e)];
 	if (!t) return (e) => e;
 	let n = /* @__PURE__ */ new Map(), r = (e) => [
 		1,
@@ -6218,11 +6241,11 @@ function r_(e) {
 		return n.set(e, f), f;
 	};
 }
-var i_;
-function a_(e, t) {
+var a_;
+function o_(e, t) {
 	let { width: n, height: r } = e.canvas;
 	if (e.save(), e.resetTransform(), e.globalAlpha = t ? .22 : .1, e.fillStyle = t ? "#000" : "#fff", e.fillRect(0, 0, n, r), e.restore(), n < 400) return;
-	if (!i_) {
+	if (!a_) {
 		let e = document.createElement("canvas");
 		e.width = e.height = 192;
 		let t = e.getContext("2d");
@@ -6233,17 +6256,17 @@ function a_(e, t) {
 			let t = r >>> 24;
 			n.data[e] = n.data[e + 1] = n.data[e + 2] = t, n.data[e + 3] = 255;
 		}
-		t.putImageData(n, 0, 0), i_ = e;
+		t.putImageData(n, 0, 0), a_ = e;
 	}
-	let i = e.createPattern(i_, "repeat");
+	let i = e.createPattern(a_, "repeat");
 	i && (e.save(), e.resetTransform(), e.globalAlpha = .033, e.fillStyle = i, e.fillRect(0, 0, n, r), e.restore());
 }
-function o_(e, t, n, r = -1) {
+function s_(e, t, n, r = -1) {
 	let i = e.getContext("2d");
 	if (!i || !e.width || !e.height) return;
-	let a = r_(r), o = (Math.trunc(t) % Zg + Zg) % Zg, s = 1e3, c = s * e.height / e.width, l = Math.PI * 2;
+	let a = i_(r), o = (Math.trunc(t) % Zg + Zg) % Zg, s = 1e3, c = s * e.height / e.width, l = Math.PI * 2;
 	if (i.save(), i.globalAlpha = 1, i.setTransform(e.width / s, 0, 0, e.width / s, 0, 0), o >= Yg.length) {
-		s_(i, o, n, s, c, a), i.restore(), a_(i, n);
+		c_(i, o, n, s, c, a), i.restore(), o_(i, n);
 		return;
 	}
 	let [u, d, f, p, m, h] = Yg[o][+!!n].map(a), g = i.createLinearGradient(0, 0, s * .3, c);
@@ -6358,9 +6381,9 @@ function o_(e, t, n, r = -1) {
 			i.restore(), a(!0), i.restore();
 		}
 	}
-	i.restore(), a_(i, n);
+	i.restore(), o_(i, n);
 }
-function s_(e, t, n, r, i, a) {
+function c_(e, t, n, r, i, a) {
 	let { cos: o, sin: s, PI: c, min: l, max: u } = Math, d = c * 2, f = l(1, i / 630), p = l(6, u(.6, i / r)), m = l(i * .46, u(210, i * .23)), h = t * 71993;
 	function g() {
 		return h = Math.imul(h, 1664525) + 0x3c6ef35f >>> 0, h / 4294967296;
@@ -8350,7 +8373,7 @@ function s_(e, t, n, r, i, a) {
 		}
 	}
 }
-function c_(e, t) {
+function l_(e, t) {
 	let n = 0, r = 0, i = !0;
 	function a(t) {
 		let a = t ? Math.max(0, t.scrollHeight - t.clientHeight) : 0, o = t ? Math.max(0, t.scrollWidth - t.clientWidth) : 0, s = i ? 0 : a || o, c = t ? a ? t.scrollTop : Math.abs(t.scrollLeft) : 0, l = s ? Math.max(0, Math.min(1, c / s)) : 0, u = Math.min(Math.max(0, n - r), s * .14) * l, d = Math.max(0, r - n), f = Math.min(d, n * .14, s * .06), p = d / 2 + (l - .5) * f;
@@ -8370,10 +8393,10 @@ function c_(e, t) {
 		if (!f) return u;
 		if (s) return f.fillStyle = s, f.fillRect(0, 0, d, d), u;
 		let p = Number.isInteger(e) && e >= 0 && e < Zg ? e : 0, m = Math.min(d, Math.max(Math.ceil(n * 1.18 * u), Math.ceil(d / 2.5)));
-		if (m === d) o_(t, p, r, a);
+		if (m === d) s_(t, p, r, a);
 		else {
 			let e = document.createElement("canvas");
-			e.width = m, e.height = d, o_(e, p, r, a);
+			e.width = m, e.height = d, s_(e, p, r, a);
 			let t = Math.floor((d - m) / 2), n = t + m;
 			f.drawImage(e, 0, 0, 1, d, 0, 0, t, d), f.drawImage(e, m - 1, 0, 1, d, n, 0, d - n, d), f.drawImage(e, t, 0);
 		}
@@ -8386,7 +8409,7 @@ function c_(e, t) {
 	};
 }
 // src/accent.ts
-var l_ = (e) => e.reduce((e, t, n) => {
+var u_ = (e) => e.reduce((e, t, n) => {
 	let r = t / 255;
 	return e + [
 		.2126,
@@ -8394,13 +8417,13 @@ var l_ = (e) => e.reduce((e, t, n) => {
 		.0722
 	][n] * (r <= .04045 ? r / 12.92 : ((r + .055) / 1.055) ** 2.4);
 }, 0);
-function u_(e, t) {
+function d_(e, t) {
 	if (!/^#[0-9a-f]{6}$/i.test(e)) return e;
 	let n = [
 		1,
 		3,
 		5
-	].map((t) => parseInt(e.slice(t, t + 2), 16)), r = l_(t ? [
+	].map((t) => parseInt(e.slice(t, t + 2), 16)), r = u_(t ? [
 		35,
 		46,
 		57
@@ -8410,47 +8433,48 @@ function u_(e, t) {
 		243
 	]);
 	for (let e = 0; e <= 100; e++) {
-		let i = n.map((n) => Math.round(n + ((t ? 255 : 0) - n) * e / 100)), a = l_(i);
+		let i = n.map((n) => Math.round(n + ((t ? 255 : 0) - n) * e / 100)), a = u_(i);
 		if ((Math.max(a, r) + .05) / (Math.min(a, r) + .05) >= 4.5) return "#" + i.map((e) => e.toString(16).padStart(2, "0")).join("");
 	}
 	return t ? "#ffffff" : "#000000";
 }
 // src/ArtMenu.vue?vue&type=script&setup=true&lang.ts
-var d_ = [
+var f_ = [
 	"title",
 	"aria-label",
 	"aria-expanded"
-], f_ = ["aria-label"], p_ = { class: "art-head" }, m_ = { class: "art-title" }, h_ = ["title"], g_ = ["aria-label"], __ = ["aria-label"], v_ = [
+], p_ = ["aria-label"], m_ = { class: "art-head" }, h_ = { class: "art-title" }, g_ = ["title"], __ = ["aria-label"], v_ = ["aria-label"], y_ = [
 	"title",
 	"aria-label",
 	"aria-pressed",
 	"tabindex"
-], y_ = {
+], b_ = {
 	key: 0,
 	"aria-hidden": "true",
 	class: "art-marker"
-}, b_ = { class: "art-swatches" }, x_ = [
+}, x_ = { class: "art-swatches" }, S_ = [
+	"data-color-id",
 	"aria-label",
 	"title",
 	"aria-pressed",
 	"tabindex",
 	"onFocus",
 	"onClick"
-], S_ = {
+], C_ = {
 	key: 0,
 	"aria-hidden": "true",
 	class: "art-marker"
-}, C_ = { class: "art-head art-background-head" }, w_ = ["title"], T_ = { key: 0 }, E_ = ["aria-label"], D_ = [
+}, w_ = { class: "art-head art-background-head" }, T_ = ["title"], E_ = { key: 0 }, D_ = ["aria-label"], O_ = [
 	"data-art-id",
 	"aria-pressed",
 	"tabindex",
 	"onFocus",
 	"onClick"
-], O_ = { class: "art-preview" }, k_ = ["data-art-id"], A_ = {
+], k_ = { class: "art-preview" }, A_ = ["data-art-id"], j_ = {
 	key: 0,
 	"aria-hidden": "true",
 	class: "art-marker"
-}, j_ = /* @__PURE__ */ wr({
+}, M_ = /* @__PURE__ */ wr({
 	__name: "ArtMenu",
 	props: { customColorKey: {} },
 	setup(e) {
@@ -8461,7 +8485,7 @@ var d_ = [
 				"恢复默认",
 				"关闭",
 				"OLED 模式使用纯黑背景",
-				"蓝莓 湖蓝 松绿 青碧 琥珀 珊瑚 玫红 葡萄 靛紫 石墨"
+				"蓝莓 湖蓝 松绿 青碧 琥珀 珊瑚 玫红 葡萄 靛紫 石墨 鎏金 青柠"
 			],
 			en: [
 				"Theme color",
@@ -8469,7 +8493,7 @@ var d_ = [
 				"Reset",
 				"Close",
 				"OLED uses a pure black background",
-				"Blue Cyan Pine Teal Amber Coral Rose Grape Indigo Graphite"
+				"Blue Cyan Pine Teal Amber Coral Rose Grape Indigo Graphite Gold Lime"
 			],
 			ja: [
 				"テーマカラー",
@@ -8477,7 +8501,7 @@ var d_ = [
 				"初期設定",
 				"閉じる",
 				"OLED では黒い背景を使用します",
-				"青 水色 松 緑 琥珀 珊瑚 薔薇 葡萄 藍 黒鉛"
+				"青 水色 松 緑 琥珀 珊瑚 薔薇 葡萄 藍 黒鉛 黄金 ライム"
 			],
 			es: [
 				"Color del tema",
@@ -8485,7 +8509,7 @@ var d_ = [
 				"Restablecer",
 				"Cerrar",
 				"OLED usa un fondo negro puro",
-				"Azul Cian Pino Turquesa Ámbar Coral Rosa Uva Índigo Grafito"
+				"Azul Cian Pino Turquesa Ámbar Coral Rosa Uva Índigo Grafito Oro Lima"
 			],
 			pt: [
 				"Cor do tema",
@@ -8493,7 +8517,7 @@ var d_ = [
 				"Restaurar",
 				"Fechar",
 				"OLED usa fundo preto puro",
-				"Azul Ciano Pinho Turquesa Âmbar Coral Rosa Uva Índigo Grafite"
+				"Azul Ciano Pinho Turquesa Âmbar Coral Rosa Uva Índigo Grafite Ouro Lima"
 			],
 			fr: [
 				"Couleur du thème",
@@ -8501,7 +8525,7 @@ var d_ = [
 				"Réinitialiser",
 				"Fermer",
 				"Le fond OLED est noir pur",
-				"Bleu Cyan Sapin Turquoise Ambre Corail Rose Raisin Indigo Graphite"
+				"Bleu Cyan Sapin Turquoise Ambre Corail Rose Raisin Indigo Graphite Or Citron"
 			],
 			ru: [
 				"Цвет темы",
@@ -8509,7 +8533,7 @@ var d_ = [
 				"Сбросить",
 				"Закрыть",
 				"OLED использует чёрный фон",
-				"Синий Голубой Хвойный Бирюзовый Янтарь Коралл Роза Виноград Индиго Графит"
+				"Синий Голубой Хвойный Бирюзовый Янтарь Коралл Роза Виноград Индиго Графит Золото Лайм"
 			]
 		}, i = (e, t, n) => {
 			try {
@@ -8545,7 +8569,7 @@ var d_ = [
 		function u(e) {
 			o.value = e, e && a("journal-art", c.value), a("art-remember", Number(e));
 		}
-		let d = /* @__PURE__ */ U(i("art-accent", n_.length, -1)), f = /* @__PURE__ */ U(n.lang), p = {
+		let d = /* @__PURE__ */ U(i("art-accent", r_.length, -1)), f = /* @__PURE__ */ U(n.lang), p = {
 			ja: "潮の絹|磁器の花|霧の山|星環|オーロラ|夕日の湾|星の軌跡|花の草原|砂丘|青磁|雨の窓|流氷|睡蓮|ネオン港|竹林|月と雲海|雪峰と松林|深海のクラゲ|青海波|熱気球|紙の谷|錦鯉|日食|薔薇窓|岬の灯台|天灯|ガラスの泡|扇子|白い砂浜|タンポポ|等高線|水晶|天文台|夕暮れの塔|土星|藤の花|黄金の街|オウムガイ|蛍の森|雪の村".split("|"),
 			es: "Seda marina|Porcelana|Niebla|Órbitas|Aurora|Ocaso|Estelas|Pradera|Dunas|Celadón|Lluvia|Témpanos|Nenúfares|Neón|Bambú|Mar de nubes|Pinos alpinos|Medusas|Seigaiha|Globos|Valle de papel|Estanque koi|Eclipse solar|Rosetón|Faro|Farolillos|Burbujas|Abanicos|Arena blanca|Dientes de león|Curvas de nivel|Prisma|Observatorio|Pagoda|Saturno|Glicinas|Ciudad dorada|Nautilo|Luciérnagas|Aldea nevada".split("|"),
 			pt: "Seda das marés|Porcelana|Neblina|Órbitas|Aurora|Pôr do sol|Rastros|Prado|Dunas|Celadon|Chuva|Gelo|Nenúfares|Néon|Bambu|Mar de nuvens|Pinhal alpino|Medusas|Seigaiha|Balões|Vale de papel|Lago de carpas|Eclipse solar|Rosácea|Farol|Lanternas|Bolhas|Leques|Areia branca|Dentes-de-leão|Curvas de nível|Prisma|Observatório|Pagode|Saturno|Glicínias|Cidade dourada|Náutilo|Pirilampos|Vila nevada".split("|"),
@@ -8619,47 +8643,47 @@ var d_ = [
 				]
 			};
 			return e[f.value.split("-")[0]] || e.en;
-		}), A = /* @__PURE__ */ U(""), j = /* @__PURE__ */ U("-1"), M = /* @__PURE__ */ U(""), N = Z(() => M.value || (d.value < 0 ? k.value[0] : m.value[5].split(" ")[d.value]));
+		}), A = /* @__PURE__ */ U(""), j = /* @__PURE__ */ U("-1"), M = /* @__PURE__ */ U(""), N = Z(() => m.value[5].split(" ")), P = Z(() => M.value || (d.value < 0 ? k.value[0] : N.value[d.value]));
 		try {
 			let e = t.customColorKey && localStorage.getItem(t.customColorKey) || "";
 			/^#[a-f0-9]{6}$/i.test(e) && (M.value = e);
 		} catch {}
-		function P() {
-			let e = n_[0][Number(g.value)];
+		function F() {
+			let e = r_[0][Number(g.value)];
 			if (!CSS.supports("color", "AccentColor")) return e;
 			let t = document.createElement("span");
 			t.style.cssText = "position:fixed;visibility:hidden;color:AccentColor!important", n.append(t);
 			let r = getComputedStyle(t).color;
 			t.remove();
 			let i = r.match(/^rgb\((\d+), (\d+), (\d+)\)$/);
-			return i ? u_("#" + i.slice(1).map((e) => Number(e).toString(16).padStart(2, "0")).join(""), g.value) : e;
+			return i ? d_("#" + i.slice(1).map((e) => Number(e).toString(16).padStart(2, "0")).join(""), g.value) : e;
 		}
-		function F() {
+		function I() {
 			f.value = n.lang;
 			let e = getComputedStyle(n).colorScheme.replace(/\bonly\b/g, "").trim();
-			g.value = e === "dark" || e !== "light" && h.matches, _.value = (n.dataset.mode || n.dataset.theme) === "oled", v.value = !!n.dataset.background, A.value = P();
-			let t = M.value || (d.value < 0 ? A.value : n_[d.value][Number(g.value)]);
-			n.style.setProperty("--art-accent", u_(t, g.value)), j.value = D.value ? M.value || (d.value < 0 ? t : String(d.value)) : "-1", n.dataset.artColor !== j.value && (n.dataset.artColor = j.value), window.dispatchEvent(new Event("palette-updated"));
+			g.value = e === "dark" || e !== "light" && h.matches, _.value = (n.dataset.mode || n.dataset.theme) === "oled", v.value = !!n.dataset.background, A.value = F();
+			let t = M.value || (d.value < 0 ? A.value : r_[d.value][Number(g.value)]);
+			n.style.setProperty("--art-accent", d_(t, g.value)), j.value = D.value ? M.value || (d.value < 0 ? t : String(d.value)) : "-1", n.dataset.artColor !== j.value && (n.dataset.artColor = j.value), window.dispatchEvent(new Event("palette-updated"));
 		}
-		function I(e) {
-			D.value = e, a("art-follow", Number(e)), F();
+		function ee(e) {
+			D.value = e, a("art-follow", Number(e)), I();
 		}
-		function ee() {
-			S.value = -1, u(!1), a("journal-art", 0), D.value = !1, a("art-follow", 0), L(-1), te(0);
-		}
-		function L(e) {
-			M.value = "", d.value = e, a("art-accent", e), F(), window.dispatchEvent(new Event("art-color"));
+		function L() {
+			S.value = -1, u(!1), a("journal-art", 0), D.value = !1, a("art-follow", 0), te(-1), ne(0);
 		}
 		function te(e) {
+			M.value = "", d.value = e, a("art-accent", e), I(), window.dispatchEvent(new Event("art-color"));
+		}
+		function ne(e) {
 			if (C.value = e, c.value !== e || n.dataset.artwork !== String(e)) c.value = e, n.dataset.artwork = String(e);
 			else if (!n.dataset.background) return;
 			window.dispatchEvent(new Event("art-background"));
 		}
-		function ne(e) {
+		function ie(e) {
 			let t = e.detail;
-			(!t || typeof t == "string" && /^#[a-f0-9]{6}$/i.test(t)) && (M.value = t || "", d.value = -1, a("art-accent", -1), F());
+			(!t || typeof t == "string" && /^#[a-f0-9]{6}$/i.test(t)) && (M.value = t || "", d.value = -1, a("art-accent", -1), I());
 		}
-		window.addEventListener("custom-accent", ne), Gn([
+		window.addEventListener("custom-accent", ie), Gn([
 			y,
 			_,
 			g,
@@ -8667,7 +8691,7 @@ var d_ = [
 		], (e, t, n) => {
 			if (!y.value || _.value || !b.value) return;
 			let r = String(g.value) + ":" + j.value, i = new IntersectionObserver((e) => {
-				for (let { target: t, isIntersecting: n } of e) n && t instanceof HTMLCanvasElement && (i.unobserve(t), t.dataset.variant !== r && (o_(t, Number(t.dataset.artId), g.value, j.value), t.dataset.variant = r));
+				for (let { target: t, isIntersecting: n } of e) n && t instanceof HTMLCanvasElement && (i.unobserve(t), t.dataset.variant !== r && (s_(t, Number(t.dataset.artId), g.value, j.value), t.dataset.variant = r));
 			}, {
 				root: b.value.querySelector(".art-content"),
 				rootMargin: "120px 0px"
@@ -8676,43 +8700,43 @@ var d_ = [
 				i.disconnect(), i.takeRecords();
 			});
 		}, { flush: "post" });
-		function ie() {
+		function ae() {
 			if (!y.value || !b.value || !x.value) return;
 			let e = x.value.getBoundingClientRect(), t = b.value;
 			t.style.zoom = String(1 / (document.body.currentCSSZoom || 1));
 			let n = t.currentCSSZoom || 1;
 			t.style.left = Math.max(4, Math.min((innerWidth - 4) / n, e.right / n + 24) - t.offsetWidth) + "px", t.style.top = Math.max(8, Math.min((innerHeight - 8) / n - t.offsetHeight, e.bottom / n + 10)) + "px";
 		}
-		let ae = [{
+		let oe = [{
 			opacity: 0,
 			transform: "translateY(-8px) scale(.95)"
 		}, {
 			opacity: 1,
 			transform: "none"
-		}], oe, se = !1;
-		async function ce() {
+		}], se, ce = !1;
+		async function le() {
 			let e = b.value;
-			if (e?.open && !se) {
-				if (se = !0, e.classList.add("art-closing"), !Gg.matches) {
+			if (e?.open && !ce) {
+				if (ce = !0, e.classList.add("art-closing"), !Gg.matches) {
 					let { opacity: t, transform: n } = getComputedStyle(e);
-					oe?.cancel(), await qg(e, [{
+					se?.cancel(), await qg(e, [{
 						opacity: t,
 						transform: n
-					}, ae[0]], {
+					}, oe[0]], {
 						duration: 145,
 						easing: "ease-in"
 					})?.finished.catch(() => {});
 				}
-				e.close(), e.classList.remove("art-closing"), se = !1;
+				e.close(), e.classList.remove("art-closing"), ce = !1;
 			}
 		}
-		function le(e) {
+		function ue(e) {
 			let t = b.value;
 			if (!t?.open || Gg.matches) return;
 			let n = t.querySelector(e)?.getBoundingClientRect();
 			n && wn(() => {
 				let r = t.querySelector(e);
-				if (!r || !t.open || se || Gg.matches) return;
+				if (!r || !t.open || ce || Gg.matches) return;
 				let i = r.getBoundingClientRect();
 				if (!i.width || !i.height) return;
 				let a = n.left - i.left, o = n.top - i.top;
@@ -8730,30 +8754,30 @@ var d_ = [
 				});
 			});
 		}
-		Gn(d, () => le(".art-colors .art-marker")), Gn(c, () => le(".art-gallery .art-marker"));
-		function ue() {
-			b.value?.open || (oe = void 0, y.value = !1);
+		Gn(d, () => ue(".art-colors .art-marker")), Gn(c, () => ue(".art-gallery .art-marker"));
+		function de() {
+			b.value?.open || (se = void 0, y.value = !1);
 		}
-		async function de() {
-			if (y.value || se) return;
+		async function fe() {
+			if (y.value || ce) return;
 			S.value = d.value, C.value = c.value, y.value = !0, await wn();
 			let e = b.value;
-			e?.isConnected && (e.showModal(), F(), ie(), oe = qg(e, ae, {
+			e?.isConnected && (e.showModal(), I(), ae(), se = qg(e, oe, {
 				duration: 230,
 				easing: "cubic-bezier(.2,.8,.25,1)"
 			}));
 		}
-		function fe({ scrollTop: e }) {
+		function pe({ scrollTop: e }) {
 			b.value?.querySelector(".art-options")?.classList.toggle("art-scrolled", e > 0);
 		}
-		function pe(e) {
+		function me(e) {
 			if (!b.value || e.target !== b.value) return;
 			let t = b.value.getBoundingClientRect();
-			(e.clientX < t.left || e.clientX > t.right || e.clientY < t.top || e.clientY > t.bottom) && ce();
+			(e.clientX < t.left || e.clientX > t.right || e.clientY < t.top || e.clientY > t.bottom) && le();
 		}
-		n.dataset.artwork = String(c.value), F();
-		let me = new MutationObserver(F);
-		return me.observe(n, {
+		n.dataset.artwork = String(c.value), I();
+		let he = new MutationObserver(I);
+		return he.observe(n, {
 			attributes: !0,
 			attributeFilter: [
 				"data-mode",
@@ -8762,8 +8786,8 @@ var d_ = [
 				"lang",
 				"data-darkreader-scheme"
 			]
-		}), h.addEventListener("change", F), window.addEventListener("focus", F), document.addEventListener("visibilitychange", F), window.addEventListener("resize", ie), Hr(() => {
-			oe?.cancel(), b.value?.close(), window.removeEventListener("custom-accent", ne), window.removeEventListener("focus", F), document.removeEventListener("visibilitychange", F), me.disconnect(), h.removeEventListener("change", F), window.removeEventListener("resize", ie);
+		}), h.addEventListener("change", I), window.addEventListener("focus", I), document.addEventListener("visibilitychange", I), window.addEventListener("resize", ae), Hr(() => {
+			se?.cancel(), b.value?.close(), window.removeEventListener("custom-accent", ie), window.removeEventListener("focus", I), document.removeEventListener("visibilitychange", I), he.disconnect(), h.removeEventListener("change", I), window.removeEventListener("resize", ae);
 		}), (e, t) => (q(), J(K, null, [Y("button", {
 			ref_key: "trigger",
 			ref: x,
@@ -8773,16 +8797,16 @@ var d_ = [
 			"aria-label": m.value[0],
 			"aria-haspopup": "dialog",
 			"aria-expanded": y.value,
-			onClick: de
-		}, [...t[5] ||= [La("<svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" aria-hidden=\"true\"><path d=\"M12 2a10 10 0 1 0 0 20c2 0 2.8-1.4 1.8-3.2-1.2-2.2.3-3.8 2.3-3.8H18c2.7 0 4-1.7 4-4 0-5-5-9-10-9Z\"></path><g stroke=\"none\"><circle cx=\"7\" cy=\"10\" r=\"1.6\" fill=\"#22b99e\"></circle><circle cx=\"11\" cy=\"6.8\" r=\"1.6\" fill=\"#629eff\"></circle><circle cx=\"16\" cy=\"8\" r=\"1.6\" fill=\"#ff7595\"></circle><circle cx=\"7.7\" cy=\"15\" r=\"1.6\" fill=\"#f7af38\"></circle></g></svg>", 1)]], 8, d_), (q(), Oa(or, { to: "body" }, [Y("dialog", {
+			onClick: fe
+		}, [...t[5] ||= [La("<svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" aria-hidden=\"true\"><path d=\"M12 2a10 10 0 1 0 0 20c2 0 2.8-1.4 1.8-3.2-1.2-2.2.3-3.8 2.3-3.8H18c2.7 0 4-1.7 4-4 0-5-5-9-10-9Z\"></path><g stroke=\"none\"><circle cx=\"7\" cy=\"10\" r=\"1.6\" fill=\"#22b99e\"></circle><circle cx=\"11\" cy=\"6.8\" r=\"1.6\" fill=\"#629eff\"></circle><circle cx=\"16\" cy=\"8\" r=\"1.6\" fill=\"#ff7595\"></circle><circle cx=\"7.7\" cy=\"15\" r=\"1.6\" fill=\"#f7af38\"></circle></g></svg>", 1)]], 8, f_), (q(), Oa(or, { to: "body" }, [Y("dialog", {
 			class: R(["art-popup", { "art-dim": g.value }]),
 			ref_key: "popup",
 			ref: b,
 			translate: "no",
 			"aria-label": m.value[0],
-			onClick: pe,
-			onCancel: As(ce, ["prevent"]),
-			onClose: ue
+			onClick: me,
+			onCancel: As(le, ["prevent"]),
+			onClose: de
 		}, [y.value ? (q(), Oa(W(ig), {
 			key: 0,
 			always: "",
@@ -8791,23 +8815,23 @@ var d_ = [
 			"view-class": "art-options",
 			tabindex: -1,
 			"max-height": "calc(100dvh - 18px)",
-			onScroll: fe
+			onScroll: pe
 		}, {
 			default: Rn(() => [
-				Y("div", p_, [
-					Y("div", m_, [Y("strong", null, ye(m.value[0]), 1), Y("small", { title: N.value }, ye(N.value), 9, h_)]),
+				Y("div", m_, [
+					Y("div", h_, [Y("strong", null, ye(m.value[0]), 1), Y("small", { title: P.value }, ye(P.value), 9, g_)]),
 					Y("button", {
 						type: "button",
 						class: "art-reset",
-						onClick: ee
+						onClick: L
 					}, ye(m.value[2]), 1),
 					Y("button", {
 						type: "button",
 						class: "art-close",
 						autofocus: "",
 						"aria-label": m.value[3],
-						onClick: t[0] ||= (e) => ce()
-					}, "×", 8, g_)
+						onClick: t[0] ||= (e) => le()
+					}, "×", 8, __)
 				]),
 				Y("div", {
 					class: "art-colors",
@@ -8822,19 +8846,20 @@ var d_ = [
 					"aria-pressed": !M.value && d.value < 0,
 					tabindex: S.value === -1 ? 0 : -1,
 					onFocus: t[1] ||= (e) => S.value = -1,
-					onClick: t[2] ||= (e) => L(-1)
-				}, [Y("i", { style: re({ "--swatch": A.value }) }, [t[6] ||= Ia("AUTO", -1), !M.value && d.value < 0 ? (q(), J("b", y_)) : Ra("v-if", !0)], 4)], 40, v_), Y("div", b_, [(q(!0), J(K, null, $r(W(n_), (e, t) => (q(), J("button", {
-					key: t,
+					onClick: t[2] ||= (e) => te(-1)
+				}, [Y("i", { style: re({ "--swatch": A.value }) }, [t[6] ||= Ia("AUTO", -1), !M.value && d.value < 0 ? (q(), J("b", b_)) : Ra("v-if", !0)], 4)], 40, y_), Y("div", x_, [(q(!0), J(K, null, $r(W(n_), (e) => (q(), J("button", {
+					"data-color-id": e,
+					key: e,
 					type: "button",
-					style: re({ "--swatch": e[Number(g.value)] }),
-					"aria-label": m.value[5].split(" ")[t],
-					title: m.value[5].split(" ")[t],
-					"aria-pressed": !M.value && d.value === t,
-					tabindex: S.value === t ? 0 : -1,
-					onFocus: (e) => S.value = t,
-					onClick: (e) => L(t)
-				}, [Y("i", null, [!M.value && d.value === t ? (q(), J("b", S_)) : Ra("v-if", !0)])], 44, x_))), 128))])], 40, __),
-				Y("div", C_, [
+					style: re({ "--swatch": W(r_)[e][Number(g.value)] }),
+					"aria-label": N.value[e],
+					title: N.value[e],
+					"aria-pressed": !M.value && d.value === e,
+					tabindex: S.value === e ? 0 : -1,
+					onFocus: (t) => S.value = e,
+					onClick: (t) => te(e)
+				}, [Y("i", null, [!M.value && d.value === e ? (q(), J("b", C_)) : Ra("v-if", !0)])], 44, S_))), 128))])], 40, v_),
+				Y("div", w_, [
 					Y("strong", null, ye(m.value[1]), 1),
 					!_.value && !v.value ? (q(), J("button", {
 						key: 0,
@@ -8842,7 +8867,7 @@ var d_ = [
 						class: "art-current",
 						onClick: E,
 						title: w.value[c.value]
-					}, [Y("span", null, ye(w.value[c.value]), 1), Y("small", null, ye(W(l).indexOf(c.value) + 1) + "/" + ye(W(Xg).length), 1)], 8, w_)) : Ra("v-if", !0),
+					}, [Y("span", null, ye(w.value[c.value]), 1), Y("small", null, ye(W(l).indexOf(c.value) + 1) + "/" + ye(W(Xg).length), 1)], 8, T_)) : Ra("v-if", !0),
 					X(W(Rg), {
 						class: "art-remember",
 						"model-value": o.value,
@@ -8856,7 +8881,7 @@ var d_ = [
 						title: k.value[1],
 						"model-value": D.value,
 						"aria-label": k.value[1],
-						onChange: t[4] ||= (e) => I(!!e)
+						onChange: t[4] ||= (e) => ee(!!e)
 					}, {
 						default: Rn(() => [Ia(ye(k.value[2]), 1)]),
 						_: 1
@@ -8866,7 +8891,7 @@ var d_ = [
 						"aria-label"
 					])
 				]),
-				_.value ? (q(), J("p", T_, ye(m.value[4]), 1)) : (q(), J("div", {
+				_.value ? (q(), J("p", E_, ye(m.value[4]), 1)) : (q(), J("div", {
 					key: 1,
 					class: "art-gallery",
 					role: "toolbar",
@@ -8879,22 +8904,22 @@ var d_ = [
 					"aria-pressed": c.value === e && !v.value,
 					tabindex: C.value === e ? 0 : -1,
 					onFocus: (t) => C.value = e,
-					onClick: (t) => te(e)
-				}, [Y("span", O_, [Y("canvas", {
+					onClick: (t) => ne(e)
+				}, [Y("span", k_, [Y("canvas", {
 					"data-art-id": e,
 					width: "240",
 					height: "150",
 					"aria-hidden": "true"
-				}, null, 8, k_), c.value === e && !v.value ? (q(), J("b", A_)) : Ra("v-if", !0)]), Y("span", null, ye(w.value[e]), 1)], 40, D_))), 128))], 40, E_))
+				}, null, 8, A_), c.value === e && !v.value ? (q(), J("b", j_)) : Ra("v-if", !0)]), Y("span", null, ye(w.value[e]), 1)], 40, O_))), 128))], 40, D_))
 			]),
 			_: 1
-		})) : Ra("v-if", !0)], 42, f_)]))], 64));
+		})) : Ra("v-if", !0)], 42, p_)]))], 64));
 	}
-}), M_ = {
+}), N_ = {
 	label: "label",
 	value: "value",
 	disabled: "disabled"
-}, N_ = im({
+}, P_ = im({
 	direction: {
 		type: tm(String),
 		default: "horizontal"
@@ -8913,7 +8938,7 @@ var d_ = [
 	},
 	props: {
 		type: tm(Object),
-		default: () => M_
+		default: () => N_
 	},
 	block: Boolean,
 	size: sg,
@@ -8928,23 +8953,23 @@ var d_ = [
 	id: String,
 	name: String,
 	...om(["ariaLabel"])
-}), P_ = {
+}), F_ = {
 	[ag]: (e) => g(e) || Zp(e) || Xp(e),
 	[og]: (e) => g(e) || Zp(e) || Xp(e)
-}, F_ = [
+}, I_ = [
 	"id",
 	"aria-label",
 	"aria-labelledby"
-], I_ = [
+], L_ = [
 	"name",
 	"disabled",
 	"checked",
 	"onChange"
-], L_ = qp(/* @__PURE__ */ wr({
+], R_ = qp(/* @__PURE__ */ wr({
 	name: "ElSegmented",
 	__name: "segmented",
-	props: N_,
-	emits: P_,
+	props: P_,
+	emits: F_,
 	setup(e, { emit: t }) {
 		let n = e, i = t, a = Wm("segmented"), o = _g(), s = Cg(), c = wg(), { formItem: l } = bg(), { inputId: u, isLabeledByFormItem: d } = xg(n, { formItemContext: l }), f = /* @__PURE__ */ U(null), p = Nm(), m = /* @__PURE__ */ It({
 			isInit: !1,
@@ -8957,7 +8982,7 @@ var d_ = [
 			let r = _(t);
 			i(ag, r), i(og, r), e.target.checked = r === n.modelValue;
 		}, g = Z(() => ({
-			...M_,
+			...N_,
 			...n.props
 		})), _ = (e) => v(e) ? e[g.value.value] : e, y = (e) => v(e) ? e[g.value.label] : e, b = (e) => !!(c.value || v(e) && e[g.value.disabled]), x = (e) => n.modelValue === _(e), S = (e) => n.options.find((t) => _(t) === e), C = (e) => [
 			a.e("item"),
@@ -9014,12 +9039,12 @@ var d_ = [
 			disabled: b(e),
 			checked: x(e),
 			onChange: (t) => h(t, e)
-		}, null, 42, I_), Y("div", { class: R(W(a).e("item-label")) }, [ei(t.$slots, "default", { item: e }, () => [Ia(ye(y(e)), 1)])], 2)], 2))), 128))], 2)], 10, F_)) : Ra("v-if", !0);
+		}, null, 42, L_), Y("div", { class: R(W(a).e("item-label")) }, [ei(t.$slots, "default", { item: e }, () => [Ia(ye(y(e)), 1)])], 2)], 2))), 128))], 2)], 10, I_)) : Ra("v-if", !0);
 	}
-})), R_ = ["data-choice", "data-tone"], z_ = ["title"], B_ = {
+})), z_ = ["data-choice", "data-tone"], B_ = ["title"], V_ = {
 	"aria-hidden": "true",
 	viewBox: "0 0 24 24"
-}, V_ = ["d"], H_ = { class: "hh-caption" }, U_ = ["aria-label"], W_ = ["d"], G_ = /* @__PURE__ */ wr({
+}, H_ = ["d"], U_ = { class: "hh-caption" }, W_ = ["aria-label"], G_ = ["d"], K_ = /* @__PURE__ */ wr({
 	__name: "ThemeChoice",
 	props: {
 		modelValue: {},
@@ -9067,7 +9092,7 @@ var d_ = [
 			key: f.value,
 			"aria-hidden": "true",
 			viewBox: "0 0 24 24"
-		}, [Y("path", { d: a[i.indexOf(f.value)] }, null, 8, W_)]))], 8, U_)) : (q(), Oa(W(L_), {
+		}, [Y("path", { d: a[i.indexOf(f.value)] }, null, 8, G_)]))], 8, W_)) : (q(), Oa(W(R_), {
 			key: 0,
 			"model-value": f.value,
 			options: o.value,
@@ -9078,15 +9103,15 @@ var d_ = [
 			default: Rn(({ item: e }) => [Y("span", {
 				class: "hh-symbol",
 				title: e.label
-			}, [(q(), J("svg", B_, [Y("path", { d: e.icon }, null, 8, V_)])), Y("span", H_, ye(e.label), 1)], 8, z_)]),
+			}, [(q(), J("svg", V_, [Y("path", { d: e.icon }, null, 8, H_)])), Y("span", U_, ye(e.label), 1)], 8, B_)]),
 			_: 1
 		}, 8, [
 			"model-value",
 			"options",
 			"aria-label"
-		]))], 8, R_));
+		]))], 8, z_));
 	}
-}), K_ = {
+}), q_ = {
 	refraction: .007,
 	bevelDepth: .084,
 	bevelWidth: .108,
@@ -9101,23 +9126,23 @@ var d_ = [
 	interactionRadius: .64,
 	interactionViscosity: .5,
 	reveal: "none"
-}, q_ = {
-	...K_,
+}, J_ = {
+	...q_,
 	shadow: !0,
 	tilt: !1,
 	tiltFactor: 0,
 	interaction: "none"
-}, J_ = {
-	...K_,
+}, Y_ = {
+	...q_,
 	tiltFactor: 1.5,
 	tiltEase: 650
-}, Y_ = {
-	...K_,
+}, X_ = {
+	...q_,
 	tilt: !1,
 	tiltFactor: .6,
 	magnify: 1.02
-}, X_ = {
-	...Y_,
+}, Z_ = {
+	...X_,
 	magnify: 1,
 	refraction: .003,
 	bevelDepth: .028,
@@ -9126,22 +9151,22 @@ var d_ = [
 	interactionStrength: .045,
 	interactionRadius: .32
 };
-function Z_(e) {
+function Q_(e) {
 	return e ? "rgba(0,0,0,0.32)" : "rgba(255,255,255,0.32)";
 }
 // src/static.ts
-function Q_(e) {
-	return Ps(j_).mount(e);
-}
 function $_(e) {
+	return Ps(M_).mount(e);
+}
+function e1(e) {
 	let t = [...e.childNodes], n = Ps(ig, { tabindex: 0 }), r = n.mount(e), i = e.querySelector(".el-scrollbar__view");
 	return i.append(...t), r.update(), () => {
 		let t = [...i.childNodes];
 		n.unmount(), e.replaceChildren(...t);
 	};
 }
-function e1(e, t) {
-	let n = /* @__PURE__ */ It({ ...t }), r = Ps(() => po(G_, {
+function t1(e, t) {
+	let n = /* @__PURE__ */ It({ ...t }), r = Ps(() => po(K_, {
 		modelValue: n.mode,
 		labels: n.labels,
 		"onUpdate:modelValue": (e) => {
@@ -9153,4 +9178,4 @@ function e1(e, t) {
 		unmount: () => r.unmount()
 	};
 }
-export { qg as animateUI, c_ as createArtSurface, K_ as display, o_ as drawArtwork, Z_ as glassTint, Q_ as mountPalette, $_ as mountScrollbar, e1 as mountThemeChoice, Gg as reducedMotion, J_ as shortcut, q_ as slim, Y_ as stable, X_ as viewportProfile };
+export { qg as animateUI, l_ as createArtSurface, q_ as display, s_ as drawArtwork, Q_ as glassTint, $_ as mountPalette, e1 as mountScrollbar, t1 as mountThemeChoice, Gg as reducedMotion, Y_ as shortcut, J_ as slim, X_ as stable, Z_ as viewportProfile };
