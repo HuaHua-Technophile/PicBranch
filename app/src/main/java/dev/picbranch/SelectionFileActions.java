@@ -33,9 +33,9 @@ final class SelectionFileActions {
                                      Consumer<ExplorerMutation.Change> submit){
         if(entries.isEmpty() || entries.stream().anyMatch(entry->entry.directory))return List.of();
         boolean system=MediaAlbumSource.isMedia(source);
-        boolean editableMedia=system && Build.VERSION.SDK_INT>=30;
+        if(system?Build.VERSION.SDK_INT<30:!App.get(host).sources().hasPathIds(source))return List.of();
         List<SelectionBar.Action> actions=new ArrayList<>();
-        if(entries.size()>1 && (editableMedia || catalog.canOfferMove(source))){
+        if(entries.size()>1){
             actions.add(new SelectionBar.Action(R.drawable.ic_visual_rename,R.string.pb_selection_rename_batch,()->{
                 if(valid.getAsBoolean())SelectionRename.show(host,entries,names->{
                     if(valid.getAsBoolean())submit.accept(new ExplorerMutation.Change(
@@ -43,13 +43,12 @@ final class SelectionFileActions {
                 });
             }));
         }
-        boolean systemTransfer=editableMedia && entries.stream().allMatch(entry->entry.isVideo()==entries.get(0).isVideo());
-        if(systemTransfer || catalog.canOfferMove(source))
+        if(!system || entries.stream().allMatch(entry->entry.isVideo()==entries.get(0).isVideo())){
             actions.add(new SelectionBar.Action(R.drawable.ic_selection_move,R.string.pb_selection_move,
                     ()->choose(source,entries,false,valid,submit)));
-        if(systemTransfer || catalog.canOfferCopy(source))
             actions.add(new SelectionBar.Action(R.drawable.ic_selection_copy,R.string.pb_selection_copy,
                     ()->choose(source,entries,true,valid,submit)));
+        }
         return actions;
     }
 

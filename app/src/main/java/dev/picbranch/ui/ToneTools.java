@@ -33,6 +33,7 @@ final class ToneTools {
     private static final int[] START={LIGHT,TEMP,SAT,SHARP,FADE,GRAIN,LUMA,DISP,HI_HUE,HSL,MIX};
     private static final int[] SWATCH={0xffff4545,0xffff9132,0xffffd900,0xff4ac967,
             0xff12cdcd,0xff337aff,0xffa563ff,0xffff50cd};
+    private static final int[] CURVE_COLORS={-1,SWATCH[0],SWATCH[3],SWATCH[5]};
     private final EditorActivity host;
     private final boolean filters;
     private final int[] value=new int[MIX+1];
@@ -439,7 +440,7 @@ final class ToneTools {
                 c.drawLine(t*dx,0,t*dx,255*dy,paint);
                 c.drawLine(0,t*dy,255*dx,t*dy,paint);
             }
-            paint.setColor(new int[]{-1,SWATCH[0],SWATCH[3],SWATCH[5]}[channel]);
+            paint.setColor(CURVE_COLORS[channel]);
             int last=0;
             int[] a=anchors[channel];
             for(int i=0;i<256;i++)if(a[i]>=0){
@@ -795,7 +796,7 @@ final class ToneTools {
         select(MIX);
         String[] titles=host.getResources().getStringArray(R.array.tone_names);
         tile(labels[33],-1,null);
-        if(group==1)button(row,labels[34],()->host.pickCube(uri->{
+        if(group==1)button(row,labels[34],()->host.pickDocument("*/*",uri->{
             if(uri==null||busy||cubes.size()>=12)return;
             busy=true;
             if(group==1)show(1);

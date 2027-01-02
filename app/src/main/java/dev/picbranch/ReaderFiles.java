@@ -140,7 +140,7 @@ public final class ReaderFiles {
                     }
                     id=item.id;
                 }else{
-                    if(catalog.canOfferMove(key)){
+                    if(app.sources().hasPathIds(key)){
                         String[] updated=new String[1];
                         catalog.renameIndexedFiles(key,List.of(item),List.of(name),(entry,result)->updated[0]=result);
                         id=updated[0];

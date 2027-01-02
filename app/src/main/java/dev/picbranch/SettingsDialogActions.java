@@ -18,6 +18,7 @@ final class SettingsDialogActions extends ViewGroup {
     private static final float TIGHTER_LETTER_SPACING=.05f;
     private final List<Action> actions=new ArrayList<>(3);
     private final boolean hasReset;
+    private final int[] normalLabels,compactLabels,preferred;
     private final int touch,side,compactSide,gap,buttonSide,fade;
     private final TextPaint measuringPaint=new TextPaint();
     private int rowInset,rowGap,rowWidth,minimumHeight;
@@ -72,6 +73,10 @@ final class SettingsDialogActions extends ViewGroup {
         buttonSide=spacing.px(context,6);
         if(reset!=null)addAction(reset);
         for(Button action:actions)addAction(action);
+        int count=this.actions.size();
+        normalLabels=new int[count];
+        compactLabels=new int[count];
+        preferred=new int[count];
     }
 
     private void addAction(Button button){
@@ -87,8 +92,7 @@ final class SettingsDialogActions extends ViewGroup {
 
     @Override protected void onMeasure(int widthSpec,int heightSpec){
         int count=actions.size();
-        int[] labels=new int[count],preferred=new int[count];
-        int total=measureLabels(labels,preferred,buttonSide,false);
+        int total=measureLabels(normalLabels,buttonSide,false);
         int desired=total+2*side+(count-1)*gap;
         int width=MeasureSpec.getMode(widthSpec)==MeasureSpec.UNSPECIFIED?desired:MeasureSpec.getSize(widthSpec);
         boolean compact=width<desired;
@@ -96,13 +100,9 @@ final class SettingsDialogActions extends ViewGroup {
         rowGap=compact?0:gap;
         int inset=compact?compactSide:buttonSide;
         int available=width-2*rowInset-(count-1)*rowGap;
-        if(compact)total=measureLabels(labels,preferred,inset,false);
-        int[] normalLabels=labels;
+        if(compact)total=measureLabels(normalLabels,inset,false);
         boolean tighten=total>available;
-        if(tighten){
-            labels=new int[count];
-            total=measureLabels(labels,preferred,inset,true);
-        }
+        if(tighten)total=measureLabels(compactLabels,inset,true);
 
         int remaining=available,extraWanted=total-count*touch;
         rowWidth=(count-1)*rowGap;
@@ -117,7 +117,7 @@ final class SettingsDialogActions extends ViewGroup {
             }
             int buttonInset=Math.min(inset,slot/4);
             boolean compactText=tighten && normalLabels[i]+2*buttonInset>slot;
-            boolean overflows=(compactText?labels[i]:normalLabels[i])+2*buttonInset>slot;
+            boolean overflows=(compactText?compactLabels[i]:normalLabels[i])+2*buttonInset>slot;
             Action action=actions.get(i);
             measureAction(action,slot,buttonInset,compactText,overflows);
             rowWidth+=slot;
@@ -128,7 +128,7 @@ final class SettingsDialogActions extends ViewGroup {
         setMeasuredDimension(width,resolveSize(minimumHeight,heightSpec));
     }
 
-    private int measureLabels(int[] labels,int[] preferred,int inset,boolean tighten){
+    private int measureLabels(int[] labels,int inset,boolean tighten){
         int width=0;
         for(int i=0;i<actions.size();i++){
             Action action=actions.get(i);

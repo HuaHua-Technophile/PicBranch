@@ -622,9 +622,8 @@ public final class Sources {
             if(image==null || !image.isImage())throw new IOException();
             return new ExifTarget(this,context,key,id,Uri.parse(image.id),true);
         }
-        if(!canOfferHomeDelete(key))throw new IOException();
+        if(!canTransfer(key))throw new IOException();
         if(key.startsWith("smb."))return new ExifTarget(this,context,key,id,null,false);
-        if(!key.startsWith("local.") || !canOfferMove(key))throw new IOException();
         String record=importRecord(key);
         if(record==null)throw new IOException();
         Uri tree=readableTree(record);
@@ -648,23 +647,14 @@ public final class Sources {
     public String renameIndexed(String key,Entry item,String name) throws IOException {
         try(Source source=connect(key)){return source.renameSelected(item,name);}
     }
-    public boolean canOfferMove(String key){
-        if(!key.startsWith("local.") && !key.startsWith("smb."))return false;
-        String record=records.getString(key,null);
-        return record!=null && (key.startsWith("smb.")
-                || "com.android.externalstorage.documents".equals(Uri.parse(record).getAuthority()));
-    }
-    public boolean canOfferCopy(String key){
-        return canOfferMove(key) && canOfferHomeDelete(key);
+    public boolean canTransfer(String key){
+        return hasPathIds(key) && canWriteImport(key);
     }
     public boolean atMoveDestination(String key,Entry file,String destination){
-        if(!canOfferMove(key) || file.directory)return false;
-        if(key.startsWith("smb.")){
-            int slash=file.id.lastIndexOf('/');
-            return file.id.substring(0,Math.max(0,slash)).equalsIgnoreCase(destination==null?"":destination);
-        }
+        if(file.directory || !hasPathIds(key))return false;
         String record=records.getString(key,null);
         if(record==null)return false;
+        if(key.startsWith("smb."))return SmbSource.moveParent(file.id).equalsIgnoreCase(destination==null?"":destination);
         String root=DocumentsContract.getTreeDocumentId(Uri.parse(record));
         try{return LocalSource.moveParent(root,file).equals(destination==null?root:destination);}
         catch(IOException unavailable){return false;}
@@ -694,7 +684,7 @@ public final class Sources {
     public IntentSender prepareSelectedHomeMediaDelete(List<Entry> items) throws IOException {
         return prepareMediaDeleteBatch(null,items);
     }
-    public boolean canOfferHomeDelete(String key){
+    public boolean canWriteImport(String key){
         String record=records.getString(key,null);
         if(record==null)return false;
         if(key.startsWith("smb."))return true;

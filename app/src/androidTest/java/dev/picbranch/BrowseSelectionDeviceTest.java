@@ -176,6 +176,7 @@ public final class BrowseSelectionDeviceTest {
             MotionEvent event=MotionEvent.obtain(start,SystemClock.uptimeMillis(),action,x,
                     action==MotionEvent.ACTION_DOWN?from:to,0);
             try{assertTrue(list.dispatchTouchEvent(event));}finally{event.recycle();}
+            assertEquals(action==end,((MediaRecyclerView)list).idleForRestore());
         }
     }
 

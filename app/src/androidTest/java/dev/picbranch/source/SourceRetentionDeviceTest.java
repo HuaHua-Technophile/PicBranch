@@ -18,6 +18,21 @@ public final class SourceRetentionDeviceTest {
         assertTrue(Sources.releaseTree(flags::get,mode->fail()));
     }
 
+    @Test public void externalPathWithoutWriteGrantDoesNotOfferTransfers(){
+        Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        assertEquals("dev.picbranch.audit",app.getPackageName());
+        Sources sources=new Sources(app);
+        String key="local."+UUID.randomUUID();
+        var records=app.getSharedPreferences("picture-sources",0);
+        var tree=android.provider.DocumentsContract.buildTreeDocumentUri("com.android.externalstorage.documents","primary:"+key);
+        try{
+            assertTrue(records.edit().putString(key,tree.toString()).commit());
+            assertTrue(sources.hasPathIds(key));
+            assertFalse(sources.canWriteImport(key));
+            assertFalse(sources.canTransfer(key));
+        }finally{records.edit().remove(key).commit();}
+    }
+
     @Test public void invalidImportsDoNotPersistAndReimportCannotReuseOldPixels()throws Exception{
         Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
         assertEquals("dev.picbranch.audit",app.getPackageName());
@@ -35,10 +50,12 @@ public final class SourceRetentionDeviceTest {
             titles.edit().putString(title,"sample").commit();
             long first=epochs.get(key,"one.jpg");
             assertTrue(sources.canReadHomeImport(key));
+            assertTrue(sources.canTransfer(key));
             assertEquals(key,sources.addSmb(host,445,"gallery","one","","reader",new char[0]));
             assertEquals(before.size()+1,sources.keys().size());
             assertTrue(sources.forget(key));
             assertFalse(sources.canReadHomeImport(key));
+            assertFalse(sources.canTransfer(key));
             assertFalse(sources.canShowImport(key));
             assertFalse(sources.homeReadableKeys().contains(key));
             assertThrows(IOException.class,()->sources.connect(key));

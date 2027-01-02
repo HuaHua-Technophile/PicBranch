@@ -568,7 +568,7 @@ final class LibraryShelf extends LinearLayout {
             });
             return;
         }
-        if(!sources.canOfferHomeDelete(source))return;
+        if(!sources.canWriteImport(source))return;
         List<Entry> originals=new ArrayList<>(items.size());
         StringBuilder names=new StringBuilder();
         for(Entry item:items){
@@ -587,7 +587,7 @@ final class LibraryShelf extends LinearLayout {
                 .setMessage(text(R.string.pb_selection_delete_body,names.toString()))
                 .setNegativeButton(text(R.string.pb_action_cancel),null)
                 .setPositiveButton(text(R.string.pb_action_confirm_delete),(dialog,which)->{
-                    if(host.selectionMatches(selection) && sources.canOfferHomeDelete(source))
+                    if(host.selectionMatches(selection) && sources.canWriteImport(source))
                         host.deleteImportedPhotos(source,originals);
                 }));
     }

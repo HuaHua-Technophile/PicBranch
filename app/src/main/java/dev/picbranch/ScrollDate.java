@@ -113,7 +113,7 @@ final class ScrollDate extends RecyclerView.OnScrollListener implements View.OnA
             format=DisplayDates.date(DateFormat.MEDIUM);
         }
         long day=time<=0?Long.MIN_VALUE:Math.floorDiv(time+format.getTimeZone().getOffset(time),86400000L);
-        int end=list instanceof MediaRecyclerView?dp(48):dp(8);
+        int end=list instanceof MediaRecyclerView media && media.canFastScroll()?dp(48):dp(8);
         int width=list.getWidth()-list.getPaddingLeft()-list.getPaddingRight()-dp(8)-end;
         if(width<=0){remove();return;}
         if(!visible || shown!=day || width!=lastWidth){
