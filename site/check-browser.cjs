@@ -230,7 +230,8 @@ async function checkGallery(page) {
   await page.locator('.art-popup').waitFor({state: 'hidden'});
   await trigger.click();
   await gallery.first().waitFor();
-  assert.notDeepEqual(await order(), first);
+  assert.deepEqual(await order(), first);
+  assert.equal(String(first[0]), await selected());
   assert.equal(await page.locator('.art-follow input').isChecked(), false);
   await page.locator('.art-remember').click();
   await gallery.last().scrollIntoViewIfNeeded();
@@ -239,15 +240,28 @@ async function checkGallery(page) {
   const id = await gallery.last().getAttribute('data-art-id');
   await gallery.last().click();
   assert.equal(await selected(), id);
+  assert.deepEqual(await order(), first);
+  await page.locator('.art-swatches button').first().click();
+  assert.deepEqual(await order(), first);
+  await page.keyboard.press('Escape');
+  await page.locator('.art-popup').waitFor({state: 'hidden'});
+  await trigger.click();
+  await gallery.first().waitFor();
+  assert.deepEqual(await order(), first);
   await page.reload();
   await trigger.waitFor();
   assert.equal(await selected(), id);
   await trigger.click();
   assert.equal(await page.locator('.art-gallery [aria-pressed=true]').getAttribute('data-art-id'), id);
-  await page.locator('.art-remember').click();
+  const refreshed = await order();
+  assert.equal(String(refreshed[0]), id);
+  assert.notDeepEqual(refreshed.slice(1), first.slice(0, -1));
+  await page.locator('.art-reset').click();
+  assert.deepEqual(await order(), refreshed);
+  assert.equal(await selected(), '0');
   await page.reload();
   await trigger.waitFor();
-  assert.notEqual(await selected(), id);
+  assert.notEqual(await selected(), '0');
 }
 
 async function checkMotion(browser, mobile) {

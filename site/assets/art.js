@@ -6136,11 +6136,15 @@ function Qg() {
 	}
 	return e;
 }
-function $g(e) {
+var $g;
+function e_(e) {
+	return $g ||= [e, ...Qg().filter((t) => t !== e)];
+}
+function t_(e) {
 	let t = Number.isInteger(e) && e >= 0 && e < Zg, n = Math.floor(Math.random() * (Zg - Number(t)));
 	return t && n >= e ? n + 1 : n;
 }
-var e_ = [
+var n_ = [
 	[
 		"#1557ad",
 		"#98c4ff",
@@ -6192,12 +6196,12 @@ var e_ = [
 		"#727b85"
 	]
 ];
-function t_(e) {
+function r_(e) {
 	let t = typeof e == "string" && /^#[a-f0-9]{6}$/i.test(e) ? [
 		e,
 		e,
 		e
-	] : e_[Number(e)];
+	] : n_[Number(e)];
 	if (!t) return (e) => e;
 	let n = /* @__PURE__ */ new Map(), r = (e) => [
 		1,
@@ -6214,11 +6218,11 @@ function t_(e) {
 		return n.set(e, f), f;
 	};
 }
-var n_;
-function r_(e) {
+var i_;
+function a_(e) {
 	let { width: t, height: n } = e.canvas;
 	if (t < 400) return;
-	if (!n_) {
+	if (!i_) {
 		let e = document.createElement("canvas");
 		e.width = e.height = 192;
 		let t = e.getContext("2d");
@@ -6229,17 +6233,17 @@ function r_(e) {
 			let t = r >>> 24;
 			n.data[e] = n.data[e + 1] = n.data[e + 2] = t, n.data[e + 3] = 255;
 		}
-		t.putImageData(n, 0, 0), n_ = e;
+		t.putImageData(n, 0, 0), i_ = e;
 	}
-	let r = e.createPattern(n_, "repeat");
+	let r = e.createPattern(i_, "repeat");
 	r && (e.save(), e.resetTransform(), e.globalAlpha = .033, e.fillStyle = r, e.fillRect(0, 0, t, n), e.restore());
 }
-function i_(e, t, n, r = -1) {
+function o_(e, t, n, r = -1) {
 	let i = e.getContext("2d");
 	if (!i || !e.width || !e.height) return;
-	let a = t_(r), o = (Math.trunc(t) % Zg + Zg) % Zg, s = 1e3, c = s * e.height / e.width, l = Math.PI * 2;
+	let a = r_(r), o = (Math.trunc(t) % Zg + Zg) % Zg, s = 1e3, c = s * e.height / e.width, l = Math.PI * 2;
 	if (i.save(), i.globalAlpha = 1, i.setTransform(e.width / s, 0, 0, e.width / s, 0, 0), o >= Yg.length) {
-		a_(i, o, n, s, c, a), i.restore(), r_(i);
+		s_(i, o, n, s, c, a), i.restore(), a_(i);
 		return;
 	}
 	let [u, d, f, p, m, h] = Yg[o][+!!n].map(a), g = i.createLinearGradient(0, 0, s * .3, c);
@@ -6261,16 +6265,17 @@ function i_(e, t, n, r = -1) {
 		i.save(), i.translate(e % 2 ? s : 0, (e + .42 + .13 * Math.sin(e * 2)) * y), i.scale(e % 2 ? -1 : 1, y / (400 + 85 * Math.cos(e * 2)));
 		let t = 190 * Math.sin(e * 2.4 + .45), r = 145 * Math.cos(e * 2.4), a = i.createLinearGradient(0, 130, s, -180);
 		a.addColorStop(0, p), a.addColorStop(.36, f), a.addColorStop(.51, d), a.addColorStop(.63, h), a.addColorStop(.71, m), a.addColorStop(.87, f), a.addColorStop(1, p), i.beginPath(), i.moveTo(-50, 100), i.bezierCurveTo(340, -440 + t, 610, 370 + r, 1050, -230), i.lineTo(1050, 55), i.bezierCurveTo(580, 450 + r, 370, -530 + t, -50, 380), i.closePath(), i.globalAlpha = n ? .37 : .58, i.fillStyle = a, i.fill();
-		for (let e = -6; e <= 64; e++) {
-			let n = e / 60 + .023 * Math.sin(e * .42);
+		for (let e = 0; e <= 60; e++) {
+			let n = e / 60 + .023 * Math.sin(e * .42) * Math.sin(e * Math.PI / 60);
 			i.beginPath(), i.moveTo(-50, 100 + 280 * n), i.bezierCurveTo(340 + 30 * n, -440 + t - 90 * n, 610 - 30 * n, 370 + r + 80 * n, 1050, -230 + 285 * n), i.strokeStyle = e % 15 == 0 ? S : e % 5 ? h : C, i.globalAlpha = e % 15 ? .11 + x() * .29 : .68, i.lineWidth = e % 15 ? .6 + x() : 2, i.stroke(), e % 15 == 0 && (i.setLineDash([
 				1,
 				9,
 				2,
 				5
-			]), i.lineWidth = 5, i.strokeStyle = h, i.stroke(), i.setLineDash([]));
+			]), i.lineCap = "round", i.lineWidth = 5, i.strokeStyle = h, i.stroke(), i.setLineDash([]), i.lineCap = "butt");
 		}
-		i.restore();
+		let o = .62, c = .38;
+		_(i, -50 * c ** 3 + 1020 * c * c * o + 1830 * c * o * o + 1050 * o ** 3, 100 * c ** 3 + 3 * (-440 + t) * c * c * o + 3 * (370 + r) * c * o * o - 230 * o ** 3, 88, h, n ? .2 : .42), i.restore();
 	}
 	else if (o === 1) for (let e = 0; e < v; e++) {
 		i.save(), i.translate(e % 2 ? 846 : 85, (e + .53) * y), i.scale(e % 2 ? -1 : 1, y / 457);
@@ -6280,13 +6285,13 @@ function i_(e, t, n, r = -1) {
 			a.addColorStop(0, h), a.addColorStop(.31, t % 2 ? f : p), a.addColorStop(.78, t % 3 ? d : m), a.addColorStop(1, u), i.beginPath(), i.moveTo(0, 0), i.bezierCurveTo(r * .26, -90, r * .77, -264, r, -61), i.bezierCurveTo(r * .88, 166, r * .43, 134, 0, 0), i.globalAlpha = n ? .58 : .72, i.fillStyle = a, i.fill(), i.strokeStyle = h, i.lineWidth = 2, i.stroke(), i.clip();
 			let o = i.createLinearGradient(0, 0, r, 0);
 			o.addColorStop(0, S), o.addColorStop(.48, h + "38"), o.addColorStop(.91, h), o.addColorStop(1, m), i.strokeStyle = o, i.beginPath();
-			for (let e = -11; e <= 11; e++) i.moveTo(0, 0), i.bezierCurveTo(r * .3, e * 6, r * .62, e * 22, r, -61 + e * 3);
+			for (let e = -11; e <= 11; e++) i.moveTo(0, 0), i.bezierCurveTo(r * .3, e * 6, r * .62, e * 17, r, -61);
 			i.lineWidth = .95, i.stroke(), i.beginPath(), i.moveTo(0, 0), i.bezierCurveTo(r * .32, -12, r * .69, 52, r, -61), i.quadraticCurveTo(r * .74, 104, 0, 0), i.fillStyle = o, i.globalAlpha = .52, i.fill(), i.restore();
 		}
-		_(i, 0, 0, 177, m, .56);
+		_(i, 0, 0, 177, m, .56), _(i, 0, 0, 62, h, .7);
 		for (let e = 0; e < 44; e++) {
 			let t = (x() - .5) * 3.8, n = 36 + x() * 117, r = n * Math.cos(t), a = n * Math.sin(t);
-			i.beginPath(), i.moveTo(0, 0), i.quadraticCurveTo(r * .6, a * .35, r, a), i.strokeStyle = S, i.globalAlpha = .48, i.stroke(), i.beginPath(), i.ellipse(r, a, 6, 3, t, 0, l), i.fillStyle = e % 2 ? h : S, i.globalAlpha = .82, i.fill();
+			i.beginPath(), i.moveTo(0, 0), i.quadraticCurveTo(r * .6, a * .35, r, a), i.strokeStyle = S, i.globalAlpha = .48, i.stroke(), i.beginPath(), i.ellipse(r, a, 6, 3, t, 0, l), i.fillStyle = e % 2 ? h : S, i.globalAlpha = .82, i.fill(), i.beginPath(), i.arc(r - 1, a - 1, 1.7, 0, l), i.fillStyle = h, i.fill();
 		}
 		i.restore();
 	}
@@ -6296,8 +6301,8 @@ function i_(e, t, n, r = -1) {
 		let r = i.createLinearGradient(0, e - t, 0, e + t);
 		r.addColorStop(0, h), r.addColorStop(1, S), i.fillStyle = r, i.globalAlpha = .91, i.fill();
 		for (let t = 0; t < 11; t++) {
-			let n = 460 + t * 26, r = e - 70 + Math.abs(t - 6) * 11 + x() * 33, a = 6 + x() * 11;
-			i.beginPath(), i.moveTo(n - a, r - a * .42), i.quadraticCurveTo(n - 3, r - a * .56, n, r), i.quadraticCurveTo(n + 4, r - a * .75, n + a, r - a * .6), i.strokeStyle = C, i.lineWidth = 2.4, i.globalAlpha = .68, i.stroke();
+			let r = 460 + t * 26, a = e - 70 + Math.abs(t - 6) * 11 + x() * 33, o = 6 + x() * 11;
+			i.beginPath(), i.moveTo(r - o, a - o * .42), i.quadraticCurveTo(r - 3, a - o * .56, r, a), i.quadraticCurveTo(r + 4, a - o * .75, r + o, a - o * .6), i.strokeStyle = n ? h : C, i.lineWidth = 2.4, i.globalAlpha = n ? .84 : .68, i.stroke();
 		}
 		for (let e = 0; e < v; e++) {
 			let t = y * (e + .59);
@@ -6310,7 +6315,7 @@ function i_(e, t, n, r = -1) {
 					let n = t * .006 + e * 2.1 + r * 1.76, o = Math.sin(n) + .39 * Math.sin(n * 2.8) + .13 * Math.cos(n * 8.6) + .044 * Math.sin(n * 23) + .014 * Math.cos(n * 61), s = a + y * (.14 + .041 * r) * o;
 					if (i.lineTo(t, s), r >= 1 && x() < .36 + o * .14) {
 						let e = (3 + 2 * r) * (.53 + x() * 2.4);
-						l.moveTo(t - e * .19, s + 4), l.lineTo(t, s - e), l.lineTo(t + e * .19, s + 4);
+						l.moveTo(t - e * .19, s + 4), l.lineTo(t - e * .08, s - e * .38), l.lineTo(t - e * .15, s - e * .32), l.lineTo(t, s - e), l.lineTo(t + e * .15, s - e * .32), l.lineTo(t + e * .08, s - e * .38), l.lineTo(t + e * .19, s + 4);
 					}
 				}
 				i.lineTo(s, c), i.lineTo(0, c), i.closePath(), i.globalAlpha = .56 + r * .12, i.fillStyle = o, i.fill(), i.fill(l), i.save(), i.translate(x() * s, a + .13 * y), i.scale(1, .11), _(i, 0, 0, 400, h, n ? .19 : .53), i.restore();
@@ -6322,34 +6327,40 @@ function i_(e, t, n, r = -1) {
 			i.globalAlpha = x() * .7 + .21, i.fillStyle = e % 6 ? h : S, i.beginPath(), i.arc(t, n, r, 0, l), i.fill(), e % 22 == 0 && (i.fillRect(t - 6, n - .5, 12, 1), i.fillRect(t - .5, n - 9, 1, 18), _(i, t, n, 23, h, .48));
 		}
 		for (let e = 0; e < v - 1; e++) {
-			i.save(), i.translate(e % 2 ? 833 : 275, (e + .43) * c / (v - 1)), i.rotate(e % 2 ? .53 : -.39);
-			let t = Math.min(.63, y / 1150), r = e % 2 ? 86 : 162;
-			_(i, 0, 0, r * 1.8, m, .54), i.save(), i.scale(1, t);
-			for (let e = 0; e < 4; e++) {
-				let t = 235 + 158 * e, r = i.createLinearGradient(-t, 0, t, 0);
-				r.addColorStop(0, p), r.addColorStop(.28, f), r.addColorStop(.5, h), r.addColorStop(.76, e % 2 ? p : m), r.addColorStop(1, f), i.beginPath(), i.arc(0, 0, t, 0, l), i.arc(0, 32, t - 100, l, 0, !0), i.closePath(), i.globalAlpha = n ? .29 : .52, i.fillStyle = r, i.fill("evenodd");
-				for (let e of [
-					-59,
-					-46,
-					-23,
-					0,
-					9,
-					16,
-					38
-				]) i.beginPath(), i.arc(0, 0, t + e, 0, l), i.lineWidth = e ? 1.9 : 4, i.strokeStyle = e === 9 ? S : e ? h : r, i.globalAlpha = e === 9 ? .83 : .5, i.stroke();
-			}
-			i.restore();
-			let a = i.createRadialGradient(-r * .42, -r * .76, 0, 0, 0, r);
-			a.addColorStop(0, h), a.addColorStop(.26, m), a.addColorStop(.58, p), a.addColorStop(.94, C), a.addColorStop(1, f), i.fillStyle = a, i.globalAlpha = .95, i.beginPath(), i.arc(0, 0, r, 0, l), i.fill(), i.strokeStyle = h, i.stroke(), i.clip();
-			for (let e = 0; e < 40; e++) i.beginPath(), i.ellipse(0, r * (x() * 2 - 1.33), r * 1.24, r * .32, 0, 0, Math.PI), i.globalAlpha = x() * .18, i.lineWidth = x() * 7, i.strokeStyle = e % 2 ? m : f, i.stroke();
-			i.scale(1, t);
-			for (let e = 0; e < 6; e++) i.beginPath(), i.arc(0, 0, 178 + e * 17, 0, Math.PI), i.globalAlpha = e === 4 ? .8 : .36, i.strokeStyle = e === 4 ? S : h, i.lineWidth = e < 3 ? 16 : 3, i.stroke();
-			i.restore();
+			i.save();
+			let t = c / (v - 1), n = Math.min(e % 2 ? 85 : 143, t * .45);
+			i.translate(e % 2 ? 773 : 237, (e + .51) * t), i.rotate(e % 2 ? .39 : -.27);
+			let r = Math.min(.46, y / 1050);
+			_(i, 0, 0, n * 1.8, m, .54);
+			let a = (e) => {
+				let t = e ? 0 : Math.PI, a = e ? Math.PI : l, o = i.createLinearGradient(-3 * n, 0, 3 * n, 0);
+				o.addColorStop(0, p), o.addColorStop(.28, f), o.addColorStop(.5, h), o.addColorStop(.76, m), o.addColorStop(1, f);
+				for (let e = 0; e < 4; e++) {
+					let s = n * (1.48 + e * .53);
+					for (let e of [
+						0,
+						-.18,
+						-.14,
+						-.06,
+						.06,
+						.13,
+						.18
+					]) {
+						let c = s + n * e;
+						i.beginPath(), i.ellipse(0, 0, c, c * r, 0, t, a), i.lineWidth = e ? 1.25 : n * .36 * r, i.strokeStyle = e === .13 ? S : e ? h : o, i.globalAlpha = e === .13 ? .82 : e ? .54 : .45, i.stroke();
+					}
+				}
+			};
+			a(!1);
+			let o = i.createRadialGradient(-n * .42, -n * .76, 0, 0, 0, n);
+			o.addColorStop(0, h), o.addColorStop(.26, m), o.addColorStop(.58, p), o.addColorStop(.94, C), o.addColorStop(1, f), i.fillStyle = o, i.globalAlpha = 1, i.beginPath(), i.arc(0, 0, n, 0, l), i.fill(), i.strokeStyle = h, i.stroke(), i.save(), i.clip();
+			for (let e = 0; e < 40; e++) i.beginPath(), i.ellipse(0, n * (x() * 2 - 1.33), n * 1.24, n * .32, 0, 0, Math.PI), i.globalAlpha = x() * .18, i.lineWidth = x() * 7, i.strokeStyle = e % 2 ? m : f, i.stroke();
+			i.restore(), a(!0), i.restore();
 		}
 	}
-	i.restore(), r_(i);
+	i.restore(), a_(i);
 }
-function a_(e, t, n, r, i, a) {
+function s_(e, t, n, r, i, a) {
 	let { cos: o, sin: s, PI: c, min: l, max: u } = Math, d = c * 2, f = l(1, i / 630), p = l(6, u(.6, i / r)), m = l(i * .46, u(210, i * .23)), h = t * 71993;
 	function g() {
 		return h = Math.imul(h, 1664525) + 0x3c6ef35f >>> 0, h / 4294967296;
@@ -6428,30 +6439,30 @@ function a_(e, t, n, r, i, a) {
 					e.beginPath(), e.moveTo(t - 2 * r, n), e.bezierCurveTo(t - r, n, t - r, n - r * .58, t, n - .42 * r), e.bezierCurveTo(t + r * .6, n - r * 1.5, t + 1.8 * r, n - r * .55, t + 2 * r, n - r * .23), e.lineTo(t + 4 * r, n), S(a, .34), T(t - r, n + 4, 3 * r, 0, a, .6, 1.5);
 				}
 				te(590, P * .36);
-				let l = [
+				let u = [
 					v("#f6b496", "#b06271"),
 					v("#e78067", "#874166"),
 					v("#cd5258", "#632d59"),
 					n,
 					f
-				], u = Math.ceil(i / 161) + 3, d = P * .61;
-				for (let t = 0; t < u; t++) {
-					let n = d + t * (i - d) / (u - .4), c = t % 2 == 0, p = (e) => n + 82 * (c ? e / r : 1 - e / r) + 43 * s(e / 159 + t * 1.75) + 13 * o(e / 63 - t) + 6 * o(e / 24 + t * 3), m = l[t < 4 ? t : 3 + t % 2], h = [];
-					for (let e = -8; e <= r + 8; e += 8) h.push(e, p(e));
-					h.push(r, i, 0, i), e.save(), e.translate(0, -9), I(f, .13, ...h), e.translate(0, 6), I(a, .79, ...h), e.restore(), I(y(n - 25, n + 132, m, t < 3 ? l[t + 1] : v("#473359", "#121226")), 1, ...h);
+				], d = Math.ceil(i / 161) + 3, p = P * .61;
+				for (let t = 0; t < d; t++) {
+					let n = p + t * (i - p) / (d - .4), c = t % 2 == 0, m = (e) => n + 82 * (c ? e / r : 1 - e / r) + 43 * s(e / 159 + t * 1.75) + 13 * o(e / 63 - t) + 6 * o(e / 24 + t * 3), h = u[t < 4 ? t : 3 + t % 2], g = [];
+					for (let e = -8; e <= r + 8; e += 8) g.push(e, m(e));
+					g.push(r, i, 0, i), e.save(), e.translate(0, -9), I(f, .13, ...g), e.translate(0, 6), I(a, .79, ...g), e.restore(), I(y(n - 25, n + 132, h, t < 3 ? u[t + 1] : v("#473359", "#121226")), 1, ...g);
 					for (let t = 1; t < 5; t++) {
 						e.beginPath();
-						for (let n = -8; n <= r + 8; n += 10) e.lineTo(n, p(n) + 6 * t + 1.5 * t * s(n / 66));
+						for (let n = -8; n <= r + 8; n += 10) e.lineTo(n, m(n) + 6 * t + 1.5 * t * s(n / 66));
 						C(a, .19 / t, 1.2);
 					}
 					if (t < 2) continue;
-					let g = c ? _(-8, 180) : _(610, 806);
+					let b = c ? _(-8, 180) : _(610, 806);
 					e.beginPath();
 					for (let n = 0; n < 28; n++) {
-						let r = g + n * 8, i = p(r) + 4, a = _(5, 33) * (1 + .2 * t);
+						let r = b + n * 8, i = m(r) + 4, a = _(5, 33) * l(2.1, 1 + .2 * t);
 						e.moveTo(r, i - a), e.lineTo(r - a * .16, i - a * .45), e.lineTo(r - a * .08, i - a * .45), e.lineTo(r - a * .26, i), e.lineTo(r + a * .26, i), e.lineTo(r + a * .08, i - a * .45), e.lineTo(r + a * .16, i - a * .45), e.closePath();
 					}
-					S(m, .9);
+					S(h, .9);
 				}
 				break;
 			}
@@ -6482,10 +6493,11 @@ function a_(e, t, n, r, i, a) {
 					};
 					e.save(), e.translate(13, 15), i(), S(f, .21), e.restore();
 					for (let t of [-1, 1]) {
-						e.save(), e.scale(t, 1), e.beginPath(), e.moveTo(22, -31), e.bezierCurveTo(39, -23, 78, -12, 68, 19), e.quadraticCurveTo(39, 15, 20, -10), S(M, .66);
+						e.save(), e.scale(t, 1), e.beginPath(), e.moveTo(22, -31), e.bezierCurveTo(39, -23, 78, -12, 68, 19), e.quadraticCurveTo(39, 15, 20, -10), S(M, .66), e.clip();
 						for (let t = 0; t < 6; t++) e.beginPath(), e.moveTo(26, -26), e.quadraticCurveTo(42, -23 + t * 4, 64 - t * 3, 13 - t * .7), C(r, .56, .95);
-						e.restore(), e.beginPath(), e.moveTo(19, 76), e.bezierCurveTo(26 + 22 * t, 101, 29 + 28 * t, 102, 52 + 42 * t, 135), e.quadraticCurveTo(37 + 37 * t, 140, 22, 98), S(a, .75);
-						for (let e = 1; e <= 5; e++) T(23, 91, 20 + t * 8 * e, 38 - e * .55, r, .48, .84);
+						e.restore(), e.save(), e.translate(22, 88), e.rotate(-.24), e.scale(t, 1), e.beginPath(), e.moveTo(-2, -8), e.bezierCurveTo(11, 1, 38, 13, 42, 55), e.quadraticCurveTo(13, 44, -2, 9), e.closePath(), S(y(-8, 55, a, a + "a8"), .96), e.clip();
+						for (let t = 1; t <= 5; t++) e.beginPath(), e.moveTo(0, 0), e.quadraticCurveTo(5 + 4 * t, 12, 27 + 4 * t, 61 - t * 3), C(r, .6, .9);
+						e.restore();
 					}
 					i();
 					let o = e.createLinearGradient(-37, 0, 40, 0);
@@ -6594,15 +6606,15 @@ function a_(e, t, n, r, i, a) {
 					for (let e of [-1, 1]) I(M, .83, p + 3 * o(t + c / 2), m + 3 * s(t + c / 2), p - 3 * o(t + c / 2), m - 3 * s(t + c / 2), p + e * n * o(t), m + e * n * s(t));
 				}
 				w(p, m, 7, 7, M, 1);
-				let T = t + 144 + 72, D = u(5, Math.ceil((i - T) / 129));
+				let T = t + 144 + 72, D = u(5, Math.ceil((i - T) / 158));
 				for (let t = 0; t < D; t++) {
-					let n = T + t * (i - T) / D;
+					let n = T + t * (i - T) / D, c = 1 + l(1, (i - T) / 950) * t / D, u = .5 + .24 * s(t * 1.92);
 					e.beginPath();
 					for (let r = 0; r <= 100; r++) {
-						let i = n - 72 * Math.abs(r / 50 - 1) + 28 * s(r / 10 + t * 1.8) + 10 * o(r / 4 - t) + _(-7, 7);
+						let i = n - 123 * Math.abs(r / 100 - u) * c + 28 * s(r / (8 + 2 * o(t)) + t * 1.8) + 10 * o(r / 4 - t) + _(-7, 7);
 						e.lineTo(r * 10, i);
 					}
-					e.lineTo(r, i), e.lineTo(0, i), S(y(n - 88, n + 90, f, t + 1 === D ? f : j), .8), C(a, .27, 1);
+					e.lineTo(r, i), e.lineTo(0, i), S(y(n - 110, n + 97, f, t + 1 === D ? f : j), .8), t + 1 < D && S(f, t / D * .62), C(a, .27, 1);
 				}
 				break;
 			}
@@ -6614,13 +6626,13 @@ function a_(e, t, n, r, i, a) {
 					j
 				];
 				b(t, n, t);
-				for (let e = 0; e < i / 172 + 1; e++) for (let r = -1; r < 7; r++) {
-					let i = 70 + r * 172, l = e * 172 + 48;
+				for (let e = -3; e < (i - F) / 172 + 1; e++) for (let r = -3; r <= 3; r++) {
+					let i = 500 + r * 172, l = F + e * 172;
 					if (!((i - 500) ** 2 + (l - F) ** 2 < 360 ** 2)) {
 						I(n, .89, i, l - 86, i + 86, l, i, l + 86, i - 86, l), C(k, .67, 2.5);
 						for (let n = 0; n < 4; n++) {
 							let d = n * c / 2;
-							w(i + 30 * o(d), l + 30 * s(d), 23, 19, u[(e + r + 4) % 3 + 1], .92, d), C(t, 1, 4), w(i + 34 * o(d), l + 34 * s(d), 11, 8, a, .67, d);
+							w(i + 30 * o(d), l + 30 * s(d), 23, 19, u[(Math.abs(e) + Math.abs(r)) % 3 + 1], .92, d), C(t, 1, 4), w(i + 34 * o(d), l + 34 * s(d), 11, 8, a, .67, d);
 						}
 						w(i, l, 16, 16, k, 1), L(i, l, 17, t, 1, 3);
 					}
@@ -6689,37 +6701,45 @@ function a_(e, t, n, r, i, a) {
 					P + 93,
 					51
 				]]) T(e, t, 0, -n, f, .7, 1.5), I(a, .96, e - 2, t - n, e - 2, t - 3, e - n * .51, t - 3), I(a, .8, e + 2, t - n * .77, e + n * .36, t - 3, e + 2, t - 3), I(f, .95, e - n * .64, t, e + n * .54, t, e + n * .37, t + n * .14, e - n * .44, t + n * .14), T(e - n * .37, t + n * .23, n * .95, 0, M, .92, 1.6);
-				let E = d - 211;
-				I(c, 1, 76, d - 53, 175, d - 53, 175, d, 76, d), I(a, 1, 64, d - 53, 99, d - 82, 130, d - 53, 130, d, 64, d), I(h, 1, 99, d - 82, 162, d - 82, 188, d - 51, 127, d - 51), T(61, d - 51, 38, -31, f, .8, 4), T(99, d - 82, 30, 31, f, .8, 4), T(99, d - 34, 0, 34, f, .77, 15);
+				let E = d - 211, F = d - 23;
+				I(c, 1, 76, F - 53, 175, F - 53, 175, F, 76, F), I(a, 1, 64, F - 53, 99, F - 82, 130, F - 53, 130, F, 64, F), T(148, F - 67, 0, -28, f, 1, 9), T(141, F - 94, 14, 0, a, 1, 4), I(h, 1, 99, F - 82, 162, F - 82, 188, F - 51, 127, F - 51);
+				for (let e = 1; e < 8; e++) T(99 + e * 8, F - 82, 27, 31, f, .23, 1);
+				T(61, F - 51, 38, -31, f, .91, 4), T(99, F - 82, 30, 31, f, .91, 4), T(99, F - 32, 0, 32, f, .9, 14);
 				for (let e of [
 					78,
 					118,
-					148,
-					166
-				]) T(e, d - 35, 0, 15, f, .93, 8);
-				let F = e.createLinearGradient(209, 0, 285, 0);
-				F.addColorStop(0, f), F.addColorStop(.52, v("#eddfcf", "#90a4bf")), F.addColorStop(.83, a), F.addColorStop(1, c), I(F, 1, 226, E, 268, E, 286, d, 208, d);
+					145,
+					164
+				]) T(e, F - 39, 0, 17, f, 1, 11), T(e, F - 37, 0, 13, n ? k : A, 1, 7), T(e - 4, F - 31, 8, 0, f, 1, 1.6);
+				w(99, F - 57, 6, 6, f, 1), w(99, F - 57, 4, 4, n ? k : A, 1), T(64, F + 3, 111, 0, f, 1, 9);
+				let ee = e.createLinearGradient(209, 0, 285, 0);
+				ee.addColorStop(0, f), ee.addColorStop(.52, v("#eddfcf", "#90a4bf")), ee.addColorStop(.83, a), ee.addColorStop(1, c), I(ee, 1, 226, E, 268, E, 286, d, 208, d);
 				for (let e = 1; e < 4; e++) {
 					let n = E + 42 * e + 10, r = 21 + (n - E) * 18 / 211;
 					I(h, 1, 247 - r, n, 247 + r, n, 247 + r + 2.5, n + 28, 247 - r - 2.5, n + 28), I(f, .32, 247 - r, n, 243, n, 243, n + 28, 247 - r - 2.5, n + 28), T(256, n - 23, 0, 14, t, .96, 7), T(259, n - 23, 0, 14, M, .84, 1);
 				}
-				T(247, d - 25, 0, 25, f, .92, 16), I(f, 1, 217, E - 42, 247, E - 64, 277, E - 42), w(247, E - 64, 4, 4, a, 1), T(247, E - 64, 0, -19, f, 1, 2), T(247, E - 78, 13, 0, f, .85, 1.7), I(f, 1, 226, E - 42, 268, E - 42, 268, E, 226, E), I(k, 1, 229, E - 38, 265, E - 38, 265, E - 12, 229, E - 12), I(a, n ? .33 : .26, 247, E - 25, r, 20, r, P * .85), x(247, E - 25, 115, a, .72), w(247, E - 25, 8, 8, a, 1);
+				T(247, d - 43, 0, 29, f, .92, 16), T(237, d - 43, 20, 0, a, .93, 3), I(f, 1, 217, E - 42, 247, E - 64, 277, E - 42), w(247, E - 64, 4, 4, a, 1), T(247, E - 64, 0, -19, f, 1, 2), T(247, E - 78, 13, 0, f, .85, 1.7), I(f, 1, 226, E - 42, 268, E - 42, 268, E, 226, E), I(k, 1, 229, E - 38, 265, E - 38, 265, E - 12, 229, E - 12), I(a, n ? .33 : .26, 247, E - 25, r, 20, r, P * .85), x(247, E - 25, 115, a, .72), w(247, E - 25, 8, 8, a, 1);
 				for (let e = -1; e <= 1; e++) T(247 + 11 * e, E - 40, 0, 29, f, .59, 1.4);
 				for (let e = -4; e <= 4; e++) T(247 + e * 9, E - 15, 0, 16, f, .93, 2);
 				T(210, E - 15, 74, 0, f, 1, 2), T(207, E, 80, 0, f, 1, 7);
-				let ee = (e) => d - 8 + 5 * s(e * .04) + u(0, e - 288) * .41, L = v("#554763", "#171b31");
-				I(L, 1, 0, d - 5, 285, d - 6, 491, d + 105, 0, d + 182);
+				let L = (e) => d - 8 + 5 * s(e * .04) + u(0, e - 288) * .41, ne = v("#554763", "#171b31"), re = (e) => d + 172 - e * .113;
+				e.save(), I(ne, 1, 0, d - 19, 285, d - 17, 491, re(491), 0, re(0)), e.clip();
 				for (let e = 0; e < 23; e++) {
-					let n = e * 21, r = ee(n), i = _(40, 99);
-					I(e % 2 ? f : L, 1, n - 24, r + 3, n - 3, r - 12, n + 31, r + 4, n + 13, r + i, n - 26, r + i + 8), I(j, .52, n - 3, r - 12, n + 31, r + 4, n + 13, r + i, n + 6, r + 27), T(n + 20, r + 16, -15, i * .65, a, .43, 1.4), T(n - 9, r + 2, -11, i * .71, t, .6, 3), e < 17 && w(n, r - 7, 24, 7, N, .93);
+					let n = e * 21, r = L(n), i = _(40, 99);
+					I(e % 2 ? f : ne, 1, n - 24, r + 3, n - 3, r - 12, n + 31, r + 4, n + 13, r + i, n - 26, r + i + 8), I(j, .52, n - 3, r - 12, n + 31, r + 4, n + 13, r + i, n + 6, r + 27), T(n + 20, r + 16, -15, i * .65, a, .43, 1.4), T(n - 9, r + 2, -11, i * .71, t, .6, 3);
+				}
+				e.restore();
+				for (let e = 0; e < 24; e++) {
+					let t = e * 14;
+					w(t, L(t) - 9, 21, 8, e % 3 ? N : m, .94);
 				}
 				for (let e = 0; e < 122; e++) {
 					let e = _(-8, 498);
-					w(e, d + 172 - e * .113 + _(-12, 9), _(5, 28), _(1, 5), M, _(.22, .83));
+					w(e, re(e) + _(-12, 9), _(5, 28), _(1, 5), M, _(.22, .83));
 				}
 				for (let e = 0; e < 20 * p; e++) {
 					let e = g() * r, t = d + _(128, u(129, i - d)), n = _(14, 69);
-					w(e, t, n * 1.4, n * .25, M, .43), I(L, 1, e - n, t, e - n * .39, t - n * .43, e + n * .41, t - n * .31, e + n, t), I(j, .67, e - n, t, e - n * .39, t - n * .43, e + n * .14, t - n * .34, e - n * .6, t);
+					w(e, t, n * 1.4, n * .25, M, .43), I(ne, 1, e - n, t, e - n * .39, t - n * .43, e + n * .41, t - n * .31, e + n, t), I(j, .67, e - n, t, e - n * .39, t - n * .43, e + n * .14, t - n * .34, e - n * .6, t);
 				}
 				break;
 			}
@@ -6752,7 +6772,7 @@ function a_(e, t, n, r, i, a) {
 					T(Math.round(g() * 13) * 76 + _(-1, 1) * (8 + n * 42), t + n * (i - t), _(2, 22) * (1 + n), 0, e % 5 == 0 ? M : k, (1 - .64 * n) * _(.06, .64), _(.7, 3));
 				}
 				function c(t, n, r) {
-					e.save(), e.translate(t, n), e.scale(r, r), e.rotate(_(-.19, .19)), x(0, .24, 3.2, k, .49), e.beginPath(), e.moveTo(-.61, 1), e.bezierCurveTo(-.74, .21, -1.32, -1.24, 0, -1.26), e.bezierCurveTo(1.32, -1.24, .74, .21, .61, 1), e.closePath(), S(y(-1.26, 1, o, h, k, a), .99), C(k, .84, .022);
+					e.save(), e.translate(t, n), e.scale(r, r), e.rotate(_(-.19, .19)), x(0, .24, 3.2, k, .49), e.beginPath(), e.moveTo(-.61, 1), e.bezierCurveTo(-.74, .21, -1.32, -1.24, 0, -1.26), e.bezierCurveTo(1.32, -1.24, .74, .21, .61, 1), e.closePath(), S(y(-1.26, 1, o, h, k, a), .99), C(k, .84, .022), e.save(), e.clip();
 					for (let t of [
 						-.52,
 						-.21,
@@ -6764,9 +6784,12 @@ function a_(e, t, n, r, i, a) {
 						-.73,
 						.71
 					]) e.beginPath(), e.moveTo(-.8, t), e.quadraticCurveTo(0, t + .21, .8, t), C(a, .51, .015);
-					w(0, 1, .611, .135, o, 1), C(k, 1, .032), T(-.55, 1, 1.1, 0, f, .74, .022), w(0, .9, .088, .18, a, 1, .13), x(0, .87, .54, a, 1), e.restore();
+					e.restore(), w(0, 1, .611, .135, o, 1), C(k, 1, .032), T(-.55, 1, 1.1, 0, f, .74, .022), w(0, .9, .088, .18, a, 1, .13), x(0, .87, .54, a, 1), e.restore();
 				}
-				for (let e = 0; e < 24; e++) c(g() * r, _(30, t * .78), _(3, 15));
+				for (let e = 0; e < 24; e++) {
+					let e = g() * r, n = _(30, t * .78), i = _(3, 15);
+					Math.hypot(e - 710, n - t * .27) > 45 + i * 1.3 && c(e, n, i);
+				}
 				for (let [e, t, n] of [
 					[
 						157,
@@ -6794,7 +6817,16 @@ function a_(e, t, n, r, i, a) {
 						56
 					]
 				]) c(e, t, n);
-				for (let e = 810; e < i; e += 490) c(_(86, 310), e, _(44, 98)), c(_(645, 912), e + 199, _(49, 119));
+				for (let e = t + 55; e < i; e += 145) {
+					let n = _(78, r - 78), i = l(47, 8 + (e - t) * .035);
+					for (let t = 0; t < 10; t++) {
+						let r = i * _(.2, 1.3);
+						T(n - r * .5, e + (t + 1) * i * .24, r, 0, k, .58 - t * .049, i * .08);
+					}
+					x(n, e, i * 2.4, k, .48);
+					for (let t of [-1, 1]) w(n + t * i * .54, e - i * .21, i * .62, i * .24, h, 1, -t * .42), w(n + t * i * .26, e - i * .29, i * .5, i * .2, k, 1, -t * .95);
+					w(n, e - i * .64, i * .14, i * .31, a, 1), T(n - i, e, 2 * i, 0, a, .62, 1);
+				}
 				break;
 			}
 			case 26: {
@@ -6937,15 +6969,19 @@ function a_(e, t, n, r, i, a) {
 						}
 						for (let e = 0; e < 19; e++) T(_(-142, 105), _(-75, -30), _(8, 46), 0, a, .4, 1);
 					} else {
-						e.beginPath(), e.moveTo(-212, -36), e.bezierCurveTo(-142, -100, -22, -59, 117, -162), C(f, .9, 5);
+						let t = (e) => {
+							let t = 1 - e;
+							return [-212 * t * t - 110 * t * e + 117 * e * e, -36 * t * t - 138 * t * e - 162 * e * e];
+						};
+						e.beginPath(), e.moveTo(-212, -36), e.quadraticCurveTo(-55, -69, 117, -162), C(f, .9, 5);
 						for (let e = 0; e < 15; e++) {
-							let e = _(-152, 86), t = -87 - e * .32, n = e + _(-39, 56), r = t + _(-42, 31);
-							T(e, t, n - e, r - t, f, .85, 2);
+							let [e, n] = t(_(.16, .93)), r = e + _(-39, 56), i = n + _(-42, 31);
+							T(e, n, r - e, i - n, f, .85, 2);
 							for (let e = 0; e < 5; e++) {
 								let t = d * e / 5;
-								w(n + 7 * o(t), r + 7 * s(t), 6.5, 4.8, a, .9, t);
+								w(r + 7 * o(t), i + 7 * s(t), 6.5, 4.8, a, .9, t);
 							}
-							w(n, r, 3, 3, k, .99);
+							w(r, i, 3, 3, k, .99);
 						}
 					}
 					for (let e = 0; e < 28; e++) {
@@ -6988,7 +7024,7 @@ function a_(e, t, n, r, i, a) {
 					}
 					e.restore();
 				}
-				let x = e.createLinearGradient(292, 0, r, 0);
+				let x = e.createLinearGradient(160, 0, r, 0);
 				[
 					M,
 					n,
@@ -7028,8 +7064,12 @@ function a_(e, t, n, r, i, a) {
 					w(e, t, n, n, a, _(.045, .18)), L(e, t, n, M, .15, 1.8);
 				}
 				for (let t = 0; t < 84; t++) {
-					let n = g() * r, o = _(i * .61, i), s = _(-160, 83);
-					e.beginPath(), e.moveTo(n, i), e.quadraticCurveTo(n + s * .21, o, n + s, o), C(t % 2 ? N : a, .31, _(.7, 3)), w(n + s, o, 3, _(11, 31), k, .52, s * .004);
+					let n = g() * r, c = _(i * .61, i), l = _(-160, 83);
+					e.beginPath(), e.moveTo(n, i);
+					let u = l * .004;
+					e.quadraticCurveTo(n + l - 40 * s(u), c + 40 * o(u), n + l, c), C(t % 2 ? N : a, .42, _(.7, 3));
+					let d = _(11, 31);
+					w(n + l + d * s(u), c - d * o(u), 3, d, k, .67, u);
 				}
 				function l(t, n, r, i, c) {
 					e.beginPath();
@@ -7102,8 +7142,10 @@ function a_(e, t, n, r, i, a) {
 					I(f, .87, i, c - 14, i + 11, c + 7, i - 11, c + 7), L(i, c, 18, f, .82, 1.5);
 				}
 				e.beginPath();
-				for (let t = -5; t <= i + 5; t += 5) e.lineTo(502 + 86 * s((t - 190) / 111) + 23 * o(t / 51), t);
-				e.setLineDash([2, 10]), e.lineCap = "round", C(a, .94, 3), e.setLineDash([]);
+				let c = (e) => 502 + 86 * s((e - 190) / 111) + 23 * o(e / 51);
+				for (let t = -5; t <= i + 5; t += 5) e.lineTo(c(t), t);
+				C(f, .23, 5), e.setLineDash([2, 10]), e.lineCap = "round", C(a, .94, 3), e.setLineDash([]);
+				for (let e = 153; e < i; e += 317) w(c(e), e, 7, 7, f, .94), L(c(e), e, 8, a, .96, 2), w(c(e), e, 3, 3, k, 1);
 				break;
 			}
 			case 31: {
@@ -7113,17 +7155,18 @@ function a_(e, t, n, r, i, a) {
 					let a = i * 156 + _(-66, 66), o = r * 446 + _(-54, 242), s = _(66, 155);
 					e.save(), e.translate(a, o), e.rotate(_(-.56, .56)), e.scale(s / 100, s / 100);
 					let c = i % 2 ? j : n;
-					I(y(-150, 0, M, c), .96, 0, -150, -26, -30, -100, 0, -64, -103), I(y(-150, 0, t, M), .95, 0, -150, 73, -100, 100, -16, 52, -48), I(y(-150, -30, c, M), .93, 0, -150, 52, -48, -26, -30), I(y(-44, 438, M, t, c), .86, -100, 0, -26, -30, -26, 530, -100, 530), I(y(-48, 413, c, M, t), .74, -26, -30, 52, -48, 52, 530, -26, 530), I(y(-48, 441, t, j, n), .82, 52, -48, 100, -16, 100, 530, 52, 530);
+					I(y(-150, 0, M, c), .96, 0, -150, -26, -30, -100, 0, -64, -103), I(y(-150, 0, t, M), .95, 0, -150, 73, -100, 100, -16, 52, -48), I(y(-150, -30, c, M), .93, 0, -150, 52, -48, -26, -30), I(y(-44, 438, M, t, c), .86, -100, 0, -26, -30, -26, 530, -100, 530), I(y(-48, 413, c, M, t), .74, -26, -30, 52, -48, 52, 530, -26, 530), I(y(-48, 441, t, j, n), .82, 52, -48, 100, -16, 100, 530, 52, 530), e.save(), I(M, 0, -100, 0, -26, -30, 52, -48, 100, -16, 100, 530, -100, 530), e.clip();
 					for (let e = 0; e < 9; e++) {
 						let t = _(10, 374);
 						I(e % 3 ? M : c, _(.07, .36), -100, t, -26, t - 43, 52, t - 84, -26, t - 19), T(-26, t - 19, 78, -65, M, .42, .9);
 					}
+					e.restore();
 					for (let [e, t] of [
 						[-100, 0],
 						[-26, -30],
 						[52, -48],
 						[100, -16]
-					]) T(e, t, 0, 505, M, .76, 1.6), T(e, t, -e, -150 - t, M, .74, 1.1);
+					]) T(e, t, 0, 530 - t, M, .76, 1.6), T(e, t, -e, -150 - t, M, .74, 1.1);
 					T(-100, 0, 74, -30, M, .95, 2), T(-26, -30, 78, -18, M, .95, 2), T(52, -48, 48, 32, M, .95, 2), e.restore();
 				}
 				for (let e = 0; e < 18 * p; e++) {
@@ -7176,34 +7219,42 @@ function a_(e, t, n, r, i, a) {
 					87
 				]) T(-110, e, 220, 0, f, 1, 12), T(-110, e - 6, 220, 0, M, .95, 2);
 				for (let e = -7; e <= 7; e++) T(e * 15, -17, 0, 16, f, 1, 2);
-				T(-106, -17, 212, 0, f, 1, 2), e.restore(), ee(t + 125, 23, y(t + 95, i, f, c, f), 2);
-				let d = (e) => 658 - 270 * s(e * 4.9) - 100 * e;
+				T(-106, -17, 212, 0, f, 1, 2), e.restore(), T(658, t + 94, 0, 45, f, 1, 28), T(658, t + 96, 0, 40, k, .94, 20), T(658, t + 96, 0, 40, f, .88, 2), ee(t + 125, 23, y(t + 95, i, f, c, f), 2);
+				let d = (e) => 658 - 270 * s(e * 4.9) - 100 * e, p = t + 124, m = (e) => p + e * (i - p);
 				for (let e = 0; e < (i - t - 145) * .28; e++) {
-					let n = g(), r = e % 2 ? 1 : -1, a = d(n) + r * _(56, 615), o = t + 149 + (i - t - 149) * n, s = _(17, 84) * (.4 + n);
-					for (let e = 0; e < 3; e++) {
-						let t = o - e * s * .21, n = s * (.29 - e * .055);
-						I(f, .76, a - n, t, a, t - s * .62, a + n, t), T(a - n, t, n, -s * .62, j, .38, 1);
+					let t = g(), n = e % 2 ? 1 : -1, r = d(t) + n * _(56, 615), a = m(t), o = _(17, 84) * (.4 + t);
+					if (!(a - o < p || [
+						.25,
+						.5,
+						.75,
+						1
+					].some((e) => Math.abs(r - d(t - e * o / (i - p))) < o * .33 + 13))) {
+						w(r, a, o * .42, o * .05, f, .36);
+						for (let e = 0; e < 3; e++) {
+							let t = a - e * o * .21, n = o * (.29 - e * .055);
+							I(f, .76, r - n, t, r, t - o * .62, r + n, t), T(r - n, t, n, -o * .62, j, .38, 1);
+						}
 					}
 				}
 				e.beginPath();
-				for (let n = 0; n <= 90; n++) e.lineTo(d(n / 90), t + 131 + (i - t - 131) * n / 90);
+				for (let t = 0; t <= 90; t++) e.lineTo(d(t / 90), m(t / 90));
 				C(j, .35, 16), C(k, .65, 1.8);
 				for (let e = 0; e < 18; e++) {
-					let n = d(e / 18), r = t + 131 + (i - t - 131) * e / 18;
-					x(n, r, 14, k, .78), w(n, r, 2.4, 2.4, a, 1);
+					let t = d(e / 18), n = m(e / 18);
+					x(t, n, 14, k, .78), w(t, n, 2.4, 2.4, a, 1);
 				}
 				break;
 			}
 			case 33: {
-				let t = P - 216, n = v("#554064", "#1c1932"), c = v("#ba4d45", "#772f46"), l = v("#ffe6bd", "#c27770");
-				b(v("#df8191", "#402954"), l, j), D(304, F * .66, 107, a);
+				let t = u(147, P - 216), n = v("#554064", "#1c1932"), c = v("#ba4d45", "#772f46"), d = v("#ffe6bd", "#c27770");
+				b(v("#df8191", "#402954"), d, j), D(304, F * .66, 107, a);
 				for (let e = 0; e < 26; e++) w(g() * r, g() * P, _(23, 174), _(1, 6), a, .24);
 				te(79, F * .44);
 				for (let t = 0; t < 5; t++) {
 					let a = P - 72 + t * 44;
 					e.beginPath();
 					for (let n = 0; n <= r; n += 5) e.lineTo(n, a + 58 * o(n / 159 + t * 2) + 24 * s(n / 52 + t) + 7 * o(n / 18) + g() * 4);
-					e.lineTo(r, i), e.lineTo(0, i), S(y(a - 65, a + 85, t < 2 ? j : n, l), .87);
+					e.lineTo(r, i), e.lineTo(0, i), S(y(a - 65, a + 85, t < 2 ? j : n, d), .87);
 				}
 				e.save(), e.translate(696, t), T(0, -110, 0, 80, n, 1, 5);
 				for (let e = 0; e < 8; e++) w(0, -95 + e * 6, 4 + e, 2.6, k, .96);
@@ -7224,20 +7275,28 @@ function a_(e, t, n, r, i, a) {
 					T(-i * .65, r + 32, i * 1.3, 0, k, .93, 2), e.beginPath(), e.moveTo(-i, r - 13), e.quadraticCurveTo(-i * .6, r + 6, 0, r - 49), e.quadraticCurveTo(i * .6, r + 6, i, r - 13), e.quadraticCurveTo(0, r + 26, -i, r - 13), S(n, 1), e.save(), e.clip();
 					for (let e = -12; e <= 12; e++) T(e * i * .035, r - 35, e * i * .056, 44, a, .28, 1.6);
 					e.restore(), e.beginPath(), e.moveTo(-i, r - 13), e.quadraticCurveTo(0, r + 26, i, r - 13), C(k, .91, 2.4);
-					for (let e of [-1, 1]) T(e * (i - 7), r - 10, 0, 12, n, 1, 1.8), w(e * (i - 7), r + 4, 3, 5, k, 1), w(e * i * .59, r + 19, 6, 10, h, .98), x(e * i * .59, r + 19, 15, k, .57);
+					for (let e of [-1, 1]) T(e * (i - 7), r - 10, 0, 12, n, 1, 1.8), w(e * (i - 7), r + 4, 3, 5, k, 1), T(e * i * .59, r - 1, 0, 12, n, .95, 1.6), w(e * i * .59, r + 19, 6, 10, h, .98), x(e * i * .59, r + 19, 15, k, .57);
 				}
 				e.restore();
-				let u = P + 119;
-				I(y(u, i, l, j, n), 1, 0, u, r, u, r, i, 0, i), O(u, 305, j, a);
+				let f = t + 335;
+				for (let e = 0; e < 4; e++) {
+					let r = 73 + e * 9;
+					T(696 - r, t + 313 + 6 * e, 2 * r, 0, n, 1, 7), T(696 - r, t + 310 + 6 * e, 2 * r, 0, d, .65, 1.5);
+				}
+				I(y(f, i, d, j, n), 1, 0, f, r, f, r, i, 0, i), O(f, 305, j, a);
+				for (let e = 0; e < 126; e++) {
+					let t = e / 126, r = (1 - t * .58) * (55 + 54 * (1 - t * 5 % 1)), a = 696 + s(e * 1.7) * 8, o = f + t * l(284, i - f);
+					T(a - r, o, r * 2, 0, n, (1 - t) * .31, 2), e % 3 && T(a - 45 + e % 5 * 21, o, 12, 0, k, (1 - t) * .71, 2);
+				}
 				for (let t = 0; t < 4; t++) {
-					let a = u + 32 + t * (i - u) * .24, o = t % 2 ? 0 : r, c = t % 2 ? 1 : -1, l = _(345, 545);
+					let a = f + 32 + t * (i - f) * .24, o = t % 2 ? 0 : r, c = t % 2 ? 1 : -1, l = _(345, 545);
 					e.beginPath(), e.moveTo(o, a - 116);
 					for (let t = 0; t <= 40; t++) e.lineTo(o + c * t * l / 40, a - 90 * (1 - t / 40) + 8 * s(t * .4) + g() * 8);
-					e.lineTo(o, a + 8), S(n, 1);
+					e.lineTo(o + c * l, a + 16), e.lineTo(o, a + 16), S(n, 1), T(o, a + 17, c * l, 0, d, .64, 2);
 					for (let e = 0; e < 15; e++) {
-						let e = g() * l * .77, t = o + c * e, r = a - 90 * (1 - e / l) + 25, i = _(30, 84);
+						let e = g() * l * .77, t = o + c * e, r = a - 90 * (1 - e / l) + 14, i = _(30, 84);
 						T(t, r, 0, -i, n, 1, 3);
-						for (let e = 0; e < 5; e++) w(t + 8 * s(e * 4), r - i + e * 10, i * .27, 8, n, .95);
+						for (let e = 0; e < 5; e++) w(t + .12 * i * s(e * 4), r - i + e * i * .17, i * (.17 + e * .045), i * .116, n, 1);
 					}
 				}
 				break;
@@ -7253,14 +7312,18 @@ function a_(e, t, n, r, i, a) {
 					let e = i * .89, t = l(580, i * .22);
 					w(390, e + t * .64, t, t, y(e - t * .36, e + t * .48, A, n, f), 1), L(390, e + t * .64, t, M, .78, 2);
 				}
+				for (let e = 0; e < 370 * p; e++) {
+					let e = g() * r;
+					w(e, .67 * i - e * .48 + (g() + g() - 1) * 116, .85, .85, a, .43);
+				}
 				e.translate(530, F), e.rotate(-.34);
-				let r = Array.from({ length: 108 }, (e, t) => ({
+				let o = Array.from({ length: 108 }, (e, t) => ({
 					r: 187 + t * 2.02,
 					a: _(.35, .95),
 					color: t < 22 ? j : t < 65 ? a : t % 3 ? k : M
 				}));
 				for (let n of [!1, !0]) {
-					for (let t of r) t.r > 317 && t.r < 332 || t.r > 373 && t.r < 377 || (e.beginPath(), e.ellipse(0, 0, t.r, t.r * .226, 0, n ? 0 : c, n ? c : d), C(t.color, t.a * (t.r < 221 ? .4 : 1), t.r < 221 ? 1.2 : 2.2));
+					for (let t of o) t.r > 317 && t.r < 332 || t.r > 373 && t.r < 377 || (e.beginPath(), e.ellipse(0, 0, t.r, t.r * .226, 0, n ? 0 : c, n ? c : d), C(t.color, t.a * (t.r < 221 ? .4 : 1), t.r < 221 ? 1.2 : 2.2));
 					if (n) break;
 					w(0, 0, 165, 165, y(-165, 165, A, a, k, t, j, f), 1), e.save(), e.clip();
 					for (let n = 0; n < 82; n++) {
@@ -7278,9 +7341,9 @@ function a_(e, t, n, r, i, a) {
 						][n % 4], _(.08, .42), _(.45, 6));
 					}
 					for (let e = 0; e < 8; e++) w(-58, 6, 35 - 4 * e, 12 - e * 1.4, e % 2 ? a : h, .36, -.05);
-					e.beginPath(), e.arc(0, -279, 337, .94, 2.22), C(f, .42, 16);
-					let i = e.createRadialGradient(-97, -94, 5, -75, -105, 280);
-					i.addColorStop(0, M + "44"), i.addColorStop(.51, f + "00"), i.addColorStop(.88, f + "d8"), i.addColorStop(1, f), I(i, 1, -165, -165, 165, -165, 165, 165, -165, 165), e.restore(), L(0, 0, 165, a, .62, 2);
+					e.beginPath(), e.ellipse(0, 11, 301, 68.026, 0, 0, c), C(f, .42, 16);
+					let r = e.createRadialGradient(-97, -94, 5, -75, -105, 280);
+					r.addColorStop(0, M + "44"), r.addColorStop(.51, f + "00"), r.addColorStop(.88, f + "d8"), r.addColorStop(1, f), I(r, 1, -165, -165, 165, -165, 165, 165, -165, 165), e.restore(), L(0, 0, 165, a, .62, 2);
 				}
 				for (let [t, n, r] of [
 					[
@@ -7321,6 +7384,12 @@ function a_(e, t, n, r, i, a) {
 						T(218 * o(n), 94 * s(n), 0, -15, t, r, 3), w(218 * o(n), 94 * s(n) - 15, 3, 3, a, r);
 					}
 					e.beginPath(), e.ellipse(0, -14, 218, 94, 0, c, d), C(t, r, 2), e.restore();
+				}
+				for (let e of [-1, 1]) {
+					let t = 512 + e * 190, n = e < 0 ? 0 : r;
+					I(y(E - 75, E + 18, f, N), .91, t, E + 4, t + e * 19, E - 32, n, E - 84, n, E + 13);
+					for (let n = 0; n < 17; n++) w(t + e * (22 + n * 17), E - 24 - n * 3, _(18, 39), _(12, 29), n % 3 ? f : N, .89);
+					for (let n = 0; n < 9; n++) T(t, E + n * 5, e * (42 + n * 7), 0, N, .48 - n * .05, 2);
 				}
 				for (let e = 0; e < 38; e++) {
 					let e = g() * r, t = g() * i, n = _(10, 44);
@@ -7384,7 +7453,7 @@ function a_(e, t, n, r, i, a) {
 							x,
 							v("#3d6375", "#142337"),
 							f
-						][e], h = u(60, d), y = h - s * .72;
+						][e], h = u(1.72 * s + 8, d), y = h - s * .72;
 						T(r, y, 0, -s, m, 1, 3), w(r, y - s, 2.5, 2.5, a, 1);
 						for (let e = 0; e < 4; e++) {
 							let t = s * (.37 + .21 * e), n = y + e * s * .26;
@@ -7409,12 +7478,12 @@ function a_(e, t, n, r, i, a) {
 						T(t + _(-18, 18) - r * .5, j + n * (i - j), r, 0, e % 3 ? k : A, (1 - n) * .72, _(1, 5));
 					}
 				}
-				let N = j * .9;
-				for (let t = -1; t < 6; t++) {
-					let n = t * 201;
-					e.beginPath(), e.moveTo(n, N), e.lineTo(n + 202, N), e.lineTo(n + 202, N + 86), e.bezierCurveTo(n + 185, N - 13, n + 17, N - 13, n, N + 86), S(f, 1), C(c, .89, 2);
+				let N = j * .9, P = r / 5;
+				for (let t = 0; t < 5; t++) {
+					let n = t * P;
+					e.beginPath(), e.moveTo(n, N), e.lineTo(n + P, N), e.lineTo(n + P, N + 86), e.bezierCurveTo(n + P - 17, N - 13, n + 17, N - 13, n, N + 86), S(f, 1), C(c, .89, 2);
 					for (let e = 0; e < 8; e++) T(n + e * 25, N, 0, -9, f, 1, 2);
-					T(n, N - 9, 202, 0, f, 1, 3), T(n, N, 0, -44, f, 1, 4), D(n, N - 44, 6, a);
+					T(n, N - 9, P, 0, f, 1, 3), T(n, N + 1, 0, 84, f, 1, 16), T(n, N + 8, 0, 67, c, .67, 3), w(n, N + 86, 21, 4, f, .72), T(n, N, 0, -44, f, 1, 4), D(n, N - 44, 6, a);
 				}
 				break;
 			}
@@ -7433,9 +7502,9 @@ function a_(e, t, n, r, i, a) {
 				let y = (e) => 7 * Math.exp(e * .175), T = (e, t) => {
 					let n = y(e - t * d), r = e + s(t * c) * .32;
 					return [n * o(r), n * s(r)];
-				};
-				for (let r = 0; r < 115; r++) {
-					let i = r * .245, o = i + .245, s = y(i), c = y(o);
+				}, E = d / 26;
+				for (let r = 0; r < 117; r++) {
+					let i = r * E, o = i + E, s = y(i), c = y(o);
 					e.beginPath();
 					for (let t = 0; t <= 14; t++) {
 						let [n, r] = T(i, t / 14);
@@ -7466,7 +7535,7 @@ function a_(e, t, n, r, i, a) {
 					for (let t = 1; t < 7; t++) {
 						e.beginPath();
 						for (let n = 0; n <= 12; n++) {
-							let [r, a] = T(i + .035 * t, n / 12);
+							let [r, a] = T(i + E * t / 7, n / 12);
 							e.lineTo(r, a);
 						}
 						C(t % 2 ? f : a, t === 1 ? .36 : .17, s * (t === 1 ? .022 : .006));
@@ -7482,7 +7551,12 @@ function a_(e, t, n, r, i, a) {
 					}
 					C(t, .98, u(.68, c * .009)), C(M, .86, u(.42, c * .002));
 				}
-				x(0, 0, 32, a, .74);
+				e.beginPath();
+				for (let t = 0; t <= 468; t++) {
+					let n = t * E / 4;
+					e.lineTo(y(n) * o(n), y(n) * s(n));
+				}
+				C(t, .89, 2), x(0, 0, 32, a, .74);
 				break;
 			}
 			case 38: {
@@ -7519,18 +7593,27 @@ function a_(e, t, n, r, i, a) {
 						][e % 3], .69, _(-.52, .52));
 					}
 				}
+				let d = (e) => 536 + 128 * s(e * 5) - 73 * e, h = (e, t) => d(e) + t * (34 + 217 * e + 9 * s(21 * e));
+				e.beginPath();
+				for (let t of [-1, 1]) for (let n = 0; n <= 100; n++) {
+					let r = t < 0 ? n / 100 : 1 - n / 100;
+					e.lineTo(h(r, t), u + r * (i - u));
+				}
+				S(y(u, i, c, m, f), .72);
 				for (let e = 0; e < 450 * p; e++) {
 					let t = g();
-					T(536 + 128 * s(t * 5) - 73 * t + _(-1, 1) * (22 + t * 190), u + t * (i - u), _(4, 38), 0, e % 9 ? c : n, _(.05, .42), _(1, 4));
+					T(d(t) + _(-1, 1) * (22 + t * 190), u + t * (i - u), _(4, 38), 0, e % 9 ? c : n, _(.05, .42), _(1, 4));
 				}
 				for (let n = 0; n < 42 * p; n++) {
 					let r = n % 2 ? 1 : -1;
-					e.save(), e.translate(500 + r * _(229, 571), _(u + 22, i + 66)), e.rotate(-r * _(.22, 1.31));
-					let a = _(44, 146);
-					T(0, 0, 0, -a, t, .68, 2);
+					e.save();
+					let a = _(.08, 1.03);
+					e.translate(h(a, r) + r * _(12, 213), u + a * (i - u)), w(0, 0, 39, 7, o, .63), e.rotate(-r * _(.22, 1.31));
+					let s = _(44, 146);
+					T(0, 0, 0, -s, t, .68, 2);
 					for (let e = 0; e < 10; e++) {
-						let r = a * (1 - e * .075);
-						for (let i of [-1, 1]) w(r * .096 * i, -a * (.22 + .08 * e), r * .129, r * .029, n % 3 ? o : t, .9, -.6 * i);
+						let r = s * (1 - e * .075);
+						for (let i of [-1, 1]) w(r * .096 * i, -s * (.22 + .08 * e), r * .129, r * .029, n % 3 ? o : t, .9, -.6 * i);
 					}
 					e.restore();
 				}
@@ -7541,51 +7624,52 @@ function a_(e, t, n, r, i, a) {
 				break;
 			}
 			case 39: {
-				let e = v("#577fac", "#172c59"), t = v("#fffdfb", "#b8d9f4"), n = v("#acc6e2", "#516689"), o = v("#884049", "#411f39"), c = v("#286784", "#0b1e3e");
-				b(v("#659ed2", "#0d1637"), v("#ffdaca", "#5e4974"), n);
-				let d = l(i * .56, 535);
-				D(692, d * .36, 55, a), E(d * .77);
-				for (let r = 0; r < 2; r++) for (let i = -1; i < 5; i++) {
-					let a = i * 302 + _(-75, 76), o = d * _(.24, .58) + r * 91, s = _(162, 332), c = d + 129;
-					I(r ? e : n, 1, a - s, c, a, o, a + s, c);
+				let t = v("#577fac", "#172c59"), n = v("#fffdfb", "#b8d9f4"), o = v("#acc6e2", "#516689"), c = v("#884049", "#411f39"), d = v("#286784", "#0b1e3e");
+				b(v("#659ed2", "#0d1637"), v("#ffdaca", "#5e4974"), o);
+				let m = l(i * .56, 535);
+				D(692, m * .36, 55, a), E(m * .77);
+				for (let e = 0; e < 2; e++) for (let r = -1; r < 5; r++) {
+					let i = r * 302 + _(-75, 76), a = m * _(.24, .58) + e * 91, s = _(162, 332), c = m + 129;
+					I(e ? t : o, 1, i - s, c, i, a, i + s, c);
 					for (let e = 0; e < 6; e++) {
-						let e = _(-.9, .9), n = _(.12, .81);
-						I(e < 0 ? t : f, .39, a, o, a + e * s * n, o + (c - o) * n, a + e * s * .72, c);
+						let e = _(-.9, .9), t = _(.12, .81);
+						I(e < 0 ? n : f, .39, i, a, i + e * s * t, a + (c - a) * t, i + e * s * .72, c);
 					}
-					I(t, .84, a, o, a - .32 * s, o + (c - o) * .32, a - 21, o + 53, a - 14, o + 73, a + 8, o + 34, a + .24 * s, o + (c - o) * .24);
+					I(n, .84, i, a, i - .32 * s, a + (c - a) * .32, i - 21, a + 53, i - 14, a + 73, i + 8, a + 34, i + .24 * s, a + (c - a) * .24);
 				}
-				function m(e, n, r) {
-					T(e, n, 0, -r, f, .9, r * .05);
+				function h(e, t, r) {
+					T(e, t, 0, -r, f, .9, r * .05);
 					for (let i = 0; i < 6; i++) {
-						let a = n - r + i * r * .136, o = r * (.083 + i * .028);
-						I(c, 1, e, a, e - o, a + r * .25, e, a + r * .19, e + o, a + r * .25), I(t, .91, e, a, e - o * .91, a + r * .191, e, a + r * .125, e + o * .59, a + r * .16);
+						let a = t - r + i * r * .136, o = r * (.083 + i * .028);
+						I(d, 1, e, a, e - o, a + r * .25, e, a + r * .19, e + o, a + r * .25), I(n, .91, e, a, e - o * .91, a + r * .191, e, a + r * .125, e + o * .59, a + r * .16);
 					}
 				}
-				function h(e, t, n) {
-					T(e, t - n * .7, 0, n * 1.4, o, 1, n * 1.42), T(e, t - n * .59, 0, n * 1.18, a, 1, n), T(e, t - n * .6, 0, n * 1.2, o, .94, 1.6), T(e - n * .5, t, n, 0, o, .94, 1.6), x(e, t, n * 1.95, k, .4);
+				function S(e, t, n) {
+					T(e, t - n * .7, 0, n * 1.4, c, 1, n * 1.42), T(e, t - n * .59, 0, n * 1.18, a, 1, n), T(e, t - n * .6, 0, n * 1.2, c, .94, 1.6), T(e - n * .5, t, n, 0, c, .94, 1.6), x(e, t, n * 1.95, k, .4);
 				}
-				let S = u(4, Math.ceil((i - d) / 275));
-				for (let c = 0; c < S; c++) {
-					let l = d - 32 + c * (i - d) / S;
-					ee(l, 34, y(l - 34, l + 153, t, n), c * 1.62);
-					for (let e = 0; e < 19; e++) m(g() * r, l + 43 + g() * 46, _(32, 106) * (1 + c * .12));
-					c === 0 && (I(a, 1, 388, l - 126, 434, l - 126, 434, l + 62, 388, l + 62), I(e, 1, 411, l - 225, 378, l - 121, 444, l - 121), T(411, l - 225, -33, 104, t, 1, 5), T(411, l - 232, 0, -25, o, 1, 3), w(411, l - 231, 6, 6, k, 1), w(411, l - 94, 15, 15, f, 1), L(411, l - 94, 13, a, .92, 1.5), T(411, l - 94, 0, -11, a, 1, 2), T(411, l - 94, 7, 5, a, 1, 2), h(411, l - 44, 15));
-					for (let e = 0; e < 4; e++) {
-						let r = e * 280 + _(-21, 90) + c % 2 * 69, i = _(32, 55) + c * 9, a = l + _(45, 87), u = a - i, d = e % 2 ? o : v("#cf6551", "#753148");
-						I(d, 1, r - i, a, r - i, u, r, u - i, r + i, u, r + i, a), I(f, .96, r + i, a, r + i, u, r + i * 2, u - i * .25, r + i * 2, a - i * .23);
-						for (let e = 1; e < 8; e++) T(r - i, a - i * e / 8, i * 2, 0, f, .29, 2);
-						I(n, 1, r, u - i, r + i, u, r + i * 2.18, u - i * .24, r + i * 1.18, u - i * 1.24);
-						let p = r + i * 1.32;
-						T(p, u - i * .73, 0, -i * .91, d, 1, i * .28), T(p - i * .21, u - i * 1.64, i * .42, 0, t, 1, i * .12);
-						for (let e = 1; e < 7; e++) x(p + s(e) * 6 + e * 6, u - i * 1.6 - e * 13, 13 + e * 3, M, .49 - e * .06);
-						for (let e of [-1, 1]) T(r, u - i, e * i * 1.15, i * 1.15, t, 1, i * .21), h(r + e * i * .61, u + i * .46, i * .31);
-						h(r, u - i * .29, i * .26), T(r, a, 0, -i * .66, f, 1, i * .41), h(r + i * 1.56, u + i * .35, i * .3), w(r + i * .44, a, i * 1.69, i * .095, t, .93);
+				let O = u(4, Math.ceil((i - m) / 275));
+				for (let l = 0; l < O; l++) {
+					let u = m - 32 + l * (i - m) / O;
+					ee(u, 34, y(u - 34, u + 153, n, o), l * 1.62);
+					for (let e = 0; e < 19; e++) h(g() * r, u + 43 + g() * 46, _(32, 106) * (1 + l * .12));
+					l === 0 && (I(a, 1, 388, u - 126, 434, u - 126, 434, u + 62, 388, u + 62), I(t, 1, 411, u - 225, 378, u - 121, 444, u - 121), T(411, u - 225, -33, 104, n, 1, 5), T(411, u - 223, 0, -34, c, 1, 3), w(411, u - 231, 6, 6, k, 1), w(411, u - 94, 15, 15, f, 1), L(411, u - 94, 13, a, .92, 1.5), T(411, u - 94, 0, -11, a, 1, 2), T(411, u - 94, 7, 5, a, 1, 2), S(411, u - 44, 15));
+					for (let r = 0; r < 4; r++) {
+						let i = r * 280 + _(-21, 90) + l % 2 * 69, d = _(32, 55) + l * 9, p = u + _(45, 87), m = p - d, h = r % 2 ? c : v("#cf6551", "#753148");
+						w(i + d * .87, p + 4, d * 1.8, d * .19, t, .39), I(h, 1, i - d, p, i - d, m, i, m - d, i + d, m, i + d, p), I(f, .96, i + d, p, i + d, m, i + d * 2, m - d * .25, i + d * 2, p - d * .23);
+						for (let e = 1; e < 8; e++) T(i - d, p - d * e / 8, d * 2, 0, f, .29, 2);
+						I(y(m - 1.24 * d, m, n, o, t), 1, i, m - d, i + d, m, i + d * 2.18, m - d * .24, i + d * 1.18, m - d * 1.24), C(t, .83, 1.8), T(i, m - d, d * 1.18, -d * .24, n, 1, d * .09), T(i + d, m, d * 1.18, -d * .24, n, 1, d * .09);
+						let g = i + d * 1.32, b = m - d * 1.64;
+						T(g, b, 0, d * .96, h, 1, d * .28), T(g + d * .09, m - d * .68, 0, -d * .96, f, .35, d * .09), T(g - d * .21, b, d * .42, 0, n, 1, d * .12), w(g, m - d * .68, d * .18, d * .046, n, .95, -.2);
+						for (let e = 1; e < 7; e++) x(g + s(e) * 6 + e * 6, m - d * 1.6 - e * 13, 13 + e * 3, M, .49 - e * .06);
+						e.beginPath(), e.moveTo(i - 1.15 * d, m + .15 * d), e.lineTo(i, m - d), e.lineTo(i + 1.15 * d, m + .15 * d), C(n, 1, d * .21);
+						for (let e of [-1, 1]) S(i + e * d * .61, m + d * .46, d * .31);
+						S(i, m - d * .29, d * .26), T(i, p, 0, -d * .66, f, 1, d * .41), T(i, p - d * .42, 0, -d * .15, k, .9, d * .24), w(i + d * .12, p - d * .26, 1.7, 1.7, a, 1), S(i + d * 1.56, m + d * .35, d * .3), w(i + d * .44, p, d * 1.69, d * .095, n, .93);
 					}
 				}
-				ee(i * .91, i * .036, y(i * .86, i, t, n), .5), m(80, i * .97, 240), m(947, i * .93, 296);
+				ee(i * .91, i * .036, y(i * .86, i, n, o), .5), h(80, i * .97, 240), h(947, i * .93, 296);
 				for (let e = 0; e < 316 * p; e++) {
-					let n = g() * r, a = g() * i, o = _(.6, 3.5);
-					w(n, a, o, o, t, _(.36, .94)), e % 12 == 0 && x(n, a, o * 4, M, .45);
+					let t = g() * r, a = g() * i, o = _(.6, 3.5);
+					w(t, a, o, o, n, _(.36, .94)), e % 12 == 0 && x(t, a, o * 4, M, .45);
 				}
 				break;
 			}
@@ -7593,7 +7677,7 @@ function a_(e, t, n, r, i, a) {
 	} else if (t === 16) {
 		b(v("#98ceee", "#16253e"), v("#fbe7d3", "#3a3b5d"), v("#a0cdd2", "#0a172e"));
 		let t = l(i * .63, u(360, i * .27)), a = v("#fffbfb", "#94b2d5");
-		D(724, t * .38, 72 * f, v("#ffdba8", "#e6c28e")), n && E(t);
+		n && E(t), D(724, t * .38, 72 * f, v("#ffdba8", "#e6c28e"));
 		for (let n = 0; n < 3; n++) {
 			let r = t * (.93 + .11 * n);
 			for (let i = -1; i < 4; i++) {
@@ -7626,7 +7710,7 @@ function a_(e, t, n, r, i, a) {
 		}
 		let c = u(2, Math.ceil((i - t) / 190));
 		for (let n = 0; n < c; n++) {
-			let l = t * 1.04 + n * (i - t) / c, u = (e) => l + 48 * s(.006 * e + n * 2) + 15 * o(.011 * e - n), d = v("#477796", "#061726");
+			let l = t * 1.04 + n * (i - t) / c, u = (e) => l + 48 * s(.006 * e + n * 2) + 15 * o(.011 * e - n) + 6 * s(.035 * e + n), d = v("#477796", "#061726");
 			e.beginPath();
 			for (let t = 0; t <= r; t += 5) e.lineTo(t, u(t));
 			e.lineTo(r, i), e.lineTo(0, i), S(y(l - 70, l + 185, d, v("#ccdee0", "#2d435b")), .94);
@@ -7641,7 +7725,7 @@ function a_(e, t, n, r, i, a) {
 					}
 					e.lineTo(t, i), e.closePath();
 				}
-				if (S(d, .97), r > 37) for (let e = 2; e <= 8; e += 2) T(t, i - r * (.93 - e * .094), r * e * .018, r * .083, a, .49, 1.3);
+				if (S(d, .97), r > 37) for (let e = 2; e <= 8; e += 2) T(t, i - r * (.9 - e * .094), r * e * .012, r * .06, a, .62, 1.2);
 			}
 		}
 		for (let e = 0; e < p * 380; e++) {
@@ -7686,9 +7770,10 @@ function a_(e, t, n, r, i, a) {
 				w(129 * s(e * 71), -66 + 69 * o(e * 8.87), n, n, t, .61);
 			}
 			for (let t = 0; t < 4; t++) e.beginPath(), e.ellipse(0, -t * 5, 146, 55 + t * 4, 0, c, d), C(g, .51, 1.4);
-			e.restore();
-			for (let t = -5; t <= 5; t++) e.beginPath(), e.moveTo(0, -142), e.bezierCurveTo(t * 19, -120, t * 26, -42, t * 23, 0), C(g, .64, 2.4);
+			for (let t = -5; t <= 5; t++) e.beginPath(), e.moveTo(0, -144), e.bezierCurveTo(t * 19, -120, t * 26, -42, t * 23, 0), C(g, .64, 2.4);
 			w(-40, -103, 37, 10, v("#ffffff", "#e6e6e6"), .5, -.41), e.restore();
+			for (let e = -5; e <= 5; e++) w(e * 23, 0, 2.6, 2.6, t, .94);
+			e.restore();
 		}
 	} else if (t === 18) {
 		b(v("#def1f2", "#14213c"), v("#b5c3d9", "#193e5b"), v("#fff1ce", "#0d1d29"));
@@ -7710,7 +7795,12 @@ function a_(e, t, n, r, i, a) {
 			}
 			i(a, .28, 1.1);
 			for (let e = 0; e < 8; e++) r.beginPath(), r.arc(130, 130, 125 - e * 15, c, d), i(v("#376782", "#091a32"), .44, e ? 6 : 8), i(e % 4 == 0 ? a : v("#ffffff", "#a7cbd5"), e % 4 == 0 ? .96 : .63, e === 0 ? 4 : 2.5);
-			return r.setLineDash([2, 5]), r.beginPath(), r.arc(130, 130, 117, c, d), r.moveTo(73, 130), r.arc(130, 130, 57, c, d), i(a, .93, 3), n;
+			r.setLineDash([2, 5]), r.beginPath(), r.arc(130, 130, 117, c, d), r.moveTo(73, 130), r.arc(130, 130, 57, c, d), i(a, .93, 3), r.setLineDash([]);
+			for (let e = 1; e < 16; e++) {
+				let t = c * (1 + e / 16);
+				r.save(), r.translate(130 + 88 * o(t), 130 + 88 * s(t)), r.rotate(t), r.beginPath(), r.moveTo(-4, 0), r.lineTo(0, 2.2), r.lineTo(4, 0), r.lineTo(0, -2.2), r.closePath(), r.fillStyle = a, r.globalAlpha = .92, r.fill(), r.restore();
+			}
+			return n;
 		});
 		e.globalAlpha = 1;
 		for (let t = -1; t < i / 64 + 3; t++) for (let r = -1; r < 5; r++) {
@@ -7736,22 +7826,24 @@ function a_(e, t, n, r, i, a) {
 				T(r, a + (i - a) * n * .23 + f * (56 * s(r * .006 + n) + 24 * o(r * .015 + n * 2)) + 5 + 17 * s(e * 23) ** 2, 4, 0, t, .68, 2);
 			}
 		}
-		for (let r = 0; r < u(3, Math.ceil(i / 335)); r++) {
-			let a = [
+		let c = u(3, Math.ceil(i / 335));
+		for (let a = 0; a < c; a++) {
+			let o = _(-54, 54), s = (a % 3 == 0 ? 1 : _(.31, .69)) * f, u = l(r - 114 * s, [
 				640,
 				204,
 				882,
 				392
-			][r % 4] + _(-54, 54), o = r === 0 ? l(204, i * .3) : r * 302 + 68, s = (r % 3 == 0 ? 1 : _(.31, .69)) * f;
-			e.save(), e.translate(a, o), e.scale(s, s), T(-21, 104, 7, 41, v("#6a5566", "#503b4d"), .7, 2), T(21, 104, -7, 41, v("#6a5566", "#503b4d"), .7, 2), e.globalAlpha = .96, e.fillStyle = v("#9d6a56", "#3c212c"), e.fillRect(-15, 143, 30, 22), e.fillStyle = v("#ffd7a7", "#e6bd8d"), e.fillRect(-17, 143, 34, 4);
+			][a % 4] + o), d = a === 0 ? l(204, i * .3) : l(i - 183 * s, i * (.19 + .65 * a / (c - 1)));
+			e.save(), e.translate(u, d), e.scale(s, s), T(-21, 104, 7, 41, v("#6a5566", "#503b4d"), .7, 2), T(21, 104, -7, 41, v("#6a5566", "#503b4d"), .7, 2), e.globalAlpha = .96, e.fillStyle = v("#9d6a56", "#3c212c"), e.fillRect(-15, 143, 30, 22), e.fillStyle = v("#ffd7a7", "#e6bd8d"), e.fillRect(-17, 143, 34, 4);
 			for (let e = -2; e <= 2; e++) T(e * 10, 103, -e * 3, 40, t, .88, 1.1), T(e * 5, 148, 0, 16, t, .52, 1.3);
-			x(0, 118, 64, t, .87), w(0, 119, 4, 12, t, .94);
-			for (let i = 6; i > 0; i--) {
-				let a = i * 17;
-				e.beginPath(), e.moveTo(0, -115), e.bezierCurveTo(-a * 1.5, -115, -a * 1.11, 31, -a * .23, 112), e.lineTo(a * .23, 112), e.bezierCurveTo(a * 1.11, 31, a * 1.5, -115, 0, -115), S(i % 2 ? y(-105, 112, v("#ffefbc", "#e6d5a3"), v("#fffce0", "#e6e3c7"), v("#e7b47e", "#cd9b65")) : y(-105, 112, v("#ffad90", "#e69477"), r % 2 ? v("#6298b5", "#487f9c") : v("#e36574", "#ca4c5a"), v("#b04d69", "#96334f")), n ? .71 : .99), C(t, .75, 1.3), i === 6 && (e.save(), e.clip());
+			for (let e = 151; e < 165; e += 4) T(-15, e, 30, 0, t, .52, 1.2);
+			x(0, 118, 54, t, n ? .87 : .58), w(0, 119, 4, 12, t, .94);
+			for (let r = 6; r > 0; r--) {
+				let i = r * 17;
+				e.beginPath(), e.moveTo(0, -115), e.bezierCurveTo(-i * 1.5, -115, -i * 1.11, 31, -i * .23, 112), e.lineTo(i * .23, 112), e.bezierCurveTo(i * 1.11, 31, i * 1.5, -115, 0, -115), S(r % 2 ? y(-105, 112, v("#ffefbc", "#e6d5a3"), v("#fffce0", "#e6e3c7"), v("#e7b47e", "#cd9b65")) : y(-105, 112, v("#ffad90", "#e69477"), a % 2 ? v("#6298b5", "#487f9c") : v("#e36574", "#ca4c5a"), v("#b04d69", "#96334f")), n ? .71 : .99), C(t, .75, 1.3), r === 6 && (e.save(), e.clip());
 			}
-			let c = e.createRadialGradient(-43, -62, 5, 0, -27, 131);
-			c.addColorStop(0, t), c.addColorStop(.52, t + "00"), c.addColorStop(.88, v("#62223d", "#2f1936")), c.addColorStop(1, t), e.globalAlpha = .52, e.fillStyle = c, e.fillRect(-130, -120, 260, 240);
+			let p = e.createRadialGradient(-43, -62, 5, 0, -27, 131);
+			p.addColorStop(0, t), p.addColorStop(.52, t + "00"), p.addColorStop(.88, v("#62223d", "#2f1936")), p.addColorStop(1, t), e.globalAlpha = .52, e.fillStyle = p, e.fillRect(-130, -120, 260, 240);
 			for (let n of [
 				-65,
 				-60,
@@ -7775,15 +7867,16 @@ function a_(e, t, n, r, i, a) {
 				v("#e5c2ff", "#b992ff"),
 				v("#5ee9f9", "#4ce8fe")
 			][n], c = n * 2.1, u = (e) => t * (.41 + n * .115 + .17 * s(e * .006 + c) + .063 * o(e * .014 - c) + .016 * s(e * .038 + n)), d = l(500, t);
-			for (let a of [!1, !0]) {
-				let o = (e) => a ? t * 2 - u(e) : u(e);
-				for (let t = 1; t <= 13; t++) {
-					let c = d * (t / 13) ** 1.65 * (a ? 1.4 : -.67);
-					e.beginPath();
-					for (let t = -110; t <= r + 50; t += 5) e.lineTo(t, o(t));
-					for (let t = r + 50; t >= -110; t -= 5) e.lineTo(t - c * .21, o(t) + c * (1 + .18 * s(t * .012 + n)));
-					S(i, a ? .018 : .049);
-				}
+			for (let t = 1; t <= 13; t++) {
+				let a = d * (t / 13) ** 1.65 * -.67;
+				e.beginPath();
+				for (let t = -110; t <= r + 50; t += 5) e.lineTo(t, u(t));
+				for (let t = r + 50; t >= -110; t -= 5) e.lineTo(t - a * .21, u(t) + a * (1 + .18 * s(t * .012 + n)));
+				S(i, .049);
+			}
+			for (let e = 0; e < 360 * p; e++) {
+				let n = e * 137.52 % r, a = e * .417 % 1, o = 2 * t - u(n) + d * a * a;
+				T(n - 12, o, 13 + a * 43, 0, i, .38 * (1 - a), 1.6 + a * 2);
 			}
 			for (let e = -110; e <= r; e += _(1, 5)) {
 				let t = u(e), r = d * (.36 + .15 * s(e * .029 + n) + g() * .24), o = .09 + .06 * s(e * .017 + c) + .11 * g();
@@ -7860,6 +7953,10 @@ function a_(e, t, n, r, i, a) {
 				w(e, p(e) + n * g() ** 3 * 22, _(.6, 5), _(.4, 1.6), a, g() * .64);
 			}
 		}
+		for (let e = 1; e < 128 * p; e++) {
+			let t = e * .618 % 1;
+			T(688 + s(e * 7.23) * (36 + t * 108) * o(e * .73), u + t * (i - u), 4 + t * 24, 0, a, .76 - .46 * t, 1.4);
+		}
 		for (let t = 0; t < 7; t++) {
 			let n = 252 + 37 * t, r = u * .32 + (t - 4) ** 2 * 3 + _(-14, 14), i = _(6, 16);
 			e.beginPath(), e.moveTo(n - i, r - i * .44), e.quadraticCurveTo(n - 4, r - 6, n, r), e.quadraticCurveTo(n + 4, r - 9, n + i, r - i * .54), C(c, .82, 1.8);
@@ -7887,7 +7984,7 @@ function a_(e, t, n, r, i, a) {
 			][i % 5], b = e.createLinearGradient(p, m, h, v);
 			if (b.addColorStop(0, y), b.addColorStop(1, y + "00"), e.beginPath(), e.arc(655, t, c, l, l + f), i % 7 == 0 && C(b, .1, 6), C(b, _(.26, .94), _(.6, 2.1)), i % 5 == 0) {
 				let e = _(.9, 2.4);
-				x(p, m, 8 * e, y, .52), w(p, m, e, e, r, .93);
+				x(p, m, 8 * e, y, .52), w(p, m, e, e, r, .93), i % 20 == 0 && (T(p - 4 * e, m, 8 * e, 0, y, .74, 1), T(p, m - 5 * e, 0, 10 * e, y, .74, 1));
 			}
 		}
 		x(655, t, 52, n, .8), w(655, t, 4, 4, r, 1);
@@ -7906,7 +8003,9 @@ function a_(e, t, n, r, i, a) {
 		for (let e = 0; e < 32 * p; e++) x(g() * r, g() * i, _(72, 164), c, n ? .1 : .3);
 		for (let n = 0; n < 430 * p; n++) {
 			let o = _(-50, r + 90), c = _(0, i + 120), l = 76 + 48 * s(c * .009 + o * .003), u = _(55, 214);
-			e.beginPath(), e.moveTo(o, c), e.quadraticCurveTo(o - l * .23, c - u * .69, o - l, c - u), e.quadraticCurveTo(o - l * .36, c - u * .58, o - 8, c), S(n % 4 ? t : a, _(.05, .29));
+			e.beginPath(), e.moveTo(o, c), e.quadraticCurveTo(o - l * .23, c - u * .69, o - l, c - u), e.quadraticCurveTo(o - l * .36, c - u * .58, o - 8, c);
+			let d = n % 4 ? t : a;
+			S(y(c - u, c, d, d, d + "00"), _(.05, .29));
 		}
 		for (let n = 0; n < 99 * p; n++) {
 			let m = g() * r, h = g() * i, v = n / (99 * p), b = _(7, 15) + 27 * v ** 3, x = 84 + 56 * s(h * .009 + m * .003);
@@ -7927,7 +8026,10 @@ function a_(e, t, n, r, i, a) {
 			for (let t = 0; t < D; t++) {
 				e.rotate(d / D);
 				let t = b * _(.9, 1.18), n = b * 2.55 / D;
-				e.beginPath(), e.moveTo(0, 0), e.bezierCurveTo(t * .63, -n, t * 1.16, -n, t, 0), e.bezierCurveTo(t * 1.14, n, t * .7, n, 0, 0), S(O, .47 + v * .45), C(l, .41, .85), b > 18 && T(0, 0, t * .81, 0, l, .43, .86);
+				if (e.beginPath(), e.moveTo(0, 0), e.bezierCurveTo(t * .63, -n, t * 1.16, -n, t, 0), e.bezierCurveTo(t * 1.14, n, t * .7, n, 0, 0), S(O, .47 + v * .45), C(l, .41, .85), b > 18) {
+					T(0, 0, t * .81, 0, l, .43, .86);
+					for (let r of [-1, 1]) e.beginPath(), e.moveTo(b * .2, 0), e.quadraticCurveTo(t * .44, r * n * .62, t * .9, r * n * .31), C(l, .35, .75);
+				}
 			}
 			w(0, 0, b * .26, b * .26, u, .87);
 			for (let e = 0; e < 11; e++) {
@@ -7970,6 +8072,10 @@ function a_(e, t, n, r, i, a) {
 				C(d, t ? .29 * (1 - i) : .94, t ? .9 : 2.6);
 			}
 			e.restore();
+			for (let e = 0; e < 35; e++) {
+				let t = v + 90 * s(e * 2.47);
+				T(t, h(t) - e % 7 * 2.5, 22 + 8 * s(e), -4, d, .16, .9);
+			}
 			for (let e = 0; e < 128; e++) {
 				let e = v + _(-222, 202);
 				T(e, h(e) - 35 * g() ** 3, _(.8, 4), -.43, d, _(.12, .78), _(.6, 1.8));
@@ -8009,7 +8115,16 @@ function a_(e, t, n, r, i, a) {
 				for (let [n, r] of f) e.lineTo(i.x + n * p, i.y + r * p + t);
 				e.closePath();
 			};
-			if (a && (h(19 * p), S(l, .58), h(13 * p), S(v("#70cad3", "#56b0b9"), .72), C(c, .32, 1.4)), h(0), S(y(i.y - d * .6, i.y + d * .55, c, a ? v("#8fcdfb", "#76b3e1") : v("#9dd7b5", "#83bd9c")), (n ? .35 : .85) * _(.52, 1)), C(a ? c : o, a ? .47 : .55, a ? 2 : 1.7), a) {
+			if (a) {
+				h(19 * p), S(l, .58);
+				for (let t = 0; t < f.length; t++) {
+					let [n, r] = f[t], [a, s] = f[(t + 1) % f.length];
+					if (a >= n) continue;
+					let l = i.x + n * p, u = i.y + r * p, d = i.x + a * p, m = i.y + s * p, h = 13 * p;
+					e.beginPath(), e.moveTo(l, u), e.lineTo(d, m), e.lineTo(d, m + h), e.lineTo(l, u + h), e.closePath(), S(s < r ? v("#70cad3", "#56b0b9") : o, .94), C(c, .44, 1.2);
+				}
+			}
+			if (h(0), S(y(i.y - d * .6, i.y + d * .55, c, a ? v("#8fcdfb", "#76b3e1") : v("#9dd7b5", "#83bd9c")), (n ? .35 : .85) * _(.52, 1)), C(a ? c : o, a ? .47 : .55, a ? 2 : 1.7), a) {
 				for (let t = 0; t < f.length; t++) {
 					let [n, r] = f[t], [a, o] = f[(t + 1) % f.length], s = i.x + n * p, u = i.y + r * p;
 					e.beginPath(), e.moveTo(s, u), e.lineTo(i.x + a * p, i.y + o * p), e.lineTo(i.x + (n + a) * p * .28, i.y + (r + o) * p * .28), S(r + o < 0 ? c : l, _(.11, .36)), T(s, u, (a - n) * p, (o - r) * p, c, .68, 1.6);
@@ -8019,7 +8134,9 @@ function a_(e, t, n, r, i, a) {
 					w(i.x + t * r, i.y + n * r, _(1, 6), 1.3, c, g() * .65, -.4);
 				}
 			} else {
-				h(2), C(c, .5, .76);
+				e.beginPath();
+				for (let [t, n] of f) e.lineTo(i.x + t * .955, i.y + n * .955);
+				e.closePath(), C(c, .56, .85);
 				let [t, n] = f[0], [r, a] = f[Math.floor(f.length / 2)], o = i.x + (t + r) * .26, s = i.y + (n + a) * .18;
 				e.beginPath(), e.moveTo(i.x + t, i.y + n), e.lineTo(o, s), e.lineTo(i.x + r, i.y + a), e.moveTo(o, s), e.lineTo(i.x + f[1][0], i.y + f[1][1]), C(l, .36, .9), g() < .15 && (h(0), C(u, .61, 1.7), w(i.x + t, i.y + n, 3, 2, u, .85));
 				for (let e = 0; e < 7; e++) {
@@ -8034,7 +8151,7 @@ function a_(e, t, n, r, i, a) {
 		let t = v("#ffffff", "#e6f6ff"), a = v("#294368", "#061529");
 		for (let t = 0; t < 16; t++) {
 			let t = g() * r, n = g() * i * .66, o = _(20, 96);
-			e.globalAlpha = _(.12, .39), e.fillStyle = y(n, i, a + "00", a, a + "00"), e.fillRect(t, n, o, i - n);
+			e.globalAlpha = _(.1, .27), e.fillStyle = y(n, i, a + "00", a, a + "00"), e.fillRect(t, n, o, i - n);
 		}
 		for (let t = 0; t < 60 * p; t++) {
 			let a = g() * r, o = g() * i, s = _(8, 77), c = [
@@ -8048,11 +8165,11 @@ function a_(e, t, n, r, i, a) {
 			l.addColorStop(0, c + "91"), l.addColorStop(.83, c + "d6"), l.addColorStop(1, c + "00"), w(a, o, s, s, l, n ? .23 : .45), C(c, .32, 1.1);
 		}
 		for (let n = 0; n < 240 * p; n++) {
-			let o = g() * r, s = g() * i, c = _(12, 98);
-			n % 3 == 0 && T(o, s, c * .24, -c, t, .24, _(.6, 2.1));
-			let l = n % 11 == 0 ? _(11, 19) : _(1.5, 8);
-			if (w(o + l * .08, s + l * .16, l * .9, l * 1.19, a, .28, .31), w(o, s, l * .82, l * 1.15, y(s - l, s + l, a, a + "24", t), .72, .31), w(o - l * .25, s - l * .67, l * .32, l * .19, v("#ffffff", "#e6e6e6"), .8, -.4), l > 6) {
-				e.beginPath(), e.ellipse(o, s, l * .69, l, .31, .18, 1.64), C(t, .69, 1.2);
+			let o = g() * r, s = g() * i, l = _(12, 98);
+			n % 3 == 0 && T(o, s, l * Math.tan(.31), -l, y(s - l, s, t + "00", t), .42, _(.6, 2.1));
+			let u = n % 11 == 0 ? _(11, 19) : _(1.5, 8);
+			if (w(o + u * .08, s + u * .16, u * .9, u * 1.19, a, .28, .31), w(o, s, u * .82, u * 1.15, y(s - u, s + u, a, a + "24", t), .72, .31), w(o - u * .25, s - u * .67, u * .32, u * .19, v("#ffffff", "#e6e6e6"), .8, -.4), u > 6) {
+				e.beginPath(), e.ellipse(o, s, u * .69, u, .31, .18, 1.64), C(t, .69, 1.2), e.beginPath(), e.ellipse(o, s, u * .75, u * 1.07, .31, c, c * 1.47), C(t, .57, 1.1), w(o + u * .29, s - u * .56, u * .09, u * .09, t, .85);
 				for (let e = 0; e < 4; e++) {
 					let e = _(1, 2.5);
 					w(o + _(-19, 19), s - _(16, 44), e, e * 1.18, t, .38);
@@ -8071,28 +8188,37 @@ function a_(e, t, n, r, i, a) {
 			v("#adeacb", "#94d1b1")
 		];
 		for (let e = 0; e < 1500 * p; e++) w(g() * r, g() * i, _(5, 54), _(1, 7), n[e % 5], _(.08, .31), _(-.16, .16));
+		let a = [];
 		for (let n = 0; n < 21 * p; n++) {
-			let r = (n + g()) * i / Math.ceil(21 * p), a = 508 + s(r * .013 + s(n * 3.7) * .93) * 257 + _(-223, 223), c = _(39, 92) * (.76 + r * .54 / i), l = n % 4 == 2;
-			if (l) for (let n = 1; n <= 3; n++) {
-				let i = c * (1.3 + n * .43);
-				e.beginPath(), e.ellipse(a, r, i, i * .37, -.045, -.32 * n, 2.22 + n * .39), C(t, .64 - n * .12, 2);
+			let r = (n + g()) * i / Math.ceil(21 * p), c = 508 + s(r * .013 + s(n * 3.7) * .93) * 257 + _(-223, 223), l = _(39, 92) * (.76 + r * .54 / i), u = n % 4 == 2;
+			if (u) for (let n = 1; n <= 3; n++) {
+				let i = l * (1.3 + n * .43);
+				e.beginPath(), e.ellipse(c, r, i, i * .37, -.045, -.32 * n, 2.22 + n * .39), C(t, .64 - n * .12, 2);
 			}
-			w(a + 4, r + 8, c, c * .48, v("#25565e", "#0c3c44"), .29);
-			let u = _(0, d), f = _(-.23, .21);
-			e.save(), e.translate(a, r), e.rotate(f), e.scale(1, .46), e.beginPath(), e.moveTo(0, 0), e.arc(0, 0, c, u + .34, u + d), e.closePath(), S(y(-c, c, v("#cce587", "#b0ce82"), v("#72ae77", "#42815e"), v("#308576", "#176b5d")), .93), C(v("#e1f7aa", "#c8dd90"), .75, 1.4);
-			for (let e = u + .55; e < u + d; e += .41) {
-				T(0, 0, o(e) * c * .94, s(e) * c * .94, t, .32, 1.6);
-				let n = _(.38, .75) * c;
+			w(c + 4, r + 8, l, l * .48, v("#25565e", "#0c3c44"), .29);
+			let f = _(0, d), m = _(-.23, .21);
+			e.save(), e.translate(c, r), e.rotate(m), e.scale(1, .46), e.beginPath(), e.moveTo(0, 0), e.arc(0, 0, l, f + .34, f + d), e.closePath(), S(y(-l, l, v("#cce587", "#b0ce82"), v("#72ae77", "#42815e"), v("#308576", "#176b5d")), .93), C(v("#e1f7aa", "#c8dd90"), .75, 1.4);
+			for (let e = f + .55; e < f + d; e += .41) {
+				T(0, 0, o(e) * l * .94, s(e) * l * .94, t, .32, 1.6);
+				let n = _(.38, .75) * l;
 				g() < .23 && w(o(e) * n, s(e) * n, 2.3, 4, t, .83);
 			}
-			if (e.restore(), l) {
-				let n = v("#ed7ca6", "#d76e9d"), i = v("#fffdf3", "#ffebeb");
-				for (let t = 0; t < 15; t++) {
-					let o = t < 9 ? (t - 4) * .39 : (t - 11.5) * .47, s = c * _(.83, 1.05) * (t < 9 ? 1 : .63);
-					e.save(), e.translate(a, r), e.rotate(o), e.beginPath(), e.moveTo(0, 0), e.quadraticCurveTo(-s * .38, -s * .5, 0, -s), e.quadraticCurveTo(s * .42, -s * .31, 0, 0), S(y(-s, 0, i, t % 2 ? i : v("#ffcbdd", "#e8adbd"), n), .96), C(i, .88, 1.2), e.restore();
-				}
-				w(a, r, c * .15, c * .065, v("#ffd87e", "#e6bf65"), .9);
-				for (let e = 0; e < 11; e++) T(a, r, _(-.18, .18) * c, _(-.18, -.04) * c, t, .91, 2);
+			e.restore(), u && a.push([
+				c,
+				r,
+				l
+			]);
+		}
+		for (let [n, r, i] of a) {
+			let a = v("#ed7ca6", "#d76e9d"), o = v("#fffdf3", "#ffebeb");
+			for (let t = 0; t < 15; t++) {
+				let s = t < 9 ? (t - 4) * .39 : (t - 11.5) * .47, c = i * _(.83, 1.05) * (t < 9 ? 1 : .63);
+				e.save(), e.translate(n, r), e.rotate(s), e.beginPath(), e.moveTo(0, 0), e.quadraticCurveTo(-c * .38, -c * .5, 0, -c), e.quadraticCurveTo(c * .42, -c * .31, 0, 0), S(y(-c, 0, o, t % 2 ? o : v("#ffcbdd", "#e8adbd"), a), .96), C(o, .88, 1.2), e.restore();
+			}
+			w(n, r, i * .15, i * .065, v("#ffd87e", "#e6bf65"), .9);
+			for (let e = 0; e < 11; e++) {
+				let e = _(-.18, .18) * i, a = _(-.18, -.04) * i;
+				T(n, r, e, a, t, .91, 2), w(n + e, r + a, 2.1, 2.7, v("#f8b641", "#ffcf79"), 1);
 			}
 		}
 	} else if (t === 13) {
@@ -8122,8 +8248,12 @@ function a_(e, t, n, r, i, a) {
 			551,
 			927
 		]) T(e, s + 14, 0, -122, a, 1, 9), T(e + 4, s, 0, -109, t, .84, 2), x(e, s - 108, 20, t, .56);
+		let u = (e) => s - 11 - 87 * o((e - 175) * c / 376) ** 2;
+		e.beginPath();
+		for (let t = 0; t <= r; t += 2) e.lineTo(t, u(t));
+		C(t, .8, 2.4);
 		for (let e = -13; e < r; e += 8) {
-			let n = s - 11 - 87 * o((e - 175) * c / 376) ** 2;
+			let n = u(e);
 			T(e, n, 0, s - n, a, .88, 1.6), w(e, n, 1.8, 1.8, t, .98);
 		}
 		T(0, s, r, 0, a, 1, 8), T(0, s - 4, r, 0, t, .93, 2);
@@ -8149,7 +8279,7 @@ function a_(e, t, n, r, i, a) {
 			]
 		]) {
 			let l = s + o * (i - s);
-			T(r, l, 0, -c * 1.75, a, .92, 2), e.beginPath(), e.moveTo(r + 3, l - c * 1.68), e.quadraticCurveTo(r + c * .5, l - c, r + c * .78, l - c * .16), e.lineTo(r + 3, l - c * .26), S(y(l - c * 1.68, l, t, v("#b65a89", "#ce74a8")), .96), C(n ? t : a, .68, 1.6), w(r, l, c, c * .11, a, .94), x(r - c * .44, l, c * .59, t, .36), T(r - c * .68, l, c * .41, 0, t, .98, 3);
+			T(r, l, 0, -c * 1.75, a, .92, 2), e.beginPath(), e.moveTo(r + 3, l - c * 1.68), e.quadraticCurveTo(r + c * .5, l - c, r + c * .78, l - c * .16), e.lineTo(r + 3, l - c * .26), S(y(l - c * 1.68, l, t, v("#b65a89", "#ce74a8")), .96), C(n ? t : a, .68, 1.6), e.beginPath(), e.moveTo(r - 2, l - c * 1.43), e.lineTo(r - c * .65, l - c * .15), e.lineTo(r - 2, l - c * .23), e.closePath(), S(y(l - c, l, t, v("#8a97dc", "#7492cc")), .86), C(a, .67, 1.1), e.beginPath(), e.moveTo(r - c, l - c * .09), e.lineTo(r + c, l - c * .09), e.lineTo(r + c * .72, l + c * .11), e.lineTo(r - c * .81, l + c * .11), S(a, .98), T(r - c, l - c * .09, 2 * c, 0, t, .79, 1.5), x(r - c * .44, l, c * .59, t, .36), T(r - c * .68, l, c * .41, 0, t, .98, 3);
 			for (let e = 0; e < 15; e++) T(r + _(-c, c * .6), l + _(.16, 1.2) * c, c * .44, 0, t, .37, 1.4);
 		}
 	} else if (t === 14) {
@@ -8168,11 +8298,11 @@ function a_(e, t, n, r, i, a) {
 			T(c + f * u * .25, 0, i * l, i, a, .28, u * .34), T(c + f * u * .42, 0, i * l, i, t, .39, u * .066);
 			for (let n = _(10, 180); n < i; n += _(156, 298)) {
 				let r = c + l * n, i = g() < .5 ? -1 : 1;
-				T(r - u * .62, n, u * 1.24, 0, d, .88, 6), T(r - u * .61, n - 4, u * 1.22, 0, v("#eaf1b2", "#d1d798"), .55, 2);
-				let f = _(118, 221), p = _(49, 133);
-				e.beginPath(), e.moveTo(r, n), e.quadraticCurveTo(r + i * f * .5, n - p, r + i * f, n - p), C(d, .64, 2.6);
+				e.save(), e.translate(r, n), e.rotate(-Math.atan(l)), T(-u * .62, 0, u * 1.24, 0, d, .88, 6), T(-u * .61, -4, u * 1.22, 0, v("#eaf1b2", "#d1d798"), .55, 2), w(f * u * .37, -2, u * .11, 2, t, .72), e.restore();
+				let p = _(118, 221), m = _(49, 133);
+				e.beginPath(), e.moveTo(r, n), e.quadraticCurveTo(r + i * p * .5, n - m, r + i * p, n - m), C(d, .64, 2.6);
 				for (let c = 0; c < 9; c++) {
-					let l = .28 + c * .09, u = (c % 2 ? 1 : -1) * _(.27, 1.23) - (1 - l) * .43, m = _(41, 108), h = r + i * f * l, g = n - p * (2 * l - l * l), v = i * o(u) * m, y = s(u) * m, b = _(5, 18);
+					let l = .28 + c * .09, u = (c % 2 ? 1 : -1) * _(.27, 1.23) - (1 - l) * .43, f = _(41, 108), h = r + i * p * l, g = n - m * (2 * l - l * l), v = i * o(u) * f, y = s(u) * f, b = _(5, 18);
 					e.beginPath(), e.moveTo(h, g), e.quadraticCurveTo(h + v * .5 + i * y * .16, g + y * .5 - b - i * v * .16, h + v, g + y), e.quadraticCurveTo(h + v * .5 - i * y * .16, g + y * .5 - b + i * v * .16, h, g), S(c % 3 ? d : a, _(.54, .94)), e.beginPath(), e.moveTo(h, g), e.quadraticCurveTo(h + v * .5, g + y * .5 - b, h + v, g + y), C(t, .38, .93);
 				}
 			}
@@ -8196,32 +8326,31 @@ function a_(e, t, n, r, i, a) {
 		]) e.beginPath(), e.arc(700, t, n * r, 0, d), C(a, .23, 1.2);
 		for (let e = 0; e < 12; e++) w(_(318, 935), t + _(.28, 1.44) * n, _(33, 182), _(1, 6), a, _(.07, .24), -.048);
 		let p = u(2, Math.ceil(i / 225));
-		for (let t = 0; t < p; t++) {
-			let n = (1.41 + t * .91) * i / p, u = t * 2.33, f = v("#fff9ee", "#9b8fb5"), m = v("#a5bce7", "#243357"), h = (e) => n + s(e * .006 + u) * 68 + o(e * .019 + u) * 31;
+		for (let f = 0; f < p; f++) {
+			let m = u(t + n * 1.6, 1.41 * i / p) + f * .91 * i / p, h = f * 2.33, b = v("#fff9ee", "#9b8fb5"), w = v("#a5bce7", "#243357"), T = (e) => m + s(e * .006 + h) * 68 + o(e * .019 + h) * 31;
 			for (let e = 0; e < 12; e++) {
 				let t = (e + g()) * r / 12;
-				x(t, h(t), _(72, 126), f, .37);
+				x(t, T(t), _(72, 126), b, .37);
 			}
-			e.beginPath(), e.moveTo(-130, n);
+			e.beginPath(), e.moveTo(-130, m);
 			for (let t = -130; t < 1100;) {
-				let n = t + _(29, 166), r = l(h(t), h(n)) - _(6, 49);
-				e.bezierCurveTo(t + 4, r, n - 14, r, n, h(n)), t = n;
+				let n = t + _(29, 166), r = l(T(t), T(n)) - _(6, 49);
+				e.bezierCurveTo(t + 4, r, n - 14, r, n, T(n)), t = n;
 			}
-			e.lineTo(1200, n + 270), e.lineTo(-130, n + 270), S(y(n - 125, n + 260, f, m, m + "00"), .88);
-			let b = e.createLinearGradient(0, 0, r, 0);
-			b.addColorStop(0, f + "22"), b.addColorStop(.7, a), b.addColorStop(1, f + "42"), C(b, .63 / (1 + t * .48), 2.8);
+			let E = e.createLinearGradient(0, 0, r, 0);
+			E.addColorStop(0, b + "22"), E.addColorStop(.7, a), E.addColorStop(1, b + "42"), C(E, .83 / (1 + f * .48), 3.1), e.lineTo(1200, m + 270), e.lineTo(-130, m + 270), S(y(m - 125, m + 260, b, w, w + "00"), .88);
 			for (let t = 0; t < 13; t++) {
-				let n = (t + g()) * r / 13, i = _(18, 69), a = h(n) + i, o = e.createRadialGradient(n, a, i * .39, n, a, i);
-				o.addColorStop(0, m + "00"), o.addColorStop(.88, f), o.addColorStop(1, f + "00"), e.beginPath(), e.arc(n, a, i, c, d), S(o, _(.08, .26));
+				let n = (t + g()) * r / 13, i = _(18, 69), a = T(n) + i, o = e.createRadialGradient(n, a, i * .39, n, a, i);
+				o.addColorStop(0, w + "00"), o.addColorStop(.88, b), o.addColorStop(1, b + "00"), e.beginPath(), e.arc(n, a, i, c, d), S(o, _(.08, .26));
 			}
 			for (let e = 0; e < 24; e++) {
 				let t = (e + g()) * r / 24;
-				x(t, h(t) + _(28, 96), _(54, 117), e % 3 ? m : f, .46);
+				x(t, T(t) + _(28, 96), _(54, 117), e % 3 ? w : b, .46);
 			}
 		}
 	}
 }
-function o_(e, t) {
+function c_(e, t) {
 	let n = 0, r = 0, i = !0;
 	function a(t) {
 		let a = t ? Math.max(0, t.scrollHeight - t.clientHeight) : 0, o = t ? Math.max(0, t.scrollWidth - t.clientWidth) : 0, s = i ? 0 : a || o, c = t ? a ? t.scrollTop : Math.abs(t.scrollLeft) : 0, l = s ? Math.max(0, Math.min(1, c / s)) : 0, u = Math.min(Math.max(0, n - r), s * .14) * l, d = Math.max(0, r - n), f = Math.min(d, n * .14, s * .06), p = d / 2 + (l - .5) * f;
@@ -8241,10 +8370,10 @@ function o_(e, t) {
 		if (!f) return u;
 		if (s) return f.fillStyle = s, f.fillRect(0, 0, d, d), u;
 		let p = Number.isInteger(e) && e >= 0 && e < Zg ? e : 0, m = Math.min(d, Math.max(Math.ceil(n * 1.18 * u), Math.ceil(d / 2.5)));
-		if (m === d) i_(t, p, r, a);
+		if (m === d) o_(t, p, r, a);
 		else {
 			let e = document.createElement("canvas");
-			e.width = m, e.height = d, i_(e, p, r, a);
+			e.width = m, e.height = d, o_(e, p, r, a);
 			let t = Math.floor((d - m) / 2), n = t + m;
 			f.drawImage(e, 0, 0, 1, d, 0, 0, t, d), f.drawImage(e, m - 1, 0, 1, d, n, 0, d - n, d), f.drawImage(e, t, 0);
 		}
@@ -8257,7 +8386,7 @@ function o_(e, t) {
 	};
 }
 // src/accent.ts
-var s_ = (e) => e.reduce((e, t, n) => {
+var l_ = (e) => e.reduce((e, t, n) => {
 	let r = t / 255;
 	return e + [
 		.2126,
@@ -8265,13 +8394,13 @@ var s_ = (e) => e.reduce((e, t, n) => {
 		.0722
 	][n] * (r <= .04045 ? r / 12.92 : ((r + .055) / 1.055) ** 2.4);
 }, 0);
-function c_(e, t) {
+function u_(e, t) {
 	if (!/^#[0-9a-f]{6}$/i.test(e)) return e;
 	let n = [
 		1,
 		3,
 		5
-	].map((t) => parseInt(e.slice(t, t + 2), 16)), r = s_(t ? [
+	].map((t) => parseInt(e.slice(t, t + 2), 16)), r = l_(t ? [
 		35,
 		46,
 		57
@@ -8281,47 +8410,47 @@ function c_(e, t) {
 		243
 	]);
 	for (let e = 0; e <= 100; e++) {
-		let i = n.map((n) => Math.round(n + ((t ? 255 : 0) - n) * e / 100)), a = s_(i);
+		let i = n.map((n) => Math.round(n + ((t ? 255 : 0) - n) * e / 100)), a = l_(i);
 		if ((Math.max(a, r) + .05) / (Math.min(a, r) + .05) >= 4.5) return "#" + i.map((e) => e.toString(16).padStart(2, "0")).join("");
 	}
 	return t ? "#ffffff" : "#000000";
 }
 // src/ArtMenu.vue?vue&type=script&setup=true&lang.ts
-var l_ = [
+var d_ = [
 	"title",
 	"aria-label",
 	"aria-expanded"
-], u_ = ["aria-label"], d_ = { class: "art-head" }, f_ = { class: "art-title" }, p_ = ["title"], m_ = ["aria-label"], h_ = ["aria-label"], g_ = [
+], f_ = ["aria-label"], p_ = { class: "art-head" }, m_ = { class: "art-title" }, h_ = ["title"], g_ = ["aria-label"], __ = ["aria-label"], v_ = [
 	"title",
 	"aria-label",
 	"aria-pressed",
 	"tabindex"
-], __ = {
+], y_ = {
 	key: 0,
 	"aria-hidden": "true",
 	class: "art-marker"
-}, v_ = { class: "art-swatches" }, y_ = [
+}, b_ = { class: "art-swatches" }, x_ = [
 	"aria-label",
 	"title",
 	"aria-pressed",
 	"tabindex",
 	"onFocus",
 	"onClick"
-], b_ = {
+], S_ = {
 	key: 0,
 	"aria-hidden": "true",
 	class: "art-marker"
-}, x_ = { class: "art-head art-background-head" }, S_ = ["title"], C_ = { key: 0 }, w_ = ["aria-label"], T_ = [
+}, C_ = { class: "art-head art-background-head" }, w_ = ["title"], T_ = { key: 0 }, E_ = ["aria-label"], D_ = [
 	"data-art-id",
 	"aria-pressed",
 	"tabindex",
 	"onFocus",
 	"onClick"
-], E_ = { class: "art-preview" }, D_ = ["data-art-id"], O_ = {
+], O_ = { class: "art-preview" }, k_ = ["data-art-id"], A_ = {
 	key: 0,
 	"aria-hidden": "true",
 	class: "art-marker"
-}, k_ = /* @__PURE__ */ wr({
+}, j_ = /* @__PURE__ */ wr({
 	__name: "ArtMenu",
 	props: { customColorKey: {} },
 	setup(e) {
@@ -8401,9 +8530,9 @@ var l_ = [
 			try {
 				t = Number(sessionStorage.getItem("art-last") ?? -1);
 			} catch {}
-			return $g(t);
+			return t_(t);
 		}
-		let c = /* @__PURE__ */ U(s());
+		let c = /* @__PURE__ */ U(s()), l = e_(c.value);
 		Gn(c, (e) => {
 			try {
 				sessionStorage.setItem("art-last", String(e));
@@ -8413,16 +8542,16 @@ var l_ = [
 			immediate: !0,
 			flush: "sync"
 		});
-		function l(e) {
+		function u(e) {
 			o.value = e, e && a("journal-art", c.value), a("art-remember", Number(e));
 		}
-		let u = /* @__PURE__ */ U(i("art-accent", e_.length, -1)), d = /* @__PURE__ */ U(n.lang), f = {
+		let d = /* @__PURE__ */ U(i("art-accent", n_.length, -1)), f = /* @__PURE__ */ U(n.lang), p = {
 			ja: "潮の絹|磁器の花|霧の山|星環|オーロラ|夕日の湾|星の軌跡|花の草原|砂丘|青磁|雨の窓|流氷|睡蓮|ネオン港|竹林|月と雲海|雪峰と松林|深海のクラゲ|青海波|熱気球|紙の谷|錦鯉|日食|薔薇窓|岬の灯台|天灯|ガラスの泡|扇子|白い砂浜|タンポポ|等高線|水晶|天文台|夕暮れの塔|土星|藤の花|黄金の街|オウムガイ|蛍の森|雪の村".split("|"),
 			es: "Seda marina|Porcelana|Niebla|Órbitas|Aurora|Ocaso|Estelas|Pradera|Dunas|Celadón|Lluvia|Témpanos|Nenúfares|Neón|Bambú|Mar de nubes|Pinos alpinos|Medusas|Seigaiha|Globos|Valle de papel|Estanque koi|Eclipse solar|Rosetón|Faro|Farolillos|Burbujas|Abanicos|Arena blanca|Dientes de león|Curvas de nivel|Prisma|Observatorio|Pagoda|Saturno|Glicinas|Ciudad dorada|Nautilo|Luciérnagas|Aldea nevada".split("|"),
 			pt: "Seda das marés|Porcelana|Neblina|Órbitas|Aurora|Pôr do sol|Rastros|Prado|Dunas|Celadon|Chuva|Gelo|Nenúfares|Néon|Bambu|Mar de nuvens|Pinhal alpino|Medusas|Seigaiha|Balões|Vale de papel|Lago de carpas|Eclipse solar|Rosácea|Farol|Lanternas|Bolhas|Leques|Areia branca|Dentes-de-leão|Curvas de nível|Prisma|Observatório|Pagode|Saturno|Glicínias|Cidade dourada|Náutilo|Pirilampos|Vila nevada".split("|"),
 			fr: "Soie marine|Porcelaine|Brume|Orbites|Aurore|Crépuscule|Étoiles|Prairie|Dunes|Céladon|Pluie|Banquise|Nénuphars|Néons|Bambou|Mer de nuages|Pins alpins|Méduses|Seigaiha|Montgolfières|Vallée de papier|Bassin de carpes|Éclipse solaire|Rosace|Phare|Lanternes|Bulles|Éventails|Sable blanc|Pissenlits|Courbes de niveau|Prisme|Observatoire|Pagode|Saturne|Glycine|Cité dorée|Nautile|Lucioles|Village enneigé".split("|"),
 			ru: "Шёлк|Фарфор|Туман|Орбиты|Сияние|Закат|Звёзды|Луг|Дюны|Селадон|Дождь|Льдины|Кувшинки|Неон|Бамбук|Облака|Горные сосны|Медузы|Сэйгайха|Аэростаты|Бумажная долина|Карпы кои|Затмение|Витраж|Маяк|Фонарики|Пузыри|Веера|Белый песок|Одуванчики|Изолинии|Кристалл|Обсерватория|Пагода|Сатурн|Глициния|Золотой город|Наутилус|Светлячки|Снежная деревня".split("|")
-		}, p = Z(() => r[d.value.split("-")[0]] || r.en), m = matchMedia("(prefers-color-scheme: dark)"), h = /* @__PURE__ */ U(!1), g = /* @__PURE__ */ U(!1), _ = /* @__PURE__ */ U(!1), v = /* @__PURE__ */ U(!1), y = /* @__PURE__ */ U(), b = /* @__PURE__ */ U(), x = /* @__PURE__ */ U(u.value), S = /* @__PURE__ */ U([]), C = /* @__PURE__ */ U(c.value), w = Z(() => f[d.value.split("-")[0]] ?? Xg.map((e) => e[+!d.value.startsWith("zh")]));
+		}, m = Z(() => r[f.value.split("-")[0]] || r.en), h = matchMedia("(prefers-color-scheme: dark)"), g = /* @__PURE__ */ U(!1), _ = /* @__PURE__ */ U(!1), v = /* @__PURE__ */ U(!1), y = /* @__PURE__ */ U(!1), b = /* @__PURE__ */ U(), x = /* @__PURE__ */ U(), S = /* @__PURE__ */ U(d.value), C = /* @__PURE__ */ U(c.value), w = Z(() => p[f.value.split("-")[0]] ?? Xg.map((e) => e[+!f.value.startsWith("zh")]));
 		function T(e) {
 			if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing) return;
 			let t = Wg(e), n = e.currentTarget, r = e.target;
@@ -8437,7 +8566,7 @@ var l_ = [
 			i[Math.max(0, Math.min(o, c))].focus();
 		}
 		function E() {
-			let e = y.value?.querySelector(".art-gallery button[aria-pressed=true]");
+			let e = b.value?.querySelector(".art-gallery button[aria-pressed=true]");
 			e?.focus({ preventScroll: !0 }), e?.scrollIntoView({
 				block: "nearest",
 				behavior: Gg.matches ? "instant" : "smooth"
@@ -8489,65 +8618,67 @@ var l_ = [
 					"В цвет темы"
 				]
 			};
-			return e[d.value.split("-")[0]] || e.en;
-		}), A = /* @__PURE__ */ U(""), j = /* @__PURE__ */ U("-1"), M = /* @__PURE__ */ U(""), N = Z(() => M.value || (u.value < 0 ? k.value[0] : p.value[5].split(" ")[u.value]));
+			return e[f.value.split("-")[0]] || e.en;
+		}), A = /* @__PURE__ */ U(""), j = /* @__PURE__ */ U("-1"), M = /* @__PURE__ */ U(""), N = Z(() => M.value || (d.value < 0 ? k.value[0] : m.value[5].split(" ")[d.value]));
 		try {
 			let e = t.customColorKey && localStorage.getItem(t.customColorKey) || "";
 			/^#[a-f0-9]{6}$/i.test(e) && (M.value = e);
 		} catch {}
 		function P() {
-			let e = e_[0][Number(h.value)];
+			let e = n_[0][Number(g.value)];
 			if (!CSS.supports("color", "AccentColor")) return e;
 			let t = document.createElement("span");
 			t.style.cssText = "position:fixed;visibility:hidden;color:AccentColor!important", n.append(t);
 			let r = getComputedStyle(t).color;
 			t.remove();
 			let i = r.match(/^rgb\((\d+), (\d+), (\d+)\)$/);
-			return i ? c_("#" + i.slice(1).map((e) => Number(e).toString(16).padStart(2, "0")).join(""), h.value) : e;
+			return i ? u_("#" + i.slice(1).map((e) => Number(e).toString(16).padStart(2, "0")).join(""), g.value) : e;
 		}
 		function F() {
-			d.value = n.lang;
+			f.value = n.lang;
 			let e = getComputedStyle(n).colorScheme.replace(/\bonly\b/g, "").trim();
-			h.value = e === "dark" || e !== "light" && m.matches, g.value = (n.dataset.mode || n.dataset.theme) === "oled", _.value = !!n.dataset.background, A.value = P();
-			let t = M.value || (u.value < 0 ? A.value : e_[u.value][Number(h.value)]);
-			n.style.setProperty("--art-accent", c_(t, h.value)), j.value = D.value ? M.value || (u.value < 0 ? t : String(u.value)) : "-1", n.dataset.artColor !== j.value && (n.dataset.artColor = j.value), window.dispatchEvent(new Event("palette-updated"));
+			g.value = e === "dark" || e !== "light" && h.matches, _.value = (n.dataset.mode || n.dataset.theme) === "oled", v.value = !!n.dataset.background, A.value = P();
+			let t = M.value || (d.value < 0 ? A.value : n_[d.value][Number(g.value)]);
+			n.style.setProperty("--art-accent", u_(t, g.value)), j.value = D.value ? M.value || (d.value < 0 ? t : String(d.value)) : "-1", n.dataset.artColor !== j.value && (n.dataset.artColor = j.value), window.dispatchEvent(new Event("palette-updated"));
 		}
 		function I(e) {
 			D.value = e, a("art-follow", Number(e)), F();
 		}
 		function ee() {
-			x.value = -1, C.value = 0, l(!1), a("journal-art", 0), D.value = !1, a("art-follow", 0), L(-1), te(0);
+			S.value = -1, u(!1), a("journal-art", 0), D.value = !1, a("art-follow", 0), L(-1), te(0);
 		}
 		function L(e) {
-			M.value = "", u.value = e, a("art-accent", e), F(), window.dispatchEvent(new Event("art-color"));
+			M.value = "", d.value = e, a("art-accent", e), F(), window.dispatchEvent(new Event("art-color"));
 		}
 		function te(e) {
-			if (c.value !== e || n.dataset.artwork !== String(e)) c.value = e, n.dataset.artwork = String(e);
+			if (C.value = e, c.value !== e || n.dataset.artwork !== String(e)) c.value = e, n.dataset.artwork = String(e);
 			else if (!n.dataset.background) return;
 			window.dispatchEvent(new Event("art-background"));
 		}
 		function ne(e) {
 			let t = e.detail;
-			(!t || typeof t == "string" && /^#[a-f0-9]{6}$/i.test(t)) && (M.value = t || "", u.value = -1, a("art-accent", -1), F());
+			(!t || typeof t == "string" && /^#[a-f0-9]{6}$/i.test(t)) && (M.value = t || "", d.value = -1, a("art-accent", -1), F());
 		}
 		window.addEventListener("custom-accent", ne), Gn([
-			v,
+			y,
+			_,
 			g,
-			h,
 			j
 		], (e, t, n) => {
-			if (!v.value || g.value || !y.value) return;
-			let r = String(h.value) + ":" + j.value, i = new IntersectionObserver((e) => {
-				for (let { target: t, isIntersecting: n } of e) n && t instanceof HTMLCanvasElement && (i.unobserve(t), t.dataset.variant !== r && (i_(t, Number(t.dataset.artId), h.value, j.value), t.dataset.variant = r));
+			if (!y.value || _.value || !b.value) return;
+			let r = String(g.value) + ":" + j.value, i = new IntersectionObserver((e) => {
+				for (let { target: t, isIntersecting: n } of e) n && t instanceof HTMLCanvasElement && (i.unobserve(t), t.dataset.variant !== r && (o_(t, Number(t.dataset.artId), g.value, j.value), t.dataset.variant = r));
 			}, {
-				root: y.value.querySelector(".art-content"),
+				root: b.value.querySelector(".art-content"),
 				rootMargin: "120px 0px"
 			});
-			y.value.querySelectorAll(".art-gallery canvas").forEach((e) => i.observe(e)), n(() => i.disconnect());
+			b.value.querySelectorAll(".art-gallery canvas").forEach((e) => i.observe(e)), n(() => {
+				i.disconnect(), i.takeRecords();
+			});
 		}, { flush: "post" });
 		function ie() {
-			if (!v.value || !y.value || !b.value) return;
-			let e = b.value.getBoundingClientRect(), t = y.value;
+			if (!y.value || !b.value || !x.value) return;
+			let e = x.value.getBoundingClientRect(), t = b.value;
 			t.style.zoom = String(1 / (document.body.currentCSSZoom || 1));
 			let n = t.currentCSSZoom || 1;
 			t.style.left = Math.max(4, Math.min((innerWidth - 4) / n, e.right / n + 24) - t.offsetWidth) + "px", t.style.top = Math.max(8, Math.min((innerHeight - 8) / n - t.offsetHeight, e.bottom / n + 10)) + "px";
@@ -8560,7 +8691,7 @@ var l_ = [
 			transform: "none"
 		}], oe, se = !1;
 		async function ce() {
-			let e = y.value;
+			let e = b.value;
 			if (e?.open && !se) {
 				if (se = !0, e.classList.add("art-closing"), !Gg.matches) {
 					let { opacity: t, transform: n } = getComputedStyle(e);
@@ -8576,7 +8707,7 @@ var l_ = [
 			}
 		}
 		function le(e) {
-			let t = y.value;
+			let t = b.value;
 			if (!t?.open || Gg.matches) return;
 			let n = t.querySelector(e)?.getBoundingClientRect();
 			n && wn(() => {
@@ -8599,25 +8730,25 @@ var l_ = [
 				});
 			});
 		}
-		Gn(u, () => le(".art-colors .art-marker")), Gn(c, () => le(".art-gallery .art-marker"));
+		Gn(d, () => le(".art-colors .art-marker")), Gn(c, () => le(".art-gallery .art-marker"));
 		function ue() {
-			y.value?.open || (oe = void 0, v.value = !1);
+			b.value?.open || (oe = void 0, y.value = !1);
 		}
 		async function de() {
-			if (v.value || se) return;
-			x.value = u.value, S.value = Qg(), C.value = c.value, v.value = !0, await wn();
-			let e = y.value;
+			if (y.value || se) return;
+			S.value = d.value, C.value = c.value, y.value = !0, await wn();
+			let e = b.value;
 			e?.isConnected && (e.showModal(), F(), ie(), oe = qg(e, ae, {
 				duration: 230,
 				easing: "cubic-bezier(.2,.8,.25,1)"
 			}));
 		}
 		function fe({ scrollTop: e }) {
-			y.value?.querySelector(".art-options")?.classList.toggle("art-scrolled", e > 0);
+			b.value?.querySelector(".art-options")?.classList.toggle("art-scrolled", e > 0);
 		}
 		function pe(e) {
-			if (!y.value || e.target !== y.value) return;
-			let t = y.value.getBoundingClientRect();
+			if (!b.value || e.target !== b.value) return;
+			let t = b.value.getBoundingClientRect();
 			(e.clientX < t.left || e.clientX > t.right || e.clientY < t.top || e.clientY > t.bottom) && ce();
 		}
 		n.dataset.artwork = String(c.value), F();
@@ -8631,28 +8762,28 @@ var l_ = [
 				"lang",
 				"data-darkreader-scheme"
 			]
-		}), m.addEventListener("change", F), window.addEventListener("focus", F), document.addEventListener("visibilitychange", F), window.addEventListener("resize", ie), Hr(() => {
-			oe?.cancel(), y.value?.close(), window.removeEventListener("custom-accent", ne), window.removeEventListener("focus", F), document.removeEventListener("visibilitychange", F), me.disconnect(), m.removeEventListener("change", F), window.removeEventListener("resize", ie);
+		}), h.addEventListener("change", F), window.addEventListener("focus", F), document.addEventListener("visibilitychange", F), window.addEventListener("resize", ie), Hr(() => {
+			oe?.cancel(), b.value?.close(), window.removeEventListener("custom-accent", ne), window.removeEventListener("focus", F), document.removeEventListener("visibilitychange", F), me.disconnect(), h.removeEventListener("change", F), window.removeEventListener("resize", ie);
 		}), (e, t) => (q(), J(K, null, [Y("button", {
 			ref_key: "trigger",
-			ref: b,
+			ref: x,
 			type: "button",
 			class: "art-trigger",
-			title: p.value[0],
-			"aria-label": p.value[0],
+			title: m.value[0],
+			"aria-label": m.value[0],
 			"aria-haspopup": "dialog",
-			"aria-expanded": v.value,
+			"aria-expanded": y.value,
 			onClick: de
-		}, [...t[5] ||= [La("<svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" aria-hidden=\"true\"><path d=\"M12 2a10 10 0 1 0 0 20c2 0 2.8-1.4 1.8-3.2-1.2-2.2.3-3.8 2.3-3.8H18c2.7 0 4-1.7 4-4 0-5-5-9-10-9Z\"></path><g stroke=\"none\"><circle cx=\"7\" cy=\"10\" r=\"1.6\" fill=\"#22b99e\"></circle><circle cx=\"11\" cy=\"6.8\" r=\"1.6\" fill=\"#629eff\"></circle><circle cx=\"16\" cy=\"8\" r=\"1.6\" fill=\"#ff7595\"></circle><circle cx=\"7.7\" cy=\"15\" r=\"1.6\" fill=\"#f7af38\"></circle></g></svg>", 1)]], 8, l_), (q(), Oa(or, { to: "body" }, [Y("dialog", {
-			class: R(["art-popup", { "art-dim": h.value }]),
+		}, [...t[5] ||= [La("<svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" aria-hidden=\"true\"><path d=\"M12 2a10 10 0 1 0 0 20c2 0 2.8-1.4 1.8-3.2-1.2-2.2.3-3.8 2.3-3.8H18c2.7 0 4-1.7 4-4 0-5-5-9-10-9Z\"></path><g stroke=\"none\"><circle cx=\"7\" cy=\"10\" r=\"1.6\" fill=\"#22b99e\"></circle><circle cx=\"11\" cy=\"6.8\" r=\"1.6\" fill=\"#629eff\"></circle><circle cx=\"16\" cy=\"8\" r=\"1.6\" fill=\"#ff7595\"></circle><circle cx=\"7.7\" cy=\"15\" r=\"1.6\" fill=\"#f7af38\"></circle></g></svg>", 1)]], 8, d_), (q(), Oa(or, { to: "body" }, [Y("dialog", {
+			class: R(["art-popup", { "art-dim": g.value }]),
 			ref_key: "popup",
-			ref: y,
+			ref: b,
 			translate: "no",
-			"aria-label": p.value[0],
+			"aria-label": m.value[0],
 			onClick: pe,
 			onCancel: As(ce, ["prevent"]),
 			onClose: ue
-		}, [v.value ? (q(), Oa(W(ig), {
+		}, [y.value ? (q(), Oa(W(ig), {
 			key: 0,
 			always: "",
 			class: "art-scroll",
@@ -8663,61 +8794,61 @@ var l_ = [
 			onScroll: fe
 		}, {
 			default: Rn(() => [
-				Y("div", d_, [
-					Y("div", f_, [Y("strong", null, ye(p.value[0]), 1), Y("small", { title: N.value }, ye(N.value), 9, p_)]),
+				Y("div", p_, [
+					Y("div", m_, [Y("strong", null, ye(m.value[0]), 1), Y("small", { title: N.value }, ye(N.value), 9, h_)]),
 					Y("button", {
 						type: "button",
 						class: "art-reset",
 						onClick: ee
-					}, ye(p.value[2]), 1),
+					}, ye(m.value[2]), 1),
 					Y("button", {
 						type: "button",
 						class: "art-close",
 						autofocus: "",
-						"aria-label": p.value[3],
+						"aria-label": m.value[3],
 						onClick: t[0] ||= (e) => ce()
-					}, "×", 8, m_)
+					}, "×", 8, g_)
 				]),
 				Y("div", {
 					class: "art-colors",
 					role: "toolbar",
-					"aria-label": p.value[0],
+					"aria-label": m.value[0],
 					onKeydown: T
 				}, [Y("button", {
 					type: "button",
 					class: "art-system",
 					title: k.value[0],
 					"aria-label": k.value[0],
-					"aria-pressed": !M.value && u.value < 0,
-					tabindex: x.value === -1 ? 0 : -1,
-					onFocus: t[1] ||= (e) => x.value = -1,
+					"aria-pressed": !M.value && d.value < 0,
+					tabindex: S.value === -1 ? 0 : -1,
+					onFocus: t[1] ||= (e) => S.value = -1,
 					onClick: t[2] ||= (e) => L(-1)
-				}, [Y("i", { style: re({ "--swatch": A.value }) }, [t[6] ||= Ia("AUTO", -1), !M.value && u.value < 0 ? (q(), J("b", __)) : Ra("v-if", !0)], 4)], 40, g_), Y("div", v_, [(q(!0), J(K, null, $r(W(e_), (e, t) => (q(), J("button", {
+				}, [Y("i", { style: re({ "--swatch": A.value }) }, [t[6] ||= Ia("AUTO", -1), !M.value && d.value < 0 ? (q(), J("b", y_)) : Ra("v-if", !0)], 4)], 40, v_), Y("div", b_, [(q(!0), J(K, null, $r(W(n_), (e, t) => (q(), J("button", {
 					key: t,
 					type: "button",
-					style: re({ "--swatch": e[Number(h.value)] }),
-					"aria-label": p.value[5].split(" ")[t],
-					title: p.value[5].split(" ")[t],
-					"aria-pressed": !M.value && u.value === t,
-					tabindex: x.value === t ? 0 : -1,
-					onFocus: (e) => x.value = t,
+					style: re({ "--swatch": e[Number(g.value)] }),
+					"aria-label": m.value[5].split(" ")[t],
+					title: m.value[5].split(" ")[t],
+					"aria-pressed": !M.value && d.value === t,
+					tabindex: S.value === t ? 0 : -1,
+					onFocus: (e) => S.value = t,
 					onClick: (e) => L(t)
-				}, [Y("i", null, [!M.value && u.value === t ? (q(), J("b", b_)) : Ra("v-if", !0)])], 44, y_))), 128))])], 40, h_),
-				Y("div", x_, [
-					Y("strong", null, ye(p.value[1]), 1),
-					!g.value && !_.value ? (q(), J("button", {
+				}, [Y("i", null, [!M.value && d.value === t ? (q(), J("b", S_)) : Ra("v-if", !0)])], 44, x_))), 128))])], 40, __),
+				Y("div", C_, [
+					Y("strong", null, ye(m.value[1]), 1),
+					!_.value && !v.value ? (q(), J("button", {
 						key: 0,
 						type: "button",
 						class: "art-current",
 						onClick: E,
 						title: w.value[c.value]
-					}, [Y("span", null, ye(w.value[c.value]), 1), Y("small", null, ye(S.value.indexOf(c.value) + 1) + "/" + ye(W(Xg).length), 1)], 8, S_)) : Ra("v-if", !0),
+					}, [Y("span", null, ye(w.value[c.value]), 1), Y("small", null, ye(W(l).indexOf(c.value) + 1) + "/" + ye(W(Xg).length), 1)], 8, w_)) : Ra("v-if", !0),
 					X(W(Rg), {
 						class: "art-remember",
 						"model-value": o.value,
-						onChange: t[3] ||= (e) => l(!!e)
+						onChange: t[3] ||= (e) => u(!!e)
 					}, {
-						default: Rn(() => [Ia(ye(O[d.value.split("-")[0]] || O.en), 1)]),
+						default: Rn(() => [Ia(ye(O[f.value.split("-")[0]] || O.en), 1)]),
 						_: 1
 					}, 8, ["model-value"]),
 					X(W(Rg), {
@@ -8735,35 +8866,35 @@ var l_ = [
 						"aria-label"
 					])
 				]),
-				g.value ? (q(), J("p", C_, ye(p.value[4]), 1)) : (q(), J("div", {
+				_.value ? (q(), J("p", T_, ye(m.value[4]), 1)) : (q(), J("div", {
 					key: 1,
 					class: "art-gallery",
 					role: "toolbar",
-					"aria-label": p.value[1],
+					"aria-label": m.value[1],
 					onKeydown: T
-				}, [(q(!0), J(K, null, $r(S.value, (e) => (q(), J("button", {
+				}, [(q(!0), J(K, null, $r(W(l), (e) => (q(), J("button", {
 					"data-art-id": e,
 					key: e,
 					type: "button",
-					"aria-pressed": c.value === e && !_.value,
+					"aria-pressed": c.value === e && !v.value,
 					tabindex: C.value === e ? 0 : -1,
 					onFocus: (t) => C.value = e,
 					onClick: (t) => te(e)
-				}, [Y("span", E_, [Y("canvas", {
+				}, [Y("span", O_, [Y("canvas", {
 					"data-art-id": e,
 					width: "240",
 					height: "150",
 					"aria-hidden": "true"
-				}, null, 8, D_), c.value === e && !_.value ? (q(), J("b", O_)) : Ra("v-if", !0)]), Y("span", null, ye(w.value[e]), 1)], 40, T_))), 128))], 40, w_))
+				}, null, 8, k_), c.value === e && !v.value ? (q(), J("b", A_)) : Ra("v-if", !0)]), Y("span", null, ye(w.value[e]), 1)], 40, D_))), 128))], 40, E_))
 			]),
 			_: 1
-		})) : Ra("v-if", !0)], 42, u_)]))], 64));
+		})) : Ra("v-if", !0)], 42, f_)]))], 64));
 	}
-}), A_ = {
+}), M_ = {
 	label: "label",
 	value: "value",
 	disabled: "disabled"
-}, j_ = im({
+}, N_ = im({
 	direction: {
 		type: tm(String),
 		default: "horizontal"
@@ -8782,7 +8913,7 @@ var l_ = [
 	},
 	props: {
 		type: tm(Object),
-		default: () => A_
+		default: () => M_
 	},
 	block: Boolean,
 	size: sg,
@@ -8797,23 +8928,23 @@ var l_ = [
 	id: String,
 	name: String,
 	...om(["ariaLabel"])
-}), M_ = {
+}), P_ = {
 	[ag]: (e) => g(e) || Zp(e) || Xp(e),
 	[og]: (e) => g(e) || Zp(e) || Xp(e)
-}, N_ = [
+}, F_ = [
 	"id",
 	"aria-label",
 	"aria-labelledby"
-], P_ = [
+], I_ = [
 	"name",
 	"disabled",
 	"checked",
 	"onChange"
-], F_ = qp(/* @__PURE__ */ wr({
+], L_ = qp(/* @__PURE__ */ wr({
 	name: "ElSegmented",
 	__name: "segmented",
-	props: j_,
-	emits: M_,
+	props: N_,
+	emits: P_,
 	setup(e, { emit: t }) {
 		let n = e, i = t, a = Wm("segmented"), o = _g(), s = Cg(), c = wg(), { formItem: l } = bg(), { inputId: u, isLabeledByFormItem: d } = xg(n, { formItemContext: l }), f = /* @__PURE__ */ U(null), p = Nm(), m = /* @__PURE__ */ It({
 			isInit: !1,
@@ -8826,7 +8957,7 @@ var l_ = [
 			let r = _(t);
 			i(ag, r), i(og, r), e.target.checked = r === n.modelValue;
 		}, g = Z(() => ({
-			...A_,
+			...M_,
 			...n.props
 		})), _ = (e) => v(e) ? e[g.value.value] : e, y = (e) => v(e) ? e[g.value.label] : e, b = (e) => !!(c.value || v(e) && e[g.value.disabled]), x = (e) => n.modelValue === _(e), S = (e) => n.options.find((t) => _(t) === e), C = (e) => [
 			a.e("item"),
@@ -8883,12 +9014,12 @@ var l_ = [
 			disabled: b(e),
 			checked: x(e),
 			onChange: (t) => h(t, e)
-		}, null, 42, P_), Y("div", { class: R(W(a).e("item-label")) }, [ei(t.$slots, "default", { item: e }, () => [Ia(ye(y(e)), 1)])], 2)], 2))), 128))], 2)], 10, N_)) : Ra("v-if", !0);
+		}, null, 42, I_), Y("div", { class: R(W(a).e("item-label")) }, [ei(t.$slots, "default", { item: e }, () => [Ia(ye(y(e)), 1)])], 2)], 2))), 128))], 2)], 10, F_)) : Ra("v-if", !0);
 	}
-})), I_ = ["data-choice", "data-tone"], L_ = ["title"], R_ = {
+})), R_ = ["data-choice", "data-tone"], z_ = ["title"], B_ = {
 	"aria-hidden": "true",
 	viewBox: "0 0 24 24"
-}, z_ = ["d"], B_ = { class: "hh-caption" }, V_ = ["aria-label"], H_ = ["d"], U_ = /* @__PURE__ */ wr({
+}, V_ = ["d"], H_ = { class: "hh-caption" }, U_ = ["aria-label"], W_ = ["d"], G_ = /* @__PURE__ */ wr({
 	__name: "ThemeChoice",
 	props: {
 		modelValue: {},
@@ -8936,7 +9067,7 @@ var l_ = [
 			key: f.value,
 			"aria-hidden": "true",
 			viewBox: "0 0 24 24"
-		}, [Y("path", { d: a[i.indexOf(f.value)] }, null, 8, H_)]))], 8, V_)) : (q(), Oa(W(F_), {
+		}, [Y("path", { d: a[i.indexOf(f.value)] }, null, 8, W_)]))], 8, U_)) : (q(), Oa(W(L_), {
 			key: 0,
 			"model-value": f.value,
 			options: o.value,
@@ -8947,15 +9078,15 @@ var l_ = [
 			default: Rn(({ item: e }) => [Y("span", {
 				class: "hh-symbol",
 				title: e.label
-			}, [(q(), J("svg", R_, [Y("path", { d: e.icon }, null, 8, z_)])), Y("span", B_, ye(e.label), 1)], 8, L_)]),
+			}, [(q(), J("svg", B_, [Y("path", { d: e.icon }, null, 8, V_)])), Y("span", H_, ye(e.label), 1)], 8, z_)]),
 			_: 1
 		}, 8, [
 			"model-value",
 			"options",
 			"aria-label"
-		]))], 8, I_));
+		]))], 8, R_));
 	}
-}), W_ = {
+}), K_ = {
 	refraction: .007,
 	bevelDepth: .084,
 	bevelWidth: .108,
@@ -8970,23 +9101,23 @@ var l_ = [
 	interactionRadius: .64,
 	interactionViscosity: .5,
 	reveal: "none"
-}, G_ = {
-	...W_,
+}, q_ = {
+	...K_,
 	shadow: !0,
 	tilt: !1,
 	tiltFactor: 0,
 	interaction: "none"
-}, K_ = {
-	...W_,
+}, J_ = {
+	...K_,
 	tiltFactor: 1.5,
 	tiltEase: 650
-}, q_ = {
-	...W_,
+}, Y_ = {
+	...K_,
 	tilt: !1,
 	tiltFactor: .6,
 	magnify: 1.02
-}, J_ = {
-	...q_,
+}, X_ = {
+	...Y_,
 	magnify: 1,
 	refraction: .003,
 	bevelDepth: .028,
@@ -8995,22 +9126,22 @@ var l_ = [
 	interactionStrength: .045,
 	interactionRadius: .32
 };
-function Y_(e) {
+function Z_(e) {
 	return e ? "rgba(0,0,0,0.32)" : "rgba(255,255,255,0.32)";
 }
 // src/static.ts
-function X_(e) {
-	return Ps(k_).mount(e);
+function Q_(e) {
+	return Ps(j_).mount(e);
 }
-function Z_(e) {
+function $_(e) {
 	let t = [...e.childNodes], n = Ps(ig, { tabindex: 0 }), r = n.mount(e), i = e.querySelector(".el-scrollbar__view");
 	return i.append(...t), r.update(), () => {
 		let t = [...i.childNodes];
 		n.unmount(), e.replaceChildren(...t);
 	};
 }
-function Q_(e, t) {
-	let n = /* @__PURE__ */ It({ ...t }), r = Ps(() => po(U_, {
+function e1(e, t) {
+	let n = /* @__PURE__ */ It({ ...t }), r = Ps(() => po(G_, {
 		modelValue: n.mode,
 		labels: n.labels,
 		"onUpdate:modelValue": (e) => {
@@ -9022,4 +9153,4 @@ function Q_(e, t) {
 		unmount: () => r.unmount()
 	};
 }
-export { qg as animateUI, o_ as createArtSurface, W_ as display, i_ as drawArtwork, Y_ as glassTint, X_ as mountPalette, Z_ as mountScrollbar, Q_ as mountThemeChoice, Gg as reducedMotion, K_ as shortcut, G_ as slim, q_ as stable, J_ as viewportProfile };
+export { qg as animateUI, c_ as createArtSurface, K_ as display, o_ as drawArtwork, Z_ as glassTint, Q_ as mountPalette, $_ as mountScrollbar, e1 as mountThemeChoice, Gg as reducedMotion, J_ as shortcut, q_ as slim, Y_ as stable, X_ as viewportProfile };
