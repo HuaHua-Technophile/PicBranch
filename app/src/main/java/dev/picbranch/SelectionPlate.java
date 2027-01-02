@@ -107,10 +107,11 @@ public final class SelectionPlate {
         if(selected.getWidth()==0 || selected.getHeight()==0)return;
         var next=new RectF();
         outline(selected,next);
-        if(next.equals(destination))return;
+        boolean move=animate && host.isAttachedToWindow() && host.isShown() && ValueAnimator.areAnimatorsEnabled() && !bounds.isEmpty();
+        if(next.equals(destination) && (animation==null || move))return;
         destination.set(next);
         cancelMotion();
-        if(!animate || !host.isAttachedToWindow() || !host.isShown() || !ValueAnimator.areAnimatorsEnabled() || bounds.isEmpty()){
+        if(!move){
             bounds.set(destination);
             host.invalidate();
             return;

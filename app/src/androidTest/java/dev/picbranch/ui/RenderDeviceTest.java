@@ -25,6 +25,41 @@ import org.junit.runner.RunWith;
 public final class RenderDeviceTest {
     private static final int SIDE=144;
     private static final int[] RAMP={7,10,7,165,39,196,87,120,225,64,192,9};
+    @Test public void interruptingViewportFadeDoesNotBringBackTheMap()throws Exception{
+        Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        DeviceUi.foreground();
+        try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(new Intent(app,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))){
+            screen.onActivity(a->{
+                float dp=a.getResources().getDisplayMetrics().density;
+                int side=Math.round(160*dp);
+                ZoomImage image=new ZoomImage(a);
+                ((FrameLayout)a.findViewById(android.R.id.content)).addView(image,side,side);
+                image.layout(0,0,side,side);
+                Bitmap green=Bitmap.createBitmap(8,8,Bitmap.Config.ARGB_8888);
+                green.eraseColor(Color.GREEN);
+                image.setImageBitmap(green);
+                image.restore(new float[]{2,0,0});
+                Bitmap frame=Bitmap.createBitmap(side,side,Bitmap.Config.ARGB_8888);
+                Canvas canvas=new Canvas(frame);
+                int x=side-Math.round(18*dp),y=Math.round(18*dp);
+                long down=SystemClock.uptimeMillis(),time=down;
+                for(int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_MOVE,MotionEvent.ACTION_UP}){
+                    MotionEvent event=MotionEvent.obtain(down,time,action,
+                            action==MotionEvent.ACTION_DOWN?80*dp:48*dp,80*dp,0);
+                    time+=10;
+                    image.onTouchEvent(event);
+                    event.recycle();
+                    image.draw(canvas);
+                    if(action==MotionEvent.ACTION_MOVE)assertNotEquals(frame.getPixel(side/2,side/2),frame.getPixel(x,y));
+                }
+                assertEquals(android.animation.ValueAnimator.areAnimatorsEnabled(),frame.getPixel(x,y)!=frame.getPixel(side/2,side/2));
+                image.readerMotion(true);
+                image.readerMotion(false);
+                image.draw(canvas);
+                assertEquals(frame.getPixel(side/2,side/2),frame.getPixel(x,y));
+            });
+        }
+    }
     @Test public void backdropAlphaKernelGammaAndInitialAnchor()throws Exception{
         Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
         String prefix="render-probe-"+UUID.randomUUID();

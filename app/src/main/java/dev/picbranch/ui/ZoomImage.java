@@ -58,7 +58,7 @@ final class ZoomImage extends ImageView {
     private float initialZoom=1;
     private int initialAnchor=4;
     private boolean viewportDragged;
-    private long viewportRelease;
+    private ValueAnimator viewportFade;
     private final Paint viewportPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final int viewportPaper,viewportOutline,viewportVisible;
 
@@ -144,8 +144,7 @@ final class ZoomImage extends ImageView {
             pendingDouble=false;
             pressStart=event.getEventTime();
             tracking=true;
-            viewportDragged=false;
-            viewportRelease=0;
+            clearViewport();
             invalidate();
             if(touchStarted!=null)touchStarted.run();
             detailsCandidate=detailsSwipe!=null && fitsPage();
@@ -182,8 +181,15 @@ final class ZoomImage extends ImageView {
             pendingDouble=false;
             tapOnRelease=false;
             tracking=false;
-            viewportRelease=action==MotionEvent.ACTION_UP && viewportDragged && ValueAnimator.areAnimatorsEnabled()
-                    ?SystemClock.uptimeMillis():0;
+            if(action==MotionEvent.ACTION_UP && viewportDragged && !readerScrolling && isShown()
+                    && ValueAnimator.areAnimatorsEnabled() && canDrawViewport()){
+                if(viewportFade==null){
+                    viewportFade=ValueAnimator.ofFloat(1,0).setDuration(150);
+                    viewportFade.setInterpolator(null);
+                    viewportFade.addUpdateListener(a->invalidate());
+                }
+                viewportFade.start();
+            }
             if(!single && action==MotionEvent.ACTION_UP && pageSwipe!=null && !multi && !pinching && !consumedPan && !longPressed){
                 float dx=event.getX()-downX,dy=event.getY()-downY;
                 if(Math.abs(dx)>Math.max(36*getResources().getDisplayMetrics().density,getWidth()*.10f)
@@ -238,6 +244,7 @@ final class ZoomImage extends ImageView {
     }
 
     void resetTouchRecognition(){
+        clearViewport();
         pendingDouble=false;
         cancelDetection(true);
         tapOnRelease=false;
@@ -267,7 +274,7 @@ final class ZoomImage extends ImageView {
     void readerMotion(boolean scrolling) {
         if(readerScrolling==scrolling)return;
         readerScrolling=scrolling;
-        if(scrolling){detailsCandidate=false;pendingDouble=false;}
+        if(scrolling){detailsCandidate=false;pendingDouble=false;clearViewport();}
         invalidate();
     }
 
@@ -317,8 +324,7 @@ final class ZoomImage extends ImageView {
 
     float[] snapshot() { return new float[]{zoom, centerX, centerY}; }
     void restore(float[] state) {
-        viewportDragged=false;
-        viewportRelease=0;
+        clearViewport();
         if(state==null){resetPosition();applyTransform();return;}
         pendingAnchor=false;
         zoom = Math.max(.1f, Math.min(16, state[0]));
@@ -350,8 +356,7 @@ final class ZoomImage extends ImageView {
         if(surface!=null && changed){
             detailsCandidate=false;
             surface.clear();
-            viewportDragged=false;
-            viewportRelease=0;
+            clearViewport();
         }
         super.setImageDrawable(drawable);
         applyTransform();
@@ -362,13 +367,21 @@ final class ZoomImage extends ImageView {
                 effectiveFilter,tracking || readerScrolling))super.onDraw(canvas);
         if(viewportDragged && !readerScrolling)drawViewport(canvas);
     }
+    private void clearViewport(){
+        viewportDragged=false;
+        if(viewportFade!=null)viewportFade.cancel();
+    }
+    private boolean canDrawViewport(){
+        float minimum=110*getResources().getDisplayMetrics().density;
+        return getWidth()>=minimum && getHeight()>=minimum
+                && (drawnWidth()>getWidth()+1 || drawnHeight()>getHeight()+1);
+    }
     private void drawViewport(Canvas canvas){
-        float alpha=tracking?1:viewportRelease==0?0:1-(SystemClock.uptimeMillis()-viewportRelease)/150f;
-        if(alpha<=0)return;
+        if(!tracking && (viewportFade==null || !viewportFade.isRunning()))return;
+        if(!canDrawViewport())return;
+        float alpha=tracking?1:(float)viewportFade.getAnimatedValue();
         float w=drawnWidth(),h=drawnHeight();
-        if(w<=getWidth()+1 && h<=getHeight()+1)return;
         float density=getResources().getDisplayMetrics().density;
-        if(getWidth()<110*density || getHeight()<110*density)return;
         float scale=Math.min(64*density/w,52*density/h);
         float mapW=w*scale,mapH=h*scale;
         float pad=5*density,end=getWidth()-12*density,top=12*density,left=end-mapW;
@@ -388,13 +401,10 @@ final class ZoomImage extends ImageView {
         viewportPaint.setStrokeWidth(2*density);
         canvas.drawRect(left+x.start()*mapW,top+y.start()*mapH,
                 left+x.end()*mapW,top+y.end()*mapH,viewportPaint);
-        if(!tracking)postInvalidateOnAnimation();
     }
     @Override protected void onDetachedFromWindow(){
         resetTouchRecognition();
         if(surface!=null)surface.clear();
-        viewportDragged=false;
-        viewportRelease=0;
         super.onDetachedFromWindow();
     }
     int recommendedWindowMode(){

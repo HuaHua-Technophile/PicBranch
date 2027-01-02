@@ -72,7 +72,7 @@ final class ToolbarContentMotion {
         progress = 0f;
         pending = () -> {
             removePending();
-            if (ValueAnimator.areAnimatorsEnabled()) animate();
+            if (owner.isShown() && ValueAnimator.areAnimatorsEnabled()) animate();
             else finish();
             return true;
         };

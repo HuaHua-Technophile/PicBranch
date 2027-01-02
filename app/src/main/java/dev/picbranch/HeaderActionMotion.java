@@ -123,7 +123,7 @@ final class HeaderActionMotion {
         boolean waitingForLayout=preDraw!=null;
         stop();
         tab=next;
-        if(mode!=Mode.BROWSE || !animate || !header.isLaidOut()){
+        if(mode!=Mode.BROWSE || !animate || !header.isLaidOut() || !header.isShown() || !ValueAnimator.areAnimatorsEnabled()){
             finish();
             return;
         }

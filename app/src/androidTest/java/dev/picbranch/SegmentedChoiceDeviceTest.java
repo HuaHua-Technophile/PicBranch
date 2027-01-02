@@ -303,6 +303,31 @@ public final class SegmentedChoiceDeviceTest {
         });
     }
 
+    @Test public void hiddenToolbarsSettleWithoutWaitingForAnotherFrame()throws Exception{
+        onUi(context->{
+            var host=new FrameLayout(context){
+                @Override public boolean isAttachedToWindow(){return true;}
+                @Override public boolean isShown(){return getVisibility()==View.VISIBLE;}
+            };
+            var add=new View(context);
+            int width=dp(context,48);
+            host.addView(add,new FrameLayout.LayoutParams(width,width));
+            layout(host,width);
+            var row=ToolbarContentMotion.row(host);
+            row.capture(1);
+            host.setVisibility(View.INVISIBLE);
+            host.getViewTreeObserver().dispatchOnPreDraw();
+            assertNull(field(row,"previous",Bitmap.class));
+            var header=new HeaderActionMotion(host,new View[0],add,new View(context),new View[0],
+                    new View(context),new View(context));
+            header.select(HomeNavigation.SYSTEM,1,false);
+            header.select(HomeNavigation.CUSTOM,1,true);
+            assertEquals(View.VISIBLE,add.getVisibility());
+            assertEquals(1f,add.getAlpha(),0f);
+            assertTrue(add.isClickable());
+        });
+    }
+
     @Test public void retargetingAPartlyMovedPlateKeepsItsFillAndRimTogether()throws Exception{
         onUi(context->{
             var host=new FrameLayout(context){
@@ -339,6 +364,9 @@ public final class SegmentedChoiceDeviceTest {
                 assertEquals(before,bounds);
                 field(plate,"animation",ValueAnimator.class).setCurrentFraction(.45f);
                 assertCoveredRim(plate,host.getWidth(),width,bounds.left,width/2);
+                plate.select(options[1],false);
+                assertNull(field(plate,"animation",ValueAnimator.class));
+                assertEquals(width+inset,bounds.left,0f);
             }else assertCoveredRim(plate,3*width,width,2*width+inset,width/2);
             plate.select(null,true);
             assertEquals(0,Color.alpha(platePixel(plate,3*width,width,width+inset,width/2)));

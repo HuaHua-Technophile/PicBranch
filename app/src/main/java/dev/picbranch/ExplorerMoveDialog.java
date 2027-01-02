@@ -6,6 +6,7 @@ import static android.view.View.VISIBLE;
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 
+import android.animation.ValueAnimator;
 import android.app.AlertDialog;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
@@ -249,12 +250,17 @@ final class ExplorerMoveDialog {
             }
             crumbs.addView(segment,WRAP_CONTENT,MATCH_PARENT);
         }
-        scroll.post(()->scroll.fullScroll(View.FOCUS_RIGHT));
+        scroll.post(()->{
+            scroll.setSmoothScrollingEnabled(ValueAnimator.areAnimatorsEnabled());
+            scroll.fullScroll(View.FOCUS_RIGHT);
+        });
     }
 
     private void load(){
         int request=++generation;
         if(pending!=null)pending.cancel(true);
+        list.animate().cancel();
+        list.setAlpha(1);
         loaded=false;
         chosen=null;
         commit.setEnabled(false);
@@ -281,8 +287,10 @@ final class ExplorerMoveDialog {
                     chosen=allowed?here:null;
                     notice.setVisibility(allowed?GONE:VISIBLE);
                     filter();
-                    list.setAlpha(.55f);
-                    list.animate().alpha(1).setDuration(145).start();
+                    if(!rows.items.isEmpty() && list.isShown() && ValueAnimator.areAnimatorsEnabled()){
+                        list.setAlpha(.55f);
+                        list.animate().alpha(1).setDuration(145).start();
+                    }
                 });
             }catch(IOException | RuntimeException failure){
                 host.runOnUiThread(()->{
