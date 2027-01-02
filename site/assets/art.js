@@ -6219,9 +6219,9 @@ function r_(e) {
 	};
 }
 var i_;
-function a_(e) {
-	let { width: t, height: n } = e.canvas;
-	if (t < 400) return;
+function a_(e, t) {
+	let { width: n, height: r } = e.canvas;
+	if (e.save(), e.resetTransform(), e.globalAlpha = t ? .22 : .1, e.fillStyle = t ? "#000" : "#fff", e.fillRect(0, 0, n, r), e.restore(), n < 400) return;
 	if (!i_) {
 		let e = document.createElement("canvas");
 		e.width = e.height = 192;
@@ -6235,15 +6235,15 @@ function a_(e) {
 		}
 		t.putImageData(n, 0, 0), i_ = e;
 	}
-	let r = e.createPattern(i_, "repeat");
-	r && (e.save(), e.resetTransform(), e.globalAlpha = .033, e.fillStyle = r, e.fillRect(0, 0, t, n), e.restore());
+	let i = e.createPattern(i_, "repeat");
+	i && (e.save(), e.resetTransform(), e.globalAlpha = .033, e.fillStyle = i, e.fillRect(0, 0, n, r), e.restore());
 }
 function o_(e, t, n, r = -1) {
 	let i = e.getContext("2d");
 	if (!i || !e.width || !e.height) return;
 	let a = r_(r), o = (Math.trunc(t) % Zg + Zg) % Zg, s = 1e3, c = s * e.height / e.width, l = Math.PI * 2;
 	if (i.save(), i.globalAlpha = 1, i.setTransform(e.width / s, 0, 0, e.width / s, 0, 0), o >= Yg.length) {
-		s_(i, o, n, s, c, a), i.restore(), a_(i);
+		s_(i, o, n, s, c, a), i.restore(), a_(i, n);
 		return;
 	}
 	let [u, d, f, p, m, h] = Yg[o][+!!n].map(a), g = i.createLinearGradient(0, 0, s * .3, c);
@@ -6358,7 +6358,7 @@ function o_(e, t, n, r = -1) {
 			i.restore(), a(!0), i.restore();
 		}
 	}
-	i.restore(), a_(i);
+	i.restore(), a_(i, n);
 }
 function s_(e, t, n, r, i, a) {
 	let { cos: o, sin: s, PI: c, min: l, max: u } = Math, d = c * 2, f = l(1, i / 630), p = l(6, u(.6, i / r)), m = l(i * .46, u(210, i * .23)), h = t * 71993;
