@@ -1,6 +1,6 @@
 {
   "name": "@huahua/ui",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "format": "static",
   "dependencies": {
     "vue": "3.5.47",
@@ -8,7 +8,7 @@
     "liquid-gl": "3.0.0"
   },
   "sha256": {
-    "art.js": "9114ef173508e32c589e0070ba956c661033ec70bd0cf1a03b962d70a4e422ea",
+    "art.js": "c61adf058c10b111422d9b3d924ba842a1c3a1f096e61a1f94d4cf00ca48099a",
     "art.css": "b90e898884eea1e9e614f3cda9e631e5de8928f589fc2b204e73dfeea4157a02",
     "liquidGL.js": "85fc1dd0a57877908d5be0ce628aac09ab56494eb1e75829b09b270884627e27",
     "vue-LICENSE.txt": "1bb85cc9b13b81ef41c81c51866172fc345e0503c86726a6755b796590b70175",

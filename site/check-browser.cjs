@@ -225,6 +225,8 @@ async function checkGallery(page) {
   await trigger.click();
   await gallery.first().waitFor();
   const first = await order();
+  assert(await gallery.locator('canvas').evaluateAll(items =>
+    items.length === 40 && items.every(el => el.width === 320 && el.height === 200)));
   assert.deepEqual([...first].sort((a, b) => a - b), Array.from({length: 40}, (_, i) => i));
   await page.keyboard.press('Escape');
   await page.locator('.art-popup').waitFor({state: 'hidden'});
