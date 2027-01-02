@@ -1,0 +1,18 @@
+<resources>
+    <item type="id" name="pb_search_pixels"/>
+    <item type="id" name="pb_pixel_min_width"/>
+    <item type="id" name="pb_pixel_max_width"/>
+    <item type="id" name="pb_pixel_min_height"/>
+    <item type="id" name="pb_pixel_max_height"/>
+    <string name="pb_search_filters">Filters</string>
+    <string name="pb_search_pixels">Image resolution (px)</string>
+    <string name="pb_pixel_min_width">Min width</string>
+    <string name="pb_pixel_max_width">Max width</string>
+    <string name="pb_pixel_min_height">Min height</string>
+    <string name="pb_pixel_max_height">Max height</string>
+    <string name="pb_pixel_any">Any</string>
+    <string name="pb_pixel_hint">Leave blank or enter 0 for no limit. Use the same minimum and maximum for an exact match.</string>
+    <string name="pb_pixel_clear">Clear</string>
+    <string name="pb_pixel_invalid">Enter a whole number from 0 to 2147483647.</string>
+    <string name="pb_pixel_inverted">The maximum must be at least the minimum.</string>
+</resources>

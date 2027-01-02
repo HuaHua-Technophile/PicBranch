@@ -90,8 +90,8 @@ final class ReaderPlayback {
         deck.resetOrder();
     }
     void selected(Entry entry,boolean changedPhoto){
-        boolean replayed=randomMode && deck.replay(replay,replayDirection,entry.id,host.index(),orderRevision);
-        if(randomMode && replay==null)
+        boolean replayed=deck.replay(replay,replayDirection,entry.id,host.index(),orderRevision);
+        if(replay==null && (randomMode || deck.current()!=null || options.usesRandomPrevious()))
             deck.visit(entry.id,host.index(),orderRevision);
         replay=null;
         Runnable queued=queuedReplayStep;
@@ -161,20 +161,11 @@ final class ReaderPlayback {
         step(direction,automatic,options.random() && (!automatic || options.flag("slideRandom",true)));
     }
 
-    void nextOnce(boolean random){
-        if(replay!=null){queuedReplayStep=()->nextOnce(random);return;}
-        if(!random){step(1,false,false);return;}
-        if(!host.viewing() || host.count()==0 || host.selected()==null)return;
-        int next=deck.next(host.count(),host.index(),true,true);
-        if(next>=0)direct(next,1);
-        else hint(text(R.string.pb_reader_no_other_photos));
-    }
-
-    private void step(int direction,boolean automatic,boolean random){
+    void step(int direction,boolean automatic,boolean random){
         if(!host.viewing() || host.count()==0)return;
         updateMode();
         if(replay!=null){
-            if(!automatic)queuedReplayStep=()->step(direction,false);
+            if(!automatic)queuedReplayStep=()->step(direction,false,random);
             return;
         }
         cancelLookup();
@@ -188,6 +179,7 @@ final class ReaderPlayback {
         Entry selected=host.selected();
         if(random){
             if(selected==null){schedule();return;}
+            if(deck.current()==null)deck.visit(selected.id,index,orderRevision);
             int offset=direction<0?previousOffset(selected):direction;
             RandomReading.Visit history=deck.relative(offset);
             if(history!=null){
@@ -213,7 +205,7 @@ final class ReaderPlayback {
                         }else if(deck.discard(history,offset)){
                             host.navigationChanged();
                             if(direction>0 || deck.relative(previousOffset(selected))!=null){
-                                step(direction,automatic);
+                                step(direction,automatic,random);
                                 return;
                             }
                             hint(text(R.string.pb_reader_photo_removed_from_album));

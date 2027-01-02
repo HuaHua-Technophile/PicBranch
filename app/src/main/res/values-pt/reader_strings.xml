@@ -92,4 +92,6 @@
     <string name="pb_reader_flip_y">Vertical</string>
     <string name="pb_reader_unmark">Remover dos favoritos</string>
     <string name="pb_reader_mark_scope">Arquivos indexados, incluindo subpastas (%1$d itens)</string>
+    <string name="pb_immersive_film">Mostrar miniaturas no modo imersivo</string>
+    <string name="pb_landscape_turn">Girar fotos horizontais na tela vertical</string>
 </resources>

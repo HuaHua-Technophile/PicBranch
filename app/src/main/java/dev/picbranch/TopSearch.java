@@ -13,14 +13,18 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import dev.picbranch.core.PhotoSearch;
+import java.util.List;
 import java.util.function.Consumer;
 
 /** Input controls shared by the home tabs and the album explorer. */
 final class TopSearch extends LinearLayout {
     private static final int QUERY_DELAY_MS=150;
     private final EditText input;
-    private final ChromeIconButton back,clear,date;
-    private PhotoDateDialog dates;
+    private final ChromeIconButton back,clear,date,resolution;
+    private PhotoSearch.Pixels pixels;
+    private Runnable dismissPicker;
+    private boolean compact;
     private final Consumer<String> onQuery;
     private final Runnable dispatch=this::submit;
     private final Runnable focus=this::showKeyboard;
@@ -57,11 +61,18 @@ final class TopSearch extends LinearLayout {
         input.setImeOptions(EditorInfo.IME_ACTION_SEARCH|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         addView(input,new LayoutParams(0,target,1));
 
-        date=button(R.drawable.ic_search_date,AppLanguage.text(R.string.pb_search_date),this::chooseDate);
+        date=button(R.drawable.ic_search_date,AppLanguage.text(R.string.pb_search_date),()->chooseFilter(false));
         date.setId(R.id.pb_search_date);
         date.setVisibility(GONE);
         addView(date,target,target);
-        clear=button(R.drawable.ic_explorer_close,AppLanguage.text(R.string.pb_search_clear),()->input.setText(""));
+        resolution=button(R.drawable.ic_search_pixels,AppLanguage.text(R.string.pb_search_pixels),()->chooseFilter(true));
+        resolution.setId(R.id.pb_search_pixels);
+        resolution.setVisibility(GONE);
+        addView(resolution,target,target);
+        clear=button(R.drawable.ic_explorer_close,AppLanguage.text(R.string.pb_search_clear),()->{
+            setPixels(null);
+            input.setText("");
+        });
         clear.setVisibility(INVISIBLE);
         addView(clear,target,target);
 
@@ -69,13 +80,7 @@ final class TopSearch extends LinearLayout {
             @Override public void beforeTextChanged(CharSequence text,int start,int count,int after){}
             @Override public void onTextChanged(CharSequence text,int start,int before,int count){}
             @Override public void afterTextChanged(Editable text){
-                clear.setVisibility(text.length()==0?INVISIBLE:VISIBLE);
-                if(date.getVisibility()==VISIBLE){
-                    var filter=dev.picbranch.core.PhotoSearch.parse(text.toString());
-                    boolean active=filter!=null && filter.dated();
-                    date.setSelected(active);
-                    date.style(active,active?R.color.pb_accent:R.color.pb_text);
-                }
+                updateFilters();
                 if(opening || getVisibility()!=VISIBLE)return;
                 removeCallbacks(dispatch);
                 if(text.length()==0)submit();else postDelayed(dispatch,QUERY_DELAY_MS);
@@ -91,26 +96,81 @@ final class TopSearch extends LinearLayout {
         });
     }
 
-    void enableDates(boolean enable){date.setVisibility(enable?VISIBLE:GONE);}
+    void enableDates(boolean enable){
+        date.setVisibility(enable?VISIBLE:GONE);
+        resolution.setVisibility(enable && !compact?VISIBLE:GONE);
+    }
 
-    private void chooseDate(){
-        if(!(getContext() instanceof Activity host) || host.isFinishing() || host.isDestroyed())return;
+    private void updateFilters(){
+        clear.setVisibility(input.length()==0 && pixels==null?INVISIBLE:VISIBLE);
+        if(date.getVisibility()!=VISIBLE)return;
+        var filter=PhotoSearch.parse(input.getText().toString());
+        highlight(date,filter!=null && filter.dated() || compact && pixels!=null);
+        highlight(resolution,pixels!=null);
+    }
+
+    private static void highlight(ChromeIconButton button,boolean active){
+        if(button.isSelected()==active)return;
+        button.setSelected(active);
+        button.style(active,active?R.color.pb_accent:R.color.pb_text);
+    }
+
+    private void setPixels(PhotoSearch.Pixels value){
+        pixels=value;
+        String label=AppLanguage.text(R.string.pb_search_pixels);
+        if(value!=null)label+=" · "+bounds(value.minWidth(),value.maxWidth())+" × "+bounds(value.minHeight(),value.maxHeight());
+        resolution.setContentDescription(label);
+        resolution.setTooltipText(label);
+    }
+
+    private static String bounds(int min,int max){
+        if(min==0)return max==0?AppLanguage.text(R.string.pb_pixel_any):"≤"+max;
+        if(max==0)return "≥"+min;
+        return min==max?Integer.toString(min):min+"–"+max;
+    }
+
+    private void dismissFilter(){
+        if(dismissPicker!=null)dismissPicker.run();
+        dismissPicker=null;
+    }
+
+    private void chooseFilter(boolean size){
+        if(!isShown() || !(getContext() instanceof Activity host) || host.isFinishing() || host.isDestroyed())return;
         removeCallbacks(focus);
         hideKeyboard();
-        if(dates!=null)dates.dismiss();
-        dates=new PhotoDateDialog(host,query(),value->{
+        dismissFilter();
+        if(size){
+            dismissPicker=PhotoPixelDialog.show(host,pixels,value->{
+                if(!isShown())return;
+                setPixels(value);
+                updateFilters();
+                submit();
+            })::dismiss;
+        }else if(compact){
+            dismissPicker=AlbumPresentation.actions(host,AppLanguage.text(R.string.pb_search_filters),List.of(
+                    new AlbumPresentation.VisualAction(R.drawable.ic_search_date,AppLanguage.text(R.string.pb_search_date),()->chooseDate(host)),
+                    new AlbumPresentation.VisualAction(R.drawable.ic_search_pixels,resolution.getContentDescription().toString(),()->chooseFilter(true))))::dismiss;
+        }else chooseDate(host);
+    }
+
+    private void chooseDate(Activity host){
+        if(!isShown())return;
+        var dates=new PhotoDateDialog(host,input.getText().toString(),value->{
             if(!isShown())return;
             input.setText(value);
             input.setSelection(value.length());
-            submit();
+            if(!value.isEmpty())submit();
         });
+        dismissPicker=dates::dismiss;
         dates.show();
     }
 
     void open(String hint,String query,boolean focusInput){
         opening=true;
         input.setHint(hint);
-        input.setText(query);
+        var filter=date.getVisibility()==VISIBLE?PhotoSearch.parse(query):null;
+        setPixels(filter!=null && filter.sized()?filter.pixels():null);
+        input.setText(pixels==null?query:PhotoSearch.withPixels(query,null));
         input.setSelection(input.length());
         opening=false;
         setVisibility(VISIBLE);
@@ -126,7 +186,7 @@ final class TopSearch extends LinearLayout {
     }
 
     void close(){
-        if(dates!=null){dates.dismiss();dates=null;}
+        dismissFilter();
         resetMotion();
         removeCallbacks(dispatch);
         removeCallbacks(focus);
@@ -135,7 +195,10 @@ final class TopSearch extends LinearLayout {
         setVisibility(GONE);
     }
 
-    String query(){return input.getText().toString();}
+    String query(){
+        String text=input.getText().toString();
+        return pixels==null?text:PhotoSearch.withPixels(text,pixels);
+    }
 
     private void submit(){
         removeCallbacks(dispatch);
@@ -155,22 +218,35 @@ final class TopSearch extends LinearLayout {
     }
 
     @Override protected void onDetachedFromWindow(){
-        if(dates!=null){dates.dismiss();dates=null;}
+        dismissFilter();
         resetMotion();
         removeCallbacks(dispatch);
         removeCallbacks(focus);
         super.onDetachedFromWindow();
     }
 
-    int requiredSlots(){return date.getVisibility()==VISIBLE?4:3;}
+    int requiredSlots(){return date.getVisibility()==VISIBLE?5:3;}
 
     @Override protected void onMeasure(int widthSpec,int heightSpec){
         if(MeasureSpec.getMode(widthSpec)!=MeasureSpec.UNSPECIFIED){
             int available=Math.max(0,MeasureSpec.getSize(widthSpec)-getPaddingLeft()-getPaddingRight());
-            int slot=Math.min(dp(ChromeIconButton.TARGET_DP),available/requiredSlots());
+            int target=dp(ChromeIconButton.TARGET_DP);
+            boolean collapse=date.getVisibility()==VISIBLE && available<5*target;
+            if(compact!=collapse){
+                compact=collapse;
+                resolution.setVisibility(!compact && date.getVisibility()==VISIBLE?VISIBLE:GONE);
+                date.setImageResource(compact?R.drawable.ic_ed_adjust:R.drawable.ic_search_date);
+                String label=AppLanguage.text(compact?R.string.pb_search_filters:R.string.pb_search_date);
+                date.setContentDescription(label);
+                date.setTooltipText(label);
+                updateFilters();
+            }
+            int slot=Math.min(target,available/(compact?4:requiredSlots()));
             back.getLayoutParams().width=slot;
             date.getLayoutParams().width=slot;
             date.fitSlot(slot);
+            resolution.getLayoutParams().width=slot;
+            resolution.fitSlot(slot);
             clear.getLayoutParams().width=slot;
             back.fitSlot(slot);
             clear.fitSlot(slot);

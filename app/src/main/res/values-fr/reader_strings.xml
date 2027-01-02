@@ -92,4 +92,6 @@
     <string name="pb_reader_flip_y">Miroir vert.</string>
     <string name="pb_reader_unmark">Retirer des favoris</string>
     <string name="pb_reader_mark_scope">Éléments indexés, sous-dossiers compris (%1$d éléments)</string>
+    <string name="pb_immersive_film">Afficher les miniatures en mode immersif</string>
+    <string name="pb_landscape_turn">Pivoter les photos horizontales en mode portrait</string>
 </resources>

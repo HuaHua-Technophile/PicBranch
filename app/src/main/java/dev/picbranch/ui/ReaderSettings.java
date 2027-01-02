@@ -228,6 +228,10 @@ public final class ReaderSettings {
                         enabled->{p.put("film",enabled);refreshFlow.run();}),
                 newToggle(text(R.string.pb_settings_page_progress),p.seek(),
                         enabled->{p.put("seek",enabled);refreshFlow.run();}));
+        parent.addView(newToggle(text(R.string.pb_immersive_film),"immersiveFilm",p.immersiveFilm()),-1,-2);
+        InlineChoice.add(parent,text(R.string.pb_landscape_turn),
+                new String[]{text(R.string.pb_settings_off),text(R.string.pb_reader_turn_left),text(R.string.pb_reader_turn_right)},
+                p.landscapeTurn(),null,i->{p.put("landscapeTurn",i);changed.run();});
     }
 
     private Drawable flowIllustration(String flow){

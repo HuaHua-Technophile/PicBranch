@@ -19,6 +19,15 @@ public final class ReaderTransformTest {
         }
     }
 
+    @Test public void automaticTurnsOnlyWideImagesInPortraitWindows(){
+        assertEquals(-90,ReaderTransform.automaticTurn(1,1080,2400,1920,1080));
+        assertEquals(90,ReaderTransform.automaticTurn(2,1080,2400,1920,1080));
+        assertEquals(0,ReaderTransform.automaticTurn(0,1080,2400,1920,1080));
+        assertEquals(0,ReaderTransform.automaticTurn(1,2400,1080,1920,1080));
+        assertEquals(0,ReaderTransform.automaticTurn(2,1080,2400,1080,2400));
+        assertEquals(0,ReaderTransform.automaticTurn(1,1080,2400,1080,1080));
+    }
+
     private static int corner(int angle,boolean flipX,boolean flipY){
         int index=angle/90;
         if(flipX)index=new int[]{1,0,3,2}[index];

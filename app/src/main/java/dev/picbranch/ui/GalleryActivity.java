@@ -59,6 +59,7 @@ import dev.picbranch.ListRowThumbnail;
 import dev.picbranch.MediaGridLayoutManager;
 import dev.picbranch.MediaRecyclerView;
 import dev.picbranch.core.BrowseOrder;
+import dev.picbranch.core.PhotoSearch;
 import dev.picbranch.R;
 import dev.picbranch.Prefs;
 import dev.picbranch.SettingsActivity;
@@ -79,8 +80,8 @@ import java.util.concurrent.Executors;
 public final class GalleryActivity extends BranchActivity {
     private String key, sourceName, currentId, controlSource;
     private BrowseOrder browseOrder;
-    private String browseParent,homeSearch;
-    private boolean browseDescending,browseDirect,ordered;
+    private String browseParent,readerSearch;
+    private boolean browseDescending,browseDirect,ordered,sizedSearch;
     private long scopeRevision=Long.MIN_VALUE;
     private Catalog catalog;
     private Catalog.State state;
@@ -99,7 +100,7 @@ public final class GalleryActivity extends BranchActivity {
     private RecyclerView grid;
     private ViewPager2 pager;
     private ReaderPageTransition pageTurn;
-    private ReaderTapLayout.Action queuedStep;
+    private Runnable queuedStep;
     private GridAdapter tiles;
     private ViewerAdapter pages;
     private ViewerAdapter continuousPages;
@@ -214,9 +215,12 @@ public final class GalleryActivity extends BranchActivity {
         browseOrder=BrowseOrder.read(getIntent().getStringExtra(AlbumPresentation.SORT));
         browseDescending=getIntent().getBooleanExtra(AlbumPresentation.DESC,false);
         browseParent=getIntent().getStringExtra(AlbumPresentation.SCOPE);
-        homeSearch=getIntent().getStringExtra(Catalog.HOME_SEARCH);
+        readerSearch=getIntent().getStringExtra(Catalog.HOME_SEARCH);
+        PhotoSearch filter=PhotoSearch.parse(readerSearch);
+        sizedSearch=filter!=null && filter.sized();
+        if(!sizedSearch && !Catalog.homeFeed(key))readerSearch=null;
         browseDirect=!key.startsWith("media.") && getIntent().getBooleanExtra(AlbumPresentation.DIRECT,false);
-        ordered=Catalog.homeFeed(key) || browseOrder!=BrowseOrder.DEFAULT || browseDescending || browseParent!=null || browseDirect
+        ordered=readerSearch!=null || Catalog.homeFeed(key) || browseOrder!=BrowseOrder.DEFAULT || browseDescending || browseParent!=null || browseDirect
                 || key.startsWith("media.") && getIntent().hasExtra(AlbumPresentation.SORT);
         prefs=new Prefs(this);
         readerOptions=ReaderOptions.forGallery(this,key,saved);
@@ -240,6 +244,7 @@ public final class GalleryActivity extends BranchActivity {
             public boolean queueOrder(){return queuedPhotos!=null;}
             public void jump(int index,int direction){go(index,direction);}
             public Catalog.AlbumTarget adjacentAlbum(int direction){
+                if(readerSearch!=null)return null;
                 return catalog.adjacentSystemAlbum(key,direction,ordered?browseOrder:null,browseDescending);
             }
             public void openAlbum(Catalog.AlbumTarget album){
@@ -309,9 +314,8 @@ public final class GalleryActivity extends BranchActivity {
             List<Entry> available=queueRows;
             return offset>=available.size()?List.of():available.subList(offset,Math.min(offset+limit,available.size()));
         }
-        return Catalog.homeFeed(key)
-                ?catalog.homePage(key,browseOrder,browseDescending,offset,limit,homeSearch,signal)
-                :catalog.readerPage(key,browseParent,browseDirect,ordered?browseOrder:null,browseDescending,offset,limit,signal);
+        return catalog.readerPage(key,browseParent,browseDirect,ordered?browseOrder:null,browseDescending,
+                offset,limit,readerSearch,signal);
     }
 
     private PhotoRequests.Photo photoRequest(Entry entry){
@@ -789,7 +793,11 @@ public final class GalleryActivity extends BranchActivity {
         root.addView(imageFeedbackArea,new FrameLayout.LayoutParams(-1,-1));
         topChrome.addOnLayoutChangeListener((v,l,t,r,b,oldL,oldT,oldR,oldB)->{positionGrid();positionBottomOverlays();});
         navigation.addOnLayoutChangeListener((v,l,t,r,b,oldL,oldT,oldR,oldB)->positionBottomOverlays());
-        root.addOnLayoutChangeListener((v,l,t,r,b,oldL,oldT,oldR,oldB)->{if(b-t!=oldB-oldT)positionBottomOverlays();});
+        root.addOnLayoutChangeListener((v,l,t,r,b,oldL,oldT,oldR,oldB)->{
+            if(b-t!=oldB-oldT)positionBottomOverlays();
+            if(viewer && (b-t>r-l)!=(oldB-oldT>oldR-oldL) && readerOptions.landscapeTurn()!=0)
+                root.post(()->{if(!destroyed)applyToPages();});
+        });
         setContentView(root);
         refreshChrome();
     }
@@ -843,14 +851,10 @@ public final class GalleryActivity extends BranchActivity {
             scheduleImageFeedback();
         }
     }
-    private void move(int step) {
-        move(step<0?ReaderTapLayout.Action.PREVIOUS:ReaderTapLayout.Action.NEXT);
-    }
-    private void move(ReaderTapLayout.Action action){
-        if(pageTurn.active()){queuedStep=action;return;}
-        if(action==ReaderTapLayout.Action.ORDERED_NEXT || action==ReaderTapLayout.Action.RANDOM_NEXT)
-            playback.nextOnce(action==ReaderTapLayout.Action.RANDOM_NEXT);
-        else playback.step(action==ReaderTapLayout.Action.PREVIOUS?-1:1,false);
+    private void move(int step){move(step,readerOptions.random());}
+    private void move(int step,boolean random){
+        if(pageTurn.active()){queuedStep=()->move(step,random);return;}
+        playback.step(step,false,random);
     }
     private void go(int index,int direction) {
         if (index<0 || index>=rows.count) return;
@@ -1058,7 +1062,7 @@ public final class GalleryActivity extends BranchActivity {
         if(queuedStep!=null){
             var step=queuedStep;
             queuedStep=null;
-            move(step);
+            step.run();
         }
     }
 
@@ -1371,9 +1375,20 @@ public final class GalleryActivity extends BranchActivity {
     private void stylePage(FullHolder h) {
         if (h.id==null) return;
         int degrees=angle(h.id);
+        Drawable drawable=h.image.getDrawable();
+        if(drawable!=null){
+            int turn=ReaderTransform.automaticTurn(readerOptions.landscapeTurn(),root.getWidth(),root.getHeight(),
+                    drawable.getIntrinsicWidth(),drawable.getIntrinsicHeight());
+            if(turn!=0)degrees=ReaderTransform.rotate(degrees,turn,renderOptions.flipX(),renderOptions.flipY());
+        }
         h.image.render(fitMode,degrees,adjustment);
         h.image.applyOptions(renderOptions);
-        h.resizeStreamPage(h.image.getDrawable(),degrees);
+        if(drawable!=null && h.fullReady && h.id.equals(zoomId)){
+            h.image.restore(savedZoom);
+            zoomId=null;
+            savedZoom=null;
+        }
+        h.resizeStreamPage(drawable,degrees);
         h.image.onPageSwipe(h.longPage||pager.isUserInputEnabled()?null:dir->move(dir));
         boolean captionSize=readerOptions.caption() && !toolsVisible &&
             (readerOptions.template().contains("${width}") || readerOptions.template().contains("${height}"));
@@ -1400,14 +1415,14 @@ public final class GalleryActivity extends BranchActivity {
         if (destroyed || session.files.writing()) return;
         Catalog.State latest = catalog.state(key);
         if(latest==null)return;
-        if(!key.startsWith("media.")){
+        if(readerSearch!=null || !key.startsWith("media.")){
             if(scopeRevision==latest.revision)return;
             scopeRevision=latest.revision;
             lookups.execute(()->{
                 Catalog.State current=catalog.state(key);
                 if(current==null || current.revision!=latest.revision)return;
                 int count;
-                try{count=Catalog.homeFeed(key)?catalog.homeCount(key,homeSearch,null):catalog.browsePhotoCount(key,browseParent,browseDirect);}
+                try{count=catalog.readerCount(key,browseParent,browseDirect,readerSearch);}
                 catch(RuntimeException unavailable){count=0;}
                 int visible=count;
                 runOnUiThread(()->{if(!destroyed && scopeRevision==latest.revision)applyUpdate(latest,visible);});
@@ -1422,9 +1437,11 @@ public final class GalleryActivity extends BranchActivity {
 
     private int restorePosition(String id)throws IOException{
         if(queuedPhotos!=null)return restoreQueuedPosition(id);
-        if(Catalog.homeFeed(key))try{return catalog.homePosition(key,browseOrder,browseDescending,id,homeSearch,null);}
+        try{return catalog.readerPosition(key,browseParent,browseDirect,ordered?browseOrder:null,browseDescending,id,readerSearch);}
         catch(java.io.UncheckedIOException unavailable){throw unavailable.getCause();}
-        return catalog.readerPosition(key,browseParent,browseDirect,ordered?browseOrder:null,browseDescending,id);
+    }
+    private boolean pendingResults(Catalog.State latest){
+        return latest.scanning || sizedSearch && latest.capturePending;
     }
     private void applyUpdate(Catalog.State latest,int count){
         if(session.files.writing() && queuedPhotos==null){
@@ -1465,7 +1482,7 @@ public final class GalleryActivity extends BranchActivity {
         }
         if (anchor != null && rows.count > 0) {
             if (reordered || waiting != anchor || !restoring) resolve(anchor);
-        } else if (rows.count == 0 && !latest.scanning) {
+        } else if (rows.count == 0 && !pendingResults(latest)) {
             if(mediaCatalogueUnavailable()){
                 waiting=anchor;
                 restoring=false;
@@ -1486,7 +1503,7 @@ public final class GalleryActivity extends BranchActivity {
     /** An opaque deep link can arrive before its directory has been scanned. Only open an exact match. */
     private void findRequested() {
         if (requestedId==null || state==null || locator.opening() || lastOpenLookup==state.revision
-                || rows.count==0 && (state.scanning || mediaCatalogueUnavailable())) return;
+                || rows.count==0 && (pendingResults(state) || mediaCatalogueUnavailable())) return;
         final String id=requestedId; final long revision=state.revision;
         lastOpenLookup=revision; requestedPosition=-1;
         openLookupFailed=false;
@@ -1500,7 +1517,7 @@ public final class GalleryActivity extends BranchActivity {
             }else if(result.photo()>=0 && result.photo()<rows.count){
                 requestedPosition=result.photo();
                 openRequestedRow();
-            }else if(!state.scanning){
+            }else if(!pendingResults(state)){
                 requestedId=null;
                 if(fromExplorer)leaveExplorerReader(text(R.string.pb_reader_photo_inaccessible));
                 else{
@@ -1531,7 +1548,7 @@ public final class GalleryActivity extends BranchActivity {
         if (pager == null || controls == null) return;
         int n = rows.count;
         boolean displayPage = viewer && n > 0;
-        boolean opening = !displayPage && (requestedId!=null || viewer && (state==null || state.scanning)
+        boolean opening = !displayPage && (requestedId!=null || viewer && (state==null || pendingResults(state))
                 || mediaCatalogueUnavailable());
         boolean reading = displayPage || opening;
         mountReader(displayPage);
@@ -1586,16 +1603,18 @@ public final class GalleryActivity extends BranchActivity {
         readerHeader.setVisibility(displayPage && !hidden?View.VISIBLE:View.GONE);
         layoutChoice.setText(listMode?text(R.string.pb_settings_grid):text(R.string.pb_settings_list));
         layoutChoice.setContentDescription(listMode?text(R.string.pb_reader_switch_grid):text(R.string.pb_reader_switch_list));
-        navigation.setVisibility(displayPage&&!hidden&&!waitingForPhoto?View.VISIBLE:View.GONE);
+        boolean showFilm=displayPage && !waitingForPhoto && (hidden?readerOptions.immersiveFilm():readerOptions.film());
+        navigation.setVisibility(showFilm || displayPage&&!hidden&&!waitingForPhoto?View.VISIBLE:View.GONE);
+        controls.setVisibility(hidden?View.GONE:View.VISIBLE);
         positionBottomOverlays();
         grid.setContentDescription(listMode?text(R.string.pb_reader_photo_list):text(R.string.pb_reader_photo_grid));
-        timeline.setVisibility(readerOptions.seek()?View.VISIBLE:View.GONE);
+        timeline.setVisibility(!hidden && readerOptions.seek()?View.VISIBLE:View.GONE);
         empty.setVisibility(n == 0 || opening ? View.VISIBLE : View.GONE);
         boolean scanning = state != null && state.scanning;
         progress.setVisibility(hidden?View.GONE:scanning?View.VISIBLE:View.INVISIBLE);
         String status = state == null ? text(R.string.pb_reader_reading_index) : state.status();
         int index = readerIndex();
-        film.display(displayPage && !hidden && !waitingForPhoto && readerOptions.film(),index);
+        film.display(showFilm,index);
         Entry selected = displayPage && !waitingForPhoto ? rows.peek(index) : null;
         if(displayPage && !hidden)updateHeader(selected,index);
         updateEffectPreview();
@@ -1794,7 +1813,7 @@ public final class GalleryActivity extends BranchActivity {
         int photo=result.photo();
         if(fromExplorer && anchor.viewId!=null && photo<0){
             if(queuedPhotos==null){
-                if(state!=null && state.scanning)waiting=anchor;
+                if(state!=null && pendingResults(state))waiting=anchor;
                 else leaveExplorerReader(text(R.string.pb_reader_photo_inaccessible));
                 return;
             }
@@ -1842,6 +1861,7 @@ public final class GalleryActivity extends BranchActivity {
         if (!(holder instanceof FullHolder)) return;
         FullHolder full = (FullHolder)holder;
         if (full.id == null || (waiting != null && waiting.viewId != null && !full.id.equals(waiting.viewId))) return;
+        if(!full.fullReady && full.id.equals(zoomId))return;
         zoomId = full.id;
         savedZoom = full.image.snapshot();
     }
@@ -1985,7 +2005,8 @@ public final class GalleryActivity extends BranchActivity {
                 if (!viewer || continuous()!=longPage || getBindingAdapterPosition()<0) return;
                 if(longPage)streamIndex=getBindingAdapterPosition();
                 if(getBindingAdapterPosition()!=readerIndex())return;
-                var action=ReaderTapLayout.resolve(twice?readerOptions.twice():readerOptions.single(),x,y);
+                String layoutKey=twice?readerOptions.twice():readerOptions.single();
+                var action=ReaderTapLayout.resolve(layoutKey,x,y);
                 switch(action){
                     case INFO -> showPhotoExif();
                     case FAVORITE -> toggleMark();
@@ -2006,14 +2027,10 @@ public final class GalleryActivity extends BranchActivity {
                     case EFFECTS -> adjustments();
                     case SLIDESHOW -> {playback.toggle();refreshChrome();}
                     case BACK -> onBackPressed();
-                    case PREVIOUS, NEXT, ORDERED_NEXT, RANDOM_NEXT -> move(action);
-                    case SHUFFLE -> {
-                        if(queuedPhotos!=null)return;
-                        setShuffle(!readerOptions.random());
-                        android.widget.Toast.makeText(GalleryActivity.this,
-                                text(readerOptions.random()?R.string.tap_shuffle_on:R.string.tap_shuffle_off),
-                                android.widget.Toast.LENGTH_SHORT).show();
-                    }
+                    case PREVIOUS, NEXT -> move(action==ReaderTapLayout.Action.PREVIOUS?-1:1,
+                            !ReaderTapLayout.isGrid(layoutKey) && readerOptions.random());
+                    case RANDOM_PREVIOUS -> move(-1,true);
+                    case RANDOM_NEXT -> move(1,true);
                     case ZOOM -> image.zoomAt(x,y);
                     case TOOLS -> toggleTools();
                     case NONE -> {}
@@ -2082,11 +2099,8 @@ public final class GalleryActivity extends BranchActivity {
                 h.imageLoad=null; h.imageFailed=false;
             }
             h.id=e.id;
+            if(replacement)h.image.restore(null);
             stylePage(h);
-            if (replacement) {
-                h.image.restore(e.id.equals(zoomId) ? savedZoom : null);
-                if (e.id.equals(zoomId)) { zoomId = null; savedZoom = null; }
-            }
             h.image.setContentDescription(e.name);
             load(h,e,false);
         }

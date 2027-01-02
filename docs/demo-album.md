@@ -60,4 +60,4 @@ Earth Atlas 用十一张 NASA 公开影像演示目录浏览。四个一级目�
 
 ### 2.47.0 看图设置与手势
 
-[九宫格](media/l10n/zh/tap-grid.webp?v=2.47.0)、[看图工具菜单](media/l10n/zh/reader-settings.webp?v=2.47.0)和[设置首页](media/l10n/zh/viewer-settings.webp?v=2.47.0)均由红米 K80 Pro 的隔离测试包在浅色模式下实拍，七种语言各三张，原图为 1440 × 3200 像素。九宫格展示预设的演示布局，彩色图块为测试包生成的样片。手势测试使用九张图片，先按顺序前进，关闭随机模式后再从末张随机跳转。删除操作只验证到确认和取消。
+[九宫格](media/l10n/zh/tap-grid.webp?v=2.47.0)、[看图工具菜单](media/l10n/zh/reader-settings.webp?v=2.47.0)和[设置首页](media/l10n/zh/viewer-settings.webp?v=2.47.0)均由红米 K80 Pro 的隔离测试包在浅色模式下实拍，七种语言各六张，原图为 1440 × 3200 像素。[分辨率筛选](media/l10n/zh/pixel-filter.webp?v=2.47.0)以宽度恰好 1080 像素为例。[屏幕与信息](media/l10n/zh/screen-options.webp?v=2.47.0)和[沉浸预览图](media/l10n/zh/immersive-strip.webp?v=2.47.0)展示开启预览图后的效果。九宫格与对话框为隔离包预设的演示状态，彩色图块为测试包生成的样片。手势测试使用九张图片，先按顺序前进，关闭随机模式后再从末张随机跳转。删除操作只验证到确认和取消。

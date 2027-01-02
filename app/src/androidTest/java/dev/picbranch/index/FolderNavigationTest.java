@@ -29,15 +29,17 @@ public class FolderNavigationTest {
         AtomicInteger opens=new AtomicInteger();
         try{
             long taken=writeCapturePhoto(photo);
+            byte[] gif=java.util.Base64.getDecoder().decode("R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==");
             Source folder=new Source(){
                 public String root(){return "album";}
                 public boolean supportsPhotoMetadata(){return true;}
                 public void list(String id,Sink out,Cancel cancel)throws IOException{
                     out.accept(new Entry("camera","A.jpg","image/jpeg",false,photo.length(),taken+3000));
-                    out.accept(new Entry("fallback","B.gif","image/gif",false,200,taken+1000));
+                    out.accept(new Entry("fallback","B.gif","image/gif",false,gif.length,taken+1000));
                 }
                 public InputStream open(String id)throws IOException{
                     opens.incrementAndGet();
+                    if(id.equals("fallback"))return new java.io.ByteArrayInputStream(gif);
                     return new FilterInputStream(new FileInputStream(photo)){
                         @Override public int available(){return 0;}
                     };
@@ -52,8 +54,72 @@ public class FolderNavigationTest {
                 assertEquals(1,index.browsePosition("album",null,true,BrowseOrder.TAKEN,true,"camera",false));
                 index.scan("album",folder,()->{},()->{});
                 assertEquals("camera",index.browse("album",null,true,BrowseOrder.TAKEN,false,0,1).get(0).id);
-                assertEquals(1,opens.get());
+                String tiny=PhotoSearch.withPixels("",new PhotoSearch.Pixels(0,1,0,1));
+                assertEquals(1,index.explorerCount("album",null,true,true,tiny));
+                assertEquals("fallback",index.explorerPage("album",null,true,true,BrowseOrder.NAME,false,0,1,tiny).get(0).id);
+                assertEquals(2,opens.get());
             }
+        }finally{photo.delete();context.deleteDatabase(db);}
+    }
+
+    @Test public void displayPixelsFilterSearchPagesTimelineAndAliases()throws Exception{
+        Context context=ApplicationProvider.getApplicationContext();
+        String db="pixels-"+UUID.randomUUID()+".db";
+        File photo=File.createTempFile("camera-pixels-",".jpg",context.getCacheDir());
+        AtomicInteger stamp=new AtomicInteger(1),opens=new AtomicInteger();
+        try(Index index=new Index(context,db)){
+            long taken=writeCapturePhoto(photo,16,8);
+            ExifInterface exif=new ExifInterface(photo.getAbsolutePath());
+            exif.setAttribute(ExifInterface.TAG_ORIENTATION,"6");
+            exif.saveAttributes();
+            Source source=new Source(){
+                public String root(){return "root";}
+                public boolean supportsPhotoMetadata(){return true;}
+                public void list(String dir,Sink sink,Cancel cancel)throws IOException{
+                    if(!dir.equals(root()))return;
+                    sink.accept(new Entry("folder","cam","",true,-1,taken));
+                    sink.accept(new Entry("video","cam.mp4","video/mp4",false,1,taken));
+                    sink.accept(new Entry("file","cam.txt","text/plain",false,1,taken));
+                    for(String id:List.of("28","3"))sink.accept(new Entry(id,"cam_"+id+".jpg","image/jpeg",
+                            false,photo.length(),taken,null,null,-1,-1,stamp.get()));
+                }
+                public InputStream open(String id)throws IOException{
+                    opens.incrementAndGet();return new FileInputStream(photo);
+                }
+                public void close(){}
+            };
+            String exact=PhotoSearch.withPixels("",new PhotoSearch.Pixels(8,8,16,16));
+            String filtered=PhotoSearch.withPixels("@2024 cam_",new PhotoSearch.Pixels(0,8,16,0));
+            index.scan("one",source,()->{},()->{},2);
+            index.scan("one",source,()->{},()->{});
+            assertEquals(2,opens.get());
+            for(boolean flat:new boolean[]{true,false}){
+                assertEquals(2,index.explorerCount("one",null,flat,true,exact));
+                assertEquals(2,index.explorerCount("one",null,flat,true,filtered));
+                assertEquals("28",index.explorerPage("one",null,flat,true,BrowseOrder.NAME,false,1,1,exact).get(0).id);
+                assertEquals(1,index.explorerPosition("one",null,flat,true,BrowseOrder.NAME,false,"28",false,filtered));
+                assertEquals(-1,index.explorerPosition("one",null,flat,true,BrowseOrder.NAME,false,"video",false,filtered));
+            }
+            assertEquals(2,index.timeline("one",null,true,BrowseOrder.NAME,false,filtered,null).count);
+            assertEquals(0,index.explorerCount("one",null,true,true,PhotoSearch.withPixels("",new PhotoSearch.Pixels(9,0,0,0))));
+            assertEquals(2,index.explorerPage("one",null,true,true,BrowseOrder.TAKEN,true,0,4,exact).size());
+            index.scan("two",source,()->{},()->{});
+            var grants=List.of(new dev.picbranch.source.Sources.HomeImport("one","share","","first"),
+                    new dev.picbranch.source.Sources.HomeImport("two","share","","second"));
+            var scope=new Index.FavoriteScope(false,true,List.of(new HomePhotoId("one","video")),List.of());
+            index.invalidateCapture("one","28");
+            assertEquals(1,index.explorerCount("one",null,true,true,exact));
+            assertEquals(2,index.homePhotoCount(grants,filtered,null,scope));
+            HomePhotoId second=new HomePhotoId("two","28");
+            assertEquals(second.packed(),index.homePhotos(grants,BrowseOrder.NAME,false,filtered,1,1,null,scope).get(0).id);
+            assertEquals(1,index.homePhotoPosition(grants,BrowseOrder.NAME,false,filtered,second,null,scope));
+            assertEquals(2,index.homeTimeline(grants,BrowseOrder.NAME,false,filtered,null,scope).count);
+            stamp.incrementAndGet();
+            String token=index.scanEntries("two",source,()->{},()->{},1);
+            assertEquals(0,index.explorerCount("two",null,true,false,exact));
+            index.enrichCaptureTimes("two",token,source,()->{},()->{},2);
+            assertEquals(2,index.explorerCount("two",null,true,false,exact));
+            assertEquals(6,opens.get());
         }finally{photo.delete();context.deleteDatabase(db);}
     }
 
@@ -236,7 +302,10 @@ public class FolderNavigationTest {
     }
 
     private static long writeCapturePhoto(File photo)throws IOException{
-        Bitmap pixel=Bitmap.createBitmap(8,8,Bitmap.Config.ARGB_8888);
+        return writeCapturePhoto(photo,8,8);
+    }
+    private static long writeCapturePhoto(File photo,int width,int height)throws IOException{
+        Bitmap pixel=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);
         try(FileOutputStream output=new FileOutputStream(photo)){
             assertTrue(pixel.compress(Bitmap.CompressFormat.JPEG,90,output));
         }finally{pixel.recycle();}

@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 import android.database.sqlite.SQLiteStatement;
 import android.os.CancellationSignal;
 import android.util.LruCache;
+import dev.picbranch.index.CaptureTime.Metadata;
 import dev.picbranch.source.Sources;
 import dev.picbranch.core.Cancel;
 import dev.picbranch.core.BrowseOrder;
@@ -44,6 +45,8 @@ import java.util.function.IntConsumer;
 /** Persistent discovery order. Slots are contiguous after every visible transaction. */
 public final class Index extends SQLiteOpenHelper {
     private static final int VERSION = 13;
+    private static final String MISSING_METADATA="(taken=-2 OR pixel_width=-1)";
+    private static final String SAME_STAMP="bytes=?5 AND modified=?6 AND ?6>0 AND changed=?11";
     private static final int BATCH = 96;
     private static final int LOCATION_BATCH = 64;
     private static final int EARLY_PAGE_ROWS = 512;
@@ -93,13 +96,17 @@ public final class Index extends SQLiteOpenHelper {
         createFolderCaptureOrder(db);
         createConflictIndex(db);
         createFolderConflicts(db);
-        createNameKeys(db);
+        addMetadataKeys(db);
     }
 
-    private static void createNameKeys(SQLiteDatabase db){
+    private static void addMetadataKeys(SQLiteDatabase db){
         db.execSQL("DROP INDEX IF EXISTS image_name_order");
         for(String table:new String[]{"images","folders","files"}){
             try(Cursor schema=db.rawQuery("SELECT * FROM "+table+" LIMIT 0",null)){
+                if(table.equals("images") && schema.getColumnIndex("pixel_width")<0){
+                    db.execSQL("ALTER TABLE images ADD COLUMN pixel_width INTEGER NOT NULL DEFAULT -1");
+                    db.execSQL("ALTER TABLE images ADD COLUMN pixel_height INTEGER NOT NULL DEFAULT -1");
+                }
                 if(schema.getColumnIndex("name_key")<0)
                     db.execSQL("ALTER TABLE "+table+" ADD COLUMN name_key TEXT");
             }
@@ -113,6 +120,8 @@ public final class Index extends SQLiteOpenHelper {
                 }
             }
         }
+        db.execSQL("DROP INDEX IF EXISTS image_missing_taken");
+        db.execSQL("CREATE INDEX IF NOT EXISTS image_missing_metadata ON images(source,slot) WHERE "+MISSING_METADATA);
         db.execSQL("CREATE INDEX image_name_order ON images(source,name_key,id)");
     }
 
@@ -125,7 +134,7 @@ public final class Index extends SQLiteOpenHelper {
     @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         if(oldVersion<1 || oldVersion>=VERSION || newVersion!=VERSION)throw new IllegalStateException("缺少索引迁移");
         if(oldVersion>=11){
-            createNameKeys(db);
+            addMetadataKeys(db);
             return;
         }
         if (oldVersion == 1) {
@@ -152,7 +161,7 @@ public final class Index extends SQLiteOpenHelper {
             createConflictIndex(db);
         }
         createFolderConflicts(db);
-        createNameKeys(db);
+        addMetadataKeys(db);
         // Only the active scan's token is ordered in older databases. If neither row was
         // observed by it, preserve the directory route until the provider confirms a kind.
         db.execSQL("INSERT INTO folder_conflicts SELECT f.source,f.id,"
@@ -172,7 +181,6 @@ public final class Index extends SQLiteOpenHelper {
     }
     private static void addCaptureTime(SQLiteDatabase db){
         db.execSQL("ALTER TABLE images ADD COLUMN taken INTEGER NOT NULL DEFAULT -2");
-        db.execSQL("CREATE INDEX image_missing_taken ON images(source,slot) WHERE taken=-2");
     }
 
     private static void createCaptureOrder(SQLiteDatabase db){
@@ -255,7 +263,7 @@ public final class Index extends SQLiteOpenHelper {
     public void invalidateCapture(String source,String id){
         SQLiteDatabase db=getWritableDatabase();
         db.beginTransactionNonExclusive();
-        try(SQLiteStatement reset=db.compileStatement("UPDATE images SET taken=-2 WHERE source=? AND id=?")){
+        try(SQLiteStatement reset=db.compileStatement("UPDATE images SET taken=-2,pixel_width=-1,pixel_height=-1 WHERE source=? AND id=?")){
             reset.bindString(1,source);
             reset.bindString(2,id);
             if(reset.executeUpdateDelete()>0)
@@ -266,7 +274,7 @@ public final class Index extends SQLiteOpenHelper {
 
     public String pendingCaptureToken(String key){
         try(Cursor c=rawBrowseQuery("SELECT token FROM roots WHERE source=?1 AND complete=1"
-                +" AND EXISTS (SELECT 1 FROM images WHERE source=?1 AND taken=-2)",new String[]{key},null)){
+                +" AND EXISTS (SELECT 1 FROM images WHERE source=?1 AND "+MISSING_METADATA+")",new String[]{key},null)){
             return c.moveToFirst()?c.getString(0):null;
         }
     }
@@ -397,6 +405,12 @@ public final class Index extends SQLiteOpenHelper {
 
     private static boolean dated(PhotoSearch pattern){return pattern!=null && pattern.dated();}
 
+    private static boolean sized(PhotoSearch pattern){return pattern!=null && pattern.sized();}
+
+    private static String pixelFilter(PhotoSearch pattern,String alias){
+        return sized(pattern)?" AND "+pattern.pixels().sql(alias+"pixel_width",alias+"pixel_height"):"";
+    }
+
     private static String dateFilter(PhotoSearch pattern,String column,int param){
         if(!dated(pattern))return "";
         // Bind as integers: computed CASE expressions and VALUES have no SQLite type affinity.
@@ -469,7 +483,7 @@ public final class Index extends SQLiteOpenHelper {
     private static String browseQuery(String parent,Scope scope,BrowseOrder order,ExtraFiles extras,int searchParameter,
                                       boolean boundPage,PhotoSearch pattern){
         String base="WITH RECURSIVE ";
-        boolean recursive=scope==Scope.RECURSIVE, includeFolders=scope==Scope.ITEMS && !dated(pattern);
+        boolean recursive=scope==Scope.RECURSIVE, includeFolders=scope==Scope.ITEMS && !dated(pattern) && !sized(pattern);
         if(recursive && parent!=null)base+=SUBTREE+", ";
         boolean folderDates=includeFolders && order==BrowseOrder.TAKEN;
         if(includeFolders && usesFolderSummary(order))base+=folderRollup(order,extras,searchParameter);
@@ -478,7 +492,7 @@ public final class Index extends SQLiteOpenHelper {
         String files=!extras.includesFiles()?null:"SELECT "+BROWSE_FIELDS
                 +",0,slot,modified,-1,name_key FROM files WHERE source=?1"+where+visibleFiles(extras)+dateFilter(pattern,"files.modified",searchParameter);
         String photos="SELECT "+BROWSE_FIELDS+",0 dir,slot,"+photoTime("images.")+" taken,images.taken capture_time,name_key"
-                +" FROM images WHERE source=?1"+where+PHOTOS_VISIBLE+dateFilter(pattern,photoTime("images."),searchParameter);
+                +" FROM images WHERE source=?1"+where+PHOTOS_VISIBLE+pixelFilter(pattern,"")+dateFilter(pattern,photoTime("images."),searchParameter);
         String date=folderDate(order);
         String folders=includeFolders?folderProjection(order,searchParameter):null;
         if(boundPage && includeFolders){
@@ -615,7 +629,7 @@ public final class Index extends SQLiteOpenHelper {
         PhotoSearch pattern=PhotoSearch.parse(query);
         if(order==BrowseOrder.ADDED)order=BrowseOrder.DEFAULT;
         // The recursive projection already falls back to modified for missing captures and videos.
-        String sql=browseQuery(parent,Scope.RECURSIVE,order,extraFiles(true,videos),pattern==null?0:3,false,pattern)
+        String sql=browseQuery(parent,Scope.RECURSIVE,order,extraFiles(true,videos,pattern),pattern==null?0:3,false,pattern)
                 +"SELECT "+PhotoTimeline.basis(order).column+" FROM items ORDER BY "+order.indexSql(desc);
         String[] args=parent==null && pattern==null?new String[]{key}:withSearch(pattern,key,parentKey(parent));
         return readTimeline(sql,args,signal);
@@ -665,13 +679,13 @@ public final class Index extends SQLiteOpenHelper {
         String excludeAliases=canOverlap?" AND NOT EXISTS (SELECT 1 FROM grants h CROSS JOIN images j "
                 +"ON j.source=h.source AND j.id=substr("+path+",length(h.prefix)+1) "
                 +"WHERE h.area=g.area AND h.source<g.source AND substr("+path+",1,length(h.prefix))=h.prefix"
-                +photoVisibility("j.")+nameFilter("j.name",search)+dateFilter(pattern,photoTime("j."),search)
+                +photoVisibility("j.")+pixelFilter(pattern,"j.")+nameFilter("j.name",search)+dateFilter(pattern,photoTime("j."),search)
                 +(scope!=null && scope.only()?" AND (j.source,j.id) IN (SELECT source,id FROM marked)":"")+")":"";
         if(imports.isEmpty())grants.add("(NULL,NULL,NULL,NULL)");
         String base=grants+(scope==null?"feed":"base")+" AS (SELECT i.source,g.label,g.area,"+path+" path,i.id,i.name,i.mime,i.bytes,i.modified,"
                 +" i.created,i.accessed,i.changed,i.slot,0 dir,"+photoTime("i.")+" taken,i.taken capture,i.name_key "
                 +"FROM grants g CROSS JOIN images i ON i.source=g.source WHERE 1"+photoVisibility("i.")
-                +nameFilter("i.name",search)+dateFilter(pattern,photoTime("i."),search)+excludeAliases+") ";
+                +nameFilter("i.name",search)+pixelFilter(pattern,"i.")+dateFilter(pattern,photoTime("i."),search)+excludeAliases+") ";
         if(scope==null)return base;
 
         // Keep the live MediaStore rows in this single statement. Never persist media
@@ -681,7 +695,7 @@ public final class Index extends SQLiteOpenHelper {
         if(scope.marks().isEmpty())marked.add("(NULL,NULL)");
         String photos="SELECT * FROM base";
         if(scope.only())photos+=" WHERE (source,id) IN (SELECT source,id FROM marked)";
-        if(scope.videos())photos+=" UNION ALL SELECT files.source,g.label,g.area,g.prefix||files.id,files.id,"
+        if(scope.videos() && !sized(pattern))photos+=" UNION ALL SELECT files.source,g.label,g.area,g.prefix||files.id,files.id,"
                 +"files.name,files.mime,files.bytes,files.modified,files.created,files.accessed,files.changed,"
                 +"files.slot,0,files.modified,-1,files.name_key FROM marked m JOIN grants g ON g.source=m.source "
                 +"JOIN files ON files.source=m.source AND files.id=m.id WHERE files.video=1"+FILES_VISIBLE
@@ -705,9 +719,9 @@ public final class Index extends SQLiteOpenHelper {
     }
     // A root photo page has no directory rows. Sorting by the constant directory flag
     // would still force SQLite to re-sort ties instead of streaming the name index.
-    static String rootNamePageSql(boolean descending,boolean filtered){
+    static String rootNamePageSql(boolean descending,PhotoSearch pattern){
         return "SELECT "+BROWSE_FIELDS+",0,taken FROM images WHERE source=?1"
-                +nameFilter("name",filtered?4:0)+PHOTOS_VISIBLE+" ORDER BY name_key"
+                +nameFilter("name",pattern==null?0:4)+pixelFilter(pattern,"")+PHOTOS_VISIBLE+" ORDER BY name_key"
                 +(descending?" DESC":"")+",id LIMIT ?2 OFFSET ?3";
     }
 
@@ -734,13 +748,13 @@ public final class Index extends SQLiteOpenHelper {
             if(scope==Scope.RECURSIVE && parent==null)return visibleRootPhotoPage(key,offset,limit,signal);
         }
         if(order==BrowseOrder.NAME && scope==Scope.RECURSIVE && parent==null && !extras.includesFiles() && !dated(pattern)){
-            return readBrowse(rootNamePageSql(desc,pattern!=null),
+            return readBrowse(rootNamePageSql(desc,pattern),
                     withSearch(pattern,key,Integer.toString(limit),Integer.toString(offset)),limit,signal);
         }
         if(order==BrowseOrder.TAKEN && desc && scope==Scope.RECURSIVE && parent==null && !extras.includesFiles()){
             // The default sorted album can read its index directly without sorting every window.
             String sql="SELECT "+BROWSE_FIELDS+",0,taken FROM images WHERE source=?1"
-                    +nameFilter("name",pattern==null?0:4)+dateFilter(pattern,photoTime("images."),4)+PHOTOS_VISIBLE+" ORDER BY "+CAPTURE_ORDER+" LIMIT ?2 OFFSET ?3";
+                    +nameFilter("name",pattern==null?0:4)+pixelFilter(pattern,"")+dateFilter(pattern,photoTime("images."),4)+PHOTOS_VISIBLE+" ORDER BY "+CAPTURE_ORDER+" LIMIT ?2 OFFSET ?3";
             return readBrowse(sql,withSearch(pattern,key,Integer.toString(limit),Integer.toString(offset)),limit,signal);
         }
         if(order==BrowseOrder.TAKEN && desc && scope==Scope.RECURSIVE && parent==null && extras==ExtraFiles.VIDEOS){
@@ -822,7 +836,7 @@ public final class Index extends SQLiteOpenHelper {
                                     int offset,int limit,String query,CancellationSignal signal){
         Scope scope=flat?Scope.RECURSIVE:Scope.ITEMS;
         PhotoSearch pattern=PhotoSearch.parse(query);
-        ExtraFiles extras=extraFiles(flat || dated(pattern),includeVideos);
+        ExtraFiles extras=extraFiles(flat,includeVideos,pattern);
         List<Entry> rows=browse(key,parent,scope,order,desc,offset,limit,extras,pattern,signal);
         if(flat)addLocations(key,parentKey(parent),rows,signal);
         return rows;
@@ -912,15 +926,15 @@ public final class Index extends SQLiteOpenHelper {
 
     public int explorerCount(String key,String parent,boolean flat,boolean includeVideos,String query,CancellationSignal signal){
         PhotoSearch pattern=PhotoSearch.parse(query);
-        ExtraFiles extras=extraFiles(flat || dated(pattern),includeVideos);
+        ExtraFiles extras=extraFiles(flat,includeVideos,pattern);
         if(extras==ExtraFiles.PHOTOS && pattern==null)return browsePhotoCount(key,parent,false,signal);
         Scope scope=flat?Scope.RECURSIVE:Scope.ITEMS;
         String where=browseWhere(parent,scope,pattern==null?0:3);
         String sql=(flat && parent!=null?"WITH RECURSIVE "+SUBTREE+" ":"")
-                +"SELECT (SELECT count(*) FROM images WHERE source=?1"+where+PHOTOS_VISIBLE+dateFilter(pattern,photoTime("images."),3)+")";
+                +"SELECT (SELECT count(*) FROM images WHERE source=?1"+where+PHOTOS_VISIBLE+pixelFilter(pattern,"")+dateFilter(pattern,photoTime("images."),3)+")";
         if(extras.includesFiles())
             sql+=" + (SELECT count(*) FROM files WHERE source=?1"+where+visibleFiles(extras)+dateFilter(pattern,"files.modified",3)+")";
-        if(!flat && !dated(pattern))sql+=" + (SELECT count(*) FROM folders WHERE source=?1"+where+FOLDERS_VISIBLE+")";
+        if(!flat && !dated(pattern) && !sized(pattern))sql+=" + (SELECT count(*) FROM folders WHERE source=?1"+where+FOLDERS_VISIBLE+")";
         String[] args=flat && parent==null && pattern==null?new String[]{key}:withSearch(pattern,key,parentKey(parent));
         try(Cursor cursor=rawBrowseQuery(sql,args,signal)){
             cursor.moveToFirst();
@@ -942,11 +956,12 @@ public final class Index extends SQLiteOpenHelper {
                                 String id,boolean directory,String query,CancellationSignal signal){
         Scope scope=flat?Scope.RECURSIVE:Scope.ITEMS;
         PhotoSearch pattern=PhotoSearch.parse(query);
-        return browsePosition(key,parent,scope,order,desc,id,directory,extraFiles(flat || dated(pattern),includeVideos),pattern,signal);
+        return browsePosition(key,parent,scope,order,desc,id,directory,extraFiles(flat,includeVideos,pattern),pattern,signal);
     }
 
-    private static ExtraFiles extraFiles(boolean flat,boolean includeVideos){
-        return flat?(includeVideos?ExtraFiles.VIDEOS:ExtraFiles.PHOTOS):ExtraFiles.ALL;
+    private static ExtraFiles extraFiles(boolean flat,boolean includeVideos,PhotoSearch pattern){
+        if(sized(pattern))return ExtraFiles.PHOTOS;
+        return flat || dated(pattern)?(includeVideos?ExtraFiles.VIDEOS:ExtraFiles.PHOTOS):ExtraFiles.ALL;
     }
 
     private record DirectoryLocation(String parent,String name) {}
@@ -1307,24 +1322,24 @@ public final class Index extends SQLiteOpenHelper {
                 cancel.check();
                 activeCount(db,key,token);
                 List<Entry> batch=new ArrayList<>();
-                long[] previous=new long[32];
-                try(Cursor c=db.rawQuery("SELECT id,name,mime,slot,bytes,taken FROM images WHERE source=?1 "
-                        +(recheck?"":"AND taken=-2 ")+"AND slot>?2 ORDER BY slot LIMIT 32",new String[]{key,Integer.toString(slot)})){
+                Metadata[] previous=new Metadata[32];
+                try(Cursor c=db.rawQuery("SELECT id,name,mime,slot,bytes,taken,pixel_width,pixel_height FROM images WHERE source=?1 "
+                        +(recheck?"":"AND "+MISSING_METADATA+" ")+"AND slot>?2 ORDER BY slot LIMIT 32",new String[]{key,Integer.toString(slot)})){
                     while(c.moveToNext()){
-                        previous[batch.size()]=c.getLong(5);
+                        previous[batch.size()]=new Metadata(c.getLong(5),c.getInt(6),c.getInt(7));
                         batch.add(new Entry(c.getString(0),c.getString(1),c.getString(2),false,c.getLong(4),-1));
                         slot=c.getInt(3);
                     }
                 }
                 if(batch.isEmpty())return;
-                List<Future<Long>> tasks=new ArrayList<>(batch.size());
+                List<Future<Metadata>> tasks=new ArrayList<>(batch.size());
                 if(workers!=null)for(Entry entry:batch)tasks.add(workers.submit(()->{
-                    if(sourceUnavailable.get())return CaptureTime.UNREAD;
+                    if(sourceUnavailable.get())return null;
                     cancel.check();
                     try{return CaptureTime.read(source,entry);}
                     catch(SourceUnavailableException unavailable){sourceUnavailable.set(true);throw unavailable;}
                 }));
-                long[] values=new long[batch.size()];
+                Metadata[] values=new Metadata[batch.size()];
                 for(int i=0;i<batch.size();i++){
                     cancel.check();
                     try{values[i]=workers==null?CaptureTime.read(source,batch.get(i)):tasks.get(i).get();}
@@ -1332,19 +1347,23 @@ public final class Index extends SQLiteOpenHelper {
                     catch(ExecutionException failed){
                         if(failed.getCause() instanceof IOException)throw (IOException)failed.getCause();
                         if(failed.getCause() instanceof Error)throw (Error)failed.getCause();
-                        values[i]=CaptureTime.UNREAD;
+                        values[i]=null;
                     }
                 }
                 boolean dirty=false;
                 db.beginTransactionNonExclusive();
-                try(SQLiteStatement update=db.compileStatement("UPDATE images SET taken=? WHERE source=? AND id=? AND taken=?")){
+                try(SQLiteStatement update=db.compileStatement("UPDATE images SET taken=?,pixel_width=?,pixel_height=? "
+                        +"WHERE source=? AND id=? AND taken=? AND pixel_width=? AND pixel_height=?")){
                     cancel.check();
                     activeCount(db,key,token);
                     for(int i=0;i<batch.size();i++){
                         cancel.check();
-                        if(values[i]==CaptureTime.UNREAD || values[i]==previous[i])continue;
-                        update.bindLong(4,previous[i]);
-                        update.bindLong(1,values[i]);update.bindString(2,key);update.bindString(3,batch.get(i).id);
+                        Metadata value=values[i],prior=previous[i];
+                        if(value==null || value.equals(prior))continue;
+                        update.bindLong(1,!recheck && prior.taken()!=CaptureTime.UNREAD?prior.taken():value.taken());
+                        update.bindLong(2,value.width());update.bindLong(3,value.height());
+                        update.bindString(4,key);update.bindString(5,batch.get(i).id);
+                        update.bindLong(6,prior.taken());update.bindLong(7,prior.width());update.bindLong(8,prior.height());
                         dirty|=update.executeUpdateDelete()!=0;
                     }
                     if(dirty){
@@ -1595,7 +1614,9 @@ public final class Index extends SQLiteOpenHelper {
                             + "VALUES(?1,?2,?8,?3,?4,?5,?6,?7,?9,?10,?11,?12,?13)");
                  SQLiteStatement update = db.compileStatement(
                     "UPDATE images SET name=?3,name_key=?12,mime=?4,bytes=?5,modified=?6,seen=?7,parent=?8,created=?9,accessed=?10,changed=?11,"
-                            + "taken=CASE WHEN bytes=?5 AND modified=?6 AND ?6>0 AND changed=?11 THEN taken ELSE -2 END "
+                            + "taken=CASE WHEN "+SAME_STAMP+" THEN taken ELSE -2 END,"
+                            + "pixel_width=CASE WHEN "+SAME_STAMP+" THEN pixel_width ELSE -1 END,"
+                            + "pixel_height=CASE WHEN "+SAME_STAMP+" THEN pixel_height ELSE -1 END "
                             + "WHERE source=?1 AND id=?2");
                  SQLiteStatement touch = db.compileStatement(
                     "UPDATE images SET seen=?7,accessed=?10 WHERE source=?1 AND id=?2 AND name=?3 AND mime=?4 "

@@ -205,7 +205,7 @@ public final class AuditIndexDeviceTest {
                 }
             };
             idx.scan("album",tree,()->{},()->{});
-            String sql=Index.rootNamePageSql(false,false);
+            String sql=Index.rootNamePageSql(false,null);
             String[] bind={"album","64","4032"};
             List<String> expected=ids(idx.browsePhotos("album",null,false,BrowseOrder.NAME,false,4032,64));
             long[] with=new long[5],without=new long[5];
@@ -243,7 +243,7 @@ public final class AuditIndexDeviceTest {
             long first=System.nanoTime()-start;
             assertEquals(count,idx.count("a"));
             SQLiteDatabase db=idx.getWritableDatabase();
-            String fast=Index.rootNamePageSql(false,false);
+            String fast=Index.rootNamePageSql(false,null);
             String baseline=fast.replace("FROM images WHERE","FROM images INDEXED BY image_folder_slots WHERE");
             String[] args={"a",Integer.toString(limit),Integer.toString(count-limit)};
             List<String> expected=new ArrayList<>();

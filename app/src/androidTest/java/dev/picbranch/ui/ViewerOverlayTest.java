@@ -179,6 +179,30 @@ public final class ViewerOverlayTest {
         }
     }
 
+    @Test public void immersiveStripSelectsWithoutRevealingTools()throws Exception{
+        options.put("film",false);
+        options.put("immersiveFilm",true);
+        try(var scene=new dev.picbranch.EditorScene();var screen=open(true,true)){
+            ready(screen,false);
+            GalleryDeviceTest.waitFor(screen,a->filmstrip(a).findViewHolderForAdapterPosition(1)!=null);
+            if(scene.language!=null){
+                SystemClock.sleep(350);
+                screen.onActivity(a->scene.ready(a,"immersive-strip"));
+                SystemClock.sleep(950);
+            }
+            screen.onActivity(a->{
+                assertTrue(filmstrip(a).isShown());
+                assertNull(visible(a,AppLanguage.text(R.string.pb_reader_photo_progress)));
+                assertNull(visible(a,AppLanguage.text(R.string.pb_reader_send)));
+                assertTrue(filmstrip(a).findViewHolderForAdapterPosition(1).itemView.performClick());
+            });
+            GalleryDeviceTest.waitFor(screen,a->GalleryDeviceTest.pager(a).getCurrentItem()==1);
+            screen.onActivity(a->assertTrue(GalleryDeviceTest.readerImage(a).performClick()));
+            GalleryDeviceTest.waitFor(screen,a->!filmstrip(a).isShown()
+                    && visible(a,AppLanguage.text(R.string.pb_reader_send))!=null);
+        }
+    }
+
     @Test @SdkSuppress(minSdkVersion=29)
     public void shuffleSwitchIsDirectlyAvailableInMore()throws Exception{
         options.put("random",false);

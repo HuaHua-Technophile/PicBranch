@@ -20,6 +20,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SdkSuppress;
 import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.core.HomePhotoId;
+import dev.picbranch.core.PhotoSearch;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.Test;
@@ -265,6 +266,61 @@ public class MediaProjectionDeviceTest {
         MediaAlbumSource photos=new MediaAlbumSource(resolver,key);
         assertEquals(1,photos.count());
         assertEquals(image,photos.page(0,2,BrowseOrder.NAME,false).get(0).id);
+    }
+
+    @Test @SdkSuppress(minSdkVersion=30)
+    public void resolutionUsesDisplayAxesAndKeepsMediaScopeAcrossPagesAndFavorites()throws Exception{
+        String albumKey=MediaAlbumSource.key("external_primary","42","Camera/");
+        String hidden=MediaAlbumSource.key("external_primary","43","Hidden/");
+        String query=PhotoSearch.withPixels("@2025 cat",new PhotoSearch.Pixels(1080,1200,1800,1920));
+        try(SQLiteDatabase db=SQLiteDatabase.create(null)){
+            db.execSQL("CREATE TABLE fixture(_id INTEGER,_display_name TEXT,width INTEGER,height INTEGER,orientation INTEGER,"
+                    +"mime_type TEXT DEFAULT 'image/jpeg',media_type INTEGER DEFAULT 1,_size INTEGER DEFAULT 80,"
+                    +"date_modified INTEGER DEFAULT 1750000000,datetaken INTEGER,bucket_id TEXT DEFAULT '42',"
+                    +"relative_path TEXT DEFAULT 'Camera/',volume_name TEXT DEFAULT 'external_primary',"
+                    +"is_pending INTEGER DEFAULT 0,is_trashed INTEGER DEFAULT 0)");
+            db.execSQL("INSERT INTO fixture(_id,_display_name,width,height,orientation) VALUES "
+                    +"(1,'cat_100.jpg',1080,1800,NULL),(2,'cat_28.jpg',1920,1200,90),(3,'cat_3.jpg',1800,1080,270),"
+                    +"(4,'cat_4.jpg',1920,1080,180),(5,'cat_5.jpg',1079,1920,0),(6,'cat_6.jpg',1080,NULL,0),"
+                    +"(7,'cat_7.mp4',1080,1920,0),(8,'cat_8.jpg',1080,1920,90),(9,'cat_9.jpg',1080,1920,0),"
+                    +"(10,'cat_10.jpg',1080,1920,0),(11,'cat_11.jpg',1080,1920,0),(12,'dog.jpg',1080,1920,0)");
+            db.execSQL("UPDATE fixture SET media_type=3,mime_type='video/mp4' WHERE _id=7");
+            db.execSQL("UPDATE fixture SET bucket_id='43',relative_path='Hidden/' WHERE _id=9");
+            db.execSQL("UPDATE fixture SET is_pending=1 WHERE _id=10");
+            db.execSQL("UPDATE fixture SET date_modified=1 WHERE _id=11");
+            ContentResolver resolver=wrap(new Provider(){
+                @Override public Cursor query(Uri u,String[] columns,Bundle args,CancellationSignal cancel){
+                    return db.query("fixture",columns,args.getString(ContentResolver.QUERY_ARG_SQL_SELECTION),
+                            args.getStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS),null,null,
+                            args.getString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER));
+                }
+            });
+            var library=new MediaAlbumSource(resolver,List.of(hidden),true);
+            var mixed=new MediaAlbumSource(resolver,albumKey,true);
+            assertEquals(8,mixed.count(PhotoSearch.withPixels("@2025 cat",new PhotoSearch.Pixels(0,0,0,0))));
+            assertEquals(3,mixed.count(PhotoSearch.withPixels("@2025 cat",new PhotoSearch.Pixels(1200,0,0,0))));
+            assertEquals(2,mixed.count(PhotoSearch.withPixels("@2025 cat",new PhotoSearch.Pixels(0,0,1920,0))));
+            for(var source:List.of(mixed,library,new MediaAlbumSource(resolver,albumKey))){
+                assertEquals(3,source.count(query));
+                for(var sort:List.of(BrowseOrder.NAME,BrowseOrder.TAKEN,BrowseOrder.DEFAULT)){
+                    boolean descending=sort!=BrowseOrder.NAME;
+                    assertEquals(3,source.timeline(sort,descending,query,null).count);
+                    for(int i=0;i<3;i++){
+                        var photo=source.page(i,1,sort,descending,query).get(0);
+                        assertEquals(List.of("cat_3.jpg","cat_28.jpg","cat_100.jpg").get(i),photo.name);
+                        assertEquals(i,source.position(photo.id,sort,descending,query));
+                    }
+                }
+            }
+            String uri="content://media/external_primary/images/media/";
+            assertEquals(-1,mixed.position(uri+"4",BrowseOrder.DEFAULT,true,query));
+            String wanted=new HomePhotoId(albumKey,uri+"2").packed();
+            var marks=java.util.Set.of(wanted,new HomePhotoId(albumKey,uri+"4").packed(),new HomePhotoId(hidden,uri+"9").packed());
+            assertEquals(2,library.favorites(marks,null).size());
+            var filtered=library.favorites(marks,null,PhotoSearch.parse(query));
+            assertEquals(1,filtered.size());
+            assertEquals(wanted,filtered.get(0).id);
+        }
     }
 
     @Test @SdkSuppress(minSdkVersion=29)

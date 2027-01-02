@@ -281,6 +281,15 @@ public final class MediaAlbumSource implements Source {
 
     private String volumeTie(){return library && Build.VERSION.SDK_INT>=29?",volume_name ASC":"";}
 
+    private String pixelFilter(PhotoSearch pattern){
+        if(pattern==null || !pattern.sized())return "";
+        var pixels=pattern.pixels();
+        // MediaStore indexes raw dimensions and rotation separately. Avoid CASE on strict providers.
+        return (includeVideos?" AND media_type="+MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE:"")
+                +" AND (((orientation IS NULL OR orientation NOT IN (90,270)) AND "+pixels.sql("width","height")+")"
+                +" OR (orientation IN (90,270) AND "+pixels.sql("height","width")+"))";
+    }
+
     private Cursor query(String[] projection,String condition,String arg,int offset,int limit) throws IOException {
         return query(projection,condition,arg,offset,limit,ID+" DESC");
     }
@@ -290,7 +299,7 @@ public final class MediaAlbumSource implements Source {
     private Cursor query(String[] projection,String condition,String arg,int offset,int limit,String order,PhotoSearch pattern,
                          CancellationSignal signal) throws IOException {
         List<String> args=new ArrayList<>();
-        String selection=albumSelection(args);
+        String selection=albumSelection(args)+pixelFilter(pattern);
         if(condition!=null){
             selection+=" AND "+condition;
             if(arg!=null)args.add(arg);
@@ -600,8 +609,11 @@ public final class MediaAlbumSource implements Source {
         }catch(RuntimeException changed){throw queryFailure(changed,R.string.pb_source_album_changed,cancellation);}
     }
 
-    /** Filter by row number in bounded batches, then match the full volume and album identity. */
     public List<Entry> favorites(java.util.Set<String> wanted,CancellationSignal signal) throws IOException {
+        return favorites(wanted,signal,null);
+    }
+    /** Filter by row number in bounded batches, then match the full volume and album identity. */
+    public List<Entry> favorites(java.util.Set<String> wanted,CancellationSignal signal,PhotoSearch pattern) throws IOException {
         if(!library || wanted.isEmpty())return List.of();
         var ids=new java.util.LinkedHashSet<Long>();
         for(String token:wanted){
@@ -616,7 +628,8 @@ public final class MediaAlbumSource implements Source {
             check(signal);
             var batch=new java.util.StringJoiner(",",ID+" IN (",")");
             for(int i=0;i<300 && iterator.hasNext();i++)batch.add(Long.toString(iterator.next()));
-            try(Cursor rows=query(photoColumns(),batch.toString(),null,0,-1,ID+" DESC",null,signal)){
+            // The combined feed applies text and date predicates after merging imported media.
+            try(Cursor rows=query(photoColumns(),batch.toString()+pixelFilter(pattern),null,0,-1,ID+" DESC",null,signal)){
                 while(rows.moveToNext()){
                     Entry photo=entry(rows);
                     if(wanted.contains(photo.id))result.add(photo);

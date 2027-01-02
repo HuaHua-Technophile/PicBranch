@@ -3,10 +3,6 @@
     <string name="tap_grid_hint">Toque na área para definir uma ação e aplique. Um toque longo mostra ou oculta as ferramentas.</string>
     <string name="tap_favorite">Alternar favorito</string>
     <string name="tap_position">Linha %1$d, coluna %2$d</string>
-    <string name="tap_next_default">Próxima (conforme os ajustes)</string>
-    <string name="tap_next_ordered">Próxima em ordem</string>
+    <string name="tap_previous_random">Anterior aleatória</string>
     <string name="tap_next_random">Próxima aleatória</string>
-    <string name="tap_shuffle_toggle">Alternar ordem aleatória</string>
-    <string name="tap_shuffle_on">Ordem aleatória ativada</string>
-    <string name="tap_shuffle_off">Ordem aleatória desativada</string>
 </resources>

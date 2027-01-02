@@ -22,6 +22,37 @@ import static org.junit.Assert.*;
 public final class ReaderIllustrationsDeviceTest {
     @Rule public final DisplayPrefsRule displayPrefs=new DisplayPrefsRule();
 
+    @Test @androidx.test.filters.SdkSuppress(minSdkVersion=29)
+    public void screenSettingsRestoreImmersiveFilmAndTurn()throws Exception{
+        try(var scene=new dev.picbranch.EditorScene()){
+            DeviceUi.foreground();
+            try(var screen=ActivityScenario.launch(SettingsActivity.class)){
+                AlertDialog[] dialog={null};
+                screen.onActivity(host->{
+                    ReaderOptions options=new ReaderOptions(host);
+                    options.put("immersiveFilm",true);
+                    options.put("landscapeTurn",2);
+                    options.put("caption",false);
+                    dialog[0]=ReaderSettings.show(host,options,()->{},ReaderSettings.Panel.SCREEN);
+                });
+                android.os.SystemClock.sleep(500);
+                screen.onActivity(host->{
+                    View root=dialog[0].getWindow().getDecorView();
+                    assertTrue(widget(root,Switch.class,R.string.pb_immersive_film).isChecked());
+                    assertTrue(widget(root,RadioButton.class,R.string.pb_reader_turn_right).isChecked());
+                    scene.ready(host,"screen-options");
+                });
+                if(scene.language!=null)android.os.SystemClock.sleep(950);
+                screen.onActivity(host->{
+                    dialog[0].getButton(AlertDialog.BUTTON_NEUTRAL).performClick();
+                    assertEquals(0,new ReaderOptions(host).landscapeTurn());
+                    assertFalse(new ReaderOptions(host).immersiveFilm());
+                    dialog[0].dismiss();
+                });
+            }
+        }
+    }
+
     @Test public void readingSettingsDriveIllustrationsWithoutChangingTheirControls() throws Exception {
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
@@ -54,6 +85,14 @@ public final class ReaderIllustrationsDeviceTest {
                     assertTrue(neither.sameAs(illustration(paged)));
                     assertFalse(options.film());
                     assertFalse(options.seek());
+                    Switch immersive=widget(root,Switch.class,R.string.pb_immersive_film);
+                    assertFalse(immersive.isChecked());
+                    assertTrue(immersive.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK,null));
+                    widget(root,RadioButton.class,R.string.pb_reader_turn_right).performClick();
+                    ReaderOptions reopened=new ReaderOptions(host);
+                    assertTrue(reopened.immersiveFilm());
+                    assertEquals(2,reopened.landscapeTurn());
+                    assertFalse(reopened.film());
 
                     View shuffle=root.findViewById(R.id.pb_visual_random_back);
                     assertEquals(View.GONE,shuffle.getVisibility());
@@ -81,6 +120,9 @@ public final class ReaderIllustrationsDeviceTest {
                     widget(root,Switch.class,R.string.pb_settings_show_immersive_info).setChecked(false);
                     assertEquals(View.GONE,caption.getVisibility());
                     assertFalse(options.caption());
+                    dialog.getButton(AlertDialog.BUTTON_NEUTRAL).performClick();
+                    assertFalse(options.immersiveFilm());
+                    assertEquals(0,options.landscapeTurn());
                 }finally{dialog.dismiss();}
             });
         }

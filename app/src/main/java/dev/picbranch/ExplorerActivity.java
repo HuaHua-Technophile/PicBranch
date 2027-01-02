@@ -27,6 +27,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import dev.picbranch.core.Entry;
+import dev.picbranch.core.PhotoSearch;
 import dev.picbranch.core.PhotoTimeline;
 import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.source.MediaAlbumSource;
@@ -857,6 +858,8 @@ public final class ExplorerActivity extends BranchActivity {
                     .putExtra("label",presentation.title(key,null,trail.get(0).name)).putExtra("openId",e.id)
                     .putExtra("fromExplorer",true).putExtra(AlbumPresentation.SORT,order.name())
                     .putExtra(AlbumPresentation.DESC,descending);
+            PhotoSearch filter=PhotoSearch.parse(searchQuery);
+            if(filter!=null && filter.sized())request.putExtra(Catalog.HOME_SEARCH,searchQuery);
             if(showScopes()){
                 request.putExtra(AlbumPresentation.SCOPE,folder().id);
                 request.putExtra(AlbumPresentation.DIRECT,!traversing);

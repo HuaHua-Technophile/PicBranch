@@ -18,12 +18,11 @@ public enum ReaderTapLayout {
     CUSTOM("grid",R.string.tap_grid,Action.NONE);
 
     public enum Action {
-        PREVIOUS('p',R.string.pb_settings_previous_image), NEXT('n',R.string.tap_next_default),
+        PREVIOUS('p',R.string.pb_settings_previous_image), NEXT('n',R.string.pb_settings_next_image),
+        RANDOM_PREVIOUS('v',R.string.tap_previous_random), RANDOM_NEXT('q',R.string.tap_next_random),
         TOOLS('t',R.string.pb_settings_tap_toolbar), ZOOM('z',R.string.pb_settings_tap_zoom),
         NONE('-',R.string.pb_settings_do_nothing), INFO('i',R.string.pb_reader_exif_info),
         FAVORITE('f',R.string.tap_favorite),
-        ORDERED_NEXT('o',R.string.tap_next_ordered), RANDOM_NEXT('q',R.string.tap_next_random),
-        SHUFFLE('h',R.string.tap_shuffle_toggle),
         SEND('s',R.string.pb_reader_send,R.drawable.ic_reader_send),
         RENAME('r',R.string.pb_reader_rename,R.drawable.ic_visual_rename),
         LEFT('l',R.string.pb_reader_rotate_left,R.drawable.ic_reader_rotate_left),
@@ -39,7 +38,7 @@ public enum ReaderTapLayout {
         Action(char code,int label){this(code,label,0);}
         Action(char code,int label,int icon){this.code=code;this.label=label;this.icon=icon;}
         boolean deferDouble(){return !turnsPage() && this!=ZOOM && this!=TOOLS && this!=NONE;}
-        boolean turnsPage(){return this==PREVIOUS || this==NEXT || this==ORDERED_NEXT || this==RANDOM_NEXT;}
+        boolean turnsPage(){return this==PREVIOUS || this==NEXT || this==RANDOM_PREVIOUS || this==RANDOM_NEXT;}
     }
 
     private static final ReaderTapLayout[] LAYOUTS=values();

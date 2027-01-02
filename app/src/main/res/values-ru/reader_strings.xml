@@ -93,4 +93,6 @@
     <string name="pb_reader_flip_y">По вертикали</string>
     <string name="pb_reader_unmark">Убрать из избранного</string>
     <string name="pb_reader_mark_scope">Проиндексированные файлы с учётом подпапок (%1$d)</string>
+    <string name="pb_immersive_film">Миниатюры в полноэкранном режиме</string>
+    <string name="pb_landscape_turn">Поворот широких фото на вертикальном экране</string>
 </resources>

@@ -21,12 +21,14 @@ import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.viewpager2.widget.ViewPager2;
 import dev.picbranch.AlbumPresentation;
+import dev.picbranch.Catalog;
 import dev.picbranch.DeviceUi;
 import dev.picbranch.Prefs;
 import dev.picbranch.ReadingProgress;
 import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.core.Cancel;
 import dev.picbranch.core.Entry;
+import dev.picbranch.core.PhotoSearch;
 import dev.picbranch.core.Sink;
 import dev.picbranch.core.Source;
 import dev.picbranch.index.Index;
@@ -430,6 +432,27 @@ public final class ReaderNavigationTest {
         return button!=null && button.isSelected()==expected;
     }
 
+    @Test public void resolutionSearchKeepsOnlyMatchingPhotosAcrossTurnsAndRecreation()throws Exception{
+        index.getWritableDatabase().execSQL("UPDATE images SET pixel_width=480,pixel_height=300,"
+                +"taken=CASE WHEN id='A1' THEN 1 ELSE 1750000000000 END WHERE source=? AND id IN ('A1','A2','A10','A16','B2')",
+                new Object[]{key});
+        String query=PhotoSearch.withPixels("@2025 A",new PhotoSearch.Pixels(480,480,300,300));
+        DeviceUi.foreground();
+        Intent intent=new Intent(context,GalleryActivity.class).putExtra("key",key).putExtra("openId","A10")
+                .putExtra("fromExplorer",true).putExtra(AlbumPresentation.SORT,BrowseOrder.NAME.name())
+                .putExtra(AlbumPresentation.SCOPE,"A").putExtra(AlbumPresentation.DIRECT,true)
+                .putExtra(Catalog.HOME_SEARCH,query).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try(var screen=ActivityScenario.<GalleryActivity>launch(intent)){
+            assertDirectMark(screen,"A10",1,2);
+            step(screen,-1);
+            assertDirectMark(screen,"A2",0,2);
+            screen.recreate();
+            assertDirectMark(screen,"A2",0,2);
+            step(screen,1);
+            assertDirectMark(screen,"A10",1,2);
+        }
+    }
+
     @Test public void directFolderReadingKeepsItsRangeAndBookmarkAfterRecreation(){
         marks.record(key,"root-photo",0,2,null,true);
         ReadingProgress.Mark root=marks.get(key);
@@ -442,21 +465,21 @@ public final class ReaderNavigationTest {
         assertEquals(17,photos.size());
         String first=photos.get(0).id,last=photos.get(photos.size()-1).id;
         try(ActivityScenario<GalleryActivity> screen=open(last,"A",true)){
-            assertDirectMark(screen,last,photos.size()-1);
+            assertDirectMark(screen,last,photos.size()-1,photos.size());
             step(screen,1);
-            assertDirectMark(screen,first,0);
+            assertDirectMark(screen,first,0,photos.size());
             screen.recreate();
-            assertDirectMark(screen,first,0);
+            assertDirectMark(screen,first,0,photos.size());
         }
     }
 
-    private void assertDirectMark(ActivityScenario<GalleryActivity> screen,String id,int position){
+    private void assertDirectMark(ActivityScenario<GalleryActivity> screen,String id,int position,int total){
         waitFor(screen,activity->{
             ViewPager2 pager=GalleryDeviceTest.pager(activity);
             ReadingProgress.Mark mark=marks.get(key);
-            return pager.isShown() && pager.getAdapter()!=null && pager.getAdapter().getItemCount()==17
+            return pager.isShown() && pager.getAdapter()!=null && pager.getAdapter().getItemCount()==total
                     && pager.getCurrentItem()==position && mark!=null && id.equals(mark.id)
-                    && mark.position==position && mark.total==17 && mark.direct && "A".equals(mark.folder);
+                    && mark.position==position && mark.total==total && mark.direct && "A".equals(mark.folder);
         });
     }
 
