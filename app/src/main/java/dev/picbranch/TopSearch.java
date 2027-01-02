@@ -118,9 +118,21 @@ final class TopSearch extends LinearLayout {
     private void setPixels(PhotoSearch.Pixels value){
         pixels=value;
         String label=AppLanguage.text(R.string.pb_search_pixels);
-        if(value!=null)label+=" · "+bounds(value.minWidth(),value.maxWidth())+" × "+bounds(value.minHeight(),value.maxHeight());
+        if(value!=null)label+=" · "+summary(value);
         resolution.setContentDescription(label);
         resolution.setTooltipText(label);
+        if(compact)updateDateLabel();
+    }
+
+    private void updateDateLabel(){
+        String label=AppLanguage.text(compact?R.string.pb_search_filters:R.string.pb_search_date);
+        if(compact && pixels!=null)label+=" · "+resolution.getContentDescription();
+        date.setContentDescription(label);
+        date.setTooltipText(label);
+    }
+
+    static String summary(PhotoSearch.Pixels value){
+        return bounds(value.minWidth(),value.maxWidth())+" × "+bounds(value.minHeight(),value.maxHeight());
     }
 
     private static String bounds(int min,int max){
@@ -236,9 +248,7 @@ final class TopSearch extends LinearLayout {
                 compact=collapse;
                 resolution.setVisibility(!compact && date.getVisibility()==VISIBLE?VISIBLE:GONE);
                 date.setImageResource(compact?R.drawable.ic_ed_adjust:R.drawable.ic_search_date);
-                String label=AppLanguage.text(compact?R.string.pb_search_filters:R.string.pb_search_date);
-                date.setContentDescription(label);
-                date.setTooltipText(label);
+                updateDateLabel();
                 updateFilters();
             }
             int slot=Math.min(target,available/(compact?4:requiredSlots()));

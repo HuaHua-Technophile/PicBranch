@@ -11,6 +11,7 @@ import android.app.AlertDialog;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.os.Build;
 import android.text.Editable;
 import android.text.TextUtils;
@@ -20,6 +21,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.BaseAdapter;
@@ -70,6 +72,7 @@ final class ExplorerMoveDialog {
 
     private final BranchActivity host;
     private final boolean media;
+    private final int sameFolder;
     private final List<Folder> path;
     private final Loader loader;
     private final Predicate<String> available;
@@ -95,6 +98,7 @@ final class ExplorerMoveDialog {
         this.available=available;
         path=new ArrayList<>(initial);
         media=initial.isEmpty();
+        sameFolder=count>1?R.string.pb_transfer_already_here:R.string.pb_source_move_same_folder;
         LinearLayout body=new LinearLayout(host);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setMinimumHeight(dp(280));
@@ -134,9 +138,11 @@ final class ExplorerMoveDialog {
         field.addView(clear,dp(48),dp(48));
         body.addView(field,MATCH_PARENT,WRAP_CONTENT);
         notice=label(13);
-        notice.setText(text(R.string.pb_source_move_same_folder));
-        notice.setMaxLines(2);
-        notice.setEllipsize(TextUtils.TruncateAt.END);
+        notice.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        if(media){
+            notice.setMaxLines(2);
+            notice.setEllipsize(TextUtils.TruncateAt.END);
+        }
         notice.setVisibility(GONE);
         notice.setPadding(dp(8),dp(8),dp(8),0);
         body.addView(notice,MATCH_PARENT,WRAP_CONTENT);
@@ -239,15 +245,22 @@ final class ExplorerMoveDialog {
             segment.setGravity(Gravity.CENTER);
             segment.setSingleLine();
             segment.setMinWidth(dp(48));
-            segment.setPaddingRelative(dp(8),0,dp(8),0);
+            segment.setTooltipText(name);
             segment.setContentDescription(text(current?R.string.pb_explorer_path_here:R.string.pb_explorer_path_back,name));
             if(current){
+                GradientDrawable marker=new GradientDrawable();
+                marker.setCornerRadius(dp(10));
+                marker.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(host.ink(R.color.pb_accent),24));
+                segment.setBackground(new InsetDrawable(marker,0,dp(7),0,dp(7)));
+                androidx.core.view.ViewCompat.setAccessibilityHeading(segment,true);
                 segment.setTextColor(host.ink(R.color.pb_accent));
                 segment.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
             }else{
+                segment.setBackground(Appearance.optionRipple(host,dp(10),null));
                 segment.setFocusable(true);
                 segment.setOnClickListener(v->jump(index));
             }
+            segment.setPaddingRelative(dp(8),0,dp(8),0);
             crumbs.addView(segment,WRAP_CONTENT,MATCH_PARENT);
         }
         scroll.post(()->{
@@ -285,7 +298,6 @@ final class ExplorerMoveDialog {
                     loaded=true;
                     children=result;
                     chosen=allowed?here:null;
-                    notice.setVisibility(allowed?GONE:VISIBLE);
                     filter();
                     if(!rows.items.isEmpty() && list.isShown() && ValueAnimator.areAnimatorsEnabled()){
                         list.setAlpha(.55f);
@@ -307,7 +319,11 @@ final class ExplorerMoveDialog {
         SearchQuery query=new SearchQuery(search.getText().toString());
         rows.items.clear();
         for(Folder item:children)if(query.matches(item.name(),media?item.id():null))rows.items.add(item);
-        if(media && !rows.items.contains(chosen)){
+        if(!media){
+            notice.setVisibility(chosen!=null && query.isEmpty()?GONE:VISIBLE);
+            if(notice.getVisibility()==VISIBLE)
+                notice.setText(text(chosen==null?sameFolder:R.string.pb_transfer_clear_filter));
+        }else if(!rows.items.contains(chosen)){
             chosen=null;
             notice.setVisibility(GONE);
         }
@@ -327,7 +343,15 @@ final class ExplorerMoveDialog {
         @Override public View getView(int index,View recycled,ViewGroup parent){
             LinearLayout line=(LinearLayout)recycled;
             if(line==null){
-                line=row();
+                line=media?new LinearLayout(host){
+                    @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info){
+                        super.onInitializeAccessibilityNodeInfo(info);
+                        info.setClassName(RadioButton.class.getName());
+                        info.setCheckable(true);
+                        info.setChecked(isActivated());
+                    }
+                }:new LinearLayout(host);
+                line.setGravity(Gravity.CENTER_VERTICAL);
                 line.setMinimumHeight(dp(56));
                 line.setPaddingRelative(dp(8),dp(6),dp(8),dp(6));
                 line.addView(icon(R.drawable.ic_home_folder),dp(24),dp(24));
@@ -339,13 +363,16 @@ final class ExplorerMoveDialog {
                 title.setEllipsize(TextUtils.TruncateAt.END);
                 title.setTextColor(host.ink(R.color.pb_text));
                 labels.addView(title);
-                if(media)labels.addView(label(13));
+                if(media){
+                    labels.addView(label(13));
+                    labels.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+                }
                 line.addView(labels,new LinearLayout.LayoutParams(0,WRAP_CONTENT,1));
                 if(media){
                     RadioButton radio=new RadioButton(host);
                     radio.setFocusable(false);
                     radio.setClickable(false);
-                    radio.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+                    radio.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                     radio.setButtonTintList(ColorStateList.valueOf(host.ink(R.color.pb_accent)));
                     line.addView(radio);
                 }else line.addView(icon(R.drawable.ic_explorer_path_separator),dp(18),dp(18));
@@ -360,7 +387,7 @@ final class ExplorerMoveDialog {
                 line.setActivated(checked);
                 line.setBackgroundColor(checked?host.ink(R.color.pb_soft):0);
                 RadioButton button=(RadioButton)line.getChildAt(2);
-                button.setContentDescription(item.id());
+                line.setContentDescription(item.name()+text(R.string.pb_explorer_accessibility_separator)+item.id());
                 button.setChecked(checked);
             }
             return line;

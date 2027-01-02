@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_transfer_already_here">Au moins un fichier sélectionné se trouve déjà ici. Choisissez un autre dossier.</string>
+    <string name="pb_transfer_clear_filter">Effacez la recherche pour choisir ce dossier.</string>
+</resources>

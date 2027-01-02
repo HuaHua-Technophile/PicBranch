@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_transfer_already_here">選択したファイルがこのフォルダに含まれています。別のフォルダを選んでください。</string>
+    <string name="pb_transfer_clear_filter">検索をクリアすると、このフォルダを選択できます。</string>
+</resources>

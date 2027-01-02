@@ -374,6 +374,40 @@ public final class SegmentedChoiceDeviceTest {
         });
     }
 
+    @Test public void compactSearchAnnouncesBoundsAndClearsThem()throws Exception{
+        onUi(context->{
+            var search=new TopSearch(context,q->{},()->{});
+            search.enableDates(true);
+            search.open("","@px:1080,1080,0,0",false);
+            layout(search,dp(context,180));
+            View filters=search.findViewById(R.id.pb_search_date);
+            assertEquals(View.GONE,search.findViewById(R.id.pb_search_pixels).getVisibility());
+            assertTrue(filters.getContentDescription().toString().contains("1080 × "));
+            search.open("","",false);
+            assertEquals(AppLanguage.text(R.string.pb_search_filters),filters.getContentDescription());
+            layout(search,dp(context,360));
+            assertEquals(AppLanguage.text(R.string.pb_search_date),filters.getContentDescription());
+        });
+    }
+
+    @Test public void diagramsWrapCaptionsBeforeAddingRows()throws Exception{
+        onUi(context->{
+            var body=new android.widget.LinearLayout(context);
+            body.setOrientation(android.widget.LinearLayout.VERTICAL);
+            var group=InlineChoice.add(body,null,new String[]{"Paged","Vertical scrolling","Horizontal scrolling"},
+                    0,i->SettingsIllustrations.readerFlow(context,"pages"),i->{});
+            layout(body,dp(context,330));
+            assertEquals(group.getChildAt(0).getTop(),group.getChildAt(2).getTop());
+            assertEquals(2,((RadioButton)group.getChildAt(2)).getLineCount());
+            layout(body,dp(context,220));
+            assertTrue(group.getChildAt(2).getTop()>group.getChildAt(0).getTop());
+            for(int i=0;i<3;i++)assertTrue(group.getChildAt(i).getWidth()>=dp(context,79));
+            ((RadioButton)group.getChildAt(2)).setText("UnbreakableLongLabel");
+            layout(body,dp(context,330));
+            assertTrue(group.getChildAt(2).getTop()>group.getChildAt(0).getTop());
+        });
+    }
+
     private static void assertCoveredRim(SelectionPlate plate,int width,int height,float start,int middle){
         int alpha=Color.alpha(platePixel(plate,width,height,(int)Math.ceil(start),middle));
         // The accent's alpha alone is 216. The outer pixel includes the fill beneath it.

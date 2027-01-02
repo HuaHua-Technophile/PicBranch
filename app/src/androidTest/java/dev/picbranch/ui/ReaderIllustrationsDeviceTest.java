@@ -23,6 +23,32 @@ public final class ReaderIllustrationsDeviceTest {
     @Rule public final DisplayPrefsRule displayPrefs=new DisplayPrefsRule();
 
     @Test @androidx.test.filters.SdkSuppress(minSdkVersion=29)
+    public void readingLayoutShowsBothIndicators()throws Exception{
+        try(var scene=new dev.picbranch.EditorScene()){
+            DeviceUi.foreground();
+            try(var screen=ActivityScenario.launch(SettingsActivity.class)){
+                AlertDialog[] dialog={null};
+                screen.onActivity(host->{
+                    ReaderOptions options=new ReaderOptions(host);
+                    options.put("film",true);
+                    options.put("seek",true);
+                    options.put("flow","vertical");
+                    dialog[0]=ReaderSettings.show(host,options,()->{},ReaderSettings.Panel.NAVIGATION);
+                });
+                android.os.SystemClock.sleep(500);
+                screen.onActivity(host->{
+                    View root=dialog[0].getWindow().getDecorView();
+                    assertTrue(widget(root,RadioButton.class,R.string.pb_settings_flow_vertical).isChecked());
+                    assertLayouts(root,true,true);
+                    scene.ready(host,"reader-flow");
+                });
+                if(scene.language!=null)android.os.SystemClock.sleep(1450);
+                screen.onActivity(host->dialog[0].dismiss());
+            }
+        }
+    }
+
+    @Test @androidx.test.filters.SdkSuppress(minSdkVersion=29)
     public void screenSettingsRestoreImmersiveFilmAndTurn()throws Exception{
         try(var scene=new dev.picbranch.EditorScene()){
             DeviceUi.foreground();
@@ -70,14 +96,18 @@ public final class ReaderIllustrationsDeviceTest {
                     Switch film=widget(root,Switch.class,R.string.pb_settings_bottom_filmstrip);
                     Switch seek=widget(root,Switch.class,R.string.pb_settings_page_progress);
                     Bitmap neither=illustration(paged);
+                    assertLayouts(root,false,false);
                     film.setChecked(true);
                     Bitmap onlyFilm=illustration(paged);
+                    assertLayouts(root,true,false);
                     assertFalse(neither.sameAs(onlyFilm));
                     seek.setChecked(true);
                     Bitmap both=illustration(paged);
+                    assertLayouts(root,true,true);
                     assertFalse(onlyFilm.sameAs(both));
                     film.setChecked(false);
                     Bitmap onlySeek=illustration(paged);
+                    assertLayouts(root,false,true);
                     assertFalse(onlySeek.sameAs(both));
                     assertFalse(onlySeek.sameAs(neither));
                     assertFalse(onlyFilm.sameAs(onlySeek));
@@ -109,8 +139,10 @@ public final class ReaderIllustrationsDeviceTest {
                     assertEquals(View.VISIBLE,transition.getVisibility());
                     widget(root,RadioButton.class,R.string.pb_settings_flow_vertical).setChecked(true);
                     assertEquals(View.GONE,transition.getVisibility());
+                    assertEquals(View.GONE,((View)transition.getParent()).getVisibility());
                     assertEquals("vertical",options.flow());
                     paged.setChecked(true);
+                    assertEquals(View.VISIBLE,((View)transition.getParent()).getVisibility());
                     assertEquals(View.VISIBLE,transition.getVisibility());
 
                     View caption=root.findViewById(R.id.pb_visual_caption_sample);
@@ -126,6 +158,28 @@ public final class ReaderIllustrationsDeviceTest {
                 }finally{dialog.dismiss();}
             });
         }
+    }
+
+    private static void assertLayouts(View root,boolean film,boolean seek){
+        int bottom=40-(film?7:0)-(seek?4:0);
+        for(int label:new int[]{R.string.pb_settings_flow_paged,R.string.pb_settings_flow_vertical,
+                R.string.pb_settings_flow_horizontal}){
+            Bitmap image=illustration(widget(root,RadioButton.class,label));
+            int page=pixel(image,32,10);
+            assertNotEquals(page,pixel(image,14,10));
+            assertEquals(label==R.string.pb_settings_flow_horizontal,page==pixel(image,62,10));
+            if(label==R.string.pb_settings_flow_horizontal)assertNotEquals(page,pixel(image,45,10));
+            if(label==R.string.pb_settings_flow_vertical){
+                assertEquals(page,pixel(image,32,bottom-3));
+                boolean gap=false;
+                for(int y=10;y<bottom-3;y++)if(pixel(image,22,y)!=page)gap=true;
+                assertTrue(gap);
+            }
+        }
+    }
+
+    private static int pixel(Bitmap bitmap,int x,int y){
+        return bitmap.getPixel(Math.round(x*bitmap.getWidth()/79f),Math.round(y*bitmap.getHeight()/44f));
     }
 
     private static Bitmap illustration(RadioButton choice){

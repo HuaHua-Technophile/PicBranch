@@ -172,6 +172,8 @@ public final class ReaderSettings {
         LinearLayout filmAndProgress=new LinearLayout(host);
         filmAndProgress.setOrientation(LinearLayout.VERTICAL);
         if(panel==Panel.ALL)body.addView(filmAndProgress,-1,-2);
+        LinearLayout transitionRow=new LinearLayout(host);
+        transitionRow.setOrientation(LinearLayout.VERTICAL);
         ReaderTransitionPreview transitionSample=new ReaderTransitionPreview(host);
         transitionSample.setId(R.id.pb_visual_transition_sample);
         String[] flows={"pages","vertical","horizontal"};
@@ -179,6 +181,7 @@ public final class ReaderSettings {
                 new String[]{text(R.string.pb_settings_flow_paged),text(R.string.pb_settings_flow_vertical),text(R.string.pb_settings_flow_horizontal)},
                 selected(flows,p.flow()),i->flowIllustration(flows[i]),i->{
                     p.put("flow",flows[i]);
+                    transitionRow.setVisibility(p.continuous()?View.GONE:View.VISIBLE);
                     transitionSample.update(p.transition(),!p.continuous(),false);
                     changed.run();
                 });
@@ -197,7 +200,9 @@ public final class ReaderSettings {
                     p.put("boundary",boundary[i]);changed.run();
                 });
         String[] transitions={"none","flip","fade","slide"};
-        InlineChoice.addHorizontal(body,text(R.string.pb_settings_page_transition),
+        body.addView(transitionRow,-1,-2);
+        transitionRow.setVisibility(p.continuous()?View.GONE:View.VISIBLE);
+        InlineChoice.addHorizontal(transitionRow,text(R.string.pb_settings_page_transition),
                 new String[]{text(R.string.pb_settings_no_transition),text(R.string.pb_settings_transition_flip),
                         text(R.string.pb_settings_transition_fade),text(R.string.pb_settings_transition_slide)},
                 selected(transitions,p.transition()),null,i->{
@@ -205,7 +210,7 @@ public final class ReaderSettings {
                     transitionSample.update(p.transition(),!p.continuous(),true);
                     changed.run();
                 });
-        body.addView(transitionSample,-1,dp(43));
+        transitionRow.addView(transitionSample,-1,dp(43));
         transitionSample.update(p.transition(),!p.continuous(),false);
 
         LinearLayout randomBack=new LinearLayout(host);

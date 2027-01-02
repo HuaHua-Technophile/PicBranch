@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_transfer_already_here">Хотя бы один из выбранных файлов уже здесь. Выберите другую папку.</string>
+    <string name="pb_transfer_clear_filter">Очистите поиск, чтобы выбрать эту папку.</string>
+</resources>

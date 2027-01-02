@@ -54,6 +54,32 @@ public final class PhotoDateDeviceTest {
         });
     }
 
+    @Test public void darkPixelSummaryRecoversFromOverflowAndCancelIsSilent()throws Exception{
+        var app=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        String previous=Appearance.mode(app);
+        try{
+            for(String mode:new String[]{"dark","black"}){
+                Appearance.mode(app,mode);
+                DeviceUi.foreground();
+                try(var screen=ActivityScenario.launch(SettingsActivity.class)){
+                    screen.onActivity(host->{
+                        assertFalse(Appearance.light(host));
+                        var dialog=PhotoPixelDialog.show(host,null,value->fail("Cancel must not change the filter"));
+                        EditText width=dialog.findViewById(R.id.pb_pixel_max_width);
+                        width.setShowSoftInputOnFocus(false);
+                        TextView summary=dialog.findViewById(R.id.pb_pixel_summary);
+                        width.setText("2147483648");
+                        assertTrue(summary.getText().toString().contains(AppLanguage.text(R.string.pb_pixel_invalid)));
+                        width.setText("2160");
+                        assertEquals("≤2160 × "+AppLanguage.text(R.string.pb_pixel_any),summary.getText().toString());
+                        assertEquals(Appearance.color(host,R.color.pb_text),summary.getCurrentTextColor());
+                        dialog.getButton(-2).performClick();
+                    });
+                }
+            }
+        }finally{Appearance.mode(app,previous);}
+    }
+
     @Test public void exactPixelBoundsSurviveReopening()throws Exception{
         try(var scene=new EditorScene()){
             DeviceUi.foreground();
@@ -64,7 +90,7 @@ public final class PhotoDateDeviceTest {
                 screen.onActivity(a->dialog[0]=PhotoPixelDialog.show(a,exact,result::set));
                 SystemClock.sleep(450);
                 screen.onActivity(a->scene.ready(a,"pixel-filter"));
-                if(scene.language!=null)SystemClock.sleep(950);
+                if(scene.language!=null)SystemClock.sleep(1450);
                 screen.onActivity(a->dialog[0].getButton(-1).performClick());
                 assertEquals(exact,result.get());
             }
@@ -93,12 +119,17 @@ public final class PhotoDateDeviceTest {
                 EditText max=root.findViewById(R.id.pb_pixel_max_width);
                 max.setShowSoftInputOnFocus(false);
                 min.setText("1080");
+                TextView summary=root.findViewById(R.id.pb_pixel_summary);
+                assertEquals("≥1080 × "+AppLanguage.text(R.string.pb_pixel_any),summary.getText().toString());
                 max.setText("720");
+                assertTrue(summary.getText().toString().contains(AppLanguage.text(R.string.pb_pixel_inverted)));
                 root.findViewById(android.R.id.button1).performClick();
                 assertNotNull(max.getError());
                 max.setText("1080");
                 root.<EditText>findViewById(R.id.pb_pixel_min_height).setText("900");
                 root.<EditText>findViewById(R.id.pb_pixel_max_height).setText("1920");
+                assertNull(max.getError());
+                assertEquals("1080 × 900–1920",summary.getText().toString());
                 return root.findViewById(android.R.id.button1).performClick();
             });
             verify(screen,"@2024 海_50%");

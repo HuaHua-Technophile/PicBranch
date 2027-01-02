@@ -1125,6 +1125,8 @@ public final class BrowseSelectionDeviceTest {
                 awaitPicker(screen, dialog, root -> {
                     if (labelled(root, "Lakes") == null || labelled(root, "Dunes") == null) return false;
                     assertFalse(dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled());
+                    assertNotNull(labelled(root,AppLanguage.text(R.string.pb_transfer_already_here)));
+                    assertNotNull(labelled(root,"Atlas").getBackground());
                     EditText search = root.findViewById(R.id.pb_search_input);
                     assertNotNull(search);
                     search.setShowSoftInputOnFocus(false);
@@ -1153,6 +1155,7 @@ public final class BrowseSelectionDeviceTest {
                     if (children == null || labelled(children, "Coast") == null) return false;
                     View crumb = labelled(root, "Atlas");
                     assertNotNull(crumb);
+                    assertTrue(crumb.getBackground() instanceof android.graphics.drawable.RippleDrawable);
                     return crumb.performClick();
                 });
                 awaitPicker(screen, dialog, root -> openFolder(root, "Lakes"));
@@ -1160,9 +1163,13 @@ public final class BrowseSelectionDeviceTest {
                     var commit = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
                     if (!commit.isEnabled()) return false;
                     EditText search = root.findViewById(R.id.pb_search_input);
+                    search.setText("Coast");
+                    assertFalse(commit.isEnabled());
+                    assertNotNull(labelled(root,AppLanguage.text(R.string.pb_transfer_clear_filter)));
                     search.setText("missing");
                     assertFalse(commit.isEnabled());
                     search.setText("");
+                    assertNull(labelled(root,AppLanguage.text(R.string.pb_transfer_clear_filter)));
                     assertTrue(commit.isEnabled());
                     assertEquals(AppLanguage.text(R.string.pb_selection_copy_here), commit.getText().toString());
                     assertTrue(commit.performClick());
@@ -1233,6 +1240,14 @@ public final class BrowseSelectionDeviceTest {
                 awaitPicker(screen, dialog, root -> {
                     var commit = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
                     if (!commit.isEnabled()) return false;
+                    ListView list=(ListView)find(root,v->v instanceof ListView);
+                    if(list.isLayoutRequested())return false;
+                    View selected=find(list,v->v.isActivated() && v.getTag() instanceof ExplorerMoveDialog.Folder);
+                    assertTrue(checked(selected,true));
+                    assertTrue(selected.getContentDescription().toString().contains("DCIM/Camera/"));
+                    assertTrue(selected.getContentDescription().toString().contains("Camera"));
+                    assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO,
+                            find(selected,v->v instanceof android.widget.RadioButton).getImportantForAccessibility());
                     EditText search = root.findViewById(R.id.pb_search_input);
                     search.setText("pictures");
                     assertFalse("Filtering out the selected album must disarm submission", commit.isEnabled());
@@ -1305,7 +1320,7 @@ public final class BrowseSelectionDeviceTest {
                     SystemClock.sleep(650);
                     awaitPicker(screen, dialog, root -> root.getWidth() > 0 && root.getHeight() > 0);
                     android.util.Log.i("PicBranchDemo", "transfer-ready " + locale + " display=" + displayId);
-                    SystemClock.sleep(1600);
+                    SystemClock.sleep(1450);
                 } finally {
                     screen.onActivity(host -> dialog.dismiss());
                 }

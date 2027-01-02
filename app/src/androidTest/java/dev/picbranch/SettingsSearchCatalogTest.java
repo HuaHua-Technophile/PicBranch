@@ -150,6 +150,9 @@ public class SettingsSearchCatalogTest {
     }
 
     @Test public void dependentAndVirtualizedControlsHaveVisibleFallbacks(){
+        Entry transition=only("分页转场");
+        assertEquals("阅读排版",transition.fallback());
+        assertTrue(transition.condition().contains("分页"));
         Entry fill=only("首页 留白填充");
         assertEquals("封面显示方式",fill.fallback());
         assertTrue(fill.condition().contains("等比完整显示"));

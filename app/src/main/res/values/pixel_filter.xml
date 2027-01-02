@@ -1,9 +1,11 @@
 <resources>
     <item type="id" name="pb_search_pixels"/>
+    <item type="id" name="pb_pixel_summary"/>
     <item type="id" name="pb_pixel_min_width"/>
     <item type="id" name="pb_pixel_max_width"/>
     <item type="id" name="pb_pixel_min_height"/>
     <item type="id" name="pb_pixel_max_height"/>
+    <string name="pb_pixel_error" translatable="false">%1$s · %2$s</string>
     <string name="pb_search_filters">Filters</string>
     <string name="pb_search_pixels">Image resolution (px)</string>
     <string name="pb_pixel_min_width">Min width</string>

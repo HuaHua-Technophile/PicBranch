@@ -241,6 +241,7 @@
     <string name="pb_settings_orientation_auto">Авто</string>
     <string name="pb_settings_page_and_display">Листание и отображение</string>
     <string name="pb_settings_page_progress">Полоса навигации по снимкам</string>
+    <string name="pb_settings_requires_paged">Сначала выберите «По страницам»</string>
     <string name="pb_settings_page_transition">Переход страницы</string>
     <string name="pb_settings_portrait">Портрет</string>
     <string name="pb_settings_preserve_wide_gamut">Сохранение широкой цветовой гаммы</string>
