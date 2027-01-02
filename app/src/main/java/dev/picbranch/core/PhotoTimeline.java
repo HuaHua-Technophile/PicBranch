@@ -27,6 +27,13 @@ public final class PhotoTimeline {
         return basis(order)==BrowseOrder.MODIFIED || taken<=0?modified:taken;
     }
 
+    private static long localDay(long millis,ZoneId zone){
+        if(millis<=0)return Long.MIN_VALUE;
+        Instant instant=Instant.ofEpochMilli(millis);
+        long localSeconds=instant.getEpochSecond()+zone.getRules().getOffset(instant).getTotalSeconds();
+        return Math.floorDiv(localSeconds,86400L);
+    }
+
     public static final class Builder {
         private final ZoneId zone;
         private int[] starts=new int[16];
@@ -37,7 +44,7 @@ public final class PhotoTimeline {
         public Builder(ZoneId zone){this.zone=zone;}
 
         public void add(long millis){
-            long day=millis<=0?Long.MIN_VALUE:Instant.ofEpochMilli(millis).atZone(zone).toLocalDate().toEpochDay();
+            long day=localDay(millis,zone);
             if(groups==0 || day!=previousDay){
                 if(groups==starts.length){
                     starts=Arrays.copyOf(starts,groups*2);
@@ -88,10 +95,7 @@ public final class PhotoTimeline {
         return (group+1<starts.length?starts[group+1]:count)-starts[group];
     }
     public boolean sameDay(int row,long millis){
-        long first=date(row);
-        if(first<=0 || millis<=0)return first<=0 && millis<=0;
-        return Instant.ofEpochMilli(first).atZone(zone).toLocalDate()
-                .equals(Instant.ofEpochMilli(millis).atZone(zone).toLocalDate());
+        return localDay(date(row),zone)==localDay(millis,zone);
     }
     public int media(int row){
         int index=find(row);

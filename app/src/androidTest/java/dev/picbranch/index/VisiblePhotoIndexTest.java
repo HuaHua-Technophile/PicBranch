@@ -101,6 +101,9 @@ public final class VisiblePhotoIndexTest {
         for(int i=0;i<photos.size();i++){
             assertEquals(photos.get(i),index.browsePhotos("album",null,false,BrowseOrder.DEFAULT,false,i,1).get(0).id);
             assertEquals(i,index.browsePhotoPosition("album",null,false,BrowseOrder.DEFAULT,false,photos.get(i)));
+            int reverse=photos.size()-1-i;
+            assertEquals(photos.get(i),index.browsePhotos("album",null,false,BrowseOrder.DEFAULT,true,reverse,1).get(0).id);
+            assertEquals(reverse,index.browsePhotoPosition("album",null,false,BrowseOrder.DEFAULT,true,photos.get(i)));
         }
         for(BrowseOrder order:List.of(BrowseOrder.DEFAULT,BrowseOrder.NAME,BrowseOrder.SIZE,BrowseOrder.TAKEN)){
             boolean desc=order==BrowseOrder.TAKEN;
@@ -266,11 +269,16 @@ public final class VisiblePhotoIndexTest {
                     assertTrue(cursor.moveToFirst());assertEquals(4,cursor.getInt(0));
                 }
                 List<String> expected=List.of("a1","last");
+                List<String> reverse=List.of("last","a1");
                 for(int offset=0;offset<=expected.size();offset++){
                     List<String> tail=expected.subList(offset,expected.size());
                     assertEquals(tail,ids(index.browsePhotos("album",null,false,BrowseOrder.DEFAULT,false,offset,64)));
                     assertEquals(tail,ids(index.explorerPage("album",null,true,false,BrowseOrder.DEFAULT,false,offset,64)));
+                    assertEquals(reverse.subList(offset,reverse.size()),
+                            ids(index.browsePhotos("album",null,false,BrowseOrder.DEFAULT,true,offset,64)));
                 }
+                assertEquals(1,index.browsePhotoPosition("album",null,false,BrowseOrder.DEFAULT,true,"a1"));
+                assertEquals(-1,index.browsePhotoPosition("album",null,false,BrowseOrder.DEFAULT,true,"a2"));
                 assertEquals(1,index.browsePhotoPosition("album",null,false,BrowseOrder.DEFAULT,false,"last"));
                 assertEquals(-1,index.browsePhotoPosition("album",null,false,BrowseOrder.DEFAULT,false,"a2"));
                 assertEquals(1,index.visibleAdjacentFolder("album","a1",1));
