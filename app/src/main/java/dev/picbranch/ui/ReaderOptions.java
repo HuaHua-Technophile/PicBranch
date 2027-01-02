@@ -69,7 +69,7 @@ public final class ReaderOptions {
     }
     void resetScreen(){
         legacy.resetReaderDisplay();
-        remove(ALLOW_SCREEN_TIMEOUT,"film","seek","caption","template","sep","custom");
+        remove(ALLOW_SCREEN_TIMEOUT,"film","immersiveFilm","landscapeTurn","seek","caption","template","sep","custom");
     }
     void resetSlideshow(){remove("seconds","slideLoop","slideProgress","slideRandom");}
     private void remove(String... keys){
@@ -81,6 +81,11 @@ public final class ReaderOptions {
         edit.apply();
     }
     public boolean film() { return flag("film",legacy.viewer().equals("filmstrip")); }
+    public boolean immersiveFilm(){return flag("immersiveFilm",false);}
+    public int landscapeTurn(){
+        int value=number("landscapeTurn",0);
+        return value==1 || value==2?value:0;
+    }
     public boolean seek() { return flag("seek",legacy.viewer().equals("seek")); }
     public String flow() { return text("flow","pages"); }
     public boolean continuous() { return !"pages".equals(flow()); }
@@ -93,6 +98,12 @@ public final class ReaderOptions {
     public int seconds() { return Math.max(1,Math.min(300,number("seconds",5))); }
     public String single() { return text("single",legacy.tapTurn()?"sides":"tools"); }
     public String twice() { return text("double","zoom"); }
+    boolean usesRandomPrevious(){
+        char previous=ReaderTapLayout.Action.RANDOM_PREVIOUS.code;
+        String first=single(),second=twice();
+        return first.startsWith("grid:") && first.indexOf(previous,5)>=0
+                || second.startsWith("grid:") && second.indexOf(previous,5)>=0;
+    }
     public String template() {
         int n=number("template",0);
         return n>=0 && n<ReaderCaption.PATTERNS.length ? ReaderCaption.PATTERNS[n] : text("custom",ReaderCaption.PATTERNS[0]);

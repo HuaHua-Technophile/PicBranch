@@ -25,30 +25,54 @@ final class CaptureTime {
 
     private CaptureTime(){}
 
-    static long read(Source source,Entry entry) throws SourceUnavailableException{
-        if(!supports(entry))return NO_DATE;
+    record Metadata(long taken,int width,int height) {}
+
+    static Metadata read(Source source,Entry entry) throws SourceUnavailableException{
         try{
             Header bounded=new Header(source.open(entry.id),entry.size);
-            try(InputStream header=new BufferedInputStream(bounded)){
-                ExifInterface exif;
-                try{exif=new ExifInterface(header);}
-                finally{bounded.checkRead();}
-                String original=exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL);
-                if(original==null)return NO_DATE;
-                LocalDateTime date=LocalDateTime.parse(original.trim(),EXIF_TIME);
-                String offset=exif.getAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL);
-                ZoneId zone=offset==null || offset.trim().isEmpty()?ZoneId.systemDefault():ZoneOffset.of(offset.trim());
-                // Burst photos can share a whole second. EXIF stores the decimal part
-                // separately, with arbitrary precision and no leading decimal point.
-                return date.atZone(zone).toInstant().toEpochMilli()
-                        +fractionMillis(exif.getAttribute(ExifInterface.TAG_SUBSEC_TIME_ORIGINAL));
+            try(BufferedInputStream header=new BufferedInputStream(bounded)){
+                long taken=NO_DATE;
+                int width=0,height=0,rotation=0;
+                if(supports(entry)){
+                    // Keep the bounded header available for a bounds-only fallback without reopening SMB.
+                    header.mark(HEADER_LIMIT+1);
+                    ExifInterface exif;
+                    try{exif=new ExifInterface(new BufferedInputStream(header));}
+                    finally{bounded.checkRead();}
+                    taken=date(exif);
+                    width=exif.getAttributeInt(ExifInterface.TAG_IMAGE_WIDTH,0);
+                    height=exif.getAttributeInt(ExifInterface.TAG_IMAGE_LENGTH,0);
+                    rotation=exif.getRotationDegrees();
+                    if(width<=0 || height<=0)header.reset();
+                }
+                if(width<=0 || height<=0){
+                    var bounds=new android.graphics.BitmapFactory.Options();
+                    bounds.inJustDecodeBounds=true;
+                    android.graphics.BitmapFactory.decodeStream(header,null,bounds);
+                    bounded.checkRead();
+                    width=Math.max(0,bounds.outWidth);
+                    height=Math.max(0,bounds.outHeight);
+                }
+                return rotation==90 || rotation==270?new Metadata(taken,height,width):new Metadata(taken,width,height);
             }
         }catch(SourceUnavailableException unavailable){
             throw unavailable;
+        }catch(IOException | RuntimeException unreadable){
+            return null;
+        }
+    }
+
+    private static long date(ExifInterface exif){
+        try{
+            String original=exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL);
+            if(original==null)return NO_DATE;
+            LocalDateTime date=LocalDateTime.parse(original.trim(),EXIF_TIME);
+            String offset=exif.getAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL);
+            ZoneId zone=offset==null || offset.trim().isEmpty()?ZoneId.systemDefault():ZoneOffset.of(offset.trim());
+            return date.atZone(zone).toInstant().toEpochMilli()
+                    +fractionMillis(exif.getAttribute(ExifInterface.TAG_SUBSEC_TIME_ORIGINAL));
         }catch(DateTimeException invalid){
             return NO_DATE;
-        }catch(IOException | RuntimeException unreadable){
-            return UNREAD;
         }
     }
 

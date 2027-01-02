@@ -29,6 +29,25 @@ public class PhotoSearchTest {
         assertEquals(25*3600000L,day("2024-11-03",zone));
     }
 
+    @Test public void inclusivePixelsPreserveDateNameAndEscapes(){
+        var exact=new PhotoSearch.Pixels(1080,1080,720,0);
+        for(String base:new String[]{"","@2026 IMG_","@@2026","a b","@@px:1,2,3,4"}){
+            String query=PhotoSearch.withPixels(base,exact);
+            var filter=PhotoSearch.parse(query);
+            assertEquals(exact,filter.pixels());
+            assertEquals(base,PhotoSearch.withPixels(query,null));
+            assertEquals(query,PhotoSearch.withPixels(query,exact));
+            assertEquals(base.startsWith("@2026"),filter.dated());
+        }
+        assertTrue(exact.matches(1080,720));
+        assertFalse(exact.matches(1080,719));
+        assertFalse(exact.matches(1079,800));
+        assertFalse(exact.matches(1081,800));
+        assertFalse(new PhotoSearch.Pixels(0,1080,0,0).matches(0,5));
+        assertFalse(PhotoSearch.parse("@px:9999999999,0,0,0").sized());
+        assertThrows(IllegalArgumentException.class,()->new PhotoSearch.Pixels(101,100,0,0));
+    }
+
     private static long day(String s,ZoneId zone){
         var p=PhotoSearch.parse("@"+s,zone);
         return p.until()-p.from();

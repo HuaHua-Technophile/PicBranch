@@ -43,7 +43,7 @@ final class ReaderPlayback {
     private boolean randomMode;
     private RandomReading.Visit replay;
     private int replayDirection;
-    private int queuedReplayStep;
+    private Runnable queuedReplayStep;
     private boolean playing,foreground,focus,stopped;
     private boolean awaitingSelection=true,lookupPending;
     private AlertDialog question;
@@ -81,7 +81,7 @@ final class ReaderPlayback {
         randomMode=next;
         cancelLookup();
         replay=null;
-        queuedReplayStep=0;
+        queuedReplayStep=null;
         deck.clear();
     }
     void orderChanged(){
@@ -90,25 +90,25 @@ final class ReaderPlayback {
         deck.resetOrder();
     }
     void selected(Entry entry,boolean changedPhoto){
-        boolean replayed=randomMode && deck.replay(replay,replayDirection,entry.id,host.index(),orderRevision);
-        if(randomMode && replay==null)
+        boolean replayed=deck.replay(replay,replayDirection,entry.id,host.index(),orderRevision);
+        if(replay==null && (randomMode || deck.current()!=null || options.usesRandomPrevious()))
             deck.visit(entry.id,host.index(),orderRevision);
         replay=null;
-        int direction=queuedReplayStep;
-        queuedReplayStep=0;
+        Runnable queued=queuedReplayStep;
+        queuedReplayStep=null;
         boolean restart=awaitingSelection || changedPhoto;
         awaitingSelection=false;
         if(restart)schedule();
-        if(replayed && direction!=0){
+        if(replayed && queued!=null){
             int request=token;
             main.post(()->{
                 Entry current=host.selected();
                 if(request==token && foreground && focus && host.viewing()
-                        && current!=null && entry.id.equals(current.id))step(direction,false);
+                        && current!=null && entry.id.equals(current.id))queued.run();
             });
         }
     }
-    void photoFailed(){replay=null;queuedReplayStep=0;}
+    void photoFailed(){replay=null;queuedReplayStep=null;}
     void toggle(){if(playing)stop();else if(host.count()>0){playing=true;schedule();}}
     void stop(){playing=false;cancelLookup();main.removeCallbacks(tick);host.playbackUi(false,0);}
     void close(){stopped=true;stop();if(question!=null)question.dismiss();main.removeCallbacksAndMessages(null);}
@@ -138,7 +138,7 @@ final class ReaderPlayback {
     private void jump(int index,int direction,RandomReading.Visit history,int offset){
         if(index<0 || index>=host.count() || !host.viewing())return;
         selectionStarted();
-        queuedReplayStep=0;
+        queuedReplayStep=null;
         replay=history;replayDirection=offset;
         host.jump(index,direction);
     }
@@ -158,10 +158,14 @@ final class ReaderPlayback {
     }
 
     void step(int direction,boolean automatic){
+        step(direction,automatic,options.random() && (!automatic || options.flag("slideRandom",true)));
+    }
+
+    void step(int direction,boolean automatic,boolean random){
         if(!host.viewing() || host.count()==0)return;
         updateMode();
         if(replay!=null){
-            if(!automatic)queuedReplayStep=direction;
+            if(!automatic)queuedReplayStep=()->step(direction,false,random);
             return;
         }
         cancelLookup();
@@ -173,9 +177,9 @@ final class ReaderPlayback {
             return;
         }
         Entry selected=host.selected();
-        boolean random=options.random() && (!automatic || options.flag("slideRandom",true));
         if(random){
             if(selected==null){schedule();return;}
+            if(deck.current()==null)deck.visit(selected.id,index,orderRevision);
             int offset=direction<0?previousOffset(selected):direction;
             RandomReading.Visit history=deck.relative(offset);
             if(history!=null){
@@ -201,7 +205,7 @@ final class ReaderPlayback {
                         }else if(deck.discard(history,offset)){
                             host.navigationChanged();
                             if(direction>0 || deck.relative(previousOffset(selected))!=null){
-                                step(direction,automatic);
+                                step(direction,automatic,random);
                                 return;
                             }
                             hint(text(R.string.pb_reader_photo_removed_from_album));

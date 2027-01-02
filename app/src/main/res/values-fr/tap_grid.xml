@@ -3,4 +3,6 @@
     <string name="tap_grid_hint">Touchez une zone pour choisir une action, puis appliquez. Un appui long affiche ou masque les outils.</string>
     <string name="tap_favorite">Basculer le favori</string>
     <string name="tap_position">Ligne %1$d, colonne %2$d</string>
+    <string name="tap_previous_random">Précédente au hasard</string>
+    <string name="tap_next_random">Suivante au hasard</string>
 </resources>

@@ -85,10 +85,11 @@ public final class ViewerOverlayTest {
         assertTrue(bmp.compress(Bitmap.CompressFormat.PNG,100,png));bmp.recycle();
         UiImageFixture.install(context,key,new AtomicReference<>(png.toByteArray()));
         index=new Index(context);
+        boolean demo=InstrumentationRegistry.getArguments().containsKey("editLocale");
         index.scan(key,new Source(){
             public String root(){return "";}
             public void list(String dir,Sink sink,Cancel cancel)throws IOException {
-                for(int i=0;i<6;i++)sink.accept(new Entry("f"+i,"页"+i+".png","image/png",false,png.size(),3));
+                for(int i=0;i<6;i++)sink.accept(new Entry("f"+i,(demo?"IMG_":"页")+i+".png","image/png",false,png.size(),3));
             }
             public InputStream open(String id){throw new AssertionError();}
             public void close(){}
@@ -100,7 +101,7 @@ public final class ViewerOverlayTest {
     }
     private ActivityScenario<GalleryActivity> open(boolean deep,boolean explorer)throws Exception {
         DeviceUi.foreground();
-        Intent intent=new Intent(context,GalleryActivity.class).putExtra("key",key).putExtra("label","覆盖验证")
+        Intent intent=new Intent(context,GalleryActivity.class).putExtra("key",key).putExtra("label",InstrumentationRegistry.getArguments().containsKey("editLocale")?"PicBranch":"覆盖验证")
                 .putExtra("fromExplorer",explorer).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         if(deep)intent.putExtra("openId","f2");
         return ActivityScenario.launch(intent);
@@ -175,6 +176,61 @@ public final class ViewerOverlayTest {
                 assertEquals(frame[0],GalleryDeviceTest.pager(a).getHeight());
                 assertNotNull(visible(a,"页2.png"));
             });
+        }
+    }
+
+    @Test public void immersiveStripSelectsWithoutRevealingTools()throws Exception{
+        options.put("film",false);
+        options.put("immersiveFilm",true);
+        try(var scene=new dev.picbranch.EditorScene();var screen=open(true,true)){
+            ready(screen,false);
+            GalleryDeviceTest.waitFor(screen,a->filmstrip(a).findViewHolderForAdapterPosition(1)!=null);
+            if(scene.language!=null){
+                SystemClock.sleep(350);
+                screen.onActivity(a->scene.ready(a,"immersive-strip"));
+                SystemClock.sleep(950);
+            }
+            screen.onActivity(a->{
+                assertTrue(filmstrip(a).isShown());
+                assertNull(visible(a,AppLanguage.text(R.string.pb_reader_photo_progress)));
+                assertNull(visible(a,AppLanguage.text(R.string.pb_reader_send)));
+                assertTrue(filmstrip(a).findViewHolderForAdapterPosition(1).itemView.performClick());
+            });
+            GalleryDeviceTest.waitFor(screen,a->GalleryDeviceTest.pager(a).getCurrentItem()==1);
+            screen.onActivity(a->assertTrue(GalleryDeviceTest.readerImage(a).performClick()));
+            GalleryDeviceTest.waitFor(screen,a->!filmstrip(a).isShown()
+                    && visible(a,AppLanguage.text(R.string.pb_reader_send))!=null);
+        }
+    }
+
+    @Test @SdkSuppress(minSdkVersion=29)
+    public void shuffleSwitchIsDirectlyAvailableInMore()throws Exception{
+        options.put("random",false);
+        try(var scene=new dev.picbranch.EditorScene();ActivityScenario<GalleryActivity> screen=open(true,true)){
+            ready(screen,false);
+            reveal(screen);
+            screen.onActivity(a->assertTrue(visible(a,AppLanguage.text(R.string.pb_reader_tools_title)).performClick()));
+            GalleryDeviceTest.waitFor(screen,a->{
+                for(View root:WindowInspector.getGlobalWindowViews()){
+                    if(!root.hasWindowFocus() || root.getDisplay()==null || root.getDisplay().getDisplayId()!=a.getWindowManager().getDefaultDisplay().getDisplayId())continue;
+                    Switch toggle=(Switch)findOrNull(root,v->v instanceof Switch sw && v.isShown()
+                            && AppLanguage.text(R.string.pb_settings_shuffle_pages).contentEquals(sw.getText()));
+                    if(toggle==null)continue;
+                    assertFalse(toggle.isChecked());
+                    toggle.performClick();
+                    assertTrue(options.random());
+                    assertTrue(toggle.isChecked());
+                    toggle.performClick();
+                    assertFalse(options.random());
+                    return true;
+                }
+                return false;
+            });
+            if(scene.language!=null){
+                SystemClock.sleep(300);
+                screen.onActivity(a->scene.ready(a,"reader-more"));
+                SystemClock.sleep(950);
+            }
         }
     }
 

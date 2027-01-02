@@ -175,7 +175,7 @@ final class SettingsPanel extends ScrollView {
         readerOptions=new ReaderOptions(host);
         explorerDisplay=new ExplorerDisplay(host);
         renderOptions=new RenderOptions(host);
-        destinations=new SettingsDestinations(host,prefs,renderOptions,homeChanged,this::updateSingleTapSummary,this::updateAdjustmentsSummary);
+        destinations=new SettingsDestinations(host,prefs,renderOptions,homeChanged,this::refreshInlineChoices,this::updateAdjustmentsSummary);
         searchState=new SettingsSearchState(host);
         background=App.get(host).homeBackground();
         restoredScroll=ScrollPosition.read(state,"scroll");
@@ -213,6 +213,15 @@ final class SettingsPanel extends ScrollView {
                 new int[]{R.drawable.ic_orientation_follow,R.drawable.ic_orientation_landscape,R.drawable.ic_orientation_portrait},
                 text(R.string.pb_settings_follow_system),text(R.string.pb_settings_alias_portrait),text(R.string.pb_settings_alias_landscape));
         addSingleTapShortcut(restore);
+        Switch shuffle=switchView(host,text(R.string.pb_settings_shuffle_pages),readerOptions.random());
+        rowBackground(shuffle);
+        body.addView(shuffle);
+        // Search already exposes the reader switch, including its retired aliases.
+        panelRows.add(settingSlot(shuffle));
+        shuffle.setOnCheckedChangeListener((v,checked)->{
+            if(checked!=readerOptions.random())readerOptions.put("random",checked);
+        });
+        inlineUpdates.add(()->shuffle.setChecked(readerOptions.random()));
         toggle(text(R.string.pb_settings_remember_rotation),prefs.rememberRotation(),prefs::setRememberRotation);
         adjustmentsValue=subtitle("");
         LinearLayout line=summaryRow(panelTitle(Panel.ADJUSTMENTS),adjustmentsValue);

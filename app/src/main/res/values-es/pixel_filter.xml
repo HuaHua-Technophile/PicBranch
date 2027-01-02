@@ -1,0 +1,13 @@
+<resources>
+    <string name="pb_search_filters">Filtros</string>
+    <string name="pb_search_pixels">Resolución de imagen (px)</string>
+    <string name="pb_pixel_min_width">Ancho mínimo</string>
+    <string name="pb_pixel_max_width">Ancho máximo</string>
+    <string name="pb_pixel_min_height">Alto mínimo</string>
+    <string name="pb_pixel_max_height">Alto máximo</string>
+    <string name="pb_pixel_any">Sin límite</string>
+    <string name="pb_pixel_hint">Deja el campo vacío o escribe 0 para no fijar un límite. Para un valor exacto, usa el mismo mínimo y máximo.</string>
+    <string name="pb_pixel_clear">Borrar</string>
+    <string name="pb_pixel_invalid">Introduce un número entero entre 0 y 2147483647.</string>
+    <string name="pb_pixel_inverted">El máximo no puede ser menor que el mínimo.</string>
+</resources>

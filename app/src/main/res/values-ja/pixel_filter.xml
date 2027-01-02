@@ -1,0 +1,13 @@
+<resources>
+    <string name="pb_search_filters">絞り込み</string>
+    <string name="pb_search_pixels">画像の解像度（px）</string>
+    <string name="pb_pixel_min_width">最小幅</string>
+    <string name="pb_pixel_max_width">最大幅</string>
+    <string name="pb_pixel_min_height">最小高さ</string>
+    <string name="pb_pixel_max_height">最大高さ</string>
+    <string name="pb_pixel_any">制限なし</string>
+    <string name="pb_pixel_hint">空欄または 0 は制限なしです。最小値と最大値を同じにすると完全一致で検索できます。</string>
+    <string name="pb_pixel_clear">クリア</string>
+    <string name="pb_pixel_invalid">0 から 2147483647 までの整数を入力してください。</string>
+    <string name="pb_pixel_inverted">最大値は最小値以上にしてください。</string>
+</resources>

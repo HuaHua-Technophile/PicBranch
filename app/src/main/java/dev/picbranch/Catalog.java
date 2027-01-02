@@ -12,6 +12,7 @@ import dev.picbranch.core.Entry;
 import dev.picbranch.core.AlbumStats;
 import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.core.PhotoTimeline;
+import dev.picbranch.core.PhotoSearch;
 import dev.picbranch.core.HomePhotoId;
 import dev.picbranch.core.Source;
 import dev.picbranch.core.SourceUnavailableException;
@@ -566,7 +567,7 @@ public final class Catalog {
     }
     List<Entry> explorerPage(String key,String parent,boolean flat,boolean includeVideos,BrowseOrder order,boolean desc,
                              int offset,int limit,String query,CancellationSignal signal){
-        if(customFeed(key))return index.homePhotos(sources.homeImports(),order,desc,query,offset,limit,signal,favorites(key,true,signal));
+        if(customFeed(key))return index.homePhotos(sources.homeImports(),order,desc,query,offset,limit,signal,favorites(key,true,query,signal));
         if(homeFeed(key))return homePage(key,order,desc,offset,limit,query,signal);
         if(!MediaAlbumSource.isMedia(key))return index.explorerPage(key,parent,flat,includeVideos,order,desc,offset,limit,query,signal);
         try{return sources.explorerMedia(key,includeVideos).page(offset,limit,order,desc,query,signal);}
@@ -587,7 +588,7 @@ public final class Catalog {
         return explorerCount(key,parent,flat,includeVideos,query,null);
     }
     int explorerCount(String key,String parent,boolean flat,boolean includeVideos,String query,CancellationSignal signal){
-        if(customFeed(key))return index.homePhotoCount(sources.homeImports(),query,signal,favorites(key,true,signal));
+        if(customFeed(key))return index.homePhotoCount(sources.homeImports(),query,signal,favorites(key,true,query,signal));
         if(homeFeed(key))return homeCount(key,query,signal);
         if(!MediaAlbumSource.isMedia(key))return index.explorerCount(key,parent,flat,includeVideos,query,signal);
         try{return sources.explorerMedia(key,includeVideos).count(query,signal);}
@@ -606,7 +607,7 @@ public final class Catalog {
         if(id==null)return -1;
         if(customFeed(key)){
             HomePhotoId photo=HomePhotoId.unpack(id);
-            return directory || photo==null?-1:index.homePhotoPosition(sources.homeImports(),order,desc,query,photo,signal,favorites(key,true,signal));
+            return directory || photo==null?-1:index.homePhotoPosition(sources.homeImports(),order,desc,query,photo,signal,favorites(key,true,query,signal));
         }
         if(homeFeed(key))return directory?-1:homePosition(key,order,desc,id,query,signal);
         if(!MediaAlbumSource.isMedia(key))return index.explorerPosition(key,parent,flat,includeVideos,order,desc,id,directory,query,signal);
@@ -638,9 +639,11 @@ public final class Catalog {
         }
     }
 
-    private Index.FavoriteScope favorites(String key,boolean videos,CancellationSignal signal){
+    private Index.FavoriteScope favorites(String key,boolean videos,String query,CancellationSignal signal){
         boolean only=FAVORITES.equals(key);
         if(!only && !preferences.includeFavorites())return null;
+        PhotoSearch pattern=PhotoSearch.parse(query);
+        if(pattern!=null && pattern.sized())videos=false;
         var local=new java.util.ArrayList<HomePhotoId>();
         var wanted=new java.util.HashSet<String>();
         boolean photos=sources.libraryAccess()!=Sources.LibraryAccess.NONE;
@@ -651,7 +654,7 @@ public final class Catalog {
         }
         List<Entry> media=List.of();
         if(!wanted.isEmpty()){
-            try{media=sources.favoriteMedia(clips).favorites(wanted,signal);}
+            try{media=sources.favoriteMedia(clips).favorites(wanted,signal,pattern);}
             catch(IOException | SecurityException changed){if(signal!=null)signal.throwIfCanceled();}
         }
         if(!only && media.isEmpty() && (!videos || local.isEmpty()))return null;
@@ -660,7 +663,7 @@ public final class Catalog {
 
     PhotoTimeline homeTimeline(String key,BrowseOrder order,boolean descending,String query,CancellationSignal signal){
         if(!customFeed(key))throw new IllegalArgumentException("Expected a custom feed");
-        return index.homeTimeline(sources.homeImports(),order,descending,query,signal,favorites(key,true,signal));
+        return index.homeTimeline(sources.homeImports(),order,descending,query,signal,favorites(key,true,query,signal));
     }
 
     PhotoTimeline timeline(String key,String scope,boolean videos,BrowseOrder order,boolean desc,String query,CancellationSignal signal){
@@ -669,14 +672,14 @@ public final class Catalog {
     }
 
     public List<Entry> homePage(String key,BrowseOrder order,boolean desc,int offset,int limit,String query,CancellationSignal signal){
-        if(customFeed(key))return index.homePhotos(sources.homeImports(),order,desc,query,offset,limit,signal,favorites(key,false,signal));
+        if(customFeed(key))return index.homePhotos(sources.homeImports(),order,desc,query,offset,limit,signal,favorites(key,false,query,signal));
         if(!SYSTEM_FEED.equals(key) || sources.libraryAccess()==Sources.LibraryAccess.NONE)return List.of();
         try{return sources.homeSystemPhotos().page(offset,limit,order,desc,query,signal);}
         catch(IOException unavailable){throw mediaExplorerFailure(unavailable,signal);}
     }
 
     public int homeCount(String key,String query,CancellationSignal signal){
-        if(customFeed(key))return index.homePhotoCount(sources.homeImports(),query,signal,favorites(key,false,signal));
+        if(customFeed(key))return index.homePhotoCount(sources.homeImports(),query,signal,favorites(key,false,query,signal));
         if(!SYSTEM_FEED.equals(key) || sources.libraryAccess()==Sources.LibraryAccess.NONE)return 0;
         try{return sources.homeSystemPhotos().count(query,signal);}
         catch(IOException unavailable){throw mediaExplorerFailure(unavailable,signal);}
@@ -685,7 +688,7 @@ public final class Catalog {
     public int homePosition(String key,BrowseOrder order,boolean desc,String id,String query,CancellationSignal signal){
         HomePhotoId photo=HomePhotoId.unpack(id);
         if(photo==null)return -1;
-        if(customFeed(key))return index.homePhotoPosition(sources.homeImports(),order,desc,query,photo,signal,favorites(key,false,signal));
+        if(customFeed(key))return index.homePhotoPosition(sources.homeImports(),order,desc,query,photo,signal,favorites(key,false,query,signal));
         if(!SYSTEM_FEED.equals(key) || sources.libraryAccess()==Sources.LibraryAccess.NONE)return -1;
         try{return sources.homeSystemPhotos().position(id,order,desc,query,signal);}
         catch(IOException unavailable){throw mediaExplorerFailure(unavailable,signal);}
@@ -739,15 +742,23 @@ public final class Catalog {
         if(!MediaAlbumSource.isMedia(key))return index.browsePhotoPosition(key,parent,direct,order,desc,id,signal);
         try{return media(key).position(id,order,desc,null,signal);}catch(IOException unavailable){return -1;}
     }
-    /** A null order keeps discovery order on local sources and MediaStore's original album order. */
+    public int readerCount(String key,String parent,boolean direct,String query){
+        if(homeFeed(key))return homeCount(key,query,null);
+        return query==null?browsePhotoCount(key,parent,direct):explorerCount(key,parent,!direct,false,query);
+    }
+    /** Only image-only resolution searches carry an explorer query into the reader. */
     public List<Entry> readerPage(String key,String parent,boolean direct,BrowseOrder order,boolean desc,
-                                  int offset,int limit,CancellationSignal signal){
+                                  int offset,int limit,String query,CancellationSignal signal){
+        if(homeFeed(key))return homePage(key,order,desc,offset,limit,query,signal);
+        if(query!=null)return explorerPage(key,parent,!direct,false,order,desc,offset,limit,query,signal);
         if(order==null && MediaAlbumSource.isMedia(key))return page(key,offset,limit,signal);
         return browsePhotos(key,parent,direct,order==null?BrowseOrder.DEFAULT:order,order!=null && desc,offset,limit,signal);
     }
     /** A confirmed missing image is distinct from a source that could not answer the lookup. */
-    public int readerPosition(String key,String parent,boolean direct,BrowseOrder order,boolean desc,String id)throws IOException{
+    public int readerPosition(String key,String parent,boolean direct,BrowseOrder order,boolean desc,String id,String query)throws IOException{
         if(id==null)return -1;
+        if(homeFeed(key))return homePosition(key,order,desc,id,query,null);
+        if(query!=null)return explorerPosition(key,parent,!direct,false,order,desc,id,false,query);
         if(MediaAlbumSource.isMedia(key)){
             MediaAlbumSource source=media(key);
             return order==null?source.position(id):source.position(id,order,desc);

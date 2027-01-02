@@ -23,10 +23,8 @@ final class TapGrid {
         hint.setPadding(unit,unit,unit,3*unit);
         body.addView(hint);
         Action[] actions=Action.values(), draft=new Action[9];
-        String[] names={host.getString(R.string.pb_settings_previous_image),host.getString(R.string.pb_settings_next_image),
-                host.getString(R.string.pb_settings_tap_toolbar),host.getString(R.string.pb_settings_tap_zoom),
-                host.getString(R.string.pb_settings_do_nothing),host.getString(R.string.pb_reader_exif_info),
-                host.getString(R.string.tap_favorite)};
+        String[] names=new String[actions.length];
+        for(Action action:actions)names[action.ordinal()]=host.getString(action.label);
         Runnable[] refresh=new Runnable[9];
         boolean[] reset={false};
         for(int r=0;r<3;r++){

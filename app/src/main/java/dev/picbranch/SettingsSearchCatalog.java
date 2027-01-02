@@ -112,7 +112,8 @@ final class SettingsSearchCatalog {
             int id=entry.titleId();
             if(id==R.string.pb_settings_default_zoom)path+=" "+text(R.string.pb_reader_effects);
             else if(entry.groupId()==R.string.pb_settings_immersive_caption || id==R.string.pb_settings_keep_screen_on
-                    || id==R.string.pb_settings_bottom_filmstrip || id==R.string.pb_settings_page_progress)
+                    || id==R.string.pb_settings_bottom_filmstrip || id==R.string.pb_settings_page_progress
+                    || id==R.string.pb_immersive_film || id==R.string.pb_landscape_turn)
                 path+=" "+text(R.string.pb_reader_screen);
             else if(entry.groupId()==R.string.pb_settings_touch || entry.groupId()==R.string.pb_settings_page_and_display)
                 path+=" "+text(R.string.pb_reader_navigation);
@@ -241,6 +242,8 @@ final class SettingsSearchCatalog {
         d.setting(R.string.pb_settings_keep_screen_on,text(R.string.pb_settings_alias_keep_screen_on));
         d.setting(R.string.pb_settings_bottom_filmstrip,text(R.string.pb_settings_alias_filmstrip));
         d.setting(R.string.pb_settings_page_progress,text(R.string.pb_settings_alias_page_progress));
+        d.setting(R.string.pb_immersive_film,text(R.string.pb_settings_alias_filmstrip));
+        d.setting(R.string.pb_landscape_turn,text(R.string.pb_reader_turn_left)+" "+text(R.string.pb_reader_turn_right));
         d.setting(R.string.pb_settings_reading_layout,text(R.string.pb_settings_alias_reading_layout));
         d.setting(R.string.pb_settings_boundary_action,text(R.string.pb_settings_alias_boundary));
         d.setting(R.string.pb_settings_page_transition,text(R.string.pb_settings_alias_transition));

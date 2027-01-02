@@ -270,6 +270,79 @@ public final class SettingsControlsRegressionTest {
         return toggle;
     }
 
+    @Test @androidx.test.filters.SdkSuppress(minSdkVersion=29)
+    public void shuffleShortcutVisibleInViewerSection()throws Exception{
+        try(var scene=new EditorScene()){
+            DeviceUi.foreground();
+            try(var screen=ActivityScenario.launch(SettingsActivity.class)){
+                String title=AppLanguage.text(R.string.pb_settings_shuffle_pages);
+                android.os.SystemClock.sleep(350);
+                screen.onActivity(host->{
+                    View toggle=find(host.getWindow().getDecorView(),v->v instanceof Switch sw && title.contentEquals(sw.getText()));
+                    assertNotNull(toggle);
+                    toggle.requestRectangleOnScreen(new android.graphics.Rect(0,0,toggle.getWidth(),toggle.getHeight()*5),true);
+                });
+                android.os.SystemClock.sleep(350);
+                screen.onActivity(host->{
+                    View toggle=find(host.getWindow().getDecorView(),v->v instanceof Switch sw && title.contentEquals(sw.getText()));
+                    assertTrue(toggle.getGlobalVisibleRect(new android.graphics.Rect()));
+                    scene.ready(host,"viewer-settings");
+                });
+                if(scene.language!=null)android.os.SystemClock.sleep(950);
+            }
+        }
+    }
+
+    @Test public void shuffleShortcutSharesSearchStateAndReset()throws Exception{
+        DeviceUi.foreground();
+        String title=AppLanguage.text(R.string.pb_settings_shuffle_pages);
+        Predicate<View> matches=v->v instanceof Switch s && title.contentEquals(s.getText());
+        try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
+            screen.onActivity(host->{
+                View root=host.getWindow().getDecorView();
+                SettingsPanel panel=(SettingsPanel)find(root,v->v instanceof SettingsPanel);
+                ReaderOptions options=new ReaderOptions(host);
+                Switch shortcut=(Switch)find(panel,matches);
+                assertNotNull(shortcut);
+                assertFalse(shortcut.isChecked());
+                assertTrue(shortcut.getWidth()>0);
+                float x=shortcut.getWidth()/2f;
+                long down=android.os.SystemClock.uptimeMillis();
+                sendTouch(shortcut,down,MotionEvent.ACTION_DOWN,x);
+                sendTouch(shortcut,down,MotionEvent.ACTION_CANCEL,x);
+                assertFalse(options.random());
+                down=android.os.SystemClock.uptimeMillis();
+                sendTouch(shortcut,down,MotionEvent.ACTION_DOWN,x);
+                sendTouch(shortcut,down,MotionEvent.ACTION_UP,x);
+            });
+            screen.onActivity(host->{
+                SettingsPanel panel=(SettingsPanel)find(host.getWindow().getDecorView(),v->v instanceof SettingsPanel);
+                ReaderOptions options=new ReaderOptions(host);
+                assertTrue(options.random());
+                Switch shortcut=(Switch)find(panel,matches);
+                panel.search(AppLanguage.text(R.string.pb_settings_shuffle_back));
+                Switch result=(Switch)find(panel,matches);
+                assertNotSame(shortcut,result);
+                assertTrue(result.isChecked());
+                assertTrue(result.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK,null));
+                assertFalse(options.random());
+                panel.search("");
+                assertFalse(shortcut.isChecked());
+                for(int action:new int[]{KeyEvent.ACTION_DOWN,KeyEvent.ACTION_UP})
+                    shortcut.dispatchKeyEvent(new KeyEvent(action,KeyEvent.KEYCODE_ENTER));
+                assertTrue(options.random());
+            });
+            screen.recreate();
+            screen.onActivity(host->{
+                Switch shortcut=(Switch)find(host.getWindow().getDecorView(),matches);
+                assertTrue(shortcut.isChecked());
+                new ReaderOptions(host).reset();
+                assertFalse(shortcut.isChecked());
+                assertFalse(host.getSharedPreferences("reader-controls",0).contains("random"));
+            });
+        }
+    }
+
     @Test public void searchSwitchPersistsChangesFromTheNativeCheckedListener()throws Exception{
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){

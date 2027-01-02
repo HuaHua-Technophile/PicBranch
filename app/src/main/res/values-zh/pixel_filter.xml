@@ -1,0 +1,13 @@
+<resources>
+    <string name="pb_search_filters">筛选</string>
+    <string name="pb_search_pixels">图片分辨率（像素）</string>
+    <string name="pb_pixel_min_width">最小宽度</string>
+    <string name="pb_pixel_max_width">最大宽度</string>
+    <string name="pb_pixel_min_height">最小高度</string>
+    <string name="pb_pixel_max_height">最大高度</string>
+    <string name="pb_pixel_any">不限</string>
+    <string name="pb_pixel_hint">留空或填 0 表示不限。最小值和最大值填相同数字可精确匹配。</string>
+    <string name="pb_pixel_clear">清除</string>
+    <string name="pb_pixel_invalid">请输入 0 到 2147483647 之间的整数。</string>
+    <string name="pb_pixel_inverted">最大值不能小于最小值。</string>
+</resources>

@@ -1,0 +1,13 @@
+<resources>
+    <string name="pb_search_filters">Фильтры</string>
+    <string name="pb_search_pixels">Разрешение фото (пикс.)</string>
+    <string name="pb_pixel_min_width">Мин. ширина</string>
+    <string name="pb_pixel_max_width">Макс. ширина</string>
+    <string name="pb_pixel_min_height">Мин. высота</string>
+    <string name="pb_pixel_max_height">Макс. высота</string>
+    <string name="pb_pixel_any">Без лимита</string>
+    <string name="pb_pixel_hint">Пустое поле или 0 означает отсутствие ограничения. Для точного совпадения укажите одинаковые минимум и максимум.</string>
+    <string name="pb_pixel_clear">Сбросить</string>
+    <string name="pb_pixel_invalid">Введите целое число от 0 до 2147483647.</string>
+    <string name="pb_pixel_inverted">Максимум не может быть меньше минимума.</string>
+</resources>

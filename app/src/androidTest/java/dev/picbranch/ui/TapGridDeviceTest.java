@@ -49,8 +49,9 @@ public final class TapGridDeviceTest {
             SystemClock.sleep(400);
             screen.onActivity(a->{
                 var list=(ListView)find(foreground(id),ListView.class);
-                assertEquals(a.getString(R.string.pb_reader_exif_info),list.getItemAtPosition(5));
-                list.performItemClick(null,5,5);
+                assertEquals(a.getString(R.string.pb_reader_delete),list.getItemAtPosition(ReaderTapLayout.Action.DELETE.ordinal()));
+                assertEquals(a.getString(R.string.pb_reader_exif_info),list.getItemAtPosition(ReaderTapLayout.Action.INFO.ordinal()));
+                list.performItemClick(null,ReaderTapLayout.Action.INFO.ordinal(),ReaderTapLayout.Action.INFO.ordinal());
             });
             SystemClock.sleep(400);
             screen.onActivity(a->{
@@ -71,11 +72,15 @@ public final class TapGridDeviceTest {
                     ReaderOptions p=new ReaderOptions(a);
                     p.put("single","sides");p.put("double","zoom");
                     dialog[0]=TapGrid.show(a,a.getString(R.string.pb_settings_single_tap_regions),
-                            "grid:ipfptnpzn",true,key->p.put("single",key));
+                            scene.language==null?"grid:ipfptnpzn":"grid:lifptnvqd",true,key->p.put("single",key));
                 });
                 SystemClock.sleep(650);
                 screen.onActivity(a->scene.ready(a,"tap-grid"));
-                if(scene.language!=null)SystemClock.sleep(1600);
+                if(scene.language!=null){
+                    SystemClock.sleep(950);
+                    screen.onActivity(a->dialog[0].dismiss());
+                    return;
+                }
                 screen.onActivity(a->{
                     ReaderOptions p=new ReaderOptions(a);
                     assertEquals("sides",p.single());

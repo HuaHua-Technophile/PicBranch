@@ -3,4 +3,6 @@
     <string name="tap_grid_hint">領域をタップして操作を選び、適用します。長押しでツールバーを表示・非表示にできます。</string>
     <string name="tap_favorite">お気に入り切替</string>
     <string name="tap_position">%1$d 行 %2$d 列</string>
+    <string name="tap_previous_random">ランダムで前へ</string>
+    <string name="tap_next_random">ランダムに次へ</string>
 </resources>

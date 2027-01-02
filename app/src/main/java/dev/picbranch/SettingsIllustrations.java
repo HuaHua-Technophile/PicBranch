@@ -99,6 +99,15 @@ public final class SettingsIllustrations {
     }
 
     public static Drawable readerTap(Context context,ReaderTapLayout layout,String current){
+        Drawable[] icons=layout==ReaderTapLayout.CUSTOM?new Drawable[9]:null;
+        if(icons!=null)for(int i=0;i<9;i++){
+            int icon=ReaderTapLayout.resolve(current,(i%3+.5f)/3,(i/3+.5f)/3).icon;
+            if(icon!=0){
+                icons[i]=context.getDrawable(icon).mutate();
+                icons[i].setTint(Appearance.color(context,R.color.pb_text));
+                icons[i].setBounds(-6,-6,6,6);
+            }
+        }
         return DisplayChoiceRow.preview(context,64,39,canvas->{
             Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
             int accent=Appearance.color(context,R.color.pb_accent);
@@ -121,7 +130,8 @@ public final class SettingsIllustrations {
                     int level=canvas.save();
                     canvas.translate(12+20*(i%3),top+35*(i/3+.5f)/3);
                     canvas.scale(.8f,.8f);
-                    tapGlyph(canvas,paint,ReaderTapLayout.resolve(current,(i%3+.5f)/3,(i/3+.5f)/3),0,0,false);
+                    if(icons[i]!=null)icons[i].draw(canvas);
+                    else tapGlyph(canvas,paint,ReaderTapLayout.resolve(current,(i%3+.5f)/3,(i/3+.5f)/3),0,0,false);
                     canvas.restoreToCount(level);
                 }
                 return;
@@ -170,6 +180,17 @@ public final class SettingsIllustrations {
                 canvas.drawLine(1,-3,4,0,paint);
                 canvas.drawLine(1,3,4,0,paint);
                 canvas.restoreToCount(restore);
+            }
+            case RANDOM_PREVIOUS,RANDOM_NEXT -> {
+                int save=canvas.save();
+                if(action==ReaderTapLayout.Action.RANDOM_PREVIOUS)canvas.scale(-1,1,x,y);
+                for(int side=-1;side<=1;side+=2){
+                    canvas.drawLine(x-5,y+side*3,x-2,y+side*3,paint);
+                    canvas.drawLine(x-2,y+side*3,x+2,y-side*3,paint);
+                    canvas.drawLine(x+2,y-side*3,x+5,y-side*3,paint);
+                    canvas.drawLine(x+5,y-side*3,x+4,y-side,paint);
+                }
+                canvas.restoreToCount(save);
             }
             case TOOLS -> {
                 canvas.drawCircle(x-3.5f,y,1,paint);

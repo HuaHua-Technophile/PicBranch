@@ -87,6 +87,7 @@ final class SettingsSearchState {
         if(title==R.string.pb_settings_keep_screen_on)return new Toggle(reader::keepScreenOn,reader::setKeepScreenOn);
         if(title==R.string.pb_settings_bottom_filmstrip)return readerToggle("film",reader::film);
         if(title==R.string.pb_settings_page_progress)return readerToggle("seek",reader::seek);
+        if(title==R.string.pb_immersive_film)return readerToggle("immersiveFilm",reader::immersiveFilm);
         if(title==R.string.pb_settings_shuffle_pages)return readerToggle("random",reader::random);
         if(title==R.string.pb_settings_loop_slideshow)return readerToggle("slideLoop",false);
         if(title==R.string.pb_settings_slide_progress)return readerToggle("slideProgress",true);
@@ -173,6 +174,11 @@ final class SettingsSearchState {
 
     private Detail reader(int title){
         if(title==R.string.pb_settings_default_zoom)return value(DefaultZoomChoice.label(prefs.fit()));
+        if(title==R.string.pb_landscape_turn)return value(text(switch(reader.landscapeTurn()){
+            case 1 -> R.string.pb_reader_turn_left;
+            case 2 -> R.string.pb_reader_turn_right;
+            default -> R.string.pb_settings_off;
+        }));
         if(title==R.string.pb_settings_reading_layout)return value(switch(reader.flow()){
             case "vertical" -> text(R.string.pb_settings_flow_vertical);
             case "horizontal" -> text(R.string.pb_settings_flow_horizontal);

@@ -91,4 +91,6 @@
     <string name="pb_reader_flip_y">Flip vertically</string>
     <string name="pb_reader_unmark">Remove from favorites</string>
     <string name="pb_reader_mark_scope">Currently indexed media including subfolders (%1$d)</string>
+    <string name="pb_immersive_film">Show thumbnails in immersive view</string>
+    <string name="pb_landscape_turn">Rotate wide photos in portrait view</string>
 </resources>

@@ -3,4 +3,6 @@
     <string name="tap_grid_hint">点选区域后指定动作。应用后生效，长按仍可切换工具栏。</string>
     <string name="tap_favorite">切换收藏</string>
     <string name="tap_position">第 %1$d 行，第 %2$d 列</string>
+    <string name="tap_previous_random">随机上一张</string>
+    <string name="tap_next_random">随机下一张</string>
 </resources>
