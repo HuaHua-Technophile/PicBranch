@@ -70,10 +70,6 @@ public final class ViewingHistory {
 
     synchronized int clear(){return clearBetween(TimeRange.ALL);}
 
-    synchronized int clear(LocalDate from,LocalDate through,ZoneId zone){
-        return clearBetween(TimeRange.days(from,through,zone));
-    }
-
     synchronized ClearPlan previewClear(){return new ClearPlan(TimeRange.ALL,visits);}
 
     synchronized ClearPlan previewClear(LocalDate from,LocalDate through,ZoneId zone){

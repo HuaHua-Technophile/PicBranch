@@ -29,6 +29,7 @@ import dev.picbranch.App;
 import dev.picbranch.Catalog;
 import dev.picbranch.core.Entry;
 import dev.picbranch.core.HomePhotoId;
+import dev.picbranch.render.RenderOptions;
 import java.io.IOException;
 import java.io.InputStream;
 import java.security.MessageDigest;
@@ -64,16 +65,13 @@ final class PhotoRequests {
     private static boolean registered;
     private static PreviewVersions previews;
     private static dev.picbranch.PhotoEpochs epochs;
-    private static dev.picbranch.render.RenderOptions rendering;
+    private static RenderOptions rendering;
 
     static final class Photo implements Key {
         final String key, id, identity, signature;
         final long size, modified, changed, generation,epoch;
         Photo(String key, Entry entry, long generation) {
             this(key,entry.id,entry.size,entry.modified,entry.changed,generation,fileEpoch(key,entry.id));
-        }
-        Photo(String key, String id, long size, long modified, long generation) {
-            this(key,id,size,modified,-1,generation,fileEpoch(key,id));
         }
         private static long fileEpoch(String key,String id){
             if(epochs==null)return 0;
@@ -151,7 +149,7 @@ final class PhotoRequests {
         Catalog catalog = App.get(context).catalog();
         epochs=App.get(context).epochs();
         previews = new PreviewVersions(context.getApplicationContext());
-        rendering=new dev.picbranch.render.RenderOptions(context);
+        rendering=new RenderOptions(context);
         Registry registry = Glide.get(context).getRegistry();
         BoundedExifOrientation.install(registry);
         NativePictureDecoder.install(context, registry);
@@ -213,28 +211,27 @@ final class PhotoRequests {
         final String cacheSuffix;
         ThumbnailForm(String cacheSuffix){this.cacheSuffix=cacheSuffix;}
 
-        RequestBuilder<Drawable> configure(RequestBuilder<Drawable> request){
-            return switch(this){
+        RequestBuilder<Drawable> configure(RequestBuilder<Drawable> request,int width,int height,boolean raw){
+            request=request.override(width,height).diskCacheStrategy(ENCODABLE_RESOURCE).dontAnimate();
+            request=switch(this){
                 case CROP -> request.optionalCenterCrop().downsample(ThumbDecode.INSTANCE);
                 case FIT -> request.optionalCenterInside();
                 // Preserve the short edge of regular wide photos and bound very wide panoramas.
                 case ROW -> request.dontTransform().downsample(ThumbDecode.INSTANCE);
             };
+            return raw?request.set(NativePictureDecoder.MODE,NativePictureDecoder.NATIVE|NativePictureDecoder.THUMB):request;
         }
     }
 
     private static RequestBuilder<Drawable> thumbnail(RequestManager manager,Photo photo,
             ThumbnailForm form,int width,int height,boolean reportFailure){
-        RequestBuilder<Drawable> fresh = manager.load(photo).override(width,height)
-            .diskCacheStrategy(ENCODABLE_RESOURCE).dontAnimate();
-        fresh=form.configure(fresh);
-        if(reportFailure)fresh=fresh.addListener(PREVIEW_ERRORS);
         boolean raw=rendering!=null && !rendering.exif();
-        if(raw)fresh=fresh.set(NativePictureDecoder.MODE,NativePictureDecoder.NATIVE|NativePictureDecoder.THUMB);
+        RequestBuilder<Drawable> fresh=form.configure(manager.load(photo),width,height,raw);
+        if(reportFailure)fresh=fresh.addListener(PREVIEW_ERRORS);
         if (photo.modified > 0) return fresh;
         String identity=PreviewVersions.identity(photo,width,height,true)+form.cacheSuffix+(raw?":raw":"");
-        RequestBuilder<Drawable> old=cached(manager,photo,identity,width,height,form);
-        if(raw)old=old.set(NativePictureDecoder.MODE,NativePictureDecoder.NATIVE|NativePictureDecoder.THUMB);
+        RequestBuilder<Drawable> old=form.configure(manager.load(new Preview(photo,identity)),width,height,raw)
+                .onlyRetrieveFromCache(true);
         return fresh.thumbnail(old)
             .addListener(recordSuccess(identity,photo.generation));
     }
@@ -253,12 +250,6 @@ final class PhotoRequests {
                 }
             };
 
-    private static RequestBuilder<Drawable> cached(RequestManager manager, Photo photo,
-            String identity,int w,int h,ThumbnailForm form){
-        RequestBuilder<Drawable> request = manager.load(new Preview(photo,identity)).override(w,h)
-            .diskCacheStrategy(ENCODABLE_RESOURCE).onlyRetrieveFromCache(true).dontAnimate();
-        return form.configure(request);
-    }
     private static RequestListener<Drawable> recordSuccess(String identity, long generation) {
         return new RequestListener<Drawable>() {
             @Override public boolean onLoadFailed(GlideException err, Object model, Target<Drawable> t, boolean first) {
@@ -275,15 +266,14 @@ final class PhotoRequests {
     static void full(RequestManager manager, Photo photo, ImageView target, int width, int height,
                      RequestListener<Drawable> listener) {
         int[] size = displaySize(width, height, Runtime.getRuntime().maxMemory());
-        dev.picbranch.render.RenderOptions config=new dev.picbranch.render.RenderOptions(target.getContext());
-        RequestBuilder<Drawable> fresh=fullRequest(manager,photo,size,config).listener(listener);
-        boolean nativeMode=nativeMode(config);
+        RenderOptions config=new RenderOptions(target.getContext());
+        int flags=nativeFlags(config);
+        RequestBuilder<Drawable> fresh=fullRequest(manager.load(photo),size,flags).listener(listener);
         RequestBuilder<Drawable> warm = thumbnail(manager,photo,ThumbnailForm.CROP,THUMB_SIZE,THUMB_SIZE,false).onlyRetrieveFromCache(true);
         if (photo.modified <= 0) {
-            String identity = PreviewVersions.identity(photo,size[0],size[1],false)+(nativeMode?config.decodeKey():"");
-            RequestBuilder<Drawable> historic=cached(manager,photo,identity,size[0],size[1],ThumbnailForm.FIT);
-            if(nativeMode)historic=historic.dontTransform().set(NativePictureDecoder.MODE,nativeFlags(config)).diskCacheStrategy(DiskCacheStrategy.DATA);
-            if(config.legacyPixels())historic=historic.disallowHardwareConfig();
+            String identity = PreviewVersions.identity(photo,size[0],size[1],false)+(flags!=0?config.decodeKey():"");
+            RequestBuilder<Drawable> historic=fullRequest(manager.load(new Preview(photo,identity)),size,flags)
+                    .onlyRetrieveFromCache(true);
             warm=historic.thumbnail(warm);
             fresh=fresh.addListener(recordSuccess(identity,photo.generation));
         }
@@ -291,27 +281,22 @@ final class PhotoRequests {
     }
 
     static Target<Drawable> preloadFull(RequestManager manager,Photo photo,Context context,int[] size){
-        return fullRequest(manager,photo,size,new dev.picbranch.render.RenderOptions(context))
+        return fullRequest(manager.load(photo),size,nativeFlags(new RenderOptions(context)))
                 .priority(Priority.LOW).preload();
     }
 
-    private static boolean nativeMode(dev.picbranch.render.RenderOptions config){
-        return !config.exif() || config.hdr() && android.os.Build.VERSION.SDK_INT>=34 || config.wide() || config.legacyPixels();
+    private static int nativeFlags(RenderOptions config){
+        boolean exif=config.exif(),hdr=config.hdr(),wide=config.wide(),software=config.legacyPixels();
+        if(exif && !(hdr && RenderOptions.supportsUltraHdr()) && !wide && !software)return 0;
+        return NativePictureDecoder.NATIVE|(exif?NativePictureDecoder.EXIF:0)
+                |(hdr?NativePictureDecoder.HDR:0)|(wide?NativePictureDecoder.WIDE:0)
+                |(software?NativePictureDecoder.SOFTWARE_SAMPLES:0);
     }
 
-    private static int nativeFlags(dev.picbranch.render.RenderOptions config){
-        return NativePictureDecoder.NATIVE|(config.exif()?NativePictureDecoder.EXIF:0)
-                |(config.hdr()?NativePictureDecoder.HDR:0)|(config.wide()?NativePictureDecoder.WIDE:0)
-                |(config.legacyPixels()?NativePictureDecoder.SOFTWARE_SAMPLES:0);
-    }
-
-    private static RequestBuilder<Drawable> fullRequest(RequestManager manager,Photo photo,int[] size,
-            dev.picbranch.render.RenderOptions config){
-        RequestBuilder<Drawable> fresh = manager.load(photo).override(size[0], size[1]).optionalCenterInside()
-            .diskCacheStrategy(ENCODABLE_RESOURCE).dontAnimate();
-        if(nativeMode(config))fresh=fresh.dontTransform().set(NativePictureDecoder.MODE,nativeFlags(config)).diskCacheStrategy(DiskCacheStrategy.DATA);
-        if(config.legacyPixels())fresh=fresh.disallowHardwareConfig();
-        return fresh;
+    private static RequestBuilder<Drawable> fullRequest(RequestBuilder<Drawable> request,int[] size,int flags){
+        request=request.override(size[0],size[1]).optionalCenterInside().diskCacheStrategy(ENCODABLE_RESOURCE).dontAnimate();
+        if(flags!=0)request=request.dontTransform().set(NativePictureDecoder.MODE,flags).diskCacheStrategy(DiskCacheStrategy.DATA);
+        return (flags&NativePictureDecoder.SOFTWARE_SAMPLES)!=0?request.disallowHardwareConfig():request;
     }
 
     static int[] displaySize(int width, int height, long heapBytes) {

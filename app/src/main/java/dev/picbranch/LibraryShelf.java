@@ -426,8 +426,8 @@ final class LibraryShelf extends LinearLayout {
         boolean traverse=traversal();
         host.showHomeScope(traverse);
         host.showHomeMode(traverse?prefs.homeFeedGrid(section==0):"albums".equals(prefs.home()));
-        AlbumPresentation.Order order=favoritesOpen()?new AlbumPresentation.Order(
-                presentation.order(Catalog.FAVORITES),presentation.descending(Catalog.FAVORITES)):traverse?photos.order(section==0):presentation.shelfOrder(section==0);
+        var order=favoritesOpen()?presentation.order(Catalog.FAVORITES):
+                traverse?photos.order(section==0):presentation.shelfOrder(section==0);
         host.showHomeSort(order.field().label(),order.descending());
     }
     void showSort(){
@@ -435,23 +435,15 @@ final class LibraryShelf extends LinearLayout {
         if(sortDialog!=null && sortDialog.isShowing())return;
         boolean system=section==0;
         AlbumPresentation.Order current=presentation.shelfOrder(system);
-        List<BrowseOrder> fields=new ArrayList<>(List.of(BrowseOrder.TAKEN,BrowseOrder.NAME,BrowseOrder.MODIFIED));
-        if(system)fields.add(BrowseOrder.ADDED);
-        else if(sources.keys().stream().anyMatch(key->key.startsWith("smb.")))
-            fields.addAll(List.of(BrowseOrder.CREATED,BrowseOrder.ACCESSED,BrowseOrder.CHANGED));
-        fields.add(BrowseOrder.SIZE);
-        fields.add(BrowseOrder.DEFAULT);
-        List<String> labels=new ArrayList<>(fields.size());
-        for(BrowseOrder field:fields)labels.add(switch(field){
-            case NAME -> text(R.string.pb_home_sort_album_name);
-            case SIZE -> text(R.string.pb_home_sort_size);
-            case DEFAULT -> field.label();
-            case ACCESSED,CREATED,CHANGED -> text(R.string.pb_home_sort_last_image_smb,field.label());
-            default -> text(R.string.pb_home_sort_last_image,field.label());
-        });
-        sortDialog=SortDialog.showInline(host,system?text(R.string.pb_home_sort_system):text(R.string.pb_home_sort_custom),labels,fields,
-                fields.indexOf(current.field()),current.descending(),(index,descending)->{
-                    BrowseOrder field=fields.get(index);
+        boolean smb=!system && sources.keys().stream().anyMatch(key->key.startsWith("smb."));
+        sortDialog=SortDialog.showInline(host,system?text(R.string.pb_home_sort_system):text(R.string.pb_home_sort_custom),
+                SortDialog.albumFields(system,smb),field->switch(field){
+                    case NAME -> text(R.string.pb_home_sort_album_name);
+                    case SIZE -> text(R.string.pb_home_sort_size);
+                    case DEFAULT -> field.label();
+                    case ACCESSED,CREATED,CHANGED -> text(R.string.pb_home_sort_last_image_smb,field.label());
+                    default -> text(R.string.pb_home_sort_last_image,field.label());
+                },current.field(),current.descending(),null,false,(field,descending)->{
                     presentation.sortShelf(system,field,descending);
                     syncToolbar();
                     boolean loadStats=!system && presentation.shelfOrder(false).usesStats();

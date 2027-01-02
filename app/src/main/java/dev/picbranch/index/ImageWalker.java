@@ -40,14 +40,8 @@ final class ImageWalker {
     static void walk(Source source,Cancel cancel,Sink image) throws IOException {
         walk(source,cancel,image,dir->{},1);
     }
-    static void walk(Source source,Cancel cancel,Sink image,Sink folder) throws IOException {
-        walk(source,cancel,image,folder,1);
-    }
     static void walk(Source source,Cancel cancel,Sink image,Sink folder,int threads) throws IOException {
-        walk(source,cancel,image,folder,null,threads);
-    }
-    static void walk(Source source,Cancel cancel,Sink image,Sink folder,Sink otherFiles,int threads) throws IOException {
-        walk(source,cancel,image,folder,otherFiles,()->{},threads);
+        walk(source,cancel,image,folder,null,()->{},threads);
     }
     static void walk(Source source,Cancel cancel,Sink image,Sink folder,Sink otherFiles,RootListed rootListed,
                      int threads) throws IOException {

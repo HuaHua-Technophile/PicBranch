@@ -72,7 +72,7 @@ public final class ExplorerDisplayTest {
             assertEquals(TextEffect.DEFAULT,TextEffect.current(isolated));
             assertEquals(BrowseOrder.TAKEN,album.shelfOrder(true).field());
             assertEquals(BrowseOrder.TAKEN,album.shelfOrder(false).field());
-            assertEquals(BrowseOrder.NAME,album.order("album"));assertFalse(album.descending("album"));
+            assertEquals(new AlbumPresentation.Order(BrowseOrder.NAME,false),album.order("album"));
             assertEquals("我的画册",album.title("album",null,"画册"));
             assertEquals("cover",album.cover("album",null));assertTrue(album.hidden("album"));
             assertEquals(90,prefs.rotation("album","cover"));assertEquals("cover",progress.get("album").id);

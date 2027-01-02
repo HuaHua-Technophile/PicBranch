@@ -200,7 +200,7 @@ public final class RenderSettings {
         transparencyChoices(a,column,p,customSwatch,()->{background.refreshColorVisibility();changed.run();});
         background.placeColorEditorIn(column,p::usesCustomColor);
         section(a,column,text(R.string.pb_settings_decode_sampling),R.drawable.ic_settings_quality);
-        toggle(a,column,text(R.string.pb_settings_exif_orientation),p.exif(),v->{p.set("exif",v);changed.run();});
+        column.addView(newToggle(a,text(R.string.pb_settings_exif_orientation),p.exif(),v->{p.set("exif",v);changed.run();}));
         Switch wide=newToggle(a,text(R.string.pb_settings_preserve_wide_gamut),p.wide(),v->{p.set("wide",v);changed.run();});
         if(RenderOptions.supportsUltraHdr()){
             SettingsToggleRow.add(column,newToggle(a,text(R.string.pb_settings_show_ultra_hdr),p.hdr(),v->{p.set("hdr",v);changed.run();}),wide);
@@ -214,7 +214,6 @@ public final class RenderSettings {
         if(includeFit)DefaultZoomChoice.addTo(column,changed);
         LinearLayout scale=dependentOptions(a,p.fixedScale()),position=dependentOptions(a,p.fixedPosition());
         LinearLayout example=dependentOptions(a,includeFit||p.fixedScale()||p.fixedPosition());
-        example.setOrientation(LinearLayout.VERTICAL);
         ZoomViewportPreview viewport=new ZoomViewportPreview(a,p,rotation);
         viewport.setId(R.id.pb_visual_zoom_viewport);
         Runnable zoomChanged=()->{
@@ -253,9 +252,6 @@ public final class RenderSettings {
         title.setPadding(0,spacing.px(a,12),0,spacing.px(a,3));
         SettingsIcons.heading(title,icon);
         layout.addView(title);
-    }
-    private static void toggle(Activity a,LinearLayout l,String title,boolean initial,Consumer<Boolean> change){
-        l.addView(newToggle(a,title,initial,change));
     }
     private static Switch newToggle(Activity a,String title,boolean initial,Consumer<Boolean> change){
         Switch s=SettingsSwitch.row(a,title,0);

@@ -341,9 +341,9 @@ public final class ExplorerNavigationTest {
                         return r.getAdapter().getItemCount()==155 && action(a,"A层，文件夹")!=null &&
                                 !r.hasPendingAdapterUpdates() && !r.isLayoutRequested() && state!=null && !state.scanning;
                     });
-                    AlbumPresentation presentation=new AlbumPresentation(ctx);
-                    BrowseOrder order=presentation.order(key);
-                    boolean descending=presentation.descending(key);
+                    var stored=new AlbumPresentation(ctx).order(key);
+                    BrowseOrder order=stored.field();
+                    boolean descending=stored.descending();
                     int deepPosition=db.explorerPosition(key,null,false,false,order,descending,"photo-120",false);
                     assertTrue("测试项位于首页之后",deepPosition>=64);
                     assertEquals("混合目录包含额外普通文件",db.browsePosition(key,null,false,order,descending,
@@ -1463,9 +1463,9 @@ public final class ExplorerNavigationTest {
                         .putExtra("key",key).putExtra("label","搜索样片").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))){
                     await(screen,"资源管理器基础目录",a->recycler(a).getAdapter().getItemCount()==4 &&
                             action(a,"说明目录，文件夹")!=null && action(a,"搜索")!=null);
-                    AlbumPresentation presentation=new AlbumPresentation(ctx);
+                    var stored=new AlbumPresentation(ctx).order(key);
                     runExplorerCommand(screen,AppLanguage.text(R.string.pb_explorer_sort_description,
-                            presentation.order(key).label(),AppLanguage.text(presentation.descending(key)
+                            stored.field().label(),AppLanguage.text(stored.descending()
                                     ?R.string.pb_sort_descending:R.string.pb_sort_ascending)));
                     await(screen,"在资源管理器打开排序弹窗",a->dialogText("恢复默认值")!=null && dialogText("应用")!=null);
                     screen.moveToState(Lifecycle.State.CREATED);

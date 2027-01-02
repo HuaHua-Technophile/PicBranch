@@ -50,7 +50,7 @@ public final class SettingsSlider {
         TextView titleView = label(host, title);
         row.addView(titleView, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
-        row.title(titleView);
+        row.title = titleView;
 
         TickedSeekBar slider = new TickedSeekBar(host, current, onCommit);
         slider.setMin(low);
@@ -80,7 +80,7 @@ public final class SettingsSlider {
         LinearLayout.LayoutParams position = new LinearLayout.LayoutParams(0, dp(host, 48), 1f);
         position.setMarginStart(UiSpacing.pxFor(host, 12));
         row.addView(slider, position);
-        row.slider(slider);
+        row.slider = slider;
         readout.setTextSize(12);
         readout.setImportantForAccessibility(TextView.IMPORTANT_FOR_ACCESSIBILITY_NO);
         readout.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
@@ -93,21 +93,20 @@ public final class SettingsSlider {
         slider.selection = new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
                 slider.slideTo(progress);
-                update(progress);
-                if (fromUser) slider.tip.show(describe.apply(progress), slider.trackingTouch, slider.displayed);
+                update(progress, fromUser);
                 if (fromUser && !slider.trackingTouch) slider.commitProgress();
             }
 
-            private void update(int progress) {
+            private void update(int progress, boolean showTip) {
                 String description = describe.apply(progress);
                 readout.setText(description);
                 ViewCompat.setStateDescription(slider, description);
+                if (showTip) slider.tip.show(description, slider.trackingTouch, slider.displayed);
             }
 
             @Override public void onStartTrackingTouch(SeekBar bar) {
                 slider.trackingTouch = true;
-                update(bar.getProgress());
-                slider.tip.show(describe.apply(bar.getProgress()), true, slider.displayed);
+                update(bar.getProgress(), true);
             }
 
             @Override public void onStopTrackingTouch(SeekBar bar) {
@@ -322,14 +321,6 @@ public final class SettingsSlider {
             super(context);
         }
 
-        void title(TextView text) {
-            title = text;
-        }
-
-        void slider(TickedSeekBar bar) {
-            slider = bar;
-        }
-
         @Override protected void onMeasure(int widthSpec, int heightSpec) {
             if (title != null && MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED) {
                 int content = Math.max(0, MeasureSpec.getSize(widthSpec) - getPaddingStart() - getPaddingEnd());
@@ -352,10 +343,6 @@ public final class SettingsSlider {
                 }
             }
             super.onMeasure(widthSpec, heightSpec);
-        }
-
-        private static int dp(Context context, int value) {
-            return Math.round(value * context.getResources().getDisplayMetrics().density);
         }
     }
 }

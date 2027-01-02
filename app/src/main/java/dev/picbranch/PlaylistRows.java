@@ -84,13 +84,6 @@ final class PlaylistRows extends RecyclerView {
         drag.attachToRecyclerView(this);
     }
 
-    /** For an already verified snapshot. If access is pending, pass an empty set instead. */
-    void submit(List<Track> items){
-        Set<String> ids=new java.util.HashSet<>();
-        for(Track track:items)ids.add(track.packedId());
-        submit(items,ids);
-    }
-
     void submit(List<Track> items,Set<String> readableIds){
         if(menu!=null)menu.dismiss();
         // A fresh snapshot supersedes any drag that began against an earlier playlist.

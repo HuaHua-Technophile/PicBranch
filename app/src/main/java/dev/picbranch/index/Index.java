@@ -523,7 +523,7 @@ public final class Index extends SQLiteOpenHelper {
         return items.toString();
     }
     public List<Entry> browse(String key,String parent,boolean flat,BrowseOrder order,boolean desc,int offset,int limit){
-        return browse(key,parent,flat?Scope.RECURSIVE:Scope.ITEMS,order,desc,offset,limit);
+        return browse(key,parent,flat?Scope.RECURSIVE:Scope.ITEMS,order,desc,offset,limit,ExtraFiles.PHOTOS,null,null);
     }
     public List<Entry> browsePhotos(String key,String parent,boolean direct,BrowseOrder order,boolean desc,int offset,int limit){
         return browsePhotos(key,parent,direct,order,desc,offset,limit,null);
@@ -733,9 +733,6 @@ public final class Index extends SQLiteOpenHelper {
                 +(descending?" DESC":"")+",id LIMIT ?2 OFFSET ?3";
     }
 
-    private List<Entry> browse(String key,String parent,Scope scope,BrowseOrder order,boolean desc,int offset,int limit){
-        return browse(key,parent,scope,order,desc,offset,limit,ExtraFiles.PHOTOS,null,null);
-    }
     private List<Entry> browse(String key,String parent,Scope scope,BrowseOrder order,boolean desc,int offset,int limit,
                                ExtraFiles extras,PhotoSearch pattern,CancellationSignal signal){
         if(offset<0 || limit<0)throw new IllegalArgumentException("分页参数必须为非负数");
@@ -1074,12 +1071,7 @@ public final class Index extends SQLiteOpenHelper {
         return getReadableDatabase().rawQuery(sql,args,signal);
     }
     public int browseCount(String key,String parent,boolean flat){
-        return browseCount(key,parent,flat,null);
-    }
-
-    private int browseCount(String key,String parent,boolean flat,CancellationSignal signal){
-        if(!flat)return childCount(key,parent,signal);
-        return browsePhotoCount(key,parent,false,signal);
+        return flat?browsePhotoCount(key,parent,false):childCount(key,parent);
     }
     public int browsePhotoCount(String key,String parent,boolean direct){
         return browsePhotoCount(key,parent,direct,null);
@@ -1116,7 +1108,7 @@ public final class Index extends SQLiteOpenHelper {
         }
     }
     public int browsePosition(String key,String parent,boolean flat,BrowseOrder order,boolean desc,String id,boolean folder){
-        return browsePosition(key,parent,flat?Scope.RECURSIVE:Scope.ITEMS,order,desc,id,folder);
+        return browsePosition(key,parent,flat?Scope.RECURSIVE:Scope.ITEMS,order,desc,id,folder,ExtraFiles.PHOTOS,null,null);
     }
     public int browsePhotoPosition(String key,String parent,boolean direct,BrowseOrder order,boolean desc,String id){
         return browsePhotoPosition(key,parent,direct,order,desc,id,null);
@@ -1124,9 +1116,6 @@ public final class Index extends SQLiteOpenHelper {
     public int browsePhotoPosition(String key,String parent,boolean direct,BrowseOrder order,boolean desc,String id,
                                    CancellationSignal signal){
         return browsePosition(key,parent,direct?Scope.DIRECT:Scope.RECURSIVE,order,desc,id,false,ExtraFiles.PHOTOS,null,signal);
-    }
-    private int browsePosition(String key,String parent,Scope scope,BrowseOrder order,boolean desc,String id,boolean folder){
-        return browsePosition(key,parent,scope,order,desc,id,folder,ExtraFiles.PHOTOS,null,null);
     }
     private int browsePosition(String key,String parent,Scope scope,BrowseOrder order,boolean desc,String id,boolean folder,
                                ExtraFiles extras,PhotoSearch pattern,CancellationSignal signal){
@@ -1198,12 +1187,8 @@ public final class Index extends SQLiteOpenHelper {
 
     /** Count immediate children in the very same folder-first order used by children(). */
     public int childCount(String key,String parentId){
-        return childCount(key,parentId,null);
-    }
-
-    private int childCount(String key,String parentId,CancellationSignal signal){
         try(Cursor c=rawBrowseQuery("SELECT (SELECT count(*) FROM folders WHERE source=?1 AND parent=?2"+FOLDERS_VISIBLE+")"
-                +" + (SELECT count(*) FROM images WHERE source=?1 AND parent=?2"+PHOTOS_VISIBLE+")",new String[]{key,parentKey(parentId)},signal)){
+                +" + (SELECT count(*) FROM images WHERE source=?1 AND parent=?2"+PHOTOS_VISIBLE+")",new String[]{key,parentKey(parentId)},null)){
             c.moveToFirst();return c.getInt(0);
         }
     }

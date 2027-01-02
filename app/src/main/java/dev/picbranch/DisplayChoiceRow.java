@@ -139,41 +139,29 @@ final class DisplayChoiceRow {
         return label;
     }
 
-    static void add(LinearLayout body,String[] labels,int selected,IntFunction<Drawable> previews,IntConsumer save){
-        add(body,labels,selected,previews,save,false);
-    }
-
-    static RadioGroup add(LinearLayout body,String[] labels,int selected,IntFunction<Drawable> previews,IntConsumer save,
-                          boolean separateFocus){
-        return add(body,labels,selected,previews,save,separateFocus,false);
-    }
-
     static void addPanelPreviews(LinearLayout body,String[] labels,int selected,IntFunction<Drawable> previews,IntConsumer save){
-        add(body,labels,selected,previews,save,false,true);
+        addPreviews(body,labels,selected,previews,save,true);
     }
 
-    private static RadioGroup add(LinearLayout body,String[] labels,int selected,IntFunction<Drawable> previews,IntConsumer save,
-                                  boolean separateFocus,boolean displayPanel){
+    static RadioGroup addPreviews(LinearLayout body,String[] labels,int selected,IntFunction<Drawable> previews,
+                                  IntConsumer save,boolean displayPanel){
         Context context=body.getContext();
         UiSpacing spacing=UiSpacing.get(context);
-        boolean compact=previews==null;
-        RadioGroup row=new AnimatedRadioGroup(context,compact?2:0,compact?8:0);
+        RadioGroup row=new AnimatedRadioGroup(context,0);
+        int horizontal=spacing.px(context,4),vertical=spacing.px(context,displayPanel?4:6);
         row.setOrientation(LinearLayout.HORIZONTAL);
         int[] ids=new int[labels.length];
         for(int i=0;i<labels.length;i++){
-            RadioButton button=compact?animatedCompactChoice(context,separateFocus):animatedChoice(context,separateFocus);
+            RadioButton button=animatedChoice(context,!displayPanel);
             ids[i]=View.generateViewId();
             button.setId(ids[i]);
             button.setText(labels[i].replace('，','\n'));
             button.setContentDescription(labels[i]);
-            if(previews!=null){
-                button.setCompoundDrawablePadding(spacing.px(context,displayPanel?3:4));
-                button.setCompoundDrawablesWithIntrinsicBounds(null,previews.apply(i),null,null);
-                int horizontal=spacing.px(context,4),vertical=spacing.px(context,displayPanel?4:6);
-                button.setPadding(horizontal,vertical,horizontal,vertical);
-            }
-            RadioGroup.LayoutParams cell=new RadioGroup.LayoutParams(0,compact?dp(context,48):-2,1);
-            if(i>0)cell.setMarginStart(spacing.px(context,compact?3:displayPanel?4:6));
+            button.setCompoundDrawablePadding(spacing.px(context,displayPanel?3:4));
+            button.setCompoundDrawablesWithIntrinsicBounds(null,previews.apply(i),null,null);
+            button.setPadding(horizontal,vertical,horizontal,vertical);
+            RadioGroup.LayoutParams cell=new RadioGroup.LayoutParams(0,-2,1);
+            if(i>0)cell.setMarginStart(vertical);
             row.addView(button,cell);
         }
         if(selected>=0)row.check(ids[selected]);
@@ -206,8 +194,8 @@ final class DisplayChoiceRow {
         return button;
     }
 
-    static RadioButton animatedCompactChoice(Context context,boolean separateFocus){
-        RadioButton button=animatedChoice(context,separateFocus);
+    static RadioButton animatedCompactChoice(Context context){
+        RadioButton button=animatedChoice(context,true);
         UiSpacing spacing=UiSpacing.get(context);
         int side=spacing.px(context,2),vertical=spacing.px(context,8);
         button.setBackground(new InsetDrawable(button.getBackground(),side,vertical,side,vertical));

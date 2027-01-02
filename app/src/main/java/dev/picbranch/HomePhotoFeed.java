@@ -181,8 +181,7 @@ final class HomePhotoFeed extends FrameLayout {
     void close(){fileActions.close();pause();system.close();custom.close();favorites.close();reader.shutdownNow();}
 
     AlbumPresentation.Order order(boolean systemTab){
-        String key=systemTab?Catalog.SYSTEM_FEED:Catalog.CUSTOM_FEED;
-        return new AlbumPresentation.Order(presentation.order(key),presentation.descending(key));
+        return presentation.order(systemTab?Catalog.SYSTEM_FEED:Catalog.CUSTOM_FEED);
     }
 
     void showSort(){
@@ -190,14 +189,13 @@ final class HomePhotoFeed extends FrameLayout {
         Pane pane=selected;
         var order=presentation.order(pane.key);
         boolean wasGrouped=prefs.timeline(pane.systemTab);
-        boolean wasDescending=presentation.descending(pane.key);
-        List<BrowseOrder> fields=List.of(BrowseOrder.TAKEN,BrowseOrder.NAME,BrowseOrder.MODIFIED,BrowseOrder.SIZE);
-        sortDialog=SortDialog.showInline(host,text(R.string.pb_sort_title),fields.stream().map(BrowseOrder::label).collect(Collectors.toList()),
-                fields,fields.indexOf(order),wasDescending,prefs,pane.systemTab,(index,descending)->{
-                    presentation.sort(pane.key,fields.get(index),descending);
-                    if(selected==pane)host.showHomeSort(fields.get(index).label(),descending);
+        sortDialog=SortDialog.showInline(host,text(R.string.pb_sort_title),
+                List.of(BrowseOrder.TAKEN,BrowseOrder.NAME,BrowseOrder.MODIFIED,BrowseOrder.SIZE),BrowseOrder::label,
+                order.field(),order.descending(),prefs,pane.systemTab,(field,descending)->{
+                    presentation.sort(pane.key,field,descending);
+                    if(selected==pane)host.showHomeSort(field.label(),descending);
                     boolean headersOnly=wasGrouped!=prefs.timeline(pane.systemTab)
-                            && fields.get(index)==order && descending==wasDescending;
+                            && field==order.field() && descending==order.descending();
                     pane.orderChanged(headersOnly);
                 });
     }
@@ -348,12 +346,11 @@ final class HomePhotoFeed extends FrameLayout {
             cancelRead();
             if(window!=null)window.close();
             String filter=query;
-            BrowseOrder order=presentation.order(key);
-            boolean descending=presentation.descending(key);
-            window=new PageWindow((first,limit,signal)->catalog.explorerPage(key,null,true,false,order,descending,first,limit,filter,signal),
+            var order=presentation.order(key);
+            window=new PageWindow((first,limit,signal)->catalog.explorerPage(key,null,true,false,order.field(),order.descending(),first,limit,filter,signal),
                     adapter::pageChanged);
             adapter.window(window,true);
-            adapter.scrollDates(order);
+            adapter.scrollDates(order.field());
         }
 
         void search(String value){
@@ -403,8 +400,9 @@ final class HomePhotoFeed extends FrameLayout {
             Anchor anchor=currentAnchor();
             int scroll=scrollRevision;
             boolean idle=list.idleForRestore();
-            BrowseOrder order=presentation.order(key);
-            boolean descending=presentation.descending(key);
+            var sort=presentation.order(key);
+            BrowseOrder order=sort.field();
+            boolean descending=sort.descending();
             reader.execute(()->{
                 try{
                     boolean grouped=prefs.timeline(systemTab) && (!systemTab || sources.libraryAccess()!=Sources.LibraryAccess.NONE);
@@ -599,10 +597,11 @@ final class HomePhotoFeed extends FrameLayout {
                 return;
             }
             if(!entry.isImage())return;
+            var order=presentation.order(key);
             host.startActivity(new Intent(host,GalleryActivity.class).putExtra("key",key)
                     .putExtra("label",text(Catalog.FAVORITES.equals(key)?R.string.pb_favorites:R.string.pb_home_all_photos)).putExtra("openId",entry.id)
-                    .putExtra("fromExplorer",true).putExtra(AlbumPresentation.SORT,presentation.order(key).name())
-                    .putExtra(AlbumPresentation.DESC,presentation.descending(key)).putExtra(Catalog.HOME_SEARCH,query));
+                    .putExtra("fromExplorer",true).putExtra(AlbumPresentation.SORT,order.field().name())
+                    .putExtra(AlbumPresentation.DESC,order.descending()).putExtra(Catalog.HOME_SEARCH,query));
         }
     }
 }
