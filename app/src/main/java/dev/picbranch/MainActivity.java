@@ -447,6 +447,7 @@ public final class MainActivity extends BranchActivity {
         super.onResume();
         refreshSelectionAccess();
         shelf.resume();
+        if(selection.active() && tab==HomeNavigation.CUSTOM && shelf.traversal())updateSelection();
         resumed=true;
         scheduleSettings();
         homePhotoDeletion.mutation.receiver(this::homePhotoDeleteFinished);

@@ -84,7 +84,7 @@ public final class ExplorerActivity extends BranchActivity {
     private ExplorerMutation mutation;
     private final List<Entry> deletedFromWindow=new ArrayList<>();
     private String key;
-    private RecyclerView files;
+    private MediaRecyclerView files;
     private GridLayoutManager layout;
     private ExplorerRows adapter;
     private PageWindow rows;
@@ -555,10 +555,14 @@ public final class ExplorerActivity extends BranchActivity {
         }
     }
 
-    private boolean visited,checkOnResume;
+    private boolean visited,checkOnResume,writable;
     @Override protected void onResume(){
         super.onResume();
-        if(checkOnResume && rows!=null && !isFinishing() && !checkAlbumAccess(catalog,key))return;
+        if(rows!=null && !isFinishing()){
+            if(checkOnResume && !checkAlbumAccess(catalog,key))return;
+            boolean allowed=MediaAlbumSource.isMedia(key) || App.get(this).sources().canWriteImport(key);
+            if(writable!=allowed){writable=allowed;selectionChrome();}
+        }
         if(mutation!=null && !isFinishing()){
             showPendingDelete();
             mutation.receiver(this::mutationFinished);
@@ -649,7 +653,7 @@ public final class ExplorerActivity extends BranchActivity {
         if(readFailed)updateRetry();
         lastReadStarted=SystemClock.uptimeMillis();
         remember();Anchor saved=anchor();int version=request,gesture=motion,position=saved.position,offset=saved.offset;
-        boolean idle=files.getScrollState()==RecyclerView.SCROLL_STATE_IDLE;
+        boolean idle=files.idleForRestore();
         String anchor=saved.item,scope=folder().id;boolean anchorIsDir=saved.folder;
         boolean flat=recursiveListing(),videos=!pickingCover && includeVideos;
         String query=searchQuery;
@@ -773,7 +777,7 @@ public final class ExplorerActivity extends BranchActivity {
                     adapter.showDeletion(mutation.deleting(),deletedFromWindow);
                     chrome();
                     if((!unchanged || pendingAnchor) && total>0 && idle && motion==gesture
-                            && files.getScrollState()==RecyclerView.SCROLL_STATE_IDLE)
+                            && files.idleForRestore())
                         restoreAfterLayout(restoredPosition,offset);
                     finishRead();
                 });
@@ -802,7 +806,7 @@ public final class ExplorerActivity extends BranchActivity {
             cancelDirectoryRead();
             remember();pendingAnchor=true;restoreSequence++;
             files.setPreserveFocusAfterLayout(true);
-            adapter.replace(0,0,Collections.emptyList());
+            adapter.replace(0,0,Collections.emptyList(),PhotoTimeline.NONE);
         }
         finishRead();
         chrome();
@@ -912,7 +916,7 @@ public final class ExplorerActivity extends BranchActivity {
         ArrayList<SelectionBar.Action> actions=new ArrayList<>();
         boolean custom=!MediaAlbumSource.isMedia(key);
         if(mutationsAvailable()){
-            if(entry.directory || entry.isImage() || custom || android.os.Build.VERSION.SDK_INT>=30)
+            if(writable && (entry.directory || entry.isImage() || custom || android.os.Build.VERSION.SDK_INT>=30))
                 actions.add(new SelectionBar.Action(R.drawable.ic_visual_delete,R.string.pb_action_delete,()->deleteOne(entry)));
             if(entry.directory && !recursiveListing()){
                 actions.add(new SelectionBar.Action(R.drawable.ic_display_caption,R.string.pb_action_edit_title,
@@ -925,7 +929,7 @@ public final class ExplorerActivity extends BranchActivity {
                                 .putExtra("label",presentation.title(key,entry.id,entry.name))
                                 .putExtra(AlbumPresentation.PICK_COVER,true).putExtra(AlbumPresentation.COVER_FOLDER,entry.id))));
             }
-            if(entry.directory || custom || entry.isImage() || entry.isVideo()){
+            if(writable && (entry.directory || custom || entry.isImage() || entry.isVideo())){
                 int label=entry.directory?R.string.pb_explorer_rename_folder:R.string.pb_explorer_rename_file;
                 actions.add(new SelectionBar.Action(R.drawable.ic_visual_rename,label,
                         ()->AlbumPresentation.edit(this,AppLanguage.text(label),entry.name,true,
@@ -952,9 +956,9 @@ public final class ExplorerActivity extends BranchActivity {
         List<Entry> entries=List.copyOf(selectedEntries.values());
         if(!entries.isEmpty()){
             if(entries.size()==1)actions.addAll(itemActions(entries.get(0)));
-            else if(showScopes() || android.os.Build.VERSION.SDK_INT>=30)
+            else if(writable && (showScopes() || android.os.Build.VERSION.SDK_INT>=30))
                 actions.add(new SelectionBar.Action(R.drawable.ic_visual_delete,R.string.pb_action_delete,()->deleteSelection(entries)));
-            actions.addAll(entries.size()==1?Math.min(1,actions.size()):0,
+            if(writable)actions.addAll(entries.size()==1?Math.min(1,actions.size()):0,
                     fileActions.actions(key,entries,()->selectionMatches(entries),this::beginSelectionChange));
             FavoriteSelection.add(actions,this,prefs,key,entries,()->selectionMatches(entries),this::exitSelection);
             SelectionPhotos.add(actions,this,key,entries,()->selectionMatches(entries));

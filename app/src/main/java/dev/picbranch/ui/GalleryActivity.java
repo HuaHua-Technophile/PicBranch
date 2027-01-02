@@ -76,7 +76,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class GalleryActivity extends BranchActivity {
-    private String key, sourceName, currentId;
+    private String key, sourceName, currentId, controlSource;
     private BrowseOrder browseOrder;
     private String browseParent,homeSearch;
     private boolean browseDescending,browseDirect,ordered;
@@ -383,6 +383,7 @@ public final class GalleryActivity extends BranchActivity {
         super.onResume();
         if (prefs==null || rows==null) return;
         if(mediaPaused && queuedPhotos==null && !checkAlbumAccess(catalog,key))return;
+        controlSource=null;
         foreground=true;playback.foreground(true);
         session.deletion.attach(result->{
             deleting=false;
@@ -1588,6 +1589,14 @@ public final class GalleryActivity extends BranchActivity {
             pageCount.setText(n == 0 ? "" : text(R.string.pb_reader_page_counter,index+1,n));
         }
         HomePhotoId item=identity(selected==null?null:selected.id);
+        if(item==null){
+            controlSource=null;
+            controls.writable(false);
+        }else if(!item.source().equals(controlSource)){
+            controlSource=item.source();
+            controls.writable(!(controlSource.startsWith("local.") || controlSource.startsWith("smb."))
+                    || App.get(this).sources().canWriteImport(controlSource));
+        }
         controls.marked(item!=null && prefs.marked(item.source(),item.id()));
         updateCaption();
         updateColorModeLabel();

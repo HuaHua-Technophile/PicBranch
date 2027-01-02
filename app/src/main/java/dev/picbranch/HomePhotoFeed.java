@@ -19,6 +19,7 @@ import dev.picbranch.core.Entry;
 import dev.picbranch.core.PhotoTimeline;
 import dev.picbranch.core.HomePhotoId;
 import dev.picbranch.source.Sources;
+import dev.picbranch.source.MediaAlbumSource;
 import dev.picbranch.ui.GalleryActivity;
 import dev.picbranch.ui.PageWindow;
 import java.util.List;
@@ -133,16 +134,16 @@ final class HomePhotoFeed extends FrameLayout {
         if(pane.systemTab){
             if(android.os.Build.VERSION.SDK_INT>=30 && sources.libraryAccess()!=Sources.LibraryAccess.NONE)
                 actions.add(new SelectionBar.Action(R.drawable.ic_visual_delete,R.string.pb_action_delete,()->delete.accept(null,items)));
-        }else{
-            String source=writableImport(items);
-            if(source!=null)actions.add(new SelectionBar.Action(R.drawable.ic_visual_delete,R.string.pb_action_delete,
-                    ()->delete.accept(source,items)));
         }
         HomePhotoId first=HomePhotoId.unpack(items.get(0).id);
-        if(first!=null && items.stream().allMatch(item->{
+        if(first!=null && (MediaAlbumSource.isMedia(first.source()) || sources.canWriteImport(first.source()))
+                && items.stream().allMatch(item->{
             HomePhotoId photo=HomePhotoId.unpack(item.id);
             return photo!=null && first.source().equals(photo.source());
         })){
+            if(!pane.systemTab && !MediaAlbumSource.isMedia(first.source()))
+                actions.add(new SelectionBar.Action(R.drawable.ic_visual_delete,R.string.pb_action_delete,
+                        ()->delete.accept(first.source(),items)));
             List<Entry> originals=items.stream()
                     .map(item->item.withIdentity(HomePhotoId.unpack(item.id).id())).collect(Collectors.toList());
             actions.addAll(0,fileActions.actions(first.source(),originals,()->host.selectionMatches(keys),host::changeHomePhotos));
@@ -158,16 +159,6 @@ final class HomePhotoFeed extends FrameLayout {
                     }
                 }));
         return actions;
-    }
-
-    private String writableImport(List<Entry> items){
-        HomePhotoId first=HomePhotoId.unpack(items.get(0).id);
-        if(first==null || !sources.canOfferHomeDelete(first.source()))return null;
-        for(Entry item:items){
-            HomePhotoId photo=HomePhotoId.unpack(item.id);
-            if(photo==null || !first.source().equals(photo.source()))return null;
-        }
-        return first.source();
     }
 
     void insets(int top,int bottom){system.insets(top,bottom);custom.insets(top,bottom);favorites.insets(top,bottom);}
@@ -227,7 +218,7 @@ final class HomePhotoFeed extends FrameLayout {
     private final class Pane extends FrameLayout {
         private final boolean systemTab;
         private final String key;
-        private final RecyclerView list;
+        private final MediaRecyclerView list;
         private final GridLayoutManager layout;
         private final ExplorerRows adapter;
         private final Map<String,Entry> selectedItems=new LinkedHashMap<>();
@@ -409,7 +400,7 @@ final class HomePhotoFeed extends FrameLayout {
             Entry returning=restoreLocated;
             Anchor anchor=currentAnchor();
             int scroll=scrollRevision;
-            boolean idle=list.getScrollState()==RecyclerView.SCROLL_STATE_IDLE;
+            boolean idle=list.idleForRestore();
             BrowseOrder order=presentation.order(key);
             boolean descending=presentation.descending(key);
             reader.execute(()->{
@@ -444,7 +435,7 @@ final class HomePhotoFeed extends FrameLayout {
                             if(rechecked!=null && host.canRestoreLocatedPhoto())toggleRange(List.of(rechecked));
                         }
                         if(total>0 && !same && idle && scroll==scrollRevision
-                                && list.getScrollState()==RecyclerView.SCROLL_STATE_IDLE)
+                                && list.idleForRestore())
                             layout.scrollToPositionWithOffset(days.row(restore,anchor.header()),anchor.offset());
                         showMessage(false);
                         finishRead();

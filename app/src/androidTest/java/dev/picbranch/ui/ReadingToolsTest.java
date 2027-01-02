@@ -147,6 +147,11 @@ public final class ReadingToolsTest {
                             assertNotNull(scenario+" "+full,button);
                             int description=id==R.string.pb_reader_more?R.string.pb_reader_tools_title:id;
                             assertEquals(scenario,context.getString(description),button.getContentDescription().toString());
+                            row.writable(false);
+                            boolean mutation=id==R.string.pb_reader_delete || id==R.string.pb_reader_rename;
+                            assertEquals(scenario,mutation?View.GONE:View.VISIBLE,button.getVisibility());
+                            row.writable(true);
+                            assertEquals(scenario,View.VISIBLE,button.getVisibility());
                             assertTrue(scenario,button.getWidth()>=target && button.getHeight()>=target);
                             if(id==R.string.pb_reader_send)assertEquals(scenario,0,button.getLeft());
                             else if(id==R.string.pb_reader_more)assertEquals(scenario,pixels,button.getRight());

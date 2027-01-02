@@ -22,7 +22,7 @@ public final class MediaRecyclerView extends RecyclerView {
         dp=getResources().getDisplayMetrics().density;
         addOnItemTouchListener(new SimpleOnItemTouchListener(){
             @Override public boolean onInterceptTouchEvent(RecyclerView view,MotionEvent event){
-                if(event.getActionMasked()!=MotionEvent.ACTION_DOWN || !available()
+                if(event.getActionMasked()!=MotionEvent.ACTION_DOWN || !canFastScroll()
                         || SystemClock.uptimeMillis()>=hideAt || event.getX()<getWidth()-48*dp)return false;
                 progress=position();
                 grab=event.getY()-getPaddingTop()-progress*travel();
@@ -37,7 +37,7 @@ public final class MediaRecyclerView extends RecyclerView {
             @Override public void onTouchEvent(RecyclerView view,MotionEvent event){
                 int action=event.getActionMasked();
                 if(action==MotionEvent.ACTION_DOWN || !dragging)return;
-                if(action==MotionEvent.ACTION_MOVE && event.getPointerCount()==1 && available()){
+                if(action==MotionEvent.ACTION_MOVE && event.getPointerCount()==1 && canFastScroll()){
                     var layout=(LinearLayoutManager)getLayoutManager();
                     progress=Math.max(0,Math.min(1,(event.getY()-getPaddingTop()-grab)/travel()));
                     int visible=layout.findLastVisibleItemPosition()-layout.findFirstVisibleItemPosition()+1;
@@ -53,6 +53,9 @@ public final class MediaRecyclerView extends RecyclerView {
         });
     }
 
+    // Fast seeking moves the layout directly, leaving RecyclerView's own state idle.
+    boolean idleForRestore(){return !dragging && getScrollState()==SCROLL_STATE_IDLE;}
+
     private float travel(){return getHeight()-getPaddingTop()-getPaddingBottom()-48*dp;}
 
     private float position(){
@@ -60,7 +63,7 @@ public final class MediaRecyclerView extends RecyclerView {
         return Math.min(1,Math.max(0,computeVerticalScrollOffset()/(float)Math.max(1,range)));
     }
 
-    private boolean available(){
+    boolean canFastScroll(){
         return travel()>48*dp && getLayoutManager() instanceof LinearLayoutManager layout
                 && getChildCount()>0 && layout.getItemCount()>2*getChildCount();
     }
@@ -87,7 +90,7 @@ public final class MediaRecyclerView extends RecyclerView {
     @Override public void draw(Canvas canvas){
         super.draw(canvas);
         long remaining=hideAt-SystemClock.uptimeMillis();
-        if((!dragging && remaining<=0) || !available())return;
+        if((!dragging && remaining<=0) || !canFastScroll())return;
         if(!dragging){
             progress=position();
             if(remaining<=180)postInvalidateOnAnimation();

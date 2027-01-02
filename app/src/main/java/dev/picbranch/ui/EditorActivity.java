@@ -224,8 +224,8 @@ public final class EditorActivity extends BranchActivity {
         header.removeAllViews();actions.removeAllViews();panel.removeAllViews();tabs.removeAllViews();
         header.setPadding(dp(10),dp(8),dp(10),dp(4));
         icon(header,android.R.string.cancel,R.drawable.ic_ed_close,this::onBackPressed);
-        undo=icon(header,R.string.ed_undo,R.drawable.ic_ed_undo,()->move(false));
-        forward=icon(header,R.string.ed_redo,R.drawable.ic_ed_redo,()->move(true));
+        undo=icon(header,R.string.ed_undo,R.drawable.ic_ed_undo,()->moveCommitted(false));
+        forward=icon(header,R.string.ed_redo,R.drawable.ic_ed_redo,()->moveCommitted(true));
         spacer(header);
         save=button(header,R.string.ed_save,this::saveCurrent);
         save.setSingleLine(true);save.setMinWidth(dp(64));save.setTextColor(Color.BLACK);
@@ -343,10 +343,9 @@ public final class EditorActivity extends BranchActivity {
         if(op==null)return;
         draft=null;history.add(op);redo.clear();render();
     }
-    void moveCommitted(boolean next){move(next);}
     boolean hasRedo(){return !redo.isEmpty();}
     void clearRedo(){redo.clear();}
-    private void move(boolean next){
+    void moveCommitted(boolean next){
         if(next && !redo.isEmpty())history.add(redo.remove(redo.size()-1));
         else if(!next && history.size()>start)redo.add(history.remove(history.size()-1));
         render();
@@ -406,7 +405,6 @@ public final class EditorActivity extends BranchActivity {
         params.height=Math.max(1,Math.round(shown.getHeight()*s));
     }
     private void message(int res){Toast.makeText(this,res,Toast.LENGTH_LONG).show();}
-    void pickCube(Consumer<Uri> result){pickDocument("*/*",result);}
     void pickDocument(String mime,Consumer<Uri> result){
         cube=result;
         try {startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType(mime).addCategory(Intent.CATEGORY_OPENABLE),17);}

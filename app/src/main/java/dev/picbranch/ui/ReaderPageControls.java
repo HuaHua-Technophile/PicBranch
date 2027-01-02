@@ -95,6 +95,11 @@ final class ReaderPageControls extends LinearLayout {
         effectsButton.setOnClickListener(v->effects.run());
     }
 
+    void writable(boolean value){
+        deleteButton.setVisibility(value?VISIBLE:GONE);
+        renameButton.setVisibility(value?VISIBLE:GONE);
+    }
+
     void marked(boolean value){
         if(marked==value)return;
         marked=value;

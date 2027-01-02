@@ -779,7 +779,7 @@ final class SettingsPanel extends ScrollView {
     private Drawable accentDot(String code){
         GradientDrawable dot=new GradientDrawable();
         dot.setShape(GradientDrawable.OVAL);
-        dot.setColor(Appearance.swatch(host,code));
+        dot.setColor(Appearance.accentColor(host,code));
         int size=dp(host,20);
         dot.setSize(size,size);
         return dot;

@@ -186,9 +186,41 @@ public final class ExplorerStartupTest {
         }
     }
 
+    @Test public void readOnlyTreeKeepsPlaybackAndDetailsWithoutFileMutations()throws Exception{
+        DeviceUi.foreground();
+        try(Fixture fixture=new Fixture(); ActivityScenario<ExplorerActivity> screen=fixture.launch(DELETE_MENU)){
+            await(screen,"只读测试项已加载",a->row(a,DELETE_VIDEO)!=null && row(a,DELETE_FILE)!=null);
+            screen.onActivity(a->assertTrue(row(a,DELETE_VIDEO).performLongClick()));
+            await(screen,"只读视频可查看详情和播放",a->toolbarAction(a,R.string.pb_explorer_file_details)!=null
+                    && toolbarAction(a,R.string.pb_explorer_play_video)!=null);
+            screen.onActivity(a->{
+                assertNull(toolbarAction(a,R.string.pb_action_delete));
+                assertNull(toolbarAction(a,R.string.pb_explorer_rename_file));
+                assertTrue(row(a,DELETE_FILE).performClick());
+                assertEquals(AppLanguage.text(R.string.pb_selection_count,2),
+                        ((TextView)a.findViewById(R.id.pb_selection_count)).getText().toString());
+                assertNull(toolbarAction(a,R.string.pb_action_delete));
+                assertNull(toolbarAction(a,R.string.pb_selection_rename_batch));
+                assertNull(toolbarAction(a,R.string.pb_selection_move));
+                assertNull(toolbarAction(a,R.string.pb_selection_copy));
+            });
+        }
+    }
+
+    // Simulate a grant revoked after the menu was offered. The provider remains read-only.
+    private static void offerWriteActions(ActivityScenario<ExplorerActivity> screen)throws Exception{
+        Field writable=ExplorerActivity.class.getDeclaredField("writable");
+        writable.setAccessible(true);
+        screen.onActivity(a->{
+            try{writable.setBoolean(a,true);}
+            catch(IllegalAccessException e){throw new AssertionError(e);}
+        });
+    }
+
     @Test public void confirmedDeleteKeepsOtherFoldersUsableAndClearsPendingStateOnFailure()throws Exception{
         DeviceUi.foreground();
         try(Fixture fixture=new Fixture(); ActivityScenario<ExplorerActivity> screen=fixture.launch(TREE)){
+            offerWriteActions(screen);
             fixture.provider.releaseSubtree.countDown();
             await(screen,"隔离的两个目录可见",a->folderOrder(a));
             openDeleteConfirmation(screen,SLOW_FOLDER,R.string.pb_explorer_delete_folder_title);
@@ -268,6 +300,7 @@ public final class ExplorerStartupTest {
     @Test public void customFileAndVideoSelectionShowsActionsAndRequiresDeletionConfirmation()throws Exception{
         DeviceUi.foreground();
         try(Fixture fixture=new Fixture(); ActivityScenario<ExplorerActivity> screen=fixture.launch(DELETE_MENU)){
+            offerWriteActions(screen);
             await(screen,"文本与视频测试项已加载",a->row(a,DELETE_FILE)!=null && row(a,DELETE_VIDEO)!=null);
             String[] names={DELETE_FILE,DELETE_VIDEO};
             int[] titles={R.string.pb_explorer_delete_file_title,R.string.pb_explorer_delete_video_title};
@@ -304,6 +337,7 @@ public final class ExplorerStartupTest {
     @Test public void batchDeleteRequiresConfirmationAndKeepsSelectionOnCancel()throws Exception{
         DeviceUi.foreground();
         try(Fixture fixture=new Fixture(); ActivityScenario<ExplorerActivity> screen=fixture.launch(DELETE_MENU)){
+            offerWriteActions(screen);
             await(screen,"文本与视频测试项已加载",a->row(a,DELETE_FILE)!=null && row(a,DELETE_VIDEO)!=null);
             screen.onActivity(a->{
                 assertTrue(row(a,DELETE_FILE).performLongClick());

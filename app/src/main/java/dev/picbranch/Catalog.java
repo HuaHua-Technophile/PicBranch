@@ -806,7 +806,7 @@ public final class Catalog {
 
     void renameIndexedFiles(String key,List<Entry> files,List<String> names,
                             java.util.function.BiConsumer<Entry,String> completed) throws IOException {
-        if(!canOfferMove(key) || files.size()!=names.size())
+        if(!sources.canTransfer(key) || files.size()!=names.size())
             throw new LocalizedIOException(R.string.pb_source_no_rename);
         try(Source source=sources.connect(key)){
             Set<String> affected=new HashSet<>();
@@ -854,9 +854,6 @@ public final class Catalog {
         }
     }
 
-    boolean canOfferMove(String key){return sources.canOfferMove(key);}
-    boolean canOfferCopy(String key){return sources.canOfferCopy(key);}
-
     boolean atMoveDestination(String key,Entry file,String destination){
         return sources.atMoveDestination(key,file,destination);
     }
@@ -870,7 +867,7 @@ public final class Catalog {
     }
 
     private List<Entry> listDestinationFolders(String key,String parent,boolean copying) throws IOException {
-        if(copying? !canOfferCopy(key): !canOfferMove(key))
+        if(!sources.canTransfer(key))
             throw new LocalizedIOException(copying?R.string.pb_source_copy_unavailable:R.string.pb_source_move_unavailable);
         try(Source source=sources.connect(key)){
             String folder=parent==null?source.root():parent;
@@ -886,7 +883,7 @@ public final class Catalog {
     void copyIndexedFiles(String key,List<Entry> files,String destination,
                           java.util.function.BiConsumer<Entry,String> completed) throws IOException {
         if(files.isEmpty())return;
-        if(!canOfferCopy(key))throw new LocalizedIOException(R.string.pb_source_copy_unavailable);
+        if(!sources.canTransfer(key))throw new LocalizedIOException(R.string.pb_source_copy_unavailable);
         try(Source source=sources.connect(key)){
             String target=destination==null?source.root():destination;
             source.checkCopyFolder(target);
@@ -916,7 +913,7 @@ public final class Catalog {
 
     void moveIndexedFiles(String key,List<Entry> files,String destination,
                           java.util.function.BiConsumer<Entry,String> completed) throws IOException {
-        if(!canOfferMove(key))throw new LocalizedIOException(R.string.pb_source_move_unavailable);
+        if(!sources.canTransfer(key))throw new LocalizedIOException(R.string.pb_source_move_unavailable);
         try(Source source=sources.connect(key)){
             String target=destination==null?source.root():destination;
             source.checkMoveFolder(target);

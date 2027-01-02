@@ -125,7 +125,7 @@ final class PhotoExif {
         height=b.outHeight;
         size=file.length();
         mime=b.outMimeType;
-        boolean writable=!(key.startsWith("local.") || key.startsWith("smb.")) || App.get(context).sources().canOfferCopy(key);
+        boolean writable=!(key.startsWith("local.") || key.startsWith("smb.")) || App.get(context).sources().canTransfer(key);
         editable=writable && ("image/jpeg".equals(mime) || "image/png".equals(mime) || "image/webp".equals(mime));
         fields=read(new ExifInterface(file));
     }

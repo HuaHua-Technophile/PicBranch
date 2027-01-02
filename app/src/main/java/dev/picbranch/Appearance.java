@@ -80,7 +80,7 @@ public final class Appearance {
         }
         return preference(c);
     }
-    private static int accentColor(Context context,String choice){
+    static int accentColor(Context context,String choice){
         return switch(choice){
             case "blue" -> context.getColor(R.color.pb_accent_blue);
             case "violet" -> context.getColor(R.color.pb_accent_violet);
@@ -104,7 +104,6 @@ public final class Appearance {
             default -> R.style.BranchTint_System;
         };
     }
-    static int swatch(Context c,String choice){return accentColor(c,choice);}
     static int captionColor(Context context,int resource){
         if(light(context))return Color.BLACK;
         return ColorUtils.blendARGB(color(context,resource),Color.WHITE,resource==R.color.pb_text?.24f:.30f);

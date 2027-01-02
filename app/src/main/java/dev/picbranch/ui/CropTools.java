@@ -16,7 +16,7 @@ final class CropTools extends View {
     private static final float[] UNIT={0,0,1,0,1,1,0,1};
     private final float[] points=UNIT.clone();
     private final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF before=new RectF();
+    private final RectF before=new RectF(),cropBounds=new RectF();
     private final float[] old=new float[8];
     private float ratio,x,y;
     private int handle,mode;
@@ -360,7 +360,7 @@ final class CropTools extends View {
                 case 2,3 -> {
                     if(type==3)c.rotate(-90);
                     c.drawLine(-11,0,11,0,pen);
-                    for(int sign:new int[]{-1,1}){
+                    for(int sign=-1;sign<=1;sign+=2){
                         path.moveTo(-8,sign*3);path.lineTo(-8,sign*6);
                         path.quadTo(-8,sign*7,-6,sign*7.5f);path.lineTo(6,sign*9);
                         path.quadTo(8,sign*9,8,sign*7);path.lineTo(8,sign*3);
@@ -372,7 +372,7 @@ final class CropTools extends View {
                 }
                 case 5 -> {
                     c.drawLine(0,-10,0,10,pen);
-                    for(int sign:new int[]{-1,1}){
+                    for(int sign=-1;sign<=1;sign+=2){
                         path.moveTo(sign*9,-4);path.lineTo(sign*4,0);path.lineTo(sign*9,4);path.close();
                     }
                 }
@@ -435,7 +435,8 @@ final class CropTools extends View {
             }
             return;
         }
-        RectF r=new RectF(box.left*w,box.top*h,box.right*w,box.bottom*h);
+        RectF r=cropBounds;
+        r.set(box.left*w,box.top*h,box.right*w,box.bottom*h);
         int save=canvas.save();canvas.clipOutRect(r);canvas.drawColor(0x99000000);canvas.restoreToCount(save);
         canvas.drawRect(r,ink);ink.setColor(0x90ffffff);
         if(touching || slider.isPressed())for(int i=1;i<3;i++){

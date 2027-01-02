@@ -126,10 +126,6 @@ final class ExplorerRows extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         notifyDataSetChanged();
     }
 
-    boolean replace(int total,int first,List<Entry> primed){
-        return replace(total,first,primed,PhotoTimeline.NONE);
-    }
-
     void pageChanged(int first,int size){
         if(size<=0)return;
         scrollDate.pageChanged();
