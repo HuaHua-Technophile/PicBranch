@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pb_source_no_delete">Этот источник не поддерживает удаление файлов.</string>
-    <string name="pb_source_no_folder_delete">Этот источник не поддерживает удаление папок.</string>
     <string name="pb_source_no_rename">Этот источник не поддерживает переименование.</string>
     <string name="pb_source_item_gone">Этот элемент больше не индексируется.</string>
     <string name="pb_source_photo_gone">Эта фотография больше не индексируется.</string>
@@ -25,7 +23,6 @@
     <string name="pb_source_delete_permissions">Не удалось удалить этот элемент. Проверьте файл и его разрешения.</string>
     <string name="pb_source_delete_provider">Поставщик файлов не удалил этот элемент.</string>
     <string name="pb_source_provider_denied">Поставщик файлов не разрешает эту операцию.</string>
-    <string name="pb_source_root_rename">Переименуйте исходную папку из ее родительской.</string>
     <string name="pb_source_rename_provider">Поставщик файлов не переименовал этот элемент.</string>
     <string name="pb_source_rename_permissions">Не удалось переименовать элемент. Проверьте имя и его разрешения.</string>
     <string name="pb_source_address_invalid">Введите действительный хост, порт и имя общего ресурса.</string>

@@ -109,7 +109,7 @@ public class DeleteFixtureDeviceTest {
             assertArrayEquals(PNG,read(media.open(one.toString())));
             assertNotEquals(album.key,MediaAlbumSource.key("another_volume","bucket",directory));
             Catalog catalog=App.get(context).catalog();
-            assertNotNull(catalog.prepareMediaDelete(album.key,one.toString()));
+            assertNotNull(catalog.prepareMediaDelete(album.key,media.lookup(one.toString())));
             assertTrue(present(r,one));
             DeviceUi.foreground();
             Intent open=new Intent(context,GalleryActivity.class).putExtra("key",album.key)
@@ -152,7 +152,7 @@ public class DeleteFixtureDeviceTest {
             List<SystemAlbum> albums=MediaAlbumSource.albums(r,directory);
             assertEquals(1,albums.size());
             String key=albums.get(0).key,id=item.toString();
-            assertNull(App.get(context).catalog().prepareMediaDelete(key,id));
+            assertNull(App.get(context).catalog().prepareMediaDelete(key,App.get(context).sources().media(key).lookup(id)));
             assertArrayEquals(PNG,read(r.openInputStream(item)));
             DeviceUi.foreground();
             Intent open=new Intent(context,GalleryActivity.class).putExtra("key",key)
@@ -228,7 +228,7 @@ public class DeleteFixtureDeviceTest {
             assertEquals(FixtureGrantTest.ID+"/"+name,id);
             try(OutputStream out=resolver.openOutputStream(item)){assertNotNull(out);out.write(PNG);}
             assertArrayEquals(PNG,read(local.open(id)));
-            local.deleteFile(id);removed=true;
+            local.deleteSelected(new Entry(id,name,"image/png",false,PNG.length,-1));removed=true;
             assertThrows(IOException.class,()->local.open(id));
         }finally{if(!removed)DocumentsContract.deleteDocument(resolver,item);}
     }
@@ -290,7 +290,7 @@ public class DeleteFixtureDeviceTest {
             public Cursor query(Uri u,String[] cols,String s,String[] a,String o){
                 MatrixCursor c=new MatrixCursor(cols);
                 c.addRow(new Object[]{folder[0]?DocumentsContract.Document.MIME_TYPE_DIR:"image/png",
-                        allowed[0]?DocumentsContract.Document.FLAG_SUPPORTS_DELETE:0});return c;
+                        allowed[0]?DocumentsContract.Document.FLAG_SUPPORTS_DELETE:0,"marker.png",7,20,"marker"});return c;
             }
             @Override public Bundle call(String a,String method,String arg,Bundle extras){
                 assertEquals("android:deleteDocument",method);deleted[0]=true;return new Bundle();
@@ -302,10 +302,13 @@ public class DeleteFixtureDeviceTest {
         };
         provider.attachInfo(context,info);
         ContentResolver r=ContentResolver.wrap(provider);Uri doc=DocumentsContract.buildDocumentUri(auth,"marker");
-        assertThrows(IOException.class,()->LocalSource.deleteDocumentChecked(r,doc));assertFalse(deleted[0]);
-        allowed[0]=true;folder[0]=true;
-        assertThrows(IOException.class,()->LocalSource.deleteDocumentChecked(r,doc));assertFalse(deleted[0]);
-        folder[0]=false;LocalSource.deleteDocumentChecked(r,doc);assertTrue(deleted[0]);
+        Entry marker=new Entry("marker","marker.png","image/png",false,7,20);
+        try(LocalSource local=new LocalSource(r,DocumentsContract.buildTreeDocumentUri(auth,"root"))){
+            assertThrows(IOException.class,()->local.deleteDocumentChecked(doc,marker));assertFalse(deleted[0]);
+            allowed[0]=true;folder[0]=true;
+            assertThrows(IOException.class,()->local.deleteDocumentChecked(doc,marker));assertFalse(deleted[0]);
+            folder[0]=false;local.deleteDocumentChecked(doc,marker);assertTrue(deleted[0]);
+        }
     }
     @Test public void realLoopbackSmbDeletesVerifiedDisposableAndRemovesIndex()throws Exception{
         require("smb");

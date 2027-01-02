@@ -94,8 +94,8 @@ public class SourceDeviceTest {
             assertEquals(1,seen.size());
             assertEquals(child,seen.get(0).id);
             assertEquals(-1,seen.get(0).size);
-            assertThrows(IOException.class,()->source.checkMoveFolder(root));
-            assertThrows(IOException.class,()->source.checkCopyFolder(root));
+            assertThrows(IOException.class,()->source.checkTransferFolder(root,false));
+            assertThrows(IOException.class,()->source.checkTransferFolder(root,true));
         }
     }
 

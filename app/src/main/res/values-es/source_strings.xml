@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pb_source_no_delete">Esta fuente no admite la eliminación de archivos.</string>
-    <string name="pb_source_no_folder_delete">Esta fuente no admite la eliminación de carpetas.</string>
     <string name="pb_source_no_rename">Esta fuente no admite el cambio de nombre.</string>
     <string name="pb_source_item_gone">Este artículo ya no está indexado.</string>
     <string name="pb_source_photo_gone">Esta imagen ya no está indexada.</string>
@@ -25,7 +23,6 @@
     <string name="pb_source_delete_permissions">No se pudo eliminar este elemento. Verifique el archivo y sus permisos.</string>
     <string name="pb_source_delete_provider">El proveedor de archivos no eliminó este elemento.</string>
     <string name="pb_source_provider_denied">El proveedor de archivos no permite esta operación.</string>
-    <string name="pb_source_root_rename">Abre la carpeta superior para cambiar el nombre de esta carpeta de origen.</string>
     <string name="pb_source_rename_provider">El proveedor de archivos no cambió el nombre de este elemento.</string>
     <string name="pb_source_rename_permissions">No se pudo cambiar el nombre del elemento. Verifique el nombre y sus permisos.</string>
     <string name="pb_source_address_invalid">Introduzca un host, un puerto y un nombre compartido válidos.</string>

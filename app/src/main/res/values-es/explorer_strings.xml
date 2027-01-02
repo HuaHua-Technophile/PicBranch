@@ -63,7 +63,6 @@
     <string name="pb_explorer_compact_created">Creac. %1$s</string>
     <string name="pb_explorer_compact_modified">Mod. %1$s</string>
     <string name="pb_explorer_compact_taken">Toma %1$s</string>
-    <string name="pb_explorer_reading">Leyendo carpeta</string>
     <string name="pb_explorer_relative_folder">Ruta relativa</string>
     <string name="pb_explorer_rename_file">Cambiar el nombre del archivo</string>
     <string name="pb_explorer_rename_folder">Cambiar el nombre de la carpeta</string>

@@ -96,6 +96,10 @@ public class SettingsSearchCatalogTest {
         assertEquals(Panel.READER,singleTap.panel());
         assertEquals("单击分区",singleTap.anchor());
         assertTrue(results("上下翻页").contains(singleTap));
+        for(String action:List.of("随机上一张","随机下一张")){
+            assertTrue(results(action).contains(singleTap));
+            assertTrue(results(action).contains(only("双击操作")));
+        }
         assertEquals("缩放采样",only("ＬＡＮＣＺＯＳ").anchor());
         assertEquals("透明区域",only("棋盘格").anchor());
         assertEquals(Panel.ADJUSTMENTS,only("对比度").panel());

@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pb_source_no_delete">Esta fonte não oferece suporte à exclusão de arquivos.</string>
-    <string name="pb_source_no_folder_delete">Esta fonte não oferece suporte à exclusão de pastas.</string>
     <string name="pb_source_no_rename">Esta fonte não suporta renomeação.</string>
     <string name="pb_source_item_gone">Este item não está mais indexado.</string>
     <string name="pb_source_photo_gone">Esta imagem não está mais indexada.</string>
@@ -25,7 +23,6 @@
     <string name="pb_source_delete_permissions">Não foi possível excluir este item. Verifique o arquivo e suas permissões.</string>
     <string name="pb_source_delete_provider">O provedor de arquivo não excluiu este item.</string>
     <string name="pb_source_provider_denied">O provedor de arquivo não permite esta operação.</string>
-    <string name="pb_source_root_rename">Abra a pasta que contém esta pasta para renomeá-la.</string>
     <string name="pb_source_rename_provider">O provedor de arquivo não renomeou este item.</string>
     <string name="pb_source_rename_permissions">Não foi possível renomear o item. Verifique o nome e suas permissões.</string>
     <string name="pb_source_address_invalid">Insira um host, uma porta e um nome de compartilhamento válidos.</string>

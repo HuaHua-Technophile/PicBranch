@@ -33,6 +33,7 @@ import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 import dev.picbranch.index.Index;
 import dev.picbranch.core.Entry;
+import dev.picbranch.core.LocalizedIOException;
 import dev.picbranch.source.Sources;
 import dev.picbranch.ui.UiImageFixture;
 import java.io.File;
@@ -286,7 +287,7 @@ public final class ExplorerStartupTest {
                 View old=row(a,SLOW_FOLDER);
                 assertNotNull(old);
                 Entry entry=new Entry("slow",SLOW_FOLDER,MIME_DIR,true,0,1);
-                try{receive.invoke(a,new ExplorerMutation.Result(entry.id,null,null,null,entry,null));}
+                try{receive.invoke(a,new ExplorerMutation.Result(entry,null,null,null,entry,null));}
                 catch(ReflectiveOperationException failure){throw new AssertionError(failure);}
                 assertEquals("确认提交后立即隐藏旧行",0f,old.getAlpha(),0f);
                 assertNotNull(row(a,FIRST_FOLDER));
@@ -385,6 +386,59 @@ public final class ExplorerStartupTest {
     private static boolean currentFolder(ExplorerActivity activity,String name){
         String label=AppLanguage.text(R.string.pb_explorer_path_here,name);
         return find(activity.getWindow().getDecorView(),v->v.isShown() && label.contentEquals(String.valueOf(v.getContentDescription())))!=null;
+    }
+
+    @Test public void singleRenameChecksTheFileTableBeforeRequestingWriteAccess()throws Exception{
+        try(Fixture fixture=new Fixture()){
+            String key=fixture.key(DELETE_MENU);
+            fixture.catalog.refresh(key);
+            waitUntil(()->fixture.index.containsFile(key,"deletable.mp4") && fixture.index.containsFile(key,"deletable.txt"));
+            for(Entry file:java.util.List.of(new Entry("deletable.mp4",DELETE_VIDEO,"video/mp4",false,512,2),
+                    new Entry("deletable.txt",DELETE_FILE,MIME_TEXT,false,10,1))){
+                assertTrue(fixture.index.containsFile(key,file.id));
+                assertFalse(fixture.index.contains(key,file.id,false));
+                var blocked=assertThrows(LocalizedIOException.class,()->fixture.catalog.renameIndexed(key,file,"new-"+file.name));
+                assertTrue("expected read-only provider, got "+blocked.resource(),
+                        blocked.resource()==R.string.pb_source_folder_readonly || blocked.resource()==R.string.pb_source_rename_permissions);
+                assertTrue(fixture.index.containsFile(key,file.id));
+            }
+            Entry missing=new Entry("missing.txt","missing.txt",MIME_TEXT,false,10,1);
+            assertEquals(R.string.pb_source_item_gone,assertThrows(LocalizedIOException.class,
+                    ()->fixture.catalog.renameIndexed(key,missing,"new.txt")).resource());
+        }
+    }
+
+    @Test public void pixelSearchWaitsForMetadataBeforeReportingNoMatches()throws Exception{
+        DeviceUi.foreground();
+        try(Fixture fixture=new Fixture();var screen=fixture.launch(METADATA)){
+            assertTrue(fixture.provider.enteredMetadata.await(5,TimeUnit.SECONDS));
+            try{
+                screen.onActivity(a->{
+                    EditText input=a.findViewById(R.id.pb_search_input);
+                    input.setShowSoftInputOnFocus(false);
+                    assertTrue(a.findViewById(R.id.pb_toolbar_search).performClick());
+                    ((TopSearch)input.getParent()).open("",dev.picbranch.core.PhotoSearch.withPixels("",
+                            new dev.picbranch.core.PhotoSearch.Pixels(1080,1080,0,0)),false);
+                });
+                Field resolved=ExplorerActivity.class.getDeclaredField("resolved");
+                resolved.setAccessible(true);
+                await(screen,"pixel query finished",a->{
+                    try{return resolved.getBoolean(a);}
+                    catch(IllegalAccessException error){throw new AssertionError(error);}
+                });
+                screen.onActivity(a->{
+                    Catalog.State state=fixture.catalog.state(fixture.key(METADATA));
+                    assertTrue(state.complete && state.capturePending);
+                    assertTrue("premature empty result",hasMessage(a,R.string.pb_explorer_searching));
+                });
+            }finally{fixture.provider.releaseMetadata.countDown();}
+            await(screen,"completed empty result",a->hasMessage(a,R.string.pb_explorer_no_results));
+        }
+    }
+
+    private static boolean hasMessage(ExplorerActivity a,int label){
+        return find(a.getWindow().getDecorView(),v->v.isShown() && v instanceof TextView text
+                && AppLanguage.text(label).contentEquals(text.getText()))!=null;
     }
 
     @Test public void anotherAlbumOpensWhileExifProviderHasNotReturned()throws Exception {

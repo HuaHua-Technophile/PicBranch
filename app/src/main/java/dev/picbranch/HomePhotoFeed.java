@@ -463,7 +463,7 @@ final class HomePhotoFeed extends FrameLayout {
             boolean refresh=incomplete && !state.capturePending;
             int label=failed?R.string.pb_explorer_retry:add?R.string.pb_home_add_source:
                     incomplete?BrowseVisual.scanLabel(state):state==null || state.scanning?R.string.pb_explorer_loading:
-                    !query.isEmpty()?R.string.pb_explorer_no_results:Catalog.FAVORITES.equals(key)?R.string.pb_empty_favorites:R.string.pb_home_feed_empty;
+                    !query.isEmpty()?BrowseVisual.emptySearch(state,query,true):Catalog.FAVORITES.equals(key)?R.string.pb_empty_favorites:R.string.pb_home_feed_empty;
             int icon=failed?R.drawable.ic_explorer_refresh:add?R.drawable.ic_visual_folder_add:
                     incomplete?BrowseVisual.scanIcon(state):state==null || state.scanning?0:
                     query.isEmpty()?R.drawable.ic_home_folder:R.drawable.ic_search;

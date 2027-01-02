@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pb_source_no_delete">Cette source ne prend pas en charge la suppression de fichiers.</string>
-    <string name="pb_source_no_folder_delete">Cette source ne prend pas en charge la suppression de dossiers.</string>
     <string name="pb_source_no_rename">Cette source ne prend pas en charge le renommage.</string>
     <string name="pb_source_item_gone">Cet élément n\'est plus indexé.</string>
     <string name="pb_source_photo_gone">Cette image n\'est plus indexée.</string>
@@ -25,7 +23,6 @@
     <string name="pb_source_delete_permissions">Impossible de supprimer cet élément. Vérifiez le fichier et ses autorisations.</string>
     <string name="pb_source_delete_provider">Le fournisseur de fichiers n\'a pas supprimé cet élément.</string>
     <string name="pb_source_provider_denied">Le fournisseur de fichiers n\'autorise pas cette opération.</string>
-    <string name="pb_source_root_rename">Ouvrez le dossier parent pour renommer ce dossier source.</string>
     <string name="pb_source_rename_provider">Le fournisseur de fichiers n\'a pas renommé cet élément.</string>
     <string name="pb_source_rename_permissions">Impossible de renommer l\'élément. Vérifiez le nom et ses autorisations.</string>
     <string name="pb_source_address_invalid">Entrez un nom d\'hôte, de port et de partage valide.</string>

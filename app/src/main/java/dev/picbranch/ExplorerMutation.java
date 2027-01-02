@@ -18,10 +18,10 @@ import java.util.function.Consumer;
 
 /** Keeps a directory operation and its result alive across Activity recreation. */
 final class ExplorerMutation {
-    record Result(String id,String name,Entry unconfirmedDelete,IntentSender consent,Entry deleted,Exception error,
+    record Result(Entry entry,String name,Entry unconfirmedDelete,IntentSender consent,Entry deleted,Exception error,
                   BatchResult batch) {
-        Result(String id,String name,Entry unconfirmedDelete,IntentSender consent,Entry deleted,Exception error){
-            this(id,name,unconfirmedDelete,consent,deleted,error,null);
+        Result(Entry entry,String name,Entry unconfirmedDelete,IntentSender consent,Entry deleted,Exception error){
+            this(entry,name,unconfirmedDelete,consent,deleted,error,null);
         }
     }
     record BatchResult(Batch kind,List<Entry> attempted,List<Entry> completed,Entry failure,
@@ -56,12 +56,7 @@ final class ExplorerMutation {
             saved.putString("destination",destination);
             saved.putStringArrayList("names",new ArrayList<>(names));
             ArrayList<Bundle> items=new ArrayList<>();
-            for(Entry entry:entries){
-                Bundle item=new Bundle();
-                item.putString("id",entry.id);item.putString("name",entry.name);item.putString("mime",entry.mime);
-                item.putLong("size",entry.size);item.putLong("modified",entry.modified);
-                items.add(item);
-            }
+            for(Entry entry:entries)items.add(MediaAlbumSource.saveSelection(entry));
             saved.putParcelableArrayList("entries",items);
             return saved;
         }
@@ -71,8 +66,7 @@ final class ExplorerMutation {
             if(saved==null)return null;
             List<Bundle> items=saved.getParcelableArrayList("entries");
             List<Entry> entries=new ArrayList<>();
-            for(Bundle item:items)entries.add(new Entry(item.getString("id"),item.getString("name"),item.getString("mime"),
-                    false,item.getLong("size"),item.getLong("modified")));
+            for(Bundle item:items)entries.add(MediaAlbumSource.restoreSelection(item));
             return new Change(Batch.valueOf(saved.getString("kind")),saved.getString("source"),entries,
                     saved.getString("destination"),saved.getStringArrayList("names"));
         }
@@ -151,14 +145,12 @@ final class ExplorerMutation {
                             finally{app.sources().invalidateSystemAlbums();}
                         }
                     }else{
-                        java.util.function.BiConsumer<Entry,String> moved=(entry,newId)->{
+                        java.util.function.BiConsumer<Entry,String> recorded=(entry,newId)->{
                             completed.add(entry);
-                            presentation.carryCover(source,entry.id,newId);
+                            if(operation!=Batch.COPY)presentation.carryCover(source,entry.id,newId);
                         };
-                        if(operation==Batch.MOVE)catalog.moveIndexedFiles(source,entries,change.destination(),moved);
-                        else if(operation==Batch.COPY)catalog.copyIndexedFiles(source,entries,change.destination(),
-                                (entry,copied)->completed.add(entry));
-                        else catalog.renameIndexedFiles(source,entries,change.names(),moved);
+                        if(operation==Batch.RENAME)catalog.renameIndexedFiles(source,entries,change.names(),recorded);
+                        else catalog.transferIndexedFiles(source,entries,change.destination(),operation==Batch.COPY,recorded);
                     }
                 }
                 case DELETE -> catalog.deleteIndexedBatch(source,entries,entry->{
@@ -170,7 +162,7 @@ final class ExplorerMutation {
                         throw new LocalizedIOException(R.string.pb_source_batch_delete_permission);
                     for(Entry entry:entries){
                         try{
-                            app.sources().finishSystemDelete(source,entry.id);
+                            app.sources().finishSystemDelete(source,entry);
                             completed.add(entry);
                             if(!entry.directory)presentation.carryCover(source,entry.id,null);
                         }catch(IOException | RuntimeException itemError){
@@ -225,17 +217,17 @@ final class ExplorerMutation {
         Exception error=null;
         try{
             if(prepareDelete){
-                consent=catalog.prepareMediaDelete(source,entry.id);
-                return new Result(entry.id,null,consent==null?entry:null,consent,null,null);
+                consent=catalog.prepareMediaDelete(source,entry);
+                return new Result(entry,null,consent==null?entry:null,consent,null,null);
             }else if(name==null){
                 if(entry.directory)catalog.deleteFolder(source,entry);
                 else if(custom)catalog.deleteIndexedFile(source,entry);
-                else if(approved)catalog.finishSystemDelete(source,entry.id);
-                else catalog.deleteConfirmed(source,entry.id);
+                else if(approved)catalog.finishSystemDelete(source,entry);
+                else catalog.deleteConfirmed(source,entry);
                 if(!entry.directory)presentation.carryCover(source,entry.id,null);
                 if(custom)deleted=entry;
             }else if(!custom){
-                consent=catalog.renameMedia(source,entry.id,name,approved);
+                consent=catalog.renameMedia(source,entry,name,approved);
             }else{
                 String renamed=catalog.renameIndexed(source,entry,name);
                 if(entry.directory)presentation.carryFolder(source,entry.id,renamed,app.sources().hasPathIds(source));
@@ -245,6 +237,6 @@ final class ExplorerMutation {
             Diagnostics.log(Diagnostics.Event.FILE_OP_FAILED,failure);
             error=failure;
         }
-        return new Result(entry.id,name,null,consent,deleted,error);
+        return new Result(entry,name,null,consent,deleted,error);
     }
 }

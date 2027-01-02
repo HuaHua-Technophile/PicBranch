@@ -63,7 +63,6 @@
     <string name="pb_explorer_compact_created">Créé %1$s</string>
     <string name="pb_explorer_compact_modified">Mod. %1$s</string>
     <string name="pb_explorer_compact_taken">Prise %1$s</string>
-    <string name="pb_explorer_reading">Lecture du dossier</string>
     <string name="pb_explorer_relative_folder">Chemin relatif</string>
     <string name="pb_explorer_rename_file">Renommer le fichier</string>
     <string name="pb_explorer_rename_folder">Renommer le dossier</string>

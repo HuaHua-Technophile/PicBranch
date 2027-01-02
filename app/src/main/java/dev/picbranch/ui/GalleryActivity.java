@@ -70,6 +70,7 @@ import dev.picbranch.ReadingProgress;
 import dev.picbranch.render.RenderOptions;
 import dev.picbranch.render.RenderSettings;
 import dev.picbranch.core.Entry;
+import dev.picbranch.source.MediaAlbumSource;
 import dev.picbranch.core.HomePhotoId;
 import dev.picbranch.ui.ReaderLocator.Anchor;
 import java.io.IOException;
@@ -142,7 +143,8 @@ public final class GalleryActivity extends BranchActivity {
     private AlertDialog readerDialog,menuDialog,deleteDialog;
     private TextView menuColorMode;
     private String windowColorPhotoId;
-    private String pendingDeleteKey,pendingDeleteId;
+    private String pendingDeleteKey;
+    private Entry pendingDelete;
     private boolean deleting;
     private boolean reopenReader;
     private ReaderSettings.Panel readerPanel=ReaderSettings.Panel.NAVIGATION;
@@ -269,7 +271,7 @@ public final class GalleryActivity extends BranchActivity {
         if(saved!=null){
             streamOffset=saved.getInt("streamOffset");streamIndex=saved.getInt("viewIndex");detachedIndex=streamIndex;
             if(retained!=null || !saved.getBoolean("deleteInFlight")){
-                pendingDeleteKey=saved.getString("deleteKey");pendingDeleteId=saved.getString("deleteId");
+                pendingDeleteKey=saved.getString("deleteKey");pendingDelete=MediaAlbumSource.restoreSelection(saved.getBundle("deleteItem"));
             }
             resumeSlideshow=saved.getBoolean("sliding");
             reopenReader=saved.getBoolean("readerDialog");
@@ -406,7 +408,7 @@ public final class GalleryActivity extends BranchActivity {
                 }
                 return;
             }
-            pendingDeleteKey=result.source();pendingDeleteId=result.id();
+            pendingDeleteKey=result.source();pendingDelete=result.unconfirmed();
             try{startIntentSenderForResult(result.consent(),DELETE_SYSTEM,null,0,0,0);}
             catch(android.content.IntentSender.SendIntentException ex){finishDelete(text(R.string.pb_reader_delete_confirmation_failed));}
         });
@@ -1126,7 +1128,7 @@ public final class GalleryActivity extends BranchActivity {
     }
 
     private boolean fileBusy(){
-        return deleting || session.deletion.busy() || pendingDeleteId!=null || session.files.busy();
+        return deleting || session.deletion.busy() || pendingDelete!=null || session.files.busy();
     }
 
     private void fileAction(boolean send){
@@ -1306,10 +1308,10 @@ public final class GalleryActivity extends BranchActivity {
             .setIcon(themedDeleteIcon())
             .setMessage(deleteMessage(warning,entry.relativeFolder))
             .setNegativeButton(text(R.string.pb_action_cancel),null).setPositiveButton(text(R.string.pb_reader_delete),(d,i)->{
-                pendingDeleteKey=source;pendingDeleteId=entry.id;
+                pendingDeleteKey=source;pendingDelete=entry;
                 if(!source.startsWith("media.")){
                     deleting=true;
-                    session.deletion.deleteIndexed(catalog,source,entry);
+                    session.deletion.start(catalog,source,entry,false,false);
                 }else if(android.os.Build.VERSION.SDK_INT<29 &&
                     checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
                     requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE},DELETE_PERMISSION);
@@ -1340,12 +1342,12 @@ public final class GalleryActivity extends BranchActivity {
         return icon;
     }
     private void deleteTarget(boolean finishSystem) {
-        if(deleting || pendingDeleteId==null || pendingDeleteKey==null || !Catalog.homeFeed(key) && !key.equals(pendingDeleteKey))return;
+        if(deleting || pendingDelete==null || pendingDeleteKey==null || !Catalog.homeFeed(key) && !key.equals(pendingDeleteKey))return;
         deleting=true;
-        session.deletion.start(catalog,pendingDeleteKey,pendingDeleteId,finishSystem);
+        session.deletion.start(catalog,pendingDeleteKey,pendingDelete,false,finishSystem);
     }
     private void finishDelete(String message){
-        pendingDeleteKey=null;pendingDeleteId=null;deleting=false;
+        pendingDeleteKey=null;pendingDelete=null;deleting=false;
         android.widget.Toast.makeText(this,message,android.widget.Toast.LENGTH_SHORT).show();
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
@@ -1381,8 +1383,7 @@ public final class GalleryActivity extends BranchActivity {
                     drawable.getIntrinsicWidth(),drawable.getIntrinsicHeight());
             if(turn!=0)degrees=ReaderTransform.rotate(degrees,turn,renderOptions.flipX(),renderOptions.flipY());
         }
-        h.image.render(fitMode,degrees,adjustment);
-        h.image.applyOptions(renderOptions);
+        h.image.render(fitMode,degrees,adjustment,renderOptions);
         if(drawable!=null && h.fullReady && h.id.equals(zoomId)){
             h.image.restore(savedZoom);
             zoomId=null;
@@ -1840,7 +1841,7 @@ public final class GalleryActivity extends BranchActivity {
         out.putBoolean("readerDialog",reopenReader || showing(readerDialog));
         out.putString("readerPanel",readerPanel.name());
         out.putBoolean("qualityPanel",qualityPanel);
-        out.putString("deleteKey",pendingDeleteKey);out.putString("deleteId",pendingDeleteId);
+        out.putString("deleteKey",pendingDeleteKey);out.putBundle("deleteItem",MediaAlbumSource.saveSelection(pendingDelete));
         out.putBoolean("deleteInFlight",session.deletion.busy());
         out.putBoolean("sliding",resumeSlideshow || playback.playing());
         RandomReading.History history=session.random.snapshot();
@@ -2080,26 +2081,14 @@ public final class GalleryActivity extends BranchActivity {
         }
         @Override public void onBindViewHolder(FullHolder h, int position) {
             Entry e = rows.get(position);
-            h.entry=e;
-            if (e == null) {
-                h.image.resetTouchRecognition();
-                images.clear(h.image); h.image.setImageDrawable(null); h.id = null;
+            if(e==null || !e.id.equals(h.id))clearPage(h);
+            if(e==null){
                 h.resizeStreamPage(null,0);
-                h.request=null; h.measuring=null; h.measured=null; h.failedAt=-1;
-                h.imageLoad=null; h.imageFailed=false;
                 scheduleImageFeedback();
                 return;
             }
-            boolean replacement=!e.id.equals(h.id);
-            if (replacement) {
-                h.image.resetTouchRecognition();
-                images.clear(h.image);
-                h.image.setImageDrawable(null);
-                h.request=null; h.measuring=null; h.measured=null; h.failedAt=-1;h.pixelW=0;h.pixelH=0;
-                h.imageLoad=null; h.imageFailed=false;
-            }
+            h.entry=e;
             h.id=e.id;
-            if(replacement)h.image.restore(null);
             stylePage(h);
             h.image.setContentDescription(e.name);
             load(h,e,false);
@@ -2159,10 +2148,19 @@ public final class GalleryActivity extends BranchActivity {
             scheduleVisibleRecord();
             scheduleImageFeedback();
         }
-        @Override public void onViewRecycled(FullHolder h) {
+        private void clearPage(FullHolder h){
+            h.id=null;h.entry=null;h.request=null;h.imageLoad=null;
+            h.measuring=null;h.measured=null;h.failedAt=-1;
+            h.pixelW=h.pixelH=0;
+            h.imageFailed=h.fullReady=false;
             h.image.resetTouchRecognition();
-            images.clear(h.image);h.image.setImageDrawable(null); h.id=null; h.entry=null; h.request=null; h.measuring=null; h.measured=null; h.failedAt=-1;
-            h.imageLoad=null; h.imageFailed=false;
+            images.clear(h.image);
+            h.image.setImageDrawable(null);
+            h.image.setContentDescription(null);
+            h.image.restore(null);
+        }
+        @Override public void onViewRecycled(FullHolder h) {
+            clearPage(h);
             scheduleImageFeedback();
         }
     }

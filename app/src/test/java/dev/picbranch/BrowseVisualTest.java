@@ -23,6 +23,16 @@ public final class BrowseVisualTest {
         assertEquals(R.drawable.ic_visual_alert,BrowseVisual.scanIcon(reading));
     }
 
+    @Test public void onlyPendingDimensionsDelayAnOtherwiseCompleteEmptySearch(){
+        Catalog.State reading=scan(R.string.pb_scan_reading_capture,false,true,true);
+        Catalog.State done=scan(R.string.pb_scan_complete,false,true,false);
+        String exact=dev.picbranch.core.PhotoSearch.withPixels("",new dev.picbranch.core.PhotoSearch.Pixels(1080,1080,0,0));
+        assertEquals(R.string.pb_explorer_searching,BrowseVisual.emptySearch(reading,exact,true));
+        assertEquals(R.string.pb_explorer_no_results,BrowseVisual.emptySearch(done,exact,true));
+        assertEquals(R.string.pb_explorer_no_results,BrowseVisual.emptySearch(reading,"IMG",true));
+        assertEquals(R.string.pb_explorer_searching,BrowseVisual.emptySearch(done,"IMG",false));
+    }
+
     @Test public void metadataStatesDoNotSuggestTheFolderInventoryIsIncomplete(){
         Catalog.State reading=scan(R.string.pb_scan_reading_capture,false,true,true);
         assertEquals(R.string.pb_scan_reading_capture,BrowseVisual.scanLabel(reading));
