@@ -243,6 +243,12 @@ public final class InlineChoice {
                     useCompactWidths=columns<COMPACT_COLUMNS && count>=COMPACT_COLUMNS && fitCompactColumns(width);
                     if(useCompactWidths)columns=COMPACT_COLUMNS;
                 }
+                // A two-line caption is shorter than an extra row of diagrams.
+                if((count==3 || count==4) && !compactGrid){
+                    int desired=count==3?3:2;
+                    int cell=(width-(desired-1)*gap)/desired;
+                    if(columns<desired && cell>=target && diagramsFit(cell))columns=desired;
+                }
                 if(count==4 && columns==3)columns=2;
                 if(count>4)columns=Math.min(columns,wrappedColumnLimit);
                 cellWidth=Math.max(0,(width-(columns-1)*gap)/columns);
@@ -262,6 +268,25 @@ public final class InlineChoice {
                 total+=height+(start==0?0:gap);
             }
             setMeasuredDimension(width,resolveSize(total,heightSpec));
+        }
+
+        private boolean diagramsFit(int width){
+            var breaks=java.text.BreakIterator.getLineInstance(AppLanguage.locale());
+            for(int i=0;i<getChildCount();i++){
+                RadioButton option=(RadioButton)getChildAt(i);
+                Drawable preview=option.getCompoundDrawables()[1];
+                int available=width-SettingsIcons.horizontalPadding(option);
+                if(preview==null || preview.getIntrinsicWidth()>available)return false;
+                // Probe text only. A speculative child measure can leave a stale layout in View's measure cache.
+                String label=option.getText().toString();
+                var paint=option.getPaint();
+                if(paint.measureText(label)<=available)continue;
+                breaks.setText(label);
+                int end=paint.breakText(label,true,available,null);
+                int split=breaks.preceding(Math.min(end+1,label.length()));
+                if(split<=0 || paint.measureText(label,split,label.length())>available)return false;
+            }
+            return true;
         }
 
         @Override protected void onLayout(boolean changed,int left,int top,int right,int bottom){

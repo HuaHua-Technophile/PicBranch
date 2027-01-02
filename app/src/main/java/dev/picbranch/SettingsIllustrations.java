@@ -32,14 +32,19 @@ public final class SettingsIllustrations {
             float bodyBottom=40-(film?7:0)-(seek?4:0);
             canvas.clipRect(13,4,66,bodyBottom);
             paint.setColor(Appearance.color(context,R.color.pb_accent));
+            float center=(4+bodyBottom)/2;
             switch(flow){
                 case "vertical" -> {
-                    page(canvas,paint,23,6,56,25);
-                    page(canvas,paint,23,29,56,48);
+                    // Keep the start of the next page visible even with both bottom controls.
+                    float split=6+(bodyBottom-9)*.65f;
+                    page(canvas,paint,19,6,51,split);
+                    page(canvas,paint,19,split+3,51,bodyBottom+10);
+                    tapGlyph(canvas,paint,ReaderTapLayout.Action.NEXT,59,center,true);
                 }
                 case "horizontal" -> {
-                    page(canvas,paint,16,8,48,36);
-                    page(canvas,paint,52,8,84,36);
+                    page(canvas,paint,16,7,40,bodyBottom-3);
+                    page(canvas,paint,53,7,77,bodyBottom-3);
+                    tapGlyph(canvas,paint,ReaderTapLayout.Action.NEXT,46.5f,center,false);
                 }
                 default -> page(canvas,paint,20,7,59,Math.min(37,bodyBottom-2));
             }

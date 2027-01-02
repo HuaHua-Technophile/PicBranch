@@ -241,6 +241,7 @@
     <string name="pb_settings_orientation_auto">自動</string>
     <string name="pb_settings_page_and_display">ページ送りと表示</string>
     <string name="pb_settings_page_progress">閲覧位置バー</string>
+    <string name="pb_settings_requires_paged">先に「ページ送り」を選択してください</string>
     <string name="pb_settings_page_transition">ページ遷移</string>
     <string name="pb_settings_portrait">肖像画</string>
     <string name="pb_settings_preserve_wide_gamut">広い色域を維持する</string>

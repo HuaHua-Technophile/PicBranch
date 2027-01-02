@@ -60,4 +60,12 @@ Earth Atlas 用十一张 NASA 公开影像演示目录浏览。四个一级目�
 
 ### 2.47.0 看图设置与手势
 
-[九宫格](media/l10n/zh/tap-grid.webp?v=2.47.0)、[看图工具菜单](media/l10n/zh/reader-settings.webp?v=2.47.0)和[设置首页](media/l10n/zh/viewer-settings.webp?v=2.47.0)均由红米 K80 Pro 的隔离测试包在浅色模式下实拍，七种语言各六张，原图为 1440 × 3200 像素。[分辨率筛选](media/l10n/zh/pixel-filter.webp?v=2.47.0)以宽度恰好 1080 像素为例。[屏幕与信息](media/l10n/zh/screen-options.webp?v=2.47.0)和[沉浸预览图](media/l10n/zh/immersive-strip.webp?v=2.47.0)展示开启预览图后的效果。九宫格与对话框为隔离包预设的演示状态，彩色图块为测试包生成的样片。手势测试使用九张图片，先按顺序前进，关闭随机模式后再从末张随机跳转。删除操作只验证到确认和取消。
+[九宫格](media/l10n/zh/tap-grid.webp?v=2.47.0)、[看图工具菜单](media/l10n/zh/reader-settings.webp?v=2.47.0)和[设置首页](media/l10n/zh/viewer-settings.webp?v=2.47.0)均由红米 K80 Pro 的隔离测试包在浅色模式下实拍，七种语言各六张，原图为 1440 × 3200 像素。[屏幕与信息](media/l10n/zh/screen-options.webp?v=2.47.0)和[沉浸预览图](media/l10n/zh/immersive-strip.webp?v=2.47.0)展示开启预览图后的效果。九宫格与对话框为隔离包预设的演示状态，彩色图块为测试包生成的样片。手势测试使用九张图片，先按顺序前进，关闭随机模式后再从末张随机跳转。删除操作只验证到确认和取消。
+
+### 2.48.0 阅读排版、分辨率与复制目标
+
+红米 K80 Pro 上的隔离测试包预设了三个演示场景。七种语言各三张，均为浅色模式，原图 1440 × 3200 像素、600 dpi，系统字体比例 1.0。
+
+- [阅读排版](media/l10n/zh/reader-flow.webp?v=2.48.0)选中纵向连续滚动，同时开启底部胶片带和翻页进度条。
+- [分辨率筛选](media/l10n/zh/pixel-filter.webp?v=2.48.0)限定宽度为 1080 像素，高度不限。
+- [复制目标](media/l10n/zh/transfer-picker.webp?v=2.48.0)使用模拟目录和两条演示文件记录，仅打开目标选择窗口，没有复制个人文件。

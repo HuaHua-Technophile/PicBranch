@@ -241,6 +241,7 @@
     <string name="pb_settings_orientation_auto">Auto</string>
     <string name="pb_settings_page_and_display">Paging and display</string>
     <string name="pb_settings_page_progress">Page progress bar</string>
+    <string name="pb_settings_requires_paged">Choose Paged first</string>
     <string name="pb_settings_page_transition">Page transition</string>
     <string name="pb_settings_portrait">Portrait</string>
     <string name="pb_settings_preserve_wide_gamut">Preserve wide color gamut</string>

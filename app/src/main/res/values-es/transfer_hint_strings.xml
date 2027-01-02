@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_transfer_already_here">Algún archivo seleccionado ya está aquí. Elige otra carpeta.</string>
+    <string name="pb_transfer_clear_filter">Borra la búsqueda para seleccionar esta carpeta.</string>
+</resources>

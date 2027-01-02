@@ -190,6 +190,7 @@ final class SettingsSearchState {
             case "folder" -> text(R.string.pb_settings_boundary_adjacent);
             default -> text(R.string.pb_settings_do_nothing);
         });
+        if(title==R.string.pb_settings_page_transition && reader.continuous())return blocked(text(R.string.pb_settings_requires_paged));
         if(title==R.string.pb_settings_page_transition)return value(switch(reader.transition()){
             case "flip" -> text(R.string.pb_settings_transition_flip);
             case "fade" -> text(R.string.pb_settings_transition_fade);

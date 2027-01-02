@@ -249,6 +249,9 @@ public final class ThemeDeviceTest {
                 assertEquals("vertical",reader.flow());
                 await(screen,"首尾翻页平铺选项",5000,a->chooseInline(panel[0],"首尾翻页，首尾循环",expectedMode(a)));
                 assertEquals("wrap",reader.boundary());
+                screen.onActivity(a->assertNull(SettingsDestination.find(panel[0].getWindow().getDecorView(),"分页转场")));
+                await(screen,"切回分页",5000,a->chooseInline(panel[0],"阅读排版，分页",expectedMode(a)));
+                assertEquals("pages",reader.flow());
                 await(screen,"分页转场同排",5000,a->chooseOnSameRow(panel[0],"分页转场",2,
                         "无效果","翻转","淡出","滑动"));
                 assertEquals("fade",reader.transition());

@@ -241,6 +241,7 @@
     <string name="pb_settings_orientation_auto">Auto</string>
     <string name="pb_settings_page_and_display">Paginación y vista</string>
     <string name="pb_settings_page_progress">Barra de navegación por fotos</string>
+    <string name="pb_settings_requires_paged">Selecciona primero «Por páginas»</string>
     <string name="pb_settings_page_transition">Transición de página</string>
     <string name="pb_settings_portrait">retrato</string>
     <string name="pb_settings_preserve_wide_gamut">Preservar una amplia gama de colores</string>

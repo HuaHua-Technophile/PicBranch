@@ -246,7 +246,8 @@ final class SettingsSearchCatalog {
         d.setting(R.string.pb_landscape_turn,text(R.string.pb_reader_turn_left)+" "+text(R.string.pb_reader_turn_right));
         d.setting(R.string.pb_settings_reading_layout,text(R.string.pb_settings_alias_reading_layout));
         d.setting(R.string.pb_settings_boundary_action,text(R.string.pb_settings_alias_boundary));
-        d.setting(R.string.pb_settings_page_transition,text(R.string.pb_settings_alias_transition));
+        d.item(R.string.pb_settings_page_transition,R.string.pb_settings_page_transition,R.string.pb_settings_reading_layout,
+                Mode.CURRENT,text(R.string.pb_settings_alias_transition),text(R.string.pb_settings_requires_paged));
         // Searches for the retired back-navigation options still reach the shuffle switch.
         d.setting(R.string.pb_settings_shuffle_pages,String.join(" ",text(R.string.pb_settings_alias_shuffle),
                 text(R.string.pb_settings_alias_shuffle_back),text(R.string.pb_settings_shuffle_back),

@@ -35,7 +35,7 @@ INTERFACE_SCREENS = ("library", "reader", "settings")
 SCREENS = TRAVERSAL_SCREENS + INTERFACE_SCREENS
 SUPPLEMENTAL_SCREENS = ("custom-dates", "scroll-date", "favorites", "explorer-details", "deep-path", "history-groups", "text-effects", "delete-progress",
                         "appearance-choices", "interface-choices", "language", "feedback", "home-traversal", "system-list", "system-traversal",
-                        "home-settings", "sort-choices", "home-selection", "home-photo-selection", "selected-actions", "selected-preview", "date-filter", "recent-privacy", "playlists", "playlist-detail", "explorer-selection", "transfer-picker", "reader-tools", "reader-exif", "reader-exif-edit", "reader-effects", "reader-settings", "editor", "editor-light", "editor-mask", "editor-copy", "tap-grid", "viewer-settings", "pixel-filter", "screen-options", "immersive-strip", "recovery", "remove-import", "reader-shuffle", "shuffle-history", "empty-album", "video-shadow", "video-example")
+                        "home-settings", "sort-choices", "home-selection", "home-photo-selection", "selected-actions", "selected-preview", "date-filter", "recent-privacy", "playlists", "playlist-detail", "explorer-selection", "transfer-picker", "reader-tools", "reader-exif", "reader-exif-edit", "reader-effects", "reader-settings", "editor", "editor-light", "editor-mask", "editor-copy", "tap-grid", "viewer-settings", "reader-flow", "pixel-filter", "screen-options", "immersive-strip", "recovery", "remove-import", "reader-shuffle", "shuffle-history", "empty-album", "video-shadow", "video-example")
 COVER = "media/cover.jpg"
 COVER_WIDTH = 1084
 COVER_HEIGHT = 887
@@ -148,6 +148,7 @@ def render_page(template, locale, copy, version, style_revision, directory_art, 
         "editor_mask_src": base + images["editor-mask"],
         "editor_copy_src": base + images["editor-copy"],
         "viewer_settings_src": base + images["viewer-settings"],
+        "reader_flow_src": base + images["reader-flow"],
         "pixel_filter_src": base + images["pixel-filter"],
         "screen_options_src": base + images["screen-options"],
         "immersive_strip_src": base + images["immersive-strip"],

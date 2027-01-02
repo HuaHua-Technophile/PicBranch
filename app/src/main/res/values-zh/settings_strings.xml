@@ -241,6 +241,7 @@
     <string name="pb_settings_orientation_auto">跟随</string>
     <string name="pb_settings_page_and_display">翻页与显示</string>
     <string name="pb_settings_page_progress">翻页进度条</string>
+    <string name="pb_settings_requires_paged">需先选择「分页」</string>
     <string name="pb_settings_page_transition">分页转场</string>
     <string name="pb_settings_portrait">竖屏</string>
     <string name="pb_settings_preserve_wide_gamut">保留宽色域</string>
