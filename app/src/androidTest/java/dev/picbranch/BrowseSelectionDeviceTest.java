@@ -115,7 +115,7 @@ public final class BrowseSelectionDeviceTest {
             var field=ScrollDate.class.getDeclaredField("chip");
             field.setAccessible(true);
             screen.onActivity(activity->{
-                RecyclerView list=views[0]=new RecyclerView(activity);
+                RecyclerView list=views[0]=new MediaRecyclerView(activity,null);
                 list.setLayoutManager(new MediaGridLayoutManager(activity,1));
                 list.setAdapter(new RecyclerView.Adapter<RecyclerView.ViewHolder>(){
                     @Override public int getItemCount(){return 80;}
@@ -153,9 +153,29 @@ public final class BrowseSelectionDeviceTest {
                 assertEquals(format.format(new java.util.Date(modified)),label.getText().toString());
                 assertFalse(label.isClickable());
                 assertTrue(label.getLeft()>list.getWidth()/2);
+                list.scrollBy(0,-300);
+                float dp=list.getResources().getDisplayMetrics().density;
+                dragHandle(list,24*dp,list.getHeight()-24*dp,MotionEvent.ACTION_UP);
             });
+            await(screen,a->!views[0].canScrollVertically(1));
+            screen.onActivity(a->{
+                RecyclerView list=views[0];
+                float dp=list.getResources().getDisplayMetrics().density;
+                dragHandle(list,list.getHeight()-24*dp,24*dp,MotionEvent.ACTION_CANCEL);
+            });
+            await(screen,a->!views[0].canScrollVertically(-1));
             await(screen,a->chip(field,dates[0]).getParent()==null);
             screen.onActivity(a->dates[0].detach());
+        }
+    }
+
+    private static void dragHandle(RecyclerView list,float from,float to,int end){
+        float x=list.getWidth()-19*list.getResources().getDisplayMetrics().density;
+        long start=SystemClock.uptimeMillis();
+        for(int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_MOVE,end}){
+            MotionEvent event=MotionEvent.obtain(start,SystemClock.uptimeMillis(),action,x,
+                    action==MotionEvent.ACTION_DOWN?from:to,0);
+            try{assertTrue(list.dispatchTouchEvent(event));}finally{event.recycle();}
         }
     }
 

@@ -57,6 +57,7 @@ import dev.picbranch.CompactShadow;
 import dev.picbranch.AlbumPresentation;
 import dev.picbranch.ListRowThumbnail;
 import dev.picbranch.MediaGridLayoutManager;
+import dev.picbranch.MediaRecyclerView;
 import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.R;
 import dev.picbranch.Prefs;
@@ -652,7 +653,7 @@ public final class GalleryActivity extends BranchActivity {
         progress.setIndeterminate(true);
         progress.setIndeterminateTintList(ColorStateList.valueOf(ink(R.color.pb_accent)));
         topChrome.addView(progress, -1, dp(3));
-        grid = new RecyclerView(this);
+        grid = new MediaRecyclerView(this,this::abandonRestore);
         grid.setContentDescription(text(R.string.pb_reader_photo_grid));
         grid.setPadding(space(3),space(2),space(3),space(4));
         grid.setClipToPadding(false);

@@ -234,6 +234,7 @@ final class HomePhotoFeed extends FrameLayout {
         private Entry restoreLocated;
         private final Button message;
         private final TextView scanStatus;
+        private boolean showingBack;
         private final GridThumbnailSpacing edges=new GridThumbnailSpacing();
         private final ExplorerListSpacing gaps=new ExplorerListSpacing();
         private final Runnable changed=this::schedule;
@@ -256,7 +257,7 @@ final class HomePhotoFeed extends FrameLayout {
                 anchoredQuery=state.getString(key+".query","");
                 if(!anchoredQuery.isEmpty())searchAnchor=Anchor.restore(state,key+".search");
             }
-            list=new RecyclerView(host);
+            list=new MediaRecyclerView(host,()->scrollRevision++);
             list.setId(systemTab?R.id.pb_home_system_feed:Catalog.FAVORITES.equals(key)?R.id.pb_home_favorites_feed:R.id.pb_home_custom_feed);
             list.setClipToPadding(false);
             list.setItemAnimator(null);
@@ -292,18 +293,11 @@ final class HomePhotoFeed extends FrameLayout {
             message.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
             var placement=new LayoutParams(-2,-2,Gravity.CENTER);
             addView(message,placement);
-            scanStatus=BrowseVisual.label(host,12);
-            scanStatus.setId(R.id.pb_visual_home_scan);
-            scanStatus.setTextColor(host.ink(R.color.pb_secondary));
-            scanStatus.setPaddingRelative(space(10),space(4),space(10),space(4));
-            scanStatus.setBackground(GlassPane.panel(scanStatus,12));
-            scanStatus.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
-            scanStatus.setVisibility(GONE);
-            scanStatus.addOnLayoutChangeListener((view,left,top,right,bottom,oldLeft,oldTop,oldRight,oldBottom)->syncListPadding());
-            var statusPlacement=new LayoutParams(-1,-2,Gravity.TOP);
-            statusPlacement.setMarginStart(space(8));
-            statusPlacement.setMarginEnd(space(8));
-            addView(scanStatus,statusPlacement);
+            scanStatus=BrowseVisual.scanStatus(host,R.id.pb_visual_home_scan);
+            if(Catalog.FAVORITES.equals(key)){
+                scanStatus.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,oright,ob)->syncListPadding());
+            }
+            addView(scanStatus);
             configure();
             newWindow();
         }
@@ -492,10 +486,19 @@ final class HomePhotoFeed extends FrameLayout {
 
         private void showScanStatus(Catalog.State state){
             int label=BrowseVisual.scanLabel(state);
-            if(Catalog.FAVORITES.equals(key) && (label==0 || window.size()==0)){
+            boolean back=Catalog.FAVORITES.equals(key) && (label==0 || window.size()==0);
+            if(showingBack!=back){
+                showingBack=back;
+                LayoutParams position=(LayoutParams)scanStatus.getLayoutParams();
+                position.gravity=back?Gravity.TOP|Gravity.START:Gravity.BOTTOM|Gravity.LEFT;
+                position.width=back?-1:-2;
+                scanStatus.setMinHeight(back?Math.round(48*getResources().getDisplayMetrics().density):0);
+                scanStatus.setLayoutParams(position);
+                syncListPadding();
+            }
+            if(back){
                 scanStatus.setText(text(R.string.pb_favorites));
                 scanStatus.setContentDescription(text(R.string.pb_favorites)+" · "+text(R.string.pb_action_back));
-                scanStatus.setMinHeight(Math.round(48*getResources().getDisplayMetrics().density));
                 scanStatus.setGravity(Gravity.CENTER_VERTICAL);
                 BrowseVisual.icon(scanStatus,R.drawable.ic_explorer_back);
                 scanStatus.setOnClickListener(v->host.onBackPressed());
@@ -550,7 +553,8 @@ final class HomePhotoFeed extends FrameLayout {
             if(topInset==top && bottomInset==bottom)return;
             topInset=top;bottomInset=bottom;
             LayoutParams position=(LayoutParams)scanStatus.getLayoutParams();
-            position.topMargin=top;
+            position.topMargin=Catalog.FAVORITES.equals(key)?top:0;
+            position.bottomMargin=bottom+space(8);
             scanStatus.setLayoutParams(position);
             syncListPadding();
         }
@@ -558,7 +562,7 @@ final class HomePhotoFeed extends FrameLayout {
         private int space(int n){return spacing.px(host,n);}
 
         private void syncListPadding(){
-            int top=topInset+(scanStatus.isShown()?scanStatus.getHeight():0);
+            int top=topInset+(showingBack && scanStatus.isShown()?scanStatus.getHeight():0);
             if(list.getPaddingTop()!=top || list.getPaddingBottom()!=bottomInset)list.setPadding(0,top,0,bottomInset);
         }
 

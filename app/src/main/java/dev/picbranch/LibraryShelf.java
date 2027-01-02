@@ -164,7 +164,7 @@ final class LibraryShelf extends LinearLayout {
         accessLayout.bottomMargin=space(5);
         addView(manageBar,accessLayout);
 
-        list=new RecyclerView(host);
+        list=new MediaRecyclerView(host,null);
         list.setItemAnimator(null);
         list.setClipToPadding(false);
         list.setContentDescription(text(R.string.pb_home_album_list_desc));
