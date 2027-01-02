@@ -110,6 +110,7 @@
   "editor_light_shot": "Auto light",
   "editor_mask_shot": "Solid mask",
   "editor_copy_shot": "Save a copy",
+  "viewer_settings_shot": "Shuffle in viewer settings",
   "tap_grid_shot": "Custom tap grid",
   "editor_shot": "Photo editor and crop tools",
   "editor_intro": "Open the menu at the bottom right of the viewer and tap “Edit photo”. Crop the photo, adjust colors, apply a filter or add annotations. Saving creates a copy and leaves the original unchanged. Use the keyboard to select a crop corner and the arrow keys to move it. Removing an album keeps history, favorites and progress. After an interrupted EXIF write, you can recover the original as a separate file.",

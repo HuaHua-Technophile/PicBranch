@@ -110,6 +110,7 @@
   "editor_light_shot": "Luz automática",
   "editor_mask_shot": "Máscara opaca",
   "editor_copy_shot": "Guardar copia",
+  "viewer_settings_shot": "Orden aleatorio en los ajustes del visor",
   "tap_grid_shot": "Cuadrícula táctil",
   "editor_shot": "Editor y recorte de fotos",
   "editor_intro": "Abre el menú inferior derecho del visor y toca «Editar foto». Puedes recortar la foto, ajustar los colores, aplicar filtros o añadir anotaciones. Al guardar, se crea una copia y se conserva el original. Selecciona una esquina del recorte y ajústala con las flechas. Al quitar un álbum se conservan el historial, los favoritos y el progreso. Si se interrumpe la escritura EXIF, puedes recuperar el original en otro archivo.",

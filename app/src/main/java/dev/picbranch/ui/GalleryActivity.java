@@ -62,6 +62,7 @@ import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.R;
 import dev.picbranch.Prefs;
 import dev.picbranch.SettingsActivity;
+import dev.picbranch.SettingsSwitch;
 import dev.picbranch.SelectionPlayback;
 import dev.picbranch.UiSpacing;
 import dev.picbranch.ReadingProgress;
@@ -98,7 +99,7 @@ public final class GalleryActivity extends BranchActivity {
     private RecyclerView grid;
     private ViewPager2 pager;
     private ReaderPageTransition pageTurn;
-    private int queuedStep;
+    private ReaderTapLayout.Action queuedStep;
     private GridAdapter tiles;
     private ViewerAdapter pages;
     private ViewerAdapter continuousPages;
@@ -835,7 +836,7 @@ public final class GalleryActivity extends BranchActivity {
         locator.cancelRestore();waiting=null;returnedPhoto=null;restoring=false;restoreLookupFailed=false;
     }
     private void cancelTurn(){
-        queuedStep=0;
+        queuedStep=null;
         if(pageTurn!=null && pageTurn.active()){
             pageTurn.finish();
             scheduleVisibleRecord();
@@ -843,8 +844,13 @@ public final class GalleryActivity extends BranchActivity {
         }
     }
     private void move(int step) {
-        if(pageTurn.active()){queuedStep=step;return;}
-        playback.step(step,false);
+        move(step<0?ReaderTapLayout.Action.PREVIOUS:ReaderTapLayout.Action.NEXT);
+    }
+    private void move(ReaderTapLayout.Action action){
+        if(pageTurn.active()){queuedStep=action;return;}
+        if(action==ReaderTapLayout.Action.ORDERED_NEXT || action==ReaderTapLayout.Action.RANDOM_NEXT)
+            playback.nextOnce(action==ReaderTapLayout.Action.RANDOM_NEXT);
+        else playback.step(action==ReaderTapLayout.Action.PREVIOUS?-1:1,false);
     }
     private void go(int index,int direction) {
         if (index<0 || index>=rows.count) return;
@@ -916,7 +922,18 @@ public final class GalleryActivity extends BranchActivity {
         menuColorMode.setId(R.id.pb_visual_color_request);
         menuColorMode.setPadding(0,space(3),0,0);
         content.addView(menuColorMode,-1,-2);
+        if(queuedPhotos==null){
+            var shuffle=SettingsSwitch.row(this,text(R.string.pb_settings_shuffle_pages),0);
+            shuffle.setChecked(readerOptions.random());
+            shuffle.setOnCheckedChangeListener((button,enabled)->setShuffle(enabled));
+            content.addView(shuffle,-1,-2);
+        }
         return content;
+    }
+    private void setShuffle(boolean enabled){
+        readerOptions.put("random",enabled);
+        applyPreferences();
+        playback.refreshTimer();
     }
     private void updateColorModeLabel(){
         if(menuColorMode==null)return;
@@ -1038,9 +1055,9 @@ public final class GalleryActivity extends BranchActivity {
         updateCaption();
         if(h.fullReady)warmShuffleNext(true);
         // Commit the visible ID to the shuffle history before consuming another draw.
-        if(queuedStep!=0){
-            int step=queuedStep;
-            queuedStep=0;
+        if(queuedStep!=null){
+            var step=queuedStep;
+            queuedStep=null;
             move(step);
         }
     }
@@ -1097,6 +1114,11 @@ public final class GalleryActivity extends BranchActivity {
             waiting=new Anchor(true,null,readerIndex(),0,null,readerIndex());
             catalog.favoritesChanged();
         }
+    }
+
+    private boolean canChangeFile(String source){
+        return !(source.startsWith("local.") || source.startsWith("smb."))
+                || App.get(this).sources().canWriteImport(source);
     }
 
     private boolean fileBusy(){
@@ -1594,8 +1616,7 @@ public final class GalleryActivity extends BranchActivity {
             controls.writable(false);
         }else if(!item.source().equals(controlSource)){
             controlSource=item.source();
-            controls.writable(!(controlSource.startsWith("local.") || controlSource.startsWith("smb."))
-                    || App.get(this).sources().canWriteImport(controlSource));
+            controls.writable(canChangeFile(controlSource));
         }
         controls.marked(item!=null && prefs.marked(item.source(),item.id()));
         updateCaption();
@@ -1964,21 +1985,42 @@ public final class GalleryActivity extends BranchActivity {
                 if (!viewer || continuous()!=longPage || getBindingAdapterPosition()<0) return;
                 if(longPage)streamIndex=getBindingAdapterPosition();
                 if(getBindingAdapterPosition()!=readerIndex())return;
-                switch(ReaderTapLayout.resolve(twice?readerOptions.twice():readerOptions.single(),x,y)){
+                var action=ReaderTapLayout.resolve(twice?readerOptions.twice():readerOptions.single(),x,y);
+                switch(action){
                     case INFO -> showPhotoExif();
                     case FAVORITE -> toggleMark();
-                    case PREVIOUS -> move(-1);
-                    case NEXT -> move(1);
+                    case SEND -> fileAction(true);
+                    case RENAME, DELETE -> {
+                        if(destroyed || isFinishing() || !image.hasWindowFocus() || imageFailed
+                                || id==null || !id.equals(stableId()) || fileBusy())return;
+                        HomePhotoId target=identity(id);
+                        if(target==null)return;
+                        if(!canChangeFile(target.source())){
+                            android.widget.Toast.makeText(GalleryActivity.this,text(R.string.pb_source_folder_readonly),
+                                    android.widget.Toast.LENGTH_SHORT).show();
+                        }else if(action==ReaderTapLayout.Action.DELETE)confirmDelete(id);
+                        else fileAction(false);
+                    }
+                    case LEFT -> rotate(-90);
+                    case RIGHT -> rotate(90);
+                    case EFFECTS -> adjustments();
+                    case SLIDESHOW -> {playback.toggle();refreshChrome();}
+                    case BACK -> onBackPressed();
+                    case PREVIOUS, NEXT, ORDERED_NEXT, RANDOM_NEXT -> move(action);
+                    case SHUFFLE -> {
+                        if(queuedPhotos!=null)return;
+                        setShuffle(!readerOptions.random());
+                        android.widget.Toast.makeText(GalleryActivity.this,
+                                text(readerOptions.random()?R.string.tap_shuffle_on:R.string.tap_shuffle_off),
+                                android.widget.Toast.LENGTH_SHORT).show();
+                    }
                     case ZOOM -> image.zoomAt(x,y);
                     case TOOLS -> toggleTools();
                     case NONE -> {}
                 }
             });
             image.onTapPolicy((x,y)->ReaderTapLayout.immediate(readerOptions.single(),readerOptions.twice(),x,y));
-            image.deferDoubleTap((x,y)->switch(ReaderTapLayout.resolve(readerOptions.twice(),x,y)){
-                case FAVORITE, INFO -> true;
-                default -> false;
-            });
+            image.deferDoubleTap((x,y)->ReaderTapLayout.resolve(readerOptions.twice(),x,y).deferDouble());
             frame.addView(image, -1, -1);
         }
 

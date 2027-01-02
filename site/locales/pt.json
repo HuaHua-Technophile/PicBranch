@@ -110,6 +110,7 @@
   "editor_light_shot": "Luz automática",
   "editor_mask_shot": "Máscara opaca",
   "editor_copy_shot": "Salvar cópia",
+  "viewer_settings_shot": "Ordem aleatória nos ajustes do visualizador",
   "tap_grid_shot": "Grade de toque",
   "editor_shot": "Editor e recorte de fotos",
   "editor_intro": "Abra o menu no canto inferior direito do visualizador e toque em “Editar foto”. Você pode cortar a foto, ajustar as cores, aplicar filtros ou fazer anotações. Ao salvar, o app cria uma cópia e mantém o original intacto. Selecione um canto do recorte pelo teclado e ajuste-o com as setas. Remover um álbum mantém o histórico, os favoritos e o progresso. Se a gravação EXIF for interrompida, é possível recuperar o original em outro arquivo.",

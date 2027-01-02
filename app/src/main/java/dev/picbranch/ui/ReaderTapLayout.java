@@ -18,8 +18,28 @@ public enum ReaderTapLayout {
     CUSTOM("grid",R.string.tap_grid,Action.NONE);
 
     public enum Action {
-        PREVIOUS, NEXT, TOOLS, ZOOM, NONE, INFO, FAVORITE;
-        boolean turnsPage(){return this==PREVIOUS || this==NEXT;}
+        PREVIOUS('p',R.string.pb_settings_previous_image), NEXT('n',R.string.tap_next_default),
+        TOOLS('t',R.string.pb_settings_tap_toolbar), ZOOM('z',R.string.pb_settings_tap_zoom),
+        NONE('-',R.string.pb_settings_do_nothing), INFO('i',R.string.pb_reader_exif_info),
+        FAVORITE('f',R.string.tap_favorite),
+        ORDERED_NEXT('o',R.string.tap_next_ordered), RANDOM_NEXT('q',R.string.tap_next_random),
+        SHUFFLE('h',R.string.tap_shuffle_toggle),
+        SEND('s',R.string.pb_reader_send,R.drawable.ic_reader_send),
+        RENAME('r',R.string.pb_reader_rename,R.drawable.ic_visual_rename),
+        LEFT('l',R.string.pb_reader_rotate_left,R.drawable.ic_reader_rotate_left),
+        RIGHT('u',R.string.pb_reader_rotate_right,R.drawable.ic_reader_rotate_right),
+        EFFECTS('e',R.string.pb_reader_effects,R.drawable.ic_settings_image_adjustments),
+        SLIDESHOW('a',R.string.pb_settings_slideshow,R.drawable.ic_reader_play),
+        BACK('b',R.string.pb_action_back,R.drawable.ic_explorer_back),
+        DELETE('d',R.string.pb_reader_delete,R.drawable.ic_visual_delete);
+
+        final char code;
+        final int label;
+        public final int icon;
+        Action(char code,int label){this(code,label,0);}
+        Action(char code,int label,int icon){this.code=code;this.label=label;this.icon=icon;}
+        boolean deferDouble(){return !turnsPage() && this!=ZOOM && this!=TOOLS && this!=NONE;}
+        boolean turnsPage(){return this==PREVIOUS || this==NEXT || this==ORDERED_NEXT || this==RANDOM_NEXT;}
     }
 
     private static final ReaderTapLayout[] LAYOUTS=values();
@@ -46,24 +66,26 @@ public enum ReaderTapLayout {
     }
 
     // Stored codes are independent of enum ordinals and localized labels.
-    private static final String CODES="pntz-if";
-    private static final Action[] GRID_ACTIONS={Action.PREVIOUS,Action.NEXT,Action.TOOLS,
-            Action.ZOOM,Action.NONE,Action.INFO,Action.FAVORITE};
+    private static final Action[] GRID_ACTIONS=Action.values();
+    private static Action decode(char code){
+        for(Action action:GRID_ACTIONS)if(action.code==code)return action;
+        return null;
+    }
     static boolean isGrid(String key){
         if(key==null || key.length()!=14 || !key.startsWith("grid:"))return false;
-        for(int i=5;i<14;i++)if(CODES.indexOf(key.charAt(i))<0)return false;
+        for(int i=5;i<14;i++)if(decode(key.charAt(i))==null)return false;
         return true;
     }
     static String encode(Action[] cells){
         if(cells.length!=9)throw new IllegalArgumentException();
         StringBuilder key=new StringBuilder("grid:");
-        for(Action action:cells)key.append(CODES.charAt(java.util.Arrays.asList(GRID_ACTIONS).indexOf(action)));
+        for(Action action:cells)key.append(action.code);
         return key.toString();
     }
     private static int axis(float value){return value<1f/3f?0:value<2f/3f?1:2;}
     public static Action resolve(String key,float x,float y){
         if(!isGrid(key))return of(key).hit(x,y);
-        return GRID_ACTIONS[CODES.indexOf(key.charAt(5+3*axis(y)+axis(x)))];
+        return decode(key.charAt(5+3*axis(y)+axis(x)));
     }
     static boolean immediate(String single,String twice,float x,float y){
         // Explicit double-tap assignments must stay reachable in every custom cell.

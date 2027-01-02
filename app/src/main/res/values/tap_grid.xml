@@ -3,4 +3,10 @@
     <string name="tap_grid_hint">Tap a region to assign an action, then apply. Long press still toggles the toolbar.</string>
     <string name="tap_favorite">Toggle favorite</string>
     <string name="tap_position">Row %1$d, column %2$d</string>
+    <string name="tap_next_default">Next (follow settings)</string>
+    <string name="tap_next_ordered">Next in order</string>
+    <string name="tap_next_random">Random next</string>
+    <string name="tap_shuffle_toggle">Toggle shuffle</string>
+    <string name="tap_shuffle_on">Shuffle on</string>
+    <string name="tap_shuffle_off">Shuffle off</string>
 </resources>

@@ -375,12 +375,11 @@ public final class MediaAlbumSource implements Source {
         }catch(RuntimeException changed){throw queryFailure(changed,R.string.pb_source_album_changed,cancellation);}
     }
     public List<Entry> page(int offset,int limit) throws IOException {
-        return pageWithOrder(offset,limit,ID+" DESC",null,null);
+        return page(offset,limit,BrowseOrder.DEFAULT,true);
     }
     private String order(BrowseOrder order,boolean desc){
         String column;
         switch(order){
-            case NAME: column=NAME;break;
             case SIZE: column=SIZE;break;
             case MODIFIED: column=MODIFIED;break;
             case ADDED: column="date_added";break;
@@ -398,6 +397,25 @@ public final class MediaAlbumSource implements Source {
     public List<Entry> page(int offset,int limit,BrowseOrder sort,boolean desc,String search,CancellationSignal signal) throws IOException {
         PhotoSearch pattern=PhotoSearch.parse(search);
         CancellationSignal cancellation=signal;
+        if(offset<0||limit<0)throw new IllegalArgumentException("无效分页");
+        if(limit==0)return Collections.emptyList();
+        if(sort==BrowseOrder.NAME){
+            try(Cursor rows=nameCursor(pattern,signal)){
+                List<Named> order=names(rows,desc,signal,Cursor::getPosition);
+                if(offset>=order.size())return Collections.emptyList();
+                Entry[] page=new Entry[Math.min(limit,order.size()-offset)];
+                // Visit each cursor window in provider order, even when filenames are shuffled.
+                var positions=new java.util.TreeMap<Integer,Integer>();
+                for(int i=0;i<page.length;i++)positions.put((int)order.get(offset+i).value(),i);
+                for(var position:positions.entrySet()){
+                    check(signal);
+                    if(!rows.moveToPosition(position.getKey()))throw new LocalizedIOException(R.string.pb_source_album_changed);
+                    page[position.getValue()]=entry(rows);
+                }
+                check(signal);
+                return Arrays.asList(page);
+            }catch(RuntimeException changed){throw queryFailure(changed,R.string.pb_source_album_changed,signal);}
+        }
         if(sort!=BrowseOrder.TAKEN)return pageWithOrder(offset,limit,order(sort,desc),pattern,cancellation);
         try{return pageWithOrder(offset,limit,order(sort,desc),pattern,cancellation);}
         catch(IOException unsupported){
@@ -411,8 +429,6 @@ public final class MediaAlbumSource implements Source {
         }
     }
     private List<Entry> pageWithOrder(int offset,int limit,String order,PhotoSearch pattern,CancellationSignal signal) throws IOException {
-        if(offset<0||limit<0)throw new IllegalArgumentException("无效分页");
-        if(limit==0)return Collections.emptyList();
         List<Entry> list=new ArrayList<>(Math.min(96,limit));
         try(Cursor c=query(photoColumns(),null,null,offset,limit,order,pattern,signal)){
             while(list.size()<limit&&c.moveToNext())list.add(entry(c));
@@ -420,10 +436,42 @@ public final class MediaAlbumSource implements Source {
         }catch(RuntimeException changed){throw queryFailure(changed,R.string.pb_source_album_changed,signal);}
         return list;
     }
+    // MediaStore cannot sort numeric runs. Sort lightweight keys before paging, preserving ID/volume ties.
+    private record Named(String key,long value) {}
+    private Cursor nameCursor(PhotoSearch pattern,CancellationSignal signal)throws IOException{
+        return query(photoColumns(),null,null,0,-1,ID+" DESC"+volumeTie(),pattern,signal);
+    }
+    private static List<Named> names(Cursor rows,boolean desc,CancellationSignal signal,
+                                     java.util.function.ToLongFunction<Cursor> value){
+        List<Named> result=new ArrayList<>(rows.getCount());
+        while(rows.moveToNext()){
+            if((rows.getPosition()&63)==0)check(signal);
+            result.add(new Named(BrowseOrder.nameKey(str(rows,1)),value.applyAsLong(rows)));
+        }
+        Comparator<Named> byName=Comparator.comparing(Named::key);
+        result.sort(desc?byName.reversed():byName);
+        check(signal);
+        return result;
+    }
+    private int namePosition(String id,long wanted,boolean desc,PhotoSearch pattern,CancellationSignal signal)throws IOException{
+        try(Cursor rows=nameCursor(pattern,signal)){
+            List<Named> order=names(rows,desc,signal,c->c.getLong(0)==wanted && id.equals(entry(c).id)?1:0);
+            for(int i=0;i<order.size();i++)if(order.get(i).value()!=0)return i;
+            return -1;
+        }catch(RuntimeException changed){throw queryFailure(changed,R.string.pb_source_album_changed,signal);}
+    }
+
     /** Reuse the exact feed filter, ordering and capture fallback without materializing entries. */
     public PhotoTimeline timeline(BrowseOrder sort,boolean desc,String search,CancellationSignal signal)throws IOException{
         PhotoSearch pattern=PhotoSearch.parse(search);
         PhotoTimeline.Builder days=new PhotoTimeline.Builder(java.time.ZoneId.systemDefault());
+        if(sort==BrowseOrder.NAME){
+            try(Cursor rows=nameCursor(pattern,signal)){
+                for(Named item:names(rows,desc,signal,c->captureTime(c,5)))days.add(item.value());
+                check(signal);
+                return days.build();
+            }catch(RuntimeException changed){throw queryFailure(changed,R.string.pb_source_album_changed,signal);}
+        }
         Cursor timestamps;
         try{
             timestamps=query(new String[]{MODIFIED,"datetaken"},null,null,0,-1,order(sort,desc),pattern,signal);
@@ -531,6 +579,7 @@ public final class MediaAlbumSource implements Source {
             }catch(RuntimeException changed){throw queryFailure(changed,R.string.pb_source_album_changed,cancellation);}
         }
         long wanted=rowId(id);
+        if(sort==BrowseOrder.NAME)return namePosition(id,wanted,desc,pattern,cancellation);
         if(includeVideos && lookup(id,pattern,cancellation)==null)return -1;
         try(Cursor c=query(new String[]{ID},null,null,0,-1,order(sort,desc),pattern,cancellation)){
             while(c.moveToNext()){
@@ -584,6 +633,7 @@ public final class MediaAlbumSource implements Source {
         try{wanted=ContentUris.parseId(Uri.parse(photo.id()));}
         catch(NumberFormatException | UnsupportedOperationException malformed){return -1;}
         if(wanted<0)return -1;
+        if(sort==BrowseOrder.NAME)return namePosition(id,wanted,desc,pattern,signal);
         // Row IDs can recur on other volumes. Build and compare the full identity only on a match.
         try(Cursor c=query(photoColumns(),null,null,0,-1,order(sort,desc),pattern,signal)){
             while(c.moveToNext()){

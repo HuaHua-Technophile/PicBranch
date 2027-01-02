@@ -42,6 +42,27 @@ public class MediaProjectionDeviceTest {
         provider.attachInfo(context,info);return ContentResolver.wrap(provider);
     }
 
+    @Test @SdkSuppress(minSdkVersion=29)
+    public void numericNamesAreSortedBeforeMediaPaging()throws Exception{
+        ContentResolver resolver=wrap(new Provider(){
+            @Override public Cursor query(Uri u,String[] fields,Bundle args,CancellationSignal cancel){
+                assertFalse(args.containsKey(ContentResolver.QUERY_ARG_LIMIT));
+                MatrixCursor rows=new MatrixCursor(fields);
+                for(int n:new int[]{100,28,3})rows.addRow(new Object[]{n,"A_"+n+".jpg","image/jpeg",3,1,86400000L*n});
+                return rows;
+            }
+        });
+        MediaAlbumSource album=new MediaAlbumSource(resolver,MediaAlbumSource.key("external_primary","7","Pictures/"));
+        for(boolean desc:new boolean[]{false,true}){
+            int i=0;
+            for(int n:desc?new int[]{100,28,3}:new int[]{3,28,100}){
+                var item=album.page(i,1,BrowseOrder.NAME,desc).get(0);
+                assertEquals("A_"+n+".jpg",item.name);
+                assertEquals(i++,album.position(item.id,BrowseOrder.NAME,desc));
+            }
+        }
+    }
+
     @Test @SdkSuppress(minSdkVersion=34)
     public void partialGrantReductionUsesOneCurrentQueryAndSeparatesVolumesAndPaths() throws Exception {
         AtomicInteger rights=new AtomicInteger(1),lineCount=new AtomicInteger(4),calls=new AtomicInteger();

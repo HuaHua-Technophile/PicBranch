@@ -94,7 +94,7 @@ public final class AuditIndexDeviceTest {
             for(BrowseOrder order:List.of(BrowseOrder.NAME,BrowseOrder.MODIFIED,BrowseOrder.SIZE)){
                 for(boolean desc:new boolean[]{false,true}){
                     List<String> expected=switch(order){
-                        case NAME -> desc?List.of("four","one","three","two"):List.of("two","four","one","three");
+                        case NAME -> desc?List.of("two","four","one","three"):List.of("four","one","three","two");
                         case MODIFIED -> desc?List.of("four","two","one","three"):List.of("two","one","four","three");
                         default -> desc?List.of("two","one","three","four"):List.of("four","one","three","two");
                     };
@@ -211,7 +211,7 @@ public final class AuditIndexDeviceTest {
             long[] with=new long[5],without=new long[5];
             for(int i=0;i<5;i++){
                 for(boolean indexed:new boolean[]{i%2==0,i%2!=0}){
-                    if(indexed)db.execSQL("CREATE INDEX IF NOT EXISTS image_name_order ON images(source,name COLLATE NOCASE,id)");
+                    if(indexed)db.execSQL("CREATE INDEX IF NOT EXISTS image_name_order ON images(source,name_key,id)");
                     else db.execSQL("DROP INDEX IF EXISTS image_name_order");
                     String plan=plan(db,sql,bind);
                     assertEquals(plan,indexed,plan.contains("image_name_order"));
@@ -310,7 +310,7 @@ public final class AuditIndexDeviceTest {
             }
             try(Index upgraded=new Index(app(),file)){
                 SQLiteDatabase db=upgraded.getReadableDatabase();
-                assertEquals(12,db.getVersion());
+                assertEquals(13,db.getVersion());
                 assertEquals(expected,dumpRows(db));
                 assertEquals(2,upgraded.browsePhotoCount("b",null,false));
                 assertEquals(2,upgraded.albumPreview("b",null,true).photos());
@@ -323,8 +323,42 @@ public final class AuditIndexDeviceTest {
         }finally{app().deleteDatabase(file);}
     }
 
+    @Test public void naturalNamesSurviveMigrationAndRefresh()throws Exception{
+        String file=name();
+        try{
+            try(SQLiteDatabase old=app().openOrCreateDatabase(file,Context.MODE_PRIVATE,null)){
+                historicalSchema(old,12);
+                old.execSQL("INSERT INTO roots(source,token,total,complete) VALUES('a','old',3,1)");
+                old.execSQL("INSERT INTO images(source,id,slot,name,mime,bytes,modified,seen,parent) VALUES "
+                        +"('a','a',0,'IMG_100.jpg','image/jpeg',1,10,'old',''),"
+                        +"('a','b',1,'IMG_28.jpg','image/jpeg',1,10,'old',''),"
+                        +"('a','c',2,'IMG_3.jpg','image/jpeg',1,10,'old','')");
+                old.execSQL("INSERT INTO folders(source,id,parent,name,seen) VALUES ('a','d','','IMG_11','old'),('a','e','','IMG_2','old')");
+                old.execSQL("INSERT INTO files(source,id,parent,slot,name,mime,bytes,modified,seen,video,created,accessed,changed) "
+                        +"VALUES('a','f','',0,'IMG_9.mp4','video/mp4',1,10,'old',1,-1,-1,-1)");
+                old.setVersion(12);
+            }
+            try(Index index=new Index(app(),file)){
+                var order=BrowseOrder.NAME;
+                assertEquals(List.of("c","b","a"),ids(index.browsePhotos("a",null,false,order,false,0,3)));
+                assertEquals(List.of("e","d","c","f","b","a"),ids(index.explorerPage("a",null,false,true,order,false,0,6)));
+                assertEquals(List.of("b","f"),ids(index.explorerPage("a",null,true,true,order,true,1,2,"IMG_",null)));
+                assertEquals(3,index.explorerPosition("a",null,false,true,order,false,"f",false));
+                index.scan("a",new Tree(){
+                    public void list(String dir,Sink sink,Cancel cancel)throws IOException{
+                        sink.accept(image("a","IMG_1.jpg",1,10));
+                        sink.accept(image("b","IMG_28.jpg",1,10));
+                        sink.accept(image("c","IMG_3.jpg",1,10));
+                    }
+                },()->{},()->{});
+                assertEquals(List.of("a","c","b"),ids(index.browsePhotos("a",null,false,order,false,0,3)));
+                checkIntegrity(index);
+            }
+        }finally{app().deleteDatabase(file);}
+    }
+
     @Test public void migrateEveryPreviousSchemaWithStableIds()throws Exception{
-        for(int version=1;version<12;version++){
+        for(int version=1;version<13;version++){
             String dbName=name();
             try{
                 try(SQLiteDatabase old=app().openOrCreateDatabase(dbName,Context.MODE_PRIVATE,null)){
@@ -338,7 +372,7 @@ public final class AuditIndexDeviceTest {
                 }
                 try(Index idx=new Index(app(),dbName)){
                     String which="v"+version;
-                    assertEquals(which,12,idx.getReadableDatabase().getVersion());
+                    assertEquals(which,13,idx.getReadableDatabase().getVersion());
                     assertEquals(which,1,idx.count("album"));
                     assertEquals(which,0,idx.position("album","opaque:17"));
                     Entry item=idx.browsePhotos("album",null,false,BrowseOrder.NAME,false,0,1).get(0);
@@ -353,7 +387,7 @@ public final class AuditIndexDeviceTest {
                 }
             }finally{app().deleteDatabase(dbName);}
         }
-        report("synthetic schemas 1..11 -> 12 verified");
+        report("synthetic schemas 1..12 -> 13 verified");
     }
 
     // Model the historical columns and constraints directly, independent of onUpgrade().
@@ -387,6 +421,7 @@ public final class AuditIndexDeviceTest {
         }
         if(v>=9)db.execSQL("CREATE INDEX image_folder_capture_order ON images(source,parent,"+order+")");
         if(v>=10)db.execSQL("CREATE INDEX file_photo_conflicts ON files(source,id) WHERE supersedes_photo=1");
+        if(v>=12)db.execSQL("CREATE INDEX image_name_order ON images(source,name COLLATE NOCASE,id)");
         if(v>=11)db.execSQL("CREATE TABLE folder_conflicts(source TEXT NOT NULL,id TEXT NOT NULL,folder_wins INTEGER NOT NULL,"
                 +"PRIMARY KEY(source,id)) WITHOUT ROWID");
     }

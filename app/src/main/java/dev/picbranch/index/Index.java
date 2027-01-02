@@ -43,7 +43,7 @@ import java.util.function.IntConsumer;
 
 /** Persistent discovery order. Slots are contiguous after every visible transaction. */
 public final class Index extends SQLiteOpenHelper {
-    private static final int VERSION = 12;
+    private static final int VERSION = 13;
     private static final int BATCH = 96;
     private static final int LOCATION_BATCH = 64;
     private static final int EARLY_PAGE_ROWS = 512;
@@ -93,11 +93,27 @@ public final class Index extends SQLiteOpenHelper {
         createFolderCaptureOrder(db);
         createConflictIndex(db);
         createFolderConflicts(db);
-        createNameIndex(db);
+        createNameKeys(db);
     }
 
-    private static void createNameIndex(SQLiteDatabase db){
-        db.execSQL("CREATE INDEX IF NOT EXISTS image_name_order ON images(source,name COLLATE NOCASE,id)");
+    private static void createNameKeys(SQLiteDatabase db){
+        db.execSQL("DROP INDEX IF EXISTS image_name_order");
+        for(String table:new String[]{"images","folders","files"}){
+            try(Cursor schema=db.rawQuery("SELECT * FROM "+table+" LIMIT 0",null)){
+                if(schema.getColumnIndex("name_key")<0)
+                    db.execSQL("ALTER TABLE "+table+" ADD COLUMN name_key TEXT");
+            }
+            // Row order and membership must stay stable across cursor window refills.
+            try(Cursor rows=db.rawQuery("SELECT rowid,name FROM "+table+" ORDER BY rowid",null);
+                SQLiteStatement write=db.compileStatement("UPDATE "+table+" SET name_key=? WHERE rowid=?")){
+                while(rows.moveToNext()){
+                    write.bindString(1,BrowseOrder.nameKey(rows.getString(1)));
+                    write.bindLong(2,rows.getLong(0));
+                    write.executeUpdateDelete();
+                }
+            }
+        }
+        db.execSQL("CREATE INDEX image_name_order ON images(source,name_key,id)");
     }
 
     private static void createDirectoryIndex(SQLiteDatabase db) {
@@ -108,8 +124,8 @@ public final class Index extends SQLiteOpenHelper {
     }
     @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         if(oldVersion<1 || oldVersion>=VERSION || newVersion!=VERSION)throw new IllegalStateException("缺少索引迁移");
-        if(oldVersion==11){
-            createNameIndex(db);
+        if(oldVersion>=11){
+            createNameKeys(db);
             return;
         }
         if (oldVersion == 1) {
@@ -136,7 +152,7 @@ public final class Index extends SQLiteOpenHelper {
             createConflictIndex(db);
         }
         createFolderConflicts(db);
-        createNameIndex(db);
+        createNameKeys(db);
         // Only the active scan's token is ordered in older databases. If neither row was
         // observed by it, preserve the directory route until the provider confirms a kind.
         db.execSQL("INSERT INTO folder_conflicts SELECT f.source,f.id,"
@@ -445,7 +461,7 @@ public final class Index extends SQLiteOpenHelper {
 
     private static String folderProjection(BrowseOrder order,int searchParameter){
         return "SELECT f.id,f.name,'',"+(order==BrowseOrder.SIZE?"COALESCE(s.bytes,0)":"-1")
-                +",f.modified,f.created,f.accessed,f.changed,1,-1,"+folderDate(order)+",-1"
+                +",f.modified,f.created,f.accessed,f.changed,1,-1,"+folderDate(order)+",-1,f.name_key"
                 +" FROM folders f "+(usesFolderSummary(order)?"LEFT JOIN summaries s ON s.root=f.id ":"")
                 +"WHERE f.source=?1 AND f.parent=?2"+kindVisible("f.",true)+nameFilter("f.name",searchParameter);
     }
@@ -460,8 +476,8 @@ public final class Index extends SQLiteOpenHelper {
         String where=browseWhere(parent,scope,searchParameter);
         // Preserve prior rows on interrupted scans while showing a reclassified native ID only once.
         String files=!extras.includesFiles()?null:"SELECT "+BROWSE_FIELDS
-                +",0,slot,modified,-1 FROM files WHERE source=?1"+where+visibleFiles(extras)+dateFilter(pattern,"files.modified",searchParameter);
-        String photos="SELECT "+BROWSE_FIELDS+",0 dir,slot,"+photoTime("images.")+" taken,images.taken capture_time"
+                +",0,slot,modified,-1,name_key FROM files WHERE source=?1"+where+visibleFiles(extras)+dateFilter(pattern,"files.modified",searchParameter);
+        String photos="SELECT "+BROWSE_FIELDS+",0 dir,slot,"+photoTime("images.")+" taken,images.taken capture_time,name_key"
                 +" FROM images WHERE source=?1"+where+PHOTOS_VISIBLE+dateFilter(pattern,photoTime("images."),searchParameter);
         String date=folderDate(order);
         String folders=includeFolders?folderProjection(order,searchParameter):null;
@@ -653,7 +669,7 @@ public final class Index extends SQLiteOpenHelper {
                 +(scope!=null && scope.only()?" AND (j.source,j.id) IN (SELECT source,id FROM marked)":"")+")":"";
         if(imports.isEmpty())grants.add("(NULL,NULL,NULL,NULL)");
         String base=grants+(scope==null?"feed":"base")+" AS (SELECT i.source,g.label,g.area,"+path+" path,i.id,i.name,i.mime,i.bytes,i.modified,"
-                +" i.created,i.accessed,i.changed,i.slot,0 dir,"+photoTime("i.")+" taken,i.taken capture "
+                +" i.created,i.accessed,i.changed,i.slot,0 dir,"+photoTime("i.")+" taken,i.taken capture,i.name_key "
                 +"FROM grants g CROSS JOIN images i ON i.source=g.source WHERE 1"+photoVisibility("i.")
                 +nameFilter("i.name",search)+dateFilter(pattern,photoTime("i."),search)+excludeAliases+") ";
         if(scope==null)return base;
@@ -667,7 +683,7 @@ public final class Index extends SQLiteOpenHelper {
         if(scope.only())photos+=" WHERE (source,id) IN (SELECT source,id FROM marked)";
         if(scope.videos())photos+=" UNION ALL SELECT files.source,g.label,g.area,g.prefix||files.id,files.id,"
                 +"files.name,files.mime,files.bytes,files.modified,files.created,files.accessed,files.changed,"
-                +"files.slot,0,files.modified,-1 FROM marked m JOIN grants g ON g.source=m.source "
+                +"files.slot,0,files.modified,-1,files.name_key FROM marked m JOIN grants g ON g.source=m.source "
                 +"JOIN files ON files.source=m.source AND files.id=m.id WHERE files.video=1"+FILES_VISIBLE
                 +nameFilter("files.name",search)+dateFilter(pattern,"files.modified",search)
                 +(canOverlap?" AND NOT EXISTS (SELECT 1 FROM marked n JOIN grants h ON n.source=h.source "
@@ -676,13 +692,13 @@ public final class Index extends SQLiteOpenHelper {
                         +nameFilter("v.name",search)+dateFilter(pattern,"v.modified",search)+")":"");
         if(scope.media().isEmpty())return base+marked+", feed AS ("+photos+") ";
         var media=new StringJoiner(",",", media(source,label,area,path,id,name,mime,bytes,modified,created,"
-                +"accessed,changed,slot,dir,taken,capture) AS (VALUES ",")");
+                +"accessed,changed,slot,dir,taken,capture,name_key) AS (VALUES ",")");
         for(Entry entry:scope.media()){
             HomePhotoId photo=HomePhotoId.unpack(entry.id);
             String source=quote(photo.source()),id=quote(photo.id());
             media.add("("+source+","+quote(entry.parentName)+","+source+","+id+","+id+","+quote(entry.name)
                     +","+quote(entry.mime)+","+entry.size+","+entry.modified+",-1,-1,-1,0,0,"
-                    +(entry.taken>0?entry.taken:entry.modified)+","+entry.taken+")");
+                    +(entry.taken>0?entry.taken:entry.modified)+","+entry.taken+","+quote(BrowseOrder.nameKey(entry.name))+")");
         }
         return base+marked+media+", feed AS ("+photos+" UNION ALL SELECT * FROM media WHERE 1"
                 +nameFilter("name",search)+dateFilter(pattern,"taken",search)+") ";
@@ -691,7 +707,7 @@ public final class Index extends SQLiteOpenHelper {
     // would still force SQLite to re-sort ties instead of streaming the name index.
     static String rootNamePageSql(boolean descending,boolean filtered){
         return "SELECT "+BROWSE_FIELDS+",0,taken FROM images WHERE source=?1"
-                +nameFilter("name",filtered?4:0)+PHOTOS_VISIBLE+" ORDER BY name COLLATE NOCASE"
+                +nameFilter("name",filtered?4:0)+PHOTOS_VISIBLE+" ORDER BY name_key"
                 +(descending?" DESC":"")+",id LIMIT ?2 OFFSET ?3";
     }
 
@@ -764,7 +780,7 @@ public final class Index extends SQLiteOpenHelper {
         if(cached!=null && revision.equals(cached.revision()))return cached;
         // The normal listing ranks folders ahead of every file for both aggregate orders.
         String sql="WITH RECURSIVE "+folderRollup(order,extras,0)
-                +"directory_rows("+BROWSE_FIELDS+",dir,slot,taken,capture_time) AS ("+folderProjection(order,0)+") "
+                +"directory_rows("+BROWSE_FIELDS+",dir,slot,taken,capture_time,name_key) AS ("+folderProjection(order,0)+") "
                 +"SELECT "+BROWSE_FIELDS+",dir,capture_time FROM directory_rows ORDER BY "+order.indexSql(desc)+" LIMIT ?3";
         int limit=DIRECTORY_CACHE_ROWS+1;
         List<Entry> entries=readBrowse(sql,new String[]{key,parentKey(parent),Integer.toString(limit)},limit,signal);
@@ -1121,7 +1137,7 @@ public final class Index extends SQLiteOpenHelper {
         String byName="(a.name COLLATE NOCASE,-a.dir,a.id)<(b.name COLLATE NOCASE,-b.dir,b.id)";
         String before;
         if(order==BrowseOrder.NAME){
-            before=desc?"a.name COLLATE NOCASE>b.name OR (a.name COLLATE NOCASE=b.name AND (-a.dir,a.id)<(-b.dir,b.id))":byName;
+            before="a.name_key"+(desc?">":"<")+"b.name_key OR (a.name_key=b.name_key AND (-a.dir,a.id)<(-b.dir,b.id))";
         }else if(order==BrowseOrder.DEFAULT && scope==Scope.ITEMS && !desc){
             before="a.dir>b.dir OR (a.dir=b.dir AND (a.name,a.id)<(b.name,b.id))";
         }else if(order==BrowseOrder.DEFAULT){
@@ -1575,21 +1591,21 @@ public final class Index extends SQLiteOpenHelper {
             HashSet<String> confirmedFolders=new HashSet<>(),confirmedFiles=new HashSet<>();
             db.beginTransactionNonExclusive();
             try (SQLiteStatement add = db.compileStatement(
-                    "INSERT OR IGNORE INTO images(source,id,slot,name,mime,bytes,modified,seen,parent,created,accessed,changed) "
-                            + "VALUES(?1,?2,?8,?3,?4,?5,?6,?7,?9,?10,?11,?12)");
+                    "INSERT OR IGNORE INTO images(source,id,slot,name,mime,bytes,modified,seen,parent,created,accessed,changed,name_key) "
+                            + "VALUES(?1,?2,?8,?3,?4,?5,?6,?7,?9,?10,?11,?12,?13)");
                  SQLiteStatement update = db.compileStatement(
-                    "UPDATE images SET name=?3,mime=?4,bytes=?5,modified=?6,seen=?7,parent=?8,created=?9,accessed=?10,changed=?11,"
+                    "UPDATE images SET name=?3,name_key=?12,mime=?4,bytes=?5,modified=?6,seen=?7,parent=?8,created=?9,accessed=?10,changed=?11,"
                             + "taken=CASE WHEN bytes=?5 AND modified=?6 AND ?6>0 AND changed=?11 THEN taken ELSE -2 END "
                             + "WHERE source=?1 AND id=?2");
                  SQLiteStatement touch = db.compileStatement(
                     "UPDATE images SET seen=?7,accessed=?10 WHERE source=?1 AND id=?2 AND name=?3 AND mime=?4 "
                             + "AND bytes=?5 AND modified=?6 AND parent=?8 AND created=?9 AND changed=?11 "
                             + "AND (modified>0 OR taken=-2)");
-                 SQLiteStatement folder = db.compileStatement("INSERT OR REPLACE INTO folders(source,id,parent,name,seen,modified,created,accessed,changed) VALUES(?,?,?,?,?,?,?,?,?)");
+                 SQLiteStatement folder = db.compileStatement("INSERT OR REPLACE INTO folders(source,id,parent,name,seen,modified,created,accessed,changed,name_key) VALUES(?,?,?,?,?,?,?,?,?,?)");
                  SQLiteStatement other = db.compileStatement("INSERT OR REPLACE INTO files"
-                         +"(source,id,name,mime,bytes,modified,seen,parent,created,accessed,changed,video,slot,supersedes_photo)"
+                         +"(source,id,name,mime,bytes,modified,seen,parent,created,accessed,changed,video,slot,supersedes_photo,name_key)"
                          +"VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,"
-                         +"EXISTS (SELECT 1 FROM images WHERE source=?1 AND id=?2))")) {
+                         +"EXISTS (SELECT 1 FROM images WHERE source=?1 AND id=?2),?14)")) {
                 int next = activeCount(db, key, token);
                 for (Entry entry : entries) {
                     cancel.check();
@@ -1597,7 +1613,7 @@ public final class Index extends SQLiteOpenHelper {
                         folder.bindString(1,key); folder.bindString(2,entry.id);
                         folder.bindString(3,parentKey(entry.parentId)); folder.bindString(4,entry.name);
                         folder.bindString(5,token);folder.bindLong(6,entry.modified);
-                        bindTimes(folder,7,entry);folder.executeInsert();
+                        bindTimes(folder,7,entry);folder.bindString(10,BrowseOrder.nameKey(entry.name));folder.executeInsert();
                         knownFolders=true;
                         confirmedFolders.add(entry.id);
                         confirmedFiles.remove(entry.id);
@@ -1622,6 +1638,7 @@ public final class Index extends SQLiteOpenHelper {
                         bindTimes(other,9,entry);
                         other.bindLong(12,entry.isVideo() || mime.startsWith("video/")?1:0);
                         other.bindLong(13,nextFile++);
+                        other.bindString(14,BrowseOrder.nameKey(entry.name));
                         other.executeInsert();
                         knownFiles=true;
                         confirmedPhotos.remove(entry.id);
@@ -1632,11 +1649,14 @@ public final class Index extends SQLiteOpenHelper {
                     firstPhoto=false;
                     if(knownFiles)confirmedPhotos.add(entry.id);
                     // Avoid rewriting the capture and directory indexes when only the scan token or access time changed.
-                    if(refreshing && (updateExisting(touch,entry) || updateExisting(update,entry)))continue;
+                    if(refreshing && updateExisting(touch,entry))continue;
+                    String nameKey=BrowseOrder.nameKey(entry.name);
+                    update.bindString(12,nameKey);
+                    if(refreshing && updateExisting(update,entry))continue;
                     bind(add, entry);
                     add.bindLong(8, next);
                     add.bindString(9,parentKey(entry.parentId));
-                    bindTimes(add,10,entry);
+                    bindTimes(add,10,entry);add.bindString(13,nameKey);
                     if(add.executeInsert()==-1){
                         // A document provider can report the same native ID more than once.
                         if(!refreshing && updateExisting(update,entry))continue;

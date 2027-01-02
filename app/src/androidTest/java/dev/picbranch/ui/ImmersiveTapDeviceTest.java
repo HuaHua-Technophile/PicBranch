@@ -34,6 +34,31 @@ public final class ImmersiveTapDeviceTest {
     @Rule public final DisplayPrefsRule previous=new DisplayPrefsRule();
     private record Turn(long pageMs,long pixelsMs) {}
 
+    @Test public void gridCanMixSequentialAndRandomTurnsWithoutChangingTheMode()throws Exception{
+        try(Fixture photos=new Fixture("grid:---ohq---")){
+            ReaderOptions options=new ReaderOptions(photos.context);
+            options.put("double","none");
+            try(var reader=photos.open()){
+                ready(reader);
+                for(int i=1;i<=2;i++){
+                    int target=i;
+                    tapCurrent(reader,.15f);
+                    GalleryDeviceTest.waitFor(reader,a->GalleryDeviceTest.pager(a).getCurrentItem()==target);
+                    ready(reader);
+                    assertTrue(options.random());
+                }
+                tapCurrent(reader,.5f);
+                GalleryDeviceTest.waitFor(reader,a->!options.random());
+                reader.onActivity(a->GalleryDeviceTest.pager(a).setCurrentItem(8,false));
+                GalleryDeviceTest.waitFor(reader,a->GalleryDeviceTest.pager(a).getCurrentItem()==8
+                        && GalleryDeviceTest.readerImage(a)!=null && GalleryDeviceTest.readerImage(a).getDrawable()!=null);
+                tapCurrent(reader,.85f);
+                GalleryDeviceTest.waitFor(reader,a->GalleryDeviceTest.pager(a).getCurrentItem()<8);
+                assertFalse(options.random());
+            }
+        }
+    }
+
     @Test public void immersivePageTapStartsTheTurnAsSoonAsTheFingerLifts()throws Exception{
         boolean fast=Boolean.parseBoolean(InstrumentationRegistry.getArguments().getString("requireFast","true"));
         try(Fixture photos=new Fixture("sides");ActivityScenario<GalleryActivity> reader=photos.open()){
@@ -82,6 +107,15 @@ public final class ImmersiveTapDeviceTest {
             SystemClock.sleep(ViewConfiguration.getDoubleTapTimeout()+30);
             reader.onActivity(a->assertEquals(index[0],GalleryDeviceTest.pager(a).getCurrentItem()));
         }
+    }
+
+    private static void tapCurrent(ActivityScenario<GalleryActivity> reader,float x){
+        reader.onActivity(a->{
+            ZoomImage image=GalleryDeviceTest.readerImage(a);
+            long now=SystemClock.uptimeMillis();
+            motion(image,now,MotionEvent.ACTION_DOWN,x);
+            motion(image,now,MotionEvent.ACTION_UP,x);
+        });
     }
 
     private static void ready(ActivityScenario<GalleryActivity> reader){

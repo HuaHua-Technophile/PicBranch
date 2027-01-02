@@ -17,6 +17,18 @@ public class TapGridTest {
         assertSame(Action.NONE,resolve("grid:xxxxxxxxx",.1f,.1f));
         assertSame(Action.NONE,resolve(key.substring(1),.1f,.1f));
     }
+    @Test public void allActionsKeepUniqueCodesAndLegacyMappings(){
+        assertEquals("grid:pntz-ifpn",encode(new Action[]{Action.PREVIOUS,Action.NEXT,Action.TOOLS,
+                Action.ZOOM,Action.NONE,INFO,FAVORITE,Action.PREVIOUS,Action.NEXT}));
+        for(Action action:Action.values()){
+            Action[] cells=new Action[9];
+            java.util.Arrays.fill(cells,action);
+            assertSame(action,resolve(encode(cells),.5f,.5f));
+        }
+        assertTrue(DELETE.deferDouble());
+        assertFalse(immediate("next","grid:----d----",.5f,.5f));
+    }
+
     @Test public void customDoubleTapCannotBeEatenByImmediatePageTurn(){
         String map="grid:pntzif---";
         assertFalse(immediate("next",map,.1f,.1f));

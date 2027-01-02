@@ -43,7 +43,7 @@ final class ReaderPlayback {
     private boolean randomMode;
     private RandomReading.Visit replay;
     private int replayDirection;
-    private int queuedReplayStep;
+    private Runnable queuedReplayStep;
     private boolean playing,foreground,focus,stopped;
     private boolean awaitingSelection=true,lookupPending;
     private AlertDialog question;
@@ -81,7 +81,7 @@ final class ReaderPlayback {
         randomMode=next;
         cancelLookup();
         replay=null;
-        queuedReplayStep=0;
+        queuedReplayStep=null;
         deck.clear();
     }
     void orderChanged(){
@@ -94,21 +94,21 @@ final class ReaderPlayback {
         if(randomMode && replay==null)
             deck.visit(entry.id,host.index(),orderRevision);
         replay=null;
-        int direction=queuedReplayStep;
-        queuedReplayStep=0;
+        Runnable queued=queuedReplayStep;
+        queuedReplayStep=null;
         boolean restart=awaitingSelection || changedPhoto;
         awaitingSelection=false;
         if(restart)schedule();
-        if(replayed && direction!=0){
+        if(replayed && queued!=null){
             int request=token;
             main.post(()->{
                 Entry current=host.selected();
                 if(request==token && foreground && focus && host.viewing()
-                        && current!=null && entry.id.equals(current.id))step(direction,false);
+                        && current!=null && entry.id.equals(current.id))queued.run();
             });
         }
     }
-    void photoFailed(){replay=null;queuedReplayStep=0;}
+    void photoFailed(){replay=null;queuedReplayStep=null;}
     void toggle(){if(playing)stop();else if(host.count()>0){playing=true;schedule();}}
     void stop(){playing=false;cancelLookup();main.removeCallbacks(tick);host.playbackUi(false,0);}
     void close(){stopped=true;stop();if(question!=null)question.dismiss();main.removeCallbacksAndMessages(null);}
@@ -138,7 +138,7 @@ final class ReaderPlayback {
     private void jump(int index,int direction,RandomReading.Visit history,int offset){
         if(index<0 || index>=host.count() || !host.viewing())return;
         selectionStarted();
-        queuedReplayStep=0;
+        queuedReplayStep=null;
         replay=history;replayDirection=offset;
         host.jump(index,direction);
     }
@@ -158,10 +158,23 @@ final class ReaderPlayback {
     }
 
     void step(int direction,boolean automatic){
+        step(direction,automatic,options.random() && (!automatic || options.flag("slideRandom",true)));
+    }
+
+    void nextOnce(boolean random){
+        if(replay!=null){queuedReplayStep=()->nextOnce(random);return;}
+        if(!random){step(1,false,false);return;}
+        if(!host.viewing() || host.count()==0 || host.selected()==null)return;
+        int next=deck.next(host.count(),host.index(),true,true);
+        if(next>=0)direct(next,1);
+        else hint(text(R.string.pb_reader_no_other_photos));
+    }
+
+    private void step(int direction,boolean automatic,boolean random){
         if(!host.viewing() || host.count()==0)return;
         updateMode();
         if(replay!=null){
-            if(!automatic)queuedReplayStep=direction;
+            if(!automatic)queuedReplayStep=()->step(direction,false);
             return;
         }
         cancelLookup();
@@ -173,7 +186,6 @@ final class ReaderPlayback {
             return;
         }
         Entry selected=host.selected();
-        boolean random=options.random() && (!automatic || options.flag("slideRandom",true));
         if(random){
             if(selected==null){schedule();return;}
             int offset=direction<0?previousOffset(selected):direction;

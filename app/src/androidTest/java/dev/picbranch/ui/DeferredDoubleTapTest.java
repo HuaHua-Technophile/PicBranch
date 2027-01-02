@@ -71,9 +71,11 @@ public final class DeferredDoubleTapTest {
         }
     }
 
-    private static Object details(GalleryActivity activity){
+    private static Object details(GalleryActivity activity){return dialog(activity,"exifDialog");}
+
+    private static Object dialog(GalleryActivity activity,String name){
         try{
-            var field=GalleryActivity.class.getDeclaredField("exifDialog");
+            var field=GalleryActivity.class.getDeclaredField(name);
             field.setAccessible(true);
             return field.get(activity);
         }catch(ReflectiveOperationException failure){throw new AssertionError(failure);}
@@ -141,6 +143,20 @@ public final class DeferredDoubleTapTest {
                         t=doublePress(image);
                         assertFalse(prefs.marked(key,id));
                         send(image,t,t+10,MotionEvent.ACTION_UP,0);
+                        assertTrue(prefs.marked(key,id));
+                        options.put("double","grid:----d----");
+                        t=doublePress(image);
+                        assertNull(dialog(a,"deleteDialog"));
+                        send(image,t,t+12,MotionEvent.ACTION_CANCEL,0);
+                        assertNull(dialog(a,"deleteDialog"));
+                        t=doublePress(image);
+                        send(image,t,t+12,MotionEvent.ACTION_UP,0);
+                        var confirmation=(android.app.AlertDialog)dialog(a,"deleteDialog");
+                        assertTrue(confirmation.isShowing());
+                        assertTrue(((android.widget.TextView)confirmation.findViewById(android.R.id.message))
+                                .getText().toString().contains("photo.png"));
+                        confirmation.cancel();
+                        assertFalse(confirmation.isShowing());
                         assertTrue(prefs.marked(key,id));
                         options.put("double","grid:iiiiiiiii");
                         t=doublePress(image);
