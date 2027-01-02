@@ -230,8 +230,8 @@ async function checkGallery(page) {
     el.getBoundingClientRect().height <= Math.min(480, innerHeight * 0.68) + 1 &&
     [...el.querySelectorAll('*')].every(node => getComputedStyle(node).position !== 'sticky')));
   assert(await gallery.locator('canvas').evaluateAll(items =>
-    items.length === 64 && items.every(el => el.width === 320 && el.height === 200)));
-  assert.deepEqual([...first].sort((a, b) => a - b), Array.from({length: 64}, (_, i) => i));
+    items.length === 57 && items.every(el => el.width === 320 && el.height === 200)));
+  assert.deepEqual([...first].sort((a, b) => a - b), Array.from({length: 57}, (_, i) => i));
   await page.keyboard.press('Escape');
   await page.locator('.art-popup').waitFor({state: 'hidden'});
   await trigger.click();
@@ -269,8 +269,8 @@ async function checkGallery(page) {
   assert.equal(String(refreshed[0]), id);
   assert.notDeepEqual(refreshed.slice(1), first.slice(0, -1));
   // The last remaining scene used ID 72 before the gallery was compacted.
-  await page.locator('.art-gallery button[data-art-id="63"]').click();
-  await page.locator('html[data-artwork="63"]').waitFor({state: 'attached'});
+  await page.locator('.art-gallery button[data-art-id="56"]').click();
+  await page.locator('html[data-artwork="56"]').waitFor({state: 'attached'});
   assert.equal(await page.evaluate(() => localStorage.getItem('journal-art')), '72');
   await page.locator('.art-reset').click();
   assert.deepEqual(await order(), refreshed);
