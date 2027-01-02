@@ -3,7 +3,7 @@ package dev.picbranch;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.os.SystemClock;
+import android.animation.ValueAnimator;
 import android.view.MotionEvent;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -12,8 +12,24 @@ import androidx.recyclerview.widget.RecyclerView;
 public final class MediaRecyclerView extends RecyclerView {
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float dp;
-    private long hideAt;
-    private final Runnable fade=this::invalidate;
+    private float handleAlpha;
+    private ValueAnimator handleFade;
+    private final Runnable fade=()->{
+        if(!isShown() || !ValueAnimator.areAnimatorsEnabled()){
+            handleAlpha=0;
+            invalidate();
+            return;
+        }
+        if(handleFade==null){
+            handleFade=ValueAnimator.ofFloat(1,0).setDuration(180);
+            handleFade.setInterpolator(null);
+            handleFade.addUpdateListener(a->{
+                handleAlpha=(float)a.getAnimatedValue();
+                invalidate();
+            });
+        }
+        handleFade.start();
+    };
     private boolean dragging;
     private float grab,progress;
 
@@ -23,14 +39,14 @@ public final class MediaRecyclerView extends RecyclerView {
         addOnItemTouchListener(new SimpleOnItemTouchListener(){
             @Override public boolean onInterceptTouchEvent(RecyclerView view,MotionEvent event){
                 if(event.getActionMasked()!=MotionEvent.ACTION_DOWN || !canFastScroll()
-                        || SystemClock.uptimeMillis()>=hideAt || event.getX()<getWidth()-48*dp)return false;
+                        || handleAlpha<=0 || event.getX()<getWidth()-48*dp)return false;
                 progress=position();
                 grab=event.getY()-getPaddingTop()-progress*travel();
                 if(grab<0 || grab>48*dp)return false;
                 dragging=true;
+                reveal();
                 getParent().requestDisallowInterceptTouchEvent(true);
                 if(onGrab!=null)onGrab.run();
-                invalidate();
                 return true;
             }
 
@@ -69,33 +85,31 @@ public final class MediaRecyclerView extends RecyclerView {
     }
 
     private void reveal(){
-        hideAt=SystemClock.uptimeMillis()+1400;
         removeCallbacks(fade);
-        postDelayed(fade,1220);
+        if(handleFade!=null)handleFade.cancel();
+        handleAlpha=1;
+        if(!dragging)postDelayed(fade,ValueAnimator.areAnimatorsEnabled()?1220:1400);
         invalidate();
     }
 
     @Override public void onScrolled(int dx,int dy){
         super.onScrolled(dx,dy);
-        if(dy!=0)reveal();
+        if(dy!=0 && !dragging && canFastScroll())reveal();
     }
 
     @Override protected void onDetachedFromWindow(){
         dragging=false;
-        hideAt=0;
+        if(handleFade!=null)handleFade.cancel();
+        handleAlpha=0;
         removeCallbacks(fade);
         super.onDetachedFromWindow();
     }
 
     @Override public void draw(Canvas canvas){
         super.draw(canvas);
-        long remaining=hideAt-SystemClock.uptimeMillis();
-        if((!dragging && remaining<=0) || !canFastScroll())return;
-        if(!dragging){
-            progress=position();
-            if(remaining<=180)postInvalidateOnAnimation();
-        }
-        float alpha=dragging?1:Math.min(1,remaining/180f);
+        if(handleAlpha<=0 || !canFastScroll())return;
+        if(!dragging)progress=position();
+        float alpha=handleAlpha;
         float x=getWidth()-19*dp,y=getPaddingTop()+progress*travel()+24*dp;
         float radius=(dragging?15:12)*dp;
         paint.setColor(0xff202528);

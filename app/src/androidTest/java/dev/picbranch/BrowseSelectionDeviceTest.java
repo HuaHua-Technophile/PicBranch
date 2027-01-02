@@ -155,7 +155,9 @@ public final class BrowseSelectionDeviceTest {
                 assertTrue(label.getLeft()>list.getWidth()/2);
                 list.scrollBy(0,-300);
                 float dp=list.getResources().getDisplayMetrics().density;
+                ValueAnimator fading=beginHandleFade(list);
                 dragHandle(list,24*dp,list.getHeight()-24*dp,MotionEvent.ACTION_UP);
+                if(fading!=null)assertFalse(fading.isStarted());
             });
             await(screen,a->!views[0].canScrollVertically(1));
             screen.onActivity(a->{
@@ -165,8 +167,30 @@ public final class BrowseSelectionDeviceTest {
             });
             await(screen,a->!views[0].canScrollVertically(-1));
             await(screen,a->chip(field,dates[0]).getParent()==null);
-            screen.onActivity(a->dates[0].detach());
+            screen.onActivity(a->{
+                dates[0].detach();
+                RecyclerView list=views[0];
+                list.scrollBy(0,30);
+                ValueAnimator fading=beginHandleFade(list);
+                ((ViewGroup)list.getParent()).removeView(list);
+                if(fading!=null)assertFalse(fading.isStarted());
+            });
         }
+    }
+
+    private static ValueAnimator beginHandleFade(RecyclerView list){
+        if(!ValueAnimator.areAnimatorsEnabled())return null;
+        try{
+            var callback=MediaRecyclerView.class.getDeclaredField("fade");
+            var motion=MediaRecyclerView.class.getDeclaredField("handleFade");
+            callback.setAccessible(true);
+            motion.setAccessible(true);
+            ((Runnable)callback.get(list)).run();
+            ValueAnimator fading=(ValueAnimator)motion.get(list);
+            assertTrue(fading.isStarted());
+            fading.setCurrentFraction(.5f);
+            return fading;
+        }catch(ReflectiveOperationException e){throw new AssertionError(e);}
     }
 
     private static void dragHandle(RecyclerView list,float from,float to,int end){
@@ -1108,7 +1132,14 @@ public final class BrowseSelectionDeviceTest {
                     return true;
                 });
                 awaitPicker(screen, dialog, root -> labelled(root, "Dunes") == null && openFolder(root, "Lakes"));
-                awaitPicker(screen, dialog, root -> openFolder(root, "Coast"));
+                awaitPicker(screen, dialog, root -> {
+                    View list=find(root,v->v instanceof ListView);
+                    if(list==null || labelled(list,"Coast")==null || list.isLayoutRequested())return false;
+                    list.setAlpha(.7f); // Interrupt the preceding folder fade.
+                    assertTrue(openFolder(root,"Coast"));
+                    assertEquals(1f,list.getAlpha(),0f);
+                    return true;
+                });
                 awaitPicker(screen, dialog, root -> {
                     if (!dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled()) return false;
                     dialog.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN,

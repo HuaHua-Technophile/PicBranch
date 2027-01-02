@@ -686,6 +686,10 @@ public final class MainActivity extends BranchActivity {
         verifying.setVisibility(View.GONE);
         fields.addView(verifying,0,new LinearLayout.LayoutParams(-1,-2));
         ScrollView scroll = new ScrollView(this); scroll.addView(fields);
+        Runnable showStatus=()->{
+            if(ValueAnimator.areAnimatorsEnabled())scroll.smoothScrollTo(0,0);
+            else scroll.scrollTo(0,0);
+        };
         AlertDialog dialog = Appearance.dialog(this).setTitle(getString(R.string.pb_home_connect_smb)).setView(scroll)
                 .setNegativeButton(getString(R.string.pb_action_cancel), null).setPositiveButton(getString(R.string.pb_home_smb_open), null).create();
         connectionDialog = dialog;
@@ -721,7 +725,7 @@ public final class MainActivity extends BranchActivity {
                 verifying.setText(getString(R.string.pb_visual_smb_verifying));
                 BrowseVisual.icon(verifying,R.drawable.ic_explorer_refresh);
                 verifying.setVisibility(View.VISIBLE);
-                scroll.smoothScrollTo(0,0);
+                showStatus.run();
                 io.execute(()->{
                     try{
                         String key=sources.addVerifiedSmb(hostname,selectedPort,shareName,directory,smbDomain,account,pass);
@@ -744,7 +748,7 @@ public final class MainActivity extends BranchActivity {
                             addressExample.setVisibility(View.VISIBLE);
                             verifying.setText(AppLanguage.error(failure,R.string.pb_home_save_error));
                             BrowseVisual.icon(verifying,R.drawable.ic_visual_alert);
-                            scroll.smoothScrollTo(0,0);
+                            showStatus.run();
                         });
                     }finally{Arrays.fill(pass,'\0');}
                 });

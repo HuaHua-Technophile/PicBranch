@@ -31,6 +31,7 @@ final class ScrollDate extends RecyclerView.OnScrollListener implements View.OnA
     private final Runnable fade=()->{
         active=false;
         if(visible){
+            if(!android.animation.ValueAnimator.areAnimatorsEnabled()){remove();return;}
             fading=true;
             chip.animate().alpha(0).setDuration(160).withEndAction(this::remove).start();
         }
