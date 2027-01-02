@@ -363,9 +363,6 @@ public final class MainActivity extends BranchActivity {
         return !askingForPhotos && sources.libraryAccess()==Sources.LibraryAccess.NONE &&
                 !getSharedPreferences("launcher",MODE_PRIVATE).getBoolean("libraryPrompted",false);
     }
-    void requestLibraryAccess() {
-        requestLibraryAccess(sources.showSystemVideos());
-    }
     void requestLibraryAccess(boolean videos) {
         if(isFinishing() || isDestroyed() || askingForPhotos) return;
         boolean requestingMissingVideo=videos && Build.VERSION.SDK_INT>=33
@@ -782,18 +779,16 @@ public final class MainActivity extends BranchActivity {
     }
     void gallery(String key, String label,String imageId) {
         ReadingProgress.Mark mark=new ReadingProgress(this).get(key);
-        if(imageId==null) {
-            if(mark!=null) imageId=mark.id;
-        }
+        if(imageId==null && mark!=null)imageId=mark.id;
         if(imageId==null){openAlbum(key,label);return;}
-        AlbumPresentation presentation=new AlbumPresentation(this);
+        var order=new AlbumPresentation(this).order(key);
         boolean resume=mark!=null && imageId.equals(mark.id);
         startActivity(new Intent(this,GalleryActivity.class).putExtra("key",key).putExtra("label",label)
                 .putExtra("fromExplorer",true).putExtra("openId",imageId)
-                .putExtra(AlbumPresentation.SORT,presentation.order(key).name())
+                .putExtra(AlbumPresentation.SORT,order.field().name())
                 .putExtra(AlbumPresentation.SCOPE,resume?mark.folder:null)
                 .putExtra(AlbumPresentation.DIRECT,resume && mark.direct)
-                .putExtra(AlbumPresentation.DESC,presentation.descending(key)));
+                .putExtra(AlbumPresentation.DESC,order.descending()));
     }
     private EditText field(LinearLayout panel, String label, String hint, int input) {
         panel.addView(text(label, 14, R.color.pb_text), margins(10, 0));

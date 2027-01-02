@@ -191,6 +191,20 @@ public final class SettingsDialogSpacingDeviceTest {
         }
     }
 
+    @Test public void albumSortFieldsFollowSourceCapabilities(){
+        for(boolean system:new boolean[]{false,true}){
+            for(boolean smb:new boolean[]{false,true}){
+                if(system && smb)continue;
+                var fields=SortDialog.albumFields(system,smb);
+                assertEquals(List.of(BrowseOrder.TAKEN,BrowseOrder.NAME,BrowseOrder.MODIFIED),fields.subList(0,3));
+                assertEquals(system?List.of(BrowseOrder.ADDED):smb?
+                        List.of(BrowseOrder.CREATED,BrowseOrder.ACCESSED,BrowseOrder.CHANGED):List.of(),
+                        fields.subList(3,fields.size()-2));
+                assertEquals(List.of(BrowseOrder.SIZE,BrowseOrder.DEFAULT),fields.subList(fields.size()-2,fields.size()));
+            }
+        }
+    }
+
     @Test public void sortDialogAppliesItsDefaultOnlyAfterConfirmation()throws Exception{
         DeviceUi.foreground();
         try(ActivityScenario<SettingsActivity> screen=ActivityScenario.launch(SettingsActivity.class)){
@@ -199,9 +213,9 @@ public final class SettingsDialogSpacingDeviceTest {
             List<BrowseOrder> orders=List.of(BrowseOrder.values());
             await(screen,host->host.getWindow().getDecorView().isLaidOut());
             screen.onActivity(host->{
-                shown[0]=SortDialog.showInline(host,"Sort",orders.stream().map(BrowseOrder::label).toList(),
-                        orders,orders.indexOf(BrowseOrder.NAME),false,(index,descending)->{
-                            applied[0]=index;
+                shown[0]=SortDialog.showInline(host,"Sort",orders,BrowseOrder::label,BrowseOrder.NAME,false,null,false,
+                        (field,descending)->{
+                            applied[0]=orders.indexOf(field);
                             applied[1]=descending?1:0;
                         });
                 resizeDialog(host,shown[0],215);
@@ -267,7 +281,7 @@ public final class SettingsDialogSpacingDeviceTest {
             for(int pass=0;pass<3;pass++){
                 final int step=pass;
                 screen.onActivity(host->shown[0]=SortDialog.showInline(host,"Sort",
-                        orders.stream().map(BrowseOrder::label).toList(),orders,0,true,new Prefs(host),systemTab,(i,desc)->{}));
+                        orders,BrowseOrder::label,BrowseOrder.TAKEN,true,new Prefs(host),systemTab,(field,desc)->{}));
                 try{
                     await(screen,host->ready(shown[0]));
                     screen.onActivity(host->{

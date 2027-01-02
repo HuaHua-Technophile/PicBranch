@@ -17,7 +17,6 @@ import java.util.concurrent.TimeUnit;
 /** Main-thread, bounded shared window for both adapters. All database operations run on the reader. */
 public final class PageWindow {
     public interface Loaded { void accept(int first, int size); }
-    public interface Source { List<Entry> read(int first,int limit); }
     public interface CancellableSource { List<Entry> read(int first,int limit,CancellationSignal signal); }
     public static final int BLOCK = 64;
     private static final int MAX_PAGES = 12;
@@ -34,9 +33,6 @@ public final class PageWindow {
     private int epoch;
     int count;
 
-    public PageWindow(Source source,Loaded loaded){
-        this((first,limit,signal)->source.read(first,limit),loaded);
-    }
     public PageWindow(CancellableSource source,Loaded loaded){
         this(source,loaded,null);
     }

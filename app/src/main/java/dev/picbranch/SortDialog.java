@@ -11,19 +11,25 @@ import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import dev.picbranch.core.BrowseOrder;
 import dev.picbranch.core.PhotoTimeline;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.BiConsumer;
 
 final class SortDialog {
     private SortDialog(){}
 
-    static AlertDialog showInline(Activity host,String title,List<String> labels,List<BrowseOrder> orders,int selected,boolean descending,
-                                  BiConsumer<Integer,Boolean> apply){
-        return showInline(host,title,labels,orders,selected,descending,null,false,apply);
+    static List<BrowseOrder> albumFields(boolean system,boolean smb){
+        var fields=new ArrayList<>(List.of(BrowseOrder.TAKEN,BrowseOrder.NAME,BrowseOrder.MODIFIED));
+        if(system)fields.add(BrowseOrder.ADDED);
+        if(smb)fields.addAll(List.of(BrowseOrder.CREATED,BrowseOrder.ACCESSED,BrowseOrder.CHANGED));
+        fields.add(BrowseOrder.SIZE);
+        fields.add(BrowseOrder.DEFAULT);
+        return fields;
     }
 
-    static AlertDialog showInline(Activity host,String title,List<String> labels,List<BrowseOrder> orders,int selected,boolean descending,
-                                  Prefs prefs,boolean systemTab,BiConsumer<Integer,Boolean> apply){
+    static AlertDialog showInline(Activity host,String title,List<BrowseOrder> orders,Function<BrowseOrder,String> label,
+                                  BrowseOrder selected,boolean descending,Prefs prefs,boolean systemTab,BiConsumer<BrowseOrder,Boolean> apply){
         AlertDialog.Builder builder=Appearance.dialog(host).setTitle(title);
         LinearLayout content=new LinearLayout(builder.getContext());
         content.setOrientation(LinearLayout.VERTICAL);
@@ -32,16 +38,16 @@ final class SortDialog {
         content.setPadding(inset,spacing.px(host,8),inset,0);
         RadioGroup fields=new RadioGroup(builder.getContext());
         fields.setOrientation(RadioGroup.VERTICAL);
-        for(int i=0;i<labels.size();i++){
+        for(BrowseOrder order:orders){
             RadioButton row=new RadioButton(builder.getContext());
             row.setId(View.generateViewId());
-            row.setText(labels.get(i));
+            row.setText(label.apply(order));
             row.setMinHeight(dp(host,48));
             row.setPaddingRelative(spacing.px(host,8),0,0,0);
-            SettingsIcons.action(row,icon(orders.get(i)));
+            SettingsIcons.action(row,icon(order));
             fields.addView(row,-1,-2);
         }
-        fields.check(fields.getChildAt(Math.max(0,selected)).getId());
+        fields.check(fields.getChildAt(Math.max(0,orders.indexOf(selected))).getId());
         content.addView(fields,-1,-2);
 
         View divider=new View(builder.getContext());
@@ -105,7 +111,7 @@ final class SortDialog {
                             if(systemTab)prefs.setSystemTimeline(timeline.isChecked());
                             else prefs.setCustomTimeline(timeline.isChecked());
                         }
-                        apply.accept(index,desc.isChecked());
+                        apply.accept(orders.get(index),desc.isChecked());
                     }
                 }).show();
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{

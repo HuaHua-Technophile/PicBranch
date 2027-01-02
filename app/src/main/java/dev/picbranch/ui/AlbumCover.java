@@ -14,9 +14,6 @@ import java.util.HashSet;
 /** Home and gallery use the same model and 256px resource cache. */
 public final class AlbumCover {
     private AlbumCover() {}
-    public static void show(Activity activity, ImageView target, String source, Entry image, long generation) {
-        show(activity,target,source,image,generation,true);
-    }
     public static void show(Activity activity, ImageView target, String source, Entry image, long generation, boolean crop) {
         show(activity,target,source,image,generation,crop,1,1);
     }

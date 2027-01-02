@@ -36,7 +36,6 @@ import dev.picbranch.ui.GalleryActivity;
 import dev.picbranch.ui.PageWindow;
 import dev.picbranch.ui.VideoActivity;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
 import java.util.LinkedHashMap;
@@ -222,7 +221,9 @@ public final class ExplorerActivity extends BranchActivity {
         display=new ExplorerDisplay(this);includeVideos=display.includeVideos();
         thumbnailColumns=display.thumbnailColumns();thumbnailRatio=display.thumbnailRatio();displayDensity=display.density();
         thumbnailSpacing=display.thumbnailSpacing();
-        presentation=new AlbumPresentation(this);order=presentation.order(key);descending=presentation.descending(key);
+        presentation=new AlbumPresentation(this);
+        var stored=presentation.order(key);
+        order=stored.field();descending=stored.descending();
         ExplorerMutation previous=(ExplorerMutation)getLastNonConfigurationInstance();
         mutation=previous==null?new ExplorerMutation(this):previous;
         fileActions=new SelectionFileActions(this,()->{
@@ -892,19 +893,15 @@ public final class ExplorerActivity extends BranchActivity {
     private void sortMenu(){
         if(sortDialog!=null && sortDialog.isShowing())return;
         boolean grouped=traversing && prefs.customTimeline();
-        ArrayList<BrowseOrder> choices=new ArrayList<>(Arrays.asList(BrowseOrder.TAKEN,BrowseOrder.NAME,BrowseOrder.MODIFIED));
-        if(MediaAlbumSource.isMedia(key))choices.add(BrowseOrder.ADDED);
-        if(key.startsWith("smb."))choices.addAll(Arrays.asList(BrowseOrder.CREATED,BrowseOrder.ACCESSED,BrowseOrder.CHANGED));
-        choices.add(BrowseOrder.SIZE);
-        choices.add(BrowseOrder.DEFAULT);
-        List<String> labels=new ArrayList<>();
-        for(BrowseOrder choice:choices)labels.add(choice==BrowseOrder.SIZE && !recursiveListing() && !MediaAlbumSource.isMedia(key)
-                ?AppLanguage.text(R.string.pb_explorer_sort_tree_size):choice.label());
-        sortDialog=SortDialog.showInline(this,AppLanguage.text(R.string.pb_sort_title),labels,choices,choices.indexOf(order),descending,
-                traversing?prefs:null,false,(index,reverse)->{
+        boolean system=MediaAlbumSource.isMedia(key);
+        boolean treeSize=!system && !recursiveListing();
+        sortDialog=SortDialog.showInline(this,AppLanguage.text(R.string.pb_sort_title),
+                SortDialog.albumFields(system,key.startsWith("smb.")),
+                field->field==BrowseOrder.SIZE && treeSize?AppLanguage.text(R.string.pb_explorer_sort_tree_size):field.label(),
+                order,descending,traversing?prefs:null,false,(field,reverse)->{
             remember();
             if(traversing && !grouped && prefs.customTimeline())anchor().header=true;
-            order=choices.get(index);descending=reverse;presentation.sort(key,order,descending);
+            order=field;descending=reverse;presentation.sort(key,order,descending);
             locationChanged();
         });
     }

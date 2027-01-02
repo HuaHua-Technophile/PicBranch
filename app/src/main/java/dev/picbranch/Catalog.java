@@ -536,34 +536,13 @@ public final class Catalog {
     Index.AlbumPreview indexedAlbumPreview(String key,String selected,boolean includeVideos){
         return index.albumPreview(key,selected,includeVideos);
     }
-    public List<Entry> children(String key, String parent, int offset, int limit) {
-        if(MediaAlbumSource.isMedia(key))return parent==null?page(key,offset,limit):Collections.emptyList();
-        return index.children(key,parent,offset,limit);
-    }
-    public int childCount(String key,String parent){
-        if(MediaAlbumSource.isMedia(key))return parent==null?indexedCount(key):0;
-        return index.childCount(key,parent);
-    }
-    public int childPosition(String key,String parent,String id,boolean folder){
-        if(id==null)return -1;
-        if(MediaAlbumSource.isMedia(key))return parent==null&&!folder?position(key,id):-1;
-        return index.childPosition(key,parent,id,folder);
-    }
     public List<Entry> browse(String key,String parent,boolean flat,BrowseOrder order,boolean desc,int offset,int limit){
         if(!MediaAlbumSource.isMedia(key))return index.browse(key,parent,flat,order,desc,offset,limit);
         try{return media(key).page(offset,limit,order,desc);}catch(IOException e){return Collections.emptyList();}
     }
-    List<Entry> browseWithLocations(String key,String parent,BrowseOrder order,boolean desc,int offset,int limit){
-        return MediaAlbumSource.isMedia(key)?browse(key,parent,true,order,desc,offset,limit)
-                :index.browseWithLocations(key,parent,order,desc,offset,limit);
-    }
     List<Entry> explorerPage(String key,String parent,boolean flat,boolean includeVideos,BrowseOrder order,boolean desc,
                              int offset,int limit){
-        return explorerPage(key,parent,flat,includeVideos,order,desc,offset,limit,null);
-    }
-    List<Entry> explorerPage(String key,String parent,boolean flat,boolean includeVideos,BrowseOrder order,boolean desc,
-                             int offset,int limit,String query){
-        return explorerPage(key,parent,flat,includeVideos,order,desc,offset,limit,query,null);
+        return explorerPage(key,parent,flat,includeVideos,order,desc,offset,limit,null,null);
     }
     List<Entry> explorerPage(String key,String parent,boolean flat,boolean includeVideos,BrowseOrder order,boolean desc,
                              int offset,int limit,String query,CancellationSignal signal){
@@ -593,10 +572,6 @@ public final class Catalog {
         if(!MediaAlbumSource.isMedia(key))return index.explorerCount(key,parent,flat,includeVideos,query,signal);
         try{return sources.explorerMedia(key,includeVideos).count(query,signal);}
         catch(IOException e){throw mediaExplorerFailure(e,signal);}
-    }
-    int explorerPosition(String key,String parent,boolean flat,boolean includeVideos,BrowseOrder order,boolean desc,
-                         String id,boolean directory){
-        return explorerPosition(key,parent,flat,includeVideos,order,desc,id,directory,null);
     }
     int explorerPosition(String key,String parent,boolean flat,boolean includeVideos,BrowseOrder order,boolean desc,
                          String id,boolean directory,String query){
@@ -708,33 +683,15 @@ public final class Catalog {
         return oldRoot!=null && currentRoot!=null && oldRoot.area().equals(currentRoot.area())
                 && (oldRoot.prefix()+old.id()).equals(currentRoot.prefix()+current.id());
     }
-    public List<Entry> browsePhotos(String key,String parent,boolean direct,BrowseOrder order,boolean desc,int offset,int limit){
-        return browsePhotos(key,parent,direct,order,desc,offset,limit,null);
-    }
     public List<Entry> browsePhotos(String key,String parent,boolean direct,BrowseOrder order,boolean desc,
                                    int offset,int limit,CancellationSignal signal){
         if(!MediaAlbumSource.isMedia(key))return index.browsePhotos(key,parent,direct,order,desc,offset,limit,signal);
         try{return media(key).page(offset,limit,order,desc,null,signal);}
         catch(IOException e){return Collections.emptyList();}
     }
-    public int browseCount(String key,String parent,boolean flat){
-        return MediaAlbumSource.isMedia(key)?indexedCount(key):index.browseCount(key,parent,flat);
-    }
-    public int browsePhotoCount(String key,String parent,boolean direct){
-        return browsePhotoCount(key,parent,direct,null);
-    }
     public int browsePhotoCount(String key,String parent,boolean direct,CancellationSignal signal){
         if(!MediaAlbumSource.isMedia(key))return index.browsePhotoCount(key,parent,direct,signal);
         try{return media(key).count(null,signal);}catch(IOException unavailable){return 0;}
-    }
-    public int browsePosition(String key,String parent,boolean flat,BrowseOrder order,boolean desc,String id,boolean folder){
-        if(id==null)return -1;
-        if(!MediaAlbumSource.isMedia(key))return index.browsePosition(key,parent,flat,order,desc,id,folder);
-        if(folder)return -1;
-        try{return media(key).position(id,order,desc);}catch(IOException e){return -1;}
-    }
-    public int browsePhotoPosition(String key,String parent,boolean direct,BrowseOrder order,boolean desc,String id){
-        return browsePhotoPosition(key,parent,direct,order,desc,id,null);
     }
     public int browsePhotoPosition(String key,String parent,boolean direct,BrowseOrder order,boolean desc,String id,
                                    CancellationSignal signal){
@@ -744,7 +701,7 @@ public final class Catalog {
     }
     public int readerCount(String key,String parent,boolean direct,String query){
         if(homeFeed(key))return homeCount(key,query,null);
-        return query==null?browsePhotoCount(key,parent,direct):explorerCount(key,parent,!direct,false,query);
+        return query==null?browsePhotoCount(key,parent,direct,null):explorerCount(key,parent,!direct,false,query);
     }
     /** Only image-only resolution searches carry an explorer query into the reader. */
     public List<Entry> readerPage(String key,String parent,boolean direct,BrowseOrder order,boolean desc,
@@ -1045,10 +1002,6 @@ public final class Catalog {
             }
         }catch(IOException unavailable){return null;}
         return null;
-    }
-    public int folderBoundary(String key,String fileId,int direction) {
-        if(MediaAlbumSource.isMedia(key))return position(key,fileId)<0?-1:direction<0?0:indexedCount(key)-1;
-        return index.folderBoundary(key,fileId,direction);
     }
     public int neighborInFolder(String key,String fileId,int direction) {
         if(MediaAlbumSource.isMedia(key)){

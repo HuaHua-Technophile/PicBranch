@@ -37,8 +37,7 @@ public final class AlbumPresentation {
         for(String key:keys)editor.putBoolean("hide."+key,value);
         editor.apply();
     }
-    BrowseOrder order(String key){return storedOrder("",key).field();}
-    boolean descending(String key){return storedOrder("",key).descending();}
+    Order order(String key){return storedOrder("",key);}
     void sort(String key,BrowseOrder order,boolean descending){
         saveOrder("",key,order,descending);
     }
@@ -102,11 +101,6 @@ public final class AlbumPresentation {
     }
     static AlertDialog show(Activity host,AlertDialog.Builder builder){
         AlertDialog dialog=builder.show();Appearance.styleDialog(host,dialog);return dialog;
-    }
-    static AlertDialog actions(Activity host,String title,List<String> labels,List<Runnable> commands){
-        return show(host,Appearance.dialog(host).setTitle(title)
-                .setItems(labels.toArray(new String[0]),(d,which)->afterMenu(host,commands.get(which)))
-                .setNegativeButton(text(R.string.pb_action_cancel),null));
     }
     public record VisualAction(int icon,String title,Runnable action) {}
 

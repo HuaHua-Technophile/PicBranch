@@ -335,7 +335,7 @@ class DisplayFieldOptions<F extends Enum<F>> extends RecyclerView {
             setContentDescription(text(TITLE_LINES_LABEL));
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             for(int i=0;i<ids.length;i++){
-                RadioButton choice=DisplayChoiceRow.animatedCompactChoice(host,true);
+                RadioButton choice=DisplayChoiceRow.animatedCompactChoice(host);
                 ids[i]=View.generateViewId();
                 choice.setId(ids[i]);
                 String label=text(i==0?R.string.pb_settings_line_one:R.string.pb_settings_line_count,i+1);
