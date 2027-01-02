@@ -88,7 +88,7 @@ final class HistoryPane extends FrameLayout {
             pendingViewport=Anchor.read(state.getBundle("viewport"));
             beforeSearch=Anchor.read(state.getBundle("beforeSearch"));
         }
-        list=new RecyclerView(host);
+        list=new MediaRecyclerView(host,null);
         list.setContentDescription(AppLanguage.text(R.string.pb_history_list));
         list.setClipToPadding(false);
         list.setItemAnimator(null);

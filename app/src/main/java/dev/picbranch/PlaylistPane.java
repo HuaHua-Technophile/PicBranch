@@ -79,7 +79,7 @@ final class PlaylistPane extends LinearLayout {
         empty.setPadding(dp(20),dp(20),dp(20),dp(20));
         empty.setTextColor(host.ink(R.color.pb_secondary));
         addView(empty,new LayoutParams(-1,0,1));
-        library=new RecyclerView(host);
+        library=new MediaRecyclerView(host,null);
         library.setLayoutManager(new LinearLayoutManager(host));
         library.setAdapter(new LibraryRows());
         addView(library,new LayoutParams(-1,0,1));

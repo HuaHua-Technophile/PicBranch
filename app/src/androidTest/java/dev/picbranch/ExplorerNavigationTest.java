@@ -1108,6 +1108,18 @@ public final class ExplorerNavigationTest {
                 ExplorerChrome.Model idle=toolbarModel(false);
                 bar.render(idle);
                 layoutToolbar(bar,680);
+                int idleHeight=bar.getHeight();
+                bar.render(new ExplorerChrome.Model(List.of("Atlas"),false,"Name",false,
+                        false,true,false,true,false,"",false,R.string.pb_scan_reading_capture,R.drawable.ic_explorer_refresh));
+                layoutToolbar(bar,680);
+                assertEquals(idleHeight,bar.getHeight());
+                assertEquals(View.VISIBLE,bar.scanStatus.getVisibility());
+                assertNull(bar.findViewById(R.id.pb_visual_explorer_scan));
+                var placement=(android.widget.FrameLayout.LayoutParams)bar.scanStatus.getLayoutParams();
+                assertEquals(android.view.Gravity.BOTTOM|android.view.Gravity.LEFT,placement.gravity);
+                bar.render(idle);
+                layoutToolbar(bar,680);
+                assertEquals(View.GONE,bar.scanStatus.getVisibility());
                 View toolbar=bar.findViewById(R.id.pb_explorer_toolbar);
                 View grid=bar.findViewById(R.id.pb_explorer_grid_mode),list=bar.findViewById(R.id.pb_explorer_list_mode);
                 View folders=bar.findViewById(R.id.pb_explorer_folder_mode),scope=bar.findViewById(R.id.pb_explorer_scope);

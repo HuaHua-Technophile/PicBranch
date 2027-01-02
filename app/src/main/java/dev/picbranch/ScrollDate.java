@@ -71,7 +71,7 @@ final class ScrollDate extends RecyclerView.OnScrollListener implements View.OnA
     @Override public void onViewAttachedToWindow(View view){}
 
     @Override public void onScrolled(RecyclerView view,int dx,int dy){
-        if(dy==0 || order!=BrowseOrder.TAKEN && order!=BrowseOrder.MODIFIED)return;
+        if((dy==0 && !active) || order!=BrowseOrder.TAKEN && order!=BrowseOrder.MODIFIED)return;
         active=true;
         view.removeCallbacks(fade);
         update();
@@ -113,7 +113,8 @@ final class ScrollDate extends RecyclerView.OnScrollListener implements View.OnA
             format=DisplayDates.date(DateFormat.MEDIUM);
         }
         long day=time<=0?Long.MIN_VALUE:Math.floorDiv(time+format.getTimeZone().getOffset(time),86400000L);
-        int width=list.getWidth()-list.getPaddingLeft()-list.getPaddingRight()-dp(16);
+        int end=list instanceof MediaRecyclerView?dp(48):dp(8);
+        int width=list.getWidth()-list.getPaddingLeft()-list.getPaddingRight()-dp(8)-end;
         if(width<=0){remove();return;}
         if(!visible || shown!=day || width!=lastWidth){
             shown=day;
@@ -123,7 +124,7 @@ final class ScrollDate extends RecyclerView.OnScrollListener implements View.OnA
                     View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
         }
         int left=list.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL?list.getPaddingLeft()+dp(8)
-                :list.getWidth()-list.getPaddingRight()-chip.getMeasuredWidth()-dp(8);
+                :list.getWidth()-list.getPaddingRight()-chip.getMeasuredWidth()-end;
         int top=list.getPaddingTop()+dp(6);
         if(top+chip.getMeasuredHeight()>list.getHeight()-list.getPaddingBottom()){remove();return;}
         if(!visible){

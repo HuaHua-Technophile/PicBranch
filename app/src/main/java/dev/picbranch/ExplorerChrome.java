@@ -52,7 +52,8 @@ final class ExplorerChrome extends LinearLayout {
     private final BranchActivity host;
     private final IntConsumer jump;
     private final GlassPane pane;
-    private final TextView count,scanStatus,scopeHelp;
+    private final TextView count,scopeHelp;
+    final TextView scanStatus;
     private final android.content.SharedPreferences scopeTips;
     private boolean scopeHelpSeen,scopeHelpOffered;
     private final ChromeIconButton backButton,folders,scope,grid,list,sort,refresh,searchButton,searchCancel;
@@ -176,13 +177,7 @@ final class ExplorerChrome extends LinearLayout {
         metadata.addView(count,-2,-2);
         pane.addView(metadata,new LayoutParams(-1,-2));
 
-        scanStatus=label(12,R.color.pb_secondary);
-        scanStatus.setId(R.id.pb_visual_explorer_scan);
-        scanStatus.setSingleLine(false);
-        scanStatus.setPaddingRelative(space(8),space(2),space(8),space(4));
-        scanStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        scanStatus.setVisibility(GONE);
-        pane.addView(scanStatus,new LayoutParams(-1,-2));
+        scanStatus=BrowseVisual.scanStatus(host,R.id.pb_visual_explorer_scan);
 
         scopeHelp=new Button(host,null,android.R.attr.borderlessButtonStyle);
         scopeHelp.setId(R.id.pb_visual_scope_help);

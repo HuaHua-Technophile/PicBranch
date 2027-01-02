@@ -19,6 +19,21 @@ final class BrowseVisual {
         else SettingsIcons.action(label,resource);
     }
 
+    static TextView scanStatus(BranchActivity host,int id){
+        TextView label=label(host,12);
+        UiSpacing spacing=UiSpacing.get(host);
+        int x=spacing.px(host,10),y=spacing.px(host,4),gap=spacing.px(host,8);
+        label.setId(id);
+        label.setPadding(x,y,x,y);
+        label.setBackground(GlassPane.panel(label,12));
+        label.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        label.setVisibility(View.GONE);
+        var placement=new android.widget.FrameLayout.LayoutParams(-2,-2,android.view.Gravity.BOTTOM|android.view.Gravity.LEFT);
+        placement.setMargins(gap,0,gap,gap);
+        label.setLayoutParams(placement);
+        return label;
+    }
+
     static int scanLabel(Catalog.State state){
         if(state==null)return 0;
         if(state.statusId==R.string.pb_scan_cancelled || state.statusId==R.string.pb_scan_index_error

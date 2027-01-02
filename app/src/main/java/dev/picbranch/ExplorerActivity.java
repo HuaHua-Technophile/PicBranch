@@ -297,7 +297,7 @@ public final class ExplorerActivity extends BranchActivity {
         FrameLayout emptyArea=new FrameLayout(this);
         emptyArea.addView(empty,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
         messages.addView(emptyArea,new LinearLayout.LayoutParams(-1,0,1));
-        files=new RecyclerView(this);
+        files=new MediaRecyclerView(this,()->{motion++;pendingAnchor=false;});
         files.setClipToPadding(false);files.setItemAnimator(null);
         layout=new MediaGridLayoutManager(this,columns());files.setLayoutManager(layout);
         files.addItemDecoration(thumbnailEdges);
@@ -332,6 +332,7 @@ public final class ExplorerActivity extends BranchActivity {
         // The glass samples the sibling Scene, so neither the toolbar nor its shadow is captured.
         navigation.backdrop(scene);
         root.addView(navigation,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
+        root.addView(navigation.scanStatus);
         addDeleteFeedback(root,scene);
         setContentView(root);
         if(searching)navigation.openSearch(searchHint(),searchQuery,false);
